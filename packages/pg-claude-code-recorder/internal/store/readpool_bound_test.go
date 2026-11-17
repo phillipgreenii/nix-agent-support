@@ -136,16 +136,3 @@ func TestReadPoolBoundCancelFreesTheSlot(t *testing.T) {
 		t.Fatalf("second cancelled reader ended with %v", err)
 	}
 }
-
-// A negative bound leaves the pool unbounded; zero takes the default.
-func TestReadPoolBoundDefaults(t *testing.T) {
-	if got := openBounded(t, 0).Read().Stats().MaxOpenConnections; got != 8 {
-		t.Fatalf("default bound %d, want 8", got)
-	}
-	if got := openBounded(t, -1).Read().Stats().MaxOpenConnections; got != 0 {
-		t.Fatalf("unbounded pool reports max %d, want 0", got)
-	}
-	if got := openBounded(t, 3).Read().Stats().MaxOpenConnections; got != 3 {
-		t.Fatalf("bound %d, want 3", got)
-	}
-}

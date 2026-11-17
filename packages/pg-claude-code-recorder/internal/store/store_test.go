@@ -296,36 +296,6 @@ func TestNewerSchemaSaysHowToProceedAndRebuildIsThatWay(t *testing.T) {
 	}
 }
 
-func TestAForcedRebuildBumpsTheEpochAndKeepsEveryObservation(t *testing.T) {
-	dir := t.TempDir()
-	s := open(t, dir)
-	seed(t, s)
-	want, _ := s.Dump()
-	epoch := s.Epoch()
-	_ = s.Close()
-	s2, err := Open(dir, Options{FreeBytes: ampleFreeBytes, Rebuild: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = s2.Close() }()
-	got, _ := s2.Dump()
-	if s2.Epoch() != epoch+1 || strip(got) != strip(want) {
-		t.Fatalf("epoch %d (was %d); observations differ:\n%s\n---\n%s", s2.Epoch(), epoch, got, want)
-	}
-	// The observations replayed from the journal equal those in the database.
-	replay, err := ReplayDump(filepath.Join(dir, JournalName))
-	if err != nil || replay != got {
-		t.Fatalf("journal replay differs from the database: %v", err)
-	}
-	// A normal start does not rebuild.
-	_ = s2.Close()
-	s3 := open(t, dir)
-	defer func() { _ = s3.Close() }()
-	if s3.Rebuilt || s3.Epoch() != epoch+1 {
-		t.Fatalf("rebuilt=%v epoch %d", s3.Rebuilt, s3.Epoch())
-	}
-}
-
 func TestAnInterruptedRebuildFromTheJournalRecovers(t *testing.T) {
 	dir := t.TempDir()
 	s := open(t, dir)

@@ -1,7 +1,6 @@
 package copier
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -103,28 +102,5 @@ func TestPrivateScanWaitsForNextSweep(t *testing.T) {
 	e.cp.PrivateScanStep(t0.Add(time.Hour), time.Hour)
 	if v, _ := gauge(t, e, obs.MCopiesPrivateSize); v != 50 {
 		t.Fatalf("size after the second sweep = %v, want 50", v)
-	}
-}
-
-func TestPrivateScanSkipsVanishedFilesAndStopsWhenUnsupported(t *testing.T) {
-	e, sc := scanEnv(t, 3)
-	delete(sc.sizes, "9001.1") // listed, then PrivateSize says it is gone
-	e.cp.PrivateScanStep(t0, time.Hour)
-	if v, _ := gauge(t, e, obs.MCopiesPrivateSize); v != 20 {
-		t.Fatalf("size = %v, want 20", v)
-	}
-	if v, _ := gauge(t, e, obs.MCopiesPrivateFiles); v != 2 {
-		t.Fatalf("files = %v, want 2", v)
-	}
-
-	e2, sc2 := scanEnv(t, 3)
-	sc2.err = errors.ErrUnsupported
-	e2.cp.PrivateScanStep(t0, time.Hour)
-	e2.cp.PrivateScanStep(t0.Add(2*time.Hour), time.Hour)
-	if _, ok := gauge(t, e2, obs.MCopiesPrivateSize); ok {
-		t.Fatal("gauge set on a platform that reports no private size")
-	}
-	if sc2.calls != 1 {
-		t.Fatalf("kept probing after ErrUnsupported (%d calls)", sc2.calls)
 	}
 }

@@ -1,12 +1,10 @@
 package copier
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/faults"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/fsx"
 )
 
@@ -33,14 +31,6 @@ func indexOf(s, sub string) int {
 	return -1
 }
 
-func batchPaths(e *env, n int, prefix string) []string {
-	var ps []string
-	for i := 0; i < n; i++ {
-		ps = append(ps, e.write(fmt.Sprintf("projects/example-project/%s-%03d.jsonl", prefix, i), fmt.Sprintf("{\"n\":%d}\n", i)))
-	}
-	return ps
-}
-
 func TestFirstCopyIsOneJournalCommitAndOneDirSync(t *testing.T) {
 	e := newEnv(t, func(e *env) { e.clone.ok = true })
 	p := e.write(tx, "x\n")
@@ -52,32 +42,6 @@ func TestFirstCopyIsOneJournalCommitAndOneDirSync(t *testing.T) {
 	}
 	if got := countOps(evs, "syncdir", ""); got != 1 {
 		t.Fatalf("dir syncs = %d, want 1: %v", got, evs)
-	}
-}
-
-func TestIngestBatchSharesOneCommitAndOneDirSync(t *testing.T) {
-	e := newEnv(t, func(e *env) { e.clone.ok = true })
-	ps := batchPaths(e, 20, "s")
-	e.rec.Reset()
-	res := e.cp.IngestBatch(ps)
-	evs := e.rec.Events()
-	if got := countOps(evs, "mark", "commit"); got != 1 {
-		t.Fatalf("journal commits = %d, want 1", got)
-	}
-	if got := countOps(evs, "syncdir", ""); got != 1 {
-		t.Fatalf("dir syncs = %d, want 1", got)
-	}
-	// Order per the single-file contract: clone fsync, rename, dir sync, commit.
-	if err := fsx.AssertOrder(evs,
-		fsx.Step{Op: "sync", PathContains: ".tmp"}, fsx.Step{Op: "rename", PathContains: ".tmp"},
-		fsx.Step{Op: "syncdir", PathContains: "copies"}, fsx.Step{Op: "mark", PathContains: "commit"}); err != nil {
-		t.Fatal(err)
-	}
-	for i, r := range res {
-		if r.Err != nil || r.Result.Action != "new-generation" || r.Result.File == 0 {
-			t.Fatalf("result %d = %+v", i, r)
-		}
-		e.mustEqual(r.Result.File, fmt.Sprintf("{\"n\":%d}\n", i))
 	}
 }
 
@@ -120,58 +84,6 @@ func TestIngestBatchHardLinkedPathsStayOneFile(t *testing.T) {
 	files, _ := e.st.AllFiles()
 	if len(files) != 1 {
 		t.Fatalf("files = %d, want 1 (a hard link is one file with two paths)", len(files))
-	}
-}
-
-// A crash between batches loses no committed file and leaves no half-recorded
-// file: the first batch is recorded in full, the interrupted one not at all (its
-// clones are unreferenced), and the interrupted batch is copied again after a
-// restart.
-func TestCrashBetweenBatchesLosesNothingCommittedAndNothingHalfRecorded(t *testing.T) {
-	for _, point := range []string{"copy.batch-staged", "store.after-journal"} {
-		t.Run(point, func(t *testing.T) {
-			e := newEnv(t, func(e *env) { e.clone.ok = true })
-			first := batchPaths(e, 5, "a")
-			second := batchPaths(e, 5, "b")
-			done := e.cp.IngestBatch(first)
-			disarm := faults.ArmPanic(point)
-			crashed := faults.Recover(func() { e.cp.IngestBatch(second) })
-			disarm()
-			if !crashed {
-				t.Fatalf("%s never reached", point)
-			}
-			e.reopen()
-			if err := e.cp.Recover(); err != nil {
-				t.Fatal(err)
-			}
-			files, _ := e.st.AllFiles()
-			wantAfterCrash := 5
-			if point == "store.after-journal" {
-				wantAfterCrash = 10 // the journal record is durable and replays whole
-			}
-			if len(files) != wantAfterCrash {
-				t.Fatalf("files after crash = %d, want %d", len(files), wantAfterCrash)
-			}
-			for i, d := range done {
-				e.mustEqual(d.Result.File, fmt.Sprintf("{\"n\":%d}\n", i))
-			}
-			for _, f := range files {
-				// Every recorded file is whole: a generation whose offset matches its copy.
-				g := e.gen(f.ID, f.CurGen)
-				if g.CopyOffset == 0 {
-					t.Fatalf("file %d recorded without its copy", f.ID)
-				}
-			}
-			for _, br := range e.cp.IngestBatch(second) {
-				if br.Err != nil {
-					t.Fatal(br.Err)
-				}
-			}
-			files, _ = e.st.AllFiles()
-			if len(files) != 10 {
-				t.Fatalf("files after recopy = %d, want 10 (no duplicates)", len(files))
-			}
-		})
 	}
 }
 

@@ -58,19 +58,6 @@ func TestChangeHookReportsFirstCopyAndAppendWithTheNewOffset(t *testing.T) {
 	wantReport(t, "append", l.take(), r.File, 8)
 }
 
-func TestChangeHookReportsABackfillBatchPerFile(t *testing.T) {
-	e, l := hookedEnv(t)
-	ps := batchPaths(e, 5, "b")
-	res := e.cp.IngestBatch(ps)
-	got := l.take()
-	for i, r := range res {
-		if r.Err != nil {
-			t.Fatal(r.Err)
-		}
-		wantReport(t, "batch file "+string(rune('0'+i)), got, r.Result.File, int64(len("{\"n\":0}\n")))
-	}
-}
-
 func TestChangeHookReportsATombstoneWithTheRecordedOffset(t *testing.T) {
 	e, l := hookedEnv(t)
 	p := e.write("sessions/1234.json", `{"pid":1234,"procStart":"t1"}`)

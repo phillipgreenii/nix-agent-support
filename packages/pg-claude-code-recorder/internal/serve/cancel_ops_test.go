@@ -106,38 +106,6 @@ func postHeader(d *Daemon, op, deadlineMs string) (int, string) {
 	return rec.Code, rec.Body.String()
 }
 
-// A header at the clamp floor ends a statement that never returns with
-// query_timeout, well before query.timeout, and counts as a deadline cancel.
-// The header "1" is clamped up to wire.MinDeadline (1 s), a production constant
-// and the point of the test, so this test waits 1 s by design (measured 1.04 s
-// plain, 1.13 s -race) and cannot be shortened without changing that constant.
-func TestDeadlineHeaderAtTheFloorTimesOutARealStatement(t *testing.T) {
-	e := newEnv(t, false)
-	d := e.open(t)
-	defer func() { _ = d.Close() }()
-	d.srv = server.New(d.obs, d.cfg.Clients, d.hello)
-	d.srv.SetQueryTimeout(d.cfg.QueryTimeout)
-	spinOp(d)
-
-	code, body := postHeader(d, "test.spin", "1")
-	if code != http.StatusGatewayTimeout || !strings.Contains(body, wire.ErrQueryTimeout) {
-		t.Fatalf("answered %d %s, want query_timeout", code, body)
-	}
-	if v, _ := d.obs.Reg.Counter(obs.MRequestCancelled, map[string]string{"op": "test.spin", "reason": "deadline"}); v != 1 {
-		t.Fatalf("deadline cancels %v", v)
-	}
-	if v, _ := d.obs.Reg.Counter(obs.MQueryTimeouts, map[string]string{"op": "test.spin"}); v != 1 {
-		t.Fatalf("query_timeouts_total %v", v)
-	}
-	// The connection went back to the pool clean: a read after it succeeds.
-	if err := d.st.ReadTx(func(r *store.Reader) error {
-		var n int
-		return r.Q().QueryRow(`SELECT 1`).Scan(&n)
-	}); err != nil {
-		t.Fatalf("read after the timeout: %v", err)
-	}
-}
-
 // noHeaderQueryTimeout is the query.timeout of TestWithoutTheHeaderQueryTimeoutApplies.
 //
 //   - It has to be an ordinary positive query.timeout: the config has no floor on

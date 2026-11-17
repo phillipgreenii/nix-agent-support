@@ -1,13 +1,8 @@
 package settle
 
 import (
-	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
 )
 
 // The decision at the boundaries of both thresholds, with a fixed clock.
@@ -44,65 +39,6 @@ func TestRemovalDueBoundaries(t *testing.T) {
 				t.Fatalf("share = %v, want %v", share, c.wantShare)
 			}
 		})
-	}
-}
-
-func gaugeOf(t *testing.T, e *env, name string) float64 {
-	t.Helper()
-	v, _ := e.obs.Reg.Gauge(name, nil)
-	return v
-}
-
-// Real SQLite, the fake clock and the real remove path: a settled Conversation quiet past
-// remove.after reads as due (no run ever completed), a dry run records nothing, a completed run
-// records its time in the gauge and the state file, and a restarted Settler reads it back.
-func TestRemovalDueGaugesAndLastRun(t *testing.T) {
-	e := newRemoveEnv(t, false)
-	e.oldSettled(5, removeAge+time.Hour)
-	e.clk.Advance(removeAge + time.Hour)
-	refresh := func() {
-		t.Helper()
-		groups, err := e.sett.groups(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		e.sett.refreshRemovalGauges(context.Background(), groups, map[string]bool{}, e.clk.Now())
-	}
-	refresh()
-	if got := gaugeOf(t, e, obs.MRemovalQuietShare); got != 1 {
-		t.Fatalf("quiet share = %v, want 1", got)
-	}
-	if got := gaugeOf(t, e, obs.MRemovalDue); got != 1 {
-		t.Fatalf("due = %v, want 1 (quiet Conversation and no run ever completed)", got)
-	}
-	if got := gaugeOf(t, e, obs.MRemovalLastRun); got != 0 {
-		t.Fatalf("last run = %v, want 0 before any run", got)
-	}
-
-	if _, err := e.sett.Remove(RemoveOptions{DryRun: true}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(e.state, RemovalRunFile)); err == nil {
-		t.Fatal("a dry run recorded a removal run")
-	}
-
-	at := e.clk.Now()
-	e.remove(sess)
-	if got, want := gaugeOf(t, e, obs.MRemovalLastRun), float64(at.UnixNano())/1e9; got != want {
-		t.Fatalf("last run gauge = %v, want %v", got, want)
-	}
-	if r, ok := LoadRemovalRun(e.state); !ok || r.AtNS != at.UnixNano() {
-		t.Fatalf("removal.json = %+v ok=%v, want at_ns %d", r, ok, at.UnixNano())
-	}
-
-	// A restarted Settler on the same state directory reads the time back at its first refresh.
-	e.open()
-	if got := gaugeOf(t, e, obs.MRemovalLastRun); got != 0 {
-		t.Fatalf("fresh Settler last run = %v before a refresh, want 0", got)
-	}
-	e.sett.refreshRemovalGauges(context.Background(), map[string]*conv{}, map[string]bool{}, e.clk.Now())
-	if got, want := gaugeOf(t, e, obs.MRemovalLastRun), float64(at.UnixNano())/1e9; got != want {
-		t.Fatalf("reloaded last run = %v, want %v", got, want)
 	}
 }
 

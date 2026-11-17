@@ -101,11 +101,6 @@ func (e *csEnv) appendFile(gen int, off int64) store.File {
 	return store.File{ID: id, Mode: "append", CurGen: gen, LastSize: off}
 }
 
-// missingGen is an append file whose current generation has no row.
-func (e *csEnv) missingGen(gen int) store.File {
-	return store.File{ID: e.st.NewFileID(), Mode: "append", CurGen: gen}
-}
-
 func (e *csEnv) settle(session string, files ...store.ManifestFile) {
 	e.t.Helper()
 	m, _ := json.Marshal(store.Manifest{Session: session, Method: "bytes", Files: files})
@@ -134,97 +129,6 @@ func dropTable(t *testing.T, st *store.Store, table string) {
 	if _, err := raw.ExecContext(context.Background(), `DROP TABLE `+table); err != nil {
 		t.Fatal(err)
 	}
-}
-
-func TestChangedSinceSettleEquivalentToTheAllGenerationsOracle(t *testing.T) {
-	type fixture struct {
-		name string
-		want bool
-		make func(e *csEnv) *conv
-	}
-	snap := func(gen int, size int64) store.File {
-		return store.File{ID: 9001, Mode: "snapshot", CurGen: gen, LastSize: size}
-	}
-	fixtures := []fixture{
-		{"unlisted file", true, func(e *csEnv) *conv {
-			a, b := e.appendFile(1, 10), e.appendFile(1, 5)
-			e.settle("s", mf(a, 1, 10))
-			return &conv{session: "s", files: []store.File{a, b}}
-		}},
-		{"snapshot different gen", true, func(e *csEnv) *conv {
-			e.settle("s", store.ManifestFile{File: 9001, Mode: "snapshot", Gen: 1, Size: 7})
-			return &conv{session: "s", files: []store.File{snap(2, 7)}}
-		}},
-		{"snapshot different size", true, func(e *csEnv) *conv {
-			e.settle("s", store.ManifestFile{File: 9001, Mode: "snapshot", Gen: 1, Size: 7})
-			return &conv{session: "s", files: []store.File{snap(1, 8)}}
-		}},
-		{"snapshot equal", false, func(e *csEnv) *conv {
-			e.settle("s", store.ManifestFile{File: 9001, Mode: "snapshot", Gen: 1, Size: 7})
-			return &conv{session: "s", files: []store.File{snap(1, 7)}}
-		}},
-		{"append different gen", true, func(e *csEnv) *conv {
-			a := e.appendFile(2, 10)
-			e.settle("s", mf(a, 1, 10))
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-		{"append different offset", true, func(e *csEnv) *conv {
-			a := e.appendFile(1, 12)
-			e.settle("s", mf(a, 1, 10))
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-		{"append equal", false, func(e *csEnv) *conv {
-			a := e.appendFile(1, 10)
-			e.settle("s", mf(a, 1, 10))
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-		{"no generation row equals offset zero", false, func(e *csEnv) *conv {
-			a := e.missingGen(1)
-			e.settle("s", mf(a, 1, 0))
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-		{"no generation row against a nonzero manifest size", true, func(e *csEnv) *conv {
-			a := e.missingGen(1)
-			e.settle("s", mf(a, 1, 5))
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-		{"manifest fails to unmarshal", true, func(e *csEnv) *conv {
-			a := e.appendFile(1, 10)
-			e.settleRaw("s", []byte(`"not an object"`))
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-		{"no settled row", false, func(e *csEnv) *conv {
-			a := e.appendFile(1, 10)
-			return &conv{session: "s", files: []store.File{a}}
-		}},
-	}
-	for _, fx := range fixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			e := newCSEnv(t)
-			c := fx.make(e)
-			old := oldChangedSinceSettle(e.st, c)
-			got := e.s.changedSinceSettle(c)
-			if got != old {
-				t.Fatalf("new %v, oracle %v", got, old)
-			}
-			if got != fx.want {
-				t.Fatalf("got %v, want %v", got, fx.want)
-			}
-		})
-	}
-
-	// Store.Close leaves nil handles (a query after it panics), so the store
-	// error is induced by dropping the settled table out from under it.
-	t.Run("store error on the settled read is unchanged", func(t *testing.T) {
-		e := newCSEnv(t)
-		a := e.appendFile(1, 12)
-		e.settle("s", mf(a, 1, 10))
-		c := &conv{session: "s", files: []store.File{a}}
-		dropTable(t, e.st, "settled")
-		if old, got := oldChangedSinceSettle(e.st, c), e.s.changedSinceSettle(c); old || got {
-			t.Fatalf("new %v, oracle %v, want both false", got, old)
-		}
-	})
 }
 
 // A store whose generations table cannot be read (SettledOf still works): the
@@ -268,46 +172,6 @@ func TestChangedSinceSettleSnapshotFilesReadNoGeneration(t *testing.T) {
 	}
 	if q := e.cnt.Queries(); q != 1 {
 		t.Fatalf("queries = %d, want 1 (the settled read only)", q)
-	}
-}
-
-func TestChangedSinceSettleWorkIsBoundedByTheConversation(t *testing.T) {
-	measure := func(t *testing.T, unrelated int) (rows, queries int64, nAppend int) {
-		e := newCSEnv(t)
-		var files []store.File
-		var mfs []store.ManifestFile
-		for i := 0; i < 3; i++ {
-			f := e.appendFile(1, int64(10+i))
-			files = append(files, f)
-			mfs = append(mfs, mf(f, 1, int64(10+i)))
-		}
-		e.settle("s", mfs...)
-		for i := 0; i < unrelated; i += 500 {
-			var recs []*store.Rec
-			for j := 0; j < 500 && i+j < unrelated; j++ {
-				id := e.st.NewFileID()
-				recs = append(recs,
-					&store.Rec{T: store.TFile, At: 10, File: id, Source: "claude-transcript", Mode: "append", Dev: 2, Ino: uint64(id)},
-					&store.Rec{T: store.TGen, At: 11, File: id, Gen: 1, Method: "bytes", Reason: "first"})
-			}
-			if err := e.st.Commit(recs...); err != nil {
-				t.Fatal(err)
-			}
-		}
-		c := &conv{session: "s", files: files}
-		e.cnt.Reset()
-		if e.s.changedSinceSettle(c) {
-			t.Fatal("unexpectedly changed")
-		}
-		return e.cnt.RowsRead(), e.cnt.Queries(), len(files)
-	}
-	r0, q0, n := measure(t, 0)
-	r2k, q2k, _ := measure(t, 2000)
-	if r0 != r2k {
-		t.Fatalf("RowsRead depends on the table size: %d with 0 unrelated rows, %d with 2000", r0, r2k)
-	}
-	if max := int64(n + 1); q0 > max || q2k > max {
-		t.Fatalf("queries %d / %d, want at most %d", q0, q2k, max)
 	}
 }
 

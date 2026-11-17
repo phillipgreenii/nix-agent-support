@@ -3,13 +3,11 @@ package settle
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/faults"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/fsx"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
 )
@@ -77,42 +75,6 @@ func TestLiveProcessBlocks(t *testing.T) {
 	e.tick()
 	if e.stage() != StageSettled {
 		t.Fatal("not settled after the Process left")
-	}
-}
-
-func TestCheckClausesFailOnTheirOwn(t *testing.T) {
-	cases := map[string]struct {
-		prep   func(e *env)
-		reason string
-	}{
-		"copy_offset": {func(e *env) {
-			e.write(e.transcript(), line(9), e.clk.Now().Add(-48*time.Hour), true) // not ingested
-		}, ReasonCopyOffset},
-		"parse_behind": {func(e *env) {
-			e.write(e.transcript(), line(9), e.clk.Now().Add(-48*time.Hour), true)
-			if _, err := e.cp.Ingest(e.path(e.transcript())); err != nil { // copied, not parsed
-				t.Fatal(err)
-			}
-		}, ReasonParseBehind},
-		"copy_tail": {func(e *env) {
-			p := e.path(e.transcript())
-			b, _ := os.ReadFile(p)
-			b[len(b)-3] ^= 0x01 // same size, same newline, different tail
-			_ = os.WriteFile(p, b, 0o644)
-			_ = os.Chtimes(p, e.clk.Now().Add(-48*time.Hour), e.clk.Now().Add(-48*time.Hour))
-		}, ReasonCopyTail},
-	}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			e := newEnv(t, false)
-			e.skipInv = name == "copy_tail"
-			e.seed(3, 48*time.Hour)
-			c.prep(e)
-			e.tick()
-			if got := e.heldReason(); got != c.reason {
-				t.Fatalf("held reason %s, want %s", got, c.reason)
-			}
-		})
 	}
 }
 
@@ -226,72 +188,6 @@ func TestNewWritesReturnToQuietAndTailIsAnotherSegment(t *testing.T) {
 	}
 }
 
-func TestTornTail(t *testing.T) {
-	torn := `{"type":"user","uuid":"t1","sessionId":"` + sess + `","timestamp":"2026-10-29T20:00:30Z","message":{"role":"user","content":"torn but whole"}}`
-	t.Run("quiet parses a valid tail", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.seed(2, 48*time.Hour)
-		e.write(e.transcript(), torn, e.clk.Now().Add(-48*time.Hour), true)
-		e.ingest(e.transcript())
-		e.tick()
-		if e.stage() != StageSettled {
-			t.Fatalf("stage %s", e.stage())
-		}
-		if n, _ := e.st.TornTails(); len(n) != 0 {
-			t.Fatal("a parsed tail left a fact")
-		}
-	})
-	t.Run("quiet invalid tail records a fact and the check passes", func(t *testing.T) {
-		e := newEnv(t, false)
-		first := e.seed(2, 48*time.Hour)
-		partial := `{"type":"user","uuid":"t2","sess`
-		e.write(e.transcript(), partial, e.clk.Now().Add(-48*time.Hour), true)
-		e.ingest(e.transcript())
-		e.tick()
-		if e.stage() != StageSettled {
-			t.Fatalf("stage %s", e.stage())
-		}
-		facts, _ := e.st.TornTails()
-		if len(facts) != 1 || facts[0].Len != int64(len(partial)) || facts[0].Off != int64(len(first)) {
-			t.Fatalf("facts %+v", facts)
-		}
-		if got := e.raw(e.fileID(), len(first+partial)); got != first+partial {
-			t.Fatal("tail bytes not kept in the archive")
-		}
-		if len(e.obs.EventsNamed(obs.EvTornTailPending)) == 0 {
-			t.Fatal("no torn_tail_pending event")
-		}
-		// Later growth (a newline) invalidates the fact and parses.
-		e.write(e.transcript(), "\n", e.clk.Now(), true)
-		e.ingest(e.transcript())
-		e.clk.Advance(25 * time.Hour)
-		e.tick()
-		if f, _ := e.st.TornTails(); len(f) != 0 {
-			t.Fatalf("fact survived growth: %+v", f)
-		}
-	})
-	t.Run("at maxLineBytes holds", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.seed(2, 48*time.Hour)
-		e.write(e.transcript(), strings.Repeat("x", 1<<20), e.clk.Now().Add(-48*time.Hour), true)
-		e.ingest(e.transcript())
-		e.tick()
-		if got := e.heldReason(); got != ReasonTornTooLong {
-			t.Fatalf("reason %s", got)
-		}
-	})
-	t.Run("not yet quiet records no fact", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.seed(2, 48*time.Hour)
-		e.write(e.transcript(), `{"half`, e.clk.Now().Add(-time.Hour), true)
-		e.ingest(e.transcript())
-		e.tick()
-		if f, _ := e.st.TornTails(); len(f) != 0 || e.stage() != StageQuiet {
-			t.Fatalf("facts %+v stage %s", f, e.stage())
-		}
-	})
-}
-
 func TestSettleOrderOnTheRecordingWrapper(t *testing.T) {
 	e := newEnv(t, false)
 	e.seed(3, 48*time.Hour)
@@ -312,34 +208,6 @@ func TestSettleOrderOnTheRecordingWrapper(t *testing.T) {
 	)
 	if err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestCrashPointsConverge(t *testing.T) {
-	for _, point := range []string{"settle.after-temp", "settle.after-rename", "settle.after-commit", "settle.partial-delete"} {
-		t.Run(point, func(t *testing.T) {
-			e := newEnv(t, false)
-			content := e.seed(6, 48*time.Hour)
-			file := e.fileID()
-			disarm := faults.ArmPanic(point)
-			crashed := faults.Recover(func() { _, _ = e.sett.Tick() })
-			disarm()
-			if !crashed {
-				t.Fatalf("%s not reached", point)
-			}
-			e.crash()
-			e.tick()
-			if e.stage() != StageSettled {
-				t.Fatalf("stage %s after recovery", e.stage())
-			}
-			if got := e.raw(file, len(content)); got != content {
-				t.Fatal("bytes lost")
-			}
-			f, _ := e.st.File(file)
-			if _, err := os.Stat(e.st.CopyPath(file, f.CurGen)); !os.IsNotExist(err) {
-				t.Fatal("covered copy bytes remain after recovery")
-			}
-		})
 	}
 }
 
@@ -557,44 +425,6 @@ func TestRegistryVersionsGoIntoTheSessionArchive(t *testing.T) {
 	}
 }
 
-// seedSession writes n lines for one session id, quiet since age, and ingests it.
-func (e *env) seedSession(id string, n int, age time.Duration) {
-	e.t.Helper()
-	var s string
-	for i := 1; i <= n; i++ {
-		s += strings.ReplaceAll(line(i), sess, id)
-	}
-	rel := "projects/example-project/" + id + ".jsonl"
-	e.write(rel, s, e.clk.Now().Add(-age), false)
-	e.ingest(rel)
-	e.parseAll()
-}
-
-func TestTickReturnsStats(t *testing.T) {
-	e := newEnv(t, false)
-	id := func(n int) string { return fmt.Sprintf("0a1b2c3d-0000-4000-8000-00000000010%d", n) }
-	for i := 1; i <= 3; i++ {
-		e.seedSession(id(i), 4, 48*time.Hour)
-	}
-	first, err := e.sett.Tick()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := (TickStats{Examined: 3, SettledNow: 3, Transitions: 3}); first != want {
-		t.Fatalf("first tick %+v, want %+v", first, want)
-	}
-	e.seedSession(id(4), 4, time.Minute)
-	e.live[id(4)] = true
-	e.seedSession(id(5), 4, 48*time.Hour)
-	got, err := e.sett.Tick()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := (TickStats{Examined: 5, Unchanged: 3, SettledNow: 1, Transitions: 1}); got != want {
-		t.Fatalf("second tick %+v, want %+v", got, want)
-	}
-}
-
 // A tick reports how long each of its parts took: a slow live-process read
 // (the injected Live advances the fake clock) lands in the reads phase and
 // nowhere else.
@@ -614,48 +444,5 @@ func TestTickRecordsPhaseDurations(t *testing.T) {
 	got.LockWait = 0 // real time, not the fake clock
 	if want := (TickPhases{Reads: 7 * time.Second}); got != want {
 		t.Fatalf("phases = %+v, want %+v", got, want)
-	}
-}
-
-// fiveStageFixture seeds 2 live, 1 quiet, 1 held and 1 settled Conversation.
-func (e *env) fiveStageFixture() {
-	e.t.Helper()
-	id := func(n int) string { return fmt.Sprintf("0a1b2c3d-0000-4000-8000-00000000020%d", n) }
-	for i := 1; i <= 2; i++ {
-		e.seedSession(id(i), 3, 48*time.Hour)
-		e.live[id(i)] = true
-	}
-	e.seedSession(id(3), 3, time.Minute) // written a minute ago: not quiet long enough to settle
-	e.seedSession(id(4), 3, 48*time.Hour)
-	// A write the copier has not caught up with holds the Conversation.
-	e.write("projects/example-project/"+id(4)+".jsonl", line(9), e.clk.Now().Add(-48*time.Hour), true)
-	e.seedSession(id(5), 3, 48*time.Hour)
-}
-
-// The counts a refresh publishes are the figures it sets on the
-// conversations_by_stage gauge, live and quiet included, from the one tick.
-func TestLastCountsAreThePublishedGaugeFigures(t *testing.T) {
-	e := newEnv(t, false)
-	if _, _, ok := e.sett.LastCounts(); ok {
-		t.Fatal("counts published before any refresh")
-	}
-	e.fiveStageFixture()
-	e.tick()
-	got, at, ok := e.sett.LastCounts()
-	if !ok || at.IsZero() {
-		t.Fatalf("no counts after a tick: %v %v", ok, at)
-	}
-	want := map[string]int{"live": 2, "quiet": 1, "held": 1, "settled": 1, "removal_pending": 0, "removed": 0}
-	for k, w := range want {
-		if got[k] != w {
-			t.Errorf("published %s = %d, want %d (all: %v)", k, got[k], w, got)
-		}
-		if g, _ := e.obs.Reg.Gauge(obs.MConversationsByStage, map[string]string{"stage": k}); int(g) != got[k] {
-			t.Errorf("gauge %s = %v, published %d", k, g, got[k])
-		}
-	}
-	got["live"] = 99 // the returned map is a copy
-	if again, _, _ := e.sett.LastCounts(); again["live"] != 2 {
-		t.Fatalf("LastCounts shares its map: %v", again)
 	}
 }

@@ -114,29 +114,6 @@ func TestLastSeenSkipsLiveAndUnchangedConversations(t *testing.T) {
 	}
 }
 
-// One statement loads every file's last-seen time, and reading them costs none,
-// so the count per tick does not grow with the number of files.
-func TestLastSeenStatementCountIsConstant(t *testing.T) {
-	count := func(n int) (prefetch, reads int64) {
-		e := newCSEnv(t)
-		groups := lastSeenFixture(e, n)
-		e.cnt.Reset()
-		e.s.prefetchLastSeen(context.Background(), groups, map[string]bool{}, map[string]bool{})
-		prefetch = e.cnt.Queries()
-		e.cnt.Reset()
-		for _, c := range groups {
-			e.s.lastSeen(context.Background(), c.files[0])
-		}
-		return prefetch, e.cnt.Queries()
-	}
-	sp, sr := count(6)
-	lp, lr := count(60)
-	t.Logf("last-seen statements: 6 files prefetch %d reads %d, 60 files prefetch %d reads %d", sp, sr, lp, lr)
-	if sp != lp || lp > 2 || sr != 0 || lr != 0 {
-		t.Fatalf("statements grow with the data: prefetch %d/%d, reads %d/%d", sp, lp, sr, lr)
-	}
-}
-
 // newest over an uncached multi-file conversation reads every file's last-seen
 // time in one statement, and agrees with the per-file computation.
 func TestNewestBatchesUncachedFiles(t *testing.T) {

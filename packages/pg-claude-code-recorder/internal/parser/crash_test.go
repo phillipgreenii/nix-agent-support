@@ -2,112 +2,17 @@ package parser_test
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/parser"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/sources"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/testkit"
 )
 
 func crashLine(f, r, i int) string {
 	return fmt.Sprintf(`{"type":"assistant","uuid":"u%d-%d-%d","sessionId":"example-session-%d","timestamp":"2026-10-29T20:00:00Z","message":{"id":"m%d-%d-%d","model":"example-model-a","role":"assistant","usage":{"output_tokens":5},"content":[{"type":"text","text":"some words %d"}]}}`+"\n", f, r, i, f, f, r, i, r)
-}
-
-// twoPhase adds four files and parses them (phase one, then afterOne), then
-// grows each file over two rounds with a parse after each (phase two).
-func twoPhase(k *testkit.Kit, afterOne func()) {
-	ids := make([]int64, 4)
-	for f := range ids {
-		ids[f] = k.Add("example-proj", fmt.Sprintf("example-session-%d.jsonl", f), crashLine(f, 0, 0))
-		k.Parser.Notify(ids[f])
-	}
-	if err := k.Parser.Drain(); err != nil {
-		k.T.Fatal(err)
-	}
-	if afterOne != nil {
-		afterOne()
-	}
-	for r := 1; r <= 2; r++ {
-		for f, id := range ids {
-			k.Append(id, crashLine(f, r, 1)+crashLine(f, r, 2))
-			k.Parser.Notify(id)
-		}
-		if err := k.Parser.Drain(); err != nil {
-			k.T.Fatal(err)
-		}
-	}
-}
-
-// TestRolledBackIndexTailIsRebuiltFromTheJournalAndTheCopies models what
-// synchronous=NORMAL allows after a power loss: the database file is an OLDER
-// image (the last commits, capture side and parse side, are gone) while the
-// journal and the copies hold everything. Reopening replays the journal, the
-// capture-side state is whole again, and a parse resumes from the older stored
-// offsets, ending with the same records as a run that lost nothing.
-func TestRolledBackIndexTailIsRebuiltFromTheJournalAndTheCopies(t *testing.T) {
-	ref := testkit.New(t)
-	twoPhase(ref, nil)
-	ref.Parse()
-	want := indexDump(t, ref)
-
-	k := testkit.New(t)
-	var old []byte
-	var seqThen int64
-	var parsedThen map[int64]int64
-	twoPhase(k, func() {
-		if err := k.Store.Barrier(); err != nil {
-			t.Fatal(err)
-		}
-		b, err := os.ReadFile(filepath.Join(k.Dir, store.DBName))
-		if err != nil {
-			t.Fatal(err)
-		}
-		old, seqThen = b, k.Store.LastSeq()
-		parsedThen = map[int64]int64{}
-		gens, _ := k.Store.AllGenerations()
-		for _, g := range gens {
-			parsedThen[g.File] = g.ParseOffset
-		}
-	})
-	dir := k.Dir
-	_ = k.Store.Close()
-	// The power loss: only the older database image survives next to the journal
-	// and the copies.
-	for _, suf := range []string{"-wal", "-shm"} {
-		_ = os.Remove(filepath.Join(dir, store.DBName+suf))
-	}
-	if err := os.WriteFile(filepath.Join(dir, store.DBName), old, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	k2 := testkit.NewInDir(t, dir, nil)
-	if k2.Store.LastSeq() <= seqThen {
-		t.Fatalf("replay did not advance last_seq past the old image (%d <= %d)", k2.Store.LastSeq(), seqThen)
-	}
-	gens, err := k2.Store.AllGenerations()
-	if err != nil || len(gens) != 4 {
-		t.Fatalf("generations after replay: %d, %v", len(gens), err)
-	}
-	for _, g := range gens {
-		st, err := os.Stat(k2.Store.CopyPath(g.File, g.Gen))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if g.CopyOffset != st.Size() {
-			t.Fatalf("file %d copy offset %d after replay, copy holds %d bytes", g.File, g.CopyOffset, st.Size())
-		}
-		if g.ParseOffset != parsedThen[g.File] {
-			t.Fatalf("file %d parse offset %d, want the old image's %d (the parse tail is rolled back)", g.File, g.ParseOffset, parsedThen[g.File])
-		}
-	}
-	k2.Parse()
-	if got := indexDump(t, k2); got != want {
-		t.Fatalf("records after the rolled-back tail differ from a clean run\n--- got\n%s\n--- want\n%s", got, want)
-	}
 }
 
 func TestCoalesceWaitsForTheBurstThenReturns(t *testing.T) {

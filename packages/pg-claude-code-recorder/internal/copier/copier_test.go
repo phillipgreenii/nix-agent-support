@@ -19,7 +19,6 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/faults"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/fsx"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/scope"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 )
 
@@ -130,22 +129,6 @@ func TestCloneOrderTempFsyncRenameDirFsyncCommit(t *testing.T) {
 	_ = r
 }
 
-func TestENOTSUPAndEXDEVSelectByteModeWithoutError(t *testing.T) {
-	for name, errno := range map[string]error{"ENOTSUP": unix.ENOTSUP, "EXDEV": unix.EXDEV} {
-		t.Run(name, func(t *testing.T) {
-			e := newEnv(t, func(e *env) { e.clone.ok = true; e.clone.err = &os.LinkError{Op: "clone", Err: errno} })
-			r := e.ingest(e.write(tx, "abc\n"))
-			e.mustEqual(r.File, "abc\n")
-			if g := e.gen(r.File, 1); g.Method != "bytes" {
-				t.Fatalf("method %s", g.Method)
-			}
-			if got := e.eventAttr(obs.EvCopyMethod, "reason"); !contains(got, name) {
-				t.Fatalf("reason %s not logged: %v", name, got)
-			}
-		})
-	}
-}
-
 func TestOtherCloneErrnoIsAFault(t *testing.T) {
 	e := newEnv(t, func(e *env) { e.clone.ok = true; e.clone.err = unix.EIO })
 	if _, err := e.cp.Ingest(e.write(tx, "abc\n")); err == nil || !errors.Is(err, unix.EIO) {
@@ -165,16 +148,6 @@ func TestAppendResumesFromCommittedOffset(t *testing.T) {
 	if res := e.ingest(p); res.Action != "unchanged" {
 		t.Fatalf("action %s", res.Action)
 	}
-}
-
-func TestTornLineIsCopiedAtOnce(t *testing.T) {
-	e := newEnv(t)
-	p := e.write(tx, "whole\npart")
-	r := e.ingest(p)
-	e.mustEqual(r.File, "whole\npart")
-	e.appendTo(tx, "ial\n")
-	e.ingest(p)
-	e.mustEqual(r.File, "whole\npartial\n")
 }
 
 func TestCopyOrderAppendFsyncCommit(t *testing.T) {
@@ -356,23 +329,6 @@ func TestDirectoryRenameKeepsEveryCopy(t *testing.T) {
 	if len(cur) != 1 || cur[0] != na {
 		t.Fatalf("current %v", cur)
 	}
-}
-
-func TestHardLinkIsOneFileWithTwoPaths(t *testing.T) {
-	e := newEnv(t)
-	p := e.write(tx, "shared\n")
-	l := e.abs("projects/example-project/link.jsonl")
-	if err := os.Link(p, l); err != nil {
-		t.Fatal(err)
-	}
-	r1, r2 := e.ingest(p), e.ingest(l)
-	if r1.File != r2.File {
-		t.Fatalf("hard link made two files: %d %d", r1.File, r2.File)
-	}
-	if cur, _ := e.st.CurrentPaths(r1.File); len(cur) != 2 {
-		t.Fatalf("paths %v", cur)
-	}
-	e.mustEqual(r1.File, "shared\n")
 }
 
 func TestSymbolicLinkIsRecordedAndNeverFollowed(t *testing.T) {
@@ -604,24 +560,6 @@ func TestBlockListAndOutOfScopeAreNotIngested(t *testing.T) {
 	}
 }
 
-func TestFullContentsAreNotInTheDatabaseOrJournal(t *testing.T) {
-	e := newEnv(t)
-	marker := "EXAMPLE-DISTINCT-MARKER-0123456789"
-	body := strings.Repeat(marker+"\n", 500)
-	e.ingest(e.write(tx, body))
-	e.ingest(e.write("sessions/5.json", `{"note":"`+marker+`"}`))
-	e.reopen() // checkpoints the WAL
-	for _, name := range []string{"index.db", "index.db-wal", "observations.journal"} {
-		b, err := os.ReadFile(filepath.Join(e.state, name))
-		if err != nil {
-			continue
-		}
-		if bytes.Contains(b, []byte(marker)) {
-			t.Fatalf("%s holds file contents", name)
-		}
-	}
-}
-
 func TestInodeAtNewPathNeedsBirthTimeAndFirstBytes(t *testing.T) {
 	e := newEnv(t)
 	body := strings.Repeat("the first bytes of the original file.\n", 4)
@@ -775,37 +713,6 @@ func (f *enospcFile) WriteAt(p []byte, off int64) (int, error) {
 
 // ---- crash points ----
 
-func TestCrashPointsRecoverOnReopen(t *testing.T) {
-	for _, point := range []string{"copy.after-read", "copy.after-append", "copy.after-fsync", "copy.after-commit"} {
-		t.Run(point, func(t *testing.T) {
-			e := newEnv(t)
-			p := e.write(tx, "alpha\n")
-			r := e.ingest(p)
-			e.appendTo(tx, "beta\ngamma\n")
-			disarm := faults.ArmPanic(point)
-			crashed := faults.Recover(func() { _, _ = e.cp.Ingest(p) })
-			disarm()
-			if !crashed {
-				t.Fatalf("%s never reached", point)
-			}
-			e.reopen()
-			if err := e.cp.Recover(); err != nil {
-				t.Fatal(err)
-			}
-			e.ingest(p)
-			e.mustEqual(r.File, "alpha\nbeta\ngamma\n")
-			if v, _ := e.obs.Reg.Counter(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}); v != 0 {
-				t.Fatalf("%s: copy_trimmed dropped bytes %v with the source present", point, v)
-			}
-			trimmed := len(e.obs.EventsNamed(obs.EvCopyTrimmed))
-			wantTrim := point == "copy.after-append" || point == "copy.after-fsync"
-			if (trimmed == 1) != wantTrim {
-				t.Fatalf("%s: copy_trimmed_on_start events = %d", point, trimmed)
-			}
-		})
-	}
-}
-
 func TestCrashBeforeFirstOffsetCommitOfANewFile(t *testing.T) {
 	e := newEnv(t)
 	p := e.write(tx, "fresh\n")
@@ -910,26 +817,6 @@ func TestRecoverMarksCopyMismatchAndRecopiesFromTheOriginal(t *testing.T) {
 	e.mustEqual(r.File, "0123456789\n")
 }
 
-func TestRecoverCopyMismatchWithoutOriginalStartsNewGeneration(t *testing.T) {
-	e := newEnv(t)
-	p := e.write(tx, "0123456789\n")
-	r := e.ingest(p)
-	if err := os.Truncate(e.st.CopyPath(r.File, 1), 3); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(p); err != nil {
-		t.Fatal(err)
-	}
-	e.reopen()
-	if err := e.cp.Recover(); err != nil {
-		t.Fatal(err)
-	}
-	f := e.file(r.File)
-	if f.CurGen != 2 || f.State != "copy_mismatch" {
-		t.Fatalf("file %+v", f)
-	}
-}
-
 func TestRecoverRemovesLeftoverTemporaryFiles(t *testing.T) {
 	e := newEnv(t)
 	tmp := filepath.Join(e.state, "copies", "99.1.tmp")
@@ -1024,50 +911,4 @@ func mustFiles(t *testing.T, e *env) []store.File {
 		t.Fatal(err)
 	}
 	return fs
-}
-
-// A path that an older scope classified as unparsed snapshot (workflow
-// subagent files) is ingested under its new source: the old file row keeps its
-// stored versions but loses the path, and a new file row takes it over.
-func TestSourceChangeStartsANewFileAndClosesTheOldPath(t *testing.T) {
-	const wf = "projects/example-project/11111111-1111-4111-8111-111111111111/subagents/workflows/wf_1/"
-	for _, c := range []struct {
-		name, file, src, mode string
-	}{
-		{"transcript", "agent-a1.jsonl", scope.SrcTranscript, "append"},
-		{"meta", "agent-a1.meta.json", scope.SrcSubagentMD, "snapshot"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			e := newEnv(t)
-			content := `{"agentType":"general-purpose"}` + "\n"
-			p := e.write(wf+c.file, content)
-			fi, _ := os.Lstat(p)
-			ident, _ := identityOf(p, fi)
-			// The state an older recorder left: the same path as unparsed snapshot.
-			old, err := e.cp.createFile(p, ident, scope.SrcUnparsed, string(scope.Snapshot), "", 0)
-			if err != nil {
-				t.Fatal(err)
-			}
-			r := e.ingest(p)
-			if r.File == old.ID {
-				t.Fatal("the old unparsed row was continued")
-			}
-			nf := e.file(r.File)
-			if nf.Source != c.src || nf.Mode != c.mode {
-				t.Fatalf("new row %s/%s, want %s/%s", nf.Source, nf.Mode, c.src, c.mode)
-			}
-			if of := e.file(old.ID); of.Source != scope.SrcUnparsed {
-				t.Fatalf("old row source %s", of.Source)
-			}
-			if cur, _ := e.st.CurrentPaths(old.ID); len(cur) != 0 {
-				t.Fatalf("old row still holds %v", cur)
-			}
-			if cur, _ := e.st.CurrentPaths(r.File); len(cur) != 1 || cur[0] != p {
-				t.Fatalf("new row paths %v", cur)
-			}
-			if again := e.ingest(p); again.File != r.File {
-				t.Fatalf("second ingest moved to file %d", again.File)
-			}
-		})
-	}
 }

@@ -2,7 +2,6 @@ package serve
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -10,7 +9,6 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/copier"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/watcher"
 )
 
 func paceCorpus(e *env, n int) {
@@ -118,43 +116,5 @@ func TestBackfillStopsBetweenFiles(t *testing.T) {
 	}
 	if d.afterBatch(ctx, results) || d.filesCopied.Load() != 1 {
 		t.Fatal("a cancelled context still handled a file")
-	}
-}
-
-// A sweep aborted part-way leaves the store consistent: the next sweep ingests
-// everything, and the result equals an uninterrupted run over the same corpus.
-func TestSweepAbortThenNextSweepIngestsEverything(t *testing.T) {
-	const n = 30
-	e := newEnv(t, false)
-	e.cfg.MaxFilesPerSecond = 100
-	paceCorpus(e, n)
-	d := e.open(t)
-	defer func() { _ = d.Close() }()
-	ctx, cancel := context.WithCancel(context.Background())
-	time.AfterFunc(50*time.Millisecond, cancel) // inside the paced catch-up
-	if err := d.w.RescanContext(ctx); !errors.Is(err, watcher.ErrSweepAborted) {
-		t.Fatalf("first sweep err = %v, want ErrSweepAborted", err)
-	}
-	if err := d.w.Rescan(); err != nil {
-		t.Fatal(err)
-	}
-	got, err := d.coverage("files")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	ref := newEnv(t, false)
-	paceCorpus(ref, n)
-	rd := ref.open(t)
-	defer func() { _ = rd.Close() }()
-	if err := rd.w.Rescan(); err != nil {
-		t.Fatal(err)
-	}
-	want, err := rd.coverage("files")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Files != want.Files || got.Files != n || got.Backfill.Copied != want.Backfill.Copied {
-		t.Fatalf("after abort+resweep files %d copied %d; uninterrupted files %d copied %d", got.Files, got.Backfill.Copied, want.Files, want.Backfill.Copied)
 	}
 }

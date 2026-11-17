@@ -1,7 +1,6 @@
 package serve
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,34 +81,6 @@ func TestUnchangedLargeSnapshotIsNotOpened(t *testing.T) {
 	}
 	if got := ingestCount(s.d, "snapshot") - before; got != 1 {
 		t.Fatalf("changed snapshot stored %v times, want 1", got)
-	}
-}
-
-// A small, old, unchanged snapshot file (the registry and session-mode JSON
-// files: about half of the files a real sweep walks) is skipped without being
-// opened, like a large one. This is the regression guard for sweeps that
-// re-ingested every small snapshot file every time.
-func TestUnchangedSmallSnapshotIsNotOpened(t *testing.T) {
-	for _, size := range []int{10, 64 << 10, largeSnap} {
-		t.Run(fmt.Sprint(size), func(t *testing.T) {
-			s := newSnapEnv(t, size)
-			for i := range 3 {
-				if n := s.opensDuring(t); n != 0 {
-					t.Fatalf("sweep %d opened %d source files over unchanged files, want 0", i, n)
-				}
-			}
-			before := ingestCount(s.d, "snapshot")
-			s.write(strings.Repeat("b", size)) // same size, new content, mtime restored to old
-			if err := os.Chtimes(s.path, time.Now().Add(-30*time.Minute), time.Now().Add(-30*time.Minute)); err != nil {
-				t.Fatal(err)
-			}
-			if n := s.opensDuring(t); n == 0 {
-				t.Fatal("a small snapshot file with a new mtime was not opened")
-			}
-			if got := ingestCount(s.d, "snapshot") - before; got != 1 {
-				t.Fatalf("changed snapshot stored %v times, want 1", got)
-			}
-		})
 	}
 }
 

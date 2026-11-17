@@ -3,8 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 )
@@ -99,41 +97,5 @@ func TestCheckpointConcurrentWithClose(t *testing.T) {
 	wg.Wait()
 	if _, _, err := s.Checkpoint(); err == nil {
 		t.Fatal("Checkpoint after Close returned nil error")
-	}
-}
-
-// A WAL that grew past journal_size_limit is truncated to the limit once a
-// complete checkpoint lets the next writer restart it (the file does not
-// shrink by itself while the WAL merely sits idle).
-func TestWALFileShrinksToLimitAfterCompleteCheckpoint(t *testing.T) {
-	const limit = 64 * 1024
-	dir := t.TempDir()
-	s, err := Open(dir, Options{JournalSizeLimit: limit})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = s.Close() }()
-	if _, err := s.wdb.ExecContext(context.Background(), `PRAGMA wal_autocheckpoint=0`); err != nil {
-		t.Fatal(err)
-	}
-	for i := 0; i < 200; i++ {
-		commitFile(t, s)
-	}
-	wal := filepath.Join(dir, DBName+"-wal")
-	fi, err := os.Stat(wal)
-	if err != nil || fi.Size() <= 4*limit {
-		t.Fatalf("setup: WAL %v %v, want well over %d", fi, err, limit)
-	}
-	log, done, err := s.Checkpoint()
-	if err != nil || done != log {
-		t.Fatalf("checkpoint log=%d done=%d err=%v", log, done, err)
-	}
-	commitFile(t, s) // the next writer restarts the WAL and applies the limit
-	fi, err = os.Stat(wal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if fi.Size() > limit {
-		t.Fatalf("WAL file is %d bytes after a complete checkpoint and a write, want <= %d", fi.Size(), limit)
 	}
 }

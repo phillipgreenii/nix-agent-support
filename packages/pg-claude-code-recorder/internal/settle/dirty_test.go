@@ -1,12 +1,10 @@
 package settle
 
 import (
-	"os"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/copier"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
 )
 
@@ -160,107 +158,6 @@ func TestLiveChangedIsRememberedOnceAndSignals(t *testing.T) {
 }
 
 // ---- every call site of a file-state change feeds the dirty set ----
-
-// drain empties the dirty set and returns what it held.
-func (e *env) drain() map[string]int64 { return e.sett.TakeDirty() }
-
-func (e *env) wantDirty(what string) map[string]int64 {
-	e.t.Helper()
-	got := e.drain()
-	if _, ok := got[sess]; !ok {
-		e.t.Fatalf("%s: the Conversation is not in the dirty set %v", what, got)
-	}
-	return got
-}
-
-func TestEveryFileStateWriteFeedsTheDirtySet(t *testing.T) {
-	t.Run("copy commit carries the new offset", func(t *testing.T) {
-		e := newEnv(t, false)
-		content := e.seed(3, time.Hour)
-		if got := e.wantDirty("first copy"); got[sess] != int64(len(content)) {
-			t.Fatalf("offset %d, want %d", got[sess], len(content))
-		}
-		more := line(9)
-		e.write(e.transcript(), more, e.clk.Now(), true)
-		e.ingest(e.transcript())
-		if got := e.wantDirty("append"); got[sess] != int64(len(content+more)) {
-			t.Fatalf("offset %d, want %d", got[sess], len(content+more))
-		}
-	})
-	t.Run("backfill batch", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.write(e.transcript(), line(1), e.clk.Now(), false)
-		for _, r := range e.cp.IngestBatch([]string{e.path(e.transcript())}) {
-			if r.Err != nil {
-				t.Fatal(r.Err)
-			}
-		}
-		if got := e.wantDirty("batch"); got[sess] != int64(len(line(1))) {
-			t.Fatalf("offset %d", got[sess])
-		}
-	})
-	t.Run("tombstone through a sweep", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.seed(2, time.Hour)
-		e.drain()
-		if err := os.Remove(e.path(e.transcript())); err != nil {
-			t.Fatal(err)
-		}
-		if err := e.cp.SweepMissing(map[copier.Identity]bool{}); err != nil {
-			t.Fatal(err)
-		}
-		e.wantDirty("tombstone")
-	})
-	t.Run("doctor generation", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.seed(5, time.Hour)
-		file := e.fileID()
-		f, _ := e.st.File(file)
-		cp := e.st.CopyPath(file, f.CurGen)
-		b, _ := os.ReadFile(cp)
-		b[10] ^= 0xff
-		if err := os.WriteFile(cp, b, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		e.drain()
-		if _, err := e.sett.Doctor(); err != nil {
-			t.Fatal(err)
-		}
-		e.wantDirty("doctor new generation")
-	})
-	t.Run("settler generation (torn tail)", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.seed(2, 48*time.Hour)
-		partial := `{"type":"user","uuid":"t2","sess`
-		e.write(e.transcript(), partial, e.clk.Now().Add(-48*time.Hour), true)
-		e.ingest(e.transcript())
-		e.drain()
-		e.tick()
-		if facts, _ := e.st.TornTails(); len(facts) != 1 {
-			t.Fatalf("no torn-tail fact written: %+v", facts)
-		}
-		e.wantDirty("torn-tail fact")
-	})
-	t.Run("removal path close", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.remove_(true)
-		e.oldSettled(6, removeAge+time.Hour)
-		e.drain()
-		if rep := e.remove(sess); len(rep.Removed) != 1 {
-			t.Fatalf("%+v", rep)
-		}
-		e.wantDirty("removal closes the paths")
-	})
-	t.Run("extract path write", func(t *testing.T) {
-		e := newEnv(t, false)
-		e.removedConversation()
-		e.drain()
-		if _, err := e.sett.Extract(sess, ""); err != nil {
-			t.Fatal(err)
-		}
-		e.wantDirty("extract registers the restored path")
-	})
-}
 
 // The group rebuild TakeDirty does for a file it has not placed queues for the
 // run lock through the same accounting as the other lock takers.

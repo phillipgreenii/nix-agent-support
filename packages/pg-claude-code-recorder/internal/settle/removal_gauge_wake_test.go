@@ -114,18 +114,6 @@ func TestRemovalRefreshesTheGaugesOnceAndMatchesTheScan(t *testing.T) {
 	}
 }
 
-func TestDoctorRunRefreshesTheRemovalGaugesOnTheNextWake(t *testing.T) {
-	e := quietRemovalWakeEnv(t)
-	base := e.gaugeRefreshes()
-	if _, err := e.sett.Doctor(); err != nil {
-		t.Fatal(err)
-	}
-	e.wake()
-	if got := e.gaugeRefreshes() - base; got != 1 {
-		t.Fatalf("%d refreshes after a doctor run and a wake, want 1", got)
-	}
-}
-
 func TestQuarantineRestoreRefreshesTheRemovalGaugesOnTheNextWake(t *testing.T) {
 	e := quietRemovalWakeEnv(t)
 	dir := t.TempDir()

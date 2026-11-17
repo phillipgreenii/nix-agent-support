@@ -2,7 +2,6 @@ package serve
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -114,46 +113,5 @@ func TestWaitsWakeOnCancel(t *testing.T) {
 				t.Fatal("the wait ignored the cancelled context")
 			}
 		})
-	}
-}
-
-// The sweep and the first catch-up stay under the configured cap on the daemon's
-// clock and still ingest every file.
-func TestSweepAndCatchUpRespectTheCapAndStillFinish(t *testing.T) {
-	const rate, files = 10, 30
-	e, d, clk := fakeClockDaemon(t, func(e *env) { e.cfg.MaxFilesPerSecond = rate })
-	old := clk.Now().Add(-time.Hour)
-	for i := 0; i < files; i++ {
-		e.transcript(fmt.Sprintf("f%02d.jsonl", i), "{\"type\":\"user\"}\n", old)
-	}
-	start := clk.Now()
-	// The pacer waits on the clock; the fake clock advances only when told to.
-	stopAdv := make(chan struct{})
-	defer close(stopAdv)
-	go func() {
-		for {
-			select {
-			case <-stopAdv:
-				return
-			default:
-			}
-			if clk.Waiters() > 0 {
-				clk.Advance(10 * time.Millisecond)
-			}
-			time.Sleep(50 * time.Microsecond)
-		}
-	}()
-	if err := d.Watcher().Rescan(); err != nil {
-		t.Fatal(err)
-	}
-	// One pass ingests each file twice (catch-up, then the sweep's own event on
-	// the first sweep); both are paced against the same cap.
-	min := time.Duration(2*files-1) * time.Second / rate
-	if got := clk.Now().Sub(start); got < min {
-		t.Fatalf("pass took %v on the fake clock, cap %d/s over %d ingests needs at least %v", got, rate, 2*files, min)
-	}
-	n := ingestCount(d, "copied") + ingestCount(d, "new_generation") + ingestCount(d, "unchanged")
-	if n < files {
-		t.Fatalf("only %v of %d files ingested", n, files)
 	}
 }

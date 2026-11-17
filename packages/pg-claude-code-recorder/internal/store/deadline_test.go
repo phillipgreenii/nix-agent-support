@@ -96,28 +96,6 @@ func TestSlowReadIsCutAtTheDeadlineAndTheWALResets(t *testing.T) {
 	}
 }
 
-// A read transaction as a whole ends at the deadline, not only each statement.
-func TestReadTransactionEndsAtTheDeadline(t *testing.T) {
-	s, err := Open(t.TempDir(), Options{ReadTimeout: 200 * time.Millisecond})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = s.Close() }()
-	tx, err := s.Read().BeginTx(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	var n int
-	if err := tx.QueryRowContext(context.Background(), `SELECT 1`).Scan(&n); err != nil {
-		t.Fatal(err)
-	}
-	time.Sleep(300 * time.Millisecond)
-	if err := tx.QueryRowContext(context.Background(), `SELECT 1`).Scan(&n); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("a statement after the transaction deadline returned %v, want the deadline error", err)
-	}
-}
-
 // Every connection the read pool opens carries query_only and busy_timeout.
 func TestReopenedReadConnectionsKeepTheirPragmas(t *testing.T) {
 	s, err := Open(t.TempDir(), Options{})

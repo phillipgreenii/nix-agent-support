@@ -85,40 +85,6 @@ func seamDaemon(t *testing.T, mod func(*env)) (*env, *Daemon, *fakeTicks) {
 	return e, d, f
 }
 
-// Each production loop body is driven once through its real loop function (the
-// goroutine body Start launches, fed by the ticker seam) and its run counter
-// rises by exactly one.
-func TestEachProductionLoopRecordsExactlyOneRunPerTick(t *testing.T) {
-	cases := []struct {
-		name   string
-		tick   string   // the seam name the test fires
-		passes []string // loops the tick records
-		run    func(*Daemon)
-		mod    func(*env)
-	}{
-		{"settle tick and its removal pass", obs.LoopSettleTick, []string{obs.LoopRemovalPass, obs.LoopSettleTick}, (*Daemon).settleLoop, func(e *env) { e.cfg.SettleMode = "scan"; e.cfg.RemoveEnable = true }},
-		{"refresh gauges", obs.LoopRefreshGauges, []string{obs.LoopRefreshGauges}, (*Daemon).refreshLoop, nil},
-		{"wal checkpoint", obs.LoopWALCheckpoint, []string{obs.LoopWALCheckpoint}, (*Daemon).walCheckpointLoop, nil},
-		{"tracker tick and poll", obs.LoopTrackerTick, []string{obs.LoopTrackerTick, obs.LoopTrackerPoll}, (*Daemon).trackLoop, nil},
-		{"doctor", obs.LoopDoctor, []string{obs.LoopDoctor}, (*Daemon).doctorLoop, func(e *env) { e.cfg.DoctorInterval = time.Hour }},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			_, d, f := seamDaemon(t, c.mod)
-			startLoop(d, func() { c.run(d) })
-			f.fire(t, c.tick, c.passes...)
-			for _, l := range c.passes {
-				if got := loopRuns(d, l, "ok") + loopRuns(d, l, "error"); got != 1 {
-					t.Errorf("%s runs = %v after one tick, want 1", l, got)
-				}
-				if h := d.obs.Reg.HistL(obs.MLoopDuration, loopLabels(l)); h == nil || h.Samples != 1 {
-					t.Errorf("%s duration samples %+v, want 1", l, h)
-				}
-			}
-		})
-	}
-}
-
 func TestStatusLoopRecordsAPassPerTimer(t *testing.T) {
 	_, d, f := seamDaemon(t, nil)
 	startLoop(d, d.statusLoop)

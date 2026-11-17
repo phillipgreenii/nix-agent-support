@@ -2,8 +2,6 @@ package settle
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 )
@@ -83,26 +81,5 @@ func TestDoctorTickStopsWhenContextDone(t *testing.T) {
 	e.tickDoctor()
 	if !e.sett.loadCursor().Active {
 		t.Fatal("DoctorTick did not open a cycle under a live context (test premise)")
-	}
-}
-
-// A stuck lsof is killed when its context ends, and Wait does not hang on a
-// descendant that kept the pipe open.
-func TestLsofHoldersStopsStuckLsofOnCancel(t *testing.T) {
-	dir := t.TempDir()
-	script := "#!/bin/sh\nsleep 300 &\nexec sleep 300\n"
-	if err := os.WriteFile(filepath.Join(dir, "lsof"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
-	defer cancel()
-	start := time.Now()
-	_, err := LsofHoldersCtx(ctx, "/nonexistent")
-	if err == nil {
-		t.Fatal("a killed lsof reported no error: removal would treat it as 'no holder'")
-	}
-	if d := time.Since(start); d > 5*time.Second {
-		t.Fatalf("LsofHoldersCtx took %v after its context ended", d)
 	}
 }

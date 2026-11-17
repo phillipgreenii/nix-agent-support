@@ -65,52 +65,6 @@ func TestSeenRowsSurviveARestart(t *testing.T) {
 	}
 }
 
-// Each way the store can move past a row drops it at load.
-func TestSeenLoadDropsRowsTheStoreHasMovedPast(t *testing.T) {
-	cases := []struct {
-		name string
-		do   func(id int64) []*Rec
-	}{
-		{"size changed (last_size differs)", func(id int64) []*Rec {
-			return []*Rec{{T: TCommit, At: 20, File: id, Gen: 1, From: 10, To: 25, Size: 25, Seq: 2}}
-		}},
-		{"path closed (rename)", func(id int64) []*Rec {
-			return []*Rec{{T: TPathClose, At: 20, File: id, Path: seenPath}}
-		}},
-		{"tombstone", func(id int64) []*Rec {
-			return []*Rec{{T: TTomb, At: 20, File: id, Path: seenPath}}
-		}},
-		{"new generation", func(id int64) []*Rec {
-			return []*Rec{{T: TGen, At: 20, File: id, Gen: 2, Method: "bytes", Reason: "reset"}}
-		}},
-		{"inode changed", func(id int64) []*Rec {
-			return []*Rec{{T: TIdent, At: 20, File: id, Dev: 1, Ino: 5, Birth: 3}}
-		}},
-		{"birth changed", func(id int64) []*Rec {
-			return []*Rec{{T: TIdent, At: 20, File: id, Dev: 1, Ino: 2, Birth: 4}}
-		}},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			s := open(t, t.TempDir())
-			defer func() { _ = s.Close() }()
-			id := seed(t, s)
-			if err := s.SeenWrite([]SeenRow{seenRow(id)}, nil); err != nil {
-				t.Fatal(err)
-			}
-			if rows := loadSeenT(t, s); len(rows) != 1 {
-				t.Fatalf("row missing before the change: %+v", rows)
-			}
-			if err := s.Commit(c.do(id)...); err != nil {
-				t.Fatal(err)
-			}
-			if rows := loadSeenT(t, s); len(rows) != 0 {
-				t.Fatalf("row survived: %+v", rows)
-			}
-		})
-	}
-}
-
 // A row whose recorded size no longer equals the file's last_size (a crash
 // between the commit and the seen write is the other direction: no row at all).
 func TestSeenLoadDropsAMismatchedSizeRow(t *testing.T) {
@@ -183,30 +137,4 @@ func TestSeenPrepareTruncatesOnEpochChangeAndRestoredDatabase(t *testing.T) {
 		t.Fatalf("rows after a restored database: %d", n)
 	}
 	_ = s.Close()
-}
-
-// serve --rebuild moves index.db aside and builds a new one, so no row of the
-// old file ids can survive.
-func TestRebuildStartsWithAnEmptySeenTable(t *testing.T) {
-	dir := t.TempDir()
-	s := open(t, dir)
-	id := seed(t, s)
-	if _, err := s.SeenPrepare(1); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.SeenWrite([]SeenRow{seenRow(id)}, nil); err != nil {
-		t.Fatal(err)
-	}
-	_ = s.Close()
-	s, err := Open(dir, Options{FreeBytes: ampleFreeBytes, Rebuild: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = s.Close() }()
-	if n, _ := s.SeenCount(); n != 0 {
-		t.Fatalf("rows after a rebuild: %d", n)
-	}
-	if reset, err := s.SeenPrepare(1); err != nil || !reset {
-		t.Fatalf("prepare after a rebuild: reset=%v err=%v, want a reset", reset, err)
-	}
 }

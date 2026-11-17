@@ -17,44 +17,6 @@ func statRows(t *testing.T, s *Store) int {
 	return n
 }
 
-// A real store: CollectStats creates sqlite_stat1 with rows for the records
-// indexes, stamps the day gate, and the next call finds nothing due.
-func TestCollectStatsCreatesStat1AndGates(t *testing.T) {
-	dir := t.TempDir()
-	s, err := Open(dir, Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if statRows(t, s) != 0 {
-		t.Fatal("a fresh store already has statistics")
-	}
-	seedRecords(t, s)
-	now := time.Now()
-	if !s.CollectStatsDue(t.Context(), now, StatsEvery) {
-		t.Fatal("never collected, yet not due")
-	}
-	n, err := s.CollectStats(context.Background(), 400, now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n == 0 || statRows(t, s) == 0 {
-		t.Fatalf("statements=%d rows=%d", n, statRows(t, s))
-	}
-	var idx int
-	if err := s.Read().QueryRowContext(context.Background(), `SELECT count(*) FROM sqlite_stat1 WHERE tbl='records' AND idx='records_time'`).Scan(&idx); err != nil || idx != 1 {
-		t.Fatalf("no records_time row: n=%d err=%v", idx, err)
-	}
-	if s.CollectStatsDue(t.Context(), now.Add(time.Hour), StatsEvery) {
-		t.Fatal("due again an hour after a collection")
-	}
-	if !s.CollectStatsDue(t.Context(), now.Add(StatsEvery+time.Second), StatsEvery) {
-		t.Fatal("not due after the interval")
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // A store opened and closed by the daemon path (no explicit call) ends with
 // sqlite_stat1 present: Close collects when due.
 func TestCloseCollectsStats(t *testing.T) {
@@ -222,71 +184,5 @@ func TestCollectStatsSamplesIndexesInsteadOfScanningWhole(t *testing.T) {
 	// A full scan of this index gives "2000 2000"; a sampled one gives "2000 51".
 	if want := "2000 51"; stat != want {
 		t.Fatalf("records_type stat=%q, want %q (a sampled analysis)", stat, want)
-	}
-}
-
-// A first collection on a store without sqlite_stat1, with the writer running
-// concurrently: no write fails and no single write waits near the busy_timeout.
-// This is a smoke test of the plumbing only. On a fast host a full ANALYZE of
-// 1,000 rows (and of 30,000 or 1,000,000, measured) finishes inside the limit,
-// so it does NOT fail when the sampling or the per-step timeout in analyzeStep is
-// removed; those are guarded by TestCollectStatsSamplesIndexesInsteadOfScanningWhole
-// and TestCollectStatsSkipsSlowStepAndDefersTheNextTry. The scaled version is
-// TestSoakFirstCollectionDoesNotBlockWriterNearBusyTimeout behind the soak tag.
-// The pause between the 18 steps (100 ms each, 1.8 s of deliberate waiting) is
-// shortened here: the smoke checks the writer, not the pacing; the soak keeps it.
-func TestFirstCollectionDoesNotBlockWriterNearBusyTimeout(t *testing.T) {
-	old := statsPause
-	statsPause = time.Millisecond
-	defer func() { statsPause = old }()
-	firstCollectionWriterWait(t, 1000)
-}
-
-func firstCollectionWriterWait(t *testing.T, rows int) {
-	t.Helper()
-	s, err := Open(t.TempDir(), Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = s.Close() }()
-	if _, err := s.wdb.ExecContext(context.Background(), `INSERT INTO records(file_id,gen,off,item,len,source,type,parser_version,session,time_ns)
-		WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<?)
-		SELECT 1,1,i,0,10,'s','t',1,'sess'||(i%50),i FROM n`, rows); err != nil {
-		t.Fatal(err)
-	}
-	stop := make(chan struct{})
-	done := make(chan struct{})
-	var worst time.Duration
-	var failures int
-	go func() {
-		defer close(done)
-		for i := 0; ; i++ {
-			select {
-			case <-stop:
-				return
-			default:
-			}
-			t0 := time.Now()
-			_, err := s.wdb.ExecContext(context.Background(), `INSERT INTO meta(key,value) VALUES('probe',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, i)
-			if err != nil {
-				failures++
-			}
-			if d := time.Since(t0); d > worst {
-				worst = d
-			}
-			time.Sleep(time.Millisecond)
-		}
-	}()
-	_, cerr := s.CollectStats(context.Background(), 0, time.Now())
-	close(stop)
-	<-done
-	if cerr != nil {
-		t.Fatal(cerr)
-	}
-	if failures != 0 {
-		t.Fatalf("%d writes failed during the collection", failures)
-	}
-	if worst > statsStepTimeout+time.Second {
-		t.Fatalf("longest write wait %v, want well under the busy_timeout", worst)
 	}
 }

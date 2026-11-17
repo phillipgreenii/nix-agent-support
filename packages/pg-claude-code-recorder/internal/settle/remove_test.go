@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -19,14 +18,6 @@ import (
 )
 
 const removeAge = 30 * 24 * time.Hour
-
-// reconfig reopens the environment with a changed settle configuration.
-func (e *env) reconfig(f func(*Config)) {
-	e.t.Helper()
-	_ = e.st.Close()
-	e.extra = f
-	e.open()
-}
 
 // oldSettled seeds a Conversation whose files are age old and settles it.
 func (e *env) oldSettled(n int, age time.Duration) string {
@@ -125,14 +116,6 @@ func TestRemovalThirtyDayBoundaryBothSides(t *testing.T) {
 	if e.exists(e.transcript()) || e.stage() != store.StageRemoved {
 		t.Fatalf("after removal: exists=%v stage=%s", e.exists(e.transcript()), e.stage())
 	}
-}
-
-// remove_ turns remove.enable on (the helper keeps tests readable).
-func (e *env) remove_(on bool) {
-	e.t.Helper()
-	e.removeOn = on
-	_ = e.st.Close()
-	e.open()
 }
 
 func TestRemovalKeepsTheDocumentedOrderAndTheBytes(t *testing.T) {
@@ -462,49 +445,6 @@ func TestLiveProcessBlocksRemoval(t *testing.T) {
 	}
 }
 
-// seedAs seeds a second Conversation (a different session id).
-func (e *env) seedAs(id string, age time.Duration) {
-	e.t.Helper()
-	var s string
-	for i := 1; i <= 3; i++ {
-		s += strings.ReplaceAll(line(i), sess, id)
-	}
-	rel := "projects/example-project/" + id + ".jsonl"
-	e.write(rel, s, e.clk.Now().Add(-age), false)
-	e.ingest(rel)
-	e.parseAll()
-}
-
-func TestMaxPerRunAndMaxPerHour(t *testing.T) {
-	ids := []string{"0a1b2c3d-0000-4000-8000-000000000002", "0a1b2c3d-0000-4000-8000-000000000003"}
-	e := newRemoveEnv(t, false)
-	e.reconfig(func(c *Config) { c.MaxPerRun, c.MaxPerHour = 1, 1 })
-	e.seed(3, removeAge+time.Hour)
-	for _, id := range ids {
-		e.seedAs(id, removeAge+time.Hour)
-	}
-	e.tickSettleOnly()
-	rep, err := e.sett.Remove(RemoveOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(rep.Removed) != 1 || rep.SkipCounts[BlockRunCap] != 2 {
-		t.Fatalf("maxPerRun: %+v", rep)
-	}
-	rep, _ = e.sett.Remove(RemoveOptions{})
-	if len(rep.Removed) != 0 || rep.SkipCounts[BlockRunCap]+rep.SkipCounts[BlockHourCap] == 0 {
-		t.Fatalf("maxPerHour within the hour: %+v", rep)
-	}
-	if rep.SkipCounts[BlockHourCap] == 0 {
-		t.Fatalf("the hourly cap did not apply: %+v", rep)
-	}
-	e.clk.Advance(61 * time.Minute)
-	rep, _ = e.sett.Remove(RemoveOptions{})
-	if len(rep.Removed) != 1 {
-		t.Fatalf("after the hour: %+v", rep)
-	}
-}
-
 func TestDryRunWorksWhileDisabledAndChangesNothing(t *testing.T) {
 	e := newEnv(t, false)
 	e.oldSettled(5, removeAge+time.Hour)
@@ -539,20 +479,6 @@ func TestDryRunReportsSkipsWithCountsByReason(t *testing.T) {
 	}
 	if rep.SkipCounts[BlockQuietAge] != 1 || len(rep.Candidates) != 0 {
 		t.Fatalf("%+v", rep)
-	}
-}
-
-func TestRemovedToQuietWhenAPathReappears(t *testing.T) {
-	e := newRemoveEnv(t, false)
-	e.oldSettled(5, removeAge+time.Hour)
-	if rep := e.remove(sess); len(rep.Removed) != 1 {
-		t.Fatalf("%+v", rep)
-	}
-	e.write(e.transcript(), line(1), e.clk.Now(), false)
-	e.ingest(e.transcript())
-	e.tick()
-	if got := e.stage(); got != StageQuiet {
-		t.Fatalf("stage after a path reappeared = %s", got)
 	}
 }
 

@@ -45,6 +45,12 @@ comparison and the v2/v3 rebuild parity) behind `integration`, because each cost
 `-race` (fixture inserts plus a store per test) and the package's unit run is held near 10 s of CPU.
 They run in `pg-claude-code-recorder-integration-tests`, not in the unit gate.
 
+The slowest unit-style tests (many-second fixtures that, under `-race` on a loaded host, pushed a package past the
+120 s per-package budget) live in `slow_integration_test.go` (and `slow_ext_integration_test.go` for external test
+packages) in `internal/copier`, `internal/parser`, `internal/serve`, `internal/settle` and
+`internal/store`, behind the `integration` tag, so they run in the integration check and not in the unit gate. The
+budget is never raised: move the next slowest tests there instead.
+
 The `ablation` tag is a development measurement harness for the rebuild's write path, not a tier
 and not a check: it is never part of a gate, and its build is only vetted by the gating check
 below. When and how to run it: `docs/ablation/README.md`.

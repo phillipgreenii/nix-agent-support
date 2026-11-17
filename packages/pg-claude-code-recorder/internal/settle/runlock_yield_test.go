@@ -2,7 +2,6 @@ package settle
 
 import (
 	"bytes"
-	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -56,76 +55,6 @@ func TestSlowRunLockWaitNamesTheHolder(t *testing.T) {
 type writerFunc func([]byte) (int, error)
 
 func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
-
-// A dry run over many Conversations, each slow to read, yields the run lock at a
-// bounded interval: a queued caller waits about one slice plus one Conversation,
-// not the whole pass.
-func TestDryRunRemoveYieldsRunLockInSlices(t *testing.T) {
-	const (
-		perSession = 40 * time.Millisecond
-		sessions   = 6
-		slice      = 20 * time.Millisecond
-	)
-	e := newEnvWith(t, false, func(e *env) {
-		e.removeOn = true
-		e.extra = func(c *Config) {
-			c.Mtime = func(string) (time.Time, error) {
-				time.Sleep(perSession)
-				return t0, nil
-			}
-		}
-	})
-	e.seed(3, removeAge+time.Hour)
-	for i := 1; i < sessions; i++ {
-		e.seedAs(fmt.Sprintf("0a1b2c3d-0000-4000-8000-00000000010%d", i), removeAge+time.Hour)
-	}
-	e.tickSettleOnly()
-	e.sett.yieldSlice = slice
-
-	start := time.Now()
-	var rep RemoveReport
-	var rerr error
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		rep, rerr = e.sett.Remove(RemoveOptions{DryRun: true})
-	}()
-	time.Sleep(perSession) // inside the pass
-	var maxWait time.Duration
-	probes := 0
-	for {
-		select {
-		case <-done:
-			goto finished
-		default:
-		}
-		u, w := e.sett.lockRunWait("probe")
-		u()
-		probes++
-		if w > maxWait {
-			maxWait = w
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-finished:
-	total := time.Since(start)
-	if rerr != nil {
-		t.Fatal(rerr)
-	}
-	if len(rep.Candidates)+len(rep.Skipped) < sessions {
-		t.Fatalf("the dry run did not see every Conversation: %+v", rep)
-	}
-	if total < sessions*perSession/2 {
-		t.Fatalf("pass took %v: the slow reads did not run", total)
-	}
-	// One Conversation (perSession) plus slack for the hand-off and the scheduler.
-	if limit := slice + 2*perSession; maxWait > limit {
-		t.Fatalf("a queued caller waited %v (probes %d, pass %v), want at most %v", maxWait, probes, total, limit)
-	}
-	if probes < 3 {
-		t.Fatalf("only %d probes got the lock during a %v pass", probes, total)
-	}
-}
 
 // yieldRun does nothing when nobody queues or the slice has not passed.
 func TestYieldRunOnlyForQueuedCallersAfterTheSlice(t *testing.T) {
