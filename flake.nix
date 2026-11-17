@@ -152,22 +152,32 @@
           #   - GOFLAGS gains `-p=<goTestPackageParallelism>` (a go build flag, so
           #     go test and go vet honour it): at most that many package test
           #     binaries compile/run at once.
-          #   - `go` becomes a shell function running the real binary under
-          #     `nice -n <goTestNiceLevel>`, matching pg-test-runner's niceLevel so
-          #     interactive work and daemons keep the CPU. Fail-open: the function
+          #   - `go` becomes a shell function running the real binary at niceness
+          #     <goTestNiceLevel> (pg-test-runner's niceLevel) so interactive work and
+          #     daemons keep the CPU. The function adds only the DIFFERENCE between
+          #     that level and the niceness the build already has (`nice` with no
+          #     arguments prints it), and nothing when the build already runs at or
+          #     above it: a nix daemon whose build children start at nice 10 would
+          #     otherwise stack to 20 and starve the tests. Fail-open: the function
           #     is defined only when `nice` works in the sandbox.
           # Neither changes what is tested or the pass/fail result.
           goTestPackageParallelism = 4;
           goTestNiceLevel = 10;
+          goNiceSnippet = ''
+            goNiceCurrent="$(nice 2>/dev/null || echo ${toString goTestNiceLevel})"
+            goNiceDelta=$(( ${toString goTestNiceLevel} - goNiceCurrent ))
+            if [ "$goNiceDelta" -lt 0 ]; then goNiceDelta=0; fi
+            if nice -n "$goNiceDelta" true 2>/dev/null; then
+              go() { nice -n "$goNiceDelta" "$(type -P go)" "$@"; }
+            fi
+          '';
           loadBoundedMkGoTest =
             mkGoTest: args:
             (mkGoTest args).overrideAttrs (old: {
               preBuild = (old.preBuild or "") + ''
                 export GOWORK=off
                 export GOFLAGS="''${GOFLAGS:-} -p=${toString goTestPackageParallelism}"
-                if nice -n ${toString goTestNiceLevel} true 2>/dev/null; then
-                  go() { nice -n ${toString goTestNiceLevel} "$(type -P go)" "$@"; }
-                fi
+                ${goNiceSnippet}
               '';
             });
         in
@@ -175,6 +185,7 @@
           # packages added in later tasks
           _agentSupportBashBuilders = bashBuilders; # expose for modules
           _agentSupportPythonBuilders = pythonBuilders; # expose for modules
+          _agentSupportGoNiceSnippet = goNiceSnippet; # exposed for the load-bound check
           _agentSupportGoBuilders = goBuilders // {
             mkGoTest = loadBoundedMkGoTest goBuilders.mkGoTest;
           }; # expose for checks (mirrors bash/python)
@@ -20366,13 +20377,37 @@
                   pre = drv.preBuild;
                 in
                 assert lib.hasInfix "-p=4" pre;
-                assert lib.hasInfix "nice -n 10" pre;
+                assert lib.hasInfix pkgs._agentSupportGoNiceSnippet pre;
                 assert lib.hasInfix "go()" pre;
                 # base's own attributes survive the wrapper: still a no-subPackages, race-on test gate
                 assert !(drv ? subPackages);
                 assert drv.CGO_ENABLED == 1;
                 assert lib.hasInfix "-race" drv.buildPhase;
-                pkgs.runCommand "go-tests-load-bound-ok" { } "touch $out";
+                # Behaviour against the real `nice`: the `go` function must land at niceness
+                # 10 from a start of 0 (adds 10), 10 (adds 0, no stacking to 20) and 15
+                # (adds nothing, never lowers).
+                pkgs.runCommand "go-tests-load-bound-ok" { } ''
+                  mkdir fakebin
+                  printf '#!/bin/sh\nnice\n' > fakebin/go
+                  chmod +x fakebin/go
+                  export PATH="$PWD/fakebin:$PATH"
+                  cat > snippet.sh <<'SNIP'
+                  ${pkgs._agentSupportGoNiceSnippet}
+                  go
+                  SNIP
+                  base="$(nice)"
+                  for start in 0 10 15; do
+                    # Absolute starting niceness; a start below the sandbox's own cannot be reached.
+                    if [ "$start" -lt "$base" ]; then continue; fi
+                    want=$(( start > 10 ? start : 10 ))
+                    got="$(nice -n "$(( start - base ))" sh snippet.sh)"
+                    if [ "$got" != "$want" ]; then
+                      echo "start nice $start: go ran at $got, want $want" >&2
+                      exit 1
+                    fi
+                  done
+                  touch $out
+                '';
 
               # Wrapper check for the pa-monitor SwiftBar plugin (design: docs/superpowers/
               # specs/2026-10-07-pa-monitor-swiftbar-design.md). Builds the SAME
