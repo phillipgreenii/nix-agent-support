@@ -342,18 +342,15 @@ func TestFocusRulesPinTheYAML(t *testing.T) {
 	for _, r := range focusRules {
 		t.Run(r.uid, func(t *testing.T) {
 			blk := focusRuleBlock(t, r.uid)
-			m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(blk)
-			if m == nil {
-				t.Fatal("no expr in rule")
+			rule := readRule(t, r.uid)
+			if rule.Expr != r.expr {
+				t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", rule.Expr, r.expr)
 			}
-			if m[1] != r.expr {
-				t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], r.expr)
+			if rule.For != r.forText {
+				t.Errorf("for: = %q, want %q", rule.For, r.forText)
 			}
-			if got := regexp.MustCompile(`(?m)^\s*for: (.+)$`).FindStringSubmatch(blk); got == nil || got[1] != r.forText {
-				t.Errorf("for: = %v, want %q", got, r.forText)
-			}
-			if got := regexp.MustCompile(`(?m)^\s*params: \[(.+)\]$`).FindStringSubmatch(blk); got == nil || got[1] != strconv.FormatFloat(r.threshold, 'f', -1, 64) {
-				t.Errorf("threshold params = %v, want [%v]", got, r.threshold)
+			if rule.Threshold == nil || strconv.FormatFloat(*rule.Threshold, 'f', -1, 64) != strconv.FormatFloat(r.threshold, 'f', -1, 64) {
+				t.Errorf("threshold = %v, want %v", rule.Threshold, r.threshold)
 			}
 			for _, need := range []string{
 				"condition: C", "noDataState: OK", "execErrState: Error", "severity: warning",

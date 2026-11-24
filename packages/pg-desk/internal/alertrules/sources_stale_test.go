@@ -3,7 +3,6 @@ package alertrules
 import (
 	"context"
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -38,12 +37,12 @@ func sourcesRuleBlock(t *testing.T) string {
 
 func TestSourcesStaleRuleExprMatchesModel(t *testing.T) {
 	rest := sourcesRuleBlock(t)
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
+	r := readRule(t, "pg-desk-sources-stale")
+	if r.Expr != wantSourcesExpr {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, wantSourcesExpr)
 	}
-	if m[1] != wantSourcesExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], wantSourcesExpr)
+	if r.For != "10m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
 	}
 	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]", "router pause"} {
 		if !strings.Contains(rest, need) {

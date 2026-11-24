@@ -96,11 +96,11 @@ func outcomeRuleBlock(t *testing.T, uid string) string {
 
 func outcomeNoDataState(t *testing.T, uid string) string {
 	t.Helper()
-	m := regexp.MustCompile(`(?m)^\s*noDataState: (\S+)$`).FindStringSubmatch(outcomeRuleBlock(t, uid))
-	if m == nil {
+	nd := readRule(t, uid).NoDataState
+	if nd == "" {
 		t.Fatal("no noDataState in rule")
 	}
-	return m[1]
+	return nd
 }
 
 // pinOutcomeRule asserts the rule's expression text equals the modelled one and
@@ -108,12 +108,9 @@ func outcomeNoDataState(t *testing.T, uid string) string {
 func pinOutcomeRule(t *testing.T, uid, wantExpr, series, threshold string) {
 	t.Helper()
 	rest := outcomeRuleBlock(t, uid)
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
-	}
-	if m[1] != wantExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], wantExpr)
+	expr := readRule(t, uid).Expr
+	if expr != wantExpr {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, wantExpr)
 	}
 	for _, need := range []string{"for: 10m", "noDataState: Alerting", "execErrState: Error", "severity: warning", "type: gt", "params: [" + threshold + "]"} {
 		if !strings.Contains(rest, need) {
@@ -121,7 +118,7 @@ func pinOutcomeRule(t *testing.T, uid, wantExpr, series, threshold string) {
 		}
 	}
 	// A rule that read process liveness only would never see the outcome.
-	if !strings.Contains(m[1], series) {
+	if !strings.Contains(expr, series) {
 		t.Errorf("the expression does not read %s", series)
 	}
 }

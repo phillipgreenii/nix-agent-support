@@ -4,6 +4,7 @@
 go 1.26.10
 
 use (
+	./packages/alert-rules
 	./packages/beads-exporter
 	./packages/ccpool
 	./packages/ccpool-probe

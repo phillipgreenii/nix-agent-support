@@ -80,3 +80,8 @@ replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-c
 replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite => ../pg-sqlite
 
 replace github.com/phillipgreenii/pg-router => ../pg-router
+
+// alert-rules is the shared alert rule reader (alertrules and httpapi tests).
+require github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules v0.0.0
+
+replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules => ../alert-rules

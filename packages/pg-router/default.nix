@@ -57,6 +57,8 @@ mkGoApp {
       ../pg-claude-code-recorder
       ../pg-sqlite
       ../pg-failsig
+      # go.mod replaces the shared rule reader used by the handlers' alert-contract tests.
+      ../alert-rules
       # go.mod replaces pg-desk for the source-desk member's use of its published
       # contract package; the router's own binary does not link it.
       members.deskapiFileset

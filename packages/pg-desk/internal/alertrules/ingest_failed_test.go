@@ -98,21 +98,18 @@ func ingestFailedRuleBlock(t *testing.T) string {
 
 func ingestFailedNoDataState(t *testing.T) string {
 	t.Helper()
-	m := regexp.MustCompile(`(?m)^\s*noDataState: (\S+)$`).FindStringSubmatch(ingestFailedRuleBlock(t))
-	if m == nil {
+	nd := readRule(t, "pg-desk-ingest-failed-old").NoDataState
+	if nd == "" {
 		t.Fatal("no noDataState in rule")
 	}
-	return m[1]
+	return nd
 }
 
 func TestIngestFailedRuleExprMatchesModel(t *testing.T) {
 	rest := ingestFailedRuleBlock(t)
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
-	}
-	if m[1] != wantIngestFailedExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], wantIngestFailedExpr)
+	expr := readRule(t, "pg-desk-ingest-failed-old").Expr
+	if expr != wantIngestFailedExpr {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, wantIngestFailedExpr)
 	}
 	for _, need := range []string{"for: 10m", "noDataState: Alerting", "execErrState: Error", "severity: warning", "type: gt", "params: [1800]"} {
 		if !strings.Contains(rest, need) {
@@ -121,7 +118,7 @@ func TestIngestFailedRuleExprMatchesModel(t *testing.T) {
 	}
 	// A rule that read process liveness only (pg_desk_liveness without the
 	// failed-ingest series) would never see an old entry.
-	if !strings.Contains(m[1], "pg_desk_ingest_failed_oldest_age_seconds") {
+	if !strings.Contains(expr, "pg_desk_ingest_failed_oldest_age_seconds") {
 		t.Error("the expression does not read the failed-ingest oldest-age series")
 	}
 }

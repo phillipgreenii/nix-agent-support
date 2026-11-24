@@ -30,6 +30,7 @@ require (
 	go.opentelemetry.io/otel/sdk/log v0.22.0
 	go.opentelemetry.io/otel/sdk/metric v1.47.0
 	golang.org/x/sys v0.50.0
+	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (
@@ -102,6 +103,11 @@ require (
 )
 
 replace github.com/phillipgreenii/pg-failsig => ../pg-failsig
+
+// alert-rules is the shared alert rule reader the handlers' alert-contract tests use.
+require github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules v0.0.0
+
+replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules => ../alert-rules
 
 replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder => ../pg-claude-code-recorder
 

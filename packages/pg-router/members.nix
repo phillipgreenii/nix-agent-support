@@ -64,6 +64,9 @@ rec {
       # go.mod replaces ../pg-connector (the published client package), so the
       # module must resolve in the store copy of every member build.
       ++ [ (here + "/../pg-connector") ]
+      # go.mod replaces ../alert-rules (the shared rule reader the handlers'
+      # alert-contract tests use), so the module must resolve here too.
+      ++ [ (here + "/../alert-rules") ]
     );
 
   # `lib.fileset` value for the router itself (the docs tree and every member

@@ -34,6 +34,7 @@ mkGoApp {
       ../pg-claude-code-recorder
       ../pg-sqlite
       ../pg-failsig
+      ../alert-rules
     ];
   };
   modRoot = "pg-router";

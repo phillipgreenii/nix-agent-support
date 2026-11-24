@@ -2,7 +2,6 @@ package alertrules
 
 import (
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -76,12 +75,12 @@ func sweepBoundRuleBlock(t *testing.T) string {
 
 func TestSweepBoundRuleExprMatchesModel(t *testing.T) {
 	rest := sweepBoundRuleBlock(t)
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
+	r := readRule(t, "pg-desk-sweep-bound-violated")
+	if r.Expr != wantSweepBoundExpr {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, wantSweepBoundExpr)
 	}
-	if m[1] != wantSweepBoundExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], wantSweepBoundExpr)
+	if r.For != "15m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 15m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
 	}
 	for _, need := range []string{"for: 15m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]"} {
 		if !strings.Contains(rest, need) {

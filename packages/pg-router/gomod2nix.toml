@@ -178,6 +178,7 @@ cachePackages = [
   'google.golang.org/protobuf/types/known/structpb',
   'google.golang.org/protobuf/types/known/timestamppb',
   'google.golang.org/protobuf/types/known/wrapperspb',
+  'gopkg.in/yaml.v3',
   'modernc.org/libc',
   'modernc.org/libc/errno',
   'modernc.org/libc/fcntl',
@@ -499,6 +500,10 @@ cachePackages = [
   [mod.'google.golang.org/protobuf']
     version = 'v1.36.12'
     hash = 'sha256-MKd0AdkWEe2A79mGPzOY5I76nMqTsGJKQNPJOKyOwkQ='
+
+  [mod.'gopkg.in/yaml.v3']
+    version = 'v3.0.1'
+    hash = 'sha256-FqL9TKYJ0XkNwJFnq9j0VvJ5ZUU1RvH/52h/f5bkYAU='
 
   [mod.'modernc.org/libc']
     version = 'v1.82.2'

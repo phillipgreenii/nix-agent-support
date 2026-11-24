@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	arules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 )
 
 // retiredRuleUIDs are the alert rules retired from pg-desk: the four sync_error rules (PR lane
@@ -23,13 +25,29 @@ var retiredRuleUIDs = []string{
 // keptRuleUID has "sync" in its uid but is a keeper: it MUST NOT be deleted.
 const keptRuleUID = "pg-desk-sync-stale"
 
-// alertsFile is the part of alerts.yaml the check reads: the rule uids.
-type alertsFile struct {
-	Groups []struct {
-		Rules []struct {
-			UID string `yaml:"uid"`
-		} `yaml:"rules"`
-	} `yaml:"groups"`
+// liveUIDs reads the rule uids of alerts.yaml content through the shared rule
+// reader (it reads files, so the content goes through a temporary one).
+func liveUIDs(content []byte) (map[string]bool, error) {
+	f, err := os.CreateTemp("", "alerts-*.yaml")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = os.Remove(f.Name()) }()
+	if _, err := f.Write(content); err != nil {
+		return nil, err
+	}
+	if err := f.Close(); err != nil {
+		return nil, err
+	}
+	rules, err := arules.ReadFile(f.Name())
+	if err != nil {
+		return nil, err
+	}
+	live := map[string]bool{}
+	for _, r := range rules {
+		live[r.UID] = true
+	}
+	return live, nil
 }
 
 type deleteFile struct {
@@ -51,8 +69,8 @@ func problems(deleteYAML, alertsYAML []byte) []string {
 	if err := yaml.Unmarshal(deleteYAML, &d); err != nil {
 		return []string{"delete file does not parse: " + err.Error()}
 	}
-	var a alertsFile
-	if err := yaml.Unmarshal(alertsYAML, &a); err != nil {
+	live, err := liveUIDs(alertsYAML)
+	if err != nil {
 		return []string{"alerts file does not parse: " + err.Error()}
 	}
 	if d.APIVersion != 1 {
@@ -76,12 +94,6 @@ func problems(deleteYAML, alertsYAML []byte) []string {
 	sort.Strings(want)
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		out = append(out, "deleteRules uids "+strings.Join(got, ",")+" are not exactly the retired uids "+strings.Join(want, ","))
-	}
-	live := map[string]bool{}
-	for _, g := range a.Groups {
-		for _, r := range g.Rules {
-			live[r.UID] = true
-		}
 	}
 	for _, u := range retiredRuleUIDs {
 		if live[u] {

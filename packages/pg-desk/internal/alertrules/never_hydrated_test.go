@@ -2,7 +2,6 @@ package alertrules
 
 import (
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -74,12 +73,12 @@ func firesAbove0(res []series) bool {
 
 func TestNeverHydratedRuleMatchesModel(t *testing.T) {
 	rest := neverHydratedBlock(t)
-	m := regexp.MustCompile(`(?m)^\s*expr: '?(.+?)'?$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
+	r := readRule(t, "pg-desk-pr-never-hydrated")
+	if r.Expr != neverHydratedExpr {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, neverHydratedExpr)
 	}
-	if m[1] != neverHydratedExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], neverHydratedExpr)
+	if r.For != "30m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 30m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
 	}
 	for _, need := range []string{"for: 30m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gt", "params: [0]", "reducer: last", "router pause"} {
 		if !strings.Contains(rest, need) {

@@ -10,7 +10,6 @@ package alertrules
 
 import (
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -76,12 +75,12 @@ func ruleBlock(t *testing.T) string {
 
 func TestSyncStaleRuleExprMatchesModel(t *testing.T) {
 	rest := ruleBlock(t)
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
+	r := readRule(t, "pg-desk-sync-stale")
+	if r.Expr != wantExpr {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, wantExpr)
 	}
-	if m[1] != wantExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], wantExpr)
+	if r.For != "10m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
 	}
 	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]", "router pause"} {
 		if !strings.Contains(rest, need) {

@@ -22,6 +22,8 @@ mkGoApp {
       ./.
       ../pg-connector
       ../pg-sqlite
+      # go.mod replaces the shared alert rule reader (alertrules and httpapi tests).
+      ../alert-rules
       ../pg-router/go.mod
       ../pg-router/api/event
     ];

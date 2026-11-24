@@ -4,15 +4,13 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
 	"testing"
 	"time"
 
-	"gopkg.in/yaml.v3"
-
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/lanestate"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
@@ -23,49 +21,23 @@ import (
 // command's own write path. A rule that reads a name nothing emits is silent
 // forever, which is the failure that let the 2026-10-19 outage read healthy.
 
-// alertRuleFile is the shape of the parts of alerts.yaml this check reads.
-type alertRuleFile struct {
-	Groups []struct {
-		Rules []struct {
-			UID  string `yaml:"uid"`
-			Data []struct {
-				RefID string `yaml:"refId"`
-				Model struct {
-					Expr string `yaml:"expr"`
-				} `yaml:"model"`
-			} `yaml:"data"`
-		} `yaml:"rules"`
-	} `yaml:"groups"`
-}
-
 // namedMetrics returns, for every rule, the pg_desk_ and pg_decider_ metric names
 // its refId A expression names (other services' series are out of scope here:
 // each service's own catalog check owns them).
 func namedMetrics(t *testing.T) map[string][]string {
 	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
+	rules, err := alertrules.ReadFile("../../grafana/alerting/alerts.yaml")
 	if err != nil {
-		t.Fatal(err)
-	}
-	var f alertRuleFile
-	if err := yaml.Unmarshal(b, &f); err != nil {
 		t.Fatal(err)
 	}
 	re := regexp.MustCompile(`\bpg_(?:desk|decider)_[a-z0-9_]+`)
 	out := map[string][]string{}
-	for _, g := range f.Groups {
-		for _, r := range g.Rules {
-			for _, d := range r.Data {
-				if d.RefID != "A" {
-					continue
-				}
-				seen := map[string]bool{}
-				for _, m := range re.FindAllString(d.Model.Expr, -1) {
-					if !seen[m] {
-						seen[m] = true
-						out[r.UID] = append(out[r.UID], m)
-					}
-				}
+	for _, r := range rules {
+		seen := map[string]bool{}
+		for _, m := range re.FindAllString(r.Expr, -1) {
+			if !seen[m] {
+				seen[m] = true
+				out[r.UID] = append(out[r.UID], m)
 			}
 		}
 	}

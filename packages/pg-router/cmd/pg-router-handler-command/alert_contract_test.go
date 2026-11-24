@@ -2,14 +2,13 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/pg-failsig"
 	"github.com/phillipgreenii/pg-router/internal/handlers/executor"
 	"github.com/phillipgreenii/pg-router/internal/handlers/wire"
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 )
 
 // alertsPath is packages/pg-router/grafana/alerting/alerts.yaml seen from this
@@ -23,21 +22,15 @@ const alertsPath = "../../grafana/alerting/alerts.yaml"
 // anchored the same way.
 func failureRateExclusion(t *testing.T) *regexp.Regexp {
 	t.Helper()
-	b, err := os.ReadFile(alertsPath)
+	rules, err := alertrules.ReadFile(alertsPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := string(b)
-	i := strings.Index(text, "- uid: pg-router-failure-rate\n")
-	if i < 0 {
+	rule, ok := alertrules.Find(rules, "pg-router-failure-rate")
+	if !ok {
 		t.Fatal("alerts.yaml has no pg-router-failure-rate rule")
 	}
-	rest := text[i+1:]
-	// The rule ends where the next rule's uid starts.
-	if j := strings.Index(rest, "- uid: "); j >= 0 {
-		rest = rest[:j]
-	}
-	m := regexp.MustCompile(`(?m)^\s+expr: sum by \(class, role\) \(rate\(pg_router_failures_total\{reason!~"([^"]+)"\}`).FindStringSubmatch(rest)
+	m := regexp.MustCompile(`^sum by \(class, role\) \(rate\(pg_router_failures_total\{reason!~"([^"]+)"\}`).FindStringSubmatch(rule.Expr)
 	if m == nil {
 		t.Fatal("the pg-router-failure-rate rule has no `reason!~\"...\"` matcher in its refId A expression")
 	}

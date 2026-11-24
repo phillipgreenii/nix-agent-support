@@ -7,7 +7,8 @@
 #                                 <run.go> <dashboard.json> <readme.md>
 #   check-signals-registration.sh --self-test <the same eight files>
 #
-# Needs yq (mikefarah), jq, grep, promtool. Every failure line starts with RULE-Rn.
+# Needs alert-rule-uids (the shared rule reader of packages/alert-rules, which reads the rule
+# and delete files), yq (mikefarah), jq, grep, promtool. Every failure line starts with RULE-Rn.
 #
 #   R1  the catalogue names (prefix pg_claude_code_recorder_ stripped) are exactly the values of the
 #       M* string constants of obs.go and parser.go, each once
@@ -39,7 +40,7 @@ for f in "$@"; do
     exit 2
   }
 done
-for tool in yq jq grep promtool; do
+for tool in yq jq grep promtool alert-rule-uids; do
   command -v "$tool" >/dev/null || {
     echo "check-signals-registration.sh: missing tool $tool" >&2
     exit 2
@@ -60,13 +61,13 @@ check() {
   fi
   # R2
   local fromFile fromGo
-  fromFile="$(yq -o=json '.' "$alerts" | jq -r '.groups[].rules[].uid')"
+  fromFile="$(alert-rule-uids "$alerts")"
   fromGo="$(grep -oE '^[[:space:]]+"pg-ccrec-[a-z0-9-]+",' "$runGo" | sed -E 's/^[^"]*"([^"]+)".*/\1/')"
   if [ -z "$fromFile" ] || [ "$fromFile" != "$fromGo" ]; then
     rule_fail "RULE-R2: the rule file uids and the pg-ccrec-* entries of registeredRuleUIDs differ"
   fi
   # R3
-  if [ "$(yq -o=json '.' "$deletes" | jq -r '.deleteRules[].uid' | sort)" != "$(printf '%s\n%s\n%s\n%s\n%s\n' "$fromFile" "pg-ccrec-free-space" "pg-ccrec-removal-backlog" "pg-ccrec-unknown-key-burst" "pg-ccrec-bad-line-rate" | sort)" ]; then
+  if [ "$(alert-rule-uids --delete "$deletes" | sort)" != "$(printf '%s\n%s\n%s\n%s\n%s\n' "$fromFile" "pg-ccrec-free-space" "pg-ccrec-removal-backlog" "pg-ccrec-unknown-key-burst" "pg-ccrec-bad-line-rate" | sort)" ]; then
     rule_fail "RULE-R3: the deleteRules twin does not list exactly the rule uids plus the retired pg-ccrec-free-space, pg-ccrec-removal-backlog, pg-ccrec-unknown-key-burst and pg-ccrec-bad-line-rate"
   fi
   # R4

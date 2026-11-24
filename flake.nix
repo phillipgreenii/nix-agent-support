@@ -487,6 +487,11 @@
           pg-claude-control = final.callPackage ./packages/pg-claude-control {
             inherit (goBuilders) mkGoApp;
           };
+          # alert-rule-uids: Pattern A, prints the rule uids of an alert rule file
+          # through the shared rule reader; used by flake checks only.
+          alert-rule-uids = final.callPackage ./packages/alert-rules {
+            inherit (goBuilders) mkGoApp;
+          };
           # pg-probe (bead pg2-pqztiu, operator ruling pg2-r9kv7 W8): Pattern A
           # (ADR 0008), stdlib only. A read-only pprof-socket GET client over a
           # fixed path allowlist plus `wait-log`; NOT a generic curl.
@@ -2272,6 +2277,7 @@
                 "pa-monitor-decorator-scope"
                 "claude-transcript"
                 "pg-failsig"
+                "alert-rules"
                 "pg-connector"
                 "pg-gwm"
                 "pg-task-focus"
@@ -2396,6 +2402,7 @@
                       # the source-pg-connector member imports pg-connector's client.
                       ./packages/pg-connector
                       ./packages/pg-failsig
+                      ./packages/alert-rules
                       # the pg-desk source adapter imports the published pg-desk contract package
                       ./packages/pg-desk/go.mod
                       ./packages/pg-desk/pkg/deskapi
@@ -2448,6 +2455,7 @@
                     root = ./packages;
                     fileset = lib.fileset.unions [
                       ./packages/pg-desk
+                      ./packages/alert-rules
                       ./packages/pg-connector
                       # internal/alertrules tests read pg-router-probe's
                       # cmd/pg-router-probe/run.go by relative path.
@@ -2557,6 +2565,7 @@
                       # the source-pg-connector member imports pg-connector's client.
                       ./packages/pg-connector
                       ./packages/pg-failsig
+                      ./packages/alert-rules
                       # the pg-desk source adapter imports the published pg-desk contract package
                       ./packages/pg-desk/go.mod
                       ./packages/pg-desk/pkg/deskapi
@@ -2570,6 +2579,7 @@
                     root = ./packages;
                     fileset = lib.fileset.unions [
                       ./packages/pg-desk
+                      ./packages/alert-rules
                       ./packages/pg-connector
                       # internal/alertrules tests read pg-router-probe's
                       # cmd/pg-router-probe/run.go by relative path.
@@ -7629,6 +7639,7 @@
                       ./packages/pg-claude-code-recorder
                       ./packages/pg-sqlite
                       ./packages/pg-failsig
+                      ./packages/alert-rules
                     ];
                     # git only: the real-ccpool, tmux, built-binary and re-exec tests
                     # are tagged `integration` and run in
@@ -7683,6 +7694,16 @@
                 pname = "pg-failsig-go-tests";
                 src = ./packages/pg-failsig;
                 gomod2nixToml = ./packages/pg-failsig/gomod2nix.toml;
+              };
+
+              # alert-rules: the shared alert rule reader (Grafana provisioning and
+              # native Prometheus and Loki rule files), imported by pg-router and
+              # pg-desk tests via local replace. Stdlib plus yaml.v3, Pattern A,
+              # same shape as pg-failsig-go-tests above.
+              alert-rules-go-tests = pkgs._agentSupportGoBuilders.mkGoTest {
+                pname = "alert-rules-go-tests";
+                src = ./packages/alert-rules;
+                gomod2nixToml = ./packages/alert-rules/gomod2nix.toml;
               };
 
               # pg-origin-guard - whole-module Go test gate (unit tier). Pattern B: the
@@ -8858,6 +8879,7 @@
                     root = ./packages;
                     fileset = lib.fileset.unions [
                       ./packages/pg-desk
+                      ./packages/alert-rules
                       ./packages/pg-connector
                       ./packages/pg-sqlite
                       ./packages/pg-router/go.mod
@@ -9169,6 +9191,8 @@
                       pkgs.prometheus.cli
                       pkgs.coreutils
                       pkgs.gnugrep
+                      # the shared rule reader's uid lister (packages/alert-rules)
+                      pkgs.alert-rule-uids
                     ];
                   }
                   ''
@@ -9703,6 +9727,8 @@
                       pkgs.diffutils
                       pkgs.coreutils
                       pkgs.prometheus.cli
+                      # the shared rule reader's uid lister (packages/alert-rules)
+                      pkgs.alert-rule-uids
                     ];
                   }
                   ''
@@ -10779,6 +10805,7 @@
                     root = ./packages;
                     fileset = lib.fileset.unions [
                       ./packages/pg-desk
+                      ./packages/alert-rules
                       ./packages/pg-connector
                       ./packages/pg-sqlite
                       # internal/alertrules tests read pg-router-probe's
@@ -22516,6 +22543,7 @@
                   root = ./packages;
                   fileset = lib.fileset.unions [
                     ./packages/pg-desk
+                    ./packages/alert-rules
                     ./packages/pg-connector
                     ./packages/pg-sqlite
                     ./packages/pg-router/cmd/pg-router-probe
@@ -22629,6 +22657,7 @@
                     # The tests build cmd/pg-router-handler-command with `go build`,
                     # which needs the modules its local replaces name.
                     ./packages/pg-failsig
+                    ./packages/alert-rules
                     ./packages/pg-claude-code-recorder
                     ./packages/pg-sqlite
                   ];

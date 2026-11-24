@@ -104,7 +104,7 @@ done < <(printf '%s' "$rows" | jq -r '.[] | [.[0], .[1], (.[2] | tostring), .[4]
 
 # --- part 2: registration with the router probe ----------------------------------------
 
-from_file="$(printf '%s' "$alerts_json" | jq -r '.groups[].rules[].uid' | paste -sd, -)"
+from_file="$({ alert-rule-uids "$alerts" && alert-rule-uids "$reaper_alerts"; } | paste -sd, -)"
 from_probe="$(grep -oE '"pg-gwm-[a-z-]+",' "$run_go" | tr -d '",' | paste -sd, -)"
 [ "$from_file" = "$from_probe" ] ||
   fail "registeredRuleUIDs in run.go has [$from_probe], the rule file has [$from_file]"
