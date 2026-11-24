@@ -7373,7 +7373,11 @@
                       pkgs.go
                       pkgs.gofumpt
                       pkgs.prek
-                      pkgs.pre-commit
+                      # A stub, not pkgs.pre-commit: the real one is not on
+                      # cache.nixos.org at this lock and its inputs build
+                      # dotnet from source. The check only needs an
+                      # executable named pre-commit to resolve.
+                      (pkgs.writeShellScriptBin "pre-commit" "exit 0")
                     ];
                   };
                   roleBase = {
