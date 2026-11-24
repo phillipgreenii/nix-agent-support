@@ -77,8 +77,10 @@ type Config struct {
 	MaxReplayGap  time.Duration // default 10m
 	Now           func() time.Time
 	Logger        *slog.Logger
-	// Ticker is a test seam for the periodic sweep: when set, the loop sweeps on
-	// each value received from it instead of a real SweepInterval ticker.
+	// Ticker is a test seam for the short check tick: when set, the loop checks
+	// whether a sweep is due on each value received from it instead of a real
+	// sweepCheckEvery ticker. A sweep starts only when SweepInterval of
+	// wall-clock time has passed since the last sweep start.
 	Ticker <-chan time.Time
 	// DisableEvents leaves the watcher sweep-only (no FSEvents or inotify
 	// stream); the serve unit tests drive it with Wake and Rescan.
@@ -95,7 +97,11 @@ type Watcher struct {
 	sweepMu   sync.Mutex // serializes whole sweeps (walk, OnSweep and sink calls)
 	mu        sync.Mutex // guards lastSweep, state and the hint path's sink calls
 	lastSweep time.Time
-	state     State
+	// lastSweepStart is the wall-clock start of the latest sweep (monotonic
+	// reading stripped), zero if none; the loop compares it with Now to decide
+	// when the next periodic sweep is due.
+	lastSweepStart time.Time
+	state          State
 
 	qmu    sync.Mutex
 	queue  []Hint
@@ -164,6 +170,7 @@ func (w *Watcher) StartContext(parent context.Context) error {
 	w.state = st
 	w.state.VolumeUUID = uuid
 	w.lastSweep = st.LastSweep
+	w.lastSweepStart = st.LastSweep.Round(0)
 	w.mu.Unlock()
 
 	if w.b != nil {
@@ -233,7 +240,11 @@ func (w *Watcher) loop(ctx context.Context, sweepFirst bool) {
 	defer close(w.done)
 	tickC := w.cfg.Ticker
 	if tickC == nil {
-		tick := time.NewTicker(w.cfg.SweepInterval)
+		every := sweepCheckEvery
+		if w.cfg.SweepInterval < every {
+			every = w.cfg.SweepInterval
+		}
+		tick := time.NewTicker(every)
 		defer tick.Stop()
 		tickC = tick.C
 	}
@@ -245,11 +256,33 @@ func (w *Watcher) loop(ctx context.Context, sweepFirst bool) {
 		case <-ctx.Done():
 			return
 		case <-tickC:
-			w.sweepLogged(ctx)
+			if w.sweepDue() {
+				w.sweepLogged(ctx)
+			}
 		case <-w.notify:
 			w.drain(ctx)
 		}
 	}
+}
+
+// sweepCheckEvery is the period of the check tick. The sweep cadence is
+// wall-clock: a ticker's monotonic clock does not advance while the host
+// sleeps, so a SweepInterval ticker would stretch "every 15 minutes" across
+// sleep and dark wakes. A short tick plus a wall-clock due check starts a
+// sweep within about one tick of any wake that follows a full interval.
+const sweepCheckEvery = time.Minute
+
+// sweepDue reports whether SweepInterval of wall-clock time has passed since
+// the last sweep started. Round(0) strips the monotonic reading so the
+// subtraction uses the wall clock, which keeps counting through sleep.
+func (w *Watcher) sweepDue() bool {
+	w.mu.Lock()
+	last := w.lastSweepStart
+	w.mu.Unlock()
+	if last.IsZero() {
+		return true
+	}
+	return w.cfg.Now().Round(0).Sub(last) >= w.cfg.SweepInterval
 }
 
 func (w *Watcher) sweepLogged(ctx context.Context) {
@@ -315,6 +348,10 @@ func (w *Watcher) handle(path string) {
 func (w *Watcher) sweep(ctx context.Context) error {
 	w.sweepMu.Lock()
 	defer w.sweepMu.Unlock()
+	start := w.cfg.Now().Round(0)
+	w.mu.Lock()
+	w.lastSweepStart = start
+	w.mu.Unlock()
 	pass := func() error { return w.sweepPass(ctx) }
 	if w.cfg.SweepTimer != nil {
 		return w.cfg.SweepTimer(pass)

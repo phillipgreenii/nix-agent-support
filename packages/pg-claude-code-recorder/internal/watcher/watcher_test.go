@@ -395,11 +395,26 @@ func TestOnSweepRunsWithoutTheWatcherLock(t *testing.T) {
 	}
 }
 
-// The periodic sweep runs on the injected ticker, not on SweepInterval.
+// fakeClock is a settable wall clock for the sweep-due tests.
+type fakeClock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *fakeClock) now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.t }
+func (c *fakeClock) advance(d time.Duration) {
+	c.mu.Lock()
+	c.t = c.t.Add(d)
+	c.mu.Unlock()
+}
+
+// The periodic sweep runs on the injected check tick once SweepInterval of
+// wall-clock time has passed.
 func TestWatcherSweepsOnInjectedTicker(t *testing.T) {
 	root := t.TempDir()
 	tick := make(chan time.Time)
-	w, sink := newTestWatcher(t, Config{Roots: []string{root}, backend: &fakeBackend{}, SweepInterval: time.Hour, Ticker: tick})
+	clk := &fakeClock{t: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	w, sink := newTestWatcher(t, Config{Roots: []string{root}, backend: &fakeBackend{}, SweepInterval: time.Hour, Ticker: tick, Now: clk.now})
 	if err := w.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -410,6 +425,50 @@ func TestWatcherSweepsOnInjectedTicker(t *testing.T) {
 	if n := len(sink.paths()); n != 0 {
 		t.Fatalf("swept %d paths before the ticker fired", n)
 	}
-	tick <- time.Now()
+	clk.advance(time.Hour)
+	tick <- clk.now()
 	eventually(t, "the injected tick to sweep", func() bool { return len(sink.paths()) > 0 })
+}
+
+// A host sleep advances the wall clock past SweepInterval while no monotonic
+// tick arrives; the first check tick after the wake starts a sweep.
+func TestWatcherSweepsAfterSimulatedSleep(t *testing.T) {
+	root := t.TempDir()
+	tick := make(chan time.Time)
+	clk := &fakeClock{t: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	w, sink := newTestWatcher(t, Config{Roots: []string{root}, backend: &fakeBackend{}, SweepInterval: 15 * time.Minute, Ticker: tick, Now: clk.now})
+	if err := w.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = w.Close() }()
+	eventually(t, "the start sweep to finish", func() bool { return !w.LastSweep().IsZero() })
+	write(t, filepath.Join(root, "example-p.jsonl"), "x")
+	clk.advance(85 * time.Minute) // sleep: wall clock moves, no tick fired
+	tick <- clk.now()             // first check tick after the wake
+	eventually(t, "a sweep right after the wake", func() bool { return len(sink.paths()) > 0 })
+}
+
+// Frequent dark wakes inside SweepInterval must not start extra sweeps.
+func TestWatcherNoSweepStormWithinInterval(t *testing.T) {
+	root := t.TempDir()
+	tick := make(chan time.Time)
+	clk := &fakeClock{t: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	w, sink := newTestWatcher(t, Config{Roots: []string{root}, backend: &fakeBackend{}, SweepInterval: 15 * time.Minute, Ticker: tick, Now: clk.now})
+	if err := w.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = w.Close() }()
+	eventually(t, "the start sweep to finish", func() bool { return !w.LastSweep().IsZero() })
+	write(t, filepath.Join(root, "example-p.jsonl"), "x")
+	for i := 0; i < 5; i++ {
+		clk.advance(2 * time.Minute) // 10 minutes in total, under the interval
+		tick <- clk.now()
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n := len(sink.paths()); n != 0 {
+		t.Fatalf("swept %d paths inside SweepInterval", n)
+	}
+	clk.advance(6 * time.Minute) // 16 minutes since the last sweep start
+	tick <- clk.now()
+	eventually(t, "the sweep once the interval passed", func() bool { return len(sink.paths()) > 0 })
 }
