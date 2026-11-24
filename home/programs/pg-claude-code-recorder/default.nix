@@ -389,7 +389,7 @@ in
 
     memory.limitMiB = lib.mkOption {
       type = lib.types.addCheck lib.types.int (n: n == 0 || (n >= 64 && n <= 1048576));
-      default = 512;
+      default = 2048;
       description = ''
         Soft Go runtime memory limit in MiB (config key `memory.limit_mib`,
         applied with `debug.SetMemoryLimit` at start-up), so the scavenger
@@ -398,7 +398,11 @@ in
         SQLite's allocator and file mappings are not covered, so it cannot
         squeeze them. The default MUST exceed the live heap (about 180 MB
         before the churn fixes, expected to fall), or the garbage collector
-        thrashes. Judge it by RSS or `phys_footprint` from `vmmap -summary`,
+        thrashes. The default is 2048 because a 2026-11-24 profile showed the
+        former 512 binding: the doctor's journal replay and the full file
+        listings pushed Go-runtime memory past it, the collector ran
+        back to back (57 percent of daemon CPU samples in GC mark work, about
+        11 MB allocated per collection), and a 2 GB peak was observed. Judge it by RSS or `phys_footprint` from `vmmap -summary`,
         not by `HeapReleased`.
       '';
     };

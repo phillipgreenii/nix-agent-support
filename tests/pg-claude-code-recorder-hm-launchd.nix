@@ -426,7 +426,8 @@ let
       (opts on).query.maxConnections == 8 && (data on).query.max_connections == 8;
     queryTimeoutDefaultRendered = (opts on).query.timeout == "25s" && (data on).query.timeout == "25s";
     queryTimeoutOverrideRendered = (data onQueryTimeout).query.timeout == "10s";
-    memoryLimitDefaultRendered = (opts on).memory.limitMiB == 512 && (data on).memory.limit_mib == 512;
+    memoryLimitDefaultRendered =
+      (opts on).memory.limitMiB == 2048 && (data on).memory.limit_mib == 2048;
     memoryLimitOverrideRendered =
       (data onMemLimit).memory.limit_mib == 1024 && (data onMemUnlimited).memory.limit_mib == 0;
     # an out-of-range value is rejected by the option type
