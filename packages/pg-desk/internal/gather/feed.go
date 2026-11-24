@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client"
 )
@@ -15,10 +14,6 @@ import (
 // treats it as a degraded run and retries; it never concludes not_found from
 // it.
 var ErrUnavailable = errors.New("pg-connector: unavailable")
-
-// cursorExpiredPrefix starts a source reason when the backend dropped the
-// feed key a consumer's cursor pointed at.
-const cursorExpiredPrefix = "cursor_expired:"
 
 // wireErrorCode is the error code of a failed call's stdout (the wire error
 // envelope), or "" when the stdout is not such an envelope.
@@ -181,7 +176,7 @@ func (g *Gatherer) ListFeed(ctx context.Context, entityType, query, consumer, ba
 		out.Sources = append(out.Sources, FeedSource{
 			Backend: s.Backend, Status: string(s.Status), Reason: s.Reason,
 			NextSeq: s.NextSeq, StoreIdentity: s.StoreIdentity,
-			CursorExpired: strings.HasPrefix(s.Reason, cursorExpiredPrefix),
+			CursorExpired: client.HasReason(s.ReasonCode, s.Reason, client.ReasonCursorExpired),
 		})
 	}
 	for _, c := range wire.Changes {

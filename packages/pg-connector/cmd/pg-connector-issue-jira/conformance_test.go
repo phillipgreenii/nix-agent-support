@@ -199,7 +199,7 @@ func TestConformanceEveryOpOfTheCatalogAnswersARealRequest(t *testing.T) {
 		}
 	}
 	for _, key := range []string{"owns_changes", "cache_opt_out"} {
-		if caps.Vocabulary[key] != true {
+		if caps.Vocabulary.Map()[key] != true {
 			t.Errorf("capabilities: vocabulary %v must declare %s: true", caps.Vocabulary, key)
 		}
 	}

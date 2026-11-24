@@ -64,7 +64,7 @@ func TestNewDispatchTable_DeclaresActivityCapability(t *testing.T) {
 	if got := resp.SchemaVersions["activity"]; got != schema.ActivitySchemaVersion {
 		t.Errorf("schemaVersions[activity] = %d, want %d", got, schema.ActivitySchemaVersion)
 	}
-	raw, _ := json.Marshal(resp.Vocabulary["activity_kinds"])
+	raw, _ := json.Marshal(resp.Vocabulary.Map()["activity_kinds"])
 	if want := `["commit"]`; string(raw) != want {
 		t.Errorf("vocabulary.activity_kinds = %s, want %s", raw, want)
 	}

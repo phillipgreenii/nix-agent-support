@@ -104,7 +104,7 @@ func TestRealProcessWithoutConfigAnswersCapabilitiesLikeTheOldBackend(t *testing
 			t.Errorf("capabilities.ops lacks %q: %v", op, caps.Ops)
 		}
 	}
-	if caps.SchemaVersions["issue"] == 0 || caps.Vocabulary["state"] == nil {
+	if caps.SchemaVersions["issue"] == 0 || caps.Vocabulary.Map()["state"] == nil {
 		t.Errorf("capabilities = %+v", caps)
 	}
 }

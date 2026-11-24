@@ -141,7 +141,7 @@ func TestQuerylessChanges_OwningBackend_ForwardsWithoutAQuery_PassesTheStoreIden
 	if len(got) != 1 {
 		t.Fatalf("ledger files = %v, want exactly the one freshness row's key", got)
 	}
-	l, err := loadLedger(LedgerKey{Type: "pr", Backend: "backend-ql-owning", Query: "mine", Instance: ledgerInstanceDiscriminator("pr")})
+	l, err := loadLedger(LedgerKey{Type: "pr", Backend: "backend-ql-owning", Query: "mine"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestQuerylessChanges_StampsOneLedgerRowPerQuery_VisibleInLedgerShow(t *test
 		t.Fatalf("ledger files = %v, want one per query", got)
 	}
 	for q, ts := range map[string]string{"assigned-to-me": "2026-10-30T06:36:07Z", "created-by-me": "2026-10-30T06:37:07Z"} {
-		l, err := loadLedger(LedgerKey{Type: "pr", Backend: "backend-ql-multi", Query: q, Instance: ledgerInstanceDiscriminator("pr")})
+		l, err := loadLedger(LedgerKey{Type: "pr", Backend: "backend-ql-multi", Query: q})
 		if err != nil {
 			t.Fatal(err)
 		}

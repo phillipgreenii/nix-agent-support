@@ -194,7 +194,7 @@ func InvokeTarget(ctx context.Context, t Target, op string, args any, config jso
 		return nil, fmt.Errorf("scriptout: %s: invalid JSON response: %w", binary, err)
 	}
 	if resp.Error != nil {
-		return &resp, WrapError(sentinelForCode(resp.Error.Code), fmt.Sprintf("%s: %s", binary, resp.Error.Message))
+		return &resp, WrapErrorReason(sentinelForCode(resp.Error.Code), fmt.Sprintf("%s: %s", binary, resp.Error.Message), resp.Error.Reason)
 	}
 	// A protocolVersion mismatch is checked before anything else on the
 	// success path: the umbrella (this process) and binary are each built
@@ -269,7 +269,7 @@ func InvokeCapabilitiesTarget(ctx context.Context, t Target) (*CapabilitiesRespo
 		return nil, fmt.Errorf("scriptout: %s: invalid capabilities response: %w (stdout=%q)", binary, err, TruncateForFold(out))
 	}
 	if wire.Error != nil {
-		return nil, WrapError(sentinelForCode(wire.Error.Code), fmt.Sprintf("%s: %s", binary, wire.Error.Message))
+		return nil, WrapErrorReason(sentinelForCode(wire.Error.Code), fmt.Sprintf("%s: %s", binary, wire.Error.Message), wire.Error.Reason)
 	}
 	resp := wire.CapabilitiesResponse
 	// Same protocolVersion check Invoke applies to every other op's

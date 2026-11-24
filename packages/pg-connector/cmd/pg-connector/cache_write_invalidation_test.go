@@ -71,7 +71,6 @@ func writeEnv(t *testing.T, name, id string) *scriptedBackend {
 	}
 	t.Setenv("PG_PR_CONFIG", cfg)
 	t.Setenv("XDG_STATE_HOME", dir)
-	t.Setenv(envIssueBeadsDir, "")
 	b.setEntity(t, id, "before", time.Now())
 	b.set(t, "after-"+id+".json", fmt.Sprintf(`{"protocolVersion":1,"schemaVersion":1,"result":{"id":%q,"title":"after","state":"open","as_of":%q,"stale":false}}`, id, time.Now().UTC().Format(time.RFC3339)))
 	return b

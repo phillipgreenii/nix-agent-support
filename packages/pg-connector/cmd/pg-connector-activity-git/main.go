@@ -40,9 +40,7 @@ func newDispatchTable(backend *internal.Backend) scriptout.DispatchTable {
 	return scriptout.AddCapabilities(table, schema.ActivitySchemaVersion, scriptout.CapabilitiesResponse{
 		ProtocolVersion: scriptout.ProtocolVersion,
 		SchemaVersions:  map[string]int{"activity": schema.ActivitySchemaVersion},
-		Vocabulary: map[string]any{
-			"activity_kinds": internal.ActivityKinds,
-		},
-		Version: Version,
+		Vocabulary:      scriptout.Features{ActivityKinds: internal.ActivityKinds},
+		Version:         Version,
 	})
 }

@@ -132,6 +132,7 @@ func ErrorResponse(err error) *Response {
 		Error: &Error{
 			Code:    codeForError(err),
 			Message: err.Error(),
+			Reason:  ReasonOf(err),
 		},
 	}
 }

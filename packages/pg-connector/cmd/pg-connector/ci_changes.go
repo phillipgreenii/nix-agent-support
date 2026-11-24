@@ -60,7 +60,7 @@ func newCiChangesCmd() *cobra.Command { return newChangesCmd("ci") }
 func ciNotOwningResult(entityType, backend, query string, capsErr error) changesBackendResult {
 	res := changesBackendResult{
 		backend:     backend,
-		key:         LedgerKey{Type: entityType, Backend: backend, Query: query, Instance: ledgerInstanceDiscriminator(entityType)},
+		key:         LedgerKey{Type: entityType, Backend: backend, Query: query},
 		skipAdvance: true,
 		notOwning:   true,
 	}
@@ -119,7 +119,7 @@ func ciNotOwningErr(results []changesBackendResult) error {
 func noAckNotOwningResult(entityType, backend, query string, capsErr error) changesBackendResult {
 	res := changesBackendResult{
 		backend:     backend,
-		key:         LedgerKey{Type: entityType, Backend: backend, Query: query, Instance: ledgerInstanceDiscriminator(entityType)},
+		key:         LedgerKey{Type: entityType, Backend: backend, Query: query},
 		skipAdvance: true,
 		notOwning:   true,
 		status:      SourceDisabled,

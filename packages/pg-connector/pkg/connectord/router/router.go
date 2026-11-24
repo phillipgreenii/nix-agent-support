@@ -198,7 +198,7 @@ func (r *Router) Dispatch(ctx context.Context, c Call) scriptout.Response {
 
 func (r *Router) dispatch(ctx context.Context, c Call) scriptout.Response {
 	if msg := r.migrating.Load(); msg != nil {
-		return scriptout.Response{ProtocolVersion: scriptout.ProtocolVersion, Error: &scriptout.Error{Code: "unavailable", Message: *msg}}
+		return scriptout.Response{ProtocolVersion: scriptout.ProtocolVersion, Error: &scriptout.Error{Code: "unavailable", Message: *msg, Reason: scriptout.ReasonMigrating}}
 	}
 	if r.opts.CheckConfig != nil {
 		if err := r.opts.CheckConfig(c.Request.Config); err != nil {

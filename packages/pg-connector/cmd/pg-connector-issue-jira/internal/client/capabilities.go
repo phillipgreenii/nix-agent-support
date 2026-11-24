@@ -55,7 +55,7 @@ func Capabilities(cfg *config.Config, build string) scriptout.CapabilitiesRespon
 		ProtocolVersion: scriptout.ProtocolVersion,
 		SchemaVersions:  maps.Clone(versions),
 		Ops:             OpNames(),
-		Vocabulary:      vocab,
+		Vocabulary:      scriptout.NewFeatures(vocab),
 		Version:         build,
 	}
 	return out

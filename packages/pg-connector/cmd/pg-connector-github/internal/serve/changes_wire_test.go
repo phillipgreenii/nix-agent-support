@@ -112,7 +112,7 @@ func TestChangesWire_TheOpsAreRegisteredAndListedForPRAndCI(t *testing.T) {
 		if !slices.Contains(caps.Ops, "changes") || !slices.Contains(caps.Ops, "changes_ack") {
 			t.Errorf("%s: capabilities ops %v must list changes and changes_ack", c.inst.Name, caps.Ops)
 		}
-		if caps.Vocabulary[client.VocabOwnsChanges] != true || caps.Vocabulary[client.VocabCacheOptOut] != true {
+		if caps.Vocabulary.Map()[client.VocabOwnsChanges] != true || caps.Vocabulary.Map()[client.VocabCacheOptOut] != true {
 			t.Errorf("%s: vocabulary %v must declare owns_changes and cache_opt_out", c.inst.Name, caps.Vocabulary)
 		}
 	}

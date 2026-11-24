@@ -122,7 +122,7 @@ func TestConformanceCapabilitiesDeclareOwnsChangesAndCacheOptOut(t *testing.T) {
 		}
 		// The umbrella forwards on exactly these two declarations.
 		for _, key := range []string{"owns_changes", "cache_opt_out"} {
-			if caps.Vocabulary[key] != true {
+			if caps.Vocabulary.Map()[key] != true {
 				t.Errorf("%s capabilities: vocabulary %v must declare %s: true", inst.name, caps.Vocabulary, key)
 			}
 		}

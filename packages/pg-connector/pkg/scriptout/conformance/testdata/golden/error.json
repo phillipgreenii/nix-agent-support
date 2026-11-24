@@ -1,4 +1,5 @@
 {
-  "code": "not_found",
-  "message": "no such pr"
+  "code": "unavailable",
+  "message": "migrating: the store is being migrated; retry shortly",
+  "reason": "migrating"
 }

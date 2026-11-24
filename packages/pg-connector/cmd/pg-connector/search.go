@@ -188,7 +188,7 @@ func knownSearchFields(ctx context.Context, reg *Registry, backends []string) ma
 		if p == nil {
 			continue
 		}
-		addVocabularyFieldNames(known, p.Vocabulary[searchAttributesVocabularyKey])
+		addVocabularyFieldNames(known, p.Vocabulary.SearchAttributes)
 	}
 	return known
 }

@@ -254,13 +254,13 @@ func capabilitiesBase() scriptout.CapabilitiesResponse {
 			"search":   schema.SearchSchemaVersion,
 			"activity": schema.ActivitySchemaVersion,
 		},
-		Vocabulary: map[string]any{
+		Vocabulary: scriptout.NewFeatures(map[string]any{
 			"state":    internal.Vocabulary,
 			"priority": internal.PriorityVocabulary,
 			// The activity kinds this backend emits; capabilities.ops stays
 			// derived from the table, never a hand-typed list.
 			"activity_kinds": internal.ActivityKinds,
-		},
+		}),
 		Version: Version,
 	}
 }

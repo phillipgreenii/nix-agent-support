@@ -33,9 +33,6 @@ func issueEnv(t *testing.T, name, state string) *scriptedBackend {
 	}
 	t.Setenv("PG_PR_CONFIG", cfg)
 	t.Setenv("XDG_STATE_HOME", dir)
-	// The issue ledger key carries the beads-tracker discriminator; keep it
-	// out of this test's key space.
-	t.Setenv(envIssueBeadsDir, "")
 	return b
 }
 

@@ -130,7 +130,7 @@ func TestCapabilitiesResponse_BespokeShape(t *testing.T) {
 		ProtocolVersion: ProtocolVersion,
 		SchemaVersions:  map[string]int{"pr": 1},
 		Ops:             []string{"get_pr", OpAuthStatus},
-		Vocabulary:      map[string]any{"state": []string{"open", "closed"}},
+		Vocabulary:      NewFeatures(map[string]any{"state": []string{"open", "closed"}}),
 	}
 	b, err := json.Marshal(resp)
 	if err != nil {

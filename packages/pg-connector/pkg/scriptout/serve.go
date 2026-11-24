@@ -251,6 +251,7 @@ func writeErrorResponse(w io.Writer, schemaVersion int, err error) int {
 		Error: &Error{
 			Code:    codeForError(err),
 			Message: err.Error(),
+			Reason:  ReasonOf(err),
 		},
 	})
 	return ExitCodeForError(err)

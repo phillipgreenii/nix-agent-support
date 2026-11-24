@@ -325,3 +325,22 @@ func TestFeedListQueryMembersUnavailable(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+func TestFeedListCursorExpiredByReasonCode(t *testing.T) {
+	// reason present: the typed code wins, whatever the message says.
+	entityFactory(t, `issue changes=3:{"sources":[{"backend":"jira","status":"degraded","reason":"feed key dropped","reason_code":"cursor_expired"}],"changes":[]}`)
+	g := NewGatherer(testConfig(""), nil)
+	got, err := g.ListFeed(context.Background(), "issue", "", "pg-desk", "jira-a", false)
+	if err != nil || !got.Sources[0].CursorExpired {
+		t.Fatalf("reason present: got %+v err %v", got, err)
+	}
+}
+
+func TestFeedListReasonCodeOverridesLegacyPrefix(t *testing.T) {
+	entityFactory(t, `issue changes=3:{"sources":[{"backend":"jira","status":"degraded","reason":"cursor_expired: stale text","reason_code":"migrating"}],"changes":[]}`)
+	g := NewGatherer(testConfig(""), nil)
+	got, err := g.ListFeed(context.Background(), "issue", "", "pg-desk", "jira-a", false)
+	if err != nil || got.Sources[0].CursorExpired {
+		t.Fatalf("a typed other reason must not read as cursor_expired: got %+v err %v", got, err)
+	}
+}

@@ -91,7 +91,7 @@ func TestCapabilities_AdvertiseSearchAndAttention(t *testing.T) {
 	// The umbrella's --fields probe reads vocabulary.search_attributes (see
 	// cmd/pg-connector/search.go searchAttributesVocabularyKey): declaring
 	// the names is what keeps a requested one from drawing a warning.
-	raw, _ := json.Marshal(resp.Vocabulary["search_attributes"])
+	raw, _ := json.Marshal(resp.Vocabulary.Map()["search_attributes"])
 	want, _ := json.Marshal(internal.SearchAttributes)
 	if string(raw) != string(want) || len(internal.SearchAttributes) == 0 {
 		t.Errorf("vocabulary.search_attributes = %s, want %s (non-empty)", raw, want)

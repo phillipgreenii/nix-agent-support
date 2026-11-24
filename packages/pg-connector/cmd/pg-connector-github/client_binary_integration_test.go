@@ -301,7 +301,7 @@ func TestClientBinaryCapabilitiesWithoutTheDaemon(t *testing.T) {
 		if !slices.Equal(caps.Ops, inst.OpNames()) {
 			t.Errorf("%s: ops %v, want the compiled-in table %v", mode, caps.Ops, inst.OpNames())
 		}
-		if caps.Vocabulary["cache_opt_out"] != true || caps.Vocabulary["owns_changes"] != true || caps.ProtocolVersion != scriptout.ProtocolVersion {
+		if caps.Vocabulary.Map()["cache_opt_out"] != true || caps.Vocabulary.Map()["owns_changes"] != true || caps.ProtocolVersion != scriptout.ProtocolVersion {
 			t.Errorf("%s: %+v", mode, caps)
 		}
 		if caps.Version != "dev" || len(caps.SchemaVersions) == 0 {

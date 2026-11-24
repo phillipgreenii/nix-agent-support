@@ -259,7 +259,7 @@ func activityKindsUnion(ctx context.Context, reg *Registry) []string {
 		if p == nil {
 			continue
 		}
-		addVocabularyFieldNames(known, p.Vocabulary[activityKindsVocabularyKey])
+		addVocabularyFieldNames(known, p.Vocabulary.ActivityKinds)
 	}
 	if len(known) == 0 {
 		return nil

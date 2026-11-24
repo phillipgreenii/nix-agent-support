@@ -97,7 +97,7 @@ func TestCapabilitiesAnsweredStaticallyWithNoDaemon(t *testing.T) {
 		if caps.ProtocolVersion != scriptout.ProtocolVersion || caps.Version != "build-1" {
 			t.Errorf("%s: %+v", inst.Name, caps)
 		}
-		if caps.Vocabulary[VocabCacheOptOut] != true || caps.Vocabulary[VocabOwnsChanges] != true {
+		if caps.Vocabulary.Map()[VocabCacheOptOut] != true || caps.Vocabulary.Map()[VocabOwnsChanges] != true {
 			t.Errorf("%s: vocabulary %v must declare cache_opt_out and owns_changes", inst.Name, caps.Vocabulary)
 		}
 		if !slices.Equal(caps.Ops, inst.OpNames()) || !slices.IsSorted(caps.Ops) || !slices.Contains(caps.Ops, "capabilities") {
@@ -143,15 +143,15 @@ func TestPhase3aOpTablesAndTheCapabilitiesDeclaration(t *testing.T) {
 	if len(caps.SchemaVersions) != 3 {
 		t.Errorf("pr capabilities declare %v, want exactly pr, search and activity", caps.SchemaVersions)
 	}
-	kinds, ok := caps.Vocabulary[VocabActivityKinds].([]string)
+	kinds, ok := caps.Vocabulary.Map()[VocabActivityKinds].([]string)
 	if !ok || !slices.Equal(kinds, passthrough.ActivityKinds) || len(kinds) == 0 {
-		t.Errorf("activity_kinds = %v (%T), want the old binary's %v", caps.Vocabulary[VocabActivityKinds], caps.Vocabulary[VocabActivityKinds], passthrough.ActivityKinds)
+		t.Errorf("activity_kinds = %v (%T), want the old binary's %v", caps.Vocabulary.Map()[VocabActivityKinds], caps.Vocabulary.Map()[VocabActivityKinds], passthrough.ActivityKinds)
 	}
-	if caps.Vocabulary[VocabCacheOptOut] != true || caps.Vocabulary[VocabOwnsChanges] != true {
+	if caps.Vocabulary.Map()[VocabCacheOptOut] != true || caps.Vocabulary.Map()[VocabOwnsChanges] != true {
 		t.Errorf("pr vocabulary %v must keep cache_opt_out and owns_changes", caps.Vocabulary)
 	}
 	ci := CI().Capabilities("v")
-	if _, has := ci.Vocabulary[VocabActivityKinds]; has {
+	if _, has := ci.Vocabulary.Map()[VocabActivityKinds]; has {
 		t.Errorf("ci vocabulary %v must not declare activity_kinds", ci.Vocabulary)
 	}
 	if ci.SchemaVersions["ci"] != schema.CISchemaVersion || len(ci.SchemaVersions) != 1 {
@@ -159,8 +159,8 @@ func TestPhase3aOpTablesAndTheCapabilitiesDeclaration(t *testing.T) {
 	}
 	// The vocabulary map of one call is its own: editing the answer leaves the
 	// table's declaration alone.
-	caps.Vocabulary["other"] = true
-	if _, leaked := PR().Capabilities("v").Vocabulary["other"]; leaked {
+	caps.Vocabulary.Map()["other"] = true
+	if _, leaked := PR().Capabilities("v").Vocabulary.Map()["other"]; leaked {
 		t.Error("a capabilities answer shares its vocabulary map with the table")
 	}
 }

@@ -22,8 +22,8 @@ func TestCapabilities_DeclaresQueryParams(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Handle: %v", err)
 	}
-	if v, ok := result.(scriptout.CapabilitiesResponse).Vocabulary["query_params"].(bool); !ok || !v {
-		t.Fatalf("vocabulary.query_params = %#v, want true", result.(scriptout.CapabilitiesResponse).Vocabulary["query_params"])
+	if v, ok := result.(scriptout.CapabilitiesResponse).Vocabulary.Map()["query_params"].(bool); !ok || !v {
+		t.Fatalf("vocabulary.query_params = %#v, want true", result.(scriptout.CapabilitiesResponse).Vocabulary.Map()["query_params"])
 	}
 }
 

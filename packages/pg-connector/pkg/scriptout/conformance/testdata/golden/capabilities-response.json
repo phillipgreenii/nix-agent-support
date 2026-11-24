@@ -2,5 +2,12 @@
   "protocolVersion": 1,
   "schemaVersions": { "pr": 1 },
   "ops": ["show", "auth_status", "capabilities"],
-  "vocabulary": { "category": ["bug", "feature"] }
+  "vocabulary": {
+    "category": ["bug", "feature"],
+    "activity_kinds": ["commit"],
+    "cache_opt_out": true,
+    "query_params": true,
+    "owns_changes": false,
+    "queries": { "mine": { "watched": true } }
+  }
 }

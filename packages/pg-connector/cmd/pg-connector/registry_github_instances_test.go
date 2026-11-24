@@ -177,8 +177,8 @@ func TestRegistryGithubInstancesExecArgv(t *testing.T) {
 			t.Fatalf("InvokeCapabilities(%s): %v", tc.name, err)
 		}
 		for _, key := range []string{"owns_changes", "cache_opt_out"} {
-			if v, _ := caps.Vocabulary[key].(bool); !v {
-				t.Errorf("%s capabilities vocabulary[%s] = %v, want true", tc.name, key, caps.Vocabulary[key])
+			if v, _ := caps.Vocabulary.Map()[key].(bool); !v {
+				t.Errorf("%s capabilities vocabulary[%s] = %v, want true", tc.name, key, caps.Vocabulary.Map()[key])
 			}
 		}
 		if _, err := reg.Invoke(ctx, tc.name, "auth_status", map[string]string{"probe": tc.kind}, nil); err != nil {

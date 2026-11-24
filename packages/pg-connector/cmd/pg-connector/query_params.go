@@ -52,7 +52,7 @@ func backendDeclaresQueryParams(ctx context.Context, reg *Registry, backend stri
 	if err != nil {
 		return false, err
 	}
-	b, _ := resp.Vocabulary[vocabularyQueryParamsKey].(bool)
+	b := resp.Vocabulary.QueryParams
 	return b, nil
 }
 

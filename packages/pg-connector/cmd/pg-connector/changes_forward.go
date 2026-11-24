@@ -95,14 +95,7 @@ func backendOwnsChanges(ctx context.Context, reg *Registry, backend string) (boo
 	if err != nil {
 		return false, err
 	}
-	v, ok := resp.Vocabulary[vocabularyOwnsChangesKey]
-	if !ok {
-		return false, nil
-	}
-	if b, isBool := v.(bool); isBool {
-		return b, nil
-	}
-	return true, nil
+	return resp.Vocabulary.OwnsChanges, nil
 }
 
 // forwardedChange is one changes[] entry of a forwarded answer, with the entity
@@ -154,7 +147,7 @@ func ackCallArgs(consumerID, query string, nextSeq int64) map[string]any {
 // entity cache, and never touches the ledger's entity index, version or
 // cursor. See this file's header comment.
 func forwardChangesOne(ctx context.Context, reg *Registry, entityType, backend, query, consumerID string, cached, reset bool) changesBackendResult {
-	key := LedgerKey{Type: entityType, Backend: backend, Query: query, Instance: ledgerInstanceDiscriminator(entityType)}
+	key := LedgerKey{Type: entityType, Backend: backend, Query: query}
 	// skipAdvance and a nil ledger keep every ledger-path commit step
 	// (commitAdvances, commitCacheWrites, commitCacheTombstones) away from it.
 	res := changesBackendResult{backend: backend, key: key, forwarded: true, skipAdvance: true}
@@ -163,6 +156,7 @@ func forwardChangesOne(ctx context.Context, reg *Registry, entityType, backend, 
 		sr := classifyListSource(backend, err)
 		res.status = sr.Status
 		res.reason = sr.Reason
+		res.reasonCode = scriptout.ReasonOf(err)
 		if query == "" {
 			return res
 		}

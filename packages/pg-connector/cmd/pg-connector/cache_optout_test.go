@@ -200,7 +200,7 @@ func TestOptOutList_PrListUnavailableServesNoCachedContentEvenWithAnOldCacheFile
 	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
 		"o/r#1": {Content: json.RawMessage(`{"id":"o/r#1","as_of":"2026-01-01T00:00:00Z"}`), AsOf: now, LastAccess: now, Level: CacheLevelSummary},
 	}})
-	seedLedger(t, LedgerKey{Type: "pr", Backend: key.Backend, Query: "mine", Instance: ledgerInstanceDiscriminator("pr")}, &Ledger{
+	seedLedger(t, LedgerKey{Type: "pr", Backend: key.Backend, Query: "mine"}, &Ledger{
 		Entries: map[string]LedgerEntry{"o/r#1": {Hash: "h", VersionLastChanged: 1}},
 		Version: 1,
 	})

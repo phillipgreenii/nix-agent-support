@@ -329,7 +329,6 @@ func mustLedgerPath(t *testing.T, key LedgerKey) string {
 // entries as added on its first changes run; without previous_names it does.
 func TestRun_IssueChanges_RenamedBackendAdoptsLegacyLedger_NoAddedBurst(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	t.Setenv(envIssueBeadsDir, "/zr-tracker")
 	const binary = "backend-issue-rename"
 	writeOpAwareFakeBackend(t, binary, map[string]string{
 		"list": `{"protocolVersion":1,"schemaVersion":1,"result":{"entities":[{"id":"zr-1","title":"t","state":"open"},{"id":"zr-2","title":"t2","state":"open"}],"present_ids":["zr-1","zr-2"],"cursor":null,"truncated":false}}`,

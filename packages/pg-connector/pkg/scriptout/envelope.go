@@ -90,6 +90,10 @@ type Request struct {
 type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// Reason is an additive machine-readable sub-code of Code (for example
+	// ReasonMigrating), omitted when the producer sets none. A consumer reads
+	// it first and falls back to the legacy message prefix.
+	Reason string `json:"reason,omitempty"`
 }
 
 // Response is the wire shape written to stdout for every op except
@@ -129,7 +133,7 @@ type CapabilitiesResponse struct {
 	ProtocolVersion int            `json:"protocolVersion"`
 	SchemaVersions  map[string]int `json:"schemaVersions"`
 	Ops             []string       `json:"ops"`
-	Vocabulary      map[string]any `json:"vocabulary,omitempty"`
+	Vocabulary      Features       `json:"vocabulary,omitzero"`
 	Version         string         `json:"version,omitempty"`
 }
 

@@ -108,7 +108,7 @@ func queryMembers(reg *Registry, entityType, backend, query string) (map[string]
 	if err := ensureLedgerDirExists(); err != nil {
 		return nil, false
 	}
-	l, err := loadLedgerAdopting(LedgerKey{Type: entityType, Backend: backend, Query: query, Instance: ledgerInstanceDiscriminator(entityType)}, reg.PreviousNames(backend))
+	l, err := loadLedgerAdopting(LedgerKey{Type: entityType, Backend: backend, Query: query}, reg.PreviousNames(backend))
 	if err != nil {
 		return nil, false
 	}

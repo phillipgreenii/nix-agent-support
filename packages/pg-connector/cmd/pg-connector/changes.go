@@ -220,11 +220,14 @@ type changesWire = client.ChangesOutcome
 // (changesWire) and, after that response is written and flushed, to
 // commit this backend's own consumer-cursor advance (commitAdvances).
 type changesBackendResult struct {
-	backend     string
-	key         LedgerKey
-	ledger      *Ledger // nil when this backend's own ledger could not even be loaded
-	status      SourceStatus
-	reason      string
+	backend string
+	key     LedgerKey
+	ledger  *Ledger // nil when this backend's own ledger could not even be loaded
+	status  SourceStatus
+	reason  string
+	// reasonCode is the wire error.reason of the failure behind reason, when the
+	// backend set one.
+	reasonCode  string
 	truncated   bool
 	skipAdvance bool // true: step 5 (advance+save) must not run for this backend
 	entries     []changesEntry
@@ -352,46 +355,18 @@ func newChangesCmd(entityType string) *cobra.Command {
 	return cmd
 }
 
-// envIssueBeadsDir mirrors pg-connector-issue-beads's own EnvWorkspaceDir
-// constant (cmd/pg-connector-issue-beads/internal/runner.go), kept as a copy
-// because this module has no compile-time dependency on a Tier-2 backend's
-// own internal package. Read here, on pg-connector's OWN process environment
-// — inherited unchanged from whatever invoked pg-connector, see
-// pg-router-source-pg-connector's beadsDirEnv — to recover the SAME
-// per-invocation tracker override the exec'd backend itself resolves,
-// purely to disambiguate this call's own LedgerKey (see
-// ledgerInstanceDiscriminator below); pg-connector itself never resolves
-// bd workspaces and still doesn't.
-const envIssueBeadsDir = "PG_CONNECTOR_ISSUE_BEADS_DIR"
-
-// ledgerInstanceDiscriminator returns the LedgerKey.Instance value
-// fanOutChanges uses for entityType's own ledger (bead pg2-84i8o's root
-// cause fix; see LedgerKey's own doc comment for the full mechanism).
-// Every entityType other than "issue" returns "" (today's pre-existing
-// behavior, unchanged): no other type's own registered backend varies
-// which underlying data source it targets by a per-invocation environment
-// override the way pg-connector-issue-beads does via
-// $PG_CONNECTOR_ISSUE_BEADS_DIR.
-func ledgerInstanceDiscriminator(entityType string) string {
-	if entityType != "issue" {
-		return ""
-	}
-	return os.Getenv(envIssueBeadsDir)
-}
-
 // fanOutChanges runs this packet's per-backend changes algorithm (this
 // file's own header comment, steps 1-3) across every backend in
 // backends, one independent Ledger per backend.
 func fanOutChanges(ctx context.Context, reg *Registry, entityType string, backends []string, query, consumerID string, cached, reset, noAck bool) []changesBackendResult {
 	pruneAfter := resolveConsumerPruneAfter(reg)
-	instance := ledgerInstanceDiscriminator(entityType)
 	// Backends run in parallel (fanout.go). Each owns a distinct ledger file
 	// (LedgerKey carries the backend) and a distinct per-backend cache file, so
 	// no two goroutines ever touch the same state; the results are returned
 	// in registration order and every cross-backend commit (cache writes,
 	// tombstones, the response) happens serially in the caller afterwards.
 	slots := fanOutEach(ctx, reg, backends, func(ctx context.Context, b string) changesBackendResult {
-		return fanOutChangesOne(ctx, reg, entityType, b, query, consumerID, cached, reset, noAck, pruneAfter, instance)
+		return fanOutChangesOne(ctx, reg, entityType, b, query, consumerID, cached, reset, noAck, pruneAfter)
 	})
 	results := make([]changesBackendResult, len(slots))
 	for i, s := range slots {
@@ -400,7 +375,7 @@ func fanOutChanges(ctx context.Context, reg *Registry, entityType string, backen
 			// only this backend's row and leaves its ledger unadvanced.
 			results[i] = changesBackendResult{
 				backend:     backends[i],
-				key:         LedgerKey{Type: entityType, Backend: backends[i], Query: query, Instance: instance},
+				key:         LedgerKey{Type: entityType, Backend: backends[i], Query: query},
 				status:      SourceDegraded,
 				reason:      s.Err.Error(),
 				skipAdvance: true,
@@ -414,7 +389,7 @@ func fanOutChanges(ctx context.Context, reg *Registry, entityType string, backen
 
 // fanOutChangesOne is one backend's share of fanOutChanges: the per-backend
 // ledger refresh and merge (this file's header comment, steps 1-3).
-func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, consumerID string, cached, reset, noAck bool, pruneAfter time.Duration, instance string) changesBackendResult {
+func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, consumerID string, cached, reset, noAck bool, pruneAfter time.Duration) changesBackendResult {
 	// A backend that declares owns_changes keeps its own change log: forward
 	// the call and never fall back to the ledger diff. A backend whose
 	// capabilities call fails has declared nothing and keeps the ledger path
@@ -437,7 +412,7 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 		return ciNotOwningResult(entityType, b, query, ownsErr)
 	}
 
-	key := LedgerKey{Type: entityType, Backend: b, Query: query, Instance: instance}
+	key := LedgerKey{Type: entityType, Backend: b, Query: query}
 	res := changesBackendResult{backend: b, key: key}
 
 	// A non-cached poll writes the ledger, so it holds the key's cycle lock from
@@ -488,6 +463,7 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 			sr := classifyListSource(b, refreshErr)
 			res.status = sr.Status
 			res.reason = sr.Reason
+			res.reasonCode = scriptout.ReasonOf(refreshErr)
 			res.skipAdvance = true
 			if errors.Is(refreshErr, scriptout.ErrQueryNotRecognized) {
 				// Rule 3: Evict itself deletes the on-disk file: no
@@ -810,7 +786,7 @@ func changesWireFor(results []changesBackendResult) changesWire {
 			version = r.version
 			freshness = append(freshness, r.freshness...)
 		}
-		w.Sources = append(w.Sources, changesSourceRow{Backend: r.backend, Status: r.status, Version: version, Truncated: r.truncated, Reason: r.reason, NextSeq: r.nextSeq, StoreIdentity: r.storeIdentity})
+		w.Sources = append(w.Sources, changesSourceRow{Backend: r.backend, Status: r.status, Version: version, Truncated: r.truncated, Reason: r.reason, ReasonCode: r.reasonCode, NextSeq: r.nextSeq, StoreIdentity: r.storeIdentity})
 		w.Changes = append(w.Changes, r.entries...)
 	}
 	if anyForwarded {

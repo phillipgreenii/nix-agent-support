@@ -16,6 +16,7 @@
         "query_not_recognized"
       ]
     },
-    "message": { "type": "string" }
+    "message": { "type": "string" },
+    "reason": { "type": "string" }
   }
 }

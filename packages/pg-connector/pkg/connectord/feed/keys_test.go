@@ -22,6 +22,9 @@ func wantExpired(t *testing.T, err error) {
 	if !errors.Is(err, scriptout.ErrInvalidArgument) {
 		t.Fatal("a cursor_expired answer is an invalid_argument")
 	}
+	if got := scriptout.ReasonOf(err); got != scriptout.ReasonCursorExpired {
+		t.Fatalf("wire reason = %q, want cursor_expired", got)
+	}
 	if got := scriptout.CodeForError(err); got != "invalid_argument" {
 		t.Fatalf("wire code = %q", got)
 	}

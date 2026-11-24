@@ -129,7 +129,7 @@ func TestCapabilitiesAdvertisesFlagDir(t *testing.T) {
 		t.Fatalf("Handle: %v", err)
 	}
 	resp := result.(scriptout.CapabilitiesResponse)
-	if got := resp.Vocabulary["workspace_dir"]; got != "/example/zr" {
+	if got := resp.Vocabulary.Map()["workspace_dir"]; got != "/example/zr" {
 		t.Fatalf("vocabulary.workspace_dir = %#v, want /example/zr", got)
 	}
 }

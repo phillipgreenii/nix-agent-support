@@ -220,7 +220,7 @@ func capabilitiesBase(backend *internal.Backend) scriptout.CapabilitiesResponse 
 			"search":    schema.SearchSchemaVersion,
 			"attention": schema.AttentionSchemaVersion,
 		},
-		Vocabulary: vocabulary,
+		Vocabulary: scriptout.NewFeatures(vocabulary),
 		Version:    Version,
 	}
 }

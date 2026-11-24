@@ -8,7 +8,17 @@
     "protocolVersion": { "type": "integer" },
     "schemaVersions": { "type": "object" },
     "ops": { "type": "array", "items": { "type": "string" } },
-    "vocabulary": { "type": "object" },
+    "vocabulary": {
+      "type": "object",
+      "properties": {
+        "activity_kinds": {},
+        "search_attributes": {},
+        "cache_opt_out": {},
+        "query_params": {},
+        "owns_changes": {},
+        "queries": { "type": "object" }
+      }
+    },
     "version": { "type": "string" }
   }
 }

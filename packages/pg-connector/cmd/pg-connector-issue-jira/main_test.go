@@ -59,9 +59,9 @@ func TestNewDispatchTable_CapabilitiesVocabularyNonEmpty(t *testing.T) {
 	if !ok {
 		t.Fatalf("result type = %T, want scriptout.CapabilitiesResponse", result)
 	}
-	states, ok := resp.Vocabulary["state"].([]string)
+	states, ok := resp.Vocabulary.Map()["state"].([]string)
 	if !ok || len(states) == 0 {
-		t.Fatalf("vocabulary.state = %#v, want a non-empty []string", resp.Vocabulary["state"])
+		t.Fatalf("vocabulary.state = %#v, want a non-empty []string", resp.Vocabulary.Map()["state"])
 	}
 	if resp.SchemaVersions["issue"] == 0 {
 		t.Fatalf("schemaVersions.issue missing/zero: %#v", resp.SchemaVersions)
@@ -88,9 +88,9 @@ func TestNewDispatchTable_CapabilitiesVocabularyPriority(t *testing.T) {
 		t.Fatalf("Handle: %v", err)
 	}
 	resp := result.(scriptout.CapabilitiesResponse)
-	priorities, ok := resp.Vocabulary["priority"].([]string)
+	priorities, ok := resp.Vocabulary.Map()["priority"].([]string)
 	if !ok || len(priorities) == 0 {
-		t.Fatalf("vocabulary.priority = %#v, want a non-empty []string", resp.Vocabulary["priority"])
+		t.Fatalf("vocabulary.priority = %#v, want a non-empty []string", resp.Vocabulary.Map()["priority"])
 	}
 	if !reflect.DeepEqual(priorities, internal.PriorityVocabulary) {
 		t.Fatalf("vocabulary.priority = %v, want exactly internal.PriorityVocabulary %v", priorities, internal.PriorityVocabulary)
@@ -228,7 +228,7 @@ func TestNewDispatchTable_DeclaresActivityCapability(t *testing.T) {
 	if got := resp.SchemaVersions["activity"]; got != schema.ActivitySchemaVersion {
 		t.Fatalf("schemaVersions[activity] = %d, want %d", got, schema.ActivitySchemaVersion)
 	}
-	kinds, ok := resp.Vocabulary["activity_kinds"]
+	kinds, ok := resp.Vocabulary.Map()["activity_kinds"]
 	if !ok {
 		t.Fatalf("vocabulary = %v, want activity_kinds", resp.Vocabulary)
 	}

@@ -32,12 +32,12 @@ import (
 
 // capabilitiesBackend is one succeeded backend's entry of the verb's answer.
 type capabilitiesBackend struct {
-	Backend         string         `json:"backend"`
-	ProtocolVersion int            `json:"protocolVersion"`
-	SchemaVersions  map[string]int `json:"schemaVersions"`
-	Ops             []string       `json:"ops"`
-	Vocabulary      map[string]any `json:"vocabulary,omitempty"`
-	Queries         map[string]any `json:"queries"`
+	Backend         string             `json:"backend"`
+	ProtocolVersion int                `json:"protocolVersion"`
+	SchemaVersions  map[string]int     `json:"schemaVersions"`
+	Ops             []string           `json:"ops"`
+	Vocabulary      scriptout.Features `json:"vocabulary,omitzero"`
+	Queries         map[string]any     `json:"queries"`
 }
 
 // capabilitiesOutcome is the verb's whole JSON answer.
@@ -131,7 +131,7 @@ func fanOutCapabilities(ctx context.Context, reg *Registry, backends []string) c
 // or an object without watched reads false).
 func capabilitiesQueries(reg *Registry, backend string, resp *scriptout.CapabilitiesResponse) (map[string]any, error) {
 	queries := map[string]any{}
-	if declared, ok := resp.Vocabulary["queries"].(map[string]any); ok {
+	if declared := resp.Vocabulary.Queries; declared != nil {
 		for name, v := range declared {
 			queries[name] = v
 		}

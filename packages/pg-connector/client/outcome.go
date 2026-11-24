@@ -144,6 +144,11 @@ type ChangesSource struct {
 	Version   int64        `json:"version"`
 	Truncated bool         `json:"truncated"`
 	Reason    string       `json:"reason,omitempty"`
+	// ReasonCode is the additive machine-readable sub-code (error.reason) of
+	// the failure behind Reason, for example ReasonCursorExpired. A consumer
+	// reads it first and falls back to the legacy prefix of Reason when it is
+	// empty (see HasReason).
+	ReasonCode string `json:"reason_code,omitempty"`
 	// NextSeq is set only on a forwarded source: the backend's log position
 	// scanned up to, which the caller acknowledges (changes-ack) after the
 	// output is processed.

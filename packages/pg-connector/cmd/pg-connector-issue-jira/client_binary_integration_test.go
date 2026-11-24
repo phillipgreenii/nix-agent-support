@@ -189,10 +189,10 @@ func TestRealClientCapabilitiesWithNoDaemon(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &caps); err != nil {
 		t.Fatal(err)
 	}
-	if caps.Vocabulary["owns_changes"] != true || caps.Vocabulary["cache_opt_out"] != true {
+	if caps.Vocabulary.Map()["owns_changes"] != true || caps.Vocabulary.Map()["cache_opt_out"] != true {
 		t.Errorf("vocabulary %v", caps.Vocabulary)
 	}
-	queries, _ := caps.Vocabulary["queries"].(map[string]any)
+	queries, _ := caps.Vocabulary.Map()["queries"].(map[string]any)
 	if q, _ := queries["mine"].(map[string]any); q["watched"] != true {
 		t.Errorf("queries.mine.watched: %v", queries)
 	}

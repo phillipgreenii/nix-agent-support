@@ -55,7 +55,7 @@ func freshBackends(ctx context.Context, reg *Registry, backends []string, fresh 
 	}
 	set := make(map[string]bool, len(backends))
 	for i, caps := range capabilitiesAll(ctx, reg, backends) {
-		if caps != nil && backendOptedOut(caps.Vocabulary) {
+		if caps != nil && caps.Vocabulary.CacheOptOut {
 			set[backends[i]] = true
 		}
 	}

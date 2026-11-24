@@ -90,7 +90,7 @@ func (i Instance) Capabilities(version string) scriptout.CapabilitiesResponse {
 		ProtocolVersion: scriptout.ProtocolVersion,
 		SchemaVersions:  sv,
 		Ops:             i.OpNames(),
-		Vocabulary:      vocab,
+		Vocabulary:      scriptout.NewFeatures(vocab),
 		Version:         version,
 	}
 }

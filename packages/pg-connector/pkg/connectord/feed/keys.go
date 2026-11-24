@@ -34,6 +34,10 @@ type CursorExpiredError struct{ Message string }
 
 func (e *CursorExpiredError) Error() string { return e.Message }
 
+// Reason is the wire error.reason of the answer; the message keeps its legacy
+// "cursor_expired:" prefix for the fallback window.
+func (e *CursorExpiredError) Reason() string { return scriptout.ReasonCursorExpired }
+
 // Is makes errors.Is(err, scriptout.ErrInvalidArgument) hold.
 func (e *CursorExpiredError) Is(target error) bool { return target == scriptout.ErrInvalidArgument }
 

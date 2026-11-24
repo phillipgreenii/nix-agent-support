@@ -60,9 +60,9 @@ func TestNewDispatchTable_CapabilitiesVocabularyNonEmpty(t *testing.T) {
 	if !ok {
 		t.Fatalf("result type = %T, want scriptout.CapabilitiesResponse", result)
 	}
-	states, ok := resp.Vocabulary["state"].([]string)
+	states, ok := resp.Vocabulary.Map()["state"].([]string)
 	if !ok || len(states) == 0 {
-		t.Fatalf("vocabulary.state = %#v, want a non-empty []string", resp.Vocabulary["state"])
+		t.Fatalf("vocabulary.state = %#v, want a non-empty []string", resp.Vocabulary.Map()["state"])
 	}
 	if resp.SchemaVersions["issue"] == 0 {
 		t.Fatalf("schemaVersions.issue missing/zero: %#v", resp.SchemaVersions)
@@ -86,9 +86,9 @@ func TestNewDispatchTable_CapabilitiesVocabularyPriority(t *testing.T) {
 		t.Fatalf("Handle: %v", err)
 	}
 	resp := result.(scriptout.CapabilitiesResponse)
-	priorities, ok := resp.Vocabulary["priority"].([]string)
+	priorities, ok := resp.Vocabulary.Map()["priority"].([]string)
 	if !ok || len(priorities) == 0 {
-		t.Fatalf("vocabulary.priority = %#v, want a non-empty []string", resp.Vocabulary["priority"])
+		t.Fatalf("vocabulary.priority = %#v, want a non-empty []string", resp.Vocabulary.Map()["priority"])
 	}
 	if !reflect.DeepEqual(priorities, internal.PriorityVocabulary) {
 		t.Fatalf("vocabulary.priority = %v, want exactly internal.PriorityVocabulary %v", priorities, internal.PriorityVocabulary)
@@ -108,7 +108,7 @@ func TestNewDispatchTable_CapabilitiesAdvertisesWorkspaceDir(t *testing.T) {
 		t.Fatalf("Handle: %v", err)
 	}
 	resp := result.(scriptout.CapabilitiesResponse)
-	if got := resp.Vocabulary["workspace_dir"]; got != "/fake/workspace" {
+	if got := resp.Vocabulary.Map()["workspace_dir"]; got != "/fake/workspace" {
 		t.Fatalf("vocabulary.workspace_dir = %#v, want /fake/workspace", got)
 	}
 }
@@ -252,7 +252,7 @@ func TestNewDispatchTable_DeclaresActivityCapability(t *testing.T) {
 	if got := resp.SchemaVersions["activity"]; got != schema.ActivitySchemaVersion {
 		t.Fatalf("schemaVersions[activity] = %d, want %d", got, schema.ActivitySchemaVersion)
 	}
-	raw, _ := json.Marshal(resp.Vocabulary["activity_kinds"])
+	raw, _ := json.Marshal(resp.Vocabulary.Map()["activity_kinds"])
 	if want := `["issue.created","issue.started","issue.closed"]`; string(raw) != want {
 		t.Fatalf("vocabulary.activity_kinds = %s, want %s", raw, want)
 	}

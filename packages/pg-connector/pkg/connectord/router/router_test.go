@@ -311,3 +311,12 @@ func TestAnnotationsAndMiddleware(t *testing.T) {
 		t.Errorf("a bare context holds nothing: %+v", got)
 	}
 }
+
+func TestSetMigrating_AnswerCarriesReason(t *testing.T) {
+	r := New(Options{})
+	r.SetMigrating(true, "")
+	resp := r.Dispatch(context.Background(), Call{Request: scriptout.Request{Op: "list"}})
+	if resp.Error == nil || resp.Error.Reason != scriptout.ReasonMigrating || !strings.HasPrefix(resp.Error.Message, MigratingPrefix) {
+		t.Fatalf("migrating answer = %+v, want reason %q and the legacy prefix kept", resp.Error, scriptout.ReasonMigrating)
+	}
+}

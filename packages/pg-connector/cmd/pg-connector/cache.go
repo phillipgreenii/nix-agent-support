@@ -604,7 +604,7 @@ func cacheEnabled(ctx context.Context, reg *Registry, entityType, backend string
 		// call must not compound it.
 		return true, nil
 	}
-	if backendOptedOut(resp.Vocabulary) {
+	if resp.Vocabulary.CacheOptOut {
 		return false, nil
 	}
 	return true, nil
@@ -623,7 +623,7 @@ func backendDeclaresCacheOptOut(ctx context.Context, reg *Registry, backend stri
 	if err != nil {
 		return false
 	}
-	return backendOptedOut(resp.Vocabulary)
+	return resp.Vocabulary.CacheOptOut
 }
 
 // typeOptedOut reports whether entityType is named in the

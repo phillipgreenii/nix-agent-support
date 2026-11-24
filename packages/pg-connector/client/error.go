@@ -89,3 +89,31 @@ func newExitError(args []string, code int, stdout []byte) *Error {
 func NewExitError(args []string, code int, stdout []byte) *Error {
 	return newExitError(args, code, stdout)
 }
+
+// Reasons of error.reason, the additive machine-readable sub-code of an error
+// code. A producer that sets one keeps writing the legacy message prefix (the
+// reason followed by a colon) for the one-release fallback window.
+const (
+	// ReasonMigrating is the unavailable answer given while the store migrates.
+	ReasonMigrating = "migrating"
+	// ReasonCursorExpired is the invalid_argument answer to a cursor whose
+	// position is no longer served.
+	ReasonCursorExpired = "cursor_expired"
+)
+
+// HasReason reports whether a failure is the given reason: it reads reason
+// first and, only when reason is empty (an older producer), falls back to the
+// legacy message prefix "<want>:".
+func HasReason(reason, message, want string) bool {
+	if reason != "" {
+		return reason == want
+	}
+	return strings.HasPrefix(message, want+":")
+}
+
+// ErrorHasReason reports whether err is (or wraps) an *Error of the given
+// reason, by HasReason.
+func ErrorHasReason(err error, want string) bool {
+	var ce *Error
+	return errors.As(err, &ce) && HasReason(ce.Reason, ce.Message, want)
+}
