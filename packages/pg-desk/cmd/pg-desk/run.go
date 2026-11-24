@@ -6,13 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/beadref"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/changes"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/gather"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/pipeline"
@@ -271,106 +269,7 @@ func runJiraIssue(ctx context.Context, p *pipeline.Pipeline, cfg *config.Config,
 // and no change_log row; any other backend keeps the unpinned hydration and
 // gets its column written afterwards.
 func hydrateJiraIssue(ctx context.Context, p *pipeline.Pipeline, cfg *config.Config, st *store.Store, ticketKey string, change gather.ChangeKind) error {
-	if len(cfg.WatchQueries(entityTypeIssue)) == 0 {
-		return nil
-	}
-	repo := runRepo(cfg)
-	row, known, err := st.GetEntity(ctx, repo, entityTypeIssue, ticketKey)
-	if err != nil {
-		return fmt.Errorf("check entity known: %w", err)
-	}
-	if change == gather.ChangeRemoved && !known {
-		return nil
-	}
-	owning := cfg.OwningInstances(entityTypeIssue)
-	if len(owning) == 0 {
-		return hydrateIssueSnapshot(ctx, p, ticketKey, change, pipeline.EntityChangeOptions{
-			Origin: refreshOrigin, SnapshotOnly: true, KeepActive: true,
-		})
-	}
-	if err := st.RequireNewSchema(ctx); err != nil {
-		return err
-	}
-
-	// No Jira entity keeps a NULL backend: resolve it and write the column.
-	backend := ""
-	if known {
-		backend = row.Backend
-	}
-	if backend == "" {
-		backend, err = resolveJiraBackend(ctx, cfg, st, ticketKey)
-		if err != nil {
-			return err
-		}
-	}
-	if !slices.Contains(owning, backend) {
-		// A backend that keeps no store (or none configured): an unpinned
-		// snapshot hydration that leaves a deactivated issue inactive, then
-		// the column.
-		if err := hydrateIssueSnapshot(ctx, p, ticketKey, change, pipeline.EntityChangeOptions{
-			Origin: refreshOrigin, SnapshotOnly: true, KeepActive: true,
-		}); err != nil {
-			return err
-		}
-		if backend == "" || (known && row.Backend == backend) {
-			return nil
-		}
-		if err := st.SetEntityColumns(ctx, repo, entityTypeIssue, ticketKey, &backend, nil); err != nil {
-			return fmt.Errorf("write backend %s: %w", backend, err)
-		}
-		return nil
-	}
-
-	// An owning backend: one backend-pinned read, stored as a snapshot with
-	// the backend column in the same write and no change_log row.
-	return hydrateIssueSnapshot(ctx, p, ticketKey, change, pipeline.EntityChangeOptions{
-		Origin: refreshOrigin, Backend: backend, SnapshotOnly: true,
-	})
-}
-
-// hydrateIssueSnapshot is the one snapshot hydration of a Jira issue. A
-// degraded read is an error (nothing written, the next event retries). A
-// removal whose read is not_found writes nothing: the held snapshot and its
-// links stay, and the changes engine's own removal path deactivates it.
-func hydrateIssueSnapshot(ctx context.Context, p *pipeline.Pipeline, ticketKey string, change gather.ChangeKind, opts pipeline.EntityChangeOptions) error {
-	res, err := p.RunEntityChange(ctx, entityTypeIssue, ticketKey, change, opts)
-	if err != nil {
-		return err
-	}
-	if res.Degraded != "" {
-		from := ""
-		if opts.Backend != "" {
-			from = " from " + opts.Backend
-		}
-		return fmt.Errorf("issue %s read%s was degraded (%s): nothing written, retry", ticketKey, from, res.Degraded)
-	}
-	return nil
-}
-
-// resolveJiraBackend names the backend of a ticket key whose entity has no
-// backend column yet. A non-owning watched query whose persisted watch set
-// holds the id names its instance without any call; otherwise the owning
-// instances are probed in order with a backend-pinned read (a daemon read,
-// never a bd call), the first that holds the id wins, and an id none holds
-// belongs to the non-owning agent tracker backend ("" when none is
-// configured). A daemon that is unavailable fails the probe with an error
-// naming unavailable: nothing is written and the next run retries.
-func resolveJiraBackend(ctx context.Context, cfg *config.Config, st *store.Store, ticketKey string) (string, error) {
-	inst, owning, err := changes.ResolveIssueBackend(ctx, cfg, st, ticketKey)
-	if err != nil {
-		return "", err
-	}
-	if inst != "" && !owning {
-		return inst, nil
-	}
-	held, ok, err := changes.ProbeOwning(ctx, gather.NewGatherer(cfg, st), cfg, ticketKey)
-	if err != nil {
-		return "", err
-	}
-	if ok {
-		return held, nil
-	}
-	return cfg.AgentTrackerBackend, nil
+	return hydrationService(cfg, st).HydrateIssue(ctx, p, ticketKey, change)
 }
 
 // runRepo returns the primary configured repository's remote, or ""

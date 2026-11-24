@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	apphydrate "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/app/hydrate"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/changes"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/gather"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/pipeline"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
@@ -22,10 +22,10 @@ import (
 // unchanged PR head, which would defeat an explicit refresh). "changed" is
 // chosen over "added": a refresh targets an entity the operator already
 // knows, not a newly watched one. See docs/behavior/pg-desk/refresh.md.
-const refreshChangeKind = gather.ChangeChanged
+const refreshChangeKind = apphydrate.RefreshChangeKind
 
 // refreshOrigin labels the change_log row an operator-invoked refresh appends.
-const refreshOrigin = "pg-desk"
+const refreshOrigin = apphydrate.RefreshOrigin
 
 // newRefreshHydrator builds the hydrator refreshEntity uses; tests replace it
 // to observe the call.
@@ -164,42 +164,20 @@ func refreshEntity(ctx context.Context, cfg *config.Config, st *store.Store, ent
 // probing or reading is returned as an error wrapping gather.ErrUnavailable
 // (class transient): nothing is written and the next run retries.
 func refreshEntityWatch(ctx context.Context, cfg *config.Config, st *store.Store, entityType, entityID string, watch bool) (pipeline.EntityChangeResult, error) {
-	if cfg == nil {
-		return pipeline.EntityChangeResult{}, errors.New("refresh: no config")
-	}
-	opts := pipeline.EntityChangeOptions{
-		Origin:             refreshOrigin,
-		ThreadActiveWindow: cfg.ThreadActiveWindow(),
-	}
-	if entityType == entityTypeIssue {
-		instance, owning, err := changes.ResolveIssueBackend(ctx, cfg, st, entityID)
-		if err != nil {
-			return pipeline.EntityChangeResult{}, err
-		}
-		if instance == "" && watch {
-			// Nothing in the store or config names a backend: ask the owning
-			// instances (a daemon read, never a bd call) so --watch can reach
-			// the one that holds the id.
-			var held bool
-			instance, held, err = changes.ProbeOwning(ctx, gather.NewGatherer(cfg, st), cfg, entityID)
-			if err != nil {
-				res := pipeline.EntityChangeResult{}
-				changes.RecordHydration(ctx, st, entityType, entityID, res, err)
-				return res, err
-			}
-			owning = held
-		}
-		opts.Backend = instance
-		// An owning backend is asked to watch the entity; a backend that keeps no
-		// store (beads) has nothing to ask, so the hydration write alone marks it
-		// watched (WatchLocal) and appends its one added row.
-		opts.Watch = watch && owning
-		opts.WatchLocal = watch && !owning
-		// A refresh of an unchanged issue writes nothing: no version bump and
-		// no change_log row (the comparison is the normalised one).
-		opts.SkipUnchangedWrite = true
-	}
-	res, err := newRefreshHydrator(cfg, st).RunEntityChange(ctx, entityType, entityID, refreshChangeKind, opts)
-	changes.RecordHydration(ctx, st, entityType, entityID, res, err)
-	return res, err
+	return hydrationService(cfg, st).Refresh(ctx, entityType, entityID, watch)
+}
+
+// cmdConnector is the hydrate.Connector of this command: the hydrator comes
+// from newRefreshHydrator (the seam tests replace) and the issue probe is the
+// production gatherer one.
+type cmdConnector struct{ apphydrate.GatherConnector }
+
+func (cmdConnector) Hydrator(cfg *config.Config, st *store.Store) changes.Hydrator {
+	return newRefreshHydrator(cfg, st)
+}
+
+// hydrationService builds the hydration application service over this
+// command's dependencies.
+func hydrationService(cfg *config.Config, st *store.Store) *apphydrate.Service {
+	return apphydrate.New(apphydrate.Deps{Config: cfg, Store: st, Connector: cmdConnector{}})
 }

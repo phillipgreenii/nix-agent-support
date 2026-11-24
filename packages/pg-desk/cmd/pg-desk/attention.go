@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/app/attentionlist"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/attention"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/interpret"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/links"
@@ -74,26 +75,15 @@ func init() {
 // the caller in error text. The store is returned open (the caller closes it)
 // so explain can ask it whether an unevaluated entity is held.
 func evaluateAttention(cmd *cobra.Command, verb string) (res attention.Result, st *store.Store, repo string, err error) {
-	ctx := cmd.Context()
-
-	cfg, err := deskConfigLoad(cmd.Context())
+	out, err := attentionlist.Evaluate(cmd.Context(), attentionlist.Deps{
+		LoadConfig: deskConfigLoad,
+		OpenStore:  deskStoreOpenReadOnly,
+		Clock:      attentionNow,
+	})
 	if err != nil {
-		return attention.Result{}, nil, "", fmt.Errorf("%s: load config: %w", verb, err)
-	}
-	if len(cfg.Repos) == 0 {
-		return attention.Result{}, nil, "", fmt.Errorf("%s: no repository configured", verb)
-	}
-	repo = cfg.PrimaryRepo()
-	st, err = deskStoreOpenReadOnly()
-	if err != nil {
-		return attention.Result{}, nil, "", fmt.Errorf("%s: open store: %w", verb, err)
-	}
-	res, err = attention.Evaluate(ctx, attention.Inputs{Store: st, Repo: repo, Config: cfg, Clock: attentionNow})
-	if err != nil {
-		_ = st.Close()
 		return attention.Result{}, nil, "", fmt.Errorf("%s: %w", verb, err)
 	}
-	return res, st, repo, nil
+	return out.Result, out.Store, out.Repo, nil
 }
 
 func execAttentionList(cmd *cobra.Command) error {

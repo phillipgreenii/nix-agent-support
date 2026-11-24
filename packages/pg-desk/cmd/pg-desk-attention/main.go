@@ -30,6 +30,7 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/attention"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/app/attentionlist"
 	deskattention "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/attention"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/interpret"
@@ -84,24 +85,12 @@ var _ attention.Provider = (*provider)(nil)
 // is an error, never an empty list that would read as "all clear"
 // (INV-ATTNEVAL-6): the umbrella then reports this source degraded.
 func (p *provider) ListAttention(ctx context.Context) ([]schema.AttentionItem, error) {
-	cfg, err := p.loadConfig(ctx)
-	if err != nil {
-		return nil, unavailable("load config: %v", err)
-	}
-	if len(cfg.Repos) == 0 {
-		return nil, unavailable("no repository configured")
-	}
-	st, err := p.openStore()
-	if err != nil {
-		return nil, unavailable("open store: %v", err)
-	}
-	defer func() { _ = st.Close() }()
-
-	res, err := deskattention.Evaluate(ctx, deskattention.Inputs{Store: st, Repo: cfg.PrimaryRepo(), Config: cfg, Clock: p.clock})
+	out, err := attentionlist.Evaluate(ctx, attentionlist.Deps{LoadConfig: p.loadConfig, OpenStore: p.openStore, Clock: p.clock})
 	if err != nil {
 		return nil, unavailable("%v", err)
 	}
-	return toWire(res), nil
+	defer func() { _ = out.Store.Close() }()
+	return toWire(out.Result), nil
 }
 
 // toWire maps the evaluator's items, in order, onto the wire shape. The group
