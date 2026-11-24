@@ -237,7 +237,8 @@ Files and environment:
                                 thresholds.check_timeout, else 3600; 0 = off);
                                 a check over it is a red verdict marked timedOut
   PG_REPO_RUNNER_CHECK_INTERVAL seconds between two finished checks of one repo;
-                                verify declines (exit 9) inside it (else
+                                verify settles a tip (exit 0, no verdict) inside it,
+                                and tips withholds the repo (else
                                 thresholds.check_interval, else 3600; 0 = off)
 
 Report bugs to: <https://github.com/phillipgreenii/phillipgreenii-nix-agent-support/issues>
@@ -381,11 +382,15 @@ act_verify() {
     return 0
   fi
 
-  # throttle: at most one finished check per repo per interval. The "not now"
-  # decline (exit 9) keeps the item alive and stores NO verdict: tips keeps
-  # offering this sha, and a later run checks whatever is the tip by then.
+  # throttle: at most one finished check per repo per interval. The item is
+  # SETTLED (exit 0) with NO verdict: a "not now" decline (exit 9) would keep this
+  # item at the head of pg-router's per-handler queue and hold every other repo's
+  # tip behind it while the lease is free. tips emits nothing for the repo while
+  # the window is open and offers the then-newest tip once it has passed, so a
+  # later run checks whatever is the tip by then.
   if left="$(rr_check_throttle_wait "$repo")"; then
-    decline "a check of $repo finished less than $(rr_check_interval)s ago; $left s left"
+    rr_log "throttled: a check of $repo finished less than $(rr_check_interval)s ago; $left s left; item settled with no verdict, tips offers the tip again after the window"
+    return 0
   fi
 
   [[ -n ${RR_NIX_BIN:-} ]] || {
@@ -854,7 +859,7 @@ run_role() {
 # Returns 1, after logging "tips: FAILED '<key>': <reason>", when the repo cannot
 # be read (not a plain key, not in pn-workspace.toml, path check, branch, ref).
 tips_one() {
-  local key="$1" branch tip rc
+  local key="$1" branch tip rc left
   if ! rr_valid_key "$key"; then
     rr_log "tips: FAILED '$key': not a plain repo key"
     return 1
@@ -882,6 +887,12 @@ tips_one() {
     return 0
   fi
   RR_TIP_UNV=1
+  # inside the verify throttle window nothing is emitted: an offered item would be
+  # settled without a check, and a still-unverified tip is not a failure
+  if left="$(rr_check_throttle_wait "$key")"; then
+    rr_log "tips: $key@$tip withheld, a check of $key finished less than $(rr_check_interval)s ago; $left s left"
+    return 0
+  fi
   # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   rr_jq -nc --arg repo "$key" --arg sha "$tip" --arg branch "$branch" \
     --arg at "$TIPS_AT" --arg exp "$TIPS_EXPIRES" \

@@ -131,8 +131,14 @@ nix), and the workspace policy that `main` has no branch protection.
    the kill switches, the dry run, the audit record) and decisions 1, 4 to 7 are unchanged. As the
    Consequences already note, pushing a commit also publishes its ancestors, so a push of an ancestor
    publishes everything below it. The README push-gate row (b) of `packages/pg-repo-runner` carries
-   the same text, and the runner throttles its checks to one per repo per hour with the exit 9
-   "not now" decline.
+   the same text, and the runner throttles its checks to one per repo per hour.
+
+   **Amendment, 2026-11-24 (throttle interaction with other repos).** The throttle itself (decisions
+   2 and 3b, one check per repo per hour against the newest tip) is unchanged. How it answers
+   changes: a throttled verify item is settled with exit 0 and no verdict instead of declined with
+   exit 9, because pg-router keeps one outstanding offer per handler and re-offers a busy head item,
+   so the declined item held every other repo's queued tip while the lease was free. `tips` now
+   emits nothing for a repo inside its throttle window and offers the newest tip after it.
 
 9. **The 2026-10-22 PR-branch push ruling is unchanged.** It is cited as precedent for an
    operator-authorized unattended push and is neither widened nor narrowed by this ADR.

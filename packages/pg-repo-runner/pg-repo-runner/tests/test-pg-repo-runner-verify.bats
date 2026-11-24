@@ -349,7 +349,7 @@ ENOSPC_TEXT="error: writing to file: No space left on device\nerror: build of '/
 
 # ---- the check throttle: at most one finished check per repo per interval ----
 
-@test "throttle: two tips inside an hour run one check; the second is declined (exit 9), no verdict, no nix" {
+@test "throttle: two tips inside an hour run one check; the second is settled (exit 0), no verdict, no nix" {
   local tip2
   export PG_REPO_RUNNER_CHECK_INTERVAL=3600
   verify
@@ -358,15 +358,55 @@ ENOSPC_TEXT="error: writing to file: No space left on device\nerror: build of '/
   commit_in "$WS/nix-alpha"
   tip2="$(git -C "$WS/nix-alpha" rev-parse HEAD)"
   verify "nix-alpha@$tip2"
-  [ "$status" -eq 9 ]
+  [ "$status" -eq 0 ]
   [ "$(nix_runs)" -eq 1 ]
   [ ! -e "$(verdict_file nix-alpha "$tip2")" ]
-  grep -q 'busy: a check of nix-alpha finished less than 3600s ago' "$STATE/run.log"
+  grep -q 'throttled: a check of nix-alpha finished less than 3600s ago' "$STATE/run.log"
   assert_no_lease
-  # a repeat inside the window is declined again, never marked superseded or done
+  # a repeat inside the window is settled again, never marked superseded or done
   verify "nix-alpha@$tip2"
-  [ "$status" -eq 9 ]
+  [ "$status" -eq 0 ]
+  [ "$(nix_runs)" -eq 1 ]
   [ ! -e "$(verdict_file nix-alpha "$tip2")" ]
+}
+
+@test "throttle: a throttled tip of repo A does not hold repo B's tip; B's check runs inside A's window, A is checked after it" {
+  local tip2 fin
+  export PG_REPO_RUNNER_CHECK_INTERVAL=3600
+  verify
+  [ "$status" -eq 0 ]
+  [ "$(nix_runs)" -eq 1 ]
+  commit_in "$WS/nix-alpha"
+  tip2="$(git -C "$WS/nix-alpha" rev-parse HEAD)"
+  # the queued A item is answered at once with a settled (not a busy) exit, so the
+  # router's per-handler queue moves on to B's tip
+  verify "nix-alpha@$tip2"
+  [ "$status" -eq 0 ]
+  [ "$status" -ne 9 ]
+  awk '/^\[repos\.nix-beta\]$/ { b = 1; print; next } /^\[/ { b = 0 } b && /^verify = false$/ { print "verify = true"; next } { print }' \
+    "$TEST_DIR/config.toml" >"$TEST_DIR/config.toml.new"
+  mv -f "$TEST_DIR/config.toml.new" "$TEST_DIR/config.toml"
+  local beta_sha
+  beta_sha="$(git -C "$WS/nix-beta" rev-parse HEAD)"
+  verify "nix-beta@$beta_sha"
+  [ "$status" -eq 0 ]
+  [ "$(jq -r .result "$(verdict_file nix-beta "$beta_sha")")" = green ]
+  [ "$(nix_runs)" -eq 2 ]
+  [ ! -e "$(verdict_file nix-alpha "$tip2")" ]
+  # tips withholds A inside the window and offers A's newest tip once it has passed
+  tips --repo nix-alpha
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  grep -q "tips: nix-alpha@$tip2 withheld" "$STATE/run.log"
+  fin="$(date -u -j -f %Y-%m-%dT%H:%M:%SZ "$(jq -r .finishedAt "$(verdict_file nix-alpha "$ALPHA_SHA")")" +%s 2>/dev/null ||
+    date -u -d "$(jq -r .finishedAt "$(verdict_file nix-alpha "$ALPHA_SHA")")" +%s)"
+  PG_REPO_RUNNER_EPOCH=$((fin + 3700)) tips --repo nix-alpha
+  [ "$status" -eq 0 ]
+  [ "$(jq -r .id <<<"$output")" = "nix-alpha@$tip2" ]
+  PG_REPO_RUNNER_EPOCH=$((fin + 3700)) verify "nix-alpha@$tip2"
+  [ "$status" -eq 0 ]
+  [ "$(jq -r .result "$(verdict_file nix-alpha "$tip2")")" = green ]
+  [ "$(nix_runs)" -eq 3 ]
 }
 
 @test "throttle: once the interval has passed the newest tip is checked" {
@@ -390,7 +430,8 @@ ENOSPC_TEXT="error: writing to file: No space left on device\nerror: build of '/
   commit_in "$WS/nix-alpha"
   tip2="$(git -C "$WS/nix-alpha" rev-parse HEAD)"
   verify "nix-alpha@$tip2"
-  [ "$status" -eq 9 ]
+  [ "$status" -eq 0 ]
+  [ "$(nix_runs)" -eq 1 ]
   # the config key drives it when the env override is absent
   unset PG_REPO_RUNNER_CHECK_INTERVAL
   sd '\[thresholds\]' $'[thresholds]\ncheck_interval = 10' "$TEST_DIR/config.toml"
@@ -400,9 +441,11 @@ ENOSPC_TEXT="error: writing to file: No space left on device\nerror: build of '/
   fin="$(date -u -j -f %Y-%m-%dT%H:%M:%SZ "$(jq -r .finishedAt "$(verdict_file nix-alpha "$ALPHA_SHA")")" +%s 2>/dev/null ||
     date -u -d "$(jq -r .finishedAt "$(verdict_file nix-alpha "$ALPHA_SHA")")" +%s)"
   PG_REPO_RUNNER_EPOCH=$((fin + 5)) verify "nix-alpha@$tip2"
-  [ "$status" -eq 9 ]
+  [ "$status" -eq 0 ]
+  [ "$(nix_runs)" -eq 1 ]
   PG_REPO_RUNNER_EPOCH=$((fin + 20)) verify "nix-alpha@$tip2"
   [ "$status" -eq 0 ]
+  [ "$(nix_runs)" -eq 2 ]
 }
 
 @test "throttle: a superseded tip is stored before the throttle is consulted, and does not start the interval" {

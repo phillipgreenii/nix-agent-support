@@ -143,13 +143,19 @@ and ignores the kill switch: it only reads refs and the verdict store.
    sibling-override check likewise), waits for it, and exits 143, 130 or 129; no verdict is stored
    (the tip stays unverified and is re-offered) and the lease is released.
 4. Throttle: when a `green` or `red` check of this repo finished less than `thresholds.check_interval`
-   seconds ago (default 3600, `PG_REPO_RUNNER_CHECK_INTERVAL`, 0 turns it off), the run declines with
-   exit 9 "not now" and stores NO verdict. A `superseded` verdict is terminal (step 1 ends on any stored
-   verdict and `tips` skips a sha that has one), so the throttle never uses it: the tip stays
-   unverified, `tips` keeps offering it, and a later run checks whatever is the tip by then, which is
-   how at most one check per repo per hour runs against the newest tip. The decline shows as
-   `pg_repo_runner_last_run_exit` 9 for the role; no new gauge. The tip query keeps its 5 minute
-   cadence.
+   seconds ago (default 3600, `PG_REPO_RUNNER_CHECK_INTERVAL`, 0 turns it off), the run settles the
+   item with exit 0 and stores NO verdict (run log line `throttled: ...`). It does not decline with
+   exit 9: pg-router keeps one outstanding offer per handler and re-offers a busy head item at its
+   retry cadence, so a throttled item would hold every other repo's queued tip behind it while the
+   lease is free. A `superseded` verdict is terminal (step 1 ends on any stored verdict and `tips`
+   skips a sha that has one), so the throttle never uses it: the tip stays unverified. While the
+   window is open `tips` emits nothing for the repo (run log line `tips: <repo>@<sha> withheld`, the
+   tip still counts as unverified in the gauges), so a throttled item only occurs for an item queued
+   before the check finished. Once the window has passed, `tips` offers the then-newest tip, which is
+   how at most one check per repo per hour runs against the newest tip. An item settled by the
+   throttle keeps its id until its `expiresAt` (the retry window), so a tip first offered before the
+   check that opened the window may be offered again up to one retry window later; other repos'
+   tips are never held back. The tip query keeps its 5 minute cadence.
 5. Otherwise, under the lease:
 
    ```text
