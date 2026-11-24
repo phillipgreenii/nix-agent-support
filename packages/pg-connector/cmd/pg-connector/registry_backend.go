@@ -395,13 +395,13 @@ func (r *Registry) Target(name string) scriptout.Target {
 // argv. Every umbrella exec goes through it (or InvokeCapabilities) so a
 // capability probe can never run an instance without its flag.
 func (r *Registry) Invoke(ctx context.Context, name, op string, args any, config json.RawMessage) (*scriptout.Response, error) {
-	return scriptout.InvokeTarget(ctx, r.Target(name), op, args, config)
+	return r.backendInvoker().Invoke(ctx, r.Target(name), op, args, config)
 }
 
 // InvokeCapabilities runs the capabilities op against the registered backend
 // name with its registered argv.
 func (r *Registry) InvokeCapabilities(ctx context.Context, name string) (*scriptout.CapabilitiesResponse, error) {
-	return scriptout.InvokeCapabilitiesTarget(ctx, r.Target(name))
+	return r.backendInvoker().InvokeCapabilities(ctx, r.Target(name))
 }
 
 // Explicit returns name -> argv for every instance written as

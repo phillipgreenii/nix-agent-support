@@ -201,7 +201,7 @@ func withFactory(t *testing.T, behavior string) {
 
 func TestInvoke_Success(t *testing.T) {
 	withFactory(t, "ok_auth")
-	resp, err := Invoke(context.Background(), "fake-binary", OpAuthStatus, nil, nil)
+	resp, err := invokeTest(context.Background(), "fake-binary", OpAuthStatus, nil, nil)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestInvoke_Success(t *testing.T) {
 
 func TestInvoke_ErrorWrapsSentinel(t *testing.T) {
 	withFactory(t, "not_found")
-	_, err := Invoke(context.Background(), "fake-binary", "get_pr", map[string]any{"number": 1}, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "get_pr", map[string]any{"number": 1}, nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -227,7 +227,7 @@ func TestInvoke_ErrorWrapsSentinel(t *testing.T) {
 
 func TestInvoke_UnknownOpWrapsSentinel(t *testing.T) {
 	withFactory(t, "unknown_op")
-	_, err := Invoke(context.Background(), "fake-binary", OpAuthStatus, nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", OpAuthStatus, nil, nil)
 	if err == nil || !errors.Is(err, ErrUnknownOp) {
 		t.Fatalf("expected errors.Is(err, ErrUnknownOp), got %v", err)
 	}
@@ -235,14 +235,14 @@ func TestInvoke_UnknownOpWrapsSentinel(t *testing.T) {
 
 func TestInvoke_NonJSONOutput(t *testing.T) {
 	withFactory(t, "non_json")
-	_, err := Invoke(context.Background(), "fake-binary", "x", nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "x", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "invalid JSON") {
 		t.Fatalf("expected invalid-JSON error, got %v", err)
 	}
 }
 
 func TestInvoke_EmptyBinary(t *testing.T) {
-	_, err := Invoke(context.Background(), "", "x", nil, nil)
+	_, err := invokeTest(context.Background(), "", "x", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "empty backend binary") {
 		t.Fatalf("expected empty-binary error, got %v", err)
 	}
@@ -253,7 +253,7 @@ func TestInvoke_BinaryNotFound(t *testing.T) {
 	execRunner = cmdrun.Exec
 	t.Cleanup(func() { execRunner = orig })
 
-	_, err := Invoke(context.Background(), "definitely-does-not-exist-xyz-987", "x", nil, nil)
+	_, err := invokeTest(context.Background(), "definitely-does-not-exist-xyz-987", "x", nil, nil)
 	if err == nil {
 		t.Fatal("expected error for missing binary")
 	}
@@ -264,7 +264,7 @@ func TestInvoke_BinaryNotFound(t *testing.T) {
 
 func TestInvoke_ArgsRoundTrip(t *testing.T) {
 	withFactory(t, "echo_op")
-	resp, err := Invoke(context.Background(), "fake-binary", "get_pr", map[string]any{"number": 7}, nil)
+	resp, err := invokeTest(context.Background(), "fake-binary", "get_pr", map[string]any{"number": 7}, nil)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -283,7 +283,7 @@ func TestInvoke_ArgsRoundTrip(t *testing.T) {
 func TestInvoke_ConfigRoundTrip(t *testing.T) {
 	withFactory(t, "echo_config")
 	config := json.RawMessage(`{"queries":{"team":"is:open"}}`)
-	resp, err := Invoke(context.Background(), "fake-binary", "list", nil, config)
+	resp, err := invokeTest(context.Background(), "fake-binary", "list", nil, config)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -303,7 +303,7 @@ func TestInvoke_ConfigRoundTrip(t *testing.T) {
 // guarantee), rather than a present-but-null one.
 func TestInvoke_NilConfig_OmittedFromWire(t *testing.T) {
 	withFactory(t, "echo_config")
-	resp, err := Invoke(context.Background(), "fake-binary", "show", nil, nil)
+	resp, err := invokeTest(context.Background(), "fake-binary", "show", nil, nil)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestInvoke_ProtocolVersionMismatch_IsVersionMismatchNotSilentSuccess(t *tes
 	// derivations (INV-VER-1)) passed silently instead of surfacing
 	// version_mismatch.
 	withFactory(t, "protocol_mismatch")
-	resp, err := Invoke(context.Background(), "fake-binary", "get_pr", nil, nil)
+	resp, err := invokeTest(context.Background(), "fake-binary", "get_pr", nil, nil)
 	if err == nil {
 		t.Fatalf("expected version_mismatch error, got success resp=%+v", resp)
 	}
@@ -337,7 +337,7 @@ func TestInvoke_EmptyEnvelope_IsProtocolViolationNotSuccess(t *testing.T) {
 	// A response with neither result nor error currently returned success
 	// — this must be a protocol-violation error instead [bug A7].
 	withFactory(t, "empty_envelope")
-	resp, err := Invoke(context.Background(), "fake-binary", "get_pr", nil, nil)
+	resp, err := invokeTest(context.Background(), "fake-binary", "get_pr", nil, nil)
 	if err == nil {
 		t.Fatalf("expected error, got resp=%+v", resp)
 	}
@@ -354,7 +354,7 @@ func TestInvoke_ExplicitNullResult_IsSuccessNotViolation(t *testing.T) {
 	// MUST remain success, distinct from the omitted-field violation above
 	// [bug A7].
 	withFactory(t, "explicit_null_result")
-	resp, err := Invoke(context.Background(), "fake-binary", "rerun_failed", nil, nil)
+	resp, err := invokeTest(context.Background(), "fake-binary", "rerun_failed", nil, nil)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -369,7 +369,7 @@ func TestInvoke_ExplicitNullResult_IsSuccessNotViolation(t *testing.T) {
 
 func TestInvokeCapabilities_Success(t *testing.T) {
 	withFactory(t, "capabilities")
-	resp, err := InvokeCapabilities(context.Background(), "fake-binary")
+	resp, err := invokeCapabilitiesTest(context.Background(), "fake-binary")
 	if err != nil {
 		t.Fatalf("InvokeCapabilities: %v", err)
 	}
@@ -383,7 +383,7 @@ func TestInvokeCapabilities_Success(t *testing.T) {
 
 func TestInvokeCapabilities_NonJSON(t *testing.T) {
 	withFactory(t, "non_json")
-	_, err := InvokeCapabilities(context.Background(), "fake-binary")
+	_, err := invokeCapabilitiesTest(context.Background(), "fake-binary")
 	if err == nil || !strings.Contains(err.Error(), "invalid capabilities response") {
 		t.Fatalf("expected invalid capabilities response error, got %v", err)
 	}
@@ -394,7 +394,7 @@ func TestInvokeCapabilities_ErrorEnvelope_NotSilentSuccess(t *testing.T) {
 	// CapabilitiesResponse (which has no error field) as a zero-value
 	// success, silently passing the one designed health gate [bug A6].
 	withFactory(t, "not_found")
-	resp, err := InvokeCapabilities(context.Background(), "fake-binary")
+	resp, err := invokeCapabilitiesTest(context.Background(), "fake-binary")
 	if err == nil {
 		t.Fatalf("expected error, got resp=%+v", resp)
 	}
@@ -411,7 +411,7 @@ func TestInvokeCapabilities_ProtocolVersionMismatch_IsVersionMismatchNotSilentSu
 	// through the bespoke CapabilitiesResponse shape — capabilities is
 	// not exempt from the check just because its envelope is bespoke.
 	withFactory(t, "capabilities_protocol_mismatch")
-	resp, err := InvokeCapabilities(context.Background(), "fake-binary")
+	resp, err := invokeCapabilitiesTest(context.Background(), "fake-binary")
 	if err == nil {
 		t.Fatalf("expected version_mismatch error, got success resp=%+v", resp)
 	}
@@ -429,7 +429,7 @@ func TestInvokeCapabilities_UnknownOp_WrapsSentinel(t *testing.T) {
 	// failure) — that excusal only works once InvokeCapabilities actually
 	// surfaces the wire error instead of swallowing it [bug A6].
 	withFactory(t, "unknown_op")
-	_, err := InvokeCapabilities(context.Background(), "fake-binary")
+	_, err := invokeCapabilitiesTest(context.Background(), "fake-binary")
 	if err == nil || !errors.Is(err, ErrUnknownOp) {
 		t.Fatalf("expected errors.Is(err, ErrUnknownOp), got %v", err)
 	}
@@ -462,7 +462,7 @@ func TestInvoke_HungChild_KilledAtDeadlineNotHungForever(t *testing.T) {
 	t.Cleanup(func() { execTimeout = origTimeout })
 
 	start := time.Now()
-	_, err := Invoke(context.Background(), "fake-binary", "x", nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "x", nil, nil)
 	elapsed := time.Since(start)
 
 	if err == nil {
@@ -488,7 +488,7 @@ func TestInvoke_HungChild_ErrorNamesOpArgsAndElapsed(t *testing.T) {
 	listExecTimeout = 150 * time.Millisecond
 	t.Cleanup(func() { listExecTimeout = origTimeout })
 
-	_, err := Invoke(context.Background(), "fake-binary", "list", map[string]any{"query": "is:open"}, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "list", map[string]any{"query": "is:open"}, nil)
 	if err == nil {
 		t.Fatal("expected an error from a killed hung child, got nil")
 	}
@@ -512,7 +512,7 @@ func TestInvoke_HungChild_ErrorNamesOpArgsAndElapsed(t *testing.T) {
 // (they are only folded in when the deadline kill needs diagnosing).
 func TestInvoke_ChildFailure_NamesOpWithoutArgs(t *testing.T) {
 	withFactory(t, "big_stderr")
-	_, err := Invoke(context.Background(), "fake-binary", "comment", map[string]any{"body": "SECRET-BODY"}, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "comment", map[string]any{"body": "SECRET-BODY"}, nil)
 	if err == nil {
 		t.Fatal("expected error from the big_stderr helper")
 	}
@@ -531,7 +531,7 @@ func TestInvoke_ChildFailure_NamesOpWithoutArgs(t *testing.T) {
 // the ENTIRE captured stderr into the returned error with no bound.
 func TestInvoke_StderrFoldIsCapped(t *testing.T) {
 	withFactory(t, "big_stderr")
-	_, err := Invoke(context.Background(), "fake-binary", "x", nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "x", nil, nil)
 	if err == nil {
 		t.Fatal("expected error from the big_stderr helper")
 	}
@@ -550,7 +550,7 @@ func TestInvoke_StderrFoldIsCapped(t *testing.T) {
 // "stdout=%q" with no bound.
 func TestInvoke_NonJSONStdoutFoldIsCapped(t *testing.T) {
 	withFactory(t, "big_nonjson_stdout")
-	_, err := Invoke(context.Background(), "fake-binary", "x", nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "x", nil, nil)
 	if err == nil {
 		t.Fatal("expected invalid-JSON error from the big_nonjson_stdout helper")
 	}
@@ -573,7 +573,7 @@ func TestInvoke_ListHasItsOwnExecBudget(t *testing.T) {
 	t.Cleanup(func() { execTimeout, listExecTimeout = origExec, origList })
 
 	start := time.Now()
-	_, err := Invoke(context.Background(), "fake-binary", "list", nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "list", nil, nil)
 	listElapsed := time.Since(start)
 	if err == nil {
 		t.Fatal("expected a hung list backend to be killed")
@@ -588,7 +588,7 @@ func TestInvoke_ListHasItsOwnExecBudget(t *testing.T) {
 	// No wall-clock UPPER bound here: under host load (and -race) a kill can
 	// land hundreds of ms late, which made an elapsed ceiling flaky. The error
 	// text names the budget that fired, which is the proof of which one applied.
-	_, err = Invoke(context.Background(), "fake-binary", "commit", nil, nil)
+	_, err = invokeTest(context.Background(), "fake-binary", "commit", nil, nil)
 	if err == nil {
 		t.Fatal("expected a hung non-list backend to be killed")
 	}
@@ -612,7 +612,7 @@ func TestInvoke_ListActivityHasItsOwnExecBudget(t *testing.T) {
 	})
 
 	start := time.Now()
-	_, err := Invoke(context.Background(), "fake-binary", "list_activity", nil, nil)
+	_, err := invokeTest(context.Background(), "fake-binary", "list_activity", nil, nil)
 	activityElapsed := time.Since(start)
 	if err == nil {
 		t.Fatal("expected a hung list_activity backend to be killed")
@@ -626,7 +626,7 @@ func TestInvoke_ListActivityHasItsOwnExecBudget(t *testing.T) {
 
 	for _, op := range []string{"list", "commit"} {
 		// No wall-clock upper bound (flaky under load); the error names the budget.
-		_, err = Invoke(context.Background(), "fake-binary", op, nil, nil)
+		_, err = invokeTest(context.Background(), "fake-binary", op, nil, nil)
 		if err == nil {
 			t.Fatalf("expected a hung %q backend to be killed", op)
 		}

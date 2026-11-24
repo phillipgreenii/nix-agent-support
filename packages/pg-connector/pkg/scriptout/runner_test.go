@@ -22,7 +22,7 @@ func TestRunInvokeRealProcessRoundTrip(t *testing.T) {
 	t.Cleanup(func() { execRunner = prev })
 
 	tgt := Target{Name: "real-sh", Command: []string{"sh", "-c", `cat >/dev/null; echo '{"protocolVersion":` + protocolVersionText() + `,"result":{"state":"OK"}}'`}}
-	resp, err := InvokeTarget(context.Background(), tgt, OpAuthStatus, nil, nil)
+	resp, err := invokeTargetTest(context.Background(), tgt, OpAuthStatus, nil, nil)
 	if err != nil {
 		t.Fatalf("InvokeTarget: %v", err)
 	}
@@ -39,7 +39,7 @@ func TestRunInvokeRealProcessFailureNamesExitStatusAndStderr(t *testing.T) {
 	t.Cleanup(func() { execRunner = prev })
 
 	tgt := Target{Name: "real-sh", Command: []string{"sh", "-c", "echo boom >&2; exit 2"}}
-	_, err := InvokeTarget(context.Background(), tgt, "x", nil, nil)
+	_, err := invokeTargetTest(context.Background(), tgt, "x", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "exit status 2") || !strings.Contains(err.Error(), "stderr: boom") {
 		t.Fatalf("got %v, want the exit status and folded stderr", err)
 	}

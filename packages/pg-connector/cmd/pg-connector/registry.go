@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 	"gopkg.in/yaml.v3"
 )
 
@@ -58,6 +59,9 @@ type Registry struct {
 	// previousNames maps an instance name to its declared previous_names
 	// (bead pg2-ik9ew); only names that declare some appear.
 	previousNames map[string][]string
+	// invoker runs every backend op (see invoker.go). nil means the
+	// production exec invoker, so a zero Registry or a nil one still works.
+	invoker scriptout.Invoker
 }
 
 type registryDoc struct {
@@ -200,7 +204,7 @@ func parseRegistry(data []byte, path string) (*Registry, error) {
 	if err := validateNoCapabilityOnlyBackends(doc.Connector); err != nil {
 		return nil, fmt.Errorf("registry: parse %s: %w", path, err)
 	}
-	reg := &Registry{raw: doc.Connector, backends: doc.Backends, state: doc.State}
+	reg := &Registry{raw: doc.Connector, backends: doc.Backends, state: doc.State, invoker: newInvoker()}
 	if doc.Attention != nil {
 		reg.attentionSources = doc.Attention.Sources
 	}

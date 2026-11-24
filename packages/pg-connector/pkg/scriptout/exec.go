@@ -49,7 +49,7 @@ import (
 // Folded stderr is capped via TruncateForFold, so a runaway or unexpectedly
 // verbose backend binary cannot inflate the returned error without bound
 // [bead #26].
-func runInvoke(ctx context.Context, t Target, req Request) ([]byte, error) {
+func runInvoke(ctx context.Context, run cmdrun.Runner, t Target, req Request) ([]byte, error) {
 	if len(t.Command) == 0 || t.Command[0] == "" {
 		return nil, errors.New("scriptout: empty backend binary name")
 	}
@@ -61,7 +61,7 @@ func runInvoke(ctx context.Context, t Target, req Request) ([]byte, error) {
 
 	timeout := execTimeoutFor(req.Op, req.Config)
 	start := time.Now()
-	r := runner()(ctx, cmdrun.Call{
+	r := run(ctx, cmdrun.Call{
 		Name:         t.Command[0],
 		Args:         t.Command[1:],
 		Stdin:        payload,
@@ -171,6 +171,42 @@ type Target struct {
 // with t.Command[1:] as arguments (nothing appended; the JSON request still
 // goes on stdin) and labels every error with t.Name.
 func InvokeTarget(ctx context.Context, t Target, op string, args any, config json.RawMessage) (*Response, error) {
+	return ExecInvoker{}.Invoke(ctx, t, op, args, config)
+}
+
+// Invoker runs one op against one registered backend target. The umbrella
+// holds one and gets it from its composition root, so a verb can be driven
+// in process by a test double instead of a spawned script. ExecInvoker is
+// the production implementation (it is what InvokeTarget and
+// InvokeCapabilitiesTarget use).
+type Invoker interface {
+	// Invoke runs op with args and config against t and returns the decoded
+	// envelope, with the same error contract as InvokeTarget.
+	Invoke(ctx context.Context, t Target, op string, args any, config json.RawMessage) (*Response, error)
+	// InvokeCapabilities runs the capabilities op against t, with the same
+	// contract as InvokeCapabilitiesTarget.
+	InvokeCapabilities(ctx context.Context, t Target) (*CapabilitiesResponse, error)
+}
+
+// ExecInvoker is the Invoker that execs the backend binary. Run is the
+// process-spawn seam: nil means cmdrun.Exec (own process group, SIGTERM
+// grace before SIGKILL, per-call Timeout), so a cancelled or timed-out call
+// ends the backend's whole process tree. A test may set Run to an in-process
+// double; the value carries its runner, so nothing is shared between two
+// invokers.
+type ExecInvoker struct {
+	Run cmdrun.Runner
+}
+
+func (e ExecInvoker) runner() cmdrun.Runner {
+	if e.Run == nil {
+		return cmdrun.Exec
+	}
+	return e.Run
+}
+
+// Invoke implements Invoker; see InvokeTarget.
+func (e ExecInvoker) Invoke(ctx context.Context, t Target, op string, args any, config json.RawMessage) (*Response, error) {
 	binary := t.Name
 	var rawArgs json.RawMessage
 	if args != nil {
@@ -181,7 +217,7 @@ func InvokeTarget(ctx context.Context, t Target, op string, args any, config jso
 		rawArgs = b
 	}
 
-	out, err := runInvoke(ctx, t, Request{Op: op, Args: rawArgs, Config: config})
+	out, err := runInvoke(ctx, e.runner(), t, Request{Op: op, Args: rawArgs, Config: config})
 	if err != nil {
 		return nil, err
 	}
@@ -259,8 +295,13 @@ func InvokeCapabilities(ctx context.Context, binary string) (*CapabilitiesRespon
 // (see Target): the capability probe runs the same argv as every other op,
 // so an instance whose flag selects its data source answers for that source.
 func InvokeCapabilitiesTarget(ctx context.Context, t Target) (*CapabilitiesResponse, error) {
+	return ExecInvoker{}.InvokeCapabilities(ctx, t)
+}
+
+// InvokeCapabilities implements Invoker; see InvokeCapabilitiesTarget.
+func (e ExecInvoker) InvokeCapabilities(ctx context.Context, t Target) (*CapabilitiesResponse, error) {
 	binary := t.Name
-	out, err := runInvoke(ctx, t, Request{Op: OpCapabilities})
+	out, err := runInvoke(ctx, e.runner(), t, Request{Op: OpCapabilities})
 	if err != nil {
 		return nil, err
 	}

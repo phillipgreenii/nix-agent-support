@@ -273,7 +273,7 @@ func umbrellaDeadline(t *testing.T, op string, cf json.RawMessage) time.Duration
 		return base(ctx, c)
 	})
 	t.Cleanup(func() { execRunner = orig })
-	if _, err := Invoke(context.Background(), "fake-binary", op, nil, cf); err != nil {
+	if _, err := invokeTest(context.Background(), "fake-binary", op, nil, cf); err != nil {
 		t.Fatalf("Invoke %q: %v", op, err)
 	}
 	return got

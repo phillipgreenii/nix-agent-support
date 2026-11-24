@@ -30,7 +30,7 @@ func TestInvokeTarget_PassesCommandArgsBeforeStdin(t *testing.T) {
 	recordingFactory(t, "echo_request", &name, &args)
 
 	tgt := Target{Name: "x-pg2", Command: []string{"bin", "--beads-dir", "/d"}}
-	resp, err := InvokeTarget(context.Background(), tgt, "list", map[string]any{"n": 1}, json.RawMessage(`{"k":"v"}`))
+	resp, err := invokeTargetTest(context.Background(), tgt, "list", map[string]any{"n": 1}, json.RawMessage(`{"k":"v"}`))
 	if err != nil {
 		t.Fatalf("InvokeTarget: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestInvoke_PlainBinary_NoArgs(t *testing.T) {
 	args := []string{"sentinel"}
 	recordingFactory(t, "ok_auth", &name, &args)
 
-	if _, err := Invoke(context.Background(), "fake-binary", OpAuthStatus, nil, nil); err != nil {
+	if _, err := invokeTest(context.Background(), "fake-binary", OpAuthStatus, nil, nil); err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
 	if name != "fake-binary" || len(args) != 0 {
@@ -72,7 +72,7 @@ func TestInvoke_PlainBinary_NoArgs(t *testing.T) {
 func TestInvokeTarget_ErrorsCarryInstanceName(t *testing.T) {
 	withFactory(t, "not_found")
 	tgt := Target{Name: "x-zr", Command: []string{"real-binary", "--beads-dir", "/d"}}
-	_, err := InvokeTarget(context.Background(), tgt, "get", nil, nil)
+	_, err := invokeTargetTest(context.Background(), tgt, "get", nil, nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -81,7 +81,7 @@ func TestInvokeTarget_ErrorsCarryInstanceName(t *testing.T) {
 	}
 
 	withFactory(t, "stderr_only")
-	_, err = InvokeTarget(context.Background(), tgt, "get", nil, nil)
+	_, err = invokeTargetTest(context.Background(), tgt, "get", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "scriptout: x-zr:") {
 		t.Errorf("exec failure should name the instance: %v", err)
 	}
@@ -89,11 +89,11 @@ func TestInvokeTarget_ErrorsCarryInstanceName(t *testing.T) {
 
 func TestInvokeTarget_EmptyCommand(t *testing.T) {
 	for _, cmd := range [][]string{nil, {}, {""}} {
-		_, err := InvokeTarget(context.Background(), Target{Name: "x", Command: cmd}, "op", nil, nil)
+		_, err := invokeTargetTest(context.Background(), Target{Name: "x", Command: cmd}, "op", nil, nil)
 		if err == nil || !strings.Contains(err.Error(), "empty backend binary") {
 			t.Errorf("Command %q: expected empty-binary error, got %v", cmd, err)
 		}
-		_, err = InvokeCapabilitiesTarget(context.Background(), Target{Name: "x", Command: cmd})
+		_, err = invokeCapabilitiesTargetTest(context.Background(), Target{Name: "x", Command: cmd})
 		if err == nil || !strings.Contains(err.Error(), "empty backend binary") {
 			t.Errorf("capabilities, Command %q: expected empty-binary error, got %v", cmd, err)
 		}
@@ -106,7 +106,7 @@ func TestInvokeCapabilitiesTarget_PassesArgs(t *testing.T) {
 	recordingFactory(t, "capabilities", &name, &args)
 
 	tgt := Target{Name: "x-pg2", Command: []string{"bin", "--beads-dir", "/d"}}
-	if _, err := InvokeCapabilitiesTarget(context.Background(), tgt); err != nil {
+	if _, err := invokeCapabilitiesTargetTest(context.Background(), tgt); err != nil {
 		t.Fatalf("InvokeCapabilitiesTarget: %v", err)
 	}
 	if name != "bin" || !reflect.DeepEqual(args, []string{"--beads-dir", "/d"}) {

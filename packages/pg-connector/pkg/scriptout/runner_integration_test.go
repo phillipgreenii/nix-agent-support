@@ -29,7 +29,7 @@ func TestInvokeTargetCancelKillsBackendProcessGroup(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		_, err := InvokeTarget(ctx, tgt, OpAuthStatus, nil, nil)
+		_, err := invokeTargetTest(ctx, tgt, OpAuthStatus, nil, nil)
 		done <- err
 	}()
 

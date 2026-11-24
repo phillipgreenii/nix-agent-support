@@ -248,13 +248,45 @@ func TestInstances_IssueListFansOutAndPinRunsOnlyThatInstance(t *testing.T) {
 	}
 }
 
-func TestInstances_TargetedTryEach(t *testing.T) {
-	writeInstanceBackend(t, "inst-bin")
-	writeInstancesConfig(t, "connector:\n  issue:\n"+twoInstanceList)
-	reg, err := LoadRegistry()
+// instanceShowFake answers "show" the way instScript does: argv[2] is the
+// --beads-dir value; a dir ending in /down is unavailable, the pg2 dir does
+// not know the id, anything else returns it.
+func instanceShowFake() *fakeInvoker {
+	return &fakeInvoker{Answer: func(c fakeInvokeCall) (*scriptout.Response, error) {
+		dir := ""
+		if len(c.Target.Command) >= 3 && c.Target.Command[1] == "--beads-dir" {
+			dir = c.Target.Command[2]
+		}
+		switch {
+		case strings.HasSuffix(dir, "/down"):
+			return nil, scriptout.WrapError(scriptout.ErrUnavailable, c.Target.Name+": tracker unreachable")
+		case strings.HasSuffix(dir, "/pg2"):
+			return nil, scriptout.WrapError(scriptout.ErrNotFound, c.Target.Name+": no issue found matching")
+		}
+		return &scriptout.Response{ProtocolVersion: scriptout.ProtocolVersion, Result: json.RawMessage(`{"id":"zr-1","title":"t","state":"open"}`)}, nil
+	}}
+}
+
+func loadInstancesRegistry(t *testing.T, body string, inv scriptout.Invoker) *Registry {
+	t.Helper()
+	cfg := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(cfg, []byte(body), 0o644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	reg, err := loadRegistryFile(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
+	reg.invoker = inv
+	return reg
+}
+
+// Runs on the in-process fakeInvoker, in parallel: no script, no PATH or
+// environment edit.
+func TestInstances_TargetedTryEach(t *testing.T) {
+	t.Parallel()
+	fake := instanceShowFake()
+	reg := loadInstancesRegistry(t, "connector:\n  issue:\n"+twoInstanceList, fake)
 
 	// A foreign id answers not_found from inst-pg2; inst-zr is then tried.
 	resp, err := DispatchTargeted(context.Background(), reg, "issue", "show", map[string]string{"id": "zr-1"}, "")
@@ -264,18 +296,28 @@ func TestInstances_TargetedTryEach(t *testing.T) {
 	if !strings.Contains(string(resp.Result), `"zr-1"`) {
 		t.Errorf("result = %s", resp.Result)
 	}
+	calls := fake.Calls()
+	if len(calls) != 2 || calls[0].Target.Name != "inst-pg2" || calls[1].Target.Name != "inst-zr" {
+		t.Errorf("calls = %+v, want inst-pg2 then inst-zr", calls)
+	}
+	if got := strings.Join(calls[1].Target.Command, " "); got != "inst-bin --beads-dir /example/zr" {
+		t.Errorf("inst-zr argv = %q", got)
+	}
+}
 
+func TestInstances_TargetedShortCircuitsOnOtherErrors(t *testing.T) {
+	t.Parallel()
+	fake := instanceShowFake()
 	// Any other error from the first instance short-circuits (documented
 	// hazard of id-keyed ops over an unreachable tracker).
-	writeInstancesConfig(t, "connector:\n  issue:\n"+
+	reg := loadInstancesRegistry(t, "connector:\n  issue:\n"+
 		"    - {name: inst-down, command: [inst-bin, --beads-dir, /example/down]}\n"+
-		"    - {name: inst-zr, command: [inst-bin, --beads-dir, /example/zr]}\n")
-	reg, err = LoadRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
+		"    - {name: inst-zr, command: [inst-bin, --beads-dir, /example/zr]}\n", fake)
 	if _, err := DispatchTargeted(context.Background(), reg, "issue", "show", map[string]string{"id": "zr-1"}, ""); !errors.Is(err, scriptout.ErrUnavailable) {
 		t.Errorf("err = %v, want ErrUnavailable short-circuit", err)
+	}
+	if n := len(fake.Calls()); n != 1 {
+		t.Errorf("calls = %d, want the second instance never tried", n)
 	}
 }
 

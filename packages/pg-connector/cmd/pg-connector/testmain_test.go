@@ -26,13 +26,17 @@ func TestMain(m *testing.M) {
 // calls it once before any test runs. It lives beside TestMain, in the same
 // build-tag scope, so the contract-tagged build does not carry it unused.
 func installFakeRunner() (restore func()) {
-	return scriptout.SwapRunner(func(ctx context.Context, c cmdrun.Call) cmdrun.Result {
-		fakeMu.Lock()
-		h, ok := fakeHandlers[c.Name]
-		fakeMu.Unlock()
-		if !ok {
-			return cmdrun.Exec(ctx, c)
-		}
-		return cmdrun.Result{Stdout: []byte(h(string(c.Stdin)))}
-	})
+	prev := newInvoker
+	newInvoker = func() scriptout.Invoker { return scriptout.ExecInvoker{Run: fakeRunner} }
+	return func() { newInvoker = prev }
+}
+
+func fakeRunner(ctx context.Context, c cmdrun.Call) cmdrun.Result {
+	fakeMu.Lock()
+	h, ok := fakeHandlers[c.Name]
+	fakeMu.Unlock()
+	if !ok {
+		return cmdrun.Exec(ctx, c)
+	}
+	return cmdrun.Result{Stdout: []byte(h(string(c.Stdin)))}
 }
