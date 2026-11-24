@@ -496,3 +496,23 @@ func TestBytesPerSliceZeroKeepsTheSynchronousPath(t *testing.T) {
 		t.Fatal("the synchronous path wrote a cursor")
 	}
 }
+
+func TestRollingCycleReplaysTheJournalOnlyEveryJournalEvery(t *testing.T) {
+	e := rollEnv(t, 1<<30)
+	e.many(2)
+	e.tickDoctor() // the first cycle replays the journal
+	first := e.loadCursor().JournalCheckedNS
+	if first != e.clk.Now().UnixNano() {
+		t.Fatalf("journal_checked_ns %d after the first cycle, want %d", first, e.clk.Now().UnixNano())
+	}
+	e.clk.Advance(25 * time.Hour)
+	e.tickDoctor() // a second cycle, a day later: no replay
+	if c := e.loadCursor(); c.Active || c.JournalCheckedNS != first {
+		t.Fatalf("second cycle replayed the journal: %+v, want journal_checked_ns %d", c, first)
+	}
+	e.clk.Advance(journalEvery)
+	e.tickDoctor() // a cycle past journalEvery replays again
+	if c := e.loadCursor(); c.JournalCheckedNS != e.clk.Now().UnixNano() {
+		t.Fatalf("journal_checked_ns %d, want %d after journalEvery", c.JournalCheckedNS, e.clk.Now().UnixNano())
+	}
+}

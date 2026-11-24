@@ -39,6 +39,13 @@ const (
 // the next cycle starts.
 const minExpectedCycle = time.Hour
 
+// journalEvery is how often a rolling cycle replays the whole journal into a
+// scratch index (Doctor.doctorJournal): the replay costs one full journal's
+// worth of SQLite writes and holds the store lock while it freezes, so a cycle
+// runs it only when the last clean replay is at least this old. A cycle that
+// skips it still hashes every file and archive.
+const journalEvery = 7 * 24 * time.Hour
+
 // defaultLagBound is the copy_lag_bytes above which a slice is deferred.
 const defaultLagBound = 1 << 30
 
@@ -68,6 +75,9 @@ type DoctorCursor struct {
 	LastEndNS         int64 `json:"last_end_ns,omitempty"`
 	LastDurationNS    int64 `json:"last_duration_ns,omitempty"`
 	LastMismatchFiles int   `json:"last_mismatch_files,omitempty"`
+	// JournalCheckedNS is when the last journal replay found nothing; it
+	// survives a cycle's end, so journalEvery spans cycles.
+	JournalCheckedNS int64 `json:"journal_checked_ns,omitempty"`
 }
 
 // DoctorCycleState describes a rolling cycle that was mid-way when a CLI doctor
@@ -318,6 +328,7 @@ func (d *Doctor) startCycle(cur *DoctorCursor) error {
 	*cur = DoctorCursor{
 		Active: true, CycleStartedNS: d.clock.Now().UnixNano(), Phase: phaseFiles, TotalFiles: len(files),
 		LastEndNS: cur.LastEndNS, LastDurationNS: cur.LastDurationNS, LastMismatchFiles: cur.LastMismatchFiles,
+		JournalCheckedNS: cur.JournalCheckedNS,
 	}
 	if _, _, err := d.Projection(); err != nil {
 		return err
@@ -430,8 +441,15 @@ func (d *Doctor) runSlice(ctx context.Context, cur *DoctorCursor, budget int64) 
 				cur.Processed++
 			}
 		}
-		// The journal check runs once per cycle; the archives follow.
-		d.doctorJournal(ctx, add)
+		// The journal replay runs at most once per journalEvery; the archives
+		// follow. A replay that finds something is repeated by the next cycle.
+		if now := d.clock.Now(); journalDue(cur.JournalCheckedNS, now) {
+			before := len(cur.Mismatches)
+			d.doctorJournal(ctx, add)
+			if len(cur.Mismatches) == before {
+				cur.JournalCheckedNS = now.UnixNano()
+			}
+		}
 		cur.Phase = phaseArchives
 	}
 	sessions, serr := d.settledSessions(ctx)
@@ -496,7 +514,7 @@ func (d *Doctor) finishCycle(cur *DoctorCursor) (DoctorResult, error) {
 	reg.Set(obs.MDoctorCycleDuration, nil, dur.Seconds())
 	reg.Set(obs.MDoctorCycleProgress, nil, 1)
 	d.obs.Event(obs.EvDoctorDone, "files", fmt.Sprint(res.FilesChecked), "mismatch_files", fmt.Sprint(res.MismatchFiles))
-	*cur = DoctorCursor{LastEndNS: end.UnixNano(), LastDurationNS: int64(dur), LastMismatchFiles: res.MismatchFiles}
+	*cur = DoctorCursor{LastEndNS: end.UnixNano(), LastDurationNS: int64(dur), LastMismatchFiles: res.MismatchFiles, JournalCheckedNS: cur.JournalCheckedNS}
 	err := d.saveCursor(cur)
 	d.setCursorAge(*cur, end)
 	return res, err
@@ -661,4 +679,10 @@ func (d *Doctor) doctorOne(ctx context.Context, cur *DoctorCursor, f store.File,
 		return sn.Size, err
 	}
 	return 0, nil
+}
+
+// journalDue reports whether the journal replay is due: never done, or done at
+// least journalEvery ago.
+func journalDue(checkedNS int64, now time.Time) bool {
+	return checkedNS == 0 || now.Sub(time.Unix(0, checkedNS)) >= journalEvery
 }

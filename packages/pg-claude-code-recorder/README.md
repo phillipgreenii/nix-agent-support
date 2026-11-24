@@ -839,6 +839,8 @@ twice the budget. A file or copy that was reclaimed between the snapshot and the
 slice deferred because the copy is lagging counts as `deferred` and stretches the cycle. `doctor.bytes_per_slice = 0`
 selects the old synchronous doctor.
 
+The journal replay (the whole journal replayed into a scratch index and compared with the live index) is the costliest step of a cycle, so a cycle runs it only when the last clean replay is at least 7 days old (`journal_checked_ns` in the cursor file); every cycle still hashes every file and archive. A replay that finds a difference is repeated by the next cycle.
+
 Non-critical notices. A settled snapshot file whose stored bytes are missing (`store: not found`) is not a mismatch.
 Doctor decides per file, and lists it under `notices` in `doctor.json` (and in the `--json` answer) instead of
 `mismatches`; a notice does not count in `mismatch_files`, does not raise the `doctor-mismatch` alert and does not make

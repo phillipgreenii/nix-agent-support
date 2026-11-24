@@ -50,3 +50,21 @@ func TestCycleDueAt(t *testing.T) {
 		})
 	}
 }
+
+func TestJournalDueOnlyEveryJournalEvery(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	for _, c := range []struct {
+		name    string
+		checked int64
+		want    bool
+	}{
+		{"never", 0, true},
+		{"a day ago", now.Add(-24 * time.Hour).UnixNano(), false},
+		{"just under the period", now.Add(-journalEvery + time.Minute).UnixNano(), false},
+		{"at the period", now.Add(-journalEvery).UnixNano(), true},
+	} {
+		if got := journalDue(c.checked, now); got != c.want {
+			t.Errorf("%s: journalDue = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
