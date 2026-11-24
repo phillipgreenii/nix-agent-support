@@ -54,6 +54,15 @@ type grafanaAlert struct {
 	// internal "__" keys; DashboardURL is the link to its dashboard/rule.
 	Annotations  map[string]string
 	DashboardURL string
+
+	// Normalized marks an alert read from the standalone Alertmanager: its
+	// fingerprint is the normalized one (normalizedAlertFingerprint).
+	Normalized bool
+	// InhibitedBy are the cause rule_uids of a suppressed alert and
+	// InhibitedByUnresolved the Alertmanager fingerprints that name no listed
+	// alert; both are only logged (a suppressed alert is skipped).
+	InhibitedBy           []string
+	InhibitedByUnresolved []string
 }
 
 // grafanaAlertEvidence renders one alert's raw evidence block for the bd

@@ -1,0 +1,113 @@
+{
+  "excluded_labels": [
+    "alertname",
+    "datasource_uid",
+    "escalation",
+    "grafana_folder",
+    "inhibited_by",
+    "origin",
+    "otel_scope_name",
+    "otel_scope_version",
+    "process_runtime_description",
+    "process_runtime_name",
+    "process_runtime_version",
+    "ref_id",
+    "rule_uid",
+    "service_version",
+    "telemetry_sdk_language",
+    "telemetry_sdk_name",
+    "telemetry_sdk_version"
+  ],
+  "cases": [
+    {
+      "name": "plain labels are sorted by key",
+      "rule_uid": "disk-full",
+      "labels": { "severity": "critical", "host": "web-1" },
+      "stored": "disk-full|host=web-1,severity=critical",
+      "want": "disk-full|host=web-1,severity=critical"
+    },
+    {
+      "name": "no labels left leaves the bar and nothing after it",
+      "rule_uid": "heartbeat",
+      "labels": {
+        "alertname": "Heartbeat",
+        "rule_uid": "heartbeat",
+        "origin": "observability-local"
+      },
+      "stored": "heartbeat|alertname=Heartbeat",
+      "want": "heartbeat|"
+    },
+    {
+      "name": "double-underscore labels, alertname, folder and routing labels are dropped",
+      "rule_uid": "queue-deep",
+      "labels": {
+        "__alert_rule_uid__": "queue-deep",
+        "alertname": "QueueDeep",
+        "grafana_folder": "pg-router",
+        "escalation": "human",
+        "datasource_uid": "ds1",
+        "ref_id": "A",
+        "queue": "main"
+      },
+      "stored": "queue-deep|__alert_rule_uid__=queue-deep,alertname=QueueDeep,escalation=human,grafana_folder=pg-router,queue=main",
+      "want": "queue-deep|queue=main"
+    },
+    {
+      "name": "the rule_uid and inhibited_by labels are dropped",
+      "rule_uid": "cache-cold",
+      "labels": {
+        "rule_uid": "cache-cold",
+        "inhibited_by": "other-rule",
+        "tier": "2"
+      },
+      "stored": "cache-cold|inhibited_by=other-rule,rule_uid=cache-cold,tier=2",
+      "want": "cache-cold|tier=2"
+    },
+    {
+      "name": "the Prometheus external label origin is dropped",
+      "rule_uid": "scrape-down",
+      "labels": { "origin": "observability-local", "instance": "a:1" },
+      "stored": "scrape-down|instance=a:1,origin=observability-local",
+      "want": "scrape-down|instance=a:1"
+    },
+    {
+      "name": "emitter build labels are dropped",
+      "rule_uid": "recorder-stale",
+      "labels": {
+        "process_runtime_version": "go1.26.8",
+        "process_runtime_name": "go",
+        "process_runtime_description": "go1.26.8 darwin/arm64",
+        "service_version": "1.2.3",
+        "otel_scope_name": "x",
+        "otel_scope_version": "1",
+        "telemetry_sdk_name": "opentelemetry",
+        "telemetry_sdk_version": "1.40.0",
+        "telemetry_sdk_language": "go",
+        "kind": "hook"
+      },
+      "stored": "recorder-stale|kind=hook,process_runtime_version=go1.26.8,service_version=1.2.3,telemetry_sdk_language=go",
+      "want": "recorder-stale|kind=hook"
+    },
+    {
+      "name": "a stored value containing a comma drops its continuation with the excluded label",
+      "rule_uid": "path-bad",
+      "labels": { "grafana_folder": "a, b", "path": "/x" },
+      "stored": "path-bad|grafana_folder=a, b,path=/x",
+      "want": "path-bad|path=/x"
+    },
+    {
+      "name": "an already-normalized value is unchanged (idempotence)",
+      "rule_uid": "idem",
+      "labels": { "b": "2", "a": "1" },
+      "stored": "idem|a=1,b=2",
+      "want": "idem|a=1,b=2"
+    },
+    {
+      "name": "labels are compared by key not value so values may repeat",
+      "rule_uid": "dup",
+      "labels": { "z": "1", "a": "1" },
+      "stored": "dup|z=1,a=1",
+      "want": "dup|a=1,z=1"
+    }
+  ]
+}

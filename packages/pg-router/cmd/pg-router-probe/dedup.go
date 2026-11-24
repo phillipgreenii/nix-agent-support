@@ -66,20 +66,26 @@ func groupFingerprint(ruleUID string) string { return "group:" + ruleUID }
 // fingerprint first (a bead filed before the rule was grouped keeps
 // receiving its own label set), then the shared group bead.
 func matchExisting(f finding, existing []connectorIssue) *connectorIssue {
-	if m := matchFingerprint(stripExcludedLabels(f.Fingerprint), existing); m != nil || f.GroupKey == "" {
+	if m := matchFingerprint(matchKey(f.Fingerprint), existing); m != nil || f.GroupKey == "" {
 		return m
 	}
 	return matchFingerprint(f.GroupKey, existing)
 }
 
+// matchKey is the match-time form of a stored or live fingerprint: the excluded
+// labels of both eras stripped (stripExcludedLabels) and the remaining pairs
+// sorted (normalizeFingerprint), so a bead filed at any point before or after
+// the cutover matches from either alert source and no migration is needed.
+func matchKey(fp string) string { return normalizeFingerprint(stripExcludedLabels(fp)) }
+
 func matchFingerprint(want string, existing []connectorIssue) *connectorIssue {
 	for i := range existing {
 		e := &existing[i]
-		if stripExcludedLabels(e.Metadata[metaFingerprint]) == want {
+		if matchKey(e.Metadata[metaFingerprint]) == want {
 			return e
 		}
 		for _, alias := range splitAliases(e.Metadata[metaFingerprintAlias]) {
-			if stripExcludedLabels(alias) == want {
+			if matchKey(alias) == want {
 				return e
 			}
 		}

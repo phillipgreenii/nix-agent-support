@@ -24,6 +24,8 @@
 //   - ListHistory (bead pg2-rwuhs, history.go) enumerates rules and reads each
 //     rule's state history; it is the ONLY caller of the history transport
 //     methods, so attention and list stay stateless and history-free.
+//   - list_enabled (default true): false makes list, show and list_attention
+//     answer an empty set without touching Grafana; list_history is unaffected.
 //   - No AuthChecker: Grafana needs no auth, so `auth status` reports
 //     "disabled: not applicable" via the wire-level unknown_op sentinel.
 package internal
@@ -80,7 +82,14 @@ type backendConfig struct {
 	BaseURL        string                     `json:"base_url"`
 	AttentionQuery string                     `json:"attention_query"`
 	Queries        map[string]schema.QueryDef `json:"queries"`
+	// ListEnabled (default true) switches the current-alert list off: after
+	// the cutover the standalone Alertmanager backend is the only source of
+	// current alerts (it sees forwarded Grafana alerts too), while this
+	// backend keeps answering history for the rules not yet ported.
+	ListEnabled *bool `json:"list_enabled"`
 }
+
+func (c backendConfig) listEnabled() bool { return c.ListEnabled == nil || *c.ListEnabled }
 
 func decodeConfig(ctx context.Context) (backendConfig, error) {
 	var cfg backendConfig
@@ -120,6 +129,9 @@ func (b *Backend) fetchFiring(ctx context.Context, baseURL string, filters []str
 // run), unions the results deduplicated by id in first-seen order, and maps
 // them to schema.Alert. An unparseable element is invalid_argument.
 func (b *Backend) firingSet(ctx context.Context, cfg backendConfig, query schema.QueryExpr) ([]schema.Alert, error) {
+	if !cfg.listEnabled() {
+		return []schema.Alert{}, nil
+	}
 	filterSets := make([][]string, 0, max(1, len(query)))
 	if len(query) == 0 {
 		filterSets = append(filterSets, nil)

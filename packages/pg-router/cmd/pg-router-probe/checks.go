@@ -98,6 +98,11 @@ func checkGrafanaAlerts(alerts []grafanaAlert) []finding {
 	findings := make([]finding, 0, len(alerts))
 	for _, a := range alerts {
 		fp := grafanaAlertFingerprint(a.RuleUID, a.Labels)
+		summary := fmt.Sprintf("Grafana alert %s is firing", a.RuleUID)
+		if a.Normalized {
+			fp = normalizedAlertFingerprint(a.RuleUID, a.Labels)
+			summary = fmt.Sprintf("Alert %s is firing", a.RuleUID)
+		}
 		findings = append(findings, finding{
 			Kind:        kindGrafanaAlert,
 			Fingerprint: fp,
@@ -109,7 +114,7 @@ func checkGrafanaAlerts(alerts []grafanaAlert) []finding {
 			// without a dedup.go change [design: "Fingerprint metadata key"
 			// paragraph, first bullet].
 			Aliases:  []string{fp},
-			Summary:  fmt.Sprintf("Grafana alert %s is firing", a.RuleUID),
+			Summary:  summary,
 			Evidence: grafanaAlertEvidence(a),
 			State:    a.State,
 			StartsAt: a.StartsAt,

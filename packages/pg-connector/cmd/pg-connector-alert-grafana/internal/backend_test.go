@@ -468,3 +468,33 @@ func TestListAttention_ObjectFormWatchedQueryIsParsedAndIgnored(t *testing.T) {
 		t.Fatalf("calls = %#v, want %#v", st.calls, want)
 	}
 }
+
+func TestListEnabledFalse_ListShowAttentionEmptyWithoutFetching(t *testing.T) {
+	st := &stubTransport{all: []apiAlert{mkAlert("f1", "One", "critical", "active")}}
+	cfg := baseCfg()
+	cfg["list_enabled"] = false
+	b := New(st)
+
+	res, err := b.List(cfgCtx(t, cfg), nil, false)
+	if err != nil || len(res.Entities) != 0 || len(res.PresentIDs) != 0 || res.Entities == nil {
+		t.Fatalf("List = %+v err = %v", res, err)
+	}
+	items, err := b.ListAttention(cfgCtx(t, cfg))
+	if err != nil || items == nil || len(items) != 0 {
+		t.Fatalf("ListAttention = %#v err = %v", items, err)
+	}
+	if _, err := b.Show(cfgCtx(t, cfg), "grafana:f1"); !errors.Is(err, scriptout.ErrNotFound) {
+		t.Fatalf("Show err = %v", err)
+	}
+	if len(st.calls) != 0 {
+		t.Fatalf("Grafana was called %d times with list disabled", len(st.calls))
+	}
+
+	cfg["list_enabled"] = true
+	if res, err := b.List(cfgCtx(t, cfg), nil, false); err != nil || len(res.Entities) != 1 {
+		t.Fatalf("explicit true: %+v err = %v", res, err)
+	}
+	if res, err := b.List(cfgCtx(t, baseCfg()), nil, false); err != nil || len(res.Entities) != 1 {
+		t.Fatalf("default: %+v err = %v", res, err)
+	}
+}

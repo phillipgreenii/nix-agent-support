@@ -295,6 +295,15 @@
               {
                 inherit (goBuilders) mkGoApp;
               };
+          # pg-connector-alert-alertmanager: the alert capability's standalone
+          # Alertmanager Tier-2 backend (active and suppressed alerts, history
+          # from Prometheus' ALERTS) — the same shape as the Grafana entry
+          # above (shared Go module, filtered per-binary fileset).
+          pg-connector-alert-alertmanager =
+            final.callPackage ./packages/pg-connector/pg-connector-alert-alertmanager.nix
+              {
+                inherit (goBuilders) mkGoApp;
+              };
           # pg-connector-alert-pagerduty: the alert capability's PagerDuty
           # Tier-2 backend (bead pg2-t79bc), the same shape as the Grafana
           # entry above (shared Go module, filtered per-binary fileset).
@@ -20692,6 +20701,12 @@
                     "pg-desk-attention"
                   ];
                 assert r.enabled.hasPlugin && r.enabled.hasDesk;
+                assert
+                  r.enabledAlertmanager.sources == [
+                    "pg-connector-alert-alertmanager"
+                    "pg-desk-attention"
+                  ];
+                assert r.enabledAlertmanager.hasPlugin;
                 assert r.enabledAlone.sources == [ "pg-desk-attention" ];
                 assert r.enabledAlone.hasPlugin;
                 assert r.disabled.sources == [ "pg-connector-alert-grafana" ];
@@ -22877,6 +22892,7 @@
               pg-connector-calendar-task-focus
               pg-connector-mail-osx-bridge
               pg-connector-alert-grafana
+              pg-connector-alert-alertmanager
               pg-connector-alert-pagerduty
               pg-ccaudit
               pg-router-source-pg-connector

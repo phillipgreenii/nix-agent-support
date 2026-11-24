@@ -321,6 +321,13 @@ Only `pkg/schema`, `pkg/provider` (and its per-capability subpackages), `pkg/scr
 `pkg/eventlog` are importable across backend boundaries — a backend's own code lives in `main` or under its own
 `internal/`. `cmd/pg-connector/layout_convention_test.go` backstops this mechanically.
 
+## Alertmanager alert backend
+
+`pg-connector-alert-alertmanager` lists the standalone Alertmanager's active and suppressed alerts and reads
+history from Prometheus' `ALERTS` series; its config keys, the `pg-router-probe` flags that select the same
+source, the normalized alert fingerprint and the golden vector file `testdata/alert-fingerprint-vectors.json`
+are documented in [`docs/alertmanager-backend.md`](docs/alertmanager-backend.md).
+
 ## Backend observability (each backend owns its own)
 
 A backend that fronts an external service owns its own rotating JSONL event log, and the Loki log

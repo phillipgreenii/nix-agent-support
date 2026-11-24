@@ -278,8 +278,13 @@ type runOptions struct {
 	// degrade before the run exits 4; values below 1 act as 1.
 	degradedThreshold int
 	grafanaURL        string
-	grafanaToken      string
-	grafanaTimeout    time.Duration
+	// alertSource selects the alert sub-check's source: "grafana" (default,
+	// also "") reads --grafana-url, "alertmanager" reads the standalone
+	// Alertmanager at alertmanagerURL.
+	alertSource     string
+	alertmanagerURL string
+	grafanaToken    string
+	grafanaTimeout  time.Duration
 	// lokiURL is the Loki base URL log lines are read from ("" disables);
 	// the Grafana token is sent as its bearer token.
 	lokiURL            string
@@ -325,6 +330,14 @@ type runOptions struct {
 	stillFiringInterval time.Duration
 }
 
+// alertsConfigured reports whether the alerts sub-check has a source to read.
+func (o runOptions) alertsConfigured() bool {
+	if o.alertSource == alertSourceAlertmanager {
+		return o.alertmanagerURL != ""
+	}
+	return o.grafanaURL != ""
+}
+
 // runDeps is every external side effect runProbe performs, gathered into
 // one struct so a test can override just the ones it cares about without
 // a live Grafana server, a real pg-connector binary, or real filesystem
@@ -351,9 +364,12 @@ func defaultRunDeps(backend string) runDeps {
 	return runDeps{
 		now: time.Now,
 		fetchAlerts: func(ctx context.Context, opts runOptions) ([]grafanaAlert, error) {
-			client := newGrafanaClient(opts.grafanaURL, opts.grafanaToken, &http.Client{Timeout: opts.grafanaTimeout})
 			gctx, cancel := context.WithTimeout(ctx, opts.grafanaTimeout)
 			defer cancel()
+			if opts.alertSource == alertSourceAlertmanager {
+				return newAlertmanagerClient(opts.alertmanagerURL, &http.Client{Timeout: opts.grafanaTimeout}).alerts(gctx, opts.ruleUIDs)
+			}
+			client := newGrafanaClient(opts.grafanaURL, opts.grafanaToken, &http.Client{Timeout: opts.grafanaTimeout})
 			return client.firingAlerts(gctx, opts.ruleUIDs)
 		},
 		listEscalated: func(ctx context.Context, query string, warn func(string)) ([]connectorIssue, error) {
@@ -385,8 +401,12 @@ const defaultDegradedThreshold = 3
 // Sub-check keys in snapshot.Degraded.
 const (
 	grafanaAlertsKey = "grafana-alerts"
-	backlogDriftKey  = "backlog-drift"
-	binaryHashKey    = "binary-hash"
+
+	// The --alert-source values.
+	alertSourceGrafana      = "grafana"
+	alertSourceAlertmanager = "alertmanager"
+	backlogDriftKey         = "backlog-drift"
+	binaryHashKey           = "binary-hash"
 )
 
 // isTimeout reports whether err is a deadline expiry: the transient,
@@ -403,6 +423,8 @@ func newRunCmd() *cobra.Command {
 	opts := runOptions{
 		degradedThreshold:  defaultDegradedThreshold,
 		grafanaTimeout:     10 * time.Second,
+		alertSource:        alertSourceGrafana,
+		alertmanagerURL:    defaultAlertmanagerURL,
 		lokiTimeout:        10 * time.Second,
 		pgConnectorTimeout: 30 * time.Second,
 		ruleUIDs:           append([]string{}, registeredRuleUIDs...),
@@ -429,6 +451,8 @@ never closes beads; close one once its alert clears after remediation.`,
 		Args: cobra.NoArgs,
 	}
 	cmd.Flags().StringVar(&opts.grafanaURL, "grafana-url", "", "Grafana base URL; unset skips the Grafana alerts sub-check")
+	cmd.Flags().StringVar(&opts.alertSource, "alert-source", opts.alertSource, "where the alerts sub-check reads current alerts: grafana (--grafana-url) or alertmanager (--alertmanager-url, the standalone Alertmanager: identity from rule_uid, suppressed alerts skipped with their cause logged)")
+	cmd.Flags().StringVar(&opts.alertmanagerURL, "alertmanager-url", opts.alertmanagerURL, "standalone Alertmanager base URL, read when --alert-source is alertmanager")
 	cmd.Flags().StringVar(&opts.grafanaToken, "grafana-token", os.Getenv("PG_ROUTER_PROBE_GRAFANA_TOKEN"), "Grafana bearer token (default from PG_ROUTER_PROBE_GRAFANA_TOKEN)")
 	cmd.Flags().IntVar(&opts.degradedThreshold, "degraded-threshold", opts.degradedThreshold, "consecutive runs a sub-check must degrade (after one retry of a timed-out call) before the run exits 4; an earlier failure is only logged to stderr")
 	cmd.Flags().DurationVar(&opts.grafanaTimeout, "grafana-timeout", opts.grafanaTimeout, "explicit timeout for the Grafana HTTP call")
@@ -459,6 +483,12 @@ never closes beads; close one once its alert clears after remediation.`,
 		}
 		if opts.connectorBackend == "" {
 			return usageErrorf("run: --connector-backend must not be empty")
+		}
+		if opts.alertSource != alertSourceGrafana && opts.alertSource != alertSourceAlertmanager {
+			return usageErrorf("run: --alert-source must be %q or %q, got %q", alertSourceGrafana, alertSourceAlertmanager, opts.alertSource)
+		}
+		if opts.alertSource == alertSourceAlertmanager && opts.alertmanagerURL == "" {
+			return usageErrorf("run: --alertmanager-url must not be empty with --alert-source alertmanager")
 		}
 		opts.haveQueueDepth = cmd.Flags().Changed("queue-depth")
 		opts.haveBacklog = cmd.Flags().Changed("backlog")
@@ -515,7 +545,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 	ranAny := false
 
 	// Sub-check 1: Grafana firing alerts.
-	if opts.grafanaURL == "" {
+	if !opts.alertsConfigured() {
 		skipped = append(skipped, "grafana-alerts: not configured (--grafana-url unset)")
 	} else {
 		var alerts []grafanaAlert
@@ -529,7 +559,11 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			failures = append(failures, subcheckFailure{grafanaAlertsKey, msg})
 		} else {
 			ranAny = true
-			findings = append(findings, checkGrafanaAlerts(alerts)...)
+			active, notes := splitSuppressed(alerts)
+			for _, n := range notes {
+				warn(n)
+			}
+			findings = append(findings, checkGrafanaAlerts(active)...)
 		}
 	}
 
@@ -609,7 +643,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		nextDegraded[k] = n
 	}
 	attempted := []string{}
-	if opts.grafanaURL != "" {
+	if opts.alertsConfigured() {
 		attempted = append(attempted, grafanaAlertsKey)
 	}
 	if opts.backlogFromStatus {

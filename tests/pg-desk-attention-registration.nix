@@ -83,6 +83,13 @@ in
     pluginEnable = true;
     connectorSources = [ "pg-connector-alert-grafana" ];
   });
+  # Plugin on, connector registers the standalone-Alertmanager alert backend
+  # as its attention source: pg-desk-attention is appended after it, so the
+  # new source name is accepted next to (and ordered before) the plugin.
+  enabledAlertmanager = summarize (evaluate {
+    pluginEnable = true;
+    connectorSources = [ "pg-connector-alert-alertmanager" ];
+  });
   # Plugin on, no other source.
   enabledAlone = summarize (evaluate {
     pluginEnable = true;

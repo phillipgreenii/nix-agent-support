@@ -9,6 +9,97 @@ import (
 	"strings"
 )
 
+// normalizedExcludedLabels is the explicit excluded set of the NORMALIZED
+// fingerprint (the standalone-Alertmanager era identity), sorted. Labels of
+// the form __name__ are excluded too (isNormalizedExcluded). It MUST equal the
+// excluded_labels list of the golden vector file
+// packages/pg-connector/testdata/alert-fingerprint-vectors.json, which the
+// connector's alertmanager backend and the deployment repo's triage also run;
+// the external label key origin is hard-coded here for that reason.
+var normalizedExcludedLabels = []string{
+	"alertname",
+	"datasource_uid",
+	"escalation",
+	"grafana_folder",
+	"inhibited_by",
+	"origin",
+	"otel_scope_name",
+	"otel_scope_version",
+	"process_runtime_description",
+	"process_runtime_name",
+	"process_runtime_version",
+	"ref_id",
+	"rule_uid",
+	"service_version",
+	"telemetry_sdk_language",
+	"telemetry_sdk_name",
+	"telemetry_sdk_version",
+}
+
+func isNormalizedExcluded(k string) bool {
+	if len(k) > 4 && strings.HasPrefix(k, "__") && strings.HasSuffix(k, "__") {
+		return true
+	}
+	i := sort.SearchStrings(normalizedExcludedLabels, k)
+	return i < len(normalizedExcludedLabels) && normalizedExcludedLabels[i] == k
+}
+
+// normalizedAlertFingerprint renders "<rule_uid>|<sorted k=v of labels minus
+// the normalized excluded set>", with no escaping. Both consumers write this
+// form on new beads and compare normalize(stored) with normalize(live) at match
+// time, so a bead filed before or after the cutover matches from either source.
+func normalizedAlertFingerprint(ruleUID string, labels map[string]string) string {
+	keys := make([]string, 0, len(labels))
+	for k := range labels {
+		if !isNormalizedExcluded(k) {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, k+"="+labels[k])
+	}
+	return ruleUID + "|" + strings.Join(parts, ",")
+}
+
+// normalizeFingerprint rewrites a stored or live fingerprint into normalized
+// form: normalized-excluded labels are dropped (with the comma-split
+// continuation fragments of a dropped value) and the remaining pairs sorted by
+// key. A value with no "|" is returned unchanged. It is idempotent.
+func normalizeFingerprint(fp string) string {
+	uid, rest, ok := strings.Cut(fp, "|")
+	if !ok {
+		return fp
+	}
+	type pair struct{ key, text string }
+	var kept []pair
+	inExcluded := false
+	for _, p := range strings.Split(rest, ",") {
+		k, _, hasEq := strings.Cut(p, "=")
+		switch {
+		case hasEq && isNormalizedExcluded(k):
+			inExcluded = true
+		case !hasEq && inExcluded:
+			// continuation of a comma-containing excluded value
+		case !hasEq:
+			if n := len(kept); n > 0 {
+				kept[n-1].text += "," + p // continuation of a kept value
+			}
+			inExcluded = false
+		default:
+			inExcluded = false
+			kept = append(kept, pair{key: k, text: p})
+		}
+	}
+	sort.SliceStable(kept, func(i, j int) bool { return kept[i].key < kept[j].key })
+	texts := make([]string, len(kept))
+	for i, p := range kept {
+		texts[i] = p.text
+	}
+	return uid + "|" + strings.Join(texts, ",")
+}
+
 // escalationLabelKey is the alert-rule label that routes a firing alert's
 // bead (pg2-x7ie2). The recognised value is escalationHuman; absent (or any
 // other value) means the default route, an "escalated"-only bead for the
@@ -117,7 +208,10 @@ func grafanaAlertFingerprint(ruleUID string, labels map[string]string) string {
 // volatileResourceLabels) from a stored or computed Grafana fingerprint
 // ("<uid>|k=v,k=v"), so fingerprints recorded before an exclusion existed
 // compare equal to current ones. A fingerprint with no "|" (non-grafana
-// kinds) is returned unchanged. A value containing commas leaves fragments
+// kinds) is returned unchanged. The normalized excluded set (alertname,
+// __name__ labels, rule_uid, origin, ...) is stripped too, so a bead stored in
+// either the Grafana-era or the normalized form matches a live alert from
+// either source. A value containing commas leaves fragments
 // without "=" directly after its label; those are dropped with it.
 func stripExcludedLabels(fp string) string {
 	uid, labels, ok := strings.Cut(fp, "|")
@@ -130,7 +224,7 @@ func stripExcludedLabels(fp string) string {
 	for _, p := range parts {
 		k, _, hasEq := strings.Cut(p, "=")
 		switch {
-		case hasEq && excludedFromFingerprint(k):
+		case hasEq && (excludedFromFingerprint(k) || isNormalizedExcluded(k)):
 			inExcluded = true
 		case inExcluded && !hasEq:
 			// continuation of a comma-containing excluded value
