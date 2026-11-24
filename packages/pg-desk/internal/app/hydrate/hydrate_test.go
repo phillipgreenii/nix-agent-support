@@ -2,10 +2,12 @@ package hydrate
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/changes"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/gather"
@@ -22,8 +24,8 @@ func TestRefreshWithoutConfigFails(t *testing.T) {
 
 func TestNewDefaults(t *testing.T) {
 	s := New(Deps{})
-	if s.d.Connector == nil || s.d.Clock == nil {
-		t.Fatalf("New must default Connector and Clock: %+v", s.d)
+	if s.d.Clock == nil {
+		t.Fatalf("New must default Clock: %+v", s.d)
 	}
 }
 
@@ -48,19 +50,30 @@ func (f *fakeHydrator) RunEntityChange(_ context.Context, et, id string, ch gath
 	return f.res, f.err
 }
 
+// fakeConnector is the connector port: it answers the owning-backend probe
+// (an `issue show --backend <inst>` read) from holder and err.
 type fakeConnector struct {
-	h        *fakeHydrator
-	instance string
-	held     bool
-	err      error
-	probes   int
+	h      *fakeHydrator
+	holder string // the owning instance that holds the issue ("" = none)
+	err    error
+	probes int
 }
 
-func (f *fakeConnector) Hydrator(*config.Config, *store.Store) changes.Hydrator { return f.h }
+func (f *fakeConnector) factory([]string) gather.Client { return f }
 
-func (f *fakeConnector) ProbeOwning(context.Context, *config.Config, *store.Store, string) (string, bool, error) {
+func (f *fakeConnector) Targeted(context.Context, ...string) (json.RawMessage, error) {
+	return nil, errors.New("unexpected targeted call")
+}
+
+func (f *fakeConnector) FanOutStdout(_ context.Context, args ...string) (json.RawMessage, error) {
 	f.probes++
-	return f.instance, f.held, f.err
+	if f.err != nil {
+		return nil, f.err
+	}
+	if args[len(args)-1] == f.holder {
+		return json.RawMessage(`{}`), nil
+	}
+	return nil, &client.Error{Args: args, ExitCode: client.ExitNotFound}
 }
 
 func testCfg() *config.Config {
@@ -79,11 +92,16 @@ func testCfg() *config.Config {
 
 func newSvc(t *testing.T, cfg *config.Config, c *fakeConnector) *Service {
 	t.Helper()
-	return New(Deps{Config: cfg, Store: store.OpenNewSchemaForTest(t), Connector: c})
+	return New(Deps{
+		Config:      cfg,
+		Store:       store.OpenNewSchemaForTest(t),
+		Connector:   c.factory,
+		NewHydrator: func(*config.Config, *store.Store) changes.Hydrator { return c.h },
+	})
 }
 
 func TestResolveBackendProbeHolds(t *testing.T) {
-	c := &fakeConnector{h: &fakeHydrator{}, instance: "owner-a", held: true}
+	c := &fakeConnector{h: &fakeHydrator{}, holder: "owner-a"}
 	got, err := newSvc(t, testCfg(), c).ResolveBackend(context.Background(), "PROJ-1")
 	if err != nil || got != "owner-a" {
 		t.Fatalf("ResolveBackend = %q, %v; want owner-a, nil", got, err)
@@ -126,7 +144,7 @@ func TestRefreshNonIssuePassesNoBackend(t *testing.T) {
 
 func TestRefreshIssueWatchPinsOwningBackend(t *testing.T) {
 	h := &fakeHydrator{}
-	c := &fakeConnector{h: h, instance: "owner-a", held: true}
+	c := &fakeConnector{h: h, holder: "owner-a"}
 	if _, err := newSvc(t, testCfg(), c).Refresh(context.Background(), "issue", "PROJ-1", true); err != nil {
 		t.Fatal(err)
 	}
@@ -138,13 +156,13 @@ func TestRefreshIssueWatchPinsOwningBackend(t *testing.T) {
 
 func TestRefreshIssueWatchNonOwningMarksLocal(t *testing.T) {
 	h := &fakeHydrator{}
-	c := &fakeConnector{h: h, instance: "tracker-a"}
+	c := &fakeConnector{h: h}
 	if _, err := newSvc(t, testCfg(), c).Refresh(context.Background(), "issue", "bd-9", true); err != nil {
 		t.Fatal(err)
 	}
 	got := h.calls[0].opts
-	if got.Backend != "tracker-a" || got.Watch || !got.WatchLocal {
-		t.Fatalf("opts = %+v, want local watch on tracker-a", got)
+	if got.Backend != "" || got.Watch || !got.WatchLocal {
+		t.Fatalf("opts = %+v, want an unpinned local watch", got)
 	}
 }
 
@@ -186,7 +204,7 @@ func TestHydrateIssueRemovedUnknownIsNoOp(t *testing.T) {
 
 func TestHydrateIssuePinsResolvedOwningBackend(t *testing.T) {
 	h := &fakeHydrator{}
-	c := &fakeConnector{h: h, instance: "owner-a", held: true}
+	c := &fakeConnector{h: h, holder: "owner-a"}
 	if err := newSvc(t, testCfg(), c).HydrateIssue(context.Background(), h, "PROJ-1", gather.ChangeChanged); err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +219,7 @@ func TestHydrateIssuePinsResolvedOwningBackend(t *testing.T) {
 
 func TestHydrateIssueDegradedReadIsAnError(t *testing.T) {
 	h := &fakeHydrator{res: pipeline.EntityChangeResult{Degraded: "timeout"}}
-	c := &fakeConnector{h: h, instance: "owner-a", held: true}
+	c := &fakeConnector{h: h, holder: "owner-a"}
 	err := newSvc(t, testCfg(), c).HydrateIssue(context.Background(), h, "PROJ-1", gather.ChangeChanged)
 	if err == nil || !strings.Contains(err.Error(), "degraded") {
 		t.Fatalf("err = %v, want degraded error", err)

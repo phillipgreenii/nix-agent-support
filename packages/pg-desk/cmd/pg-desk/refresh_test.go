@@ -238,9 +238,7 @@ func (h *fakeHydrator) RunEntityChange(_ context.Context, entityType, entityID s
 
 func withFakeHydrator(t *testing.T, h *fakeHydrator) {
 	t.Helper()
-	orig := newRefreshHydrator
-	t.Cleanup(func() { newRefreshHydrator = orig })
-	newRefreshHydrator = func(*config.Config, *store.Store) changes.Hydrator { return h }
+	withHydrator(t, h)
 }
 
 func TestRefreshDegradedHydrationExitsTwoAndKeepsSnapshot(t *testing.T) {

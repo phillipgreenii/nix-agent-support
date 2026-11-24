@@ -530,9 +530,9 @@ func (h *writingHydrator) RunEntityChange(ctx context.Context, typ, id string, _
 
 func withHydrator(t *testing.T, h changes.Hydrator) {
 	t.Helper()
-	orig := newRefreshHydrator
-	t.Cleanup(func() { newRefreshHydrator = orig })
-	newRefreshHydrator = func(*config.Config, *store.Store) changes.Hydrator { return h }
+	orig := hydrationDeps
+	t.Cleanup(func() { hydrationDeps = orig })
+	hydrationDeps.NewHydrator = func(*config.Config, *store.Store) changes.Hydrator { return h }
 }
 
 // ------------------------------------------------------------ write order

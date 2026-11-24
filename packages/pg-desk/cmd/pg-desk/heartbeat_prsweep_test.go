@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/changes"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/gather"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/pipeline"
@@ -162,9 +161,7 @@ func TestRunPRSweepBudgetCoversASlowFinishedPRRead(t *testing.T) {
 	rs := newRIStore(t)
 	seedAnchoredPR(t, rs, 1, prSweepNow.Add(-config.DefaultSweepMaxAge-time.Hour))
 	h := &ctxHydrator{}
-	orig := newRefreshHydrator
-	t.Cleanup(func() { newRefreshHydrator = orig })
-	newRefreshHydrator = func(*config.Config, *store.Store) changes.Hydrator { return h }
+	withHydrator(t, h)
 	st, err := store.Open(rs.path)
 	if err != nil {
 		t.Fatal(err)

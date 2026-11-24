@@ -140,6 +140,17 @@ func WithRunRecordWriter(w io.Writer) Option {
 	return func(p *Pipeline) { p.recordOut = w }
 }
 
+// WithConnector hands the pipeline's gatherer the connector port its targeted
+// and fan-out reads go through (see gather.ClientFactory); nil keeps the
+// production client over internal/connector.Run.
+func WithConnector(f gather.ClientFactory) Option {
+	return func(p *Pipeline) {
+		if g, ok := p.gatherer.(*gather.Gatherer); ok {
+			g.SetClientFactory(f)
+		}
+	}
+}
+
 // WithStamp sets the interpretation stamp on the store handle the pipeline
 // writes through (Store.SetInterpStamp), so every interpretation row the
 // pipeline writes carries it. The stamp is `interpret.Stamp(version, cfg)`;

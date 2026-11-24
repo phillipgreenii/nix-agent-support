@@ -123,7 +123,7 @@ func (g *Gatherer) Capabilities(ctx context.Context, entityType, backend string)
 // plain document rather than a wire error envelope (a backend whose call
 // failed is a degraded sources[] row there). Any other exit is an error.
 func (g *Gatherer) fanOutDocStdout(ctx context.Context, args []string, env []string) ([]byte, error) {
-	c := client.Client{Run: g.clientRunner, Env: env, Timeout: callTimeout}
+	c := g.client(env)
 	raw, err := c.FanOutStdout(ctx, args...)
 	if err == nil {
 		return raw, nil

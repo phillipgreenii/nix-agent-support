@@ -27,12 +27,6 @@ const refreshChangeKind = apphydrate.RefreshChangeKind
 // refreshOrigin labels the change_log row an operator-invoked refresh appends.
 const refreshOrigin = apphydrate.RefreshOrigin
 
-// newRefreshHydrator builds the hydrator refreshEntity uses; tests replace it
-// to observe the call.
-var newRefreshHydrator = func(cfg *config.Config, st *store.Store) changes.Hydrator {
-	return pipeline.New(cfg, st, stampOption(cfg))
-}
-
 func init() {
 	for _, t := range typedEntityTypes {
 		typeGroup(t).AddCommand(newRefreshCmd(t))
@@ -167,17 +161,19 @@ func refreshEntityWatch(ctx context.Context, cfg *config.Config, st *store.Store
 	return hydrationService(cfg, st).Refresh(ctx, entityType, entityID, watch)
 }
 
-// cmdConnector is the hydrate.Connector of this command: the hydrator comes
-// from newRefreshHydrator (the seam tests replace) and the issue probe is the
-// production gatherer one.
-type cmdConnector struct{ apphydrate.GatherConnector }
-
-func (cmdConnector) Hydrator(cfg *config.Config, st *store.Store) changes.Hydrator {
-	return newRefreshHydrator(cfg, st)
+// hydrationDeps is the process-wide wiring of the hydration service: every
+// hydration verb builds its service from a copy with the config and store
+// filled in. Production leaves the connector port nil (the client over
+// internal/connector.Run) and stamps the pipeline; tests set fields here
+// instead of overriding function variables.
+var hydrationDeps = apphydrate.Deps{
+	PipelineOptions: func(cfg *config.Config) []pipeline.Option { return []pipeline.Option{stampOption(cfg)} },
 }
 
 // hydrationService builds the hydration application service over this
 // command's dependencies.
 func hydrationService(cfg *config.Config, st *store.Store) *apphydrate.Service {
-	return apphydrate.New(apphydrate.Deps{Config: cfg, Store: st, Connector: cmdConnector{}})
+	d := hydrationDeps
+	d.Config, d.Store = cfg, st
+	return apphydrate.New(d)
 }

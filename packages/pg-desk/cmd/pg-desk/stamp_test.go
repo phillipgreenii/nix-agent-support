@@ -25,7 +25,7 @@ func TestEveryCommandThatWritesInterpretationsStamps(t *testing.T) {
 	builders := map[string]func(st *store.Store){
 		"changes": func(st *store.Store) { newChangesPipeline(cfg, st, io.Discard) },
 		"run":     func(st *store.Store) { newRunPipeline(cfg, st, io.Discard, nil) },
-		"refresh": func(st *store.Store) { _ = newRefreshHydrator(cfg, st) },
+		"refresh": func(st *store.Store) { _ = hydrationService(cfg, st).Hydrator() },
 		// The heartbeat's catch-up builds its reinterpreter through catchUp.
 		"heartbeat": func(st *store.Store) {
 			orig := deskConfigLoad

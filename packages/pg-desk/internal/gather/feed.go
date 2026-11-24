@@ -268,18 +268,16 @@ func (g *Gatherer) HoldsIssue(ctx context.Context, id, backend string) (held boo
 		return false, fmt.Errorf("gather: holds issue: id and backend are required")
 	}
 	args := []string{"issue", "show", id, "--fresh", "--backend", backend}
-	res, err := g.run(ctx, args, g.issueBeadsDirEnv())
-	if err != nil {
-		return false, err
-	}
-	switch res.exitCode {
-	case 0:
+	// FanOutStdout does not decode stdout, so an exit 0 whose stdout is not an
+	// envelope still counts as held; exit 4 is a well-formed negative answer.
+	_, err = g.client(g.issueBeadsDirEnv()).FanOutStdout(ctx, args...)
+	switch {
+	case err == nil:
 		return true, nil
-	case 4:
+	case client.IsNotFound(err):
 		return false, nil
-	default:
-		return false, exitError(args, res.exitCode, res.stdout)
 	}
+	return false, g.callError(args, err)
 }
 
 // MemberRef is one entity of a query listing: its id and the stated

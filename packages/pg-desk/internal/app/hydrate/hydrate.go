@@ -32,60 +32,59 @@ const (
 	RefreshOrigin = "pg-desk"
 )
 
-// Connector is the connector port of the hydration service: the hydrator a
-// read goes through and the issue-backend probe (a backend-pinned daemon read).
-type Connector interface {
-	// Hydrator builds the entity-change hydrator for one config and store.
-	Hydrator(cfg *config.Config, st *store.Store) changes.Hydrator
-	// ProbeOwning asks each owning instance in order whether it holds the issue.
-	ProbeOwning(ctx context.Context, cfg *config.Config, st *store.Store, id string) (instance string, held bool, err error)
-}
-
-// Injector is the router injector port: the hook that lets the caller emit
-// router events after a hydration. It is optional (nil means none).
-type Injector interface {
-	Inject(ctx context.Context, entityType, entityID string) error
-}
-
-// Deps is everything the use cases need from the outside world.
+// Deps is everything the use cases need from the outside world. The router
+// injector the design lists is not here: none of the three use cases emits a
+// router event, so the field was removed rather than left unused.
 type Deps struct {
-	Config    *config.Config
-	Store     *store.Store
-	Connector Connector
-	Clock     func() time.Time
-	Injector  Injector
+	Config *config.Config
+	Store  *store.Store
+	// Connector is the connector port: it builds the typed pg-connector client
+	// (the targeted and fan-out verbs of packages/pg-connector/client) for one
+	// call environment. Both the hydrator's reads and the owning-backend probe
+	// go through it. Nil is production: the client over internal/connector.Run
+	// and its Use seam.
+	Connector gather.ClientFactory
+	// PipelineOptions returns extra options for the production hydrator (nil
+	// means none); it takes the config because options such as the
+	// interpretation stamp depend on it.
+	PipelineOptions func(*config.Config) []pipeline.Option
+	// NewHydrator replaces the production hydrator (a pipeline over Connector)
+	// when set; tests inject a fake hydrator through it.
+	NewHydrator func(*config.Config, *store.Store) changes.Hydrator
+	Clock       func() time.Time
 }
 
 // Service is the hydration service over Deps.
 type Service struct{ d Deps }
 
-// New returns a Service. A nil Connector uses the production gatherer-backed one
-// built over a pipeline.
+// New returns a Service.
 func New(d Deps) *Service {
-	if d.Connector == nil {
-		d.Connector = GatherConnector{}
-	}
 	if d.Clock == nil {
 		d.Clock = time.Now
 	}
 	return &Service{d: d}
 }
 
-// GatherConnector is the production Connector: a pipeline hydrator and the
-// gather package's issue probe over the connector client.
-type GatherConnector struct {
-	// Options are passed to pipeline.New.
-	Options []pipeline.Option
+// Hydrator builds the entity-change hydrator the service reads through: a
+// Deps.NewHydrator one, else a pipeline over the connector port.
+func (s *Service) Hydrator() changes.Hydrator {
+	cfg, st := s.d.Config, s.d.Store
+	if s.d.NewHydrator != nil {
+		return s.d.NewHydrator(cfg, st)
+	}
+	opts := []pipeline.Option{pipeline.WithConnector(s.d.Connector)}
+	if s.d.PipelineOptions != nil {
+		opts = append(opts, s.d.PipelineOptions(cfg)...)
+	}
+	return pipeline.New(cfg, st, opts...)
 }
 
-// Hydrator implements Connector.
-func (c GatherConnector) Hydrator(cfg *config.Config, st *store.Store) changes.Hydrator {
-	return pipeline.New(cfg, st, c.Options...)
-}
-
-// ProbeOwning implements Connector.
-func (GatherConnector) ProbeOwning(ctx context.Context, cfg *config.Config, st *store.Store, id string) (string, bool, error) {
-	return changes.ProbeOwning(ctx, gather.NewGatherer(cfg, st), cfg, id)
+// probeOwning asks each owning instance in order whether it holds the issue
+// (a backend-pinned read through the connector port).
+func (s *Service) probeOwning(ctx context.Context, id string) (instance string, held bool, err error) {
+	g := gather.NewGatherer(s.d.Config, s.d.Store)
+	g.SetClientFactory(s.d.Connector)
+	return changes.ProbeOwning(ctx, g, s.d.Config, id)
 }
 
 // Refresh hydrates one entity through RunEntityChange with RefreshChangeKind and
@@ -113,7 +112,7 @@ func (s *Service) Refresh(ctx context.Context, entityType, entityID string, watc
 		}
 		if instance == "" && watch {
 			var held bool
-			instance, held, err = s.d.Connector.ProbeOwning(ctx, cfg, st, entityID)
+			instance, held, err = s.probeOwning(ctx, entityID)
 			if err != nil {
 				res := pipeline.EntityChangeResult{}
 				changes.RecordHydration(ctx, st, entityType, entityID, res, err)
@@ -130,7 +129,7 @@ func (s *Service) Refresh(ctx context.Context, entityType, entityID string, watc
 		// A refresh of an unchanged issue writes nothing.
 		opts.SkipUnchangedWrite = true
 	}
-	res, err := s.d.Connector.Hydrator(cfg, st).RunEntityChange(ctx, entityType, entityID, RefreshChangeKind, opts)
+	res, err := s.Hydrator().RunEntityChange(ctx, entityType, entityID, RefreshChangeKind, opts)
 	changes.RecordHydration(ctx, st, entityType, entityID, res, err)
 	return res, err
 }
@@ -230,7 +229,7 @@ func (s *Service) ResolveBackend(ctx context.Context, ticketKey string) (string,
 	if inst != "" && !owning {
 		return inst, nil
 	}
-	held, ok, err := s.d.Connector.ProbeOwning(ctx, cfg, st, ticketKey)
+	held, ok, err := s.probeOwning(ctx, ticketKey)
 	if err != nil {
 		return "", err
 	}

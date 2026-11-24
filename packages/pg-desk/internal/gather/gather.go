@@ -303,6 +303,9 @@ type Gatherer struct {
 	// head_sha this Gatherer last observed for it, any change kind. Used
 	// by the sweep-unchanged skip below.
 	lastHeadSHA map[string]string
+
+	// clients is the connector port (see SetClientFactory); nil is production.
+	clients ClientFactory
 }
 
 type filesCommits struct {
@@ -923,7 +926,7 @@ func (g *Gatherer) run(ctx context.Context, args []string, extraEnv []string) (r
 // exit 4 (a well-formed negative answer — result is empty); any other
 // outcome (exit 1, or a failure to even start pg-connector) returns err.
 func (g *Gatherer) targetedCall(ctx context.Context, args []string, extraEnv []string) (result json.RawMessage, notFound bool, err error) {
-	c := client.Client{Run: g.clientRunner, Env: extraEnv, Timeout: callTimeout}
+	c := g.client(extraEnv)
 	raw, cerr := c.Targeted(ctx, args...)
 	switch {
 	case cerr == nil:
@@ -970,7 +973,7 @@ func (g *Gatherer) callError(args []string, err error) error {
 // pg-connector), reports err. Exit 2 is the shared Usage code, never a
 // degraded answer.
 func (g *Gatherer) fanOutCall(ctx context.Context, args []string, extraEnv []string) (json.RawMessage, error) {
-	c := client.Client{Run: g.clientRunner, Env: extraEnv, Timeout: callTimeout}
+	c := g.client(extraEnv)
 	raw, err := c.FanOutStdout(ctx, args...)
 	if err != nil {
 		return nil, g.callError(args, err)
