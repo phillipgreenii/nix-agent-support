@@ -221,7 +221,9 @@ records, `branch_fate`, `worktree_fate`, `tips`, `landed_commit`, `path_taken`, 
 A land runs on the order of 90 git processes, so the path facts that cannot change while a directory exists are
 remembered per `gitexec.Git` value: `CommonDir` (`rev-parse --git-common-dir`) and `GitDir` (`rev-parse --git-dir`)
 each run git once per directory and then answer from memory. Only successes are remembered, so a directory that is not
-yet a repository is asked again. State that does change during an operation (refs, `worktree list`, `status`, lock
+yet a repository is asked again. The worktree selector's read-only layout questions (`core.worktree`,
+`core.sparseCheckout`, `rev-parse --is-inside-work-tree`) are likewise remembered per query and directory through
+`LayoutFact`, because it asks them again when it re-selects under the locks. State that does change during an operation (refs, `worktree list`, `status`, lock
 records) is never cached; each call still reads real git, so every behavioural assertion keeps its strength. A
 scenario that needs real subprocess concurrency belongs in the integration tier (`integration/`), not in the unit
 packages.
