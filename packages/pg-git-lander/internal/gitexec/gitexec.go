@@ -38,8 +38,9 @@ type Git struct {
 
 	// mu guards dirs, the per-process memo of the path facts that cannot
 	// change while a directory exists (see CommonDir and GitDir).
-	mu   sync.Mutex
-	dirs map[dirKey]string
+	mu    sync.Mutex
+	dirs  map[dirKey]string
+	facts map[dirKey]Result
 }
 
 type dirKey struct{ kind, dir string }
@@ -140,6 +141,33 @@ func (g *Git) GitDir(ctx context.Context, dir string) (string, error) {
 		out, err := g.must(ctx, dir, "rev-parse", "--path-format=absolute", "--git-dir")
 		return strings.TrimSpace(out), err
 	})
+}
+
+// LayoutFact runs the git read-only layout query args in dir (config reads,
+// rev-parse --is-inside-work-tree) and remembers the finished Result per
+// (query, dir) for this Git value. These answers describe the clone's layout,
+// which does not change during one operation; the pipeline asks the same
+// question again when it re-selects worktrees under the locks. A timed-out
+// or failed-to-start command is never remembered.
+func (g *Git) LayoutFact(ctx context.Context, dir string, args ...string) Result {
+	k := dirKey{strings.Join(args, "\x00"), dir}
+	g.mu.Lock()
+	r, ok := g.facts[k]
+	g.mu.Unlock()
+	if ok {
+		return r
+	}
+	res := g.Run(ctx, dir, args...)
+	if res.TimedOut || res.StartErr != nil || res.CtxErr != nil {
+		return res
+	}
+	g.mu.Lock()
+	if g.facts == nil {
+		g.facts = map[dirKey]Result{}
+	}
+	g.facts[k] = res
+	g.mu.Unlock()
+	return res
 }
 
 // Worktree is one entry of git worktree list --porcelain.

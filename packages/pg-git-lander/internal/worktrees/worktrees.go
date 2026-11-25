@@ -331,7 +331,7 @@ func (s *Selector) checkLayout(ctx context.Context, cwd string, wts []gitexec.Wo
 	if wts[0].Bare {
 		return &Refusal{Reason: outcome.RefUnsupportedLayout, Detail: "bare", Path: wts[0].Path, Message: "the clone is bare"}
 	}
-	r := s.Git.Run(ctx, cwd, "config", "--get", "core.worktree")
+	r := s.Git.LayoutFact(ctx, cwd, "config", "--get", "core.worktree")
 	if r.OK() {
 		return &Refusal{
 			Reason: outcome.RefUnsupportedLayout, Detail: "core.worktree", Path: wts[0].Path,
@@ -367,7 +367,7 @@ func (s *Selector) fixSeparateGitDirMain(ctx context.Context, cwd string, wts []
 }
 
 func (s *Selector) sparse(ctx context.Context, dir string) (bool, error) {
-	r := s.Git.Run(ctx, dir, "config", "--bool", "--get", "core.sparseCheckout")
+	r := s.Git.LayoutFact(ctx, dir, "config", "--bool", "--get", "core.sparseCheckout")
 	if r.OK() {
 		return strings.TrimSpace(string(r.Stdout)) == "true", nil
 	}
@@ -380,7 +380,7 @@ func (s *Selector) sparse(ctx context.Context, dir string) (bool, error) {
 // cwdWorktree returns the worktree of this clone that cwd is in (not in its
 // git dir), or nil.
 func (s *Selector) cwdWorktree(ctx context.Context, cwd string, wts []gitexec.Worktree) (*gitexec.Worktree, error) {
-	r := s.Git.Run(ctx, cwd, "rev-parse", "--is-inside-work-tree")
+	r := s.Git.LayoutFact(ctx, cwd, "rev-parse", "--is-inside-work-tree")
 	if !r.OK() || strings.TrimSpace(string(r.Stdout)) != "true" {
 		return nil, nil
 	}

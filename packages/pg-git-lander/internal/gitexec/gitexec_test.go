@@ -339,3 +339,20 @@ func TestCommonDirFailureIsNotRemembered(t *testing.T) {
 		t.Fatalf("a failure was remembered: %d runs, want 2", *n)
 	}
 }
+
+func TestLayoutFactRunsGitOncePerQueryAndDirectory(t *testing.T) {
+	fake := cmdruntest.New(t)
+	fake.On(cmdruntest.Any).Return(cmdruntest.Out("true\n"))
+	g := &gitexec.Git{Runner: fake.Runner(), Env: seams.FilteredEnv([]string{"PATH=/bin"})}
+	ctx := context.Background()
+	for range 3 {
+		if r := g.LayoutFact(ctx, "/d", "rev-parse", "--is-inside-work-tree"); string(r.Stdout) != "true\n" {
+			t.Fatalf("stdout %q", r.Stdout)
+		}
+	}
+	g.LayoutFact(ctx, "/other", "rev-parse", "--is-inside-work-tree")
+	g.LayoutFact(ctx, "/d", "config", "--get", "core.worktree")
+	if n := len(fake.Calls()); n != 3 {
+		t.Fatalf("git ran %d times, want 3 (one per query and directory)", n)
+	}
+}
