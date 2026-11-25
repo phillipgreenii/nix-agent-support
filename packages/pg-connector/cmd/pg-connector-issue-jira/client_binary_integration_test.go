@@ -183,8 +183,8 @@ func TestRealClientCapabilitiesWithNoDaemon(t *testing.T) {
 		t.Fatalf("exit %d stdout=%q stderr=%q", code, out, errs)
 	}
 	var caps struct {
-		Vocabulary map[string]any `json:"vocabulary"`
-		Ops        []string       `json:"ops"`
+		Vocabulary scriptout.Features `json:"vocabulary"`
+		Ops        []string           `json:"ops"`
 	}
 	if err := json.Unmarshal([]byte(out), &caps); err != nil {
 		t.Fatal(err)
