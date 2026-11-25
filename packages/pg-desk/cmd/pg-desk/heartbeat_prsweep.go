@@ -4,10 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
+
+	apievent "github.com/phillipgreenii/pg-router/api/event"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
@@ -53,7 +57,7 @@ func prSweepBudgetLeft(start, now time.Time) time.Duration {
 
 // prSweepOutcome is what one sweep pass did.
 type prSweepOutcome struct {
-	selected, refreshed, failed int
+	selected, refreshed, announced, failed int
 	// stoppedBy is "" or "budget".
 	stoppedBy string
 }
@@ -77,10 +81,41 @@ func runPRSweep(cmd *cobra.Command, st *store.Store, start time.Time) {
 		_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: %v\n", err)
 		return
 	}
-	if out.failed > 0 || out.stoppedBy != "" {
-		_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: %d selected, %d refreshed, %d failed (stopped by %q)\n",
-			out.selected, out.refreshed, out.failed, out.stoppedBy)
+	if out.selected > 0 || out.failed > 0 || out.stoppedBy != "" {
+		_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: %d selected, %d refreshed, %d announced, %d failed (stopped by %q)\n",
+			out.selected, out.refreshed, out.announced, out.failed, out.stoppedBy)
 	}
+}
+
+// prSweepEvent builds the pr.changed event that has the pr-change role hydrate
+// and decide one hidden finished PR. The event id carries the hour, so the
+// router folds a repeat inside it.
+func prSweepEvent(id string, now time.Time) (string, error) {
+	bucket := strconv.FormatInt(now.Unix()/3600, 10)
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(id + "|pr-sweep|" + bucket))
+	suffix := fmt.Sprintf("%012x", h.Sum64()&0xffffffffffff)
+	if suffix == "000000000000" {
+		suffix = "000000000001"
+	}
+	b, err := apievent.Encode(apievent.Event{
+		ID:        "pr-sweep:" + id + "@" + bucket,
+		Type:      "pr.changed",
+		At:        now.UTC().Format(time.RFC3339),
+		ExpiresAt: now.UTC().Add(focusAnnounceTTL).Format(time.RFC3339),
+		Payload: itemPayload(apievent.Item{
+			ID:    id + "@" + suffix,
+			Type:  "pr",
+			Title: id,
+			Metadata: map[string]any{
+				"entity_type": "pr",
+				"entity_id":   id,
+				"kinds":       []string{"pr_sweep"},
+				"origin":      "pg-desk",
+			},
+		}),
+	})
+	return string(b), err
 }
 
 // prSweep re-hydrates at most maxRows open-anchor PRs whose last hydration is
@@ -113,12 +148,13 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 	defer unlock()
 
 	now := heartbeatClock()
-	ids, err := st.SweepPRAnchors(ctx, now, cfg.SweepMaxAge(), PRSweepRetryAfter, maxRows)
+	due, err := st.SweepPRAnchorsDetailed(ctx, now, cfg.SweepMaxAge(), PRSweepRetryAfter, maxRows)
 	if err != nil {
 		return out, err
 	}
-	out.selected = len(ids)
-	for _, id := range ids {
+	out.selected = len(due)
+	for _, d := range due {
+		id := d.ID
 		if ctx.Err() != nil {
 			out.stoppedBy = "budget"
 			break
@@ -126,6 +162,23 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 		attempt := heartbeatClock().UTC().Format(time.RFC3339Nano)
 		if err := st.SetEntityReadTimes(ctx, repo, entityTypePR, id, &attempt, nil); err != nil && !errors.Is(err, store.ErrNoEntity) {
 			return out, err
+		}
+		if d.HiddenFinished {
+			// A re-hydration of a stored-finished PR writes no change, so no event
+			// reaches the pr-change role and the decider never runs its closure
+			// rule. Announce the PR to the router instead: the role hydrates and
+			// decides it. hydrated_at stays put, so a failed announcement or
+			// decision leaves the PR due again after PRSweepRetryAfter.
+			ev, eerr := prSweepEvent(id, now)
+			if eerr == nil {
+				eerr = focusInject(ctx, ev)
+			}
+			if eerr != nil {
+				out.failed++
+				continue
+			}
+			out.announced++
+			continue
 		}
 		res, herr := refreshEntity(ctx, cfg, st, entityTypePR, id)
 		if herr != nil || res.Degraded != "" {

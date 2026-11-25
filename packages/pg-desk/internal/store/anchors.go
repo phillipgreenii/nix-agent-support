@@ -175,13 +175,35 @@ func (s *Store) loadAnchorPRs(ctx context.Context) (map[string]anchorPR, error) 
 // failing to hydrate does not hold the front of the queue; the caller writes
 // the attempt time.
 func (s *Store) SweepPRAnchors(ctx context.Context, now time.Time, maxAge, retryAfter time.Duration, limit int) ([]string, error) {
+	due, err := s.SweepPRAnchorsDetailed(ctx, now, maxAge, retryAfter, limit)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(due))
+	for i, d := range due {
+		ids[i] = d.ID
+	}
+	return ids, nil
+}
+
+// SweptPR is one PR the age sweep selected. HiddenFinished is true for a
+// hidden PR whose stored row says merged or closed: re-hydrating it sends no
+// change event to the decider, so the sweep has to announce it instead.
+type SweptPR struct {
+	ID             string
+	HiddenFinished bool
+}
+
+// SweepPRAnchorsDetailed is SweepPRAnchors with each selected PR's kind.
+func (s *Store) SweepPRAnchorsDetailed(ctx context.Context, now time.Time, maxAge, retryAfter time.Duration, limit int) ([]SweptPR, error) {
 	prs, err := s.loadAnchorPRs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	type cand struct {
-		id    string
-		since time.Time
+		id     string
+		since  time.Time
+		hidden bool
 	}
 	var due []cand
 	for id, p := range prs {
@@ -203,7 +225,7 @@ func (s *Store) SweepPRAnchors(ctx context.Context, now time.Time, maxAge, retry
 				continue
 			}
 		}
-		due = append(due, cand{id, since})
+		due = append(due, cand{id, since, p.hidden})
 	}
 	sort.Slice(due, func(i, j int) bool {
 		if !due[i].since.Equal(due[j].since) {
@@ -214,11 +236,11 @@ func (s *Store) SweepPRAnchors(ctx context.Context, now time.Time, maxAge, retry
 	if limit >= 0 && len(due) > limit {
 		due = due[:limit]
 	}
-	ids := make([]string, len(due))
+	out := make([]SweptPR, len(due))
 	for i, c := range due {
-		ids[i] = c.id
+		out[i] = SweptPR{ID: c.id, HiddenFinished: c.hidden}
 	}
-	return ids, nil
+	return out, nil
 }
 
 // isOpenAnchor reports whether a stored issue's facts describe an anchor

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -187,5 +188,47 @@ func TestPRSweepBudgetLeft(t *testing.T) {
 	}
 	if PRSweepBudget != 25*time.Second {
 		t.Errorf("PRSweepBudget = %s, want 25s", PRSweepBudget)
+	}
+}
+
+// A hidden PR stored as merged writes no change when re-hydrated, so no event
+// reaches the pr-change role and its anchor stayed open for ever. The sweep
+// announces it to the router instead of re-reading it itself, and a failed
+// announcement leaves it due after the retry window.
+func TestPRSweepAnnouncesHiddenFinishedPR(t *testing.T) {
+	withPRSweepClock(t)
+	rs := newRIStore(t)
+	seedAnchoredPR(t, rs, 1, prSweepNow.Add(-config.DefaultSweepMaxAge-time.Hour))
+	rs.exec(t, `UPDATE entity SET facts = ? WHERE entity_type = 'pr' AND entity_id = ?`, riFacts("closed", true, "me"), riID(1))
+	rs.exec(t, `INSERT INTO annotation (repo, entity_type, entity_id, key, value, origin, set_by, set_at)
+	            VALUES ('o/r','pr',?,'hidden','{"value":true,"reason":"x"}','pg-desk','t','2026-10-01T00:00:00Z')`, riID(1))
+	seedAnchoredPR(t, rs, 2, prSweepNow.Add(-config.DefaultSweepMaxAge-2*time.Hour)) // visible: re-read
+	h := &fakeHydrator{res: pipeline.EntityChangeResult{Written: true, Version: 2}}
+	withFakeHydrator(t, h)
+	events := captureInject(t, nil)
+
+	out := runPRSweepPass(t, rs, PRSweepMaxRows)
+	if out.selected != 2 || out.announced != 1 || out.refreshed != 1 || out.failed != 0 {
+		t.Fatalf("outcome = %+v", out)
+	}
+	if fmt.Sprint(h.calls) != "[pr o/r#2]" {
+		t.Errorf("hydrated %v, want only the visible PR", h.calls)
+	}
+	if len(*events) != 1 || !strings.Contains((*events)[0], `"entity_id":"`+riID(1)+`"`) || !strings.Contains((*events)[0], "pr.changed") {
+		t.Fatalf("events = %v, want one pr.changed for %s", *events, riID(1))
+	}
+
+	// Failing injection: counted failed, and the attempt stamp steps it aside.
+	rs2 := newRIStore(t)
+	seedAnchoredPR(t, rs2, 1, prSweepNow.Add(-config.DefaultSweepMaxAge-time.Hour))
+	rs2.exec(t, `UPDATE entity SET facts = ? WHERE entity_type = 'pr' AND entity_id = ?`, riFacts("merged", true, "me"), riID(1))
+	rs2.exec(t, `INSERT INTO annotation (repo, entity_type, entity_id, key, value, origin, set_by, set_at)
+	             VALUES ('o/r','pr',?,'hidden','{"value":true,"reason":"x"}','pg-desk','t','2026-10-01T00:00:00Z')`, riID(1))
+	captureInject(t, fmt.Errorf("no router"))
+	if out := runPRSweepPass(t, rs2, PRSweepMaxRows); out.failed != 1 || out.announced != 0 {
+		t.Fatalf("failing announcement outcome = %+v", out)
+	}
+	if out := runPRSweepPass(t, rs2, PRSweepMaxRows); out.selected != 0 {
+		t.Errorf("a PR whose announcement failed must step aside, got %+v", out)
 	}
 }

@@ -632,8 +632,8 @@ for `pr`, and only for that population:
   not hidden, with at least one open anchor, whose stored row still says open; and, because no change
   event reaches the decider for a hidden PR already stored as merged or closed, every hidden PR with at
   least one open anchor whose stored row says merged or closed (the population of
-  `pg_desk_pr_open_anchors_hidden_finished`). Re-hydrating it runs the decider's closure rule, which closes
-  the anchor. A hidden PR whose stored row still says open keeps its anchor and is never swept. No other
+  `pg_desk_pr_open_anchors_hidden_finished`). The decider's closure rule closes the anchor once the
+  decider runs for the PR (see "How it hydrates"). A hidden PR whose stored row still says open keeps its anchor and is never swept. No other
   PR is swept.
 - **Age.** A PR in that population whose last hydration (else its first-seen time) is older than
   `sweep.max_age` MUST be re-hydrated, oldest first. The sweep MUST NOT use any other age setting, and it
@@ -646,6 +646,16 @@ for `pr`, and only for that population:
   unchanged PR head is still re-read. A failed or degraded read writes nothing and keeps the previous
   snapshot. The sweep stamps the PR's read-attempt time before each read, and a PR attempted within the last
   30 minutes is skipped, so one PR that keeps failing does not hold the front of the queue.
+- **A hidden finished PR is announced, not re-read.** Re-reading a PR whose stored row already says
+  merged or closed writes no change (the content is unchanged), so no change event reaches the
+  `pr-change` role and the decider never ran for it: the anchor stayed open for ever even though every
+  re-read succeeded. For a hidden PR in that population the sweep therefore injects one `pr.changed`
+  event into the router (the way a focus selection does; the event id carries the hour, so a repeat folds),
+  and the `pr-change` role hydrates and decides the PR, which runs `all.closed`. The sweep does not move
+  `hydrated_at` for it, so the PR stays due and is announced again once the 30-minute step-aside has passed
+  and until its anchor closes. A failed injection counts as failed.
+- **Observable.** A heartbeat whose sweep selected, failed or was stopped writes one stderr line
+  `heartbeat: pr age sweep: N selected, N refreshed, N announced, N failed (stopped by "...")`.
 - **Effect.** A successful hydration moves `hydrated_at`, so the gauge falls under `sweep.max_age` for a
   healthy store and the `pg-desk-pr-anchor-hydration-old` alert (7 days) fires only when the sweep itself is
   failing.

@@ -176,6 +176,15 @@ func TestSweepPRAnchors(t *testing.T) {
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("sweep = %v, want %v (oldest first)", got, want)
 	}
+	detailed, err := s.SweepPRAnchorsDetailed(context.Background(), now, day, time.Hour, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range detailed {
+		if d.HiddenFinished != (d.ID == "o/r#10") {
+			t.Errorf("%s HiddenFinished = %v", d.ID, d.HiddenFinished)
+		}
+	}
 	capped, err := s.SweepPRAnchors(context.Background(), now, day, time.Hour, 2)
 	if err != nil {
 		t.Fatal(err)
