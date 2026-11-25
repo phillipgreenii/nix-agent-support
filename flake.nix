@@ -21856,7 +21856,17 @@
             pg-assistants-integration-tests =
               (pkgs._agentSupportGoBuilders.mkGoTest {
                 pname = "pg-assistants-integration-tests";
-                src = lib.cleanSource ./packages/pg-assistants; # matches default.nix
+                # Rooted at packages/ so the relative `replace` directives to the
+                # recorder client and pg-sqlite resolve (matches default.nix).
+                src = lib.fileset.toSource {
+                  root = ./packages;
+                  fileset = lib.fileset.unions [
+                    ./packages/pg-assistants
+                    ./packages/pg-claude-code-recorder
+                    ./packages/pg-sqlite
+                  ];
+                };
+                modRoot = "pg-assistants";
                 gomod2nixToml = ./packages/pg-assistants/gomod2nix.toml;
                 testDeps = [
                   pkgs.tmux
