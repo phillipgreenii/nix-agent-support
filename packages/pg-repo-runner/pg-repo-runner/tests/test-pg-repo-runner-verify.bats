@@ -1248,7 +1248,12 @@ strict_path_env() {
   # A remote builder runs the hung builder off this host, outside the process
   # group the runner kills, so the cap cannot be observed there.
   [[ -z $(nix config show builders 2>/dev/null) ]] || skip "nix offloads builds to remote builders here"
-  local mark="600.$RANDOM$RANDOM" f i
+  local mark="600.$RANDOM$RANDOM" f i sleep_bin
+  # The builder runs with PATH=/path-not-set, so a bare `sleep` is not found there and,
+  # with `;`, the builder went on to `echo ok` and the check turned green within the cap
+  # (seen under pg-test-runner). Name sleep by its absolute path and chain with `&&`, so
+  # a missing sleep is a failing check, never a passing one.
+  sleep_bin="$(command -v sleep)"
   make_repo "$WS/nix-flk" flk
   write_workspace nix-alpha nix-beta nix-link nix-flk
   cat >"$WS/nix-flk/flake.nix" <<EOF
@@ -1259,7 +1264,7 @@ strict_path_env() {
       name = "fixture-hung-check";
       system = "$NIX_SYSTEM";
       builder = "/bin/sh";
-      args = [ "-c" "sleep $mark; echo ok > \$out" ];
+      args = [ "-c" "$sleep_bin $mark && echo ok > \$out" ];
     };
   };
 }
@@ -1274,7 +1279,18 @@ EOF
     return 1
   }
   f="$(verdict_file nix-flk "$FLK_SHA")"
-  [ "$(jq -r .result "$f")" = red ]
+  # print what the run did when the verdict is not the timed-out red
+  [ "$(jq -r .result "$f" 2>/dev/null)" = red ] || {
+    echo "no red verdict at $f (status $status)"
+    echo "$output"
+    echo "--- run.log"
+    cat "$STATE/run.log"
+    echo "--- verdict"
+    cat "$f" 2>&1
+    echo "--- check log"
+    cat "$STATE/logs/nix-flk/$FLK_SHA.check.log" 2>&1
+    return 1
+  }
   [ "$(jq -r .timedOut "$f")" = true ]
   [ "$(jq -r .exit "$f")" = 124 ]
   # the builder the check started is gone (give the daemon a moment to reap it)
