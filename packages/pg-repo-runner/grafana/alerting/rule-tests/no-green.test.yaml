@@ -45,3 +45,49 @@ tests:
       - eval_time: 3000m
         alertname: pg-repo-runner-no-green
         exp_alerts: []
+
+  - name: an old green with a current tip that is locked green stays quiet
+    interval: 10m
+    input_series:
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x600"
+      - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
+        values: "1x600"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+
+  - name: an old green with an unverified tip (gauge 0) still fires
+    interval: 10m
+    input_series:
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x600"
+      - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
+        values: "0x600"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: alpha
+
+  - name: only the repo whose tip is locked green is silenced
+    interval: 10m
+    input_series:
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x600"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="beta"}'
+        values: "0x600"
+      - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
+        values: "1x600"
+      - series: 'pg_repo_runner_tip_locked_green{repo="beta"}'
+        values: "0x600"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: beta

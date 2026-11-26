@@ -882,6 +882,7 @@ tips_one() {
     rr_log "tips: FAILED '$key': refs/heads/$branch does not exist"
     return 1
   fi
+  RR_TIP_SHA="$tip"
   if rr_verdict_exists "$key" "$tip" check; then
     RR_TIP_UNV=0
     return 0
@@ -902,14 +903,15 @@ tips_one() {
 }
 
 # tips_probe KEY: tips_one, noting the outcome for the gauges (RR_TIPS_RESULTS holds
-# one `key<TAB>ok<TAB>unverified` line per repo processed).
+# one `key<TAB>ok<TAB>unverified<TAB>tip-sha` line per repo processed).
 RR_TIPS_RESULTS=""
 tips_probe() {
   local key="$1" rc=0 ok=1
   RR_TIP_UNV=""
+  RR_TIP_SHA=""
   tips_one "$key" || rc=$?
   ((rc == 0)) || ok=0
-  RR_TIPS_RESULTS+="$(printf '%s\t%s\t%s' "$key" "$ok" "$RR_TIP_UNV")"$'\n'
+  RR_TIPS_RESULTS+="$(printf '%s\t%s\t%s\t%s' "$key" "$ok" "$RR_TIP_UNV" "$RR_TIP_SHA")"$'\n'
   return "$rc"
 }
 

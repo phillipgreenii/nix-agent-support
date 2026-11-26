@@ -1727,12 +1727,12 @@ rr_m_flush() {
 # rr_m_state_points REPO: the points derived from the state files of one repo:
 # check verdicts, sync record, surface Mementos.
 rr_m_state_points() {
-  local repo="$1" v f kind open n val lab
+  local repo="$1" tip="${2:-}" v f kind open n val lab
   v="$(rr_verdicts_json "$repo" 2>/dev/null)" || v='[]'
   # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   while IFS=$'\t' read -r n val lab; do
     [[ -n $n ]] && rr_m_add "$n" "$val" "$lab"
-  done < <(rr_jq -r --arg r "$repo" --arg p "$RR_M_PREFIX" '
+  done < <(rr_jq -r --arg r "$repo" --arg p "$RR_M_PREFIX" --arg tip "$tip" '
     def pt(n; v; l): [$p + "_" + n, (v | tostring), l] | @tsv;
     map(select(.kind == "check" and .inputs == "locked")) as $c
     | map(select(.kind == "check" and .inputs == "override")) as $o
@@ -1755,6 +1755,8 @@ rr_m_state_points() {
        | ($l.failedChecks // [])[] as $fc
        | pt("check_failed"; 1; "repo=\($r),check=\($fc)")),
       pt("check_timeouts"; ($c | map(select(.timedOut == true)) | length); "repo=\($r)"),
+      (select($tip != "")
+       | pt("tip_locked_green"; (if ($c | any(.sha == $tip and .result == "green")) then 1 else 0 end); "repo=\($r)")),
       pt("check_latest_red"; (if $l != null and $l.result == "red" then 1 else 0 end); "repo=\($r)"),
       (["green", "red"][] as $res
        | pt("check_override_verdicts"; ($o | map(select(.result == $res)) | length); "repo=\($r),result=\($res)")),
@@ -1787,17 +1789,17 @@ rr_m_state_points() {
 }
 
 # rr_m_tips_emit: the `tips` points for every repo processed (RR_TIPS_RESULTS holds
-# one `key<TAB>ok<TAB>unverified` line per repo), then the flush.
+# one `key<TAB>ok<TAB>unverified<TAB>tip-sha` line per repo), then the flush.
 rr_m_tips_emit() {
-  local key ok unv now_e
+  local key ok unv tip now_e
   [[ -n ${RR_CCPOOL_BIN:-} && -n ${RR_TIPS_RESULTS:-} ]] || return 0
   now_e="$(rr_epoch)"
-  while IFS=$'\t' read -r key ok unv; do
+  while IFS=$'\t' read -r key ok unv tip; do
     [[ -n $key ]] || continue
     rr_m_add "${RR_M_PREFIX}_tips_ok" "$ok" "repo=$key"
     rr_m_add "${RR_M_PREFIX}_tips_last_run_timestamp_seconds" "$now_e" "repo=$key"
     [[ -z $unv ]] || rr_m_add "${RR_M_PREFIX}_unverified_tip" "$unv" "repo=$key"
-    rr_m_state_points "$key"
+    rr_m_state_points "$key" "$tip"
   done <<<"$RR_TIPS_RESULTS"
   rr_m_flush
   return 0

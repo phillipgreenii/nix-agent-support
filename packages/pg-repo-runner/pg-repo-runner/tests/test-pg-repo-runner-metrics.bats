@@ -177,6 +177,7 @@ EOF
   grep -q -- '--name pg_repo_runner_check_last_duration_seconds --value [0-9]\+ --label repo=nix-alpha$' "$CALLS"
   grep -q -- '--name pg_repo_runner_check_last_green_or_epoch_seconds --value [0-9]\+ --label repo=nix-alpha$' "$CALLS"
   point pg_repo_runner_check_latest_red 0 repo=nix-alpha
+  point pg_repo_runner_tip_locked_green 1 repo=nix-alpha
   point pg_repo_runner_sync_ahead 3 repo=nix-alpha
   point pg_repo_runner_sync_behind 0 repo=nix-alpha
   point pg_repo_runner_sync_diverged 0 repo=nix-alpha
@@ -195,6 +196,7 @@ EOF
   [ "$status" -eq 0 ]
   point pg_repo_runner_unverified_tip 1 repo=nix-alpha
   point pg_repo_runner_check_latest_red 1 repo=nix-alpha
+  point pg_repo_runner_tip_locked_green 0 repo=nix-alpha
   point pg_repo_runner_check_verdicts 1 repo=nix-alpha result=red
   point pg_repo_runner_check_last_timestamp_seconds "$(jq -n '"2026-11-01T00:01:00Z" | fromdateiso8601')" repo=nix-alpha result=red
   point pg_repo_runner_check_last_duration_seconds 60 repo=nix-alpha
@@ -224,6 +226,20 @@ EOF
   point pg_repo_runner_check_last_green_or_epoch_seconds "$(jq -n '"2026-11-02T00:01:00Z" | fromdateiso8601')" repo=nix-alpha
 }
 
+@test "tips --repo: tip_locked_green is 0 when only an older sha is green, 1 once the tip itself is green" {
+  mkdir -p "$STATE/verdicts/nix-alpha"
+  jq -n '{repo:"nix-alpha",sha:"0000000000000000000000000000000000000000",kind:"check",result:"green",inputs:"locked",startedAt:"2026-11-01T00:00:00Z",finishedAt:"2026-11-01T00:01:00Z",exit:0,durationS:60,failedChecks:[]}' \
+    >"$STATE/verdicts/nix-alpha/old.check.json"
+  tips --repo nix-alpha
+  [ "$status" -eq 0 ]
+  point pg_repo_runner_tip_locked_green 0 repo=nix-alpha
+  jq -n --arg sha "$ALPHA_SHA" '{repo:"nix-alpha",sha:$sha,kind:"check",result:"green",inputs:"locked",startedAt:"2026-11-02T00:00:00Z",finishedAt:"2026-11-02T00:01:00Z",exit:0,durationS:60,failedChecks:[]}' \
+    >"$STATE/verdicts/nix-alpha/new.check.json"
+  : >"$CALLS"
+  tips --repo nix-alpha
+  point pg_repo_runner_tip_locked_green 1 repo=nix-alpha
+}
+
 # ---- (b) a failing repo ----------------------------------------------------
 
 @test "tips --repo: a repo that cannot be read emits tips_ok 0 and the run still exits 1" {
@@ -231,6 +247,7 @@ EOF
   [ "$status" -eq 1 ]
   point pg_repo_runner_tips_ok 0 repo=nix-ghost
   no_point pg_repo_runner_unverified_tip
+  no_point pg_repo_runner_tip_locked_green
 }
 
 # ---- (c) stdout is the JSONL protocol and nothing else ----------------------

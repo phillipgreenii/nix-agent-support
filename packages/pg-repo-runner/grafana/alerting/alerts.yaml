@@ -22,7 +22,9 @@
 # Rule "no-green" reads the always-present gauge pg_repo_runner_check_last_green_or_epoch_seconds
 # (latest locked green, else the oldest locked verdict), so a repo whose tips are always red or
 # superseded still alerts after 2 days (operator ruling, Phillip, 2026-11-11: "2 is fine to start
-# with"). Severity warning: pg-router-probe files an escalated bead for any firing
+# with"), unless the current primary tip itself has a locked green verdict
+# (pg_repo_runner_tip_locked_green == 1, read as the last value over 1d): a quiet repo whose tip is
+# green is not an alert. Severity warning: pg-router-probe files an escalated bead for any firing
 # registered rule uid and a bead is a ticket, not a page (docs/superpowers/specs/
 # 2026-11-07-probe-grace-period-and-remediation-design.md), so warning does not page.
 #
@@ -283,8 +285,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "A repo has had no locked green check for over 2 days"
-          description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The verify role is a signal, never a gate."
+          summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
+          description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
         data:
           - refId: A
             relativeTimeRange:
@@ -295,7 +297,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "time() - max by (repo) (max_over_time(pg_repo_runner_check_last_green_or_epoch_seconds[7d]))"
+              expr: "time() - max by (repo) (max_over_time(pg_repo_runner_check_last_green_or_epoch_seconds[7d])) unless on(repo) (max by (repo) (last_over_time(pg_repo_runner_tip_locked_green[1d])) == 1)"
           - refId: B
             datasourceUid: __expr__
             model:
