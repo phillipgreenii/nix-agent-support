@@ -78,7 +78,27 @@ type Deps struct {
 	Log       *telemetry.Logger
 	RetryWait time.Duration
 	Sleep     func(ctx context.Context, d time.Duration) error
+	// Clock reads the host clocks (nil means the real ones). A pull compares
+	// the wall and monotonic elapsed time of each attempt to detect a host
+	// sleep inside it; tests inject a clock whose two readings diverge.
+	Clock func() Stamp
 }
+
+// Stamp is one reading of both clocks: Wall is the wall clock, Mono a
+// monotonic reading that does not advance while the host sleeps.
+type Stamp struct {
+	Wall time.Time
+	Mono time.Duration
+}
+
+// SleepSlack is how far an attempt's wall-clock elapsed time may exceed its
+// monotonic elapsed time before the attempt is taken to have straddled a host
+// sleep.
+const SleepSlack = 30 * time.Second
+
+var monoBase = time.Now()
+
+func realStamp() Stamp { return Stamp{Wall: time.Now().Round(0), Mono: time.Since(monoBase)} }
 
 // Opts selects what to pull. Sources, when non-empty, pins one --backend call
 // per source; otherwise one fan-out call is made. Now stamps the pull.
@@ -98,6 +118,11 @@ type OutcomeRow struct {
 	Rejected  int    `json:"rejected"`
 	Truncated bool   `json:"truncated"`
 	Reason    string `json:"reason,omitempty"`
+	// SleepStraddled marks a degraded row whose final attempt (or the wait
+	// before it) ran across a host sleep. It is not part of the JSON document:
+	// the row is still recorded and logged, but no degraded bead is filed or
+	// appended for it (the next pull reports the source).
+	SleepStraddled bool `json:"-"`
 }
 
 // Result is a pull's outcome. CouldNotRun is true when pg-connector could not
@@ -215,14 +240,40 @@ func disabledRow(source string) OutcomeRow {
 // on the row that replaced such a row after the retry.
 type pending struct {
 	row       OutcomeRow
-	unitStart time.Time
+	unitStart mark
 	dur       time.Duration
 	retry     bool
 	retried   bool
 }
 
-func newPending(row OutcomeRow, unitStart time.Time) pending {
-	return pending{row: row, unitStart: unitStart, dur: time.Since(unitStart)}
+// mark is the start of one attempt: the time.Time every duration is measured
+// from, and the Stamp the sleep check compares against.
+type mark struct {
+	t time.Time
+	s Stamp
+}
+
+func (r *run) stamp() Stamp {
+	if r.d.Clock != nil {
+		return r.d.Clock()
+	}
+	return realStamp()
+}
+
+func (r *run) mark() mark { return mark{t: time.Now(), s: r.stamp()} }
+
+// slept reports how much longer the wall clock ran than the monotonic clock
+// since m, which is the time the host spent asleep.
+func (r *run) slept(m mark) time.Duration {
+	e := r.stamp()
+	return e.Wall.Sub(m.s.Wall) - (e.Mono - m.s.Mono)
+}
+
+func (r *run) newPending(row OutcomeRow, unitStart mark) pending {
+	if row.Status == StatusDegraded && r.slept(unitStart) > SleepSlack {
+		row.SleepStraddled = true
+	}
+	return pending{row: row, unitStart: unitStart, dur: time.Since(unitStart.t)}
 }
 
 // run carries one Run's mutable state.
@@ -252,9 +303,9 @@ func Run(ctx context.Context, d Deps, o Opts) (Result, error) {
 		if err := ctx.Err(); err != nil {
 			return r.res, r.flush(ctx, held, err)
 		}
-		unitStart := time.Now()
+		unitStart := r.mark()
 		if u.disabled {
-			held = append(held, newPending(disabledRow(u.backend), unitStart))
+			held = append(held, r.newPending(disabledRow(u.backend), unitStart))
 			continue
 		}
 		ps, err := r.runUnit(ctx, u, unitStart)
@@ -307,7 +358,7 @@ func (r *run) invoke(ctx context.Context, args []string) (stdout []byte, exit in
 	return stdout, exit, nil, err
 }
 
-func (r *run) runUnit(ctx context.Context, u unit, unitStart time.Time) ([]pending, error) {
+func (r *run) runUnit(ctx context.Context, u unit, unitStart mark) ([]pending, error) {
 	stdout, exit, stderr, err := r.invoke(ctx, connectorArgs(r.o.Range, u.backend))
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -328,16 +379,16 @@ func (r *run) runUnit(ctx context.Context, u unit, unitStart time.Time) ([]pendi
 
 // failUnit degrades every source the unit would have covered (only pull rows
 // are written).
-func (r *run) failUnit(u unit, unitStart time.Time, reason string) []pending {
+func (r *run) failUnit(u unit, unitStart mark, reason string) []pending {
 	r.res.CouldNotRun = true
 	var out []pending
 	for _, row := range failRows(r.d.Cfg, u, reason) {
-		out = append(out, newPending(row, unitStart))
+		out = append(out, r.newPending(row, unitStart))
 	}
 	return out
 }
 
-func (r *run) handleDoc(ctx context.Context, u unit, doc wireDoc, unitStart time.Time) []pending {
+func (r *run) handleDoc(ctx context.Context, u unit, doc wireDoc, unitStart mark) []pending {
 	bySource := map[string][]wireItem{}
 	for _, it := range doc.Items {
 		bySource[it.Source] = append(bySource[it.Source], it)
@@ -347,12 +398,12 @@ func (r *run) handleDoc(ctx context.Context, u unit, doc wireDoc, unitStart time
 	for _, wr := range doc.Sources {
 		seen[wr.Source] = true
 		row := r.ingestRow(ctx, wr, bySource[wr.Source])
-		p := newPending(row, unitStart)
+		p := r.newPending(row, unitStart)
 		p.retry = retryable(wr, row)
 		out = append(out, p)
 	}
 	if u.backend != "" && !seen[u.backend] {
-		out = append(out, newPending(OutcomeRow{
+		out = append(out, r.newPending(OutcomeRow{
 			Source: u.backend, Status: StatusDegraded,
 			Reason: pgconn.Binary + " returned no row for this source",
 		}, unitStart))
@@ -454,9 +505,11 @@ func (r *run) retryDeadlines(ctx context.Context, held []pending) ([]pending, er
 			floor = ConfigRestartWait
 		}
 	}
+	waitStart := r.mark()
 	if err := r.wait(ctx, floor); err != nil {
 		return held, err
 	}
+	waitSlept := r.slept(waitStart) > SleepSlack
 	for _, u := range plan(r.d.Cfg, sources) {
 		if u.disabled {
 			continue
@@ -470,6 +523,9 @@ func (r *run) retryDeadlines(ctx context.Context, held []pending) ([]pending, er
 		}
 		for i := range held {
 			if held[i].retry && held[i].row.Source == u.backend {
+				if np.row.Status == StatusDegraded && (waitSlept || held[i].row.SleepStraddled) {
+					np.row.SleepStraddled = true
+				}
 				held[i] = np
 				break
 			}
@@ -506,7 +562,7 @@ func (r *run) wait(ctx context.Context, floor time.Duration) error {
 // for the source; it never touches Result.CouldNotRun, because the first
 // attempt already ran.
 func (r *run) retryUnit(ctx context.Context, u unit) (p pending, ok bool, err error) {
-	unitStart := time.Now()
+	unitStart := r.mark()
 	stdout, _, _, ierr := r.invoke(ctx, connectorArgs(r.o.Range, u.backend))
 	if ierr != nil {
 		return pending{}, false, ctx.Err()
@@ -525,7 +581,7 @@ func (r *run) retryUnit(ctx context.Context, u unit) (p pending, ok bool, err er
 		if wr.Source != u.backend {
 			continue
 		}
-		p = newPending(r.ingestRow(ctx, wr, items), unitStart)
+		p = r.newPending(r.ingestRow(ctx, wr, items), unitStart)
 		p.retried = true
 		return p, true, nil
 	}
@@ -608,7 +664,7 @@ func (r *run) emit(ctx context.Context, p pending) error {
 	if r.lockReason != "" && row.Status != StatusDisabled {
 		row.Status, row.Reason = StatusDegraded, r.lockReason
 	}
-	started := r.o.Now.Add(p.unitStart.Sub(r.wall))
+	started := r.o.Now.Add(p.unitStart.t.Sub(r.wall))
 	if r.lockReason == "" {
 		err := r.d.Store.RecordPull(ctx, store.PullRow{
 			Source: row.Source, Since: r.sinceBound(), Before: r.o.Range.Before,

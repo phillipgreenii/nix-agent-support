@@ -54,6 +54,11 @@ Extensions:
   "config hash mismatch": an apply is restarting the daemon) waits at least two minutes, long
   enough to cover that restart, before its one retry; if the retry still mismatches the source is
   reported degraded, so a daemon that never restarts onto the new config stays visible.
+- 2a-1. A source's degraded outcome that came from an attempt that ran across a host sleep (the
+  attempt took far longer by the wall clock than by the monotonic clock, as when a laptop on
+  battery sleeps mid-pull) is still recorded and reported degraded in the pull's own outcome, but
+  no degraded-source bead is filed or appended for it: a sleep, not an outage, is the likely cause,
+  and the next pull reports the source again if it is really down.
 - 2b. A source is disabled: reported disabled; never attempted.
 - 3a. An entry fails its type's schema: rejected and reported, never stored (`INV-TYPE-1`); the
   source's other entries are still stored and its outcome is succeeded, with the rejections

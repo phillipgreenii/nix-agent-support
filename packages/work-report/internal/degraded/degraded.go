@@ -76,6 +76,9 @@ func Title(source string) string { return "work-report: " + source + " degraded"
 // is the pg-connector issue backend instance every call passes as --backend;
 // empty means discover it from the registered issue backends (pickTracker).
 //
+// A degraded row marked SleepStraddled files and appends nothing and yields no
+// Item.
+//
 // A failure to reach the tracker never aborts the whole reconcile: the items
 // that could be built are returned together with a non-nil (joined) error.
 func Reconcile(ctx context.Context, conn pgconn.Runner, backend string, rows []pull.OutcomeRow, rng rangespec.Range, now time.Time, repull string) ([]Item, error) {
@@ -99,6 +102,12 @@ func Reconcile(ctx context.Context, conn pgconn.Runner, backend string, rows []p
 		existing, found := open[title]
 		switch row.Status {
 		case pull.StatusDegraded:
+			if row.SleepStraddled {
+				// a pull that ran across a host sleep is not evidence of an
+				// outage: record it (the pull already did) but leave the tracker
+				// and the router alone; the next pull reports the source.
+				continue
+			}
 			id := existing.ID
 			if found {
 				if err := comment(ctx, conn, backend, id, commentBody(row, rng, now)); err != nil {

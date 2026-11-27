@@ -556,3 +556,22 @@ func TestConfigValidateExitCodes(t *testing.T) {
 		}
 	}
 }
+
+func TestSleepStraddledDegradedRowFilesAndAppendsNothing(t *testing.T) {
+	t.Setenv("PG_CONNECTOR_ISSUE_BEADS_DIR", t.TempDir())
+	rec := conn.Use(t, fake.IssueListRoute(), fake.IssueCreateRoute("bd-1"))
+	row := degradedRow("backend-a")
+	row.SleepStraddled = true
+	items, err := reconcile(t, row, okRow("backend-b"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 0 {
+		t.Errorf("items = %+v; want none for a sleep-straddled degraded row", items)
+	}
+	for _, c := range rec.Calls() {
+		if len(c) > 1 && c[0] == "issue" && (c[1] == "create" || c[1] == "comment") {
+			t.Errorf("tracker write %q; a sleep-straddled degraded row MUST NOT file or append", c)
+		}
+	}
+}

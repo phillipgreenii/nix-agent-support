@@ -1260,3 +1260,82 @@ func TestConfigMismatchWaitIsNotShortenedByMixedReasons(t *testing.T) {
 		t.Errorf("waits = %v; want one wait of %v", sl.waits, pull.ConfigRestartWait)
 	}
 }
+
+// stepClock returns a Clock that yields one scripted Stamp per reading, then
+// repeats the last, so a test controls how far the wall clock outruns the
+// monotonic clock (a host sleep).
+func stepClock(stamps ...pull.Stamp) func() pull.Stamp {
+	i := 0
+	return func() pull.Stamp {
+		s := stamps[min(i, len(stamps)-1)]
+		i++
+		return s
+	}
+}
+
+func stampAt(wall, mono time.Duration) pull.Stamp {
+	return pull.Stamp{Wall: t0.Add(wall), Mono: mono}
+}
+
+func TestAttemptThatStraddledAHostSleepIsMarked(t *testing.T) {
+	for name, tc := range map[string]struct {
+		wall time.Duration
+		want bool
+	}{
+		"15 minutes of wall time against 34 s monotonic": {15 * time.Minute, true},
+		"just over the slack":                            {34*time.Second + pull.SleepSlack + time.Second, true},
+		"wall and monotonic agree":                       {34 * time.Second, false},
+		"within the slack":                               {34*time.Second + pull.SleepSlack, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			conn := &scriptedConn{answers: map[string][]string{
+				"": {listDoc([]string{srcRow("src-x", "degraded", exitStatusOne)})},
+			}}
+			e, _ := retryEnv(t, conn)
+			// readings: unit start mark, then the end of the attempt
+			e.deps.Clock = stepClock(stampAt(0, 0), stampAt(tc.wall, 34*time.Second))
+			res := run(t, e, pull.Opts{})
+			got := rowsBySource(res)["src-x"]
+			if got.Status != pull.StatusDegraded || got.SleepStraddled != tc.want {
+				t.Errorf("row = %+v; want degraded with SleepStraddled=%v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestStraddledRetryAfterAStraddledFirstAttemptStaysMarked(t *testing.T) {
+	conn := &scriptedConn{answers: map[string][]string{
+		"":          {listDoc([]string{srcRow("pr-github", "degraded", capRefusal)})},
+		"pr-github": {listDoc([]string{srcRow("pr-github", "degraded", capRefusal)})},
+	}}
+	e, sl := retryEnv(t, conn)
+	// first attempt slept 15 min; the retry attempt itself did not
+	e.deps.Clock = stepClock(
+		stampAt(0, 0), stampAt(15*time.Minute, 34*time.Second), // unit mark, end of attempt 1
+		stampAt(15*time.Minute, 34*time.Second), stampAt(15*time.Minute+60*time.Second, 94*time.Second), // wait
+		stampAt(15*time.Minute+60*time.Second, 94*time.Second), stampAt(15*time.Minute+61*time.Second, 95*time.Second), // retry
+	)
+	res := run(t, e, pull.Opts{})
+	if len(sl.waits) != 1 {
+		t.Fatalf("waits = %v; want the one retry wait", sl.waits)
+	}
+	got := rowsBySource(res)["pr-github"]
+	if got.Status != pull.StatusDegraded || !got.SleepStraddled {
+		t.Errorf("row = %+v; want degraded and SleepStraddled", got)
+	}
+}
+
+func TestStraddledRowIsStillRecordedAndLogged(t *testing.T) {
+	conn := &scriptedConn{answers: map[string][]string{
+		"": {listDoc([]string{srcRow("src-x", "degraded", exitStatusOne)})},
+	}}
+	e, _ := retryEnv(t, conn)
+	e.deps.Clock = stepClock(stampAt(0, 0), stampAt(time.Hour, time.Second))
+	res := run(t, e, pull.Opts{})
+	if res.ExitCode() != 3 {
+		t.Errorf("exit code = %d; a straddled degraded row still counts as degraded (3)", res.ExitCode())
+	}
+	if lines := linesFor(logLines(t, e), "src-x"); len(lines) != 1 || lines[0]["status"] != "degraded" {
+		t.Errorf("log lines = %v; want one degraded line", lines)
+	}
+}

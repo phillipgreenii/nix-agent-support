@@ -29,6 +29,8 @@ span).
 stanza adds `--no-items`: the pull still files, appends to and closes the degraded-source beads, but
 prints `[]`, because the deployment's escalated-work feed already delivers each escalated bead to
 the triager once (an item from the pull too queued a second, redundant triager session per bead).
+A degraded outcome whose attempt ran across a host sleep (wall-clock elapsed time exceeding monotonic
+elapsed time by more than 30 s) is recorded and logged but files and appends no bead.
 
 ## Generators and presets
 
