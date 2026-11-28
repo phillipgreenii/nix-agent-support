@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "su",
+  "command": {
+    "name": "su",
+    "provenance": "su(1) usage: su - run a command with substitute user and group ID",
+    "citations": {
+      "provenance": {
+        "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+      },
+      "stdin": {
+        "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+      },
+      "stdout": {
+        "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+      },
+      "unknownFlag": {
+        "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "privilege-escalation"
+        },
+        "target": "host",
+        "citation": {
+          "source": "su(1) NAME: \"su - run a command with substitute user and group ID\"; bare su starts a root shell and every other form switches user, so the effect holds for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

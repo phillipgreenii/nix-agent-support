@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "poweroff",
+  "command": {
+    "name": "poweroff",
+    "provenance": "poweroff(8): poweroff - power off the system",
+    "citations": {
+      "provenance": {
+        "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+      },
+      "stdin": {
+        "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+      },
+      "stdout": {
+        "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+      },
+      "unknownFlag": {
+        "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "host-power-state"
+        },
+        "target": "host",
+        "citation": {
+          "source": "halt(8) NAME: \"halt, poweroff, reboot - stop, power-off or reboot the machine\"; every poweroff invocation changes the machine's power state"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

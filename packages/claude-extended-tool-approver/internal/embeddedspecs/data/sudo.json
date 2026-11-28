@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "sudo",
+  "command": {
+    "name": "sudo",
+    "provenance": "sudo(8) usage: sudo - execute a command as another user",
+    "citations": {
+      "provenance": {
+        "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+      },
+      "stdin": {
+        "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+      },
+      "stdout": {
+        "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+      },
+      "unknownFlag": {
+        "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "privilege-escalation"
+        },
+        "target": "host",
+        "citation": {
+          "source": "sudo(8) NAME: \"sudo, sudoedit - execute a command as another user\"; every invocation runs a command with another user's privileges, whatever its flags or operands, so the effect is stated once for the whole command"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

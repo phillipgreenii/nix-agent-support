@@ -24950,5 +24950,169 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "shape tool=Bash|prog=prek|sub=run|seq=cd/>prek/run>tail/|flags=--config=%2Fhome%2Ftcadmin%2Fworkspace%2Fhomelab%2F.git%2Fpg-hooks%2Fgen-1%2Fbundle,--files,-0,-6|paths=home,project|env="
+  },
+  {
+    "case": "spec21-1b420d51bbba",
+    "tags": [
+      "shape:tool=Bash|prog=cat|sub=|seq=cat/>ls/>echo/>sudo/>true/>ls/|flags=-l,-n|paths=expansion,home,system|env=",
+      "family:cat",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ~/.config/git/attributes 2>/dev/null; ls -l ~/.config/git/; for u in tcagent phillipgreenii; do echo $u; sudo -n true 2>/dev/null; ls /home/$u/.config/git/config 2>&1; done",
+        "description": "Check attributes and other accounts (no sudo)"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>ls/>echo/>sudo/>true/>ls/|flags=-l,-n|paths=expansion,home,system|env="
+  },
+  {
+    "case": "spec21-1764a2bf6d3b",
+    "tags": [
+      "shape:tool=Bash|prog=getent|sub=|seq=getent/>echo/>nc/>tail/|flags=-1,-v,-w,-z|paths=word|env=",
+      "family:getent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "getent hosts dolt.kagents.twistcone.us || echo \"no DNS answer\"; nc -zv -w 5 dolt.kagents.twistcone.us 3307 2>&1 | tail -1",
+        "description": "Check DNS and port reachability for beads server",
+        "timeout": 30000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=getent|sub=|seq=getent/>echo/>nc/>tail/|flags=-1,-v,-w,-z|paths=word|env="
+  },
+  {
+    "case": "spec21-b1da2cdc0e67",
+    "tags": [
+      "shape:tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>git/ls-remote>git/rev-parse>git/fetch>tail/>git/rev-parse>git/merge-base>echo/>echo/>git/ls-remote>tail/>nc/>tail/|flags=--is-ancestor,--oneline,-1,-2,-3,-C,-v,-w,-z|paths=flag-like,home,project,url,word|env=",
+      "family:git",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/nix-agent-support && git log --oneline -3 | cat; git ls-remote origin refs/heads/main; git rev-parse HEAD origin/main; git fetch https://forgejo.twistcone.us/github-mirrors/nix-agent-support.git main 2>&1 | tail -1; git rev-parse FETCH_HEAD; git merge-base --is-ancestor 2ae13475 FETCH_HEAD && echo \"mirror contains 2ae13475\"; echo ---; timeout 20 git -C ../homelab ls-remote synfra refs/heads/main 2>&1 | tail -2; nc -zv -w 5 synfra.twistcone.us 222 2>&1 | tail -1",
+        "description": "Investigate lock pin mismatch and synfra remote reachability",
+        "timeout": 90000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>git/ls-remote>git/rev-parse>git/fetch>tail/>git/rev-parse>git/merge-base>echo/>echo/>git/ls-remote>tail/>nc/>tail/|flags=--is-ancestor,--oneline,-1,-2,-3,-C,-v,-w,-z|paths=flag-like,home,project,url,word|env="
+  },
+  {
+    "case": "spec21-3917656b6348",
+    "tags": [
+      "shape:tool=Bash|prog=git|sub=remote|seq=git/remote>bd/show>jq/>nc/>nc/>head/|flags=--json,-r,-v,-z|paths=expansion,word|env=",
+      "family:git",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git remote -v; for b in tc-qsqa tc-4bgmg tc-s3trf; do bd show $b --json | jq -r '(if type==\"object\" and has(\"data\") then .data else . end)[0] | [.id,.status,.title,((.labels//[])|join(\",\")),(.close_reason//\"\")[0:400]]|@tsv'; done; (timeout 5 nc -zv synfra.twistcone.us 222; timeout 5 nc -zv synfra.twistcone.us 3000) 2>&1 | head",
+        "timeout": 60000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=git|sub=remote|seq=git/remote>bd/show>jq/>nc/>nc/>head/|flags=--json,-r,-v,-z|paths=expansion,word|env="
+  },
+  {
+    "case": "spec21-c97d35f8a4e3",
+    "tags": [
+      "shape:tool=Bash|prog=grep|sub=|seq=grep/>echo/>getent/>echo/>id/>echo/>sudo/>head/|flags=-0,-4,-U,-l,-n|paths=expansion,flag-like,project,system,word|env=",
+      "family:grep",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep -n \"nix-ops\" infrastructure/machines/monorepod/configuration.nix infrastructure/machines/monorepod/*.nix 2>/dev/null\necho \"---groups---\"\ngetent group nix-ops 2>/dev/null\necho \"---id tcadmin---\"\nid tcadmin\necho \"---sudo -l---\"\nsudo -n -l -U tcadmin 2>&1 | head -40",
+        "description": "Check nix-ops enablement and current tcadmin sudo permissions"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=grep/>echo/>getent/>echo/>id/>echo/>sudo/>head/|flags=-0,-4,-U,-l,-n|paths=expansion,flag-like,project,system,word|env="
+  },
+  {
+    "case": "spec21-03d7dc6d78a8",
+    "tags": [
+      "shape:tool=Bash|prog=helm|sub=|seq=helm/>head/>echo/>echo/>helm/>echo/>echo/>id/>su/>head/>ls/>ls/|flags=--help,-2,-8,-c=command -v helm,-s|paths=expansion,flag-like,system,word|env=",
+      "family:helm",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "helm diff upgrade --help 2>&1 | head -8; echo \"exit=${PIPESTATUS[0]}\"; echo ---; helm diff upgrade --help >/dev/null 2>&1; echo \"exit-plain=$?\"; echo ---; id tcagent 2>&1; su -s /bin/sh tcagent -c 'command -v helm' 2>&1 | head -2; ls /etc/profiles/per-user/ 2>&1; ls /etc/profiles/per-user/tcagent/bin/helm 2>&1",
+        "description": "Re-check helm diff help exit and tcagent helm absence"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=helm|sub=|seq=helm/>head/>echo/>echo/>helm/>echo/>echo/>id/>su/>head/>ls/>ls/|flags=--help,-2,-8,-c=command -v helm,-s|paths=expansion,flag-like,system,word|env="
+  },
+  {
+    "case": "spec21-96c5964a4fb2",
+    "tags": [
+      "shape:tool=Bash|prog=nixos-rebuild|sub=|seq=cd/>sudo/>nixos-rebuild/>echo/|flags=--flake|paths=expansion,home,temp,word|env=",
+      "family:nixos-rebuild",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab && sudo nixos-rebuild switch --flake /home/tcadmin/workspace/homelab/nix#monorepod > /tmp/nixos-rebuild-nixops-fix.log 2>&1; echo \"EXIT=$?\" >> /tmp/nixos-rebuild-nixops-fix.log",
+        "description": "Deploy the sudoers fix by rebuilding and switching monorepod's NixOS config",
+        "run_in_background": true
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/fix-nixops-sudo-env"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "shape tool=Bash|prog=nixos-rebuild|sub=|seq=cd/>sudo/>nixos-rebuild/>echo/|flags=--flake|paths=expansion,home,temp,word|env="
   }
 ]

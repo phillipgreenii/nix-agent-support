@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "fdisk",
+  "command": {
+    "name": "fdisk",
+    "provenance": "fdisk --help (util-linux): manipulate a disk partition table",
+    "citations": {
+      "provenance": {
+        "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+      },
+      "stdin": {
+        "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+      },
+      "stdout": {
+        "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+      },
+      "unknownFlag": {
+        "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "disk-partition-format"
+        },
+        "target": "block-device",
+        "citation": {
+          "source": "fdisk --help (util-linux): \"fdisk [options] <disk>         change partition table\" and \"Display or manipulate a disk partition table.\"; the listing form (-l) is platform-divergent (BSD fdisk -l differs), so the effect is stated for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

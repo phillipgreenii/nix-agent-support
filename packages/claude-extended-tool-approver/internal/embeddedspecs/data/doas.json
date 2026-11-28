@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "doas",
+  "command": {
+    "name": "doas",
+    "provenance": "doas(1): doas - execute commands as another user",
+    "citations": {
+      "provenance": {
+        "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+      },
+      "stdin": {
+        "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+      },
+      "stdout": {
+        "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+      },
+      "unknownFlag": {
+        "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "privilege-escalation"
+        },
+        "target": "host",
+        "citation": {
+          "source": "doas(1) NAME: \"doas - execute commands as another user\"; every invocation runs a command with another user's privileges, so the effect holds for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

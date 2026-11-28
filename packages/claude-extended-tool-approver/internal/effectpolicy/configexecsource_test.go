@@ -58,7 +58,7 @@ func TestConfigExecSource(t *testing.T) {
 		{"go build -toolexec 'git push --force origin main' ./...", evalcontract.Reject, "same via -toolexec"},
 		{`go test -exec "$X" ./...`, evalcontract.Abstain, "runtime value"},
 		{"ssh -o 'ProxyCommand=git push --force origin main' host uptime", evalcontract.Reject, "ProxyCommand child violates policy"},
-		{"ssh -o ProxyCommand='nc %h %p' host uptime", evalcontract.Abstain, "unknown child, and ssh never approves"},
+		{"ssh -o ProxyCommand='frobnicate %h %p' host uptime", evalcontract.Abstain, "unknown child, and ssh never approves"},
 		{"ssh -o LocalCommand=./lc host uptime", evalcontract.Abstain, "unknown child"},
 		{"ssh -o PKCS11Provider=/opt/lib.so host uptime", evalcontract.Abstain, "outside the boundary"},
 

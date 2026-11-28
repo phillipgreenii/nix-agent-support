@@ -315,6 +315,11 @@ func TestRegistryNames(t *testing.T) {
 	want = append(want, "uniq", "env", "basename", "dirname", "realpath", "printenv", "id",
 		"whoami", "uname", "uptime", "stat", "base64", "paste", "touch", "chmod", "mv",
 		"break", "continue", "return", "type", "set")
+	// Phase 4 dangerous-commands specs (registry_dangerouscmds.go).
+	want = append(want, "sudo", "su", "doas", "reboot", "shutdown", "halt", "poweroff",
+		"fdisk", "parted", "mkfs", "dd", "wget", "nc", "ncat", "netcat", "telnet", "sftp",
+		"umount", "mount", "mkfs.ext2", "mkfs.ext3", "mkfs.ext4", "mkfs.xfs", "mkfs.btrfs",
+		"mkfs.vfat", "mkfs.fat", "mkfs.ntfs", "mkfs.exfat", "mkfs.f2fs")
 	sort.Strings(want)
 	if got := DefaultRegistry().Names(); !reflect.DeepEqual(got, want) {
 		t.Errorf("names = %v, want %v", got, want)

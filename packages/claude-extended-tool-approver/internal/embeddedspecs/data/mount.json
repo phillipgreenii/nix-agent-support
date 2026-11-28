@@ -1,0 +1,490 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "mount",
+  "command": {
+    "name": "mount",
+    "provenance": "mount --help (util-linux): mount a filesystem",
+    "citations": {
+      "provenance": {
+        "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+      },
+      "stdin": {
+        "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+      },
+      "stdout": {
+        "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+      },
+      "unknownFlag": {
+        "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+      }
+    },
+    "flags": {
+      "--all": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-a, --all               mount all filesystems mentioned in fstab\""
+        }
+      },
+      "--bind": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-B, --bind              mount a subtree somewhere else (same as -o bind)\""
+        }
+      },
+      "--fake": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-f, --fake              dry run; skip the mount(2) syscall\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-h, --help              display this help\""
+        }
+      },
+      "--label": {
+        "arity": "one",
+        "operand": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-L, --label <label>     synonym for LABEL=<label>\""
+        }
+      },
+      "--move": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-M, --move              move a subtree to some other place\""
+        }
+      },
+      "--no-mtab": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-n, --no-mtab           don't write to /etc/mtab\""
+        }
+      },
+      "--options": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-o, --options <list>    comma-separated list of mount options\""
+        }
+      },
+      "--rbind": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-R, --rbind             mount a subtree and all submounts somewhere else\""
+        }
+      },
+      "--read-only": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-r, --ro, --read-only   mount the filesystem read-only (same as -o ro)\""
+        }
+      },
+      "--read-write": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-w, --rw, --read-write  mount the filesystem read-write (default)\""
+        }
+      },
+      "--show-labels": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-l, --show-labels       show also filesystem labels\""
+        }
+      },
+      "--source": {
+        "arity": "one",
+        "operand": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"--source <src>      explicitly specifies source (path, label, uuid)\""
+        }
+      },
+      "--target": {
+        "arity": "one",
+        "operand": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"--target <target>   explicitly specifies mountpoint\""
+        }
+      },
+      "--types": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-t, --types <list>      limit the set of filesystem types\""
+        }
+      },
+      "--uuid": {
+        "arity": "one",
+        "operand": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-U, --uuid <uuid>       synonym for UUID=<uuid>\""
+        }
+      },
+      "--verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-v, --verbose           say what is being done\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-V, --version           display version\""
+        }
+      },
+      "-B": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-B, --bind              mount a subtree somewhere else (same as -o bind)\""
+        }
+      },
+      "-L": {
+        "arity": "one",
+        "operand": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-L, --label <label>     synonym for LABEL=<label>\""
+        }
+      },
+      "-M": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-M, --move              move a subtree to some other place\""
+        }
+      },
+      "-R": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-R, --rbind             mount a subtree and all submounts somewhere else\""
+        }
+      },
+      "-U": {
+        "arity": "one",
+        "operand": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-U, --uuid <uuid>       synonym for UUID=<uuid>\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-V, --version           display version\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-a, --all               mount all filesystems mentioned in fstab\""
+        }
+      },
+      "-f": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-f, --fake              dry run; skip the mount(2) syscall\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-h, --help              display this help\""
+        }
+      },
+      "-l": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-l, --show-labels       show also filesystem labels\""
+        }
+      },
+      "-n": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-n, --no-mtab           don't write to /etc/mtab\""
+        }
+      },
+      "-o": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-o, --options <list>    comma-separated list of mount options\""
+        }
+      },
+      "-r": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-r, --ro, --read-only   mount the filesystem read-only (same as -o ro)\""
+        }
+      },
+      "-t": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-t, --types <list>      limit the set of filesystem types\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-v, --verbose           say what is being done\""
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mount --help (util-linux): \"-w, --rw, --read-write  mount the filesystem read-write (default)\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "remote",
+        "operation": "filesystem-mount"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "filesystem-list"
+        },
+        "target": "filesystem",
+        "whenNoPositionals": true,
+        "citation": {
+          "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+        }
+      },
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "target": "filesystem",
+        "whenFlags": [
+          "-a",
+          "--all",
+          "-B",
+          "--bind",
+          "-R",
+          "--rbind",
+          "-M",
+          "--move"
+        ],
+        "citation": {
+          "source": "mount --help (util-linux): \"Usage: mount [-lhV] / mount -a [options] / mount [options] <source> <directory> / mount <operation> <mountpoint> [<target>]\" and \"Mount a filesystem.\"; a mounting operand or flag mounts, the no-operand form lists mounts, and any flag not modeled is insufficient"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "mkfs.ext4",
+  "command": {
+    "name": "mkfs.ext4",
+    "provenance": "mkfs(8) (util-linux): build a Linux filesystem (mkfs.ext4 is the filesystem-specific builder)",
+    "citations": {
+      "provenance": {
+        "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+      },
+      "stdin": {
+        "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+      },
+      "stdout": {
+        "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+      },
+      "unknownFlag": {
+        "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "disk-partition-format"
+        },
+        "target": "block-device",
+        "citation": {
+          "source": "mkfs(8) NAME: \"mkfs - build a Linux filesystem\"; this mkfs.<fstype> helper is the filesystem-specific builder mkfs dispatches to, so every invocation formats a device or image"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

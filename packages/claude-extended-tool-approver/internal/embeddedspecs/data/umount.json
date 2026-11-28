@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "umount",
+  "command": {
+    "name": "umount",
+    "provenance": "umount(8) (util-linux): unmount filesystems",
+    "citations": {
+      "provenance": {
+        "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+      },
+      "stdin": {
+        "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+      },
+      "stdout": {
+        "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+      },
+      "unknownFlag": {
+        "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "filesystem-mount"
+        },
+        "target": "filesystem",
+        "citation": {
+          "source": "umount(8) NAME: \"umount - unmount filesystems\"; every form detaches a filesystem or is a usage error, so the effect holds for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

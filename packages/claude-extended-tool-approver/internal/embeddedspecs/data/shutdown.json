@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "shutdown",
+  "command": {
+    "name": "shutdown",
+    "provenance": "shutdown(8): shutdown - halt, power off or reboot the machine",
+    "citations": {
+      "provenance": {
+        "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+      },
+      "stdin": {
+        "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+      },
+      "stdout": {
+        "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+      },
+      "unknownFlag": {
+        "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "host-power-state"
+        },
+        "target": "host",
+        "citation": {
+          "source": "shutdown(8) NAME: \"shutdown - halt, power off or reboot the machine\"; every invocation (including the no-operand form that schedules a shutdown) changes the machine's power state"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

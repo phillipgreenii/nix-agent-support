@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "wget",
+  "command": {
+    "name": "wget",
+    "provenance": "wget --help (GNU Wget): a non-interactive network retriever",
+    "citations": {
+      "provenance": {
+        "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+      },
+      "stdin": {
+        "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+      },
+      "stdout": {
+        "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+      },
+      "unknownFlag": {
+        "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "raw-network-client"
+        },
+        "target": "network",
+        "citation": {
+          "source": "wget --help (GNU Wget 1.25.0): \"GNU Wget 1.25.0, a non-interactive network retriever.\" and \"Usage: wget [OPTION]... [URL]...\"; fetching and writing arbitrary URLs is the raw network client the old rule blocked outright (curl is the vetted client), so the effect holds for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

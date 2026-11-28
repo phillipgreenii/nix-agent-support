@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "parted",
+  "command": {
+    "name": "parted",
+    "provenance": "parted(8): parted - a partition manipulation program",
+    "citations": {
+      "provenance": {
+        "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+      },
+      "stdin": {
+        "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+      },
+      "stdout": {
+        "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+      },
+      "unknownFlag": {
+        "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "disk-partition-format"
+        },
+        "target": "block-device",
+        "citation": {
+          "source": "parted(8) NAME: \"parted - a partition manipulation program\"; bare parted enters the interactive partition editor on the first block device, so the effect holds for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}

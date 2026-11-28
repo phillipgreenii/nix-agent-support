@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "dd",
+  "command": {
+    "name": "dd",
+    "provenance": "dd --help (GNU coreutils): copy a file, converting and formatting according to the operands",
+    "citations": {
+      "provenance": {
+        "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+      },
+      "stdin": {
+        "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+      },
+      "stdout": {
+        "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+      },
+      "unknownFlag": {
+        "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "raw-block-copy"
+        },
+        "target": "block-device",
+        "citation": {
+          "source": "dd --help (GNU coreutils 9.x): \"Usage: dd [OPERAND]...\" and \"Copy a file, converting and formatting according to the operands.\"; operands are if=/of= key=value pairs that can write raw blocks to any path including a device, and bare dd copies stdin to stdout, so the effect holds for every invocation"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "inert",
+    "endOfOptions": true
+  }
+}
