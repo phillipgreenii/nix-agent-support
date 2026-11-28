@@ -633,7 +633,7 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 			ExpectedVerdict: row.ExpectedVerdict,
 		}
 
-		if row.ToolInput.ToolName != "Bash" && !claudecodeadapter.IsFileEditTool(row.ToolInput.ToolName) {
+		if row.ToolInput.ToolName != "Bash" && !claudecodeadapter.IsFileEditTool(row.ToolInput.ToolName) && !claudecodeadapter.IsNonBashTool(row.ToolInput.ToolName) {
 			r.Category = "not-comparable"
 			counts["not-comparable"]++
 			results = append(results, r)

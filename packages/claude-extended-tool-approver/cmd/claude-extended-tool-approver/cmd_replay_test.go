@@ -67,7 +67,7 @@ func newReplayFixture(t *testing.T) replayFixture {
 		{3, "Read", `{"file_path":"` + proj + `/a.txt"}`, "allow", ""},                            // Read through the adapter
 		{4, "Glob", `{"pattern":"*.go"}`, "allow", "default"},                                     // Glob through the adapter
 		{5, "Grep", `{"pattern":"x"}`, "allow", "default"},                                        // Grep through the adapter
-		{6, "Skill", `{"skill":"s1"}`, "ask", "default"},                                          // unmapped tool
+		{6, "FutureTool", `{"skill":"s1"}`, "ask", "default"},                                     // unmapped tool
 		{7, "Write", `{"file_path":"` + proj + `/link/a.txt","content":"x"}`, "allow", "default"}, // state-dependent
 		{8, "Bash", `{"command":"true"}`, "", "default"},                                          // unrecorded
 		{9, "Bash", `{"command":"ls -la"}`, "deny", "default"},                                    // same shape as row 1
@@ -191,10 +191,10 @@ func TestReplayCommandVerdicts(t *testing.T) {
 	}
 
 	// An unmapped tool is abstain, with the adapter's message, and counted.
-	skill := find(t, all, "Skill", "")
+	skill := find(t, all, "FutureTool", "")
 	if skill["new_decision"] != "abstain" || skill["old_decision"] != "ask" || skill["transition"] != "ask->abstain" ||
-		!strings.Contains(skill["new_reason"].(string), "unsupported tool Skill") {
-		t.Errorf("Skill shape: %v", skill)
+		!strings.Contains(skill["new_reason"].(string), "unsupported tool FutureTool") {
+		t.Errorf("FutureTool shape: %v", skill)
 	}
 
 	// The symlink Write depends on the filesystem.

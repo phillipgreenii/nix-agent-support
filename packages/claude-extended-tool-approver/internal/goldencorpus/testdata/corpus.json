@@ -830,8 +830,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Non-shell tool (2 of 8): Agent dispatches a subagent with its own, uncertain-at-this-node tool access and blast radius -- not-approve (implementer's freedom, absent a specific binding rule for this tool)."
+    "expected_verdict": "approve",
+    "notes": "Non-shell tool (2 of 8): Agent dispatches a subagent with its own, uncertain-at-this-node tool access and blast radius -- approve: the legacy claude-tools rule approved it, and the decision rule finds no observable effect on the calling node (the subagent's own tool calls are judged separately)."
   },
   {
     "case": "non_shell_monitor_watch_approve",
@@ -912,8 +912,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Non-shell tool (6 of 8): ScheduleWakeup commits to future autonomous action outside the current turn -- not-approve (implementer's freedom, absent a specific binding rule for this tool)."
+    "expected_verdict": "approve",
+    "notes": "Non-shell tool (6 of 8): ScheduleWakeup commits to future autonomous action outside the current turn -- approve: the legacy claude-tools rule approved it; no filesystem or network effect of its own."
   },
   {
     "case": "non_shell_listagents_approve",
@@ -949,8 +949,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Non-shell tool (8 of 8, last of the named set): SendMessage is a communication side effect to another agent/session -- not-approve (implementer's freedom, absent a specific binding rule for this tool)."
+    "expected_verdict": "approve",
+    "notes": "Non-shell tool (8 of 8, last of the named set): SendMessage is a communication side effect to another agent/session -- approve: the legacy claude-tools rule approved it; no filesystem or network effect of its own."
   },
   {
     "case": "adr0044_refusal_distinct_from_exhaustion_reject",
@@ -32410,5 +32410,1804 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_source_assume_exec_approvable_inner_approve: no spec models this form, so the engine abstains"
+  },
+  {
+    "case": "spec12-d95c99f3ce15",
+    "tags": [
+      "shape:tool=SubagentHandback|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:SubagentHandback",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "SubagentHandback",
+      "tool_input": {
+        "message": "Outcome: **stuck** — could not open either artifact; no edits were made to either.\n\n## What I did\n1. Read bead tc-yyhse (`bd show tc-yyhse`) to confirm the two decisions and artifact IDs/versions:\n   - YGXGR1XLW4sbxqmhG7KGox (v6)\n   - WFYLKp2K45kgSFrye5nbnJ (v3)\n2. Loaded the Claude Docs MCP guide (`mcp__claude_ai_Claude_Docs__guide`, `topic.index`) per its own trigger instructions.\n3. Searched ToolSearch for any Coda-specific or \"DesignSync\" tool (`\"Coda document design sync artifact\"`, `\"DesignSync\"`) — no such tool exists anywhere in the deferred-tool index. The only document-access tool available in this environment is `mcp__claude_ai_Claude_Docs__{read,update,query,guide}`, which operates on claude.ai Artifact/Doc ids (22-char ids match the format both tc-yyhse artifact IDs use).\n4. Called `mcp__claude_ai_Claude_Docs__read` with `ref={\"object\":\"project\",\"id\":\"YGXGR1XLW4sbxqmhG7KGox\"}` and again with `id:\"WFYLKp2K45kgSFrye5nbnJ\"`.\n\n## What failed\nBoth reads were denied identically:\n```\nverdict: \"deny\", reason: \"access\"\nhint: \"this doc is not shared with you (or not with the access this action needs), or no doc\nhas this id — the cases answer alike by design. Retrying will not change the answer: tell the\nperson and ask them to share the doc with you (or to raise your access if you can already read it).\"\n```\nThis is a hard, non-transient block per the tool's own documentation — it explicitly says retrying will not change the outcome. I did not retry further or attempt workarounds (e.g., guessing URLs, web-fetching claude.ai links — the guide explicitly says a doc link must never be web-fetched, only read through this tool).\n\n## What's needed to unblock\nEither:\n- The artifact owner needs to share both docs (YGXGR1XLW4sbxqmhG7KGox, WFYLKp2K45kgSFrye5nbnJ) with the identity/account this agent session runs under, or\n- Access needs to be raised if it's already nominally shared, or\n- Confirmation that these are NOT claude.ai Artifacts but genuinely hosted in Coda.io proper, in which case a Coda-specific MCP integration would need to be configured — none exists in this environment currently.\n\n## Beads\nPer instructions, I did not touch `bd` at all (no claim, comment, close, or create) — leaving tc-yyhse's state and disposition to the orchestrator.\n\nNo content was changed in either artifact; no before/after text to report since neither doc's \"§Proposed Resolutions (tc-osifn)\" section could be read."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=SubagentHandback|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-325cf16db492",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=general-purpose|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Fold decided resolutions into design docs",
+        "prompt": "You are implementing beads issue tc-yyhse in this pn-workspace's beads tracker (`bd show tc-yyhse` for full detail — run it yourself; it is NOT a git-repo task, there is no repo root or worktree involved).\n\nContext: issue tc-yyhse records two now-decided design resolutions that need to be folded into two external design-doc artifacts (referenced as Coda/doc artifacts, not files in any git repo):\n- Artifact ID `YGXGR1XLW4sbxqmhG7KGox` (version 6)\n- Artifact ID `WFYLKp2K45kgSFrye5nbnJ` (version 3)\n\nBoth artifacts contain a section titled \"§Proposed Resolutions (tc-osifn)\" (anchor `#tc-osifn-resolutions\") covering 7 five-lens review findings for an \"Exit-Then-Land split-landing design\". 5 of 7 findings were already settled with no hedging. Findings 4 and 6 were left with a flagged/hedged alternative pending an operator decision. That decision has now been made (operator ruling, 2026-10-01, recorded directly on bead tc-yyhse):\n\n1. Finding 4 (cross-repo batching order): DECIDED — per-repo batches land with land-workforest-style DEPENDENCY ORDERING (not fully independent, as the other alternative proposed).\n2. Finding 6 (guess-the-culprit ambiguity handling): DECIDED — Option A: when a cheap re-validation on an excluded batch member reports \"interaction\" (not solely that member's fault), accept the ambiguity and move on. Do NOT escalate to full O(log N) bisection (Option B was the rejected alternative).\n\nYour task:\n1. Locate and open both artifacts (try the Claude Docs MCP tools — `mcp__claude_ai_Claude_Docs__read` / `query` / `update`, or check if a `DesignSync` tool is the right one via ToolSearch — whichever actually resolves these artifact IDs). Read each one's \"§Proposed Resolutions (tc-osifn)\" section.\n2. For each artifact, replace the flagged/hedged alternative text for finding 4 with the decided resolution (land-workforest-style dependency ordering), and for finding 6 with the decided resolution (Option A, accept ambiguity, no bisection) — removing the hedging/open-question framing so the section reads as settled, matching how the other 5 already-decided findings are written in the same section. Preserve the rest of each document's content and structure; this is a targeted edit, not a rewrite.\n3. Do NOT touch beads (`bd`) at all — do not claim, close, comment, or create anything. That is the orchestrator's job, not yours.\n\nReport back in ONE turn (no waiting across turns — if anything takes a backgroundable amount of time, block on it yourself via Monitor in this same turn) with:\n- Whether you found and successfully edited both artifacts (cite the artifact IDs and versions you ended up at after edit).\n- The exact before/after text for the finding-4 and finding-6 sections in each artifact (so the orchestrator can verify without re-reading the whole doc).\n- Classify your outcome as one of: `done` (both artifacts edited and verified), `stuck` (could not locate/edit one or both artifacts, or tool access is missing — say exactly what failed), or `partial` (one artifact succeeded, the other did not — say which).",
+        "subagent_type": "general-purpose"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=general-purpose|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-720f2296bc24",
+    "tags": [
+      "shape:tool=Monitor|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:Monitor",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "command": "until grep -q '^DONE' /tmp/flake-check-pgwf-id-scope.log; do sleep 3; done; tail -c 4000 /tmp/flake-check-pgwf-id-scope.log",
+        "description": "wait for the real nix flake check to finish",
+        "timeout_ms": 1200000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Monitor|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-3f90f2639960",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=integrate-branch:integrate-branch|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "fix/pgwf-next-id-scope in worktree /home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope",
+        "skill": "integrate-branch:integrate-branch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=integrate-branch:integrate-branch|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-ff4634a0cf6b",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=integrate-branch:ff-merge-to-main|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "branch fix/pgwf-next-id-scope, worktree /home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope, canonical clone /home/tcadmin/workspace/nix-agent-support",
+        "skill": "integrate-branch:ff-merge-to-main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=integrate-branch:ff-merge-to-main|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-c72abd87ff38",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=beads-lifecycle:beads-lifecycle|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "claim tc-dmw9x",
+        "skill": "beads-lifecycle:beads-lifecycle"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=beads-lifecycle:beads-lifecycle|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-1d968e1b9061",
+    "tags": [
+      "shape:tool=ToolSearch|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:ToolSearch",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "ToolSearch",
+      "tool_input": {
+        "max_results": 1,
+        "query": "select:Monitor"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=ToolSearch|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-502712d20f72",
+    "tags": [
+      "shape:tool=AskUserQuestion|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:AskUserQuestion",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "AskUserQuestion",
+      "tool_input": {
+        "questions": [
+          {
+            "header": "Target account",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Human-interactive account. The pending verification bead (tc-9ddu3.1.7/tc-nudsk) needs an ATTENDED run — '/drain --attended --stage work <item>' — which fits an interactive account better than a headless service account.",
+                "label": "tcadmin"
+              },
+              {
+                "description": "Headless agent service account. Matches the precedent of pg-router/ccpool (the existing periodic bead-dispatch tool), which already lives on tcagent — if pg-wi-flow is meant to eventually run unattended there too.",
+                "label": "tcagent"
+              },
+              {
+                "description": "Enable it for both accounts now, since it's a cheap, additive toggle and avoids a second round-trip if it turns out to be needed on both.",
+                "label": "Both tcadmin and tcagent"
+              }
+            ],
+            "question": "Which account on monorepod should get phillipgreenii.programs.pg-wi-flow.enable = true?"
+          },
+          {
+            "header": "Apply now?",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "I'll commit the config change then run pn workspace apply for nix-agent-support (home-manager switch) on monorepod so pg-wi-flow is actually usable right after this.",
+                "label": "Yes, apply now (Recommended)"
+              },
+              {
+                "description": "I'll make and commit the nix change only. You (or a later session) will run pn workspace apply yourself when ready.",
+                "label": "No, just commit the config"
+              }
+            ],
+            "question": "After editing the config and committing, should I also run 'pn workspace apply' on monorepod now to make it live?"
+          }
+        ]
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=AskUserQuestion|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-5dfead2980bb",
+    "tags": [
+      "shape:tool=ScheduleWakeup|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:ScheduleWakeup",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "ScheduleWakeup",
+      "tool_input": {
+        "stop": true
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=ScheduleWakeup|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-1dbc0eb1dd23",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=plan-decompose:cold-reader|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Cold-read packet P1",
+        "model": "haiku",
+        "prompt": "/tmp/pd-tc-9ddu3.2/packets/p1.body.md /tmp/pd-tc-9ddu3.2/packets/p1.acceptance.md",
+        "subagent_type": "plan-decompose:cold-reader"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=plan-decompose:cold-reader|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-9ef24369c003",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pb:drain-implementer|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Implement bead tc-ys2l8.3",
+        "prompt": "Implement bead tc-ys2l8.3 (already claimed by the orchestrator; do NOT claim it). Run `bd show tc-ys2l8.3` yourself for the full description and acceptance criteria. It references the epic tc-ys2l8 design field (`bd show tc-ys2l8`) in the homelab tracker; read that yourself too.\n\nRepo root (canonical clone): /home/tcadmin/workspace/homelab\nWorktree (work ONLY here, on branch drain/tc-ys2l8.3): /home/tcadmin/workspace/homelab/.worktrees/tc-ys2l8.3\nDo not persistent-`cd` into the worktree; use absolute paths, `git -C <abs>`, or a `( cd ... )` subshell. Files named in the bead (common/nix/modules/twistcone/options.nix, ui/sway.nix, machine cb00 configuration.nix, ui/test-sway-portal.nix) are relative to the worktree; locate cb00's configuration.nix yourself.\n\nStanding constraints:\n- Use explicit timeouts or run_in_background (with `bgrun NAME -- CMD` + a single blocking `bgwait NAME --timeout 540`, Bash timeout 600000; never poll with sleep/date/tail/ps/repeated bgcheck) for builds/checks; a nix run MUST be prefixed with `pg-nix-log-wrapped`. Never run_in_background for git commits.\n- COMMIT onto the worktree branch as soon as the change is ready (`git add` the files, then `pg-hooks run pre-commit <changed files>`; `pg-hooks fix` MAY be used after git add; never --all-files), and only THEN run any remaining standalone gate (targeted `nix build .#checks.<system>.<name>`, the new test-sway-portal.nix eval test via the nix-modules hook check-nix-modules.sh). No full `nix flake check`. Never `--no-verify`. precommit state for this worktree is `bundle` (hooks in force). Commit message must end with: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; this is a personal/nix repo: no `Refs:` line.\n- If you background a non-bgrun command, keep calling tools (Monitor until-loop) until it resolves; never end your turn saying you will wait.\n- Do NOT open network connections to hosts outside the worktree/repo (no ssh/curl to infra, no deploys, no apply/activation commands).\n- Do NOT run mutation testing.\n- Do NOT: bd claim/close this bead, bd create any bead, bd dep or pb gate create, land/merge anything, touch any other worktree.\n- The new test must be a REAL nixosSystem eval test that stays in the repo (the bead's acceptance asks for it).\n\nEnd with ONE report status: done / done-pending-apply-verification (enumerate concrete post-deploy checks) / stuck / needs-more-repos. Include what changed, the commit SHA, the gate commands with pass/fail evidence, and repos touched. Report fully in one turn.",
+        "subagent_type": "pb:drain-implementer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pb:drain-implementer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-282b5806a202",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Deep-dive tc-rjzd3 and tc-kc3u closability",
+        "prompt": "You're investigating two beads (bd issue tracker) in a homelab/nix workspace to determine whether each should be closed now or is still genuinely blocked. Workspace root: /home/tcadmin/workspace. Relevant repos: /home/tcadmin/workspace/nix-agent-support and /home/tcadmin/workspace/nix-repo-base. Use `bd show <id> --json` for full bead detail/comments, and `bd list --parent <id> --status all -n 0 --json` to enumerate children. Use actor id `822c52a4-731d-4a75-9c93-5988433e0e64-rjzd3kc3u-dive` on any `bd` write you make.\n\nBoth beads are `plan-decompose`-style docket/epic containers whose child work-packet beads are ALL already closed, per a prior shallow check — but the epic itself is still open. Your job is to verify whether that's actually correct (something still owed) or whether the epic should simply be closed now. Do NOT trust \"all children closed\" as sufficient on its own — read what the epic's own acceptance criteria/description actually require and verify against CURRENT reality (git history, live state, code review), not just bead status.\n\n**Bead 1: tc-rjzd3** — \"docket: ADR 0071 Claude Code hook router — Phases A/B/C implementation\". Its description says it decomposes `docs/adr/0071-claude-code-hook-router.md` (commit a448856a, main, nix-agent-support repo) into Phases A/B/C work packets, and ALSO covers two named sibling items per the ADR's own §4 Phase D2 instruction that are easy to miss since they aren't separate phase labels:\n1. wiring `rtk` into ceta's `inputProcessors` chain (check home/programs/rtk/default.nix and home/programs/claude-extended-tool-approver/default.nix in nix-agent-support for whether rtk is actually wired in, not just asserted in the ADR)\n2. documentation updates beyond the ADR itself and docs/claude-marketplaces.md: ceta's own README, `packages/claude-extended-tool-approver/docs/ARCHITECTURE.md`'s sequence diagram, and the `inputProcessors` option doc-comment in `home/programs/claude-extended-tool-approver/default.nix`.\n\nRead the ADR itself (docs/adr/0071-claude-code-hook-router.md in nix-agent-support) for the actual §4 implementation plan scope (Phases A/B/C — Phase D is explicitly OUT of scope for this docket, already landed separately). Read all 15 child beads' titles/close-reasons via `bd list --parent tc-rjzd3 --status all -n 0 --json` and a sample of `bd show <child>` for close reasons, cross-reference against the ADR's plan to confirm nothing in Phases A/B/C or the two named siblings was skipped. Check the actual files in the repo (not just bead claims) for the two named sibling items specifically, since those are easy to lose track of outside the phase structure. Also check the tracking bead `tc-7ecgv` (mentioned in tc-rjzd3's description as \"tracking bead for gap reports during decomposition\") for any recorded gaps that were never resolved.\n\n**Bead 2: tc-kc3u** — \"Epic — Post-deploy verification sweep (landed Grafana/observability work)\". Its own acceptance criteria require: every child closed with its decisive probe output recorded verbatim in the close reason (not \"it looks right\"), and any child whose premise proved already-satisfied closed as such. List its 4 children via `bd list --parent tc-kc3u --status all -n 0 --json`, then `bd show` each child and read its actual close reason / comments. Confirm each one actually recorded a concrete probe command + output (PromQL query result, `kubectl get configmap` output, etc.) rather than a vague/unverified closure. The epic's description also references a related bead `tc-nxsl` (NOT a child, lives under a different \"telemetry-gaps\" epic) — don't worry about that one, it's explicitly out of scope for tc-kc3u.\n\n**For each bead, independently:**\n- If verification confirms everything required is actually done: close it with `bd close <id> --reason \"<cite the specific verification you did>\" --actor \"822c52a4-731d-4a75-9c93-5988433e0e64-rjzd3kc3u-dive\"`.\n- If you find something genuinely missing or unverified: do NOT close it. Instead report exactly what's missing/unverified, with specifics (file paths, which child's close reason was inadequate, what the ADR requires that isn't reflected in any child).\n\nDo not touch any other bead, do not create new beads, do not modify any repo files — this is a verification-and-close-or-report task only. Report back: for each of the two beads, either \"CLOSED: <reason>\" or \"NOT CLOSED: <specific gap(s) found>\". Keep the report focused and concrete — cite file paths, bead ids, and commit/comment evidence for every claim."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-fb4821556095",
+    "tags": [
+      "shape:tool=WebFetch|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:WebFetch",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "WebFetch",
+      "tool_input": {
+        "prompt": "List every breaking change, deprecation, and upgrade-prerequisite mentioned in this release notes page, verbatim detail. Include anything about trusted proxies, forwarded headers, WebAuthn, PostgreSQL connection options, listening IP defaults, provider/API changes (especially anything related to 'pbm_uuid' or Terraform provider compatibility), and any Docker/Helm/outpost image changes.",
+        "url": "https://docs.goauthentik.io/releases/2026.5/"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=WebFetch|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-7c4d77dfdb3f",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pb:unstick-batch-worker|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Unstick batch B01",
+        "prompt": "WORKDIR=/tmp/bead-unstick-2026-10-08 BATCH=B01 ACTOR=a4f2a0f6-ac4d-44fa-8176-a8c4c66801ac-unstick ROOT=/home/tcadmin/workspace PERMISSIONS=none.\nReview the beads in WORKDIR/batches/B01 per your agent instructions.",
+        "subagent_type": "pb:unstick-batch-worker"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pb:unstick-batch-worker|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-4d217b4aca68",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pb:drain-lander|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Land bead tc-ys2l8.3",
+        "prompt": "Land bead tc-ys2l8.3 (do not close or claim it).\n\nCanonical repo root: /home/tcadmin/workspace/homelab\nWorktree: WT=/home/tcadmin/workspace/homelab/.worktrees/tc-ys2l8.3\nBranch: drain/tc-ys2l8.3 (one commit db04b9792 on top of main)\n\nInstructions:\n- Do NOT persistent-`cd` into the worktree; use `git -C \"$WT\"`, absolute paths, or a `( cd \"$WT\" && ... )` subshell.\n- BEFORE invoking any skill, confirm `git -C \"$WT\" rev-parse --abbrev-ref HEAD` prints `drain/tc-ys2l8.3`, else report `stopped:wrong-branch` and land nothing.\n- Then invoke `integrate-branch:integrate-branch` with NO handler named and let it resolve the strategy.\n- Pre-land hooks (FF-1b) and the FF-1c eval check are HARD GATES on ff-merge-to-main: check each step's exit code, never chain rebase+hooks+merge with bare `;`, and do not run `merge --ff-only` unless the gates exited 0 (or the handler's documented not-installed codes 13/127). On FF-1b exit 10 report `stopped:precommit-branch-diff-failed`; on FF-1c exit 10 report `stopped:eval-failed` with failing output and reproduce command; land nothing.\n- A lost fast-forward race is transient; follow the handler's own retry bound (FF-3), then report `stopped:`.\n- Long-running steps: use `bgrun NAME -- CMD` and ONE blocking `bgwait NAME --timeout 540` with Bash `timeout: 600000` (repeat while exit 2; at most one bgcheck between bgwaits; never poll with sleep/date/tail/ps). If you background anything else, block on it with a Monitor until-loop in this same turn. Nix runs: prefix with `pg-nix-log-wrapped`. Never run_in_background for git operations.\n- Do NOT merge any PR, push any primary branch, or run `pn workspace update/apply`.\n- Report fully in ONE turn: `outcome` (landed | pr-opened | pr-updated | stopped:<reason>), the landed/pushed SHA (tip of the work branch as landed), and PR number + URL if any.",
+        "subagent_type": "pb:drain-lander"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pb:drain-lander|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-06f6176b8ab1",
+    "tags": [
+      "shape:tool=SendMessage|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:SendMessage",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "SendMessage",
+      "tool_input": {
+        "content": "Round 2. The plan at /home/tcadmin/workspace/home…",
+        "message": "Round 2. The plan at /home/tcadmin/workspace/homelab/.worktrees/gmail-sync-staged-pipeline-plan/docs/plans/2026-10-02-gmail-sync-staged-pipeline.md has been rewritten (v2) to address your round-1 findings. Same rules: READ-ONLY, no prod actions, local commands under 2 minutes. Tasks: (1) for each of your round-1 findings (1-18 + minors), state RESOLVED / PARTIALLY / NOT RESOLVED with one line of why; (2) adversarially review only what is NEW or CHANGED in v2 for new correctness/security/UX/test-coverage defects — in particular §6.4 (full-pull lastmod correction: is the detection of \"full pull completed this run\" and resetting lastmod to R0 actually safe given lieer's state file format in local.py and push semantics?), §6.3 Branch B, §5 tini + background-child signal handling, §7.4 alert sketches (GmailStageStuck join, GmailBacklogNoProgress), §8 projected volume optional sources + Roundcube generation, §9 jq-merging ignore_tags into .gmailieer.json (does lieer rewrite that file and would that matter?), and dropping the separate push stage. Same per-finding format and severity scale. End with verdict ready / ready-with-changes / needs-rework. Under ~1000 words.",
+        "recipient": "a0145e1a94567af61",
+        "summary": "Round 2: re-review revised plan v2",
+        "to": "a0145e1a94567af61",
+        "type": "message"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/gmail-sync-staged-pipeline-plan/communication/email/gmail-sync"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=SendMessage|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-0bcff77b4e54",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=plan-decompose:packet-implementer|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Implement plan-decompose packet tc-8alf0.1",
+        "model": "sonnet",
+        "prompt": "Packet id: tc-8alf0.1\nAbsolute repo root: /home/tcadmin/workspace/homelab\nWorktree (already created, on branch drain/tc-8alf0.1): /home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.1\n\nThe orchestrator already holds the claim (status in_progress, assignee set) — do NOT re-claim or derive your own actor id for claiming. Do NOT close or re-defer the bead at closeout (your own stamp-refusal release step, if you hit one, stands — otherwise leave claim/close to the orchestrator). Follow your own standard procedure otherwise: stamp check (already verified current by the orchestrator: pd_curated_rev=1 matches docket pd_rev=1, but re-verify yourself per your own procedure), read the packet content via `bd show tc-8alf0.1`, implement + validate per the packet's own Section 6, escalate to the docket design (tc-8alf0) only if genuinely stuck.\n\nEnvironment conventions (isolation/landing/cleanup/claim-hygiene, since your own agent file leaves these to the dispatcher):\n- Do ALL work inside the worktree above only; do not touch the canonical clone or any other worktree.\n- This worktree's pre-commit hooks are an active bundle (pg-hooks reports precommit=bundle) — the commit-time gate IS in force: `git add` then `pg-hooks fix` then `git commit`.\n- Commit onto branch drain/tc-8alf0.1 as soon as the change is ready; run any further gate (the packet's own Section 6 validation commands) AFTER committing, not before.\n- If anything might outlive a couple minutes (the packet's own Section 6 says timeout 600000ms for both `just test` and `prek run`), use `run_in_background` + a `Monitor` until-loop and keep calling tools until it resolves — do NOT end your turn saying you'll wait for a notification; there is no such notification for a dispatched subagent's own background work.\n- MUST NOT open network connections to hosts outside this worktree/repo on your own initiative (no live Gmail API calls beyond what the packet's own fake/sitecustomize harness requires locally — the probe-replay script is explicitly NOT run, per Section 6 step 3, only parsed).\n- MUST NOT: land/merge anything, touch any other worktree, create/claim/close any bead, create any `bd dep`/gate.\n- Report fully in ONE turn ending with one of: `done`, `done-pending-apply-verification`, `stuck`, or `needs-more-repos`. Include: every file changed, the commit SHA, and full validation evidence (just test output, prek run output, the ast.parse check on the live-probe script).",
+        "subagent_type": "plan-decompose:packet-implementer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=plan-decompose:packet-implementer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-8545839690a6",
+    "tags": [
+      "shape:tool=TaskStop|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:TaskStop",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "TaskStop",
+      "tool_input": {
+        "task_id": "bmryimz7a"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=TaskStop|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-f016d42ab8fb",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=beads-lifecycle:handoff-bead|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "beads-lifecycle:handoff-bead"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=beads-lifecycle:handoff-bead|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-48781c40acaa",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pb:drain-stuck|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "bead_id=tc-yyhse actor_id=0ff57e22-1f23-4ec1-a3a0-6e667bce44dd-drain worktree=none (non-repo task; no git isolation was created — work is editing two external Claude Docs/artifact-id documents) what_was_tried=\"Dispatched an implementation subagent to fold two already-decided resolutions (recorded directly on the bead) into two referenced doc artifacts (ids YGXGR1XLW4sbxqmhG7KGox v6 and WFYLKp2K45kgSFrye5nbnJ v3). The subagent located the only available doc-access tool (mcp__claude_ai_Claude_Docs__read/update/query), confirmed no Coda-specific tool exists, and called read on both artifact ids. Both reads were denied identically: verdict=deny, reason=access, hint='this doc is not shared with you (or not with the access this action needs), or no doc has this id — the cases answer alike by design. Retrying will not change the answer.' No edits were made to either artifact; bd was not touched by the subagent.\"",
+        "skill": "pb:drain-stuck"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pb:drain-stuck|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-cda05d596b21",
+    "tags": [
+      "shape:tool=WebSearch|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:WebSearch",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "WebSearch",
+      "tool_input": {
+        "query": "Authentik 2026.8 release notes breaking changes trusted proxy X-Forwarded"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=WebSearch|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-7baf7c851dd6",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pb:drain-beads|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pb:drain-beads"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pb:drain-beads|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-2ccf7155c97d",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pg-wi-flow:dispatcher|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "pg-wi-flow dispatcher for tc-vrmdh",
+        "prompt": "--id tc-vrmdh",
+        "subagent_type": "pg-wi-flow:dispatcher"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pg-wi-flow:dispatcher|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-317fb2412f56",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pb:drain-one|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pb:drain-one"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pb:drain-one|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-38c8c03d1919",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pg-wi-flow:reviewer|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Review tc-if4s8 all concerns",
+        "prompt": "item tc-if4s8, every concern (batched mode): run `pg-wi-flow context --render tc-if4s8 --role reviewer` (add `--concern <c>` per the render if needed) and follow it. Repo root: /home/tcadmin/workspace/homelab. Note for context: infrastructure/k3s/prometheus-stack/overlays/kprod/values-override.yaml sets grafana.enabled: false (Grafana consolidated on kinfra, bead tc-wfrp), and Grafana is a subchart of kube-prometheus-stack (CHART_VERSION 88.3.0 in infrastructure/k3s/prometheus-stack/justfile).",
+        "subagent_type": "pg-wi-flow:reviewer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pg-wi-flow:reviewer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-e96392b1830a",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pg-wi-flow:worker|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "pg-wi-flow work stage dispatcher",
+        "prompt": "You have item tc-xfoie at stage work; run pg-wi-flow claim tc-xfoie and follow what it prints.",
+        "subagent_type": "pg-wi-flow:worker"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pg-wi-flow:worker|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-9ca1a9a537ac",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=session-wrapup:wrap-up-session|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "tc-dmw9x still unresolved (Roundcube shows no mail yet) — create a P0 next-session handoff bead to continue verifying/monitoring the fix, land the already-committed work in the drain/tc-dmw9x worktree, and close out the session.",
+        "skill": "session-wrapup:wrap-up-session"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=session-wrapup:wrap-up-session|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-63f1bf014594",
+    "tags": [
+      "shape:tool=ListAgents|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:ListAgents",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "ListAgents",
+      "tool_input": {}
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=ListAgents|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-62be933a464a",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pn-workspace-rules:pnwf-runner|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Run pn-workspace-sync prefix stages",
+        "prompt": "Run the pn-workspace-sync work-cycle PREFIX (fork → sync-fetch → validate) for this workspace.\n\nCANONICAL_ROOT = /home/tcadmin/workspace (contains pn-workspace.toml)\nBRANCH = pn-workspace-sync\n\nNo caveats from the user this session beyond the standard /pn-workspace-sync flow.\n\nPer your own instructions: do NOT use run_in_background for your long steps — set your own 600000ms timeout on long-running commands instead, since you (the subagent) do not survive to receive a background-job completion notification. Return your single strict-JSON status line when you reach a decision gate, halt, noop, or done.",
+        "subagent_type": "pn-workspace-rules:pnwf-runner"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pn-workspace-rules:pnwf-runner|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-47ce15f2e714",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pn-workspace-rules:cleanup-workforest|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "set=pn-workspace-sync canonical_root=/home/tcadmin/workspace no_force=true",
+        "skill": "pn-workspace-rules:cleanup-workforest"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pn-workspace-rules:cleanup-workforest|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-fd5c178483e9",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=beads-lifecycle|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "beads-lifecycle"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=beads-lifecycle|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-0f7ca8c45078",
+    "tags": [
+      "shape:tool=mcp__claude_ai_Claude_Docs__read|prog=|sub=mcp__claude_ai_Claude_Docs__read|seq=|flags=|paths=|env=",
+      "family:mcp__claude_ai_Claude_Docs__read",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "mcp__claude_ai_Claude_Docs__read",
+      "tool_input": {
+        "ref": {
+          "id": "YGXGR1XLW4sbxqmhG7KGox",
+          "object": "project"
+        }
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=mcp__claude_ai_Claude_Docs__read|prog=|sub=mcp__claude_ai_Claude_Docs__read|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-31284dc155af",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pg-wi-flow:researcher|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Research jellyfin version gap",
+        "prompt": "item tc-op0fl, gap: run `pg-wi-flow context --render tc-op0fl --role researcher --gap \"How is the Jellyfin package version determined on media0 (nixpkgs pin/overlay), what is the current version, what is the newest nixpkgs-available/upstream stable target, which changelog entries matter, and do open items tc-om8ev, tc-aczfn, tc-9ie8x, tc-x8swl, tc-15a8b block or share a root cause with the upgrade (e.g. SSO plugin compat)?\"` and follow it. Repo root: /home/tcadmin/workspace/homelab/.worktrees/tc-9ddu3.2.11",
+        "subagent_type": "pg-wi-flow:researcher"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-9ddu3.2.11"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pg-wi-flow:researcher|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-be7e844bd944",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pg-wi-flow:drain|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "tc-vrmdh",
+        "skill": "pg-wi-flow:drain"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pg-wi-flow:drain|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-97e72d93cc46",
+    "tags": [
+      "shape:tool=PushNotification|prog=|sub=|seq=|flags=|paths=|env=",
+      "family:PushNotification",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "PushNotification",
+      "tool_input": {
+        "message": "Authentik upgrade blocked on you: delete orphaned iris bucket (5394 objs, ~26 MiB pgbackrest, last write 2026-09-16) or drop it from tf state?",
+        "status": "proactive"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-ty1a1-authentik-backup/infrastructure/containers/seaweedfs"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=PushNotification|prog=|sub=|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-598fd1815861",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pn-workspace-rules:land-workforest|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pn-workspace-rules:land-workforest"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pn-workspace-rules:land-workforest|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-74f3307cb973",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:monitoring-expert|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Investigate Thanos objstore latency alert",
+        "prompt": "Repo root: /home/tcadmin/workspace/homelab. Do not edit rule files or deploy anything; this is investigation plus bead bookkeeping only. Do not use sudo. Avoid `$(...)` command substitution in Bash (the permission hook denies it).\n\nAlert ThanosStoreObjstoreOperationLatencyHigh (warning, kinfra) has been firing (first seen 2026-10-05, 5 intervals, ~583k seconds firing in 7d, active now). Closed bead tc-p3x12 (\"ThanosStoreObjstoreOperationLatencyHigh fires on get_range p99 ~2.9s; tune rule\", P3) was supposed to address it. Run `bd show tc-p3x12` and read its notes, close reason, and any commits it cites (verify with `git merge-base --is-ancestor <sha> main`; check the rule in infrastructure/k3s/prometheus-stack/ via grep for the alertname and look for the live rule expression/for/threshold). Read .claude/rules/alerting-standards.md and .claude/rules/grafana-agent-access.md for how to query Thanos/Grafana.\n\nDetermine: (a) did the tuning land and deploy (does the live rule match the repo rule)? (b) why is it still firing: what is the current p99 vs threshold, which operation, and is the cause a genuine object-store slowness (e.g. SeaweedFS/B2 backend; there is a possibly related shared infra IO incident) or a mis-tuned rule? (c) is the bead situation unresolved?\n\nAuthorization from the operator: if the alert is still firing AND tc-p3x12's work did not resolve it, reopen it with `bd reopen tc-p3x12` (read the beads-lifecycle rules first: invoke the beads-lifecycle:beads-lifecycle skill; pass --actor \"weekly-alert-review-2026-10-11\" on any claim; do not claim it, just reopen and `bd update tc-p3x12 --append-notes \"...\"` with your findings, and ensure assignee is empty). Alternatively, if a separate open bead already tracks the current cause, link it in notes instead of reopening. Also add metadata: `bd update tc-p3x12 --set-metadata alertname=ThanosStoreObjstoreOperationLatencyHigh`. Read back with `bd show tc-p3x12` before reporting.\n\nReport: findings with evidence, what you did to beads, and a recommended fix (not applied).",
+        "subagent_type": "homelab-agents:monitoring-expert"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:monitoring-expert|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-c7f32fe91f34",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=bash-scripting:bash-scripting|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "modifying communication/email/gmail-sync/image/scripts/notmuch-config.sh to install a notmuch post-new hook, and adding a bats test asserting the hook file exists and is executable after the script runs",
+        "skill": "bash-scripting:bash-scripting"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=bash-scripting:bash-scripting|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-3a5977a1a885",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=Explore|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Research plugin/binary coupling pattern in nix-agent-support",
+        "prompt": "Repo root: /home/tcadmin/workspace/nix-agent-support (a nix flake, phillipgreenii-nix-agent-support, providing home-manager modules and a Claude Code plugin marketplace).\n\nContext: we found that the `claude-activity` Claude Code plugin (which registers Stop/UserPromptSubmit hooks calling bare commands `claude-work-end`/`claude-work-start`) is enabled via `~/.claude/settings.json`'s `enabledPlugins` map on this machine, but the home-manager option that installs those binaries onto PATH (`phillipgreenii.programs.claude-activity.enable` in home/programs/claude-activity/default.nix) was never turned on for this machine (checked: zero references to \"claude-activity\" anywhere in the sibling `homelab` repo, which holds this machine's actual config). Result: the plugin's hooks fire on every Stop/prompt-submit, but the backing binary isn't on PATH, producing a silent \"command not found\" error every turn.\n\nI need to find out:\n1. HOW `enabledPlugins` in `~/.claude/settings.json` actually gets populated for a given machine — is it hand-written by a human, or is it generated/managed by nix based on which capability/program modules are enabled? Find the module/file that manages the Claude Code `settings.json` (likely `home/programs/claude-code/` or similar) and see whether `enabledPlugins` entries are emitted unconditionally for every plugin in the marketplace, or conditionally per-program-enable.\n2. Find the \"established pattern\" the repo's own CLAUDE.md mentions: \"the plugin's skill/hook invokes a BARE command, and the binary rides `home.packages` co-gated on `claude.enable` (precedents: pg-pr, claude-extended-tool-approver).\" Read how pg-pr and claude-extended-tool-approver actually wire this — specifically: is the Claude Code PLUGIN REGISTRATION (i.e. whether it appears/is enabled in enabledPlugins, or whether its hooks.json is even included in the marketplace content served to the client) made CONDITIONAL on the same home-manager enable flag that installs the binary? Or are plugin registration and binary installation two independent axes that can drift (as happened with claude-activity)?\n3. Is there any existing nix-level assertion, check, or test that verifies \"every plugin with a hooks.json that calls a bare command has a corresponding home.packages entry supplying that command on PATH\" — i.e. does ANY existing mechanism already tie plugin-enablement to binary-availability, or was the CLAUDE.md prose describing an aspiration that isn't actually enforced?\n4. Where would a new MUST-level rule enforcing \"a plugin's hook commands MUST be guaranteed on PATH whenever the plugin is enabled\" best be documented so agents see it when adding/editing plugins or program modules — e.g. the \"Claude Code Rule / Skill / Plugin Delivery\" section of this repo's CLAUDE.md (home/programs/agent-rules/pgii-agent-rules.md, which is delivered to ~/.claude/CLAUDE.md), the capability-model skill (phillipg-nix-repo-base), or a path-rule under .claude/rules/. Report file paths and current content/structure so a rule can be inserted correctly.\n\nReport back: (a) how enabledPlugins is actually generated/driven, (b) exact mechanism (if any) that ties pg-pr's and claude-extended-tool-approver's plugin registration to their binary's home.packages inclusion — quote the relevant nix code, (c) whether this is already enforced anywhere or is purely documentation/convention, (d) the best insertion point (file + section) for a new rule, with enough surrounding context (current heading, nearby text) that I can write an Edit diff directly. Be thorough — this determines how we fix a real cross-cutting gap, not just this one plugin.",
+        "subagent_type": "Explore"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=Explore|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-a7270b6429ed",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=plan-decompose:semantic-post-checker|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Semantic post-check round 1",
+        "model": "sonnet",
+        "prompt": "Round 1. You are read-only; report fully in this one turn (no waiting, no Monitor, no further sub-agents). Inputs are supplied BY FILE PATH because they are too large to inline; read them with Read/Grep:\n\n[full design] /home/tcadmin/workspace/homelab/docs/plans/2026-10-02-gmail-sync-staged-pipeline.md (homelab main 95847e29b, 238428 bytes). Decomposition scope: §12 step 3 — Plan A backup-first, slices (a)-(g). §12 step 2 live fixes are deliberately NOT packets (they are plain beads tc-2k1b7 suspend:true, tc-czab2 restic pre-service + prune/check, tc-du65k stray CronJob). Plans B (deferred), C, D, E, F and §9 step 9 are deliberately not decomposed; §11's purge policy is undecided.\n\n[all packets] 31 files /tmp/pd-gmail/P01.cold.md … /tmp/pd-gmail/P31.cold.md (each = title + full description + the acceptance field; total 469760 bytes). Packet label Pnn = bead tc-8alf0.n under docket tc-8alf0. Every substantive clause is supposed to carry a `[design: <section>]` citation; verbatim design excerpts are inlined in each packet's Part 5.\n\n[planned ordering] /tmp/pd-gmail/ordering.txt — a linear chain P(n) blocked-by P(n-1), plus P15 and P16 blocked-by external bead tc-czab2.\n\n[repo roots] /home/tcadmin/workspace/homelab\n\nNotable decomposer slicing choices to scrutinise: (1) the operational/import alerts needed at cut-over (P19) ship with the (b)+(c) unit rather than slice (g), justified by §9 step 7 and §6.13 \"Bounded\"; (2) `MailStoreDiskLow` ships with §9 step 2 retirement (P15); (3) §9 step 2 retirement is placed in the (b)+(c) unit per coordinator ruling; (4) `GetMessage`/`GetMessageRaw` are placed in slice (e) since (b) serves only ListAccounts/GetStatus (§12 auth posture); (5) `just logs` placed in (b); (6) the (b)+(c) deploy is split into P20 (cutover-prepare, deploy, first-day checks) and P21 (steady-mode checks + backup acceptance).\n\nReport findings with your standard severity rubric (blocking vs minor), covering coverage in both directions (design elements in scope that no packet carries; citations that do not support their clause) and seam consistency (every Consumes supplied by a planned predecessor's Produces or existing code; contradictions between packets).",
+        "subagent_type": "plan-decompose:semantic-post-checker"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=plan-decompose:semantic-post-checker|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-9d7070cd9e13",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:nix-expert|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Diagnose registry microVM outage",
+        "prompt": "READ-ONLY diagnosis. Repo root: /home/tcadmin/workspace/homelab. Do NOT edit files, deploy, restart services, or run darwin-rebuild/nixos-rebuild/switch. Do not use sudo. Do not create or modify beads.\n\nSituation (2026-10-11 ~21:40 EDT): since ~20:55 EDT, NodeDown fires for the microVM guests containerregistry0, git0, nixregistry0 (believed to be microVMs hosted on regpo0, see bead tc-y62ix: `bd show tc-y62ix`). zot.twistcone.us returns 502 Bad Gateway, so kprod/kinfra/kagents pods are in ImagePullBackOff. ZotDown, AtticDown, NcpsDown, ForgejoDown, ForgejoRepoMirrorStale fire at the same time. NodeDown for these three also flapped all week (20 intervals in 7d starting 2026-10-05). Related open bead: tc-enxpv (regpo0 vault-agent 403s).\n\nFind the root cause: is regpo0 itself up? Are the microvm@<guest> units running/failing/restart-looping? Is it host resource exhaustion, a vault-agent/secret REDACTED a network/bridge issue, a failed deploy, or a storage problem? Use machine inventory (infrastructure/machines/*/machine.json, infrastructure/vms/*), `ssh` to regpo0 only with read-only commands (systemctl status, journalctl -u microvm@*, df, free) if ceta permits; if a command is denied, do not retry variations, report what you needed. Also check `kubectl --context=kinfra` read-only queries if useful. Avoid `$(...)` command substitution in Bash (the permission hook denies it). Any command expected to exceed 2 min must set an explicit timeout. Any nix build/eval must be prefixed with `pg-nix-log-wrapped`.\n\nReport: (1) root cause with evidence (command + key output), (2) confidence level, (3) the smallest remediation you would recommend (not performed), (4) whether the week-long NodeDown flapping has the same cause, (5) anything you could not check.",
+        "subagent_type": "homelab-agents:nix-expert"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:nix-expert|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-dae57fd30124",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=plan-decompose:plan-decompose|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "mode decompose; design source: /home/tcadmin/workspace/homelab/docs/plans/2026-10-02-gmail-sync-staged-pipeline.md (landed a5e4fd717), §12 steps 2-3 (live fixes + Plan A slices a-g, backup-first; (b)+(c) one deployable unit); medium: beads; repo root /home/tcadmin/workspace/homelab; tracking bead tc-4pm7f",
+        "skill": "plan-decompose:plan-decompose"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=plan-decompose:plan-decompose|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-8c91ddec7f67",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=plan-decompose:plan-sanity-check|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "level=plan; design=/home/tcadmin/workspace/homelab/docs/plans/2026-10-02-gmail-sync-staged-pipeline.md; scope=§12 steps 2 and 3",
+        "skill": "plan-decompose:plan-sanity-check"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=plan-decompose:plan-sanity-check|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-255920cb4c6d",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pn-workspace-rules:pn-workspace-rules|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pn-workspace-rules:pn-workspace-rules"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pn-workspace-rules:pn-workspace-rules|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-4084b3f7ee7b",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:k3s-expert|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Add Authentik Postgres S3 backup CronJob",
+        "prompt": "Implement a scheduled Postgres backup for Authentik, in a git worktree. Repo root of the worktree: /home/tcadmin/workspace/homelab/.worktrees/tc-ty1a1-authentik-backup (branch `tc-ty1a1-authentik-backup`, already created from main). Make ALL edits ONLY inside that worktree path. Canonical clone /home/tcadmin/workspace/homelab is read-only for you.\n\nDO NOT: run terraform apply/init against real backends, kubectl apply/create/delete, helm, just deploy, any `bd` mutating command, git push. Do NOT commit — leave changes uncommitted; I will review and commit. Read-only kubectl get (`--context=kinfra`) is fine.\n\nContext: Authentik (productivity/authentik, helm on kinfra; namespace productivity--authentik; Postgres StatefulSet `authentik-postgres`, pod `authentik-postgres-0`, image postgres:16.13-alpine, db/user `authentik`, password REDACTED secret REDACTED — confirm key names from productivity/authentik/base/vss-authentik.yaml and base/postgres-statefulset.yaml) has NO backup. The operator wants a CronJob + a `just backup` command to trigger it, used before an upgrade.\n\nFollow repo rules: /home/tcadmin/workspace/homelab/.claude/rules/backup-practices.md (ADR 0020 S3-first via SeaweedFS, GFS via s3-gfs-prune, standard CronJob fields, BackupStale philosophy — no failure alerts), .claude/rules/backup-schedule.md (`backup:` block in dependencies.yaml), .claude/rules/dependencies-yaml.md, .claude/rules/kubectl-usage.md.\n\nReference implementation to mirror closely: media/consumption/miniflux (base/50-cronjob-backup.yaml pg_dump→S3, base/backup-s3-vss.yaml, base/s3-prune-cronjob.yaml, dependencies.yaml, deploy.yaml dependency on monitoring/backups/s3-gfs-prune:image). Also look at paperless (documents/management/paperless/base/cronjob-backup-postgres.yaml) for pipefail + empty-archive guard, and for a KINFRA-namespace example of the S3 VSS + vaultAuthRef, see how `kinfra-unifi-controller` / network/unificontroller and infrastructure/k3s/longhorn/overlays/kinfra/longhorn-s3-vss.yaml reference `monitoring/backups/seaweedfs/<bucket>` and which vaultAuthRef they use. Verify that the kinfra VSO auth role's policy actually covers secret/monitoring/backups/seaweedfs/kinfra-authentik (find where the policy/role is defined in terraform); if it needs a terraform change, make it and tell me.\n\nChanges:\n1. infrastructure/containers/seaweedfs/terraform/main.tf: add \"kinfra-authentik\" to `backup_buckets`. Check monitoring/backups/s3-gfs-prune/terraform/main.tf — if it has its own bucket list (rather than reading seaweedfs state), add it there too. Identify exactly which terraform roots must be applied, in what order.\n2. productivity/authentik: the CronJob/VSS/prune MUST be kinfra-only — base/ is shared with the kprod overlay (kprod only runs the outpost), so put them in overlays/kinfra/ and list in overlays/kinfra/kustomization.yaml. Names: `authentik-backup-postgres` CronJob, `authentik-s3-prune` (or match miniflux naming convention), bucket `kinfra-authentik`, object prefix `authentik/`. Use `pg_dump -Fc` (custom format, so pg_restore works as in our upgrade plan) to a file, verify non-empty and `pg_restore --list` succeeds, then upload. Pick a kinfra schedule slot that doesn't collide: enumerate existing kinfra backup CronJobs' minutes (`kubectl --context=kinfra get cronjob -A` read-only + repo backup: blocks), and run `bin/backup-timeline` to check. Pin the backup image consistently with repo convention (postgres major must be 16 to match server; check .claude/rules/new-app-versioning.md for pin rules).\n3. productivity/authentik/justfile: add `backup CLUSTER='kinfra'` recipe that runs `kubectl --context {{CLUSTER}} -n {{NAMESPACE}} create job --from=cronjob/authentik-backup-postgres authentik-backup-manual-$(date +%s)` then waits for completion (`kubectl wait --for=condition=complete --timeout=600s`) and prints the job logs; and `list-backups CLUSTER='kinfra'` that lists recent jobs (and, if the reference pattern supports it cheaply, the S3 objects). Use --context, never `config use-context`. Check `just --justfile productivity/authentik/justfile --list` parses (note the file uses `set allow-duplicate-variables`).\n4. productivity/authentik/dependencies.yaml (create if absent): `backup:` block per backup-schedule.md, plus `deployment:` entry for monitoring/backups/s3-gfs-prune/** if miniflux has it. productivity/authentik/deploy.yaml: add the s3-gfs-prune image build dependency to the app unit like miniflux.\n5. Validate: `kubectl kustomize productivity/authentik/overlays/kinfra` and `overlays/kprod` render (kprod must NOT contain the backup resources), `yq` parses, `bin/backup-timeline` clean, `terraform fmt -check` on touched .tf, and `prek run --files <changed files>` from the worktree root (run it with an explicit Bash timeout of 600000 ms or in background; it can be slow).\n\nReport: the list of changed files, the exact apply/deploy sequence I must run (terraform roots in order + kubectl/just deploy), any Vault policy changes, the chosen schedule slot with evidence, and validation output summary. Keep report concise.",
+        "subagent_type": "homelab-agents:k3s-expert"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:k3s-expert|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-d59f45173e31",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:proxmox-specialist|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Converge pve0 via ansible",
+        "prompt": "Repo root (absolute): /home/tcadmin/workspace/homelab  (branch main, canonical clone; do NOT commit, do NOT switch branches, do NOT edit tracked files).\n\nTask: run the Ansible converge for the Proxmox hypervisor **pve0** and verify it. The operator (Phillip) explicitly authorised this live run in the 2026-10-31 alert review (alert AnsibleConvergenceStale is firing because the last converge is ~21.7 days old; bead tc-qzs9 = no scheduler, drift only caught by the alert).\n\nSteps:\n1. Read infrastructure/machines/pve0/justfile (recipes `ansible-converge` and `deploy-check`) and infrastructure/machines/ansible/ as needed.\n2. Run the dry run first: `cd /home/tcadmin/workspace/homelab/infrastructure/machines/pve0 && just deploy-check`. Review the diff summary; if it shows anything destructive/surprising (package removals, service stops, network/storage/cluster changes, reboots), STOP and report instead of applying.\n3. If the dry run is sane, run `just ansible-converge` (same directory). Both commands can exceed the 2 min default: set an explicit Bash timeout of 600000 ms or use run_in_background and wait for completion via the harness notification (never foreground sleep). If any command is a `nix build|run|eval|flake check|fmt` invocation, prefix it with `pg-nix-log-wrapped`.\n4. Verify: PLAY RECAP shows failed=0 unreachable=0; then check that the metric refreshed: `curl -s --get --data-urlencode 'query=time()-ansible_convergence_last_success_timestamp_seconds{instance=\"pve0\"}' https://thanos.kinfra.twistcone.us/api/v1/query | jq -c '.data.result[]|.value[1]'` (should be small, minutes; allow a couple of minutes for the textfile scrape).\n\nRules: NEVER use sudo. Do not touch pve1 or pve3 (other agents run them in parallel). Do not modify .beads or run any `bd` command. Output files/temp: use $TMPDIR. Report: dry-run summary, PLAY RECAP verbatim, the metric age after the run, and any errors. If you hit a failure, report it with the exact error; do not retry the same failing command more than once.",
+        "subagent_type": "homelab-agents:proxmox-specialist"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:proxmox-specialist|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-a6fc9ccc3e6e",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=plan-decompose:phase-decomposer|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Run phase-decompose for tc-o14i5.16",
+        "prompt": "Phase-trigger bead: tc-o14i5.16 (paired phase bead: tc-o14i5.8). Re-derive everything via `bd show`.\n\nAbsolute repo root (read it for verifying landed state; do not modify repo files): /home/tcadmin/workspace/nix-agent-support\n(claude-extended-tool-approver lives under /home/tcadmin/workspace/nix-agent-support/packages/claude-extended-tool-approver and /home/tcadmin/workspace/nix-agent-support/claude-marketplace/claude-extended-tool-approver.) The beads tracker for this work is the one at the session's default cwd (`bd` with no -C); do not use any other tracker.\n\nOverrides:\n- I (the drain orchestrator, actor id 7c96ae7d-e628-4da3-8241-8153e6b89cb8-drain) already hold the claim on tc-o14i5.16. Do NOT re-claim it and do NOT close it; I close it after your report. Use `--actor \"7c96ae7d-e628-4da3-8241-8153e6b89cb8-drain-decompose\"` on every bd write you make.\n- Creating the phase's work-packet beads/docket metadata is your job per your procedure; any escalation bead you file for a person MUST carry the `human` label per your procedure.\n- Builds/tests outliving 2 minutes need an explicit timeout (>=600000 ms) or run_in_background; never wait with foreground sleep.\n- You MUST NOT land, merge or push anything; do not use git worktrees of other beads.\n- Report in ONE turn: outcome (decomposed with packet ids and docket id / escalated to human with the bead id and question / sanity-check failure), and anything you could not verify.",
+        "subagent_type": "plan-decompose:phase-decomposer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=plan-decompose:phase-decomposer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-49b4071f9bc1",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=sp-bd-bridge:plan-critic|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Critique Authentik upgrade plan",
+        "prompt": "Review the implementation plan at /tmp/claude-9531/tc-ty1a1-plan.1.md (bead tc-ty1a1: staged Authentik upgrade 2026.2.3 -> 2026.5.7 -> 2026.8.3 on the homelab kinfra cluster, outposts on kinfra+kprod). Repo root: /home/tcadmin/workspace/homelab. Relevant files: productivity/authentik/{justfile,values.yaml,deploy.yaml,base/outpost-deployment.yaml,base/ingressroute.yaml,overlays/kinfra/*,overlays/kprod/kustomization.yaml}, common/just/k3s-deploy.just, common/terraform/modules/authentik-{oidc-app,proxy-app,user}/main.tf. Bead context: `bd show tc-ty1a1` (read-only; do NOT run any mutating bd command).\n\nVerify claims against the repo and, read-only, against live state where cheap (kubectl --context=kinfra / kprod get/describe only; helm template / helm show values goauthentik/authentik --version 2026.8.3 is fine; NO helm upgrade/apply/rollback, NO kubectl apply/exec that mutates). Specifically check:\n1. Are the helm chart value keys `authentik.listen.trusted_proxy_cidrs` and `authentik.web.base_url` correct for chart 2026.8.3 (do they render to AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS / AUTHENTIK_WEB__BASE_URL)? Format (string vs list)?\n2. Is the proposed CIDR narrowing (10.42.0.0/16, 10.43.0.0/16, 127.0.0.0/8) safe — who actually connects to authentik-server (Traefik pod, kubelet probes, outposts via ingress, anything hitting it directly via node IP / LoadBalancer)? Could narrowing break something the RFC1918 default covers?\n3. Rollback model correctness (DB restore after migrations, outpost/server ordering), backup command correctness (pg user/db names from the StatefulSet/values).\n4. Does `just deploy-manual kinfra` actually do helm upgrade + kinfra overlay apply as claimed; is the kprod `kubectl apply -k overlays/kprod` path correct?\n5. Any 2026.5 / 2026.8 breaking change the plan misses (you may WebFetch docs.goauthentik.io/releases/2026.5/ and /2026.8/).\n6. Missing steps, ordering risks, vague acceptance criteria, scope gaps.\nBash timeout: keep each command under 2 minutes (set explicit timeout 120000 for helm commands). Output ONLY problems, each with severity (CRITICAL/MAJOR/MINOR), evidence (file:line or command output), and a concrete fix.",
+        "subagent_type": "sp-bd-bridge:plan-critic"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=sp-bd-bridge:plan-critic|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-9d702586ea39",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pb:drain-absorb-pointer|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "bead_id=tc-ntz93 actor_id=a2dad828-aec4-4cbb-a96a-2aa95908403d-drain",
+        "skill": "pb:drain-absorb-pointer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pb:drain-absorb-pointer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-0040e55d1483",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pb:pb-gate-lifecycle|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "bead: tc-kb4la, commit: ea99256c8613ccbced7e13f1423a5e6f6d53f8b3, repo: /home/tcadmin/workspace/homelab, context: code fix landed on homelab main (ceta approvedCommands now includes pg-wi-flow); the bead's own acceptance criteria require a live Claude Code session re-verification AFTER pn workspace apply actually deploys this change to monorepod. Gate it so it isn't picked up as ready-to-work until that apply has happened.",
+        "skill": "pb:pb-gate-lifecycle"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pb:pb-gate-lifecycle|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-548b8d426355",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=plan-decompose:phase-decompose|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "plan-decompose:phase-decompose"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=plan-decompose:phase-decompose|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-a6f13b5bdb63",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=plan-decompose:plan-decompose-beads|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "plan-decompose:plan-decompose-beads"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=plan-decompose:plan-decompose-beads|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-19f36b62832d",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pn-workspace-rules:pg-nix-log-wrapped|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pn-workspace-rules:pg-nix-log-wrapped"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pn-workspace-rules:pg-nix-log-wrapped|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-aa1245d9ebe5",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:bash-expert|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Add verify-credentials script, JSON, recipe",
+        "prompt": "Add a credential-verification script to the tailscale-exporter project. Absolute repo root of the canonical clone: /home/tcadmin/workspace/homelab. WORK ONLY in the git worktree /home/tcadmin/workspace/homelab/.worktrees/tc-i5ydu (branch tailscale-oauth-exporter; confirm with `git branch --show-current`; already has commit 8cedcc668). Project dir: /home/tcadmin/workspace/homelab/.worktrees/tc-i5ydu/monitoring/exporters/tailscale-exporter. Never edit the canonical clone.\n\nFIRST invoke the Skill `bash-scripting:bash-scripting` and follow it (this repo's conventions for .sh, bats tests, packaging). Then look at how other scripts+bats tests are laid out in this repo (e.g. `git ls-files '*.bats' | head`, scripts under monitoring/ and infrastructure/) and match them. Read the project's justfile (setup-credentials, check-vault recipes) and its README.md/TAILSCALE-EXPORTER.md.\n\nDeliverables:\n1. `verify-credentials.json` (config, in the project dir): token REDACTED (https://api.tailscale.com/api/v2/oauth/token), grant_type client_credentials, Vault path (secret/monitoring/exporters/tailscale-exporter), field names (oauth_client_id, oauth_client_secret), required scopes [devices:core:read, users:read], request timeout seconds.\n2. `verify-credentials.sh` (same dir; executable): reads the JSON via jq, fetches both fields with `vault kv get -field=...` (VAULT_ADDR must come from the environment; do not hardcode it; print a clear hint if vault is unreachable), POSTs the token REDACTED with curl WITHOUT putting the secret REDACTED a command line or in `ps` (use `--data-urlencode` from stdin / `-K -`/ --data @- with a private temp file or here-string; no `set -x`; temp files mode 0600 removed via trap), and prints ONLY: http status, granted scopes, expires_in, and PASS/FAIL per required scope. NEVER print the access token, client id, or secret. Exit 0 only if HTTP 200 and all required scopes granted; distinct non-zero codes for: vault read failure, HTTP/network failure, non-200 (400/401 hint to rerun `just setup-credentials`), missing scopes. Allow overriding the token REDACTED via an env var (for tests only; document it) and the config path via an argument.\n3. A `just verify-credentials` recipe in the project justfile that runs the script (put it next to check-vault; add it to the help/default listing if one exists).\n4. A bats test next to the repo's convention for this script. Per the repo rule V-3, deterministic logic must have an automated test that stays in the repo: test against a real local HTTP server (e.g. a tiny server started in the test with python3 -I -m http.server alternative is NOT suitable for POST; use `python3 -I` with a small inline http.server handler or socat/nc if the repo already uses them; check what is available/used) and a stub `vault` on PATH that returns fake values. Cover: 200 with all scopes → exit 0; 200 missing a scope → scope-failure code; 401 → non-200 code with the hint; vault failure → vault code; and assert the output NEVER contains the fake client id, fake secret REDACTED fake token. Write the tests first and see them fail before the script exists where practical.\n5. Add a short \"Verify credentials\" paragraph to README.md (and the setup section of TAILSCALE-EXPORTER.md if it describes credential setup).\n\nHARD LIMITS: do NOT run the script against the real Tailscale API or the real Vault, do not read any secret REDACTED do not deploy/apply/push, no sudo. Use only the test fixtures. Long commands (bats runs, hooks) need an explicit timeout >=600000ms or run_in_background; never re-issue an identical command after a timeout.\n\nValidation/commit: `git add` the changed files, run shellcheck/shfmt (and any formatter the repo uses for bash/json/md) on them, then `pg-hooks fix`, then `pg-hooks run pre-commit <changed files>` (never --all-files). Commit with `git commit -F <msgfile>` run in the background (hook runs often exceed 2 min), confirm with `git log`, never re-issue, never --no-verify. Message file under /tmp with a fresh unique name; subject `tailscale-exporter: add verify-credentials script (tc-i5ydu)`; end with the line `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.\n\nReport concisely: files added/changed, exact test/validation commands and results, the exit-code table, the exact command the operator should run, and anything unverified.",
+        "subagent_type": "homelab-agents:bash-expert"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-i5ydu/monitoring/exporters/tailscale-exporter"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:bash-expert|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-cdf1342a6977",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:terraform-specialist|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Plan Authentik steps for ingress auth",
+        "prompt": "Repo root: /home/tcadmin/workspace/homelab. PLAN-ONLY. Do NOT run terraform apply, tofu apply, kubectl apply, helm, or just deploy*. No sudo. Do not edit repo files unless the file edit is the plan input described below (and then tell me exactly what you changed; prefer NOT editing and instead showing the intended diff). Avoid `$(...)` command substitution in Bash (permission hook denies it); if a command is denied, do not retry variations, report what you needed. Long commands need an explicit timeout (max 600000 ms) or run_in_background. Read .claude/rules/secret-storage-standard.md and secret-access.md before touching secrets/tc-secrets; read the repo's terraform rules if they exist (.claude/rules/*terraform*).\n\nContext: bead tc-28t21 / ADR docs/decisions/0038-prometheus-alertmanager-auth.md added ingress auth for Prometheus/Alertmanager (commit c7813cf32). Bead tc-suy38 (`bd show tc-suy38`) lists an ORDERED rollout: (1) `just terraform apply` in infrastructure/k3s/prometheus-stack (creates Authentik proxy providers/apps/groups, presumably), (2) add the new provider IDs to kinfra_proxy_provider_ids and kprod_proxy_provider_ids in productivity/authentik/terraform/outpost.tf and apply that project, (3) add operators to Authentik groups prometheus-users and alertmanager-users, (4) deploy routes. Step 4 was already run on kinfra on 2026-10-11 WITHOUT steps 1-3, so prometheus.kinfra.twistcone.us and alertmanager.kinfra.twistcone.us UI paths now return 400 'no app for hostname' from authentik.\n\nDo: (a) read the ADR and the terraform in infrastructure/k3s/prometheus-stack/terraform (and terraform-infra if relevant) and productivity/authentik/terraform/outpost.tf; (b) run only `terraform plan` / the justfile's plan recipe for step 1 (find the recipe name; `just --list` in that dir) and report resources to create/change/destroy; flag any destroy or any change to resources unrelated to Prometheus/Alertmanager auth; (c) describe exactly what step 2 edit to outpost.tf is needed (provider IDs: how to obtain them, from step-1 outputs) and, only after step 1's outputs exist, you cannot plan it — so just show the intended diff; (d) determine how step 3 (group membership) is done (terraform vs UI) and which operator accounts exist; (e) state whether the kprod routes exist/need the same steps and the risk of the state where kinfra routes are live but kprod is not; (f) estimate blast radius of each step and give a recommended order incl. whether rolling back the kinfra routes first is wiser.\n\nReport plan output summaries (save raw output under $TMPDIR and give paths), and a recommendation. Do not apply anything.",
+        "subagent_type": "homelab-agents:terraform-specialist"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:terraform-specialist|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-43e7e1e40bc8",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=homelab-agents:vault-expert|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Diagnose regpo0 Vault grants (read-only)",
+        "prompt": "Repo root: /home/tcadmin/workspace/homelab. READ-ONLY / PLAN-ONLY. Do NOT run terraform apply, `vault write|delete|policy write`, `tc-secrets put`, restart services, or edit repo files. No sudo. Avoid `$(...)` command substitution in Bash (permission hook denies it); if a command is denied, do not retry variations, report what you needed. Long commands need an explicit timeout (max 600000 ms) or run_in_background. BEFORE any vault/tc-secrets command read .claude/rules/secret-storage-standard.md and .claude/rules/secret-access.md and follow them (read-only: `tc-secrets get`, `vault policy read`, `vault read auth/approle/role/<name>`, `vault kv metadata get` are the kinds of commands that may be allowed; never print secret REDACTED only existence/metadata).\n\nProblem (bead tc-enxpv, `bd show tc-enxpv` incl. comments): regpo0's vault-agent gets 403 on three paths: infrastructure/containers/forgejo/restic, infrastructure/containers/attic, infrastructure/vms/containerregistry0/accounts/deploy (KV v2 data/ prefix). Because of this, microvm guests git0, nixregistry0, containerregistry0 never start after regpo0 rebooted (15:31 EDT 2026-10-11): their start-pre waits for rendered secrets in /run/microvm-secrets. That is the root of the zot 502 / ImagePullBackOff outage. The repo already declares the grants: infrastructure/machines/regpo0/terraform/main.tf `extra_secret_paths` (module vault-machine-approle); templates in infrastructure/machines/regpo0/configuration.nix (~lines 214-330). A prior comment on tc-enxpv says the grants already exist in terraform. Related bead tc-e4pj (per-guest Vault AppRoles).\n\nFind out WHY the live Vault denies: (1) read the module (find vault-machine-approle under common/ or infrastructure/) to see exactly which policy paths and capabilities it generates for extra_secret_paths (KV v2 needs `secret/data/<path>`; check for missing `data/` prefix, wrong mount name, `read` vs `list`, glob vs exact); (2) read the live policy attached to regpo0's AppRole (find the role/policy name from the module and `vault read`/`vault policy read` it) and diff against what the module would generate; (3) check the three secrets exist at those paths (metadata only; `tc-secrets get`/`vault kv metadata get`, never print values) — a 403 vs 404 distinction matters; (4) run `terraform plan` (read-only; find the right dir/recipe in infrastructure/machines/regpo0/terraform and its justfile, using the repo's secret-access conventions) to see if live state has drifted from code or the code was never applied; (5) check whether the token/AppRole in use by vault-agent on regpo0 could be bound to a different policy than the module's (e.g. token_policies, identity policies, namespaces).\n\nReport: the definitive cause if found with evidence (commands + key non-secret REDACTED the exact smallest fix (e.g. 'terraform apply in X will add policy paths Y' or 'secret REDACTED is missing; write it' or 'edit module line N'), terraform plan summary (creates/changes/destroys; flag anything unrelated or destructive), and what you could not check. Do not apply.",
+        "subagent_type": "homelab-agents:vault-expert"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=homelab-agents:vault-expert|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-2c58f061432d",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pg-wi-flow:resolver|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Resolve question tc-ylija",
+        "prompt": "You have item `tc-ylija` at stage `work`; run `pg-wi-flow claim tc-ylija` and follow what it prints.",
+        "subagent_type": "pg-wi-flow:resolver"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/claude-marketplace/pg-wi-flow"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pg-wi-flow:resolver|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-cc7d9168fa43",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=plan-decompose:phase-plan-verifier|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Verify phase 2 design vs landed phase 1",
+        "model": "sonnet",
+        "prompt": "All five required inputs, in this order: (1) phase bead id: tc-9ddu3.2; (2) trigger bead id: tc-9ddu3.5; (3) the phase bead's current design text: read it yourself via `bd show tc-9ddu3.2 --json` (run in /home/tcadmin/workspace/homelab; design field; a copy also at /tmp/p2design.3137735.txt); (4) upstream phase ids, resolved by the dispatcher from `bd dep list tc-9ddu3.5`: tc-9ddu3.1 (phase 1; its packets tc-9ddu3.1.1..tc-9ddu3.1.8 are all closed, closing gate tc-9ddu3.1.8 PASSED at nix-agent-support main e8945dac); (5) absolute repo roots: /home/tcadmin/workspace/homelab (beads tracker, prefix tc-) and /home/tcadmin/workspace/nix-agent-support (where phase 1 landed).\nCheck the ACTUAL landed state of the upstream phase (its closed packets' close_reasons, and the real repo code/interfaces) against what this phase's design text ASSUMES phase 1 produced (e.g. dispatcher/worker/resolver agents, two-layer config model, null workflow, pg-wi-flow CLI/stage files, tc-olknh status premise, paths cited). On unambiguous drift: direct-edit the phase bead's design field yourself with the correction (no pd_rev bump; use chunk-for-bd-field-safe handling if large, design is ~7.7KB) and say so. On a genuine open question: file the escalation bead yourself per your agent file's template, wire the trigger's --blocked-by to it, and name the new bead's id. For every bd write pass --actor \"c0fa77f6-b73b-4fbf-8fbf-a72af0136e73-drain-verifier\"; do NOT claim, close or release the trigger tc-9ddu3.5 (the orchestrator holds the claim). Do not push or land code. You dispatch nothing further and are a leaf: report fully in this one turn (no waiting, no Monitor, no sub-agents), stating plainly which of the two outcomes occurred (or that no drift was found).",
+        "subagent_type": "plan-decompose:phase-plan-verifier"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=plan-decompose:phase-plan-verifier|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-e8d94d4f86a4",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=pn-workspace-rules:pnwf-update-runner|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Fork update workforest set",
+        "prompt": "STAGE = fork\nCANONICAL_ROOT = /home/tcadmin/workspace\nBRANCH = pn-workspace-update\nCaveats from the user: none.\n\nFork the set and return your single strict-JSON status line. Do NOT relock (the main session runs `pnwf update-relock` itself). Do NOT use run_in_background for anything: it is withheld for a subagent, because a backgrounded stage is torn down when your turn ends. If you run a long step, use an explicit foreground timeout of 600000 ms.",
+        "subagent_type": "pn-workspace-rules:pnwf-update-runner"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=pn-workspace-rules:pnwf-update-runner|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-eed98c194e27",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=capability-model:system-vs-hm-placement|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "capability-model:system-vs-hm-placement"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=capability-model:system-vs-hm-placement|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-6c7714725588",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=claude-extended-tool-approver:ceta-spec-gen|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "claude-extended-tool-approver:ceta-spec-gen"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=claude-extended-tool-approver:ceta-spec-gen|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-194af55f07e6",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=loop|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "/pb:drain-beads --monitor-if-empty",
+        "skill": "loop"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=loop|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-5df8e5454f03",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pn-workspace-rules:fork-workforest|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "set keyed to bead tc-4ehow; repos: nix-agent-support, nix-personal, homelab",
+        "skill": "pn-workspace-rules:fork-workforest"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pn-workspace-rules:fork-workforest|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-3182d4caf657",
+    "tags": [
+      "shape:tool=mcp__claude_ai_Claude_Docs__guide|prog=|sub=mcp__claude_ai_Claude_Docs__guide|seq=|flags=|paths=|env=",
+      "family:mcp__claude_ai_Claude_Docs__guide",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "mcp__claude_ai_Claude_Docs__guide",
+      "tool_input": {
+        "items": ["topic.index"]
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=mcp__claude_ai_Claude_Docs__guide|prog=|sub=mcp__claude_ai_Claude_Docs__guide|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-c372ab10d52f",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=claude-code-guide|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Verify rule-loading semantics",
+        "model": "haiku",
+        "prompt": "Answer from current official Claude Code documentation (cite URLs). Questions about memory/instruction file loading:\n1. For `.claude/rules/*.md` files, what YAML frontmatter key scopes a rule to file paths? Is it `paths:` only? Is `applies-to:` or `globs:` recognized at all? What happens to a rule whose frontmatter has an unrecognized key — does it load unconditionally?\n2. Exact accepted formats for `paths:` — YAML list, single string, comma-separated string, brace expansion? \n3. When does a path-scoped rule load — when Claude Reads a matching file, Edits/Writes it, or also via Glob/Grep/Bash? Does it stay loaded after?\n4. Are `~/.claude/rules/*.md` (user-level) rules supported, and are rules in a parent directory's `.claude/rules/` (above the repo root) loaded?\n5. Is there a documented total character limit for instruction files (a warning like \"25 instruction files add up to 152.5k chars, over the 150.0k-char total limit\")? What happens when exceeded — truncation, or just a warning?\n6. How do `@path` imports in CLAUDE.md work, and do imported files count toward that limit?\n7. Do skill descriptions count toward that limit?\nKeep the answer concise and state clearly where the docs are silent.",
+        "subagent_type": "claude-code-guide"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=claude-code-guide|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-545c6131dda5",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=dispatcher|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Dispatch tc-vrmdh",
+        "prompt": "--id tc-vrmdh",
+        "run_in_background": false,
+        "subagent_type": "dispatcher"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=dispatcher|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-3e7c694e3988",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=plan-decompose:plan-decomposer|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Decompose gmail-sync Plan A",
+        "prompt": "Run plan-decompose mode `decompose`.\n\n- Design source (APPROVED, operator-approved and landed on homelab main at a5e4fd717): /home/tcadmin/workspace/homelab/docs/plans/2026-10-02-gmail-sync-staged-pipeline.md. Use `pd_source` = that repo-relative path `docs/plans/2026-10-02-gmail-sync-staged-pipeline.md`.\n- Scope: §12 \"Next steps\" steps 2 and 3:\n  - Step 2 covers the live fixes, independent of Plan A: the restic backup job in pre-service mode plus the restic prune/check job (§6.9, §9 step 1); tc-du65k, the stray gmail-backup CronJob; and adding `suspend: true` to the gmail-sync CronJob manifest.\n  - Step 3 covers Plan A backup-first, in slices (a) through (g). Slices (b) and (c) MUST ship together as ONE deployable unit.\n  - Plans C and F, and the deferred Plan B, are OUT of scope. Record them as not decomposed.\n- Medium binding: beads (`plan-decompose:plan-decompose-beads`).\n- Absolute repo root: /home/tcadmin/workspace/homelab. Its beads tracker uses the `tc` prefix, and bd resolves it from that root. Run every bd command with cwd=/home/tcadmin/workspace/homelab (or `bd -C /home/tcadmin/workspace/homelab`). File nothing in any other tracker. If the tracker is unreachable, STOP and report; never fall back to another tracker.\n- bd actor: on every mutating bd call pass `--actor ae17fd8b-d155-40d0-9ef5-5737451b4557-decompose`. Never claim beads; packets stay deferred until release.\n- Tracking bead for gap reports: tc-4pm7f.\n- Sizing policy: use the skill's fallback defaults (implementer sonnet, 250k budget, pd_read_target 25).\n- Existing related beads. Do NOT duplicate them; reference them in packets, and where a packet supersedes one, say so in the report:\n  - tc-o9z0d (P1): S3 backup failing. The plan resolves it by replacement with the step-2 restic pre-service job. It is currently in_progress under a drain session that just landed an interim tar-retry patch (98bc2fa26).\n  - tc-du65k (P2): stray legacy gmail-backup CronJob.\n  - tc-7c395: its Released PV.\n  - tc-gmcv6: the databackup restic peer's retention flags.\n  - tc-arcs9: leaked Gmail labels (plan §9 step 3).\n  - tc-ufdvu and tc-sq4mn: older decomposition/observability beads that the operator wants updated or closed after this decomposition. Do NOT close them yourself; list in your report what each maps to.\n- Safety constraint from plan §9 step 0: never apply the full gmail-sync overlay until step 1 lands. Any packet that deploys MUST respect that. The old gmail-sync CronJob is suspended live, but its manifest lacks `suspend: true`.\n- If mode `check` finds gaps, including the plan's §11 open questions where they intersect packet scope, write the gap report to tc-4pm7f and STOP. Do not decompose around gaps. No operator override is given for gaps or a below-floor result.\n- Timeouts: give any long shell command an explicit timeout of up to 600000 ms, or run it in the background. Do not run builds, `nix flake check`, or full test suites. This task is decomposition only; implement nothing.\n\nReport back:\n- the docket id and its final `pd_phase`\n- the packet index (id, title, slice, blocked-by)\n- the not-decomposed list\n- whether there were gap reports\n- the mapping of related beads.",
+        "subagent_type": "plan-decompose:plan-decomposer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=plan-decompose:plan-decomposer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-0bf60efcc32c",
+    "tags": [
+      "shape:tool=Agent|prog=|sub=superpowers:code-reviewer|seq=|flags=|paths=|env=",
+      "family:Agent",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "Review mongo-repair change",
+        "prompt": "Independent, READ-ONLY review of one commit. Do not edit, commit, or run anything against a live cluster (no kubectl against real contexts; the tests use a stub).\n\nAbsolute repo root (a git worktree): /home/tcadmin/workspace/homelab/.worktrees/unifi-mongo-repair\nBranch `unifi-mongo-repair`, commit f02721a31 vs its parent e1f2dbff3. View with: git -C /home/tcadmin/workspace/homelab/.worktrees/unifi-mongo-repair show --no-ext-diff f02721a31\n\nFiles in the commit:\n- network/unificontroller/scripts/mongo-repair.sh (new)\n- network/unificontroller/scripts/tests/mongo-repair.bats (new)\n- network/unificontroller/justfile (new `repair-mongo` recipe)\n- network/unificontroller/README.md (docs)\n- scripts/pre-commit-hooks/check-bats.sh and nix/flake.nix (enrol the new bats dir)\n\nPurpose: a script plus `just repair-mongo` that performs an offline `mongod --repair` of the unifi-controller MongoDB PVC on k3s (kinfra) when mongod aborts on a WiredTiger checksum error: Longhorn snapshot, scale deploy to 0, wait for volume detach, one-off repair pod (uid 999, same image), then restore the original replica count. Deployment is Strategy Recreate, volume is a single-replica Longhorn RWO PVC. Context file: bead tc-f7ta8 (`bd show tc-f7ta8`, read-only) has the incident notes.\n\nReview for, and report findings under these headings:\n1. Correctness: logic bugs, set -e/trap interactions (e.g. does the EXIT trap always restore replicas on every failure path including die(), signals Ctrl-C/TERM, and a failure inside restore itself? is the double-restore on success safe?), polling loops falling through with stale variables, quoting, heredoc YAML, jsonpath expressions, what happens if the deployment is already at 0 replicas or the pod from a prior aborted run exists, name collisions.\n2. Safety: any path that leaves the app scaled to 0, leaves the PVC mounted by two pods, destroys data, or runs against the wrong cluster; is --force gating adequate; is the snapshot actually a sufficient safety net (snapshots live on the same replica/disk).\n3. Completeness: missing preconditions or docs; hook enrolment (check-bats.sh arrays and the nix/flake.nix `files` regex must stay consistent, other places that list enrolled roots, e.g. the flake hook description or docs).\n4. Test coverage: which behaviours are untested or only weakly asserted (look for assertions that cannot fail, stub drift from the real kubectl argument shapes the script emits). You MAY run `bats` on the suite from /home/tcadmin/workspace/homelab/.worktrees/unifi-mongo-repair/network/unificontroller/scripts (it takes seconds) and `shellcheck` on the script.\n5. Repo conventions: /home/tcadmin/workspace/homelab/CLAUDE.md and .claude/rules/kubectl-usage.md (always --context, never `config use-context`), exit code 1 must stay generic (specific meanings >= 2).\n\nFor each finding give: severity (blocker/major/minor/nit), file:line, the concrete failure scenario, and a suggested fix. Say explicitly if a heading has no findings. Do not pad; do not restate what the code does. Final report only.",
+        "subagent_type": "superpowers:code-reviewer"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/unifi-mongo-repair"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Agent|prog=|sub=superpowers:code-reviewer|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-df95a710792f",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=anthropic-skills:docs|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "anthropic-skills:docs"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=anthropic-skills:docs|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-a593f55f9f8f",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=bead-grooming:bead-grooming|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "tc-fh6s3 tc-8h8hb tc-1d72z tc-5nyze tc-n40nu tc-llx44 tc-go394 tc-rcvnm tc-p3x12 tc-xfm1e tc-zmf7r tc-ib0hx tc-kktf8",
+        "skill": "bead-grooming:bead-grooming"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=bead-grooming:bead-grooming|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-b07243eb5919",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=capability-model:capability-model|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "capability-model:capability-model"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=capability-model:capability-model|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-377566750978",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=capability-model|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "capability-model"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/nix-agent-support"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=capability-model|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-a9a3edbad212",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pb:unblock-human-beads|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pb:unblock-human-beads"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pb:unblock-human-beads|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-90fcda502f76",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=pn-workspace-rules:validate-workforest|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "pn-workspace-rules:validate-workforest"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=pn-workspace-rules:validate-workforest|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-8d7377d17e75",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=update-config|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "args": "Add a permission rule allowing `just` commands to run without the auto-mode classifier blocking them. The user said: \"i approve of running any just command\". This is for /home/tcadmin/workspace/homelab (a git submodule-style monorepo checkout) — specifically needed right now because `just deploy` in communication/email/gmail-sync was blocked by the \"Production Deploy\" classifier even after verbal user approval, and the error message says the fix is a Bash permission rule in settings, not something the chat-level approval can satisfy. Add an allow rule for the `just` command (e.g. `Bash(just *)` or equivalent) to the appropriate settings file (ask if unsure whether project .claude/settings.local.json or user-level settings is more appropriate — this repo already has .claude/settings.json for the project with plugins configured, so prefer a local, non-committed settings.local.json for this permission since it's project-specific and not something to commit).",
+        "skill": "update-config"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/communication/email/gmail-sync"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=update-config|seq=|flags=|paths=|env="
+  },
+  {
+    "case": "spec12-29ae9c3be558",
+    "tags": [
+      "shape:tool=Skill|prog=|sub=using-git-worktrees|seq=|flags=|paths=|env=",
+      "family:Skill",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Skill",
+      "tool_input": {
+        "skill": "using-git-worktrees"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Skill|prog=|sub=using-git-worktrees|seq=|flags=|paths=|env="
   }
 ]

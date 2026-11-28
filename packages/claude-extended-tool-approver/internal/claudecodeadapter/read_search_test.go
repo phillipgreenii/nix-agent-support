@@ -114,7 +114,7 @@ func TestReadGlobGrepAdapters(t *testing.T) {
 		}
 	})
 	t.Run("unmapped tool still errors", func(t *testing.T) {
-		in := searchInput(t, root, "WebSearch", "x", "")
+		in := searchInput(t, root, "SomeNewTool", "x", "")
 		if _, err := Evaluate(in, RequestConfig{ProjectRoot: root}, cmddesc.DefaultRegistry(), effectpolicy.DefaultPolicies(), effectpolicy.DefaultGraphPolicies()); err == nil || !strings.Contains(err.Error(), "unsupported tool") {
 			t.Fatalf("err = %v", err)
 		}

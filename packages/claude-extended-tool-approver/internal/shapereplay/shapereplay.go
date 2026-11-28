@@ -101,7 +101,8 @@ func New() *Replayer {
 func Mapped(toolName string) bool {
 	return toolName == "Bash" ||
 		claudecodeadapter.IsFileEditTool(toolName) ||
-		claudecodeadapter.IsReadSearchTool(toolName)
+		claudecodeadapter.IsReadSearchTool(toolName) ||
+		claudecodeadapter.IsNonBashTool(toolName)
 }
 
 func (r *Replayer) evalOnce(in Input, projectRoot string) (evalcontract.Response, error) {

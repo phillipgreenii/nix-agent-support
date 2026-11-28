@@ -133,6 +133,11 @@ var fileToolAccess = map[string]cmddesc.PathAccess{
 	"Write":     cmddesc.AccessTruncate,
 	"Edit":      cmddesc.AccessModify,
 	"MultiEdit": cmddesc.AccessModify,
+	// NotebookEdit changes cells of an existing notebook (or inserts a cell)
+	// in place: the same access class as Edit, routed through the same path
+	// policies so a notebook write to .claude/settings.json is judged like
+	// an Edit of it.
+	"NotebookEdit": cmddesc.AccessModify,
 }
 
 // IsFileEditTool reports whether toolName is one BuildFileToolGraph handles
@@ -170,7 +175,7 @@ func BuildFileToolGraph(input *hookio.HookInput) (structural, interpreted effect
 	if !ok {
 		return effectgraph.Graph{}, effectgraph.Graph{}, fmt.Errorf("claudecodeadapter: %s is not a one-node file-edit tool", input.ToolName)
 	}
-	path, err := input.FilePath()
+	path, source, err := editToolPath(input)
 	if err != nil {
 		return effectgraph.Graph{}, effectgraph.Graph{}, fmt.Errorf("claudecodeadapter: %w", err)
 	}
@@ -186,7 +191,7 @@ func BuildFileToolGraph(input *hookio.HookInput) (structural, interpreted effect
 					Kind:   cmddesc.EffectPath,
 					Path:   path,
 					Access: access,
-					Source: "tool_input.file_path",
+					Source: source,
 				}},
 			},
 			{ID: fileID, Kind: effectgraph.NodeFile, Label: path},
@@ -355,7 +360,7 @@ func Evaluate(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, 
 			return evalcontract.Response{}, err
 		}
 		pctx := effectpolicy.BuildPolicyContext(request(input, cfg))
-		return effectpolicy.EvaluateGraph(structural, interpreted, policies, graphPolicies, pctx), nil
+		return planModeCap(input, effectpolicy.EvaluateGraph(structural, interpreted, policies, graphPolicies, pctx)), nil
 	case IsReadSearchTool(input.ToolName):
 		structural, interpreted, err := BuildReadToolGraph(input)
 		if err != nil {
@@ -363,6 +368,8 @@ func Evaluate(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, 
 		}
 		pctx := effectpolicy.BuildPolicyContext(request(input, cfg))
 		return effectpolicy.EvaluateGraph(structural, interpreted, policies, graphPolicies, pctx), nil
+	case IsNonBashTool(input.ToolName):
+		return evaluateNonBashTool(input, cfg, policies, graphPolicies)
 	default:
 		return evalcontract.Response{}, fmt.Errorf("claudecodeadapter: unsupported tool %s", input.ToolName)
 	}

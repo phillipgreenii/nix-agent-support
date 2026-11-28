@@ -523,3 +523,28 @@ func TestP15ReportPhase4Packet11(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "phase4-11.md"), md)
 }
+
+// TestP15ReportPhase4Packet12 pins the committed P15 approve-reachability report
+// for the non-Bash tool mappings. Regenerate with:
+// go test ./internal/effectpolicy -run TestP15ReportPhase4Packet12 -update
+func TestP15ReportPhase4Packet12(t *testing.T) {
+	rep, err := GeneratePhase4Packet12P15()
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Fact] = true
+	}
+	for _, want := range []string{"first-party tool (Skill, Agent, Monitor, TaskStop, ...)", "WebFetch of an allowlisted host", "MCP tool with a read verb"} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, not := range []string{"WebFetch of an unlisted host", "WebFetch of a GitHub release asset", "MCP tool with a mutating or unknown verb"} {
+		if permitted[not] {
+			t.Errorf("P15 report lists %q as Permitted", not)
+		}
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "phase4-12.md"), rep.Markdown())
+}

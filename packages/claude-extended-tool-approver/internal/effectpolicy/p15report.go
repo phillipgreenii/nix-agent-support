@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectgraph"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 )
@@ -1285,6 +1286,61 @@ func GeneratePhase4Packet11P15(root string) (*P15Report, error) {
 		}
 		rep.probe(root, reg, c.prefix+" (plain invocation)", c.plain)
 		rep.probeFlags(root, reg, schema, c.prefix, c.suffix)
+	}
+	return rep, nil
+}
+
+// phase4Packet12Probes are the effect shapes the non-Bash tool mappings in
+// internal/claudecodeadapter hand to the engine: a first-party tool call with no
+// observable effect, WebFetch reads of an allowlisted host (a GitHub release
+// asset adds an opaque effect), and MCP calls stated as a remote read or mutate.
+var phase4Packet12Probes = []struct {
+	fact, probe string
+	effects     []cmddesc.Effect
+	vetted      []string
+}{
+	{"first-party tool (Skill, Agent, Monitor, TaskStop, ...)", "tool call with no filesystem, network or exec effect", nil, nil},
+	{
+		"WebFetch of an allowlisted host", "inbound net effect, host docs.anthropic.com",
+		[]cmddesc.Effect{{Kind: cmddesc.EffectNet, Host: "docs.anthropic.com", Direction: cmddesc.NetInbound, Method: "GET"}},
+		[]string{"docs.anthropic.com"},
+	},
+	{
+		"WebFetch of an unlisted host", "inbound net effect, host unlisted.example",
+		[]cmddesc.Effect{{Kind: cmddesc.EffectNet, Host: "unlisted.example", Direction: cmddesc.NetInbound, Method: "GET"}},
+		[]string{"docs.anthropic.com"},
+	},
+	{
+		"WebFetch of a GitHub release asset", "inbound net effect plus an opaque effect",
+		[]cmddesc.Effect{{Kind: cmddesc.EffectNet, Host: "github.com", Direction: cmddesc.NetInbound, Method: "GET"}, {Kind: cmddesc.EffectOpaque, Detail: "GitHub release binary download"}},
+		[]string{"github.com"},
+	},
+	{
+		"MCP tool with a read verb", "remote read on mcp:server",
+		[]cmddesc.Effect{{Kind: cmddesc.EffectRemote, Resource: "mcp:server", Operation: "read"}},
+		nil,
+	},
+	{
+		"MCP tool with a mutating or unknown verb", "remote mutate on mcp:server",
+		[]cmddesc.Effect{{Kind: cmddesc.EffectRemote, Resource: "mcp:server", Operation: "mutate"}},
+		nil,
+	},
+}
+
+// GeneratePhase4Packet12P15 builds the P15 report for the non-Bash tool
+// mappings: each effect shape the adapter produces is judged through the real
+// engine policies (EvaluateGraph), never by reading a table as a verdict (P14).
+func GeneratePhase4Packet12P15() (*P15Report, error) {
+	rep := &P15Report{
+		Subject:   "non-Bash tools (first-party tools, WebFetch, WebSearch, MCP)",
+		Generator: "GeneratePhase4Packet12P15",
+		Test:      "TestP15ReportPhase4Packet12",
+	}
+	for _, p := range phase4Packet12Probes {
+		g := effectgraph.Graph{Nodes: []effectgraph.Node{{ID: "n0", Kind: effectgraph.NodeCommand, Label: p.fact, Effects: p.effects}}}
+		pctx := BuildPolicyContext(evalcontract.Request{VettedHosts: p.vetted})
+		resp := EvaluateGraph(g, g, DefaultPolicies(), DefaultGraphPolicies(), pctx)
+		rep.Entries = append(rep.Entries, P15Entry{Fact: p.fact, Probe: p.probe, Decision: resp.Decision})
 	}
 	return rep, nil
 }

@@ -127,8 +127,8 @@ func TestReplayReadGlobGrepGoThroughTheAdapter(t *testing.T) {
 
 func TestReplayUnmappedToolAbstains(t *testing.T) {
 	_, proj, _ := fixtureTree(t)
-	res := New().Replay(Input{ToolName: "Skill", ToolInputJSON: `{"skill":"x"}`, CWD: proj})
-	if res.Decision != "abstain" || !res.Unmapped || !strings.Contains(res.Reason, "unsupported tool Skill") {
+	res := New().Replay(Input{ToolName: "FutureTool", ToolInputJSON: `{"skill":"x"}`, CWD: proj})
+	if res.Decision != "abstain" || !res.Unmapped || !strings.Contains(res.Reason, "unsupported tool FutureTool") {
 		t.Fatalf("got %+v", res)
 	}
 }
