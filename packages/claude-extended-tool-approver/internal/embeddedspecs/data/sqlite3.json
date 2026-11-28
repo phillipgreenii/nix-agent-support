@@ -80,6 +80,18 @@
           "source": "sqlite3 -help, SQLite 3.51.2 (verified 2026-10-12, tc-9brrd; https://sqlite.org/cli.html \"Command-line options\"): \"-[no]header turn headers on or off\""
         }
       },
+      "-help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sqlite3 -help, SQLite 3.51.2 (verified 2026-11-28; https://sqlite.org/cli.html \"Command-line options\"): \"-help show this message\""
+        }
+      },
       "-init": {
         "arity": "one",
         "operand": {
@@ -114,6 +126,18 @@
         },
         "citation": {
           "source": "sqlite3 -help, SQLite 3.51.2 (verified 2026-10-12, tc-9brrd; https://sqlite.org/cli.html \"Command-line options\"): \"-readonly open the database read-only\""
+        }
+      },
+      "-version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sqlite3 -help, SQLite 3.51.2 (verified 2026-11-28; https://sqlite.org/cli.html \"Command-line options\"): \"-version show SQLite version\""
         }
       }
     },

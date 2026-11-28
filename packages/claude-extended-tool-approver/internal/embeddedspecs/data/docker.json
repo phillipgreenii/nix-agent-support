@@ -1,0 +1,890 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "docker",
+  "command": {
+    "name": "docker",
+    "provenance": "docker --help (Docker 29.9.3), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (top-level fact)"
+      },
+      "stdin": {
+        "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (top-level fact)"
+      },
+      "stdout": {
+        "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (top-level fact)"
+      },
+      "unknownFlag": {
+        "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (top-level fact)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (flag --help listed in the Options section)"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (flag --version listed in the Options section)"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (flag -h listed in the Options section)"
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (flag -v listed in the Options section)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "docker --help (Docker 29.9.3), this host 2026-11-28 (Usage line operands)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "images": {
+        "name": "images",
+        "provenance": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images",
+        "citations": {
+          "provenance": {
+            "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (top-level fact)"
+          },
+          "stdin": {
+            "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (top-level fact)"
+          },
+          "stdout": {
+            "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (top-level fact)"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --all listed in the Options section)"
+            }
+          },
+          "--digests": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --digests listed in the Options section)"
+            }
+          },
+          "--filter": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --filter listed in the Options section)"
+            }
+          },
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --format listed in the Options section)"
+            }
+          },
+          "--no-trunc": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --no-trunc listed in the Options section)"
+            }
+          },
+          "--quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --quiet listed in the Options section)"
+            }
+          },
+          "--tree": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag --tree listed in the Options section)"
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag -a listed in the Options section)"
+            }
+          },
+          "-f": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag -f listed in the Options section)"
+            }
+          },
+          "-q": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (flag -q listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "docker-engine",
+            "citation": {
+              "source": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "info": {
+        "name": "info",
+        "provenance": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information",
+        "citations": {
+          "provenance": {
+            "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (top-level fact)"
+          },
+          "stdin": {
+            "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (top-level fact)"
+          },
+          "stdout": {
+            "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (top-level fact)"
+          }
+        },
+        "flags": {
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (flag --format listed in the Options section)"
+            }
+          },
+          "-f": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (flag -f listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "docker-engine",
+            "citation": {
+              "source": "docker info --help (Docker 29.9.3), this host 2026-11-28: Display system-wide information (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "inspect": {
+        "name": "inspect",
+        "provenance": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects",
+        "citations": {
+          "provenance": {
+            "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (top-level fact)"
+          },
+          "stdin": {
+            "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (top-level fact)"
+          },
+          "stdout": {
+            "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (top-level fact)"
+          }
+        },
+        "flags": {
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (flag --format listed in the Options section)"
+            }
+          },
+          "--size": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (flag --size listed in the Options section)"
+            }
+          },
+          "--type": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (flag --type listed in the Options section)"
+            }
+          },
+          "-f": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (flag -f listed in the Options section)"
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (flag -s listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "docker-engine",
+            "citation": {
+              "source": "docker inspect --help (Docker 29.9.3), this host 2026-11-28: Return low-level information on Docker objects (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "logs": {
+        "name": "logs",
+        "provenance": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container",
+        "citations": {
+          "provenance": {
+            "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (top-level fact)"
+          },
+          "stdin": {
+            "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (top-level fact)"
+          },
+          "stdout": {
+            "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (top-level fact)"
+          }
+        },
+        "flags": {
+          "--details": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag --details listed in the Options section)"
+            }
+          },
+          "--follow": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag --follow listed in the Options section)"
+            }
+          },
+          "--since": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag --since listed in the Options section)"
+            }
+          },
+          "--tail": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag --tail listed in the Options section)"
+            }
+          },
+          "--timestamps": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag --timestamps listed in the Options section)"
+            }
+          },
+          "--until": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag --until listed in the Options section)"
+            }
+          },
+          "-f": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag -f listed in the Options section)"
+            }
+          },
+          "-n": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag -n listed in the Options section)"
+            }
+          },
+          "-t": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (flag -t listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "docker-engine",
+            "citation": {
+              "source": "docker logs --help (Docker 29.9.3), this host 2026-11-28: Fetch the logs of a container (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "ps": {
+        "name": "ps",
+        "provenance": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers",
+        "citations": {
+          "provenance": {
+            "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (top-level fact)"
+          },
+          "stdin": {
+            "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (top-level fact)"
+          },
+          "stdout": {
+            "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (top-level fact)"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --all listed in the Options section)"
+            }
+          },
+          "--filter": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --filter listed in the Options section)"
+            }
+          },
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --format listed in the Options section)"
+            }
+          },
+          "--last": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --last listed in the Options section)"
+            }
+          },
+          "--latest": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --latest listed in the Options section)"
+            }
+          },
+          "--no-trunc": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --no-trunc listed in the Options section)"
+            }
+          },
+          "--quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --quiet listed in the Options section)"
+            }
+          },
+          "--size": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag --size listed in the Options section)"
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag -a listed in the Options section)"
+            }
+          },
+          "-f": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag -f listed in the Options section)"
+            }
+          },
+          "-l": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag -l listed in the Options section)"
+            }
+          },
+          "-n": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag -n listed in the Options section)"
+            }
+          },
+          "-q": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag -q listed in the Options section)"
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (flag -s listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "docker-engine",
+            "citation": {
+              "source": "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "version": {
+        "name": "version",
+        "provenance": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information",
+        "citations": {
+          "provenance": {
+            "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (top-level fact)"
+          },
+          "stdin": {
+            "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (top-level fact)"
+          },
+          "stdout": {
+            "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (top-level fact)"
+          }
+        },
+        "flags": {
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (flag --format listed in the Options section)"
+            }
+          },
+          "-f": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (flag -f listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "docker-engine",
+            "citation": {
+              "source": "docker version --help (Docker 29.9.3), this host 2026-11-28: Show the Docker version information (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

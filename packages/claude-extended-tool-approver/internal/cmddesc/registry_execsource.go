@@ -90,7 +90,7 @@ var sqlite3Schema = CommandSchema{
 		"-init":     {Arity: ArityOne, Operand: ConfigSource},
 		"-cmd":      {Arity: ArityOne, Operand: ExecOpaque},
 		"-readonly": inert, "-bail": inert, "-batch": inert, "-echo": inert,
-		"-header": inert, "-noheader": inert,
+		"-header": inert, "-noheader": inert, "-version": inert, "-help": inert,
 	},
 	Positionals: PositionalSpec{
 		Leading:         []OperandRole{PathModify},

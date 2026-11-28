@@ -1,0 +1,1450 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "vault",
+  "command": {
+    "name": "vault",
+    "provenance": "vault -h (Vault v1.21.4), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+      },
+      "stdin": {
+        "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+      },
+      "stdout": {
+        "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+      },
+      "unknownFlag": {
+        "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (flag --version listed in the Options section)"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+        }
+      },
+      "-help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (flag -v listed in the Options section)"
+        }
+      },
+      "-version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (flag -version listed in the Options section)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "vault -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "auth": {
+        "name": "auth",
+        "provenance": "vault auth -h (Vault v1.21.4), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault auth -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server",
+            "citations": {
+              "provenance": {
+                "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (top-level fact)"
+              }
+            },
+            "flags": {
+              "--format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (flag --format listed in the Options section)"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (flag --help listed in the Options section)"
+                }
+              },
+              "-detailed": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (flag -detailed listed in the Options section)"
+                }
+              },
+              "-format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (flag -format listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (Usage line operands)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "vault-server",
+                "citation": {
+                  "source": "vault auth list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled auth methods on the Vault server (the verb queries engine/server state and changes nothing)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "kv": {
+        "name": "kv",
+        "provenance": "vault kv -h (Vault v1.21.4), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault kv -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path",
+            "citations": {
+              "provenance": {
+                "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (top-level fact)"
+              }
+            },
+            "flags": {
+              "--format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (flag --format listed in the Options section)"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (flag --help listed in the Options section)"
+                }
+              },
+              "-format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (flag -format listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (flag -help listed in the Options section)"
+                }
+              },
+              "-mount": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (flag -mount listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (Usage line operands)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "vault-server",
+                "citation": {
+                  "source": "vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path (the verb queries engine/server state and changes nothing)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "operator": {
+        "name": "operator",
+        "provenance": "vault operator -h (Vault v1.21.4), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault operator -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "raft": {
+            "name": "raft",
+            "provenance": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault operator raft -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "subcommands": {
+              "list-peers": {
+                "name": "list-peers",
+                "provenance": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster",
+                "citations": {
+                  "provenance": {
+                    "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (top-level fact)"
+                  },
+                  "stdin": {
+                    "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (top-level fact)"
+                  },
+                  "stdout": {
+                    "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (top-level fact)"
+                  },
+                  "unknownFlag": {
+                    "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (top-level fact)"
+                  }
+                },
+                "flags": {
+                  "--format": {
+                    "arity": "one",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (flag --format listed in the Options section)"
+                    }
+                  },
+                  "--help": {
+                    "arity": "none",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (flag --help listed in the Options section)"
+                    }
+                  },
+                  "-format": {
+                    "arity": "one",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (flag -format listed in the Options section)"
+                    }
+                  },
+                  "-h": {
+                    "arity": "none",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (flag -h listed in the Options section)"
+                    }
+                  },
+                  "-help": {
+                    "arity": "none",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (flag -help listed in the Options section)"
+                    }
+                  }
+                },
+                "positionals": {
+                  "rest": {
+                    "kind": "literal"
+                  },
+                  "restOverride": {
+                    "role": {
+                      "kind": "literal"
+                    }
+                  },
+                  "citation": {
+                    "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (Usage line operands)"
+                  }
+                },
+                "implicitEffects": [
+                  {
+                    "role": {
+                      "kind": "remote",
+                      "operation": "read"
+                    },
+                    "target": "vault-server",
+                    "citation": {
+                      "source": "vault operator raft list-peers -h (Vault v1.21.4), this host 2026-11-28: Provides the details of all the peers in the Raft cluster (the verb queries engine/server state and changes nothing)"
+                    }
+                  }
+                ],
+                "stdin": "never",
+                "stdout": "content",
+                "unknownFlag": "insufficient",
+                "endOfOptions": true
+              }
+            }
+          }
+        }
+      },
+      "policy": {
+        "name": "policy",
+        "provenance": "vault policy -h (Vault v1.21.4), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault policy -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault",
+            "citations": {
+              "provenance": {
+                "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (top-level fact)"
+              }
+            },
+            "flags": {
+              "--format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (flag --format listed in the Options section)"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (flag --help listed in the Options section)"
+                }
+              },
+              "-format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (flag -format listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (Usage line operands)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "vault-server",
+                "citation": {
+                  "source": "vault policy list -h (Vault v1.21.4), this host 2026-11-28: Lists the policies installed in Vault (the verb queries engine/server state and changes nothing)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "read": {
+            "name": "read",
+            "provenance": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME",
+            "citations": {
+              "provenance": {
+                "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (top-level fact)"
+              }
+            },
+            "flags": {
+              "--format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (flag --format listed in the Options section)"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (flag --help listed in the Options section)"
+                }
+              },
+              "-format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (flag -format listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (Usage line operands)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "vault-server",
+                "citation": {
+                  "source": "vault policy read -h (Vault v1.21.4), this host 2026-11-28: Prints the contents and metadata of the Vault policy named NAME (the verb queries engine/server state and changes nothing)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "secrets": {
+        "name": "secrets",
+        "provenance": "vault secrets -h (Vault v1.21.4), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault secrets -h (Vault v1.21.4), this host 2026-11-28 (Usage line operands)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server",
+            "citations": {
+              "provenance": {
+                "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (top-level fact)"
+              }
+            },
+            "flags": {
+              "--format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (flag --format listed in the Options section)"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (flag --help listed in the Options section)"
+                }
+              },
+              "-detailed": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (flag -detailed listed in the Options section)"
+                }
+              },
+              "-format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (flag -format listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (Usage line operands)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "vault-server",
+                "citation": {
+                  "source": "vault secrets list -h (Vault v1.21.4), this host 2026-11-28: Lists the enabled secrets engines on the Vault server (the verb queries engine/server state and changes nothing)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "status": {
+        "name": "status",
+        "provenance": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed",
+        "citations": {
+          "provenance": {
+            "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (top-level fact)"
+          }
+        },
+        "flags": {
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (flag --format listed in the Options section)"
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (flag --help listed in the Options section)"
+            }
+          },
+          "-format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (flag -format listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "vault-server",
+            "citation": {
+              "source": "vault status -h (Vault v1.21.4), this host 2026-11-28: Prints the current state of Vault including whether it is sealed (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "version": {
+        "name": "version",
+        "provenance": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI",
+        "citations": {
+          "provenance": {
+            "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (Usage line operands)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "vault-server",
+            "citation": {
+              "source": "vault version -h (Vault v1.21.4), this host 2026-11-28: Prints the version of this Vault CLI (the verb queries engine/server state and changes nothing)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

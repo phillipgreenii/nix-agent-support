@@ -175,5 +175,8 @@
   "wtdone": "85afdb9deb24cae46240d3bd61446d827001f0ebe116bebe110aecb1e4144f39",
   "wtnew": "c87f92a17f06f2f8ba3ce86d10c5c5a7c39f00a1fb6cb49560887d8966a86700",
   "xargs": "00688678b42110a326c878b565e609e76688fd40ce2b4d4a5405bede92d3d78d",
-  "yq": "048058baec6290837088eefebd7085f34a1368d1cd7c0efda07c27b33d2c6f49"
+  "yq": "048058baec6290837088eefebd7085f34a1368d1cd7c0efda07c27b33d2c6f49",
+  "docker": null,
+  "vault": null,
+  "kill": null
 }

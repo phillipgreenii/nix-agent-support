@@ -1176,3 +1176,59 @@ func GeneratePhase4Packet9P15(root string) (*P15Report, error) {
 	}
 	return rep, nil
 }
+
+// phase4Packet10Commands lists the command paths the infrastructure packet gave
+// a schema or a subcommand (internal/cmddesc/registry_infra.go), with the same
+// fields as phase4Packet9Commands.
+var phase4Packet10Commands = []struct {
+	path   []string
+	prefix string
+	suffix string
+	plain  string
+}{
+	{[]string{"kill"}, "kill", " 1234", "kill -0 1234"},
+	{[]string{"docker", "ps"}, "docker ps", "", "docker ps"},
+	{[]string{"docker", "images"}, "docker images", "", "docker images"},
+	{[]string{"docker", "logs"}, "docker logs", " container1", "docker logs container1"},
+	{[]string{"docker", "inspect"}, "docker inspect", " container1", "docker inspect container1"},
+	{[]string{"docker", "version"}, "docker version", "", "docker version"},
+	{[]string{"docker", "info"}, "docker info", "", "docker info"},
+	{[]string{"vault", "status"}, "vault status", "", "vault status"},
+	{[]string{"vault", "version"}, "vault version", "", "vault version"},
+	{[]string{"vault", "kv", "list"}, "vault kv list", " secret/", "vault kv list secret/"},
+	{[]string{"vault", "auth", "list"}, "vault auth list", "", "vault auth list"},
+	{[]string{"vault", "secrets", "list"}, "vault secrets list", "", "vault secrets list"},
+	{[]string{"vault", "policy", "list"}, "vault policy list", "", "vault policy list"},
+	{[]string{"vault", "policy", "read"}, "vault policy read", " my-policy", "vault policy read my-policy"},
+	{[]string{"vault", "operator", "raft", "list-peers"}, "vault operator raft list-peers", "", "vault operator raft list-peers"},
+}
+
+// GeneratePhase4Packet10P15 builds the P15 report for the infrastructure packet
+// (kill, docker and vault): every flag of every schema or subcommand it added,
+// probed through the real engine as `<command> <flag> [x]<suffix>`, plus the
+// plain invocation of each. Verdicts come from Evaluate, never from reading a
+// spec value (P14). root is a project root the probes run in.
+func GeneratePhase4Packet10P15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	rep := &P15Report{
+		Subject:   "infrastructure schemas (kill null signal, docker read verbs, vault metadata reads)",
+		Generator: "GeneratePhase4Packet10P15",
+		Test:      "TestP15ReportPhase4Packet10",
+	}
+	for _, c := range phase4Packet10Commands {
+		schema, ok := reg.Lookup(c.path[0])
+		if !ok {
+			return nil, fmt.Errorf("p15: no %s schema registered", c.path[0])
+		}
+		for _, sub := range c.path[1:] {
+			next, ok := schema.Subcommands[sub]
+			if !ok {
+				return nil, fmt.Errorf("p15: no %v schema registered", c.path)
+			}
+			schema = next
+		}
+		rep.probe(root, reg, c.prefix+" (plain invocation)", c.plain)
+		rep.probeFlags(root, reg, schema, c.prefix, c.suffix)
+	}
+	return rep, nil
+}

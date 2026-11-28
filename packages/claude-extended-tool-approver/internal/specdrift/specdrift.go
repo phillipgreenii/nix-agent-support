@@ -90,6 +90,13 @@ var Exempt = map[string]bool{
 	"fdisk": true, "parted": true, "reboot": true, "shutdown": true,
 	"halt": true, "poweroff": true, "dd": true, "wget": true, "nc": true,
 	"ncat": true, "netcat": true, "telnet": true, "sftp": true,
+	// Infrastructure specs (cmddesc.infraSchemas): docker lists its installed CLI
+	// plugins (buildx, compose) in --help, so its text depends on the host and no
+	// ONE pinned help hash exists; vault is BUSL-licensed (unfree), which the
+	// check sandbox's nixpkgs does not allow, so it cannot be put on PATH; kill is
+	// a bash builtin that shadows the util-linux binary (BSD kill on darwin).
+	// Evidence is cited per fact in data/{docker,vault,kill}.json.
+	"docker": true, "vault": true, "kill": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved

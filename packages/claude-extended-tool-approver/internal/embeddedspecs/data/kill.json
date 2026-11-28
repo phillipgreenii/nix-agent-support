@@ -1,0 +1,79 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "kill",
+  "command": {
+    "name": "kill",
+    "provenance": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (top-level fact)"
+      },
+      "stdin": {
+        "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (top-level fact)"
+      },
+      "stdout": {
+        "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (top-level fact)"
+      },
+      "unknownFlag": {
+        "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (top-level fact)"
+      }
+    },
+    "flags": {
+      "-0": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (flag -0 listed in the Options section)"
+        }
+      },
+      "-L": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (flag -L listed in the Options section)"
+        }
+      },
+      "-l": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (flag -l listed in the Options section)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "unmodeled"
+      },
+      "restOverride": {
+        "flags": ["-0", "-l", "-L"],
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "bash builtin `help kill` (bash 5.3) and kill(2) signal 0, this host 2026-11-28 (Usage line operands)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

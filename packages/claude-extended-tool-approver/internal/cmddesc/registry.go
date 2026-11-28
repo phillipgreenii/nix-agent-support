@@ -37,7 +37,14 @@ func (r Registry) Names() []string {
 // tee are the proof that another command is ONLY a registry entry; sh is the
 // proof that a second NAME for the same semantics is only a second key.
 func DefaultRegistry() Registry {
-	return NewRegistry(append(append(coreSchemas(), pluginToolSchemas()...), append(repoBaseToolSchemas(), append(pbToolSchemas(), append(pluginProbeSchemas(), append(ziprecruiterToolSchemas(), append(safecmdsNoSpecSchemas(), append(dangerousCmdsSchemas(), buildtoolsSchemas()...)...)...)...)...)...)...)...)
+	all := append(coreSchemas(), pluginToolSchemas()...)
+	for _, more := range [][]CommandSchema{
+		repoBaseToolSchemas(), pbToolSchemas(), pluginProbeSchemas(), ziprecruiterToolSchemas(),
+		safecmdsNoSpecSchemas(), dangerousCmdsSchemas(), buildtoolsSchemas(), infraSchemas(),
+	} {
+		all = append(all, more...)
+	}
+	return NewRegistry(all...)
 }
 
 // coreSchemas is the registry as it stood before pg2-cjfpy.2/.3; the plugin-
