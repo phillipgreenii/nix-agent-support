@@ -2549,6 +2549,9 @@
         "name": "log",
         "provenance": "git version 2.54.0, git help log",
         "citations": {
+          "numericCount": {
+            "source": "git help log, Commit Limiting: \"-<number>, -n <number>, --max-count=<number>\" limits the number of commits to output; the -<number> spelling is the same count as -n <number>"
+          },
           "provenance": {
             "source": "git log -h: \"usage: git log [<options>] [<revision-range>] [[--] <path>...]\""
           },
@@ -2807,6 +2810,7 @@
         "stdin": "never",
         "stdout": "metadata",
         "unknownFlag": "insufficient",
+        "numericCount": true,
         "endOfOptions": true
       },
       "ls-files": {

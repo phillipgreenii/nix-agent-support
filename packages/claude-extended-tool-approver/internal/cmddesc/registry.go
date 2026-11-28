@@ -681,9 +681,13 @@ var gitLogSchema = CommandSchema{
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathRead, Target: ".git"},
 	},
-	Stdin:        StdinNever,
-	Stdout:       StdoutMetadata,
-	UnknownFlag:  UnknownFlagInsufficient,
+	Stdin:       StdinNever,
+	Stdout:      StdoutMetadata,
+	UnknownFlag: UnknownFlagInsufficient,
+	// `git log -5` is the documented "-<number>" spelling of --max-count
+	// (git help log, "Commit Limiting": "-<number>, -n <number>,
+	// --max-count=<number>"), an inert count like `-n 5`.
+	NumericCount: true,
 	EndOfOptions: true,
 }
 
