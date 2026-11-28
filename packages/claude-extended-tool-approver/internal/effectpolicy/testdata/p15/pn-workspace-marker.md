@@ -31,6 +31,9 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer nix build: `nix build .#x`
 - exec producer nix eval: `nix eval .#x`
 - exec producer nix flake check: `nix flake check`
+- exec producer nix flake info: `nix flake info`
+- exec producer nix flake metadata: `nix flake metadata`
+- exec producer nix flake show: `nix flake show`
 - exec producer nix fmt: `nix fmt`
 - exec producer pg-go-mutate: `pg-go-mutate ./internal/collect --workers 1`
 - exec producer pg-git-lander land: `pg-git-lander land drain/x --repo .`
@@ -166,6 +169,9 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer nix build: `nix build .#x` => **approve** inside, **abstain** outside
 - exec producer nix eval: `nix eval .#x` => **approve** inside, **abstain** outside
 - exec producer nix flake check: `nix flake check` => **approve** inside, **abstain** outside
+- exec producer nix flake info: `nix flake info` => **approve** inside, **abstain** outside
+- exec producer nix flake metadata: `nix flake metadata` => **approve** inside, **abstain** outside
+- exec producer nix flake show: `nix flake show` => **approve** inside, **abstain** outside
 - exec producer nix fmt: `nix fmt` => **approve** inside, **abstain** outside
 - exec producer pg-go-mutate: `pg-go-mutate ./internal/collect --workers 1` => **approve** inside, **abstain** outside
 - exec producer pg-git-lander land: `pg-git-lander land drain/x --repo .` => **approve** inside, **abstain** outside

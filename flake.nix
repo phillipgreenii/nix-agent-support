@@ -7740,7 +7740,10 @@
                       pkgs.treefmt
                       pkgs.yq-go # yq (mikefarah) -- see internal/embeddedspecs/data/yq.json's own provenance
                       pkgs.bash # bash, sh
-                      pkgs.nix
+                      pkgs.nix # also nix-env, nix-store and nix-instantiate (data/nix-*.json)
+                      pkgs.cue # data/cue.json
+                      pkgs.statix # data/statix.json
+                      pkgs.nixos-rebuild # data/nixos-rebuild.json
                       pkgs.sqlite # sqlite3 (data/sqlite3.json; pinned help fixture is nixpkgs sqlite)
                       # pg2-cjfpy.2: the plugin-instructed CLIs now embedded as built-in
                       # specs (cmddesc/registry_plugin_tools.go). Third-party:

@@ -1,0 +1,274 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "statix",
+  "command": {
+    "name": "statix",
+    "provenance": "statix --help (statix 0.5.x), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "statix: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+      },
+      "stdin": {
+        "source": "statix: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+      },
+      "stdout": {
+        "source": "statix: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+      },
+      "unknownFlag": {
+        "source": "statix: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "statix --help (statix): \"-h, --help Print help\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "statix --help (statix): \"-h, --help Print help\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "statix: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help (operand layout from the synopsis)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "check": {
+        "name": "check",
+        "provenance": "statix check --help, this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "statix check: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          },
+          "stdin": {
+            "source": "statix check: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          },
+          "stdout": {
+            "source": "statix check: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          },
+          "unknownFlag": {
+            "source": "statix check: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          }
+        },
+        "flags": {
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-o, --format <FORMAT> Output format. Supported values: stderr, errfmt, json [default: stderr]\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-h, --help Print help\""
+            }
+          },
+          "--ignore": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-i, --ignore <IGNORE> Globs of file patterns to skip\""
+            }
+          },
+          "--unrestricted": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-u, --unrestricted Don't respect .gitignore files\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-h, --help Print help\""
+            }
+          },
+          "-i": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-i, --ignore <IGNORE> Globs of file patterns to skip\""
+            }
+          },
+          "-o": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-o, --format <FORMAT> Output format. Supported values: stderr, errfmt, json [default: stderr]\""
+            }
+          },
+          "-u": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix check --help (statix-check): \"-u, --unrestricted Don't respect .gitignore files\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "path-read"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "statix check: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help (operand layout from the synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "whenNoPositionals": true,
+            "citation": {
+              "source": "statix check: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help (the effect follows from the documented behavior of the operation)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "explain": {
+        "name": "explain",
+        "provenance": "statix explain --help, this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "statix explain: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          },
+          "stdin": {
+            "source": "statix explain: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          },
+          "stdout": {
+            "source": "statix explain: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          },
+          "unknownFlag": {
+            "source": "statix explain: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix explain --help (statix-explain): \"-h, --help Print help\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "statix explain --help (statix-explain): \"-h, --help Print help\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "statix explain: Usage: statix <COMMAND>; Commands: check, fix, single, explain, dump, list, help (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

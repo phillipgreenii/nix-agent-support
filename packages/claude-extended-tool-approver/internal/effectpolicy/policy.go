@@ -1024,6 +1024,12 @@ func (NetworkAccess) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 //     read-only listing form of a mount query) is deliberately NOT in this
 //     set and fails closed to Unknown.
 //
+//   - "system-activation", "profile-mutation": building and ACTIVATING a system
+//     configuration (nixos-rebuild or darwin-rebuild switch|boot|test|activate)
+//     or rewriting the user profile (nix-env --install|--upgrade|--uninstall|
+//     --set). Forbidden unconditionally, like the host-level operations above;
+//     the verdict is keyed on the operation and names no command.
+//
 //   - "dolt-server": starting, stopping or killing a Dolt SQL server (bd
 //     dolt start/stop/killall, slice 3n). REVISED by slice 3u per an
 //     operator ruling (Phillip, 2026-09-07, verbatim, recorded on tc-vn5z):
@@ -1101,6 +1107,8 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 		return Finding{Verdict: Unknown, Reason: "pr-create-draft is only covered for the github resource"}, true
 	case "assume-role":
 		return Finding{Verdict: Forbidden, Reason: "an agent must not assume a cloud role: production access comes only from an environment the operator assumed (operator ruling, Phillip, 2026-11-17)"}, true
+	case "system-activation", "profile-mutation":
+		return Finding{Verdict: Forbidden, Reason: "activating a system configuration or rewriting the user profile (" + e.Operation + ") changes the running machine; the old nix rule rejected it outright"}, true
 	case "privilege-escalation", "host-power-state", "filesystem-mount", "disk-partition-format", "raw-block-copy", "raw-network-client":
 		return Finding{Verdict: Forbidden, Reason: "host-level operation blocked outright (" + e.Operation + "): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session"}, true
 	case "pr-create":

@@ -19,6 +19,111 @@
         "source": "darwin-rebuild --help: full option listing reviewed; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
       }
     },
+    "flags": {
+      "--flake": {
+        "arity": "one",
+        "operand": {
+          "kind": "allowed-literal",
+          "set": "local-flake-installable"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "darwin-rebuild --help: \"[--no-flake | [--flake flake]\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+        }
+      },
+      "--option": {
+        "arity": "n",
+        "operand": {
+          "kind": "literal"
+        },
+        "operands": [
+          {
+            "kind": "option-name",
+            "set": "nix-settings"
+          },
+          {
+            "kind": "option-value",
+            "set": "nix-settings"
+          }
+        ],
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild(8) (darwin-rebuild forwards its non-action options to nix, as nixos-rebuild does): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+        }
+      },
+      "--override-input": {
+        "arity": "n",
+        "operand": {
+          "kind": "literal"
+        },
+        "operands": [
+          {
+            "kind": "literal"
+          },
+          {
+            "kind": "literal"
+          }
+        ],
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild(8) (darwin-rebuild forwards its non-action options to nix, as nixos-rebuild does): \"[--update-input UPDATE_INPUT] [--override-input OVERRIDE_INPUT OVER‐\""
+        }
+      },
+      "--print-build-logs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "darwin-rebuild --help: \"[--print-build-logs | -L] [--impure] [-I path]\""
+        }
+      },
+      "--show-trace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "darwin-rebuild --help: \"[--keep-going | -k] [--keep-failed | -K] [--fallback] [--show-trace]\""
+        }
+      },
+      "-L": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "darwin-rebuild --help: \"[--print-build-logs | -L] [--impure] [-I path]\""
+        }
+      }
+    },
     "positionals": {
       "rest": {
         "kind": "literal"
@@ -37,6 +142,157 @@
     "unknownFlag": "insufficient",
     "endOfOptions": true,
     "subcommands": {
+      "activate": {
+        "name": "activate",
+        "provenance": "darwin-rebuild --help: darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}",
+        "citations": {
+          "provenance": {
+            "source": "darwin-rebuild activate: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          },
+          "stdin": {
+            "source": "darwin-rebuild activate: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          },
+          "stdout": {
+            "source": "darwin-rebuild activate: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          },
+          "unknownFlag": {
+            "source": "darwin-rebuild activate: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--no-flake | [--flake flake]\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+            }
+          },
+          "--option": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "option-name",
+                "set": "nix-settings"
+              },
+              {
+                "kind": "option-value",
+                "set": "nix-settings"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8) (darwin-rebuild forwards its non-action options to nix, as nixos-rebuild does): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+            }
+          },
+          "--override-input": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "literal"
+              },
+              {
+                "kind": "literal"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8) (darwin-rebuild forwards its non-action options to nix, as nixos-rebuild does): \"[--update-input UPDATE_INPUT] [--override-input OVERRIDE_INPUT OVER‐\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--print-build-logs | -L] [--impure] [-I path]\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--keep-going | -k] [--keep-failed | -K] [--fallback] [--show-trace]\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--print-build-logs | -L] [--impure] [-I path]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "darwin-rebuild activate: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\" (operand layout from the synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "system-activation"
+            },
+            "target": "darwin-rebuild activate",
+            "citation": {
+              "source": "darwin-rebuild activate: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\" (the effect follows from the documented behavior of the operation)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "build": {
         "name": "build",
         "provenance": "darwin-rebuild --help (nix-darwin), this host 2026-10-05",
@@ -158,6 +414,157 @@
         ],
         "stdin": "never",
         "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "switch": {
+        "name": "switch",
+        "provenance": "darwin-rebuild --help: darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}",
+        "citations": {
+          "provenance": {
+            "source": "darwin-rebuild switch: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          },
+          "stdin": {
+            "source": "darwin-rebuild switch: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          },
+          "stdout": {
+            "source": "darwin-rebuild switch: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          },
+          "unknownFlag": {
+            "source": "darwin-rebuild switch: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--no-flake | [--flake flake]\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\""
+            }
+          },
+          "--option": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "option-name",
+                "set": "nix-settings"
+              },
+              {
+                "kind": "option-value",
+                "set": "nix-settings"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8) (darwin-rebuild forwards its non-action options to nix, as nixos-rebuild does): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+            }
+          },
+          "--override-input": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "literal"
+              },
+              {
+                "kind": "literal"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8) (darwin-rebuild forwards its non-action options to nix, as nixos-rebuild does): \"[--update-input UPDATE_INPUT] [--override-input OVERRIDE_INPUT OVER‐\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--print-build-logs | -L] [--impure] [-I path]\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--keep-going | -k] [--keep-failed | -K] [--fallback] [--show-trace]\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "darwin-rebuild --help: \"[--print-build-logs | -L] [--impure] [-I path]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "darwin-rebuild switch: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\" (operand layout from the synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "system-activation"
+            },
+            "target": "darwin-rebuild switch",
+            "citation": {
+              "source": "darwin-rebuild switch: darwin-rebuild --help: \"darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}\" (the effect follows from the documented behavior of the operation)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "none",
         "unknownFlag": "insufficient",
         "endOfOptions": true
       }

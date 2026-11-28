@@ -1,0 +1,339 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "nix-env",
+  "command": {
+    "name": "nix-env",
+    "provenance": "nix-env(1) and nix-env --query manual pages (Nix 2.34.9), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "nix-env: Synopsis: nix-env operation [options] [arguments...] [--option name value] [--arg name value] [--argstr name value] [{--file | -f} path] [{--profile | -p} path] [--system-filter system] [--dry-run]"
+      },
+      "stdin": {
+        "source": "nix-env: Synopsis: nix-env operation [options] [arguments...] [--option name value] [--arg name value] [--argstr name value] [{--file | -f} path] [{--profile | -p} path] [--system-filter system] [--dry-run]"
+      },
+      "stdout": {
+        "source": "nix-env: Synopsis: nix-env operation [options] [arguments...] [--option name value] [--arg name value] [--argstr name value] [{--file | -f} path] [{--profile | -p} path] [--system-filter system] [--dry-run]"
+      },
+      "unknownFlag": {
+        "source": "nix-env: Synopsis: nix-env operation [options] [arguments...] [--option name value] [--arg name value] [--argstr name value] [{--file | -f} path] [{--profile | -p} path] [--system-filter system] [--dry-run]"
+      }
+    },
+    "flags": {
+      "--attr-path": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"| -s}] [{--attr-path | -P}] [--no-name] [{--compare-versions | -c}]\""
+        }
+      },
+      "--available": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"nix-env {--query | -q} names… [--installed | --available | -a] [{--status\""
+        }
+      },
+      "--description": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"[--system] [--drv-path] [--out-path] [--description] [--meta] [--xml]\""
+        }
+      },
+      "--drv-path": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"[--system] [--drv-path] [--out-path] [--description] [--meta] [--xml]\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env): \"• nix-env --help --<operation>\""
+        }
+      },
+      "--install": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env): \"• --install\""
+        }
+      },
+      "--installed": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"nix-env {--query | -q} names… [--installed | --available | -a] [{--status\""
+        }
+      },
+      "--json": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"[--json] [{--prebuilt-only | -b}] [{--attr | -A} attribute-path]\""
+        }
+      },
+      "--no-name": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"| -s}] [{--attr-path | -P}] [--no-name] [{--compare-versions | -c}]\""
+        }
+      },
+      "--out-path": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"[--system] [--drv-path] [--out-path] [--description] [--meta] [--xml]\""
+        }
+      },
+      "--query": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env): \"• --query\""
+        }
+      },
+      "--set": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env): \"• --set\""
+        }
+      },
+      "--status": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"nix-env {--query | -q} names… [--installed | --available | -a] [{--status\""
+        }
+      },
+      "--uninstall": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"For the --install, --upgrade, --uninstall, --switch-generation,\""
+        }
+      },
+      "--upgrade": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"pression) used by the --install, --upgrade, and --query --available\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"• --version\""
+        }
+      },
+      "-P": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"| -s}] [{--attr-path | -P}] [--no-name] [{--compare-versions | -c}]\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"nix-env {--query | -q} names… [--installed | --available | -a] [{--status\""
+        }
+      },
+      "-e": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-uninstall): \"nix-env {--uninstall | -e} drvnames…\""
+        }
+      },
+      "-i": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-install): \"nix-env {--install | -i} args… [{--prebuilt-only | -b}] [{--attr | -A}]\""
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"nix-env {--query | -q} names… [--installed | --available | -a] [{--status\""
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-query): \"| -s}] [{--attr-path | -P}] [--no-name] [{--compare-versions | -c}]\""
+        }
+      },
+      "-u": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-env --help (nix-env-upgrade): \"nix-env {--upgrade | -u} args [--lt | --leq | --eq | --always] [{--pre‐\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "nix-env: Synopsis: nix-env operation [options] [arguments...] [--option name value] [--arg name value] [--argstr name value] [{--file | -f} path] [{--profile | -p} path] [--system-filter system] [--dry-run] (operand layout from the synopsis)"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "profile-mutation"
+        },
+        "target": "nix-profile",
+        "whenFlags": [
+          "-i",
+          "--install",
+          "-u",
+          "--upgrade",
+          "-e",
+          "--uninstall",
+          "--set"
+        ],
+        "citation": {
+          "source": "nix-env: Synopsis: nix-env operation [options] [arguments...] [--option name value] [--arg name value] [--argstr name value] [{--file | -f} path] [{--profile | -p} path] [--system-filter system] [--dry-run] (the effect follows from the documented behavior of the operation)"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

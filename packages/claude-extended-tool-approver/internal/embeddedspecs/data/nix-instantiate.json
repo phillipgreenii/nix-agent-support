@@ -1,0 +1,79 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "nix-instantiate",
+  "command": {
+    "name": "nix-instantiate",
+    "provenance": "nix-instantiate(1) manual page (Nix 2.34.9), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "nix-instantiate: Synopsis: nix-instantiate [--parse | --eval [--strict] [--raw | --json | --xml] ] [--read-write-mode] [--arg name value] [{--attr| -A} attrPath] [--add-root path] [--expr | -E] files..."
+      },
+      "stdin": {
+        "source": "nix-instantiate: Synopsis: nix-instantiate [--parse | --eval [--strict] [--raw | --json | --xml] ] [--read-write-mode] [--arg name value] [{--attr| -A} attrPath] [--add-root path] [--expr | -E] files..."
+      },
+      "stdout": {
+        "source": "nix-instantiate: Synopsis: nix-instantiate [--parse | --eval [--strict] [--raw | --json | --xml] ] [--read-write-mode] [--arg name value] [{--attr| -A} attrPath] [--add-root path] [--expr | -E] files..."
+      },
+      "unknownFlag": {
+        "source": "nix-instantiate: Synopsis: nix-instantiate [--parse | --eval [--strict] [--raw | --json | --xml] ] [--read-write-mode] [--arg name value] [{--attr| -A} attrPath] [--add-root path] [--expr | -E] files..."
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-instantiate --help (nix-instantiate): \"• --help\""
+        }
+      },
+      "--parse": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-instantiate --help (nix-instantiate): \"nix-instantiate [--parse | --eval [--strict] [--raw | --json | --xml] ]\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-instantiate --help (nix-instantiate): \"• --version\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "unmodeled"
+      },
+      "restOverride": {
+        "flags": ["--parse"],
+        "role": {
+          "kind": "path-read"
+        }
+      },
+      "citation": {
+        "source": "nix-instantiate: Synopsis: nix-instantiate [--parse | --eval [--strict] [--raw | --json | --xml] ] [--read-write-mode] [--arg name value] [{--attr| -A} attrPath] [--add-root path] [--expr | -E] files... (operand layout from the synopsis)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

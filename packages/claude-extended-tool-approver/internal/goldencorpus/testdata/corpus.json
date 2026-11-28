@@ -25114,5 +25114,441 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "shape tool=Bash|prog=nixos-rebuild|sub=|seq=cd/>sudo/>nixos-rebuild/>echo/|flags=--flake|paths=expansion,home,temp,word|env="
+  },
+  {
+    "case": "spec9-fd4c79ab3425",
+    "tags": [
+      "shape:tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>ls/>sed/>head/>sed/>sed/>nix/|flags=--version,-0,-9,-n|paths=expansion,home,project,word|env=",
+      "family:cat",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab/.worktrees/tc-ys2l8.9/development/tc-support && cat cmd/tc-support/main.go; sed -n 1,80p cmd/tc-support/status.go; ls internal; sed -n 1,60p internal/safety/*.go | head -90; sed -n 300,360p cmd/tc-support/deploy.go; sed -n 1,40p cmd/tc-support/status_test.go; nix --version"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>ls/>sed/>head/>sed/>sed/>nix/|flags=--version,-0,-9,-n|paths=expansion,home,project,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-dfd45d58c224",
+    "tags": [
+      "shape:tool=Bash|prog=grep|sub=|seq=cd/>grep/>grep/>head/>nix/config>grep/|flags=--include,-i,-l,-n,-r,-v|paths=home,project,system,word|env=",
+      "family:grep",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab/.worktrees/monorepod-drop-claude-activity && grep -rn \"pg-router\\|formats.toml\\|toTOML\" --include=*.nix -l . 2>/dev/null | grep -v \"^./.worktrees\" | head; nix config show 2>/dev/null | grep -i \"import-from-derivation\"",
+        "description": "Look for TOML helpers and IFD setting in homelab"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>grep/>head/>nix/config>grep/|flags=--include,-i,-l,-n,-r,-v|paths=home,project,system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-6ebebfe85ff8",
+    "tags": [
+      "shape:tool=Bash|prog=nix-instantiate|sub=|seq=cd/>nix-instantiate/>echo/>just/|flags=--check,--fmt,--parse,--unstable,-f=communication%2Femail%2Fgmail-sync%2Fjustfile|paths=home,project,system,word|env=",
+      "family:nix-instantiate",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.1 && nix-instantiate --parse nix/flake.nix >/dev/null && echo \"flake.nix parses OK\"\njust --fmt --check --unstable -f communication/email/gmail-sync/justfile 2>&1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix-instantiate|sub=|seq=cd/>nix-instantiate/>echo/>just/|flags=--check,--fmt,--parse,--unstable,-f=communication%2Femail%2Fgmail-sync%2Fjustfile|paths=home,project,system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-f969667958ce",
+    "tags": [
+      "shape:tool=Bash|prog=nix|sub=config|seq=nix/config>grep/|flags=-E|paths=word|env=",
+      "family:nix",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix config show 2>&1 | grep -E '^(substituters|trusted-substituters|trusted-public-keys|builders|extra-substituters|extra-trusted-public-keys|builders-use-substitutes) '",
+        "description": "Show nix substituter and builder settings",
+        "timeout": 60000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix|sub=config|seq=nix/config>grep/|flags=-E|paths=word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-7cec8c6efc98",
+    "tags": [
+      "shape:tool=Bash|prog=nix|sub=config|seq=nix/config>rg/>cut/>echo/>rg/>cut/|flags=-c=1-300,-c=1-400,-n|paths=flag-like,system,word|env=",
+      "family:nix",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix config show 2>/dev/null | rg \"^(substituters|extra-substituters|trusted-substituters|trusted-public-keys|extra-trusted-public-keys) \" | cut -c1-400; echo ---; rg -n \"substituters|trusted-public\" /etc/nix/nix.conf 2>/dev/null | cut -c1-300",
+        "description": "Show effective nix substituters on this machine"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix|sub=config|seq=nix/config>rg/>cut/>echo/>rg/>cut/|flags=-c=1-300,-c=1-400,-n|paths=flag-like,system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-d9418128436e",
+    "tags": [
+      "shape:tool=Bash|prog=nix|sub=show-config|seq=nix/show-config>grep/>echo/>cat/>echo/>nix/show-config>grep/|flags=-i|paths=flag-like,system,word|env=",
+      "family:nix",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix show-config 2>/dev/null | grep -i \"builders\\b\\|builders-use-substitutes\\|max-jobs\\|system-features\\|cores\"; echo \"---etc nix.conf---\"; cat /etc/nix/nix.conf 2>/dev/null; echo \"---nix conf files---\"; nix show-config 2>/dev/null | grep -i \"machines\\|builders =\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix|sub=show-config|seq=nix/show-config>grep/>echo/>cat/>echo/>nix/show-config>grep/|flags=-i|paths=flag-like,system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-5bf62fca2404",
+    "tags": [
+      "shape:tool=Bash|prog=nix|sub=show-config|seq=nix/show-config>grep/|flags=-i|paths=system,word|env=",
+      "family:nix",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix show-config 2>/dev/null | grep -i substituters"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix|sub=show-config|seq=nix/show-config>grep/|flags=-i|paths=system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-9e59f2b0a524",
+    "tags": [
+      "shape:tool=Bash|prog=nix|sub=|seq=nix/>echo/>nix/show-config>grep/|flags=--version,-i|paths=flag-like,system,word|env=",
+      "family:nix",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix --version; echo \"---sandbox setting---\"; nix show-config 2>/dev/null | grep -i sandbox"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix|sub=|seq=nix/>echo/>nix/show-config>grep/|flags=--version,-i|paths=flag-like,system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-809d2d9a5a87",
+    "tags": [
+      "shape:tool=Bash|prog=nix|sub=|seq=nix/>grep/>head/|flags=--version,-3,-n|paths=home,word|env=",
+      "family:nix",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix --version; grep -n 'sandbox' /home/tcadmin/workspace/homelab/infrastructure/vms/nix-builder/configuration.nix | head -3",
+        "description": "Probe nix version and sandbox workaround for tc-buuk6"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=nix|sub=|seq=nix/>grep/>head/|flags=--version,-3,-n|paths=home,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-4e43441eaf59",
+    "tags": [
+      "shape:tool=Bash|prog=sed|sub=|seq=cd/>sed/>cat/>sed/>sd/>sd/>rg/>head/>nix-instantiate/>echo/|flags=--parse,-n|paths=expansion,home,system,temp,word|env=",
+      "family:sed",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab/.worktrees/tc-rscq.3/infrastructure/vms/beads0 && { sed -n 1,225p /tmp/c1.nix; cat /tmp/b0-svc.txt; sed -n '228,$p' /tmp/c1.nix; } > configuration.nix && sd '    # exists on :9199 yet; the rule is in place so the exporter bead needs no\n    # firewall change.' '    # is served by beads-exporter.service (tc-rscq.3).' configuration.nix; sd 'No listener' 'Listener' configuration.nix; rg -n \"9199\" configuration.nix | head; nix-instantiate --parse configuration.nix >/dev/null && echo parsed"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>cat/>sed/>sd/>sd/>rg/>head/>nix-instantiate/>echo/|flags=--parse,-n|paths=expansion,home,system,temp,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-d82072fd39aa",
+    "tags": [
+      "shape:tool=Bash|prog=sed|sub=|seq=cd/>sed/>head/>nix/config>grep/>ls/>grep/>head/|flags=-0,-2,-E,-n|paths=expansion,other-absolute,system,temp,word|env=",
+      "family:sed",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /tmp/spike-imap-roundcube && sed -n '/Cannot build/,/EXIT/p' nixbuild3.log | head -20; nix config show 2>/dev/null | grep -E '^(max-jobs|system|extra-platforms) '; ls /nix/store | grep -E 'roundcube-1|^[a-z0-9]{32}-php-8' | head",
+        "description": "Get failure reason and local store contents"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/gmail-sync-staged-pipeline-plan/communication/email"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>head/>nix/config>grep/>ls/>grep/>head/|flags=-0,-2,-E,-n|paths=expansion,other-absolute,system,temp,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-b97daeecfadd",
+    "tags": [
+      "shape:tool=Bash|prog=which|sub=|seq=which/>echo/>nix/>echo/>nix/show-config>grep/|flags=--version,-i|paths=flag-like,system,word|env=",
+      "family:which",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "which nix-prefetch-github nix-prefetch-url 2>&1; echo \"---\"; nix --version; echo \"---\"; nix show-config 2>/dev/null | grep -i \"experimental-features\\|structured-attrs\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=which|sub=|seq=which/>echo/>nix/>echo/>nix/show-config>grep/|flags=--version,-i|paths=flag-like,system,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-801a33134545",
+    "tags": [
+      "shape:tool=Bash|prog=which|sub=|seq=which/>echo/>nix/>head/|flags=--version,-3|paths=flag-like,word|env=",
+      "family:which",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "which nix 2>&1; echo ---; nix --version 2>&1 | head -3"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=which|sub=|seq=which/>echo/>nix/>head/|flags=--version,-3|paths=flag-like,word|env=; LLM-proposed: every effect of every command node is positively permitted (read-only nix inspection verbs, store-path reads, text filters); the decision rule approves"
+  },
+  {
+    "case": "spec9-hole-nix-store-verify",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix-store --verify"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_nix_nix_test_TestNix_NixStore_Approve_row3: the manual says --verify automatically repairs inconsistencies, so it rewrites the store database"
+  },
+  {
+    "case": "spec9-hole-nix-prefetch-url",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix-prefetch-url https://example.com/foo.tar.gz"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_nix_nix_test_TestNix_PrefetchAndStatix_row0: it downloads a URL into the store, a network fetch the old rule approved unconditionally"
+  },
+  {
+    "case": "spec9-hole-nix-prefetch-git",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix-prefetch-git https://github.com/owner/repo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_nix_nix_test_TestNix_PrefetchAndStatix_row1: it clones a repository into the store, a network fetch the old rule approved unconditionally"
+  },
+  {
+    "case": "spec9-hole-nix-flake-prefetch",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix flake prefetch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_nix_nix_test_TestNix_FlakeApprove_row6: it fetches a flake reference into the store, a network fetch the old rule approved unconditionally"
+  },
+  {
+    "case": "spec9-hole-nix-search",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix search nixpkgs hello"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_nix_nix_test_TestNix_ReadOnly_Approve_row6: it evaluates a registry flake it fetches from the network"
+  },
+  {
+    "case": "spec9-hole-nix-impure-build",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix --print-build-logs --impure build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_nix_nix_test_TestNix_GlobalOptionValueIsNotSubcommand_row19: --impure lets evaluation read the environment and any file"
+  },
+  {
+    "case": "spec9-hole-nix-store-gc",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix store gc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: none (the old rule approved every nix store verb through nixApproved[store]): it deletes unreferenced store paths"
+  },
+  {
+    "case": "spec9-hole-nix-instantiate-eval",
+    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix-instantiate --eval -E builtins.readFile\\ /etc/passwd"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: none (the old rule approved nix-instantiate unconditionally): evaluating Nix code can read any file the user can read"
   }
 ]

@@ -2206,11 +2206,18 @@ var nixSchema = CommandSchema{
 	// behaviour) are exactly the trust-relevant surface this sub-slice does
 	// not model — any of them makes the whole invocation Insufficient, the
 	// conservative direction.
-	Flags:        nixExecSettingFlags,
+	Flags:        mergeFlags(nixExecSettingFlags, map[string]FlagSpec{"--version": inert, "--help": inert, "--show-trace": inert, "-L": inert, "--print-build-logs": inert}),
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
 		"run": nixRunSchema,
+		// Read-only inspection verbs: see registry_buildtools.go.
+		"path-info": nixPathInfoSchema, "log": nixLogSchema, "show-derivation": nixShowDerivationSchema,
+		"derivation": nixDerivationSchema, "why-depends": nixWhyDependsSchema,
+		"config":      nixConfigSchema,
+		"show-config": nixConfigShow("show-config", "nix show-config --help (Nix 2.34.9), this host 2026-11-28"),
+		"doctor":      nixDoctorSchema,
+		"store":       nixStoreGroupSchema,
 		// pg2-cjfpy.2: `nix build` and `nix flake check|update|lock` of the
 		// LOCAL flake — see registry_plugin_tools.go.
 		"build": nixBuildSchema,

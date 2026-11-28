@@ -1,0 +1,333 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "cue",
+  "command": {
+    "name": "cue",
+    "provenance": "cue vet --help (cue 0.16.x), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "cue: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+      },
+      "stdin": {
+        "source": "cue: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+      },
+      "stdout": {
+        "source": "cue: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+      },
+      "unknownFlag": {
+        "source": "cue: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+      }
+    },
+    "flags": {
+      "--all-errors": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-E, --all-errors print all available errors\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-h, --help help for vet\""
+        }
+      },
+      "--ignore": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-i, --ignore proceed in the presence of errors\""
+        }
+      },
+      "--simplify": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-s, --simplify simplify output\""
+        }
+      },
+      "-E": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-E, --all-errors print all available errors\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-h, --help help for vet\""
+        }
+      },
+      "-i": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-i, --ignore proceed in the presence of errors\""
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "cue --help (cue-vet): \"-s, --simplify simplify output\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "cue: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found. (operand layout from the synopsis)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "vet": {
+        "name": "vet",
+        "provenance": "cue vet --help (cue 0.16.x), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "cue vet: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+          },
+          "stdin": {
+            "source": "cue vet: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+          },
+          "stdout": {
+            "source": "cue vet: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+          },
+          "unknownFlag": {
+            "source": "cue vet: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found."
+          }
+        },
+        "flags": {
+          "--all-errors": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-E, --all-errors print all available errors\""
+            }
+          },
+          "--concrete": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-c, --concrete require the evaluation to be concrete, or set -c=false to allow incomplete values\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-h, --help help for vet\""
+            }
+          },
+          "--ignore": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-i, --ignore proceed in the presence of errors\""
+            }
+          },
+          "--list": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"are validated one object at a time. Use --list to validate them as a list.\""
+            }
+          },
+          "--schema": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-d, --schema string expression to select schema for evaluating values in non-CUE files\""
+            }
+          },
+          "--simplify": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-s, --simplify simplify output\""
+            }
+          },
+          "-E": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-E, --all-errors print all available errors\""
+            }
+          },
+          "-c": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"Use -c=false to not require concreteness, or -c to show these error messages.\""
+            }
+          },
+          "-d": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"Use the -d flag to select a schema at a particular expression instead.\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-h, --help help for vet\""
+            }
+          },
+          "-i": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-i, --ignore proceed in the presence of errors\""
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cue vet --help (cue-vet): \"-s, --simplify simplify output\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "path-read"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "cue vet: cue vet --help: The vet command validates CUE and other data files. The command is silent when it succeeds; otherwise it reports any errors found. (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

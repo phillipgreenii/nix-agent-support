@@ -44,6 +44,18 @@
           "source": "nix show-config (Nix 2.34.8) lists this setting; verified live that `nix eval --post-build-hook /bin/true --expr 1` accepts a setting spelled as its own flag"
         }
       },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix --help (nix): \"· --help\""
+        }
+      },
       "--option": {
         "arity": "n",
         "operand": {
@@ -88,6 +100,54 @@
         },
         "citation": {
           "source": "nix show-config (Nix 2.34.8) lists this setting; verified live that `nix eval --post-build-hook /bin/true --expr 1` accepts a setting spelled as its own flag"
+        }
+      },
+      "--print-build-logs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix --help (nix): \"· --print-build-logs / -L\""
+        }
+      },
+      "--show-trace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix show-config (Nix 2.34.9): \"show-trace = false\"; every Nix setting is accepted as a --<name> option"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix --help (nix): \"· --version\""
+        }
+      },
+      "-L": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix --help (nix): \"· --print-build-logs / -L\""
         }
       }
     },
@@ -281,6 +341,18 @@
               "source": "nix build --help: \"│ # nix build nixpkgs#hello --print-out-paths\""
             }
           },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-config (Nix 2.34.9): \"show-trace = false\"; every Nix setting is accepted as a --<name> option"
+            }
+          },
           "-L": {
             "arity": "none",
             "operand": {
@@ -344,6 +416,267 @@
         "stdout": "metadata",
         "unknownFlag": "insufficient",
         "endOfOptions": true
+      },
+      "config": {
+        "name": "config",
+        "provenance": "nix config --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix config: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix config: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix config: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix config: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix config --help (nix): \"· --help\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix config: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "show": {
+            "name": "show",
+            "provenance": "nix config show --help (Nix 2.34.9), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "nix config show: nix --help: nix [option...] subcommand"
+              },
+              "stdin": {
+                "source": "nix config show: nix --help: nix [option...] subcommand"
+              },
+              "stdout": {
+                "source": "nix config show: nix --help: nix [option...] subcommand"
+              },
+              "unknownFlag": {
+                "source": "nix config show: nix --help: nix [option...] subcommand"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix config show --help (nix-config-show): \"· --help\""
+                }
+              },
+              "--json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix config show --help (nix-config-show): \"· --json\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix config show: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "derivation": {
+        "name": "derivation",
+        "provenance": "nix derivation --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix derivation: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix derivation: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix derivation: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix derivation: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix derivation --help (nix): \"· --help\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix derivation: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "show": {
+            "name": "show",
+            "provenance": "nix derivation show --help (Nix 2.34.9), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "nix derivation show: nix --help: nix [option...] subcommand"
+              },
+              "stdin": {
+                "source": "nix derivation show: nix --help: nix [option...] subcommand"
+              },
+              "stdout": {
+                "source": "nix derivation show: nix --help: nix [option...] subcommand"
+              },
+              "unknownFlag": {
+                "source": "nix derivation show: nix --help: nix [option...] subcommand"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix derivation show --help (nix-derivation-show): \"· --help\""
+                }
+              },
+              "--print-build-logs": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix derivation show --help (nix-derivation-show): \"· --print-build-logs / -L\""
+                }
+              },
+              "--recursive": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix derivation show --help (nix-derivation-show): \"but with --recursive, it also shows their dependencies.\""
+                }
+              },
+              "-L": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix derivation show --help (nix-derivation-show): \"· --print-build-logs / -L\""
+                }
+              },
+              "-r": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix derivation show --help (nix-derivation-show): \"│ # nix derivation show -r /run/current-system\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "allowed-literal",
+                "set": "nix-store-path"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix derivation show: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
       },
       "develop": {
         "name": "develop",
@@ -509,6 +842,55 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "doctor": {
+        "name": "doctor",
+        "provenance": "nix doctor --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix doctor: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix doctor: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix doctor: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix doctor: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix doctor --help (nix-doctor): \"· --help\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix doctor: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "eval": {
         "name": "eval",
         "provenance": "nix eval --help (Nix 2.34), this host 2026-10-05",
@@ -573,6 +955,18 @@
             },
             "citation": {
               "source": "nix eval --help: \"· --raw\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-config (Nix 2.34.9): \"show-trace = false\"; every Nix setting is accepted as a --<name> option"
             }
           },
           "-L": {
@@ -774,6 +1168,115 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "info": {
+            "name": "info",
+            "provenance": "nix flake info --help (Nix 2.34.9), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "nix flake info: nix --help: nix [option...] subcommand"
+              },
+              "stdin": {
+                "source": "nix flake info: nix --help: nix [option...] subcommand"
+              },
+              "stdout": {
+                "source": "nix flake info: nix --help: nix [option...] subcommand"
+              },
+              "unknownFlag": {
+                "source": "nix flake info: nix --help: nix [option...] subcommand"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake info --help (nix): \"· --help\""
+                }
+              },
+              "--json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake info --help (nix-flake-info): \"│ # nix flake metadata dwarffs --json | jq .\""
+                }
+              },
+              "--no-update-lock-file": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake info --help (nix-flake-info): \"· --no-update-lock-file\""
+                }
+              },
+              "--print-build-logs": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake info --help (nix): \"· --print-build-logs / -L\""
+                }
+              },
+              "-L": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake info --help (nix): \"· --print-build-logs / -L\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "allowed-literal",
+                "set": "local-flake-installable"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix flake info: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "exec"
+                },
+                "target": "nix flake info",
+                "citation": {
+                  "source": "nix flake info: nix --help: nix [option...] subcommand (the effect follows from the documented behavior of the operation)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "lock": {
             "name": "lock",
             "provenance": "nix flake lock --help (Nix 2.34), this host 2026-10-05",
@@ -855,6 +1358,224 @@
             ],
             "stdin": "never",
             "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "metadata": {
+            "name": "metadata",
+            "provenance": "nix flake metadata --help (Nix 2.34.9), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "nix flake metadata: nix --help: nix [option...] subcommand"
+              },
+              "stdin": {
+                "source": "nix flake metadata: nix --help: nix [option...] subcommand"
+              },
+              "stdout": {
+                "source": "nix flake metadata: nix --help: nix [option...] subcommand"
+              },
+              "unknownFlag": {
+                "source": "nix flake metadata: nix --help: nix [option...] subcommand"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake metadata --help (nix-flake-metadata): \"· --help\""
+                }
+              },
+              "--json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake metadata --help (nix-flake-metadata): \"│ # nix flake metadata dwarffs --json | jq .\""
+                }
+              },
+              "--no-update-lock-file": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake metadata --help (nix-flake-metadata): \"· --no-update-lock-file\""
+                }
+              },
+              "--print-build-logs": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake metadata --help (nix-flake-metadata): \"· --print-build-logs / -L\""
+                }
+              },
+              "-L": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake metadata --help (nix-flake-metadata): \"· --print-build-logs / -L\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "allowed-literal",
+                "set": "local-flake-installable"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix flake metadata: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "exec"
+                },
+                "target": "nix flake metadata",
+                "citation": {
+                  "source": "nix flake metadata: nix --help: nix [option...] subcommand (the effect follows from the documented behavior of the operation)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "show": {
+            "name": "show",
+            "provenance": "nix flake show --help (Nix 2.34.9), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "nix flake show: nix --help: nix [option...] subcommand"
+              },
+              "stdin": {
+                "source": "nix flake show: nix --help: nix [option...] subcommand"
+              },
+              "stdout": {
+                "source": "nix flake show: nix --help: nix [option...] subcommand"
+              },
+              "unknownFlag": {
+                "source": "nix flake show: nix --help: nix [option...] subcommand"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake show --help (nix-flake-show): \"· --help\""
+                }
+              },
+              "--json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake show --help (nix-flake-show): \"With --json, the output is in a JSON representation\""
+                }
+              },
+              "--no-update-lock-file": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake show --help (nix-flake-show): \"· --no-update-lock-file\""
+                }
+              },
+              "--print-build-logs": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake show --help (nix-flake-show): \"· --print-build-logs / -L\""
+                }
+              },
+              "-L": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix flake show --help (nix-flake-show): \"· --print-build-logs / -L\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "allowed-literal",
+                "set": "local-flake-installable"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix flake show: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "exec"
+                },
+                "target": "nix flake show",
+                "citation": {
+                  "source": "nix flake show: nix --help: nix [option...] subcommand (the effect follows from the documented behavior of the operation)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
@@ -995,6 +1716,286 @@
             }
           }
         ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "log": {
+        "name": "log",
+        "provenance": "nix log --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix log: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix log: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix log: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix log: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix log --help (nix-log): \"· --help\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix log --help (nix-log): \"· --print-build-logs / -L\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix log --help (nix-log): \"· --print-build-logs / -L\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "nix-store-path"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix log: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "path-info": {
+        "name": "path-info",
+        "provenance": "nix path-info --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix path-info: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix path-info: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix path-info: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix path-info: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--closure-size": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"│ # nix path-info --recursive --closure-size /run/current-system | sort -nk2\""
+            }
+          },
+          "--derivation": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"│ # nix path-info --derivation nixpkgs#hello\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"· --help\""
+            }
+          },
+          "--human-readable": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"│ # nix path-info --recursive --size --closure-size --human-readable nixpkgs#rustc\""
+            }
+          },
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"· Print the 10 most recently added paths (using --json\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"· --print-build-logs / -L\""
+            }
+          },
+          "--recursive": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"│ # nix path-info --recursive --closure-size /run/current-system | sort -nk2\""
+            }
+          },
+          "--sigs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"--closure-size, --size, --sigs or --json.\""
+            }
+          },
+          "--size": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"│ # nix path-info --recursive --size --closure-size --human-readable nixpkgs#rustc\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"· --print-build-logs / -L\""
+            }
+          },
+          "-S": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"· --closure-size / -S\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"· --human-readable / -h\""
+            }
+          },
+          "-r": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"│ # nix path-info --json --all | jq -r 'to_entries | sort_by(.value.registrationTime) | .[-11:-1][] | .key'\""
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix path-info --help (nix-path-info): \"With -s and -S, print sizes in a human-friendly format\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "nix-store-path"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix path-info: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
         "stdin": "never",
         "stdout": "content",
         "unknownFlag": "insufficient",
@@ -1260,6 +2261,399 @@
         ],
         "stdin": "never",
         "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show-config": {
+        "name": "show-config",
+        "provenance": "nix show-config --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix show-config: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix show-config: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix show-config: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix show-config: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-config --help (nix-show-config): \"· --help\""
+            }
+          },
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-config --help (nix-show-config): \"· --json\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix show-config: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show-derivation": {
+        "name": "show-derivation",
+        "provenance": "nix show-derivation --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix show-derivation: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix show-derivation: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix show-derivation: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix show-derivation: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-derivation --help (nix): \"· --help\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-derivation --help (nix): \"· --print-build-logs / -L\""
+            }
+          },
+          "--recursive": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-derivation --help (nix-show-derivation): \"but with --recursive, it also shows their dependencies.\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-derivation --help (nix): \"· --print-build-logs / -L\""
+            }
+          },
+          "-r": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix show-derivation --help (nix-show-derivation): \"│ # nix derivation show -r /run/current-system\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "nix-store-path"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix show-derivation: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "store": {
+        "name": "store",
+        "provenance": "nix store --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix store: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix store: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix store: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix store: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix store --help (nix-store): \"• nix-store --help --<operation>\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix store: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "info": {
+            "name": "info",
+            "provenance": "nix store info --help (Nix 2.34.9), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "nix store info: nix --help: nix [option...] subcommand"
+              },
+              "stdin": {
+                "source": "nix store info: nix --help: nix [option...] subcommand"
+              },
+              "stdout": {
+                "source": "nix store info: nix --help: nix [option...] subcommand"
+              },
+              "unknownFlag": {
+                "source": "nix store info: nix --help: nix [option...] subcommand"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store info --help (nix-store-info): \"· --help\""
+                }
+              },
+              "--json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store info --help (nix-store-info): \"· --json\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix store info: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "why-depends": {
+        "name": "why-depends",
+        "provenance": "nix why-depends --help (Nix 2.34.9), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "nix why-depends: nix --help: nix [option...] subcommand"
+          },
+          "stdin": {
+            "source": "nix why-depends: nix --help: nix [option...] subcommand"
+          },
+          "stdout": {
+            "source": "nix why-depends: nix --help: nix [option...] subcommand"
+          },
+          "unknownFlag": {
+            "source": "nix why-depends: nix --help: nix [option...] subcommand"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"│ # nix why-depends --all nixpkgs#thunderbird nixpkgs#xorg.libX11\""
+            }
+          },
+          "--derivation": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"│ # nix why-depends --derivation nixpkgs#geeqie nixpkgs#systemd\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"· --help\""
+            }
+          },
+          "--precise": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"· --precise\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"· --print-build-logs / -L\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"· --print-build-logs / -L\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix why-depends --help (nix-why-depends): \"· --all / -a\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "nix-store-path"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix why-depends: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
         "unknownFlag": "insufficient",
         "endOfOptions": true
       }

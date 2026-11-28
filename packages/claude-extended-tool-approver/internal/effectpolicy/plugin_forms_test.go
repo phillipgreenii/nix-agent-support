@@ -545,8 +545,8 @@ var pluginForms = []pluginForm{
 	{"pn-workspace-rules", "darwin-rebuild build switch --flake .#host", evalcontract.Abstain, "the script keeps the LAST action word, so this activates; an extra word after build is unmodeled"},
 	{"pn-workspace-rules", "darwin-rebuild build --flake .#host switch", evalcontract.Abstain, "the script keeps the LAST action word, so this activates; an extra word after build is unmodeled"},
 	{"pn-workspace-rules", "darwin-rebuild --flake .#host build", evalcontract.Abstain, "options before the action word are not modeled"},
-	{"pn-workspace-rules", "darwin-rebuild switch --flake .#host", evalcontract.Abstain, "switch activates the running system: a user-only step, never approved"},
-	{"pn-workspace-rules", "darwin-rebuild activate", evalcontract.Abstain, "activation is a user-only step, never approved"},
+	{"pn-workspace-rules", "darwin-rebuild switch --flake .#host", evalcontract.Reject, "switch activates the running system: a user-only step, never approved"},
+	{"pn-workspace-rules", "darwin-rebuild activate", evalcontract.Reject, "activation is a user-only step, never approved"},
 	{"pn-workspace-rules", "darwin-rebuild check --flake .#host", evalcontract.Abstain, "check needs root and is operator-only"},
 	// pa-monitor: the read-only queries audit-worktrees uses.
 	{"pn-workspace-rules", "pa-monitor status", evalcontract.Approve, ""},

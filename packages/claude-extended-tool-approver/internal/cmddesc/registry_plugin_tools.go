@@ -1241,7 +1241,7 @@ var nixBuildSchema = CommandSchema{
 	Name:       "build",
 	Provenance: "nix build --help (Nix 2.34), this host 2026-10-05",
 	Flags: mergeFlags(nixExecSettingFlags, map[string]FlagSpec{
-		"-L": inert, "--print-build-logs": inert, "--no-link": inert, "--print-out-paths": inert,
+		"-L": inert, "--print-build-logs": inert, "--no-link": inert, "--print-out-paths": inert, "--show-trace": inert,
 		"--dry-run": inert, "--json": inert,
 		"-o": {Arity: ArityOne, Operand: PathCreate}, "--out-link": {Arity: ArityOne, Operand: PathCreate},
 		"--help": inert,
@@ -1287,6 +1287,7 @@ var nixFlakeSchema = CommandSchema{
 			UnknownFlag:     UnknownFlagInsufficient,
 			EndOfOptions:    true,
 		},
+		"show": nixFlakeInspect("show"), "metadata": nixFlakeInspect("metadata"), "info": nixFlakeInspect("info"),
 		"update": nixFlakeLockWriter("update"),
 		"lock":   nixFlakeLockWriter("lock"),
 	},

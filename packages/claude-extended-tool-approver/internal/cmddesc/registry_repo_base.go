@@ -255,7 +255,7 @@ var nixEvalSchema = CommandSchema{
 	Name:       "eval",
 	Provenance: "nix eval --help (Nix 2.34), this host 2026-10-05",
 	Flags: map[string]FlagSpec{
-		"--raw": inert, "--json": inert,
+		"--raw": inert, "--json": inert, "--show-trace": inert,
 		"-L": inert, "--print-build-logs": inert, "--help": inert,
 	},
 	Positionals:     PositionalSpec{Rest: AllowedLiteral("local-flake-installable")},
@@ -308,10 +308,12 @@ var nixFmtSchema = CommandSchema{
 var darwinRebuildSchema = CommandSchema{
 	Name:         "darwin-rebuild",
 	Provenance:   "darwin-rebuild --help (nix-darwin), this host 2026-10-05",
-	Flags:        map[string]FlagSpec{},
+	Flags:        rebuildGlobalFlags(),
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
+		"switch":   systemActivationVerb("darwin-rebuild", "switch", "darwin-rebuild --help: darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}"),
+		"activate": systemActivationVerb("darwin-rebuild", "activate", "darwin-rebuild --help: darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}"),
 		"build": {
 			Name:       "build",
 			Provenance: "darwin-rebuild --help (nix-darwin), this host 2026-10-05",

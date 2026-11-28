@@ -644,6 +644,10 @@ var allowedLiteralSets = map[string]func(string) bool{
 	"local-flake-installable": func(tok string) bool {
 		return tok == "." || strings.HasPrefix(tok, ".#")
 	},
+	// "nix-store-path": one component directly under /nix/store, optionally with
+	// a `^outputs` selector: the operand of the read-only nix store inspection
+	// verbs (nix path-info, log, derivation show, why-depends).
+	"nix-store-path": nixStorePath,
 	// "pg-review-provider" and "pg-review-agent-arg": see registry_pg_review.go.
 	"pg-review-provider":  pgReviewProvider,
 	"pg-review-agent-arg": pgReviewToken,

@@ -568,6 +568,9 @@ var markerExecProbes = []struct{ path, probe string }{
 	{"nix build", "nix build .#x"},
 	{"nix eval", "nix eval .#x"},
 	{"nix flake check", "nix flake check"},
+	{"nix flake info", "nix flake info"},
+	{"nix flake metadata", "nix flake metadata"},
+	{"nix flake show", "nix flake show"},
 	{"nix fmt", "nix fmt"},
 	{"pg-go-mutate", "pg-go-mutate ./internal/collect --workers 1"},
 	{"pg-git-lander land", "pg-git-lander land drain/x --repo ."},
@@ -1108,6 +1111,68 @@ func GeneratePhase4Packet18P15(root string) (*P15Report, error) {
 		}
 		rep.probe(root, reg, p.name+" (plain invocation)", p.name+p.suffix)
 		rep.probeFlags(root, reg, schema, p.name, p.suffix)
+	}
+	return rep, nil
+}
+
+// phase4Packet9Commands lists the command paths the nix and build-tools packet
+// gave a schema or a subcommand (internal/cmddesc/registry_buildtools.go): the
+// path to the schema, the text a flag probe is built on (the command words
+// before the flag), the suffix each flag probe is followed by so the probe is a
+// complete invocation, and the plain invocation of the command.
+var phase4Packet9Commands = []struct {
+	path   []string
+	prefix string
+	suffix string
+	plain  string
+}{
+	{[]string{"nix-store"}, "nix-store", " /nix/store/abc123-x", "nix-store --query --references /nix/store/abc123-x"},
+	{[]string{"nix-env"}, "nix-env", "", "nix-env --query"},
+	{[]string{"nix-instantiate"}, "nix-instantiate", " --parse f.nix", "nix-instantiate --parse f.nix"},
+	{[]string{"statix", "check"}, "statix check", "", "statix check"},
+	{[]string{"statix", "explain"}, "statix explain", " W20", "statix explain W20"},
+	{[]string{"cue", "vet"}, "cue vet", " ./x", "cue vet ./x"},
+	{[]string{"nix"}, "nix", "", "nix --version"},
+	{[]string{"nix", "log"}, "nix log", " /nix/store/abc123-x", "nix log /nix/store/abc123-x"},
+	{[]string{"nix", "path-info"}, "nix path-info", " /nix/store/abc123-x", "nix path-info /nix/store/abc123-x"},
+	{[]string{"nix", "show-derivation"}, "nix show-derivation", " /nix/store/abc123-x.drv", "nix show-derivation /nix/store/abc123-x.drv"},
+	{[]string{"nix", "derivation", "show"}, "nix derivation show", " /nix/store/abc123-x.drv", "nix derivation show /nix/store/abc123-x.drv"},
+	{[]string{"nix", "why-depends"}, "nix why-depends", " /nix/store/abc123-a /nix/store/abc123-b", "nix why-depends /nix/store/abc123-a /nix/store/abc123-b"},
+	{[]string{"nix", "config", "show"}, "nix config show", "", "nix config show"},
+	{[]string{"nix", "show-config"}, "nix show-config", "", "nix show-config"},
+	{[]string{"nix", "doctor"}, "nix doctor", "", "nix doctor"},
+	{[]string{"nix", "store", "info"}, "nix store info", "", "nix store info"},
+	{[]string{"nix", "flake", "show"}, "nix flake show", "", "nix flake show"},
+	{[]string{"nix", "flake", "metadata"}, "nix flake metadata", "", "nix flake metadata"},
+	{[]string{"nix", "flake", "info"}, "nix flake info", "", "nix flake info"},
+}
+
+// GeneratePhase4Packet9P15 builds the P15 report for the nix and build-tools
+// packet: every flag of every schema or subcommand it added, probed through the
+// real engine as `<command> <flag> [x]<suffix>`, plus the plain invocation of
+// each. Verdicts come from Evaluate, never from reading a spec value (P14).
+// root is a project root the probes run in.
+func GeneratePhase4Packet9P15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	rep := &P15Report{
+		Subject:   "nix and build-tool schemas (nix-store, nix-env, nix-instantiate, statix, cue, nix inspection verbs)",
+		Generator: "GeneratePhase4Packet9P15",
+		Test:      "TestP15ReportPhase4Packet9",
+	}
+	for _, c := range phase4Packet9Commands {
+		schema, ok := reg.Lookup(c.path[0])
+		if !ok {
+			return nil, fmt.Errorf("p15: no %s schema registered", c.path[0])
+		}
+		for _, sub := range c.path[1:] {
+			next, ok := schema.Subcommands[sub]
+			if !ok {
+				return nil, fmt.Errorf("p15: no %v schema registered", c.path)
+			}
+			schema = next
+		}
+		rep.probe(root, reg, c.prefix+" (plain invocation)", c.plain)
+		rep.probeFlags(root, reg, schema, c.prefix, c.suffix)
 	}
 	return rep, nil
 }

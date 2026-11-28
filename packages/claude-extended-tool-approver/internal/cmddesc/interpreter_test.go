@@ -320,6 +320,8 @@ func TestRegistryNames(t *testing.T) {
 		"fdisk", "parted", "mkfs", "dd", "wget", "nc", "ncat", "netcat", "telnet", "sftp",
 		"umount", "mount", "mkfs.ext2", "mkfs.ext3", "mkfs.ext4", "mkfs.xfs", "mkfs.btrfs",
 		"mkfs.vfat", "mkfs.fat", "mkfs.ntfs", "mkfs.exfat", "mkfs.f2fs")
+	// Phase 4 build-tool specs (registry_buildtools.go).
+	want = append(want, "nix-store", "nix-env", "nix-instantiate", "statix", "cue", "nixos-rebuild")
 	sort.Strings(want)
 	if got := DefaultRegistry().Names(); !reflect.DeepEqual(got, want) {
 		t.Errorf("names = %v, want %v", got, want)

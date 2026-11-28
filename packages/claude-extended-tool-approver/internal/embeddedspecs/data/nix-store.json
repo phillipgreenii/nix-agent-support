@@ -1,0 +1,402 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "nix-store",
+  "command": {
+    "name": "nix-store",
+    "provenance": "nix-store(1) and nix-store --query/--print-env/--dump/--export/--read-log/--dump-db/--verify-path manual pages (Nix 2.34.9), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "nix-store: Synopsis: nix-store operation [options...] [arguments...] [--option name value] [--add-root path]"
+      },
+      "stdin": {
+        "source": "nix-store: Synopsis: nix-store operation [options...] [arguments...] [--option name value] [--add-root path]"
+      },
+      "stdout": {
+        "source": "nix-store: Synopsis: nix-store operation [options...] [arguments...] [--option name value] [--add-root path]"
+      },
+      "unknownFlag": {
+        "source": "nix-store: Synopsis: nix-store operation [options...] [arguments...] [--option name value] [--add-root path]"
+      }
+    },
+    "flags": {
+      "--binding": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--graph | --tree | --binding name | -b name | --hash | --size | --roots}\""
+        }
+      },
+      "--deriver": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--referrers | --referrers-closure | --deriver | -d | --valid-derivers |\""
+        }
+      },
+      "--dump": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"is, the hash of the output of nix-store --dump on the given paths).\""
+        }
+      },
+      "--dump-db": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-dump-db): \"nix-store --dump-db - export Nix database\""
+        }
+      },
+      "--export": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-dump-db): \"paths is dumped. As with --export, the user is responsible for passing all\""
+        }
+      },
+      "--graph": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--graph | --tree | --binding name | -b name | --hash | --size | --roots}\""
+        }
+      },
+      "--hash": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--graph | --tree | --binding name | -b name | --hash | --size | --roots}\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store): \"• nix-store --help --<operation>\""
+        }
+      },
+      "--include-outputs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"• --include-outputs Also include the existing output paths of store\""
+        }
+      },
+      "--outputs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"nix-store {--query | -q} {--outputs | --requisites | -R | --references |\""
+        }
+      },
+      "--print-env": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-print-env): \"nix-store --print-env - print the build environment of a derivation\""
+        }
+      },
+      "--query": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-dump): \"paths stored in Nix’s database (see nix-store --query --hash) are SHA-256\""
+        }
+      },
+      "--read-log": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-read-log): \"nix-store --read-log - print build log\""
+        }
+      },
+      "--references": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"nix-store {--query | -q} {--outputs | --requisites | -R | --references |\""
+        }
+      },
+      "--referrers": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--referrers | --referrers-closure | --deriver | -d | --valid-derivers |\""
+        }
+      },
+      "--referrers-closure": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--referrers | --referrers-closure | --deriver | -d | --valid-derivers |\""
+        }
+      },
+      "--requisites": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"nix-store {--query | -q} {--outputs | --requisites | -R | --references |\""
+        }
+      },
+      "--roots": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"$ nix-store --query --roots $(which svn)\""
+        }
+      },
+      "--size": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--graph | --tree | --binding name | -b name | --hash | --size | --roots}\""
+        }
+      },
+      "--tree": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--graph | --tree | --binding name | -b name | --hash | --size | --roots}\""
+        }
+      },
+      "--use-output": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"[--use-output] [-u] [--force-realise] [-f] paths…\""
+        }
+      },
+      "--valid-derivers": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--referrers | --referrers-closure | --deriver | -d | --valid-derivers |\""
+        }
+      },
+      "--verify-path": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-verify-path): \"nix-store --verify-path - check path contents against Nix database\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"• --version\""
+        }
+      },
+      "-R": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"nix-store {--query | -q} {--outputs | --requisites | -R | --references |\""
+        }
+      },
+      "-b": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"--graph | --tree | --binding name | -b name | --hash | --size | --roots}\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"• --deriver / -d\""
+        }
+      },
+      "-l": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"$ ls -l /nix/var/nix/gcroots/auto\""
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"nix-store {--query | -q} {--outputs | --requisites | -R | --references |\""
+        }
+      },
+      "-u": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-store --help (nix-store-query): \"[--use-output] [-u] [--force-realise] [-f] paths…\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-read"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "nix-store: Synopsis: nix-store operation [options...] [arguments...] [--option name value] [--add-root path] (operand layout from the synopsis)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

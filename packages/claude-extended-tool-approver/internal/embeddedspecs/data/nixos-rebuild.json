@@ -1,0 +1,600 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "nixos-rebuild",
+  "command": {
+    "name": "nixos-rebuild",
+    "provenance": "nixos-rebuild(8) (NixOS 26.x), this host 2026-11-28",
+    "citations": {
+      "provenance": {
+        "source": "nixos-rebuild: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+      },
+      "stdin": {
+        "source": "nixos-rebuild: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+      },
+      "stdout": {
+        "source": "nixos-rebuild: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+      },
+      "unknownFlag": {
+        "source": "nixos-rebuild: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+      }
+    },
+    "flags": {
+      "--flake": {
+        "arity": "one",
+        "operand": {
+          "kind": "allowed-literal",
+          "set": "local-flake-installable"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"[--file FILE] [--attr ATTR] [--flake [FLAKE]] [--no-flake] [--install-\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"RIDE_INPUT] [--no-build-output] [--use-substitutes] [--help] [--debug]\""
+        }
+      },
+      "--option": {
+        "arity": "n",
+        "operand": {
+          "kind": "literal"
+        },
+        "operands": [
+          {
+            "kind": "option-name",
+            "set": "nix-settings"
+          },
+          {
+            "kind": "option-value",
+            "set": "nix-settings"
+          }
+        ],
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+        }
+      },
+      "--override-input": {
+        "arity": "n",
+        "operand": {
+          "kind": "literal"
+        },
+        "operands": [
+          {
+            "kind": "literal"
+          },
+          {
+            "kind": "literal"
+          }
+        ],
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"istries, --commit-lock-file, --update-input input-path, --override-input\""
+        }
+      },
+      "--print-build-logs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+        }
+      },
+      "--show-trace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+        }
+      },
+      "-L": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nixos-rebuild --help (nixos-rebuild): \"logs, -L, --show-trace\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "nixos-rebuild: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (operand layout from the synopsis)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "boot": {
+        "name": "boot",
+        "provenance": "nixos-rebuild(8): boot - Build the new configuration and make it the boot default without activating it",
+        "citations": {
+          "provenance": {
+            "source": "nixos-rebuild boot: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "stdin": {
+            "source": "nixos-rebuild boot: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "stdout": {
+            "source": "nixos-rebuild boot: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "unknownFlag": {
+            "source": "nixos-rebuild boot: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"[--file FILE] [--attr ATTR] [--flake [FLAKE]] [--no-flake] [--install-\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"RIDE_INPUT] [--no-build-output] [--use-substitutes] [--help] [--debug]\""
+            }
+          },
+          "--option": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "option-name",
+                "set": "nix-settings"
+              },
+              {
+                "kind": "option-value",
+                "set": "nix-settings"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+            }
+          },
+          "--override-input": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "literal"
+              },
+              {
+                "kind": "literal"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"istries, --commit-lock-file, --update-input input-path, --override-input\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild boot --help (nixos-rebuild): \"logs, -L, --show-trace\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nixos-rebuild boot: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (operand layout from the synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "system-activation"
+            },
+            "target": "nixos-rebuild boot",
+            "citation": {
+              "source": "nixos-rebuild boot: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (the effect follows from the documented behavior of the operation)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "switch": {
+        "name": "switch",
+        "provenance": "nixos-rebuild(8): switch - Build and activate the new configuration, and make it the boot default",
+        "citations": {
+          "provenance": {
+            "source": "nixos-rebuild switch: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "stdin": {
+            "source": "nixos-rebuild switch: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "stdout": {
+            "source": "nixos-rebuild switch: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "unknownFlag": {
+            "source": "nixos-rebuild switch: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"[--file FILE] [--attr ATTR] [--flake [FLAKE]] [--no-flake] [--install-\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"RIDE_INPUT] [--no-build-output] [--use-substitutes] [--help] [--debug]\""
+            }
+          },
+          "--option": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "option-name",
+                "set": "nix-settings"
+              },
+              {
+                "kind": "option-value",
+                "set": "nix-settings"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+            }
+          },
+          "--override-input": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "literal"
+              },
+              {
+                "kind": "literal"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"istries, --commit-lock-file, --update-input input-path, --override-input\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild switch --help (nixos-rebuild): \"logs, -L, --show-trace\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nixos-rebuild switch: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (operand layout from the synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "system-activation"
+            },
+            "target": "nixos-rebuild switch",
+            "citation": {
+              "source": "nixos-rebuild switch: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (the effect follows from the documented behavior of the operation)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "test": {
+        "name": "test",
+        "provenance": "nixos-rebuild(8): test - Build and activate the new configuration, but do not add it to the boot menu",
+        "citations": {
+          "provenance": {
+            "source": "nixos-rebuild test: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "stdin": {
+            "source": "nixos-rebuild test: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "stdout": {
+            "source": "nixos-rebuild test: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          },
+          "unknownFlag": {
+            "source": "nixos-rebuild test: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}]"
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"[--file FILE] [--attr ATTR] [--flake [FLAKE]] [--no-flake] [--install-\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"RIDE_INPUT] [--no-build-output] [--use-substitutes] [--help] [--debug]\""
+            }
+          },
+          "--option": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "option-name",
+                "set": "nix-settings"
+              },
+              {
+                "kind": "option-value",
+                "set": "nix-settings"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"[--repair] [--option OPTION OPTION] [--builders BUILDERS] [--include IN‐\""
+            }
+          },
+          "--override-input": {
+            "arity": "n",
+            "operand": {
+              "kind": "literal"
+            },
+            "operands": [
+              {
+                "kind": "literal"
+              },
+              {
+                "kind": "literal"
+              }
+            ],
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"istries, --commit-lock-file, --update-input input-path, --override-input\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"[--print-build-logs] [--show-trace] [--accept-flake-config] [--refresh]\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild test --help (nixos-rebuild): \"logs, -L, --show-trace\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nixos-rebuild test: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (operand layout from the synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "system-activation"
+            },
+            "target": "nixos-rebuild test",
+            "citation": {
+              "source": "nixos-rebuild test: SYNOPSIS: nixos-rebuild [...] [{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,build-image,build-vm,build-vm-with-bootloader,list-generations}] (the effect follows from the documented behavior of the operation)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}
