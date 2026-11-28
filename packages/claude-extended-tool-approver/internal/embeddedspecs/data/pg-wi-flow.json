@@ -32,6 +32,18 @@
           "source": "pg-wi-flow --help: \"-h, --help Show this help message\""
         }
       },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-wi-flow (pg-wi-flow --help) --help: \"-v, --version  Show version information\""
+        }
+      },
       "-h": {
         "arity": "none",
         "operand": {
@@ -42,6 +54,18 @@
         },
         "citation": {
           "source": "pg-wi-flow --help: \"-h, --help Show this help message\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-wi-flow (pg-wi-flow --help) --help: \"-v, --version  Show version information\""
         }
       }
     },
@@ -63,6 +87,260 @@
     "unknownFlag": "insufficient",
     "endOfOptions": true,
     "subcommands": {
+      "advance": {
+        "name": "advance",
+        "provenance": "pg-wi-flow --help, advance (packages/pg-wi-flow/pg-wi-flow.sh), this repo 2026-10-05",
+        "citations": {
+          "provenance": {
+            "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow advance (pg-wi-flow --help) --help: flag --help is listed in the reviewed option text of the same help output (advance ID --to STAGE [--reason TEXT])"
+            }
+          },
+          "--reason": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\""
+            }
+          },
+          "--to": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow advance (pg-wi-flow --help) --help: flag -h is listed in the reviewed option text of the same help output (advance ID --to STAGE [--reason TEXT])"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "tracker-write"
+            },
+            "target": "beads",
+            "citation": {
+              "source": "pg-wi-flow advance (pg-wi-flow --help) --help: \"advance ID --to STAGE [--reason TEXT]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "annotate": {
+        "name": "annotate",
+        "provenance": "pg-wi-flow --help, annotate (packages/pg-wi-flow/pg-wi-flow.sh), this repo 2026-10-05",
+        "citations": {
+          "provenance": {
+            "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--acceptance": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\""
+            }
+          },
+          "--append-description": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"[--append-description T] [--append-notes T] [--design T]\""
+            }
+          },
+          "--append-notes": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"[--append-description T] [--append-notes T] [--design T]\""
+            }
+          },
+          "--component": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\""
+            }
+          },
+          "--design": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"[--append-description T] [--append-notes T] [--design T]\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: flag --help is listed in the reviewed option text of the same help output (annotate ID [--kind K] [--component C] [--premise P] [--acceptance T])"
+            }
+          },
+          "--kind": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\""
+            }
+          },
+          "--premise": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: flag -h is listed in the reviewed option text of the same help output (annotate ID [--kind K] [--component C] [--premise P] [--acceptance T])"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "tracker-write"
+            },
+            "target": "beads",
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "claim": {
         "name": "claim",
         "provenance": "pg-wi-flow --help, claim (packages/pg-wi-flow/pg-wi-flow.sh), this repo 2026-10-05",
@@ -128,6 +406,103 @@
             "target": "beads",
             "citation": {
               "source": "pg-wi-flow claim --help: \"Usage: pg-wi-flow COMMAND [ARGS...]\" -- documents the command whose implicit effect (target \"beads\", role \"remote:tracker-write\") is derived from this synopsis"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "close": {
+        "name": "close",
+        "provenance": "pg-wi-flow --help, close (packages/pg-wi-flow/pg-wi-flow.sh), this repo 2026-10-05",
+        "citations": {
+          "provenance": {
+            "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow close (pg-wi-flow --help) --help: flag --help is listed in the reviewed option text of the same help output (close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...)"
+            }
+          },
+          "--reason": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\""
+            }
+          },
+          "--trace": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow close (pg-wi-flow --help) --help: flag -h is listed in the reviewed option text of the same help output (close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "tracker-write"
+            },
+            "target": "beads",
+            "citation": {
+              "source": "pg-wi-flow close (pg-wi-flow --help) --help: \"close ID --reason TEXT [--trace 'BULLET=DISPOSITION']...\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
             }
           }
         ],
@@ -249,6 +624,139 @@
             "target": "beads",
             "citation": {
               "source": "pg-wi-flow context --help: \"Usage: pg-wi-flow COMMAND [ARGS...]\" -- documents the command whose implicit effect (target \"beads\", role \"remote:read\") is derived from this synopsis"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "create-child": {
+        "name": "create-child",
+        "provenance": "pg-wi-flow --help, create-child (packages/pg-wi-flow/pg-wi-flow.sh), this repo 2026-10-05",
+        "citations": {
+          "provenance": {
+            "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--blocked-by": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"[--blocked-by ID]... [--description T]\""
+            }
+          },
+          "--description": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"[--blocked-by ID]... [--description T]\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: flag --help is listed in the reviewed option text of the same help output (create-child PARENT --title T [--kind K] [--stage S])"
+            }
+          },
+          "--kind": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\""
+            }
+          },
+          "--stage": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\""
+            }
+          },
+          "--title": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: flag -h is listed in the reviewed option text of the same help output (create-child PARENT --title T [--kind K] [--stage S])"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "tracker-write"
+            },
+            "target": "beads",
+            "citation": {
+              "source": "pg-wi-flow create-child (pg-wi-flow --help) --help: \"create-child PARENT --title T [--kind K] [--stage S]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
             }
           }
         ],
@@ -421,6 +929,18 @@
           }
         },
         "flags": {
+          "--concern": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow escalate (pg-wi-flow --help) --help: \"escalate ID [--question T --trigger t]... [--concern NAME]\""
+            }
+          },
           "--help": {
             "arity": "none",
             "operand": {
@@ -989,6 +1509,103 @@
             "target": "beads",
             "citation": {
               "source": "pg-wi-flow query --help: \"Usage: pg-wi-flow COMMAND [ARGS...]\" -- documents the command whose implicit effect (target \"beads\", role \"remote:read\") is derived from this synopsis"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "record-verdict": {
+        "name": "record-verdict",
+        "provenance": "pg-wi-flow --help, record-verdict (packages/pg-wi-flow/pg-wi-flow.sh), this repo 2026-10-05",
+        "citations": {
+          "provenance": {
+            "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--concern": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: flag --help is listed in the reviewed option text of the same help output (record-verdict ID --concern C --json <file|->)"
+            }
+          },
+          "--json": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: flag -h is listed in the reviewed option text of the same help output (record-verdict ID --concern C --json <file|->)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "tracker-write"
+            },
+            "target": "beads",
+            "citation": {
+              "source": "pg-wi-flow record-verdict (pg-wi-flow --help) --help: \"record-verdict ID --concern C --json <file|->\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
             }
           }
         ],

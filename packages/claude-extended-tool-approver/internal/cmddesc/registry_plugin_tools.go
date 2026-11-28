@@ -349,14 +349,14 @@ func pgWiFlowVerb(name string, write bool, valueFlags, boolFlags []string) Comma
 // pgWiFlowSchema: the verbs the /drain skill and the dispatcher / worker /
 // resolver agents instruct (next, list, explain, claim, release, round,
 // escalate, resolve) plus the read verbs beside them (query, history,
-// duplicates, docs, context). The other write verbs (annotate, advance,
-// create-child, merge, close, close-duplicate, record-verdict) are not
-// instructed by any plugin and stay unmodeled.
+// duplicates, docs, context). The item-content and stage verbs the workflow
+// stages run (annotate, record-verdict, advance, create-child, close) are
+// modeled in the same way; merge and close-duplicate stay unmodeled.
 var pgWiFlowSchema = CommandSchema{
 	Name:       "pg-wi-flow",
 	Provenance: "pg-wi-flow --help ('bead-workflow CLI framework'), packages/pg-wi-flow/pg-wi-flow.sh, this repo 2026-10-05",
 	Flags: map[string]FlagSpec{
-		"-h": inert, "--help": inert,
+		"-h": inert, "--help": inert, "-v": inert, "--version": inert,
 	},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
@@ -372,8 +372,15 @@ var pgWiFlowSchema = CommandSchema{
 		"claim":      pgWiFlowVerb("claim", true, nil, nil),
 		"release":    pgWiFlowVerb("release", true, nil, nil),
 		"round":      pgWiFlowVerb("round", true, nil, nil),
-		"escalate":   pgWiFlowVerb("escalate", true, []string{"--question", "--trigger"}, nil),
-		"resolve":    pgWiFlowVerb("resolve", true, []string{"--decision", "--rationale", "--answer", "--reason-code", "--defer"}, []string{"--abandon"}),
+		"escalate":   pgWiFlowVerb("escalate", true, []string{"--question", "--trigger", "--concern"}, nil),
+		"annotate": pgWiFlowVerb("annotate", true, []string{
+			"--kind", "--component", "--premise", "--acceptance", "--append-description", "--append-notes", "--design",
+		}, nil),
+		"record-verdict": pgWiFlowRecordVerdict(),
+		"advance":        pgWiFlowVerb("advance", true, []string{"--to", "--reason"}, nil),
+		"create-child":   pgWiFlowVerb("create-child", true, []string{"--title", "--kind", "--stage", "--blocked-by", "--description"}, nil),
+		"close":          pgWiFlowVerb("close", true, []string{"--reason", "--trace"}, nil),
+		"resolve":        pgWiFlowVerb("resolve", true, []string{"--decision", "--rationale", "--answer", "--reason-code", "--defer"}, []string{"--abandon"}),
 	},
 }
 
@@ -670,6 +677,10 @@ var ghSchema = CommandSchema{
 				"edit":   ghPrEditSchema,
 			},
 		},
+		"issue":     ghIssueSchema,
+		"release":   ghReleaseSchema,
+		"search":    ghSearchSchema,
+		"api":       ghAPISchema,
 		"auth":      zrGhSubcommands["auth"],
 		"extension": zrGhSubcommands["extension"],
 		"stack":     zrGhSubcommands["stack"],

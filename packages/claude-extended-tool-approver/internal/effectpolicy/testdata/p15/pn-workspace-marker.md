@@ -69,6 +69,7 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - flag --no-telemetry of pn workspace build: `pn workspace build --no-telemetry`
 - flag --terminal of pn workspace build: `pn workspace build --terminal x`
 - flag --verbose of pn workspace build: `pn workspace build --verbose`
+- flag --wait of pn workspace build: `pn workspace build --wait`
 - flag -h of pn workspace build: `pn workspace build -h`
 - flag -v of pn workspace build: `pn workspace build -v`
 - flag --help of pn workspace clone: `pn workspace clone --help`
@@ -207,6 +208,7 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - flag --no-telemetry of pn workspace build: `pn workspace build --no-telemetry` => **approve** inside, **abstain** outside
 - flag --terminal of pn workspace build: `pn workspace build --terminal x` => **approve** inside, **abstain** outside
 - flag --verbose of pn workspace build: `pn workspace build --verbose` => **approve** inside, **abstain** outside
+- flag --wait of pn workspace build: `pn workspace build --wait` => **approve** inside, **abstain** outside
 - flag -h of pn workspace build: `pn workspace build -h` => **approve** inside, **abstain** outside
 - flag -v of pn workspace build: `pn workspace build -v` => **approve** inside, **abstain** outside
 - flag --help of pn workspace clone: `pn workspace clone --help` => **approve** inside, **abstain** outside

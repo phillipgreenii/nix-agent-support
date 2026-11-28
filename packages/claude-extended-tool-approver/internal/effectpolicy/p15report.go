@@ -1232,3 +1232,59 @@ func GeneratePhase4Packet10P15(root string) (*P15Report, error) {
 	}
 	return rep, nil
 }
+
+// phase4Packet11Commands lists the command paths the workflow-tools packet gave
+// a schema or a subcommand (internal/cmddesc/registry_workflow.go and the pg-wi-flow
+// write verbs), with the same fields as phase4Packet9Commands.
+var phase4Packet11Commands = []struct {
+	path   []string
+	prefix string
+	suffix string
+	plain  string
+}{
+	{[]string{"gh", "api"}, "gh api", " repos/o/r/tags", "gh api repos/o/r/tags"},
+	{[]string{"gh", "issue", "view"}, "gh issue view", " 12", "gh issue view 12"},
+	{[]string{"gh", "issue", "list"}, "gh issue list", "", "gh issue list"},
+	{[]string{"gh", "release", "list"}, "gh release list", "", "gh release list"},
+	{[]string{"gh", "release", "view"}, "gh release view", " v1", "gh release view v1"},
+	{[]string{"gh", "search", "code"}, "gh search code", " foo", "gh search code foo"},
+	{[]string{"gh", "search", "issues"}, "gh search issues", " foo", "gh search issues foo"},
+	{[]string{"gh", "search", "prs"}, "gh search prs", " foo", "gh search prs foo"},
+	{[]string{"gh", "search", "repos"}, "gh search repos", " foo", "gh search repos foo"},
+	{[]string{"gh", "search", "commits"}, "gh search commits", " foo", "gh search commits foo"},
+	{[]string{"pg-wi-flow", "record-verdict"}, "pg-wi-flow record-verdict", " tc-1", "pg-wi-flow record-verdict tc-1"},
+	{[]string{"pg-wi-flow", "annotate"}, "pg-wi-flow annotate", " tc-1", "pg-wi-flow annotate tc-1"},
+	{[]string{"pg-wi-flow", "advance"}, "pg-wi-flow advance", " tc-1", "pg-wi-flow advance tc-1"},
+	{[]string{"pg-wi-flow", "create-child"}, "pg-wi-flow create-child", " tc-1", "pg-wi-flow create-child tc-1"},
+	{[]string{"pg-wi-flow", "close"}, "pg-wi-flow close", " tc-1", "pg-wi-flow close tc-1"},
+}
+
+// GeneratePhase4Packet11P15 builds the P15 report for the workflow-tools packet:
+// every flag of every schema or subcommand it added, probed through the real
+// engine as `<command> <flag> [x]<suffix>`, plus the plain invocation of each.
+// Verdicts come from Evaluate, never from reading a spec value (P14). root is a
+// project root the probes run in.
+func GeneratePhase4Packet11P15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	rep := &P15Report{
+		Subject:   "workflow-tool schemas (gh read verbs and api GET, pg-wi-flow write verbs)",
+		Generator: "GeneratePhase4Packet11P15",
+		Test:      "TestP15ReportPhase4Packet11",
+	}
+	for _, c := range phase4Packet11Commands {
+		schema, ok := reg.Lookup(c.path[0])
+		if !ok {
+			return nil, fmt.Errorf("p15: no %s schema registered", c.path[0])
+		}
+		for _, sub := range c.path[1:] {
+			next, ok := schema.Subcommands[sub]
+			if !ok {
+				return nil, fmt.Errorf("p15: no %v schema registered", c.path)
+			}
+			schema = next
+		}
+		rep.probe(root, reg, c.prefix+" (plain invocation)", c.plain)
+		rep.probeFlags(root, reg, schema, c.prefix, c.suffix)
+	}
+	return rep, nil
+}

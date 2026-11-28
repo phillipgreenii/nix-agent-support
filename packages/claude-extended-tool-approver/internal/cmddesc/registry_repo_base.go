@@ -151,7 +151,7 @@ var repoBasePnSchema = CommandSchema{
 				"discover": pnWorkspaceVerbSchema("discover", nil),
 				"info":     pnWorkspaceVerbSchema("info", map[string]FlagSpec{"--json": inert}),
 				// Runs workspace flake/hook/script code.
-				"build":            pnWorkspaceVerbSchema("build", nil, pnWorkspaceExec("build")),
+				"build":            pnWorkspaceVerbSchema("build", map[string]FlagSpec{"--wait": {Arity: ArityOptionalGlued, Operand: Literal}}, pnWorkspaceExec("build")),
 				"flake-check":      pnWorkspaceVerbSchema("flake-check", nil, pnWorkspaceExec("flake-check")),
 				"format":           pnWorkspaceVerbSchema("format", nil, pnWorkspaceExec("format")),
 				"pre-commit-check": pnWorkspaceVerbSchema("pre-commit-check", nil, pnWorkspaceExec("pre-commit-check")),

@@ -497,3 +497,29 @@ func TestP15ReportPhase4Packet10(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "phase4-10.md"), md)
 }
+
+// TestP15ReportPhase4Packet11 pins the committed P15 approve-reachability report
+// for the workflow-tool schemas and asserts the report does not leak the fixture
+// root. Regenerate with:
+// go test ./internal/effectpolicy -run TestP15ReportPhase4Packet11 -update
+func TestP15ReportPhase4Packet11(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GeneratePhase4Packet11P15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Fact] = true
+	}
+	for _, want := range []string{"gh api (plain invocation)", "gh issue view (plain invocation)", "pg-wi-flow annotate (plain invocation)"} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Error("report leaks the fixture root")
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "phase4-11.md"), md)
+}

@@ -418,6 +418,18 @@
                   "source": "pn workspace build --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
                 }
               },
+              "--wait": {
+                "arity": "optional-glued",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pn workspace build --help: \"--wait duration[=forever]   if another pn build/apply holds the lock, wait up to that long instead of failing at once (write --wait=5m: the value needs =)\""
+                }
+              },
               "-h": {
                 "arity": "none",
                 "operand": {

@@ -37,6 +37,235 @@
     "unknownFlag": "insufficient",
     "endOfOptions": true,
     "subcommands": {
+      "api": {
+        "name": "api",
+        "provenance": "gh api --help (gh 2.105.0), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--cache": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"--cache duration                        Cache the response, e.g. '3600s', '60m', '1h'\""
+            }
+          },
+          "--header": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-H, --header key:value                      Add a HTTP request header in key:value format\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh api <endpoint> [flags])"
+            }
+          },
+          "--include": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: flag --include is listed in the reviewed option text of the same help output (gh api <endpoint> [flags])"
+            }
+          },
+          "--jq": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-q, --jq string                             Query to select values from the response using jq syntax\""
+            }
+          },
+          "--paginate": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"$ gh api graphql --paginate -f query='\""
+            }
+          },
+          "--preview": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"or `--preview corsair --preview scarlet-witch`.\""
+            }
+          },
+          "--silent": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: flag --silent is listed in the reviewed option text of the same help output (gh api <endpoint> [flags])"
+            }
+          },
+          "--slurp": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"$ gh api graphql --paginate --slurp -f query='\""
+            }
+          },
+          "--template": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-t, --template string                       Format JSON output using a Go template; see 'gh help formatting'\""
+            }
+          },
+          "-H": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-H, --header key:value                      Add a HTTP request header in key:value format\""
+            }
+          },
+          "-i": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-i, --include[=true|false]                  Include HTTP response status line and headers in the output\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-p, --preview strings                       Opt into GitHub API previews (names should omit '-preview')\""
+            }
+          },
+          "-q": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-q, --jq string                             Query to select values from the response using jq syntax\""
+            }
+          },
+          "-t": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"-t, --template string                       Format JSON output using a Go template; see 'gh help formatting'\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "github",
+            "citation": {
+              "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "auth": {
         "name": "auth",
         "provenance": "gh auth --help (gh 2.101.0)",
@@ -274,6 +503,599 @@
             },
             "stdin": "never",
             "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "issue": {
+        "name": "issue",
+        "provenance": "gh issue --help (gh 2.105.0), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh issue (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+            }
+          },
+          "--repo": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh issue (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+            }
+          },
+          "-R": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh issue (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "gh issue list --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--app": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --app is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--assignee": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --assignee is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--author": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --author is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--label": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"$ gh issue create --label bug\""
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--mention": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --mention is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--milestone": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --milestone is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--search": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --search is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--state": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --state is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--type": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --type is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-A": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -A is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-S": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -S is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-a": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -a is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-l": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -l is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-m": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -m is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-s": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -s is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "view": {
+            "name": "view",
+            "provenance": "gh issue view --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--comments": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --comments is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -c is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh issue <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh issue (gh 2.105.0) --help: \"gh issue <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
             "unknownFlag": "insufficient",
             "endOfOptions": true
           }
@@ -1990,6 +2812,1783 @@
                 "target": "github",
                 "citation": {
                   "source": "gh pr view --help: \"USAGE gh pr view [<number> | <url> | <branch>] [flags]\" -- documents the command whose implicit effect (target \"github\", role \"remote:read\") is derived from this synopsis"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "release": {
+        "name": "release",
+        "provenance": "gh release --help (gh 2.105.0), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh release (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+            }
+          },
+          "--repo": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh release (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+            }
+          },
+          "-R": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh release (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "gh release list --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--exclude-drafts": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --exclude-drafts is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--exclude-pre-releases": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --exclude-pre-releases is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--order": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --order is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "-O": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag -O is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "view": {
+            "name": "view",
+            "provenance": "gh release view --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh release <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "search": {
+        "name": "search",
+        "provenance": "gh search --help (gh 2.105.0), this host 2026-11-28",
+        "citations": {
+          "provenance": {
+            "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdin": {
+            "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "stdout": {
+            "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          },
+          "unknownFlag": {
+            "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh search (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "code": {
+            "name": "code",
+            "provenance": "gh search code --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--extension": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --extension is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--filename": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --filename is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--language": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --language is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--match": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --match is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--owner": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --owner is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --repo is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--size": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --size is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -R is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "commits": {
+            "name": "commits",
+            "provenance": "gh search commits --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--author": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --author is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--committer": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --committer is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--order": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --order is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--owner": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --owner is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --repo is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--sort": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --sort is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -R is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "issues": {
+            "name": "issues",
+            "provenance": "gh search issues --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--assignee": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --assignee is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--author": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --author is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--label": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --label is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--language": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --language is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--match": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --match is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--order": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --order is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--owner": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --owner is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --repo is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--sort": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --sort is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--state": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --state is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -R is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "prs": {
+            "name": "prs",
+            "provenance": "gh search prs --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--assignee": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --assignee is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--author": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --author is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--base": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --base is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--head": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --head is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--label": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --label is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--language": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --language is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--match": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --match is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--order": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --order is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--owner": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --owner is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --repo is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--sort": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --sort is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--state": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --state is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -R is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "repos": {
+            "name": "repos",
+            "provenance": "gh search repos --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdin": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdin wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "stdout": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit stdout wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              },
+              "unknownFlag": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit unknownFlag wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --jq is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --json is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--language": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --language is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --limit is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--order": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --order is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--owner": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --owner is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --repo is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--sort": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --sort is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--stars": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --stars is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --template is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "--topic": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag --topic is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -R is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -q is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: flag -t is listed in the reviewed option text of the same help output (gh search <command> [flags])"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh search (gh 2.105.0) --help: \"gh search <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
                 }
               }
             ],
