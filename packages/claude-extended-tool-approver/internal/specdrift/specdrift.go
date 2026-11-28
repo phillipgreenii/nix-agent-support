@@ -74,6 +74,22 @@ var Exempt = map[string]bool{
 	".":      true,
 	"source": true,
 	"assume": true,
+	// Phase 4 dangerous-commands specs (cmddesc.dangerousCmdsSchemas): privileged
+	// or system-administration programs (sudo, su, doas, mount, umount, the mkfs
+	// family, fdisk, parted, reboot, shutdown, halt, poweroff) and network
+	// clients (wget, nc, ncat, netcat, telnet, sftp) plus dd. Each is BSD on
+	// darwin and a different package (util-linux, systemd, a setuid wrapper,
+	// OpenBSD vs Nmap netcat) on linux, with unrelated --help text, and the
+	// check sandbox puts no ONE pinned build of them on PATH; like ping and
+	// uuidgen there is no single help text to hash. The specs model one
+	// host-level effect per program, cited to manual-page text per fact.
+	"sudo": true, "su": true, "doas": true, "mount": true, "umount": true,
+	"mkfs": true, "mkfs.ext2": true, "mkfs.ext3": true, "mkfs.ext4": true,
+	"mkfs.xfs": true, "mkfs.btrfs": true, "mkfs.vfat": true, "mkfs.fat": true,
+	"mkfs.ntfs": true, "mkfs.exfat": true, "mkfs.f2fs": true,
+	"fdisk": true, "parted": true, "reboot": true, "shutdown": true,
+	"halt": true, "poweroff": true, "dd": true, "wget": true, "nc": true,
+	"ncat": true, "netcat": true, "telnet": true, "sftp": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved
