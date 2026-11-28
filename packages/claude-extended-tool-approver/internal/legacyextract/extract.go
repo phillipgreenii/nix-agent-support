@@ -951,6 +951,10 @@ func buildRow(relFile, funcName string, idx int, name, cmd string, verdict golde
 		CWDPathState: goldencorpus.PathStateFixture{
 			CWD:              cwd,
 			WorkspaceMarkers: workspaceMarkersFor(toolName, bashCommand),
+			// The gitdir rule's tests all run inside a repository whose .git
+			// exists; without a real repository the new engine sees no git
+			// metadata to guard and the row grades against nothing.
+			GitRepo: family == "gitdir",
 		},
 		Mode:            goldencorpus.ModeDefault,
 		ExpectedVerdict: verdict,

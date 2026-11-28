@@ -24792,5 +24792,163 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>cd/>echo/>ls/>head/>printf/>ssh-keygen/>echo/>echo/|flags=-0,-2,-F,-l,-n|paths=expansion,home,project,secret-format,system,word|env="
+  },
+  {
+    "case": "spec20-08becdea5f53",
+    "tags": [
+      "shape:tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/worktree>tail/|flags=--detach,--show-current,-1|paths=home,temp,word|env=",
+      "family:git",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab/.worktrees/tc-ys2l8.6; git branch --show-current; git worktree add --detach /tmp/ys26/base HEAD 2>&1 | tail -1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/worktree>tail/|flags=--detach,--show-current,-1|paths=home,temp,word|env=; LLM-proposed: git worktree add into a path the engine models and permits (every effect positively permitted); the old reject was the legacy redirect guard, which is stricter than the decision rule"
+  },
+  {
+    "case": "spec20-641be927ec62",
+    "tags": [
+      "shape:tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/show>tail/>cd/>env/>bats/>tail/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-1,-2,-3,-5,-C|paths=expansion,project,word|env=GIT_DIR,W",
+      "family:git",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "W=/home/tcadmin/workspace/homelab/.worktrees/tc-rscq.3; git -C $W log --oneline -2; git -C $W status --porcelain | head -3; git -C $W show --stat --no-ext-diff --format= HEAD | tail -25; ( cd $W && GIT_DIR= env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE bats infrastructure/vms/beads0/tests 2>&1 | tail -13 )",
+        "description": "Verify commit, stat, and rerun bats",
+        "timeout": 200000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/show>tail/>cd/>env/>bats/>tail/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-1,-2,-3,-5,-C|paths=expansion,project,word|env=GIT_DIR,W"
+  },
+  {
+    "case": "spec20-9eb83c87f8d6",
+    "tags": [
+      "shape:tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>git/worktree>head/>ls/>head/>cat/>tail/|flags=-3,-5,-b,-q|paths=home,parent-escape,project,word|env=",
+      "family:git",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab && git worktree add -q -b envrc-homelab-bin ../.worktrees/homelab-envrc-homelab-bin 2>&1 || git worktree list | head -5; ls ../.worktrees 2>&1 | head -3; cat infrastructure/machines/monorepod/workspace-envrc | tail -3"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>git/worktree>head/>ls/>head/>cat/>tail/|flags=-3,-5,-b,-q|paths=home,parent-escape,project,word|env=; LLM-proposed: git worktree add into a path the engine models and permits (every effect positively permitted); the old reject was the legacy redirect guard, which is stricter than the decision rule"
+  },
+  {
+    "case": "spec20-01fa1d7df88a",
+    "tags": [
+      "shape:tool=Bash|prog=git|sub=worktree|seq=git/worktree>echo/>git/rebase>echo/>git/diff|flags=--diff-filter,--name-only,-C,-c=rerere.enabled=false|paths=expansion,system,word|env=CC,FB,WT",
+      "family:git",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "CC=/home/tcadmin/workspace/homelab; WT=$CC/.worktrees/tc-8alf0.14; FB=drain/tc-8alf0.14\ngit -C $CC worktree add $WT $FB >/dev/null 2>&1; echo add=$?\ngit -c rerere.enabled=false -C $WT rebase main; echo rebase=$?\ngit -C $WT diff --name-only --diff-filter=U",
+        "timeout": 300000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=git/worktree>echo/>git/rebase>echo/>git/diff|flags=--diff-filter,--name-only,-C,-c=rerere.enabled=false|paths=expansion,system,word|env=CC,FB,WT"
+  },
+  {
+    "case": "spec20-8e0691274da0",
+    "tags": [
+      "shape:tool=Bash|prog=mkdir|sub=|seq=mkdir/>cd/>jq/>go/run>jq/>rm/|flags=--corpus,--format,-c,-f,-p,-r|paths=expansion,git-internal,home,project,temp,word|env=",
+      "family:mkdir",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "mkdir -p /home/tcadmin/.cache/p57x/repo/.git/hooks && cd /home/tcadmin/workspace/nix-agent-support/.worktrees/tc-o14i5.5.7/packages/claude-extended-tool-approver && jq '.[2].cwd_path_state={\"cwd\":\"/home/tcadmin/.cache/p57x/repo\",\"project_root\":\"/home/tcadmin/.cache/p57x/repo\"}' /tmp/p57/min.json > /tmp/p57/min2.json && go run ./cmd/claude-extended-tool-approver evaluate --corpus /tmp/p57/min2.json --format json | jq -c '.[2]'; rm -rf /home/tcadmin/.cache/p57x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=mkdir|sub=|seq=mkdir/>cd/>jq/>go/run>jq/>rm/|flags=--corpus,--format,-c,-f,-p,-r|paths=expansion,git-internal,home,project,temp,word|env="
+  },
+  {
+    "case": "spec20-31a5bdfbcdec",
+    "tags": [
+      "shape:tool=Bash|prog=mkdir|sub=|seq=mkdir/>mkdir/>cd/>jq/>go/run>jq/>rm/|flags=--corpus,--format,-c,-f,-p,-r|paths=expansion,git-internal,home,project,temp,word|env=",
+      "family:mkdir",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "mkdir -p /home/tcadmin/.cache/p57x/repo && mkdir /home/tcadmin/.cache/p57x/repo/.git && cd /home/tcadmin/workspace/nix-agent-support/.worktrees/tc-o14i5.5.7/packages/claude-extended-tool-approver && jq '.[2].cwd_path_state={\"cwd\":\"/home/tcadmin/.cache/p57x/repo\",\"project_root\":\"/home/tcadmin/.cache/p57x/repo\"}' /tmp/p57/min.json > /tmp/p57/min2.json && go run ./cmd/claude-extended-tool-approver evaluate --corpus /tmp/p57/min2.json --format json | jq -c '.[2]'; rm -rf /home/tcadmin/.cache/p57x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=mkdir|sub=|seq=mkdir/>mkdir/>cd/>jq/>go/run>jq/>rm/|flags=--corpus,--format,-c,-f,-p,-r|paths=expansion,git-internal,home,project,temp,word|env="
+  },
+  {
+    "case": "spec20-56efc18cdcb2",
+    "tags": [
+      "shape:tool=Bash|prog=prek|sub=run|seq=cd/>prek/run>tail/|flags=--config=%2Fhome%2Ftcadmin%2Fworkspace%2Fhomelab%2F.git%2Fpg-hooks%2Fgen-1%2Fbundle,--files,-0,-6|paths=home,project|env=",
+      "family:prek",
+      "spec"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.1 && prek run --config /home/tcadmin/workspace/homelab/.git/pg-hooks/gen-1/bundle --files \\\n  communication/email/gmail-sync/image/tests/test_fakegmail_model.py 2>&1 | tail -60",
+        "timeout": 180000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=prek|sub=run|seq=cd/>prek/run>tail/|flags=--config=%2Fhome%2Ftcadmin%2Fworkspace%2Fhomelab%2F.git%2Fpg-hooks%2Fgen-1%2Fbundle,--files,-0,-6|paths=home,project|env="
   }
 ]

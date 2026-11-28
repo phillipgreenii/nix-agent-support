@@ -1161,7 +1161,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -1917,7 +1918,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -4041,7 +4043,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -4095,7 +4098,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -4311,7 +4315,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -5175,7 +5180,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -5211,7 +5217,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -5247,7 +5254,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -6597,7 +6605,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -7983,7 +7992,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -8307,7 +8317,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -8811,7 +8822,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -8901,7 +8913,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -8955,7 +8968,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -8991,7 +9005,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -9387,7 +9402,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -9405,7 +9421,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -9423,7 +9440,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -9441,7 +9459,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -9621,7 +9640,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -9855,7 +9875,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -10035,7 +10056,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -10053,7 +10075,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -10071,7 +10094,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -36687,7 +36711,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -36705,7 +36730,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -36723,7 +36749,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -46739,7 +46766,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -46775,7 +46803,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -47279,7 +47308,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -47567,7 +47597,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -48449,7 +48480,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -48467,7 +48499,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -48485,7 +48518,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -48503,7 +48537,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -49979,7 +50014,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -50483,7 +50519,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -50537,7 +50574,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -50555,7 +50593,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -50573,7 +50612,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -51203,7 +51243,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -51239,7 +51280,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -51329,7 +51371,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -52049,7 +52092,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -52193,7 +52237,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -52265,7 +52310,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -52337,7 +52383,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53075,7 +53122,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53093,7 +53141,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53111,7 +53160,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53255,7 +53305,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53327,7 +53378,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53507,7 +53559,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53543,7 +53596,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -53867,7 +53921,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -54065,7 +54120,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -54515,7 +54571,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -54587,7 +54644,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},

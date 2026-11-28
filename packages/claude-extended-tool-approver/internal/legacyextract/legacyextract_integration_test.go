@@ -199,3 +199,31 @@ func TestLegacyPnwfRowsGradeAgainstMarkerDirectory(t *testing.T) {
 		}
 	}
 }
+
+// TestLegacyGitdirRowsRunInsideARepository guards that every row extracted
+// from the gitdir rule's tests is graded inside a real repository, and that
+// no other family's rows are.
+func TestLegacyGitdirRowsRunInsideARepository(t *testing.T) {
+	res, err := Run(repoRoot)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	gitdirRows := 0
+	for _, r := range res.Rows {
+		isGitdir := false
+		for _, tag := range r.Tags {
+			if tag == "legacy-gitdir" {
+				isGitdir = true
+			}
+		}
+		if isGitdir {
+			gitdirRows++
+		}
+		if r.CWDPathState.GitRepo != isGitdir {
+			t.Errorf("case %q: git_repo = %v, want %v", r.Case, r.CWDPathState.GitRepo, isGitdir)
+		}
+	}
+	if gitdirRows == 0 {
+		t.Fatal("no legacy-gitdir rows extracted")
+	}
+}
