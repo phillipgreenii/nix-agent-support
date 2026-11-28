@@ -579,3 +579,31 @@ func TestP15ReportPhase4Packet22(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "phase4-22.md"), md)
 }
+
+// TestP15ReportPhase4Packet14 pins the committed P15 approve-reachability
+// report for the git log numeric-count spelling and asserts the count feeds an
+// approve path while a suffixed digit run does not.
+func TestP15ReportPhase4Packet14(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GeneratePhase4Packet14P15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Fact] = true
+	}
+	for _, want := range []string{"git log -<number>", "git log -<number> --oneline"} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	if permitted["git log -<number><suffix>"] {
+		t.Error("P15 report lists a suffixed digit run as Permitted; it must not approve")
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Error("report leaks the fixture root")
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "phase4-14.md"), md)
+}

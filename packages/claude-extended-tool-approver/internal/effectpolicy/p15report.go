@@ -1399,3 +1399,31 @@ func GeneratePhase4Packet22P15(root string) (*P15Report, error) {
 	env("redirect to an unresolved variable", "echo hi > $NOPE/x")
 	return rep, nil
 }
+
+// GeneratePhase4Packet14P15 builds the P15 report for the git log numeric-count
+// spelling: the one fact that turned abstaining shapes into approvals is
+// `git log -<number>`, so the report probes that spelling, its near-misses
+// (a digit run with a suffix) and every flag of the git log schema, each
+// through the real engine (P14). root is a project root the probes run in.
+func GeneratePhase4Packet14P15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	schema, ok := reg.Lookup("git")
+	if !ok {
+		return nil, fmt.Errorf("p15: no git schema registered")
+	}
+	logSchema, ok := schema.Subcommands["log"]
+	if !ok {
+		return nil, fmt.Errorf("p15: no git log schema registered")
+	}
+	rep := &P15Report{
+		Subject:   "git log numeric count (-<number>)",
+		Generator: "GeneratePhase4Packet14P15",
+		Test:      "TestP15ReportPhase4Packet14",
+	}
+	rep.probe(root, reg, "git log (plain invocation)", "git log")
+	rep.probe(root, reg, "git log -<number>", "git log -5")
+	rep.probe(root, reg, "git log -<number> --oneline", "git log --oneline -5")
+	rep.probe(root, reg, "git log -<number><suffix>", "git log -5x")
+	rep.probeFlags(root, reg, logSchema, "git log", "")
+	return rep, nil
+}
