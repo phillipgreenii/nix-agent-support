@@ -555,8 +555,9 @@ var paMonitorSchema = CommandSchema{
 // packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/status.go: it
 // asks the daemon over its socket, else reads the offline answer from disk, and
 // writes nothing. --watch (polls, may never return) and the --socket/--config/
-// --client path-or-name flags are NOT modeled, so they abstain. serve, remove,
-// coverage and every other subcommand are absent.
+// --client path-or-name flags are NOT modeled, so they abstain. serve and every
+// other unlisted subcommand are absent; coverage, query, search and doctor (reads)
+// and remove and sweep (mutating) are modeled below.
 var recorderSchema = CommandSchema{
 	Name:         "pg-claude-code-recorder",
 	Provenance:   "pg-claude-code-recorder --help, packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go, this repo 2026-11-04",
@@ -594,7 +595,67 @@ var recorderSchema = CommandSchema{
 			UnknownFlag:     UnknownFlagInsufficient,
 			EndOfOptions:    true,
 		},
+		// coverage, query, search and doctor are read-only verbs of the installed tool's own
+		// `pg-claude-code-recorder --help` usage block (2026-11-29, version 0.0.0): coverage
+		// prints copy and parse offsets, query and search answer a request JSON (standard
+		// input, or --request FILE), doctor compares each copy with its Claude file by hash.
+		// --socket/--config/--client stay unmodeled and abstain.
+		"coverage": recorderReadVerb("coverage", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: coverage [--view summary|files] [--json] [--wait-caught-up] [--allow-partial]",
+			map[string]FlagSpec{
+				"--view": {Arity: ArityOne, Operand: Literal}, "--json": inert,
+				"--wait-caught-up": inert, "--allow-partial": inert,
+			}, StdinNever),
+		"query": recorderReadVerb("query", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: query [--request FILE] [--limit N] [--jsonl] [--json]   request JSON on standard input",
+			recorderRequestFlags(), StdinAlways),
+		"search": recorderReadVerb("search", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: search [--request FILE] [--limit N] [--jsonl] [--json]   word or substring search",
+			recorderRequestFlags(), StdinAlways),
+		"doctor": recorderReadVerb("doctor", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: doctor [--json]   compare every copy with its Claude file by full hash",
+			map[string]FlagSpec{"--json": inert}, StdinNever),
+		// remove and sweep change recorder state: remove retires recorded Conversations,
+		// sweep --force empties the skip cache and the seen table and ingests every file.
+		// Both carry a mutate effect, never approved (an Ask), whatever the flags.
+		"remove": recorderMutatingVerb("remove", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: remove [<session>...] [--dry-run] [--yes] [--all-eligible] [--json]",
+			map[string]FlagSpec{"--dry-run": inert, "--yes": inert, "--all-eligible": inert, "--json": inert},
+			PositionalSpec{Rest: Literal}),
+		"sweep": recorderMutatingVerb("sweep", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: sweep --force [--wait] [--json]   empty the skip cache and the seen table and ingest every file now",
+			map[string]FlagSpec{"--force": inert, "--wait": inert, "--json": inert},
+			PositionalSpec{}),
 	},
+}
+
+func recorderRequestFlags() map[string]FlagSpec {
+	return map[string]FlagSpec{
+		"--request": {Arity: ArityOne, Operand: PathRead},
+		"--limit":   {Arity: ArityOne, Operand: Literal},
+		"--jsonl":   inert, "--json": inert,
+	}
+}
+
+func recorderReadVerb(name, provenance string, flags map[string]FlagSpec, stdin StdinSpec) CommandSchema {
+	return CommandSchema{
+		Name:            name,
+		Provenance:      provenance,
+		Flags:           flags,
+		ImplicitEffects: []ImplicitEffect{{Role: Remote("read"), Target: "pg-claude-code-recorder"}},
+		Stdin:           stdin,
+		Stdout:          StdoutContent,
+		UnknownFlag:     UnknownFlagInsufficient,
+		EndOfOptions:    true,
+	}
+}
+
+func recorderMutatingVerb(name, provenance string, flags map[string]FlagSpec, pos PositionalSpec) CommandSchema {
+	return CommandSchema{
+		Name:            name,
+		Provenance:      provenance,
+		Flags:           flags,
+		Positionals:     pos,
+		ImplicitEffects: []ImplicitEffect{{Role: Remote("mutate"), Target: "pg-claude-code-recorder"}},
+		Stdin:           StdinNever,
+		Stdout:          StdoutContent,
+		UnknownFlag:     UnknownFlagInsufficient,
+		EndOfOptions:    true,
+	}
 }
 
 // repoBaseToolSchemas lists the schemas this file contributes to DefaultRegistry.

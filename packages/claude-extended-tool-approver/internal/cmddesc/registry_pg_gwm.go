@@ -20,8 +20,8 @@ package cmddesc
 //	              (git worktree add's precedent: registration bookkeeping is
 //	              the tool's own), so the only path check is --repo.
 //	operator      reap without --dry-run, preserved prune, serve. NOT approved.
-//	              `preserved prune` and `serve` are absent from the schema, so
-//	              any use abstains. `reap` is modeled only WITH --dry-run: its
+//	              `preserved prune` and `serve` are modeled with a Remote
+//	              "mutate" effect (an Ask, never Permitted). `reap` is modeled only WITH --dry-run: its
 //	              leading positional is an Unmodeled role that --dry-run
 //	              removes (LeadingSkippedByFlags), so a reap without --dry-run
 //	              is insufficient and abstains, and --dry-run=false (an
@@ -61,6 +61,15 @@ func pgGwmVerb(name string, flags map[string]FlagSpec, pos PositionalSpec) Comma
 	}
 }
 
+// pgGwmMutatingVerb is a verb that changes state or runs a server (judged Ask by the remote
+// "mutate" policy). Flags are exactly those of `pg-gwm help` (2026-11-29).
+func pgGwmMutatingVerb(name string, flags map[string]FlagSpec) CommandSchema {
+	c := pgGwmVerb(name, flags, PositionalSpec{})
+	c.Provenance = "pg-gwm help (0.0.0), this host 2026-11-29: " + name
+	c.ImplicitEffects = []ImplicitEffect{{Role: Remote("mutate"), Target: "pg-gwm"}}
+	return c
+}
+
 var pgGwmSchema = func() CommandSchema {
 	lease := map[string]FlagSpec{
 		"--name": literal1, "--or-renew": inert, "--owner": literal1, "--metadata": literal1,
@@ -86,7 +95,7 @@ var pgGwmSchema = func() CommandSchema {
 			"expire":  pgGwmVerb("expire", pgGwmFlags(false, byName), oneID),
 			// read-only
 			"info": pgGwmVerb("info", pgGwmFlags(true, info), oneID),
-			"list": pgGwmVerb("list", pgGwmFlags(false, map[string]FlagSpec{"--include-unmanaged": inert}), PositionalSpec{}),
+			"list": pgGwmVerb("list", pgGwmFlags(false, map[string]FlagSpec{"--include-unmanaged": inert, "--exceptions": inert}), PositionalSpec{}),
 			"preserved": {
 				Name:         "preserved",
 				Provenance:   "packages/pg-gwm/cmd/pg-gwm preserved.go (list, prune); only list is modeled",
@@ -95,6 +104,10 @@ var pgGwmSchema = func() CommandSchema {
 				EndOfOptions: true,
 				Subcommands: map[string]CommandSchema{
 					"list": pgGwmVerb("list", pgGwmFlags(false, nil), PositionalSpec{}),
+					// prune deletes preserved worktrees: a mutate effect, never approved.
+					"prune": pgGwmMutatingVerb("prune", map[string]FlagSpec{
+						"--older-than": literal1, "--dry-run": inert, "-h": inert, "--help": inert,
+					}),
 				},
 			},
 			"config": {
@@ -109,6 +122,8 @@ var pgGwmSchema = func() CommandSchema {
 					}), PositionalSpec{}),
 				},
 			},
+			// serve is a long-running loopback /metrics server: a mutate effect, never approved.
+			"serve":      pgGwmMutatingVerb("serve", map[string]FlagSpec{"--addr": literal1, "-h": inert, "--help": inert}),
 			"completion": pgGwmVerb("completion", map[string]FlagSpec{"-h": inert, "--help": inert}, PositionalSpec{Rest: Literal}),
 			"version":    pgGwmVerb("version", map[string]FlagSpec{"-h": inert, "--help": inert}, PositionalSpec{}),
 			// reap: approved only with --dry-run (see the file comment).

@@ -46,6 +46,12 @@ func TestPgGwmInterpretation(t *testing.T) {
 		"pg-gwm release --name x",
 		"pg-gwm release lease-id-1 --json",
 		"pg-gwm expire --name x",
+		// modeled with a mutate effect (asserted below)
+		"pg-gwm preserved prune",
+		"pg-gwm preserved prune --older-than 30d --dry-run",
+		"pg-gwm serve",
+		"pg-gwm serve --addr 127.0.0.1:9148",
+		"pg-gwm list --exceptions",
 	}
 	for _, cmd := range sufficient {
 		if in := run(cmd); !in.Sufficient {
@@ -61,10 +67,6 @@ func TestPgGwmInterpretation(t *testing.T) {
 		"pg-gwm reap --all-repos --deadline 10m",
 		"pg-gwm reap --dry-run=false",
 		"pg-gwm reap -dry-run",
-		"pg-gwm preserved prune",
-		"pg-gwm preserved prune --older-than 30d --dry-run",
-		"pg-gwm serve",
-		"pg-gwm serve --addr 127.0.0.1:9148",
 		// unknown flags and shapes
 		"pg-gwm list --frobnicate",
 		"pg-gwm lease --frobnicate",
@@ -76,6 +78,15 @@ func TestPgGwmInterpretation(t *testing.T) {
 		if in := run(cmd); in.Sufficient {
 			t.Errorf("%q: want insufficient (abstain), got sufficient", cmd)
 		}
+	}
+	// The mutating verbs state a remote mutate effect, which the policy never permits.
+	for _, cmd := range []string{"pg-gwm preserved prune", "pg-gwm preserved prune --dry-run", "pg-gwm serve --addr 127.0.0.1:9148"} {
+		if !hasMutate(run(cmd)) {
+			t.Errorf("%q: want a remote mutate effect", cmd)
+		}
+	}
+	if hasMutate(run("pg-gwm list --exceptions")) {
+		t.Errorf("list --exceptions must be read-only")
 	}
 	// --repo is the path-checked working directory, like git -C.
 	for _, cmd := range []string{"pg-gwm list --repo /elsewhere", "pg-gwm lease --name x --repo /elsewhere"} {
