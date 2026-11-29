@@ -4458,18 +4458,6 @@
                   "source": "gh search (gh 2.105.0) --help: flag --owner is listed in the reviewed option text of the same help output (gh search <command> [flags])"
                 }
               },
-              "--repo": {
-                "arity": "one",
-                "operand": {
-                  "kind": "literal"
-                },
-                "transform": {
-                  "kind": "none"
-                },
-                "citation": {
-                  "source": "gh search (gh 2.105.0) --help: flag --repo is listed in the reviewed option text of the same help output (gh search <command> [flags])"
-                }
-              },
               "--sort": {
                 "arity": "one",
                 "operand": {
@@ -4528,18 +4516,6 @@
                 },
                 "citation": {
                   "source": "gh search (gh 2.105.0) --help: flag -L is listed in the reviewed option text of the same help output (gh search <command> [flags])"
-                }
-              },
-              "-R": {
-                "arity": "one",
-                "operand": {
-                  "kind": "literal"
-                },
-                "transform": {
-                  "kind": "none"
-                },
-                "citation": {
-                  "source": "gh search (gh 2.105.0) --help: flag -R is listed in the reviewed option text of the same help output (gh search <command> [flags])"
                 }
               },
               "-q": {

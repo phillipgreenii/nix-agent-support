@@ -32,6 +32,17 @@ func ghReadVerb(resource, name string, valueFlags, boolFlags []string) CommandSc
 	}
 }
 
+// ghSearchReposVerb is `gh search repos`. Unlike its sibling search leaves it has no -R/--repo
+// flag (gh 2.105.0 rejects it as an unknown flag), so the shared ghReadVerb repo flags are removed.
+func ghSearchReposVerb() CommandSchema {
+	s := ghReadVerb("search", "repos", append([]string{
+		"--owner", "--language", "-L", "--limit", "--sort", "--order", "--topic", "--stars",
+	}, ghJSONFlags...), nil)
+	delete(s.Flags, "-R")
+	delete(s.Flags, "--repo")
+	return s
+}
+
 var ghJSONFlags = []string{"--json", "-q", "--jq", "-t", "--template"}
 
 // ghIssueSchema: `gh issue view|list` (read-only).
@@ -83,9 +94,7 @@ var ghSearchSchema = CommandSchema{
 			"--author", "--assignee", "--label", "-L", "--limit", "--state", "--owner", "--language",
 			"--match", "--sort", "--order", "--base", "--head",
 		}, ghJSONFlags...), nil),
-		"repos": ghReadVerb("search", "repos", append([]string{
-			"--owner", "--language", "-L", "--limit", "--sort", "--order", "--topic", "--stars",
-		}, ghJSONFlags...), nil),
+		"repos": ghSearchReposVerb(),
 		"commits": ghReadVerb("search", "commits", append([]string{
 			"--author", "--committer", "-L", "--limit", "--owner", "--sort", "--order",
 		}, ghJSONFlags...), nil),
