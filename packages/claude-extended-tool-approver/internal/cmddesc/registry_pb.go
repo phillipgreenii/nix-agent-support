@@ -171,6 +171,8 @@ var pbSchema = CommandSchema{
 		"drain": pbGroup("drain", map[string]CommandSchema{
 			"isolate": pbLeaf("drain isolate", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1, "--json": inert,
+				"--actor": literal1, "--isolation": literal1,
+				"--session": literal1, "--git-timeout": literal1,
 			}),
 			// pg2-qeod7: the drain-stuck / drain-one skills instruct `pb drain
 			// reclaim` (pg2-v3hsj). It post-dates the pb binary the other leaves

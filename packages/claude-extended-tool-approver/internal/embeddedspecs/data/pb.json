@@ -251,6 +251,18 @@
               }
             },
             "flags": {
+              "--actor": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain isolate --help: \"--actor string   pg-gwm lease owner (default $BEADS_ACTOR; required in pg-gwm mode)\""
+                }
+              },
               "--bead": {
                 "arity": "one",
                 "operand": {
@@ -263,6 +275,18 @@
                   "source": "pb drain isolate --help: \"--bead string   bead id (required)\""
                 }
               },
+              "--git-timeout": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain isolate --help: \"--git-timeout duration   upper bound for EACH git call; on expiry its process group is killed and only what this call created is cleaned up (default 5m0s)\""
+                }
+              },
               "--help": {
                 "arity": "none",
                 "operand": {
@@ -273,6 +297,18 @@
                 },
                 "citation": {
                   "source": "pb drain isolate --help: \"-h, --help   help for isolate\""
+                }
+              },
+              "--isolation": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain isolate --help: \"--isolation string   auto | pg-gwm | legacy (default \\\"auto\\\")\""
                 }
               },
               "--json": {
@@ -297,6 +333,18 @@
                 },
                 "citation": {
                   "source": "pb drain isolate --help: \"--repo string   absolute path to the canonical clone (required)\""
+                }
+              },
+              "--session": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain isolate --help: \"--session string   pg-gwm session metadata (default --actor)\""
                 }
               },
               "-h": {
