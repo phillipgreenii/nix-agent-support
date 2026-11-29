@@ -111,9 +111,11 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
    hooks MUST NOT be reported as passed.
 9. **Orchestrator-only verbs.** NOT do ANY of the following — these bd/pb verbs are
    orchestrator-only, exhaustively, no exceptions: NOT `bd claim` or `bd close` the bead itself,
-   NOT `bd create` any new bead (ordinary issue, follow-up, or otherwise — filing ANY bead is out
-   of scope), NOT `bd dep` or `pb gate create` any dependency or gate, NOT land/merge anything,
-   NOT touch any other worktree. (A subagent briefed only with "do NOT create beads/gates"
+   NOT release the bead (no `bd update` of its status or assignee), NOT `bd create` any new bead
+   (ordinary issue, follow-up, or otherwise — filing ANY bead is out of scope), NOT `bd dep` or
+   `pb gate create` any dependency or gate, NOT land/merge anything, NOT clean up its own
+   worktree or branch (no `git worktree remove`, `wtdone` or branch deletion), NOT touch any other
+   worktree. (A subagent briefed only with "do NOT create beads/gates"
    nonetheless ran `bd close` on its own bead and `bd create` ×2 for ordinary follow-up beads,
    reasoning that a vague "gates" phrase didn't cover them; the list above is deliberately
    exhaustive so there is no gap left for a subagent's own judgment to route around.) A follow-up

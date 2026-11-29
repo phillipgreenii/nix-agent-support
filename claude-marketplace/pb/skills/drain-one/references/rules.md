@@ -85,7 +85,7 @@ re-curated and where the seam is>`, preserving the work branch: the triager rout
   (`pg2-u4r7t`). Use `git -C <abs>`, absolute paths, or a `( cd ... )`
   subshell; the orchestrator's own cwd stays the canonical root. The
   `pb:drain-implementer` and `pb:drain-lander` agent definitions bind subagents
-  the same way.
+  the same way (the lander more strictly: literal absolute paths only, no subshell).
 - Before dispatching a LAND-step (step 6) lander, check whether YOUR OWN
   session is pinned in a way that blocks canonical-clone access. A pin is
   proven ONLY by an OBSERVED harness refusal or a failed probe of the needed

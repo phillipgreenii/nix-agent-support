@@ -74,7 +74,7 @@ check_impl_constraints() {
   has_all "$(section "$1/$IMPL" 'Standing constraints')" \
     'bgwait NAME --timeout 540' 'timeout: 600000' 'CLAUDE_CODE_TMPDIR' 'GOFLAGS=-modcacherw' \
     'pg-go-mutate' 'bd claim' 'bd close' 'bd create' 'bd dep' 'pb gate create' '--all-files' \
-    'until grep -q' 'no exceptions' 'persistent'
+    'until grep -q' 'no exceptions' 'persistent' 'NOT release the bead' 'NOT clean up its own'
 }
 
 check_impl_report() {
@@ -168,6 +168,13 @@ check_moved() {
   run check_impl_constraints "$work"
   [ "$status" -ne 0 ]
   [ "$output" = "missing: bgwait NAME --timeout 540" ]
+}
+
+@test "implementer verb list still bans releasing the bead and cleaning up" {
+  sed -i.bak 's/NOT release the bead/NOT touch the bead/' "$work/$IMPL"
+  run check_impl_constraints "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: NOT release the bead" ]
 }
 
 @test "implementer report block names its fields" {
