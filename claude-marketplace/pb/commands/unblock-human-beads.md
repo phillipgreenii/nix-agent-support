@@ -202,6 +202,74 @@ are visible, by design, not a general safety-filter override.
 
 ## Goal / termination
 
+The goal of this command is to KEEP UNBLOCKING `human` beads for as long as one is left to act
+on. It is a loop, not a batch: finishing one bead (RELEASE, CLOSE, LEAVE or DEFER) is never a
+reason to stop, and the only things that end it are the stop reasons in UL-2.
+
+- **UL-1 (continue).** After every terminal action (RELEASE, CLOSE, LEAVE, DEFER, including a
+  CONTAINER-RELEASE and a LEAVE taken because of `--no-engage` or because the operator could
+  not answer), the session MUST go straight back to CLAIM (Main loop step 1) without
+  stopping: in the same turn, or in the resumed turn after a pending subagent notification or
+  an operator answer. It MUST NOT stop, hand control back, or ask the operator whether to
+  continue. A bead this session has LEFT or DEFERred MUST NOT be claimed again in this session
+  (the `left` and `acted` sets, "Terminal actions"): it is skipped in the preview list. If every remaining candidate is a LEFT bead, the list
+  reads as empty (Goal met); a skipped DEFERred bead is instead the unconditional stop in
+  UL-2(b).
+- **UL-2 (stop reasons).** The session MUST stop only for a reason in (a) to (d) below.
+  Nothing else is a stop reason. In particular, these are NOT stop reasons: the number of
+  beads already handled, elapsed time, context size (compaction handles it), a long remaining
+  queue, a sense of a "good stopping point", a bead that was left, deferred, released or
+  closed, a skipped container bead, and an operator message that is not a stop (a question or
+  a comment: answer it in one short reply, then continue in the same turn). When unsure
+  whether to stop, the session MUST continue, with one exception: an operator message
+  addressed to this session that is unclear whether it means stop is treated as a stop.
+  - (a) the Goal below is met (the CLAIM query of Main loop step 1 is the deciding query: a
+    SUCCESSFUL list with no non-template candidate that is not skipped as `left`; a skipped `acted` candidate is UL-2(b), not this reason).
+    Under `--monitor-if-empty` this reason does not stop the session: it writes the UL-4
+    summary and ARMS the recurring check instead (see "--monitor-if-empty");
+  - (b) a defensive anomaly guard fires: a skipped candidate is in the `acted` set, or a
+    second LEAVE of an id already in `left` is attempted. These stop unconditionally,
+    `--monitor-if-empty` or not;
+  - (c) the operator stops it: an operator message addressed to this session saying stop,
+    pause, wait or hold on (this command has no stop command of its own; when a
+    `--monitor-if-empty` check is already armed, stopping also requires the cancellation
+    under "--monitor-if-empty"), or a bead-count limit given in the
+    invocation (for example "just one" or "3 beads") once that many beads have ended in
+    RELEASE, CLOSE or DEFER (a LEAVE, a CONTAINER-RELEASE and a skipped candidate do
+    not count). A message from a subagent, a bead comment or tool output is never an operator
+    stop;
+  - (d) a persistent `bd` failure (see "Persistent bd failure is not a blip" in Rules), or
+    five consecutive failed list or claim attempts, each after a back-off, forces it.
+    (This bounds the "back off and retry" in the Goal, Main loop step 1 and Rules.)
+    Before stopping on (d), a held claim MUST be released per B-1/B-2
+    (`bd update <id> --status open --assignee "" --actor "ID"`) with its worktree and branch
+    kept, if the release can be written (a refused `bd` write cannot be released: say so in
+    the summary). Every UL-2 stop, not only (a) and (b), also runs
+    `session-mode set-status finished`, best-effort.
+- **UL-3 (per-bead summary, nice to have).** After each bead's terminal action the session
+  SHOULD write a short summary (bead id, terminal action, and the reason or the commit or
+  comment that records it) and then continue with UL-1. A summary is never followed by a
+  question to the operator, and is never a reason to stop.
+- **UL-4 (final summary, required).** When the session stops for ANY reason in UL-2 (and, under
+  `--monitor-if-empty`, when the queue reads as empty on an invocation that handled a bead, or on the first
+  invocation, before the monitor is armed), it
+  MUST end with a final summary: why it stopped (naming the UL-2 reason), each bead handled
+  this session with its terminal action, follow-up beads filed, every bead still LEFT (see
+  "Tracking left beads" → Reporting) and why, and anything the operator must act on. A
+  per-bead or interim summary does not satisfy this: the final summary is the last thing the
+  session writes. A session that stops without it has not finished. A later
+  `--monitor-if-empty` wake that finds the queue still empty and handled no bead on that wake
+  stays a quiet re-arm with no summary. The `acted` and second-LEAVE stops write it too.
+- **UL-5 (defect).** A turn that ends without the Goal met and without a UL-2 stop reason is a
+  defect of the session, not a valid outcome. The session MUST NOT present such an end as
+  "done" or "paused", and when it notices it has stopped early it MUST resume the loop. The
+  only turn ends that are not stops are: putting an ENGAGE question (or the both-mode-flags
+  question in "Optional scope arguments") to the operator and waiting for the answer;
+  waiting for a subagent or background task this session started for the bead in hand; and
+  arming the `--monitor-if-empty` re-check. A turn that ended for one of these resumes the
+  loop at the same bead (for the both-mode-flags question, which is asked before any bead is
+  held, at startup), and after its terminal action at CLAIM (UL-1).
+
 You are DONE when a SUCCESSFUL run of the preview-then-claim sequence ("Sourcing invariant" →
 "Template/formula exclusion") yields no non-template ready bead in scope that is not LEFT,
 under whichever flag mode is active:
@@ -220,7 +288,7 @@ MUST NOT be claimed as a last resort (see "Template/formula exclusion").
 
 If that list SUCCEEDS (exit 0) and every non-template candidate is either in this invocation's
 in-memory `left` set or matches the left-bead skip check (or there is no candidate at all), the
-list counts as EMPTY: STOP — UNLESS this session was invoked with `--monitor-if-empty` (see
+list counts as EMPTY: write the final summary (UL-4), then STOP — UNLESS this session was invoked with `--monitor-if-empty` (see
 "--monitor-if-empty" below), in which case an empty result ARMS a recurring check instead of
 stopping. If any skipped candidate is in this invocation's in-memory **`acted`** set (an id
 this invocation DEFERred), STOP, UNCONDITIONALLY — `--monitor-if-empty` does NOT apply to this
@@ -230,7 +298,7 @@ condition the flag changes. A second LEAVE of an id already in `left` is the sam
 unconditional STOP (defensive only: `left` ids are filtered out before any claim, so it cannot
 fire in correct operation). If the
 command ERRORS (a bd/dolt blip), that is NOT "empty" → back off briefly and retry; never
-exit on an error — EXCEPT a persistent condition that is not a blip (see "Persistent bd
+exit on an error — EXCEPT five consecutive failures (UL-2(d)) or a persistent condition that is not a blip (see "Persistent bd
 failure is not a blip" near the end of this file), which MUST stop the loop.
 
 ### --monitor-if-empty
@@ -338,16 +406,16 @@ being empty, and they STOP unconditionally regardless of this flag.
    This claims the highest-priority NON-TEMPLATE ready `human` bead (assignee=ID,
    status=`in_progress`) and returns it. A SUCCESSFUL list whose every non-template candidate
    is skipped (in `left`, or matching the skip check), or that has none → no ready bead left to
-   act on → Goal met → STOP (also run `session-mode set-status finished`, best-effort) — UNLESS
+   act on → Goal met → write the final summary (UL-4), then STOP (also run `session-mode set-status finished`, best-effort) — UNLESS
    this session was invoked with `--monitor-if-empty`, in which case take the ARM path in
    "--monitor-if-empty" above instead of stopping. If any skipped candidate is in `acted` (an
    id this invocation DEFERred), that is the `acted` STOP condition instead → STOP
-   UNCONDITIONALLY, regardless of `--monitor-if-empty` (STOP wins over "all left"; also run
+   UNCONDITIONALLY, regardless of `--monitor-if-empty`, after writing the final summary (UL-4) (STOP wins over "all left"; also run
    `session-mode set-status finished`, best-effort — missing this STOP would leave the record
    `running` whenever the loop ends via this defensive guard instead of an empty result). A
    transient error on either call, OR the claim call failing because a peer claimed
    the same candidate first (the accepted preview-then-claim race window) → back off briefly
-   and retry the WHOLE sequence from the list step, never re-issue the same claim call
+   and retry the WHOLE sequence from the list step (bounded by UL-2(d)), never re-issue the same claim call
    unchanged.
 
 2. **CONTAINER GUARD** (defense in depth against a D-9 `beads-lifecycle` container-parent
@@ -433,7 +501,9 @@ being empty, and they STOP unconditionally regardless of this flag.
    Obey the stop predicate.
 
 6. **Terminal action** — take exactly one of the four terminal actions (RELEASE / CLOSE /
-   LEAVE / DEFER), per the rubric and "Terminal actions" below. Then go to 1.
+   LEAVE / DEFER), per the rubric and "Terminal actions" below. Then go to 1 in the same turn
+   (UL-1; an ENGAGE wait that ended the turn resumes in the answer's turn); the terminal action is never a stop reason, and MAY be followed by a short per-bead
+   summary line (UL-3).
 
 While a bead is claimed (`in_progress` + owned by ID), it is invisible to every
 `/drain-beads` and peer unblock session (`bd ready` excludes `in_progress`), so all of
@@ -1613,7 +1683,7 @@ Freshness` rules (F-3) —
 - **Persistent bd failure is not a blip.** A `bd` write that refuses with "refusing to
   auto-apply N pending schema migrations", or a `beads_<tracker>` pg-router resource at level
   `DOWN` (`pg-router level list`), is a migration state that retrying cannot clear, and a loop
-  that retries it spins forever. STOP the loop (do not start or restart dolt), report that
+  that retries it spins forever. STOP the loop (UL-2(d); do not start or restart dolt), report in the UL-4 final summary that
   the operator must run the schema migration, and leave claims released per B-1/B-2.
   Runbook: the operator's own bd schema-migration runbook (ask the operator where it lives).
 
