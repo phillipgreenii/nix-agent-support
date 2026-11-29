@@ -7923,19 +7923,30 @@
               #     wrapper's CETA_* exports before a replay.
               #
               # Placeholder-bearing candidates (a doc `<id>`, `<worktree-path>`
-              # token, most of pb and integrate-branch) used to be dropped
-              # unseen. They are now evaluated after substituting each token
-              # with a literal (an absolute path under a fixed fake root for
-              # path-shaped tokens, a bead-id-shaped word for id tokens) and
-              # reported in their own NON-FAILING bucket; they do not affect
-              # the exit code and `--allow` does not apply to them. Measured
-              # 2026-11-29 over claude-marketplace: 129 evaluated, 31
-              # non-decisive. Per scope: pb/skills/drain-one 2 of 4 would
-              # fail, all of pb 9 of 61, integrate-branch 0 of 4. GATING
-              # DECISION: not a gate in this pass; promote it only after the
-              # 31 are triaged (most are jq programs over `bd show <id>
-              # --json`, which safe-commands defers on by design, plus
-              # settings-path jq calls and a `hand-to-human` line with no rule).
+              # token, most of pb and integrate-branch) are evaluated after
+              # substituting each token with a literal (an absolute path under
+              # a fixed fake root for path-shaped tokens, a bead-id-shaped word
+              # for id tokens). GATING DECISION (triage of the non-decisive
+              # ones, 2026-11-29): the placeholder bucket now GATES, with the
+              # same --allow / --allow-reason lists as every other candidate;
+              # an --allow prefix is matched against the doc text as written
+              # (token intact), not the substituted literal. Triage of the 15
+              # non-decisive after substitution (the originally reported 31
+              # included lines since dropped or already covered by the
+              # reasons above):
+              #   - jq over `$SLIM`/`$WORK` files (3): already covered by the
+              #     `dynamically-expanded` reasons.
+              #   - jq with a here-string (`<<<"$READY"`, pb-gate-lifecycle)
+              #     and a `jq -n --slurpfile` over `<scratch>` files: the
+              #     engine defers on a here-string body / dynamic path by
+              #     design; allowed by exact prefix.
+              #   - `hand-to-human`, `handoff-create`, `pg-gwm lease|renew|
+              #     release`, `plan-decompose/scripts/create-packet.sh` and
+              #     `git -C <repo> cherry`: no ceta rule models these local
+              #     tools (a follow-up could add rules); allowed by exact
+              #     prefix so any other use still fails the gate.
+              # No doc command was changed: each is a correct, prescribed
+              # command the engine simply has no opinion on.
               plugin-conformance = pkgs.runCommand "check-plugin-conformance" { } ''
                 ${pkgs.plugin-conformance-check}/bin/plugin-conformance-check \
                   --allow-reason "env assignments only" \
@@ -7954,6 +7965,17 @@
                   --allow "bgrun ceta-export" \
                   --allow "bgrun ceta-shapes" \
                   --allow "eval \"\$(grep -E '^export CETA_'" \
+                  --allow "jq -e '(if type==" \
+                  --allow "jq -n -c --slurpfile b <scratch>/replay-before.jsonl" \
+                  --allow "hand-to-human <id>" \
+                  --allow "pg-gwm renew --name <task name>" \
+                  --allow "pg-gwm release --name <task name>" \
+                  --allow "p=\$(pg-gwm lease --name <unique task name>" \
+                  --allow "claude-marketplace/plan-decompose/scripts/create-packet.sh" \
+                  --allow "handoff-create --unattended" \
+                  --allow "bgrun pgl-land-<repo-name>-<branch-slug> -- pg-git-lander land" \
+                  --allow "bgrun NAME -- pg-git-lander land" \
+                  --allow "git -C <repo> cherry -v main" \
                   ${./claude-marketplace}
                 touch $out
               '';
@@ -8013,12 +8035,23 @@
               # the same example, and a `sed -n '/regex/,$p'` address
               # mistaken for a path) -- undecidable statically, so they are
               # allowed by their exact deferral reason, not by command name.
+              # Placeholder-bearing candidates in the other repo's docs gate
+              # too; the ten that are non-decisive after substitution are
+              # destructive git commands (deferred to the prompt by design),
+              # a `| while read` loop, and `cd <dir> && pnwf ...` lines, each
+              # allowed by exact prefix.
               plugin-conformance-repo-base = pkgs.runCommand "check-plugin-conformance-repo-base" { } ''
                 ${pkgs.plugin-conformance-check}/bin/plugin-conformance-check \
                   --allow-reason "env assignments only" \
                   --allow-reason "has a dynamically-expanded path arg" \
                   --allow-reason "references unknown path" \
                   --allow "pg-tempo-search --lookback" \
+                  --allow "git -C <root>/<repo> branch -D pn-update/" \
+                  --allow "git -C <root>/<repo> reset --hard origin/main" \
+                  --allow "git -C <root>/<repo> branch -f main origin/main" \
+                  --allow "git -C <CC> log --format=" \
+                  --allow "cd <CANONICAL_ROOT> && pnwf" \
+                  --allow "cd <SETDIR>" \
                   ${phillipgreenii-nix-base}/pn-workspace-rules \
                   ${phillipgreenii-nix-base}/capability-model
                 touch $out

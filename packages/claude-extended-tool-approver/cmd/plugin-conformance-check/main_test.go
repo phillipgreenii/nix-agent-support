@@ -387,10 +387,11 @@ func TestRun_MissingRoot(t *testing.T) {
 	}
 }
 
-// TestRun_PlaceholderCandidatesEvaluatedNonFailing pins that a drain-one
-// style `bd show <id> --json | jq ...` line is evaluated after substitution,
-// reported in its own bucket, and never changes the gate exit code.
-func TestRun_PlaceholderCandidatesEvaluatedNonFailing(t *testing.T) {
+// TestRun_PlaceholderCandidatesGated pins that a drain-one style `bd show <id>
+// --json | jq ...` line is evaluated after substitution, reported in its own
+// bucket, and that a non-decisive one fails the gate unless an allow entry
+// covers it.
+func TestRun_PlaceholderCandidatesGated(t *testing.T) {
 	dir := t.TempDir()
 	skill := dir + "/skills/x"
 	if err := os.MkdirAll(skill, 0o755); err != nil {
@@ -405,13 +406,13 @@ func TestRun_PlaceholderCandidatesEvaluatedNonFailing(t *testing.T) {
 	}
 	var out, errb bytes.Buffer
 	code := run([]string{dir}, &out, &errb)
-	if code != 0 {
-		t.Fatalf("exit = %d, want 0 (placeholder bucket must not gate); out=%s", code, out.String())
+	if code != 3 {
+		t.Fatalf("exit = %d, want 3 (unallowed placeholder candidate must gate); out=%s", code, out.String())
 	}
 	if !strings.Contains(out.String(), "0 candidates extracted") {
 		t.Errorf("placeholder candidates leaked into the gate count: %s", out.String())
 	}
-	if !strings.Contains(out.String(), "placeholder-bearing (substituted, non-gating): 2 evaluated, 1 non-decisive") {
+	if !strings.Contains(out.String(), "placeholder-bearing (substituted, gating): 2 evaluated, 1 non-decisive (0 known/allowed, 1 unallowed)") {
 		t.Errorf("want bd show decisive and frobnicate non-decisive: %s", out.String())
 	}
 }
@@ -421,5 +422,27 @@ func TestSubstitutePlaceholders(t *testing.T) {
 	want := "pb drain isolate --bead tc-abc12 --repo /tmp/pcc-fake-root/x placeholder-word"
 	if got != want {
 		t.Errorf("got %q want %q", got, want)
+	}
+}
+
+// TestRun_PlaceholderCandidatesAllowed pins that --allow, keyed on the doc
+// text with its token intact, exempts a non-decisive placeholder candidate.
+func TestRun_PlaceholderCandidatesAllowed(t *testing.T) {
+	dir := t.TempDir()
+	skill := dir + "/skills/x"
+	if err := os.MkdirAll(skill, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	doc := "```bash\nfrobnicate-unknown <worktree-path>\n```\n"
+	if err := os.WriteFile(skill+"/SKILL.md", []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	code := run([]string{"--allow", "frobnicate-unknown <worktree-path>", dir}, &out, &errb)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (allowed); out=%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "(1 known/allowed, 0 unallowed)") {
+		t.Errorf("want 1 known/allowed placeholder candidate: %s", out.String())
 	}
 }

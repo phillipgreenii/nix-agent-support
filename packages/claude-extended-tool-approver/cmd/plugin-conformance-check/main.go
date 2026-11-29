@@ -628,15 +628,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 	reasons := map[candidate]string{}
 	byDecision := map[hookio.Decision]int{}
 	var phTotal int
-	var phNonDecisive []candidate
+	var phKnown, phUnallowed []candidate
 	phReasons := map[candidate]string{}
 	for _, c := range all {
 		if c.placeholder {
-			// Own non-failing bucket, never counted in the gate totals.
+			// Evaluated after token substitution and reported separately, but
+			// gated by the same allow lists as every other candidate.
 			phTotal++
 			if v := evaluate(eng, cwd, c.subst); !v.decisive {
-				phNonDecisive = append(phNonDecisive, c)
 				phReasons[c] = v.reason
+				// The allow lists key on the doc text as written (the
+				// token-bearing form), not the substituted literal.
+				if allowlist(allow).matches(c.text) || reasonAllowlist(allowReason).matchesReason(v.reason) {
+					phKnown = append(phKnown, c)
+				} else {
+					phUnallowed = append(phUnallowed, c)
+				}
 			}
 			continue
 		}
@@ -655,7 +662,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	fmt.Fprintf(stdout, "plugin-conformance-check: %d candidates extracted from %d root(s)\n", len(all)-phTotal, len(roots))
-	fmt.Fprintf(stdout, "  placeholder-bearing (substituted, non-gating): %d evaluated, %d non-decisive\n", phTotal, len(phNonDecisive))
+	fmt.Fprintf(stdout, "  placeholder-bearing (substituted, gating): %d evaluated, %d non-decisive (%d known/allowed, %d unallowed)\n", phTotal, len(phKnown)+len(phUnallowed), len(phKnown), len(phUnallowed))
 	fmt.Fprintf(stdout, "  decisive: %d (approve=%d ask=%d reject=%d)\n", len(decisive),
 		byDecision[hookio.Approve], byDecision[hookio.Ask], byDecision[hookio.Reject])
 	fmt.Fprintf(stdout, "  non-decisive (abstain / unparseable): %d (%d known/allowed, %d unallowed)\n",
@@ -664,9 +671,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	printGroup(stdout, "unallowed (gate-failing), grouped by leading token:", unallowedNonDecisive, reasons)
 	printGroup(stdout, "known/allowed (tracked, non-failing), grouped by leading token:", knownNonDecisive, reasons)
 
-	printGroup(stdout, "placeholder-bearing, non-decisive after substitution (NON-FAILING), grouped by leading token:", phNonDecisive, phReasons)
+	printGroup(stdout, "placeholder-bearing, unallowed after substitution (gate-failing), grouped by leading token:", phUnallowed, phReasons)
+	printGroup(stdout, "placeholder-bearing, known/allowed after substitution (tracked, non-failing), grouped by leading token:", phKnown, phReasons)
 
-	if len(unallowedNonDecisive) > 0 {
+	if len(unallowedNonDecisive) > 0 || len(phUnallowed) > 0 {
 		return 3
 	}
 	return 0
@@ -698,11 +706,7 @@ func printGroup(w io.Writer, heading string, candidates []candidate, reasons map
 	for _, k := range keys {
 		group := byFirstToken[k]
 		fmt.Fprintf(w, "  %-4d %s\n", len(group), k)
-		for i, c := range group {
-			if i >= 3 {
-				fmt.Fprintf(w, "       ... and %d more\n", len(group)-3)
-				break
-			}
+		for _, c := range group {
 			fmt.Fprintf(w, "       %s:%d: %q (%s)\n", c.file, c.line, c.text, firstLine(reasons[c]))
 		}
 	}
