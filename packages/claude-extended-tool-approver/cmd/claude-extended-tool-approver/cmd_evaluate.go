@@ -664,6 +664,8 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 			KubeContexts:    convertKubeContexts(row.RulesConfig.KubeContexts),
 			RemotePaths:     convertRemotePaths(row.RulesConfig.RemotePaths),
 			BuildToolVerbs:  convertBuildToolVerbs(row.RulesConfig.BuildToolVerbs),
+			EnvSnapshot:     envSnapshotOrEmpty(row.RulesConfig.EnvSnapshot),
+			KnownEnvNames:   row.RulesConfig.KnownEnvNames,
 		}
 
 		doneScope := tree.Scope()
@@ -700,4 +702,13 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 		fmt.Printf("Miss:                %5d\n", counts["miss"])
 		fmt.Printf("Not comparable:      %5d\n", counts["not-comparable"])
 	}
+}
+
+// envSnapshotOrEmpty keeps a corpus row hermetic: a row without an
+// env_snapshot resolves no environment variable (never the process's).
+func envSnapshotOrEmpty(m map[string]string) map[string]string {
+	if m == nil {
+		return map[string]string{}
+	}
+	return m
 }

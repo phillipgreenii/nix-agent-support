@@ -616,6 +616,7 @@ func rebase(cwd, p string) string {
 // working-directory threading; cwd is the state the node was judged under.
 func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, chain []string, cwd cwdState) *cmddesc.Effect {
 	id, scope, leaf := b.g.Nodes[i].ID, b.g.Nodes[i].Scope, *b.g.Nodes[i].Leaf
+	leaf = resolveKnownVars(leaf, ctx)
 	mark, markReason := MarkUnjudged, ""
 	insufficient := func(reason string) {
 		if mark != MarkInsufficient {

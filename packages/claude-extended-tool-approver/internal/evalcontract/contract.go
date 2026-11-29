@@ -89,11 +89,14 @@ import "github.com/phillipgreenii/claude-extended-tool-approver/internal/effectg
 // policy for every EffectExec regardless of producing tool") rather than a
 // new per-family policy.
 type Request struct {
-	Command                 string
-	Dialect                 string
-	CWD                     string
-	ProjectRoot             string
-	Env                     map[string]string
+	Command     string
+	Dialect     string
+	CWD         string
+	ProjectRoot string
+	Env         map[string]string
+	// KnownEnv is the vetted environment snapshot (internal/knownenv.Filter)
+	// whose variables a path word may reference; nil means none are known.
+	KnownEnv                map[string]string
 	VettedHosts             []string
 	RemoteLifecycle         map[string]string
 	KubeContexts            map[string]KubeContextRule

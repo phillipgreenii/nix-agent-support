@@ -76,7 +76,7 @@ func Evaluate(req evalcontract.Request, reg cmddesc.Registry, policies []Policy,
 		return evalcontract.Response{Decision: evalcontract.Abstain, Reason: reason}
 	}
 
-	ctx := cmddesc.Context{CWD: req.CWD, Env: req.Env}
+	ctx := cmddesc.Context{CWD: req.CWD, Env: req.Env, KnownEnv: req.KnownEnv}
 	structural := effectgraph.BuildStructural(sp)
 	interpreted := effectgraph.BuildInterpreted(sp, reg, ctx)
 

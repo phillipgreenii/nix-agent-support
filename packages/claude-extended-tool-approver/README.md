@@ -548,3 +548,24 @@ under "Versioning of Custom Packages". A missing regeneration fails the Nix buil
   `CETA_SHADOW_PARSER=0` to skip the second parse.
 - `internal/cmdparse/LOWERING.md` records the per-construct coverage, the corpus population later
   migration steps must cite, and the latency-gate result.
+
+## Known-variable path resolution (effect engine)
+
+The effect engine replaces a variable reference in a command's arguments and redirect targets with its
+value only when the variable is KNOWN, under the operator's rulings of 2026-11-26: only known
+variables are substituted; command substitution is never evaluated; a path that stays undetermined
+abstains (a write or delete through it is never approved and never rejected for being undetermined).
+
+- A variable is known when it is bound by a plain literal assignment earlier on the command's spine
+  (`cmdparse.StraightLineVars`, the same rule the `bash -c` program resolver uses), or when it is in the
+  vetted environment snapshot. The snapshot comes from `claudecodeadapter.RequestConfig.EnvSnapshot`
+  (nil means the process environment, read once at that boundary; the engine itself never reads it).
+- The default allowlist is `HOME`, `TMPDIR`, `CLAUDE_CODE_TMPDIR` and `XDG_*_HOME`
+  (`knownenv.DefaultNames`; `PWD` is excluded because a `cd` changes it). `RequestConfig.KnownEnvNames`
+  REPLACES the default when non-nil (an empty list turns substitution off); append to
+  `knownenv.DefaultNames` to extend it.
+- A snapshot value must be non-empty, absolute and free of whitespace, glob, expansion characters and
+  `..` components (`knownenv.SafeValue`), so an unset or empty variable can never collapse `$DIR/x`
+  into `/x`. A word that resolves to an option-shaped value stays undetermined.
+- Golden corpus rows get a hermetic snapshot from the row's `rules_config.env_snapshot` (absent means
+  empty) and may override the names with `rules_config.known_env_names`.

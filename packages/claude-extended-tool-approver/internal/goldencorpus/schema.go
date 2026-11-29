@@ -250,6 +250,11 @@ type RulesConfigFixture struct {
 	RemotePaths     map[string][]RemotePathRule `json:"remote_paths,omitempty"`
 	BuildToolVerbs  []VerbScopedApproval        `json:"build_tool_verbs,omitempty"`
 	TargetSpec      []TargetSpecEntry           `json:"target_spec,omitempty"`
+	// EnvSnapshot is the hermetic environment the known-variable resolver may
+	// draw from (absent means empty, never the process environment);
+	// KnownEnvNames overrides the default allowlist (non-nil replaces it).
+	EnvSnapshot   map[string]string `json:"env_snapshot,omitempty"`
+	KnownEnvNames []string          `json:"known_env_names,omitempty"`
 }
 
 // Row is one seeded corpus entry: exactly the corpus format fields named by

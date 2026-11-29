@@ -492,7 +492,7 @@ var pluginForms = []pluginForm{
 	// Quoted-variable path forms stay non-approvable; the literal-path form
 	// approves (see the SHELL STATEMENT FORMS note above).
 	{"integrate-branch", `git -C "$WT" status`, evalcontract.Abstain, "quoted variable as a path: a runtime value, approvable only as a literal path"},
-	{"integrate-branch", `WT=<ROOT> && git -C "$WT" status`, evalcontract.Abstain, "a literal in-command assignment is resolved ONLY inside a `bash -c` program operand (pg2-niyyq, cmdparse.StraightLineVars); a path operand such as `git -C \"$WT\"` is not, so type the literal path"},
+	{"integrate-branch", `WT=<ROOT> && git -C "$WT" status`, evalcontract.Approve, "a plain literal assignment earlier on the spine binds WT, so the path operand is determined (known-variable resolution; operator rulings 2026-11-26)"},
 	{"integrate-branch", `WT="$(pwd)"; git -C "$WT" status`, evalcontract.Abstain, "the variable holds a runtime value, not a literal"},
 	{"integrate-branch", `git -C <ROOT> status`, evalcontract.Approve, ""},
 
@@ -504,7 +504,7 @@ var pluginForms = []pluginForm{
 	// instruct the literal value instead (`bd show pg2-abc12`).
 	{"beads-lifecycle", `bd show "$ID"`, evalcontract.Abstain, "a live positional could expand to an option (option injection); type the literal id"},
 	{"integrate-branch", `git log $X`, evalcontract.Abstain, "X may hold --output=/tmp/pwn (git log writes the file); a live positional is not inert"},
-	{"integrate-branch", `X=--output=/tmp/pwn; git log $X`, evalcontract.Abstain, "the in-command assignment is not resolved, and even a resolved option-shaped value must not ride as a literal"},
+	{"integrate-branch", `X=--output=/tmp/pwn; git log $X`, evalcontract.Abstain, "the in-command assignment resolves, but a resolved option-shaped value must not ride as a literal"},
 	{"integrate-branch", `export X=--output=/tmp/pwn && git log $X`, evalcontract.Abstain, "an earlier call's export reaches a later call's $X; the live positional is the gate"},
 	{"integrate-branch", `git log -- $X`, evalcontract.Approve, ""},
 	{"integrate-branch", `git log main..$X`, evalcontract.Approve, ""},

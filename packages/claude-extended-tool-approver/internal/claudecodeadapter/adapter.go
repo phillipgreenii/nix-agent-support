@@ -36,6 +36,7 @@ package claudecodeadapter
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
@@ -43,6 +44,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectpolicy"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/knownenv"
 )
 
 // RequestConfig carries the OPERATOR-configured fields evalcontract.Request
@@ -61,6 +63,12 @@ type RequestConfig struct {
 	KubeContextDefaultAllow []string
 	RemotePaths             map[string][]evalcontract.RemotePathRule
 	BuildToolVerbs          []evalcontract.VerbScopedApproval
+	// EnvSnapshot is the environment the known-variable resolver may draw
+	// from; nil means the process environment, read once here at the I/O
+	// boundary (an empty non-nil map means none). KnownEnvNames overrides
+	// the default allowlist (knownenv.Names): non-nil REPLACES it.
+	EnvSnapshot   map[string]string
+	KnownEnvNames []string
 }
 
 // request builds the evalcontract.Request shell shared by both the Bash and
@@ -78,6 +86,7 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 		KubeContextDefaultAllow: cfg.KubeContextDefaultAllow,
 		RemotePaths:             cfg.RemotePaths,
 		BuildToolVerbs:          cfg.BuildToolVerbs,
+		KnownEnv:                knownenv.Filter(snapshotOrProcess(cfg.EnvSnapshot), knownenv.Names(cfg.KnownEnvNames)),
 	}
 }
 
@@ -373,4 +382,20 @@ func Evaluate(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, 
 	default:
 		return evalcontract.Response{}, fmt.Errorf("claudecodeadapter: unsupported tool %s", input.ToolName)
 	}
+}
+
+// snapshotOrProcess returns snap, or the process environment when snap is nil.
+// This is the only place the known-variable resolver touches the process
+// environment; everything downstream receives data.
+func snapshotOrProcess(snap map[string]string) map[string]string {
+	if snap != nil {
+		return snap
+	}
+	env := map[string]string{}
+	for _, kv := range os.Environ() {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
+		}
+	}
+	return env
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectgraph"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/knownenv"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 )
 
@@ -1342,5 +1343,59 @@ func GeneratePhase4Packet12P15() (*P15Report, error) {
 		resp := EvaluateGraph(g, g, DefaultPolicies(), DefaultGraphPolicies(), pctx)
 		rep.Entries = append(rep.Entries, P15Entry{Fact: p.fact, Probe: p.probe, Decision: resp.Decision})
 	}
+	return rep, nil
+}
+
+// phase4Packet22Forms are the consumer commands the known-variable resolver
+// can move to approve: each uses V as the variable reference. The same forms
+// are probed once with V bound by an in-command literal assignment and once
+// with V a variable of the injected environment snapshot (the default
+// allowlist's TMPDIR), plus the forms the rulings keep abstaining.
+var phase4Packet22Forms = []string{
+	"git -C V rebase main",
+	"git -C V merge --ff-only main",
+	"git -C V merge-base --is-ancestor a b",
+	"git -C V rev-parse --abbrev-ref HEAD",
+	"git -C V diff --stat",
+	"git -C V ls-files",
+	"git -C V log --oneline",
+	"cat V/README.md",
+	"grep -n x V/README.md",
+	"sed -n 1p V/README.md",
+	"find V -name README.md",
+	"ls V",
+	"cd V && ls",
+}
+
+// GeneratePhase4Packet22P15 builds the P15 report for the known-variable
+// resolver (operator rulings, Phillip, 2026-11-26: only known variables are
+// substituted, command substitution is never evaluated, an undetermined path
+// on a write or delete abstains). Verdicts come from Evaluate, never from a
+// spec value (P14). root is a project root the probes run in.
+func GeneratePhase4Packet22P15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	rep := &P15Report{
+		root:      root,
+		Subject:   "known-variable path resolution (in-command assignments and the default environment allowlist)",
+		Generator: "GeneratePhase4Packet22P15",
+		Test:      "TestP15ReportPhase4Packet22",
+	}
+	snapshot := map[string]string{"TMPDIR": root, "UNLISTED": root}
+	env := func(fact, probe string) {
+		resp := Evaluate(evalcontract.Request{
+			Command: probe, CWD: root, ProjectRoot: root,
+			KnownEnv: knownenv.Filter(snapshot, knownenv.Names(nil)),
+		}, reg, DefaultPolicies(), DefaultGraphPolicies())
+		rep.Entries = append(rep.Entries, P15Entry{Fact: fact, Probe: probe, Decision: resp.Decision})
+	}
+	for _, f := range phase4Packet22Forms {
+		rep.probe(root, reg, "in-command assignment: "+f, "WT="+root+"; "+strings.ReplaceAll(f, "V", "$WT"))
+		env("known env TMPDIR: "+f, strings.ReplaceAll(f, "V", "$TMPDIR"))
+		env("variable outside the allowlist: "+f, strings.ReplaceAll(f, "V", "$UNLISTED"))
+		env("command substitution: "+f, strings.ReplaceAll(f, "V", "$(echo "+root+")"))
+	}
+	env("write through an unresolved variable", "rm -f $NOPE/x")
+	env("delete through an unresolved variable", "rm -rf $UNLISTED/out")
+	env("redirect to an unresolved variable", "echo hi > $NOPE/x")
 	return rep, nil
 }
