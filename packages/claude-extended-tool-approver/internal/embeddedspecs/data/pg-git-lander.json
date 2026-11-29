@@ -187,7 +187,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-git-lander\"]"
+                  "source": "pg-git-lander --help (pg-git-lander 0.0.0-32f61716): \"every form accepts --repo PATH\" (so config check does too); usage line \"config check [--file PATH]\": \"validate the XDG configuration ... the file is only read\""
                 }
               },
               "-h": {
