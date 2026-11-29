@@ -37,25 +37,25 @@ PGWF_ORIGIN_METADATA_KEY="originating_item"
 # separately and used only in the failure message under LABEL, so it can
 # never corrupt the JSON handed to jq (tc-wxvd2).
 _pgwf_bd_json() {
-  local label="$1" out err_file rc=0
+  local label="$1" bd_out err_file rc=0
   shift
   err_file="$(mktemp)" || return 1
-  out="$(bd "$@" 2>"$err_file")" || rc=$?
+  bd_out="$(bd "$@" 2>"$err_file")" || rc=$?
   if [[ $rc -ne 0 ]]; then
-    echo "pg-wi-flow: $label failed: $out$(<"$err_file")" >&2
+    echo "pg-wi-flow: $label failed: $bd_out$(<"$err_file")" >&2
     rm -f "$err_file"
     return 1
   fi
   rm -f "$err_file"
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_show_json ID -- `bd show ID --json`'s .data[0] object
 # (compact JSON on stdout). Fails loudly on a `bd` error.
 pgwf_tracker_show_json() {
-  local id="$1" out
-  out="$(_pgwf_bd_json "bd show $id" show "$id" --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end) | if type == "array" then .[0] else . end' <<<"$out"
+  local id="$1" bd_out
+  bd_out="$(_pgwf_bd_json "bd show $id" show "$id" --json)" || return 1
+  jq -c '(if type == "object" and has("data") then .data else . end) | if type == "array" then .[0] else . end' <<<"$bd_out"
 }
 
 # pgwf_tracker_metadata_field ID KEY -- ID's metadata[KEY], or empty if
@@ -226,9 +226,9 @@ pgwf_query_build() {
 # (compact JSON on stdout), sorted by bd's default priority sort.
 pgwf_tracker_ready() {
   local -a args=("$@")
-  local out
-  out="$(_pgwf_bd_json "bd ready" ready "${args[@]}" --limit 0 --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$out"
+  local bd_out
+  bd_out="$(_pgwf_bd_json "bd ready" ready "${args[@]}" --limit 0 --json)" || return 1
+  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
 }
 
 # pgwf_tracker_list ARGS... -- `bd list ARGS... --json`'s data array
@@ -239,9 +239,9 @@ pgwf_tracker_ready() {
 # ONE adapter file, never called directly from elsewhere in the package.
 pgwf_tracker_list() {
   local -a args=("$@")
-  local out
-  out="$(_pgwf_bd_json "bd list" list "${args[@]}" --limit 0 --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$out"
+  local bd_out
+  bd_out="$(_pgwf_bd_json "bd list" list "${args[@]}" --limit 0 --json)" || return 1
+  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
 }
 
 # pgwf_tracker_ready_under PARENT_ID ARGS... -- `bd ready --parent
@@ -258,9 +258,9 @@ pgwf_tracker_ready_under() {
 # pgwf_tracker_open_children ID -- `bd children ID --json`'s data array,
 # filtered to non-closed items (compact JSON array on stdout).
 pgwf_tracker_open_children() {
-  local id="$1" out
-  out="$(_pgwf_bd_json "bd children $id" children "$id" --json)" || return 1
-  jq -c '[(if type == "object" and has("data") then .data else . end)[] | select(.status != "closed")]' <<<"$out"
+  local id="$1" bd_out
+  bd_out="$(_pgwf_bd_json "bd children $id" children "$id" --json)" || return 1
+  jq -c '[(if type == "object" and has("data") then .data else . end)[] | select(.status != "closed")]' <<<"$bd_out"
 }
 
 # pgwf_tracker_dependents ID TYPE -- `bd dep list ID --direction up --type
@@ -269,9 +269,9 @@ pgwf_tracker_open_children() {
 # the parents a question item blocks [design: ## State model -> Axis 2,
 # "Fingerprint dedupe"]).
 pgwf_tracker_dependents() {
-  local id="$1" dep_type="$2" out
-  out="$(_pgwf_bd_json "bd dep list $id" dep list "$id" --direction up --type "$dep_type" --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$out"
+  local id="$1" dep_type="$2" bd_out
+  bd_out="$(_pgwf_bd_json "bd dep list $id" dep list "$id" --direction up --type "$dep_type" --json)" || return 1
+  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
 }
 
 # pgwf_tracker_try_claim ID ACTOR -- `bd update ID --claim`, under ACTOR.
@@ -328,10 +328,10 @@ pgwf_tracker_claim_or_transfer() {
 # with --force. A claim held by a different session (or an empty IDENT) is
 # never forced: the refusal stands and bd's message goes to stderr.
 pgwf_tracker_release() {
-  local id="$1" actor="$2" session="${3:-}" out
+  local id="$1" actor="$2" session="${3:-}" bd_out
   session="${session%%-*}"
-  if out="$(bd update "$id" --status open --assignee "" --actor "$actor" --json 2>&1)"; then
-    printf '%s\n' "$out"
+  if bd_out="$(bd update "$id" --status open --assignee "" --actor "$actor" --json 2>&1)"; then
+    printf '%s\n' "$bd_out"
     return 0
   fi
   if [[ -n $session ]]; then
@@ -343,7 +343,7 @@ pgwf_tracker_release() {
       return $?
     fi
   fi
-  printf '%s\n' "$out" >&2
+  printf '%s\n' "$bd_out" >&2
   return 1
 }
 
@@ -352,9 +352,9 @@ pgwf_tracker_release() {
 # "children exist" means any children at all, open or closed [design: ##
 # Components table, advance row: "adds container if children exist"].
 pgwf_tracker_any_children() {
-  local id="$1" out
-  out="$(_pgwf_bd_json "bd children $id" children "$id" --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$out"
+  local id="$1" bd_out
+  bd_out="$(_pgwf_bd_json "bd children $id" children "$id" --json)" || return 1
+  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
 }
 
 # pgwf_tracker_update ID ACTOR ARGS... -- generic `bd update` write wrapper,
@@ -366,12 +366,12 @@ pgwf_tracker_any_children() {
 pgwf_tracker_update() {
   local id="$1" actor="$2"
   shift 2
-  local out
-  if ! out="$(bd update "$id" "$@" --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd update $id failed: $out" >&2
+  local bd_out
+  if ! bd_out="$(bd update "$id" "$@" --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd update $id failed: $bd_out" >&2
     return 1
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_create ACTOR ARGS... -- generic `bd create` write wrapper
@@ -380,69 +380,69 @@ pgwf_tracker_update() {
 pgwf_tracker_create() {
   local actor="$1"
   shift
-  local out
-  if ! out="$(bd create "$@" --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd create failed: $out" >&2
+  local bd_out
+  if ! bd_out="$(bd create "$@" --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd create failed: $bd_out" >&2
     return 1
   fi
-  jq -c '(if type == "object" and has("data") then .data else . end) | if type == "array" then .[0] else . end' <<<"$out"
+  jq -c '(if type == "object" and has("data") then .data else . end) | if type == "array" then .[0] else . end' <<<"$bd_out"
 }
 
 # pgwf_tracker_add_dependency BLOCKED_ID BLOCKER_ID ACTOR -- `bd dep add
 # BLOCKED_ID BLOCKER_ID`: BLOCKER_ID blocks BLOCKED_ID. Used by
 # create-child's repeatable `--blocked-by`.
 pgwf_tracker_add_dependency() {
-  local blocked_id="$1" blocker_id="$2" actor="$3" out
-  if ! out="$(bd dep add "$blocked_id" "$blocker_id" --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd dep add $blocked_id $blocker_id failed: $out" >&2
+  local blocked_id="$1" blocker_id="$2" actor="$3" bd_out
+  if ! bd_out="$(bd dep add "$blocked_id" "$blocker_id" --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd dep add $blocked_id $blocker_id failed: $bd_out" >&2
     return 1
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_relate ID1 ID2 ACTOR -- `bd dep relate ID1 ID2`: a
 # bidirectional `related` link. Used by merge, close --trace, and
 # close-duplicate's survivor rule.
 pgwf_tracker_relate() {
-  local id1="$1" id2="$2" actor="$3" out
-  if ! out="$(bd dep relate "$id1" "$id2" --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd dep relate $id1 $id2 failed: $out" >&2
+  local id1="$1" id2="$2" actor="$3" bd_out
+  if ! bd_out="$(bd dep relate "$id1" "$id2" --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd dep relate $id1 $id2 failed: $bd_out" >&2
     return 1
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_duplicate ID OF ACTOR -- `bd duplicate ID --of OF`: closes ID
 # as a duplicate of OF. Used by merge and close-duplicate.
 pgwf_tracker_duplicate() {
-  local id="$1" of="$2" actor="$3" out
-  if ! out="$(bd duplicate "$id" --of "$of" --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd duplicate $id --of $of failed: $out" >&2
+  local id="$1" of="$2" actor="$3" bd_out
+  if ! bd_out="$(bd duplicate "$id" --of "$of" --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd duplicate $id --of $of failed: $bd_out" >&2
     return 1
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_close ID REASON ACTOR -- `bd close ID --reason REASON`.
 pgwf_tracker_close() {
-  local id="$1" reason="$2" actor="$3" out
-  if ! out="$(bd close "$id" --reason "$reason" --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd close $id failed: $out" >&2
+  local id="$1" reason="$2" actor="$3" bd_out
+  if ! bd_out="$(bd close "$id" --reason "$reason" --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd close $id failed: $bd_out" >&2
     return 1
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_note ID TEXT ACTOR -- `bd note ID --stdin`: appends TEXT to
 # ID's notes. TEXT is piped via stdin rather than passed as an argument so
 # arbitrary punctuation/length is never re-parsed by the shell.
 pgwf_tracker_note() {
-  local id="$1" text="$2" actor="$3" out
-  if ! out="$(printf '%s' "$text" | bd note "$id" --stdin --actor "$actor" --json 2>&1)"; then
-    echo "pg-wi-flow: bd note $id failed: $out" >&2
+  local id="$1" text="$2" actor="$3" bd_out
+  if ! bd_out="$(printf '%s' "$text" | bd note "$id" --stdin --actor "$actor" --json 2>&1)"; then
+    echo "pg-wi-flow: bd note $id failed: $bd_out" >&2
     return 1
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$bd_out"
 }
 
 # pgwf_tracker_blocks ID -- `bd dep list ID --direction=up --type blocks
@@ -452,9 +452,9 @@ pgwf_tracker_note() {
 # stdout. Used by resolve's --abandon last-open-blocker check and its
 # moot-premise follow-up target.
 pgwf_tracker_blocks() {
-  local id="$1" out
-  out="$(_pgwf_bd_json "bd dep list $id --direction=up" dep list "$id" --direction=up --type blocks --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$out"
+  local id="$1" bd_out
+  bd_out="$(_pgwf_bd_json "bd dep list $id --direction=up" dep list "$id" --direction=up --type blocks --json)" || return 1
+  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
 }
 
 # pgwf_tracker_open_blockers_excluding ID EXCLUDE_ID -- ID's own blockers
@@ -464,10 +464,10 @@ pgwf_tracker_blocks() {
 # model -> Axis 2, resolve outcomes paragraph: "if this was the parent's
 # last open blocker the CLI closes the parent in the same call"].
 pgwf_tracker_open_blockers_excluding() {
-  local id="$1" exclude_id="$2" out
-  out="$(_pgwf_bd_json "bd dep list $id --direction=down" dep list "$id" --direction=down --type blocks --json)" || return 1
+  local id="$1" exclude_id="$2" bd_out
+  bd_out="$(_pgwf_bd_json "bd dep list $id --direction=down" dep list "$id" --direction=down --type blocks --json)" || return 1
   jq -c --arg x "$exclude_id" \
-    '[(if type == "object" and has("data") then .data else . end)[] | select(.id != $x) | select(.status != "closed")]' <<<"$out"
+    '[(if type == "object" and has("data") then .data else . end)[] | select(.id != $x) | select(.status != "closed")]' <<<"$bd_out"
 }
 
 # pgwf_advance_stage CONFIG_JSON ID TO_STAGE ACTOR [REASON] -- the internal
@@ -501,7 +501,7 @@ pgwf_advance_stage() {
 # gap G-D). Convention (the design leaves the spelling open): a lesson for
 # component C is stored with `bd remember "<lesson>" --key
 # lesson-<C>-<topic-slug>`, i.e. the key starts with `lesson-<C>-` and ends
-# in a short slug of what was ruled out (slug-like: lowercase, [a-z0-9-]).
+# in a short slug of what was ruled bd_out (slug-like: lowercase, [a-z0-9-]).
 # pgwf_tracker_lessons reads them back by searching `bd memories
 # lesson-<C>-` and keeping only keys that START with that prefix, so a
 # memory merely mentioning the component name elsewhere never leaks in.
@@ -520,16 +520,16 @@ pgwf_tracker_lessons_key() {
 # status 1 (with a bd diagnostic on stderr) when the `bd memories` read
 # itself fails, which the caller degrades to an empty WI_LESSONS.
 pgwf_tracker_lessons() {
-  local component="$1" prefix out
+  local component="$1" prefix bd_out
   [[ -n $component ]] || return 0
   prefix="lesson-${component}-"
-  if ! out="$(bd memories "$prefix" --json 2>&1)"; then
-    echo "pg-wi-flow: bd memories $prefix failed: $out" >&2
+  if ! bd_out="$(bd memories "$prefix" --json 2>&1)"; then
+    echo "pg-wi-flow: bd memories $prefix failed: $bd_out" >&2
     return 1
   fi
   jq -r --arg p "$prefix" '
     (if type == "object" and has("data") then .data else . end)
     | if type == "object" then to_entries else [] end
     | map(select(.key | startswith($p)) | .value | tostring | gsub("[\n\r]+"; " "))
-    | join(";")' <<<"$out"
+    | join(";")' <<<"$bd_out"
 }

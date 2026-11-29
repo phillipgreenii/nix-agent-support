@@ -34,10 +34,11 @@ mkBashScript {
     pkgs.coreutils
   ];
   # PG_WI_FLOW_DATA_UNDER_TEST: the built plugin-default data store path, read
-  # by tests/test-pg-wi-flow-homelab-data.bats (tc-9ddu3.2.10). It must be an
-  # `exportedConfig` entry (a plain `config` entry is not exported into the
-  # check's bats run); the shipped script therefore also exports this one
-  # store path, which is inert for the CLI itself.
+  # by tests/test-pg-wi-flow-homelab-data.bats. It must stay an `exportedConfig`
+  # entry: mkBashScript has no test-only environment option (its check exports
+  # only the config and exportedConfig entries), and a plain `config` entry fails
+  # the build's shellcheck with SC2034 because the CLI itself never reads it. The
+  # shipped script therefore exports this one store path, inert for the CLI.
   exportedConfig.PG_WI_FLOW_DATA_UNDER_TEST = "${pgWiFlowData}";
   inherit testSupport;
 }
