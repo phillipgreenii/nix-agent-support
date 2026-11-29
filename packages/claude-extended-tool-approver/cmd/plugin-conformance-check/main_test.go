@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 )
@@ -383,5 +384,42 @@ func TestRun_MissingRoot(t *testing.T) {
 	got := run([]string{"/nonexistent-root-pg2-amzvw"}, &stdout, &stderr)
 	if got != 1 {
 		t.Errorf("run with a nonexistent root => exit %d, want 1", got)
+	}
+}
+
+// TestRun_PlaceholderCandidatesEvaluatedNonFailing pins that a drain-one
+// style `bd show <id> --json | jq ...` line is evaluated after substitution,
+// reported in its own bucket, and never changes the gate exit code.
+func TestRun_PlaceholderCandidatesEvaluatedNonFailing(t *testing.T) {
+	dir := t.TempDir()
+	skill := dir + "/skills/x"
+	if err := os.MkdirAll(skill, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	doc := "```bash\n" +
+		"bd show <id> --json --include-comments | jq '.[0].title'\n" +
+		"frobnicate-unknown <worktree-path>\n" +
+		"```\n"
+	if err := os.WriteFile(skill+"/SKILL.md", []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	code := run([]string{dir}, &out, &errb)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (placeholder bucket must not gate); out=%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "0 candidates extracted") {
+		t.Errorf("placeholder candidates leaked into the gate count: %s", out.String())
+	}
+	if !strings.Contains(out.String(), "placeholder-bearing (substituted, non-gating): 2 evaluated, 1 non-decisive") {
+		t.Errorf("want bd show decisive and frobnicate non-decisive: %s", out.String())
+	}
+}
+
+func TestSubstitutePlaceholders(t *testing.T) {
+	got := substitutePlaceholders("pb drain isolate --bead <id> --repo <abs-canonical-clone-path> <x>")
+	want := "pb drain isolate --bead tc-abc12 --repo /tmp/pcc-fake-root/x placeholder-word"
+	if got != want {
+		t.Errorf("got %q want %q", got, want)
 	}
 }

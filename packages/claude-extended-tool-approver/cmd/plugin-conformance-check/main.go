@@ -112,6 +112,10 @@ type candidate struct {
 	file string
 	line int // 1-based, the doc line the candidate started on
 	text string
+	// placeholder marks a candidate carrying a doc <placeholder> token; text is
+	// then the ORIGINAL text and subst the evaluable form.
+	placeholder bool
+	subst       string
 }
 
 // fenceRe matches a fenced code block tagged bash/sh/shell/zsh. (?s) makes
@@ -184,6 +188,28 @@ func isCompoundHeader(text string) bool {
 // `case` block).
 func isNonCommandLine(text string) bool {
 	return isStructuralNonCommand(text) || placeholderRe.MatchString(text)
+}
+
+// placeholderRoot is the fixed fake root path-shaped placeholders map under.
+const placeholderRoot = "/tmp/pcc-fake-root"
+
+// substitutePlaceholders replaces every doc <token> with a literal the engine
+// can judge: an absolute path under placeholderRoot for path-shaped tokens, a
+// bead-id-shaped word for id tokens, and a plain word otherwise.
+func substitutePlaceholders(text string) string {
+	return placeholderRe.ReplaceAllStringFunc(text, func(tok string) string {
+		name := strings.ToLower(strings.Trim(tok, "<>"))
+		switch {
+		case strings.HasPrefix(name, "abs") || strings.Contains(name, "path") ||
+			strings.Contains(name, "dir") || strings.Contains(name, "repo") ||
+			strings.Contains(name, "worktree") || strings.Contains(name, "root"):
+			return placeholderRoot + "/x"
+		case name == "id" || strings.HasSuffix(name, "-id") || strings.HasSuffix(name, "_id") ||
+			strings.Contains(name, "bead"):
+			return "tc-abc12"
+		}
+		return "placeholder-word"
+	})
 }
 
 // isStructuralNonCommand is isNonCommandLine without the placeholder test. It
@@ -314,6 +340,18 @@ func endsInImplicitContinuation(s string) bool {
 // counted).
 func extractCandidates(file, content string) []candidate {
 	var out []candidate
+	for _, c := range extractAllCandidates(file, content) {
+		if !c.placeholder {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// extractAllCandidates is extractCandidates plus the placeholder-bearing
+// candidates, flagged and carrying their substituted form.
+func extractAllCandidates(file, content string) []candidate {
+	var out []candidate
 	for _, m := range fenceRe.FindAllStringSubmatchIndex(content, -1) {
 		bodyStart, bodyEnd := m[2], m[3]
 		body := content[bodyStart:bodyEnd]
@@ -329,8 +367,15 @@ func extractCandidates(file, content string) []candidate {
 
 		flush := func() {
 			text := acc.String()
-			if text != "" && !isNonCommandLine(text) {
-				out = append(out, candidate{file: file, line: accStartLine, text: text})
+			if text != "" && !isStructuralNonCommand(text) {
+				if placeholderRe.MatchString(text) {
+					out = append(out, candidate{
+						file: file, line: accStartLine, text: text,
+						placeholder: true, subst: substitutePlaceholders(text),
+					})
+				} else {
+					out = append(out, candidate{file: file, line: accStartLine, text: text})
+				}
 			}
 			acc.Reset()
 			quote = 0
@@ -571,7 +616,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 				fmt.Fprintf(stderr, "plugin-conformance-check: read %s: %v\n", f, err)
 				continue
 			}
-			all = append(all, extractCandidates(f, string(content))...)
+			all = append(all, extractAllCandidates(f, string(content))...)
 		}
 	}
 
@@ -582,7 +627,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	var decisive, knownNonDecisive, unallowedNonDecisive []candidate
 	reasons := map[candidate]string{}
 	byDecision := map[hookio.Decision]int{}
+	var phTotal int
+	var phNonDecisive []candidate
+	phReasons := map[candidate]string{}
 	for _, c := range all {
+		if c.placeholder {
+			// Own non-failing bucket, never counted in the gate totals.
+			phTotal++
+			if v := evaluate(eng, cwd, c.subst); !v.decisive {
+				phNonDecisive = append(phNonDecisive, c)
+				phReasons[c] = v.reason
+			}
+			continue
+		}
 		v := evaluate(eng, cwd, c.text)
 		byDecision[v.decision]++
 		if v.decisive {
@@ -597,7 +654,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	fmt.Fprintf(stdout, "plugin-conformance-check: %d candidates extracted from %d root(s)\n", len(all), len(roots))
+	fmt.Fprintf(stdout, "plugin-conformance-check: %d candidates extracted from %d root(s)\n", len(all)-phTotal, len(roots))
+	fmt.Fprintf(stdout, "  placeholder-bearing (substituted, non-gating): %d evaluated, %d non-decisive\n", phTotal, len(phNonDecisive))
 	fmt.Fprintf(stdout, "  decisive: %d (approve=%d ask=%d reject=%d)\n", len(decisive),
 		byDecision[hookio.Approve], byDecision[hookio.Ask], byDecision[hookio.Reject])
 	fmt.Fprintf(stdout, "  non-decisive (abstain / unparseable): %d (%d known/allowed, %d unallowed)\n",
@@ -605,6 +663,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	printGroup(stdout, "unallowed (gate-failing), grouped by leading token:", unallowedNonDecisive, reasons)
 	printGroup(stdout, "known/allowed (tracked, non-failing), grouped by leading token:", knownNonDecisive, reasons)
+
+	printGroup(stdout, "placeholder-bearing, non-decisive after substitution (NON-FAILING), grouped by leading token:", phNonDecisive, phReasons)
 
 	if len(unallowedNonDecisive) > 0 {
 		return 3

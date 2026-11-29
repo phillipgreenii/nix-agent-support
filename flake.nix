@@ -7921,6 +7921,21 @@
               #     which no rule models).
               #   - `eval "$(grep -E '^export CETA_'`: sourcing the installed
               #     wrapper's CETA_* exports before a replay.
+              #
+              # Placeholder-bearing candidates (a doc `<id>`, `<worktree-path>`
+              # token, most of pb and integrate-branch) used to be dropped
+              # unseen. They are now evaluated after substituting each token
+              # with a literal (an absolute path under a fixed fake root for
+              # path-shaped tokens, a bead-id-shaped word for id tokens) and
+              # reported in their own NON-FAILING bucket; they do not affect
+              # the exit code and `--allow` does not apply to them. Measured
+              # 2026-11-29 over claude-marketplace: 129 evaluated, 31
+              # non-decisive. Per scope: pb/skills/drain-one 2 of 4 would
+              # fail, all of pb 9 of 61, integrate-branch 0 of 4. GATING
+              # DECISION: not a gate in this pass; promote it only after the
+              # 31 are triaged (most are jq programs over `bd show <id>
+              # --json`, which safe-commands defers on by design, plus
+              # settings-path jq calls and a `hand-to-human` line with no rule).
               plugin-conformance = pkgs.runCommand "check-plugin-conformance" { } ''
                 ${pkgs.plugin-conformance-check}/bin/plugin-conformance-check \
                   --allow-reason "env assignments only" \
