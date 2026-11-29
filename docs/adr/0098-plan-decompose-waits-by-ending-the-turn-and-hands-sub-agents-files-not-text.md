@@ -70,7 +70,9 @@ All rules use RFC 2119 language. They bind the three orchestrator agents (`plan-
    wording is about backgrounded shell commands, which wait through `bgwait` for a `bgrun` job or `Monitor` for any other
    backgrounded command (that rule is unchanged). `claude-marketplace/pb/skills/drain-one/references/`
    `rules.md` and `delegate.md` are scoped accordingly, so a drain brief MUST NOT tell a decomposer
-   to keep working while its Agent children run.
+   to keep working while its Agent children run. (Pointer, 2026-11-29: the drain side of this
+   scoping now lives in the `pb:drain-implementer` and `pb:drain-lander` agent definitions; see
+   ADR 0132.)
 
 ### 2. A sub-dispatch passes file paths, never pasted content (P3a and P3b, `pg2-7eath`, `pg2-0bc0f`)
 

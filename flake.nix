@@ -3052,6 +3052,32 @@
                     touch $out
                   '';
 
+              # Drain brief diet (ADR 0132): the drain agents carry their standing constraints
+              # and report block, the drain-one briefs are pointers with one fixed version
+              # sentence whose token agrees everywhere, and the moved rules left delegate.md's
+              # UNCURATED PATH. Each assertion has a named mutant that must fail.
+              test-pb-drain-brief-diet =
+                let
+                  drainBriefDietSrc = lib.fileset.toSource {
+                    root = ./claude-marketplace;
+                    fileset = ./claude-marketplace/pb;
+                  };
+                in
+                pkgs.runCommand "test-pb-drain-brief-diet"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.gawk
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export PBD_PB_DIR="${drainBriefDietSrc}/pb"
+                    bats --verbose-run ${./tests/pb-drain-brief-diet.bats}
+                    touch $out
+                  '';
+
               # TRIAGER-ANSWER handling: drain-one's UNDERSTAND step reads comments and follows a
               # triager answer; drain-stuck demands a stated reason to re-escalate past one.
               test-pb-triager-answer =

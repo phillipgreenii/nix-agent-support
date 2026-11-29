@@ -22,7 +22,7 @@ Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. These are the per-bead rule
   on that itself in the same turn: a `bgrun` job via ONE blocking `bgwait NAME --timeout 540` call with Bash
   `timeout: 600000` (repeat it while it exits 2; never call `bgcheck` more than once between
   `bgwait` calls, and never poll with `sleep`, `date`, `tail` or repeated `bgcheck`), anything else via `Monitor`
-  (see step 4's worked example). A subagent that
+  (the worked example is in the `pb:drain-implementer` and `pb:drain-lander` agent definitions). A subagent that
   dispatches Agent children of its own (e.g. the plan-decompose decomposer agents) is the
   exception: it waits for them by ending its turn, and each child's hand-back resumes it.
 - All changes start in a worktree/workforest keyed to the bead id — never a
@@ -83,8 +83,9 @@ re-curated and where the seam is>`, preserving the work branch: the triager rout
   (`.worktrees/<id>`, `.claude/worktrees/<name>`) or a workforest set root: the
   harness rewrites the environment block to pin the session there
   (`pg2-u4r7t`). Use `git -C <abs>`, absolute paths, or a `( cd ... )`
-  subshell; the orchestrator's own cwd stays the canonical root. Brief
-  subagents the same way.
+  subshell; the orchestrator's own cwd stays the canonical root. The
+  `pb:drain-implementer` and `pb:drain-lander` agent definitions bind subagents
+  the same way.
 - Before dispatching a LAND-step (step 6) lander, check whether YOUR OWN
   session is pinned in a way that blocks canonical-clone access. A pin is
   proven ONLY by an OBSERVED harness refusal or a failed probe of the needed

@@ -155,6 +155,8 @@ response is an input (below). The probe is read-only.
 A literal actor overrides the `-drain` suffix rule (the operator ruling recorded by `pg2-mcp1j`),
 which makes the subagent-ownership check a no-op, so only the brief ban on subagent claims protects
 them. ADR 0076 owns the claim-identity rule itself.
+(Pointer, 2026-11-29: that ban now lives in the `pb:drain-implementer` agent definition's
+standing constraints rather than in the brief; see ADR 0132.)
 
 **The outcome contract.** The skill takes a claimed bead and returns exactly one of `closed`,
 `released`, `container-hit` (release policy `release` only, still holding the claim) or `not-mine`

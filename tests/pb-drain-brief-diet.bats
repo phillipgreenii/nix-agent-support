@@ -1,0 +1,249 @@
+#!/usr/bin/env bats
+# bats file_tags=type:unit
+# Conformance for ADR 0132: the drain subagents carry their standing constraints and report block in
+# their agent definitions, the drain-one briefs are pointers with one fixed version sentence, and the
+# moved text has left delegate.md's UNCURATED PATH. Assertions are on rule WORDING; each runs once on
+# the real tree and once on a named mutated copy that must fail.
+#
+# Environment:
+#   PBD_PB_DIR  path to the pb plugin root (holds agents/ and skills/); set by the flake check, and
+#               defaults to the plugin in this checkout when unset (the commit-time bats hook)
+
+setup() {
+  PBD_PB_DIR="${PBD_PB_DIR:-$BATS_TEST_DIRNAME/../claude-marketplace/pb}"
+  [ -d "$PBD_PB_DIR" ] || {
+    echo "PBD_PB_DIR does not exist: $PBD_PB_DIR" >&2
+    return 1
+  }
+  work="$BATS_TEST_TMPDIR/pb"
+  cp -R "$PBD_PB_DIR" "$work"
+  chmod -R u+w "$work"
+}
+
+IMPL=agents/drain-implementer.md
+LANDER=agents/drain-lander.md
+DELEGATE=skills/drain-one/references/delegate.md
+LAND=skills/drain-one/references/land.md
+FIXED='Standing constraints version drain-sc-v'
+
+# section FILE HEADING: the lines under `## HEADING`, up to the next `## ` heading.
+section() {
+  awk -v h="## $2" '/^## /{ins = ($0 == h); next} ins' "$1"
+}
+
+# has_all TEXT ANCHOR...: every ANCHOR occurs in TEXT (fixed strings); names the first missing one.
+has_all() {
+  local text="$1" a
+  shift
+  for a in "$@"; do
+    printf '%s\n' "$text" | grep -qF -- "$a" || {
+      echo "missing: $a"
+      return 1
+    }
+  done
+}
+
+# strip FILE PAT: remove every occurrence of fixed string PAT; fails when PAT is absent.
+strip() {
+  awk -v pat="$2" '
+    { while ((i = index($0, pat)) > 0) { $0 = substr($0, 1, i - 1) substr($0, i + length(pat)); n++ } print }
+    END { exit n ? 0 : 3 }' "$1" >"$1.new" && mv "$1.new" "$1"
+}
+
+# drop_lines FILE PAT: delete every line containing fixed string PAT; fails when none matched.
+drop_lines() {
+  awk -v pat="$2" 'index($0, pat) { n++; next } { print } END { exit n ? 0 : 3 }' "$1" >"$1.new" &&
+    mv "$1.new" "$1"
+}
+
+# replace FILE PAT REP: replace the first occurrence of fixed string PAT by REP; fails when absent.
+replace() {
+  awk -v pat="$2" -v rep="$3" '
+    !done && (i = index($0, pat)) { $0 = substr($0, 1, i - 1) rep substr($0, i + length(pat)); done = 1 }
+    { print }
+    END { exit done ? 0 : 3 }' "$1" >"$1.new" && mv "$1.new" "$1"
+}
+
+# insert_after FILE PAT TEXT: insert TEXT as a new line after the first line containing PAT.
+insert_after() {
+  awk -v pat="$2" -v txt="$3" '{ print } !done && index($0, pat) { print txt; done = 1 } END { exit done ? 0 : 3 }' \
+    "$1" >"$1.new" && mv "$1.new" "$1"
+}
+
+check_impl_constraints() {
+  has_all "$(section "$1/$IMPL" 'Standing constraints')" \
+    'bgwait NAME --timeout 540' 'timeout: 600000' 'CLAUDE_CODE_TMPDIR' 'GOFLAGS=-modcacherw' \
+    'pg-go-mutate' 'bd claim' 'bd close' 'bd create' 'bd dep' 'pb gate create' '--all-files' \
+    'until grep -q' 'no exceptions' 'persistent'
+}
+
+check_impl_report() {
+  has_all "$(section "$1/$IMPL" 'Report block')" \
+    'STATUS:' 'COMMIT:' 'GATES:' 'PENDING:' 'POST-DEPLOY CHECKS:' 'STUCK:' 'NEEDS:'
+}
+
+check_lander() {
+  has_all "$(section "$1/$LANDER" 'Standing constraints')" \
+    'rev-parse --abbrev-ref HEAD' 'stopped:wrong-branch' 'integrate-branch:integrate-branch' \
+    'land-workforest' 'stopped:precommit-branch-diff-failed' 'stopped:eval-failed' '--ff-only' \
+    'bgwait NAME --timeout 540' 'until grep -q' || return 1
+  has_all "$(section "$1/$LANDER" 'Report block')" \
+    'OUTCOME:' 'SHA:' 'FAILURE:' 'ANOMALY:' 'STOPPED-OP:'
+}
+
+check_version() {
+  local root="$1" toks tok f line
+  toks="$(cd "$root" && grep -ohE 'drain-sc-v[0-9]+' "$IMPL" "$LANDER" "$DELEGATE" "$LAND" | sort -u)"
+  [ "$(printf '%s\n' "$toks" | grep -c .)" -eq 1 ] || {
+    echo "version tokens disagree: $toks"
+    return 1
+  }
+  tok="$toks"
+  for f in "$IMPL" "$LANDER"; do
+    grep -qx "Standing constraints version: $tok" "$root/$f" || {
+      echo "$f lacks the version line"
+      return 1
+    }
+  done
+  for f in "$DELEGATE" "$LAND"; do
+    [ "$(grep -cF -- "$FIXED" "$root/$f")" -eq 1 ] || {
+      echo "$f: want exactly one fixed-sentence line"
+      return 1
+    }
+    line="$(grep -F -- "$FIXED" "$root/$f")"
+    has_all "$line" 'lacks the line "Standing constraints version: drain-sc-v' \
+      'Read <AGENT-FILE> first' 'first; then follow its Standing constraints' \
+      'if that Read fails, report stuck and change nothing.' || {
+      echo "$f: fixed sentence incomplete"
+      return 1
+    }
+  done
+}
+
+# The UNCURATED span of delegate.md, with the fixed-sentence line removed.
+uncurated_span() {
+  awk -v fixed="$FIXED" '
+    index($0, "**UNCURATED PATH.**") { ins = 1 }
+    ins && !index($0, fixed) { print }
+    ins && index($0, "Re-dispatch with guidance") { exit }' "$1/$DELEGATE"
+}
+
+# The shared statuses section and pg-gwm note: from their heading up to the UNCURATED PATH.
+shared_section() {
+  awk '
+    index($0, "**Report statuses (both paths).**") { ins = 1 }
+    index($0, "**UNCURATED PATH.**") { exit }
+    ins' "$1/$DELEGATE"
+}
+
+check_moved() {
+  local span shared a
+  span="$(uncurated_span "$1")"
+  [ -n "$span" ] || {
+    echo "no UNCURATED span"
+    return 1
+  }
+  for a in 'GOFLAGS=-modcacherw' 'until grep -q' 'bgwait NAME --timeout 540'; do
+    if printf '%s\n' "$span" | grep -qF -- "$a"; then
+      echo "UNCURATED span still carries: $a"
+      return 1
+    fi
+  done
+  shared="$(shared_section "$1")"
+  has_all "$shared" '**Report statuses (both paths).**' 'If it cannot name them, it is NOT this status' \
+    '**pg-gwm worktree (both paths' || return 1
+  for a in 'Which agent receives a drain dispatch' 'Re-dispatch with guidance'; do
+    if printf '%s\n' "$shared" | grep -qF -- "$a"; then
+      echo "shared section carries: $a"
+      return 1
+    fi
+  done
+}
+
+@test "implementer standing constraints carry the moved rules" {
+  run check_impl_constraints "$work"
+  [ "$status" -eq 0 ] || echo "$output" >&2
+  [ "$status" -eq 0 ]
+  drop_lines "$work/$IMPL" 'bgwait NAME --timeout 540'
+  run check_impl_constraints "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: bgwait NAME --timeout 540" ]
+}
+
+@test "implementer report block names its fields" {
+  run check_impl_report "$work"
+  [ "$status" -eq 0 ] || echo "$output" >&2
+  [ "$status" -eq 0 ]
+  strip "$work/$IMPL" 'STUCK:'
+  run check_impl_report "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: STUCK:" ]
+}
+
+@test "lander standing constraints and report block" {
+  run check_lander "$work"
+  [ "$status" -eq 0 ] || echo "$output" >&2
+  [ "$status" -eq 0 ]
+  strip "$work/$LANDER" 'stopped:wrong-branch'
+  run check_lander "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: stopped:wrong-branch" ]
+}
+
+@test "version token agrees across both agents and both briefs" {
+  run check_version "$work"
+  [ "$status" -eq 0 ] || echo "$output" >&2
+  [ "$status" -eq 0 ]
+}
+
+@test "version mutant: bumping only the quoted token in land.md is caught" {
+  replace "$work/$LAND" '"Standing constraints version: drain-sc-v1"' '"Standing constraints version: drain-sc-v2"'
+  run check_version "$work"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"disagree"* ]]
+}
+
+@test "version mutant: deleting the Read clause is caught" {
+  strip "$work/$DELEGATE" 'Read <AGENT-FILE> first; '
+  run check_version "$work"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"missing: Read <AGENT-FILE> first"* ]]
+}
+
+@test "moved rules left the UNCURATED span; the shared statuses section stands outside it" {
+  run check_moved "$work"
+  [ "$status" -eq 0 ] || echo "$output" >&2
+  [ "$status" -eq 0 ]
+}
+
+@test "moved mutant: the Monitor block pasted back into the span is caught" {
+  insert_after "$work/$DELEGATE" '**UNCURATED PATH.**' \
+    "     Monitor({ command: \"until grep -q '^DONE' /tmp/hooks.log; do sleep 2; done\" })"
+  run check_moved "$work"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"until grep -q"* ]]
+}
+
+@test "moved mutant: deleting the cannot-name-them clause from the shared section is caught" {
+  strip "$work/$DELEGATE" 'If it cannot name them, it is NOT this status'
+  run check_moved "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: If it cannot name them, it is NOT this status" ]
+}
+
+@test "moved mutant: the dispatch-rule heading inside the shared section is caught" {
+  insert_after "$work/$DELEGATE" '**Report statuses (both paths).**' '   per "Which agent receives a drain dispatch"'
+  run check_moved "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "shared section carries: Which agent receives a drain dispatch" ]
+}
+
+@test "agent files carry no bead id" {
+  run grep -Ew '(tc|pg2)-[a-z0-9]{3,}' "$work/$IMPL" "$work/$LANDER"
+  [ "$status" -eq 1 ]
+  fake="tc""-abcd1" # a bead-id-shaped token, built so this file carries no literal one
+  printf 'see %s for history\n' "$fake" >>"$work/$LANDER"
+  run grep -Ew '(tc|pg2)-[a-z0-9]{3,}' "$work/$IMPL" "$work/$LANDER"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"$fake"* ]]
+}

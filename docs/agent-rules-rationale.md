@@ -57,7 +57,8 @@ delete. The standing rule (scratch under `$CLAUDE_CODE_TMPDIR`, never `~/.cache`
 operator's auto-memory, which subagents and headless sessions may not load, so S-3 ships it in the
 Always-Apply rules. `GOFLAGS=-modcacherw` keeps module cache files writable and so removable. The
 drain-one delegate brief (`claude-marketplace/pb/skills/drain-one/references/delegate.md`) repeats
-the rule, as A-3 does for repo roots.
+the rule, as A-3 does for repo roots. (Pointer, 2026-11-29: that copy now lives in the
+`pb:drain-implementer` agent definition's standing constraints; see ADR 0132 in this repo.)
 
 ## Validation gates
 

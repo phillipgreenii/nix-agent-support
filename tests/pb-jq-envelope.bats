@@ -43,6 +43,9 @@ setup_file() {
   bdenv bd create "uncurated bead" --id tst-plain --type task >/dev/null
   bdenv bd create "parked bead" --id tst-park --type task --notes "Promoted P2->P1" >/dev/null
   bdenv bd comments add tst-park "PRECONDITION-KEY: nb-opens-gradle-root" >/dev/null
+  bdenv bd create "triaged bead" --id tst-tri --type task --description "projection body" >/dev/null
+  bdenv bd comments add tst-tri "stuck: needs a decision" >/dev/null
+  bdenv bd comments add tst-tri "TRIAGER-ANSWER: take option B" >/dev/null
   bdenv bd create "finished sibling" --id tst-done --type task >/dev/null
   bdenv bd close tst-done >/dev/null
 }
@@ -180,7 +183,7 @@ mutant_dir() {
   cd "$FIX/ws" || return 1
   BD_SHAPE=bare run bdenv bash -c "bd list --status all -n 0 --json | jq -r '$PRELUDE | map(.id) | sort | join(\",\")'"
   [ "$status" -eq 0 ]
-  [ "$output" = "tst-cur,tst-done,tst-park,tst-plain" ]
+  [ "$output" = "tst-cur,tst-done,tst-park,tst-plain,tst-tri" ]
 }
 
 @test "shape control: the legacy .data[0] form errors on a bare array and works under the envelope" {
@@ -272,5 +275,39 @@ mutant_dir() {
     [[ "$output" == "OK:"* ]]
     BD_SHAPE=$shape runcmd "$recipe" BEAD=tst-plain
     [[ "$output" == "FAIL:"* ]]
+  done
+}
+
+# drain-one UNDERSTAND projection: prints the header, the description and EVERY comment.
+projection_has_both_comments() {
+  [[ "$output" == "tst-tri [task] open P"*" triaged bead"* ]] || {
+    echo "header missing: $output" >&2
+    return 1
+  }
+  [[ "$output" == *$'DESCRIPTION\nprojection body'* ]] || return 1
+  [[ "$output" == *"COMMENTS (2)"* ]] || {
+    echo "comment count missing: $output" >&2
+    return 1
+  }
+  [[ "$output" == *$'\nstuck: needs a decision'* ]] || return 1
+  [[ "$output" == *$'\nTRIAGER-ANSWER: take option B'* ]] || return 1
+}
+
+@test "drain-one UNDERSTAND projection prints every comment, identically in both shapes" {
+  cmd="$(grab skills/drain-one/SKILL.md "--json --include-comments | jq -r")"
+  [[ "$cmd" == "bd show <id> --json --include-comments | jq -r "* ]]
+  both_shapes "$cmd" id=tst-tri
+  projection_has_both_comments
+}
+
+@test "projection mutant: dropping --include-comments loses the comments (the assertion bites)" {
+  cmd="$(grab skills/drain-one/SKILL.md "--json --include-comments | jq -r")"
+  cmd="${cmd/ --include-comments/}"
+  [[ "$cmd" != *"--include-comments"* ]]
+  for shape in bare envelope; do
+    BD_SHAPE=$shape runcmd "$cmd" id=tst-tri
+    [ "$status" -eq 0 ]
+    run projection_has_both_comments
+    [ "$status" -ne 0 ]
   done
 }

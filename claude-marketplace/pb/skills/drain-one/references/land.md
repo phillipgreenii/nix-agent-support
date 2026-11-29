@@ -76,71 +76,37 @@ Read in full when step 6 of `SKILL.md` applies. Moved verbatim from /drain-beads
 
    The lander brief MUST contain: the bead id; the absolute canonical repo
    root; the worktree path and branch `<work-branch>` (for a set, the set root
-   `<workspace_root>/.workforests/<set-branch>`); and these instructions. The
-   lander MUST NOT persistent-`cd` into the worktree or set root (that can
-   self-pin it exactly as it can the orchestrator, `pg2-u4r7t`): it MUST use
-   `git -C "$WT"` (with `WT` set to the absolute worktree path), absolute
-   paths, or a `( cd "$WT" && ... )` subshell, and its cwd stays where it
-   started:
-   - for the SINGLE-REPO path: BEFORE invoking any skill, confirm
-     `git -C "$WT" rev-parse --abbrev-ref HEAD` prints `<work-branch>`, else
-     report `stopped:wrong-branch` and land NOTHING; then invoke
-     `integrate-branch:integrate-branch` and let IT resolve the strategy —
-     NEVER name a handler (breaks `pull-request` repos);
-   - for the WORKFOREST-SET path: invoke
-     `pn-workspace-rules:land-workforest` against the set root (by absolute
-     path, no persistent `cd`) instead — the set root is NOT
-     itself a git repository, so the `git -C <wt> rev-parse` branch-precheck
-     above MUST NOT be run there (it would exit 128, a false
-     `stopped:wrong-branch` on a path that never should have run it);
-     `land-workforest` is responsible for verifying each member repo's own
-     branch itself;
-   - a lost FAST-FORWARD RACE or REJECTED NON-FAST-FORWARD PUSH is TRANSIENT:
-     re-rebase and re-invoke per the handler's OWN retry bound (FF-3 /
-     PR-1: stop at the second consecutive failure; do NOT substitute a larger
-     count of your own), then report `stopped:` with the reason;
-   - the FF-1b pre-land hooks are a HARD GATE on `ff-merge-to-main` (`pg2-1rlme`):
-     the lander MUST run them, MUST check their exit code, and MUST NOT run
-     `merge --ff-only` (or otherwise advance main) unless that exit code was 0
-     (or `pg-hooks`'s no-bundle / not-installed notice, exit 13 / 127, per the
-     handler's FF-1b table). Exit 10 (a hook failed) or any other non-zero exit
-     means report `stopped:precommit-branch-diff-failed` with the failing hook
-     and land NOTHING. It MUST NOT chain rebase + hooks + merge into one
-     unguarded script: check each step's exit status before the next, with `if`
-     or an explicit `$?` test, never a bare `;` chain. FF-1b can take several
-     minutes on a loaded host, so a lost ff race is expected; the handler's own
-     retry bound above applies (do not widen it);
-   - every `bgrun`, `bgwait`, `git -C` and `pg-git-lander` call the lander issues MUST be ONE
-     bare command with literal absolute paths, branch and job name substituted (no `VAR=`
-     prefix, no `;` or `&&` chain, no `$VAR` expansion, no `$(...)` substitution): a `dontAsk`
-     session rejects the compound form the skill's shorthand variables would produce, and the
-     work is then escalated instead of landed. Capture the primary tip with its own
-     `git -C <literal-canonical-root> rev-parse <primary>` call;
-   - the FF-1c eval-only check (`pre-land-eval`, enablement-gated per clone, operator
-     ruling 2026-10-23) is a SECOND hard gate on `ff-merge-to-main`, run through
-     `bgrun`/`bgwait` (about one to three minutes): the lander MUST NOT run
-     `merge --ff-only` after an exit 20 (`eval-failed`) or any other non-zero exit
-     except 127
-     (`pre-land-eval` not installed: record the handler's notice and continue, like
-     FF-1b's 127). Report `stopped:eval-failed` with the failing output and the
-     reproduce command and land NOTHING. Unlike FF-1b, that stop is AGENT-FIXABLE
-     (a deterministic failure of the code this bead just changed): the lander does
-     not fix it, and the orchestrator treats it as a failed gate to repair (re-delegate
-     the fix to `pb:drain-implementer`, per the "Which agent receives a drain dispatch" rule, then re-land) rather than as an
-     operator decision; only a failure that cannot be repaired goes to STUCK;
-   - MUST NOT merge any PR, MUST NOT push any primary branch, MUST NOT use
-     `run_in_background` for git operations, and MUST report fully in ONE turn;
-   - the lander is itself a dispatched (non-top-level) subagent, so if any step
-     it invokes backgrounds a command (e.g. a long hook run in
-     `ff-merge-to-main`'s FF-1b), IT must block on that command itself in
-     THIS SAME turn via a `Monitor` until-loop call (or, for a `bgrun` job, `bgwait NAME --timeout 540`
-     with Bash `timeout: 600000`; never more than one `bgcheck` between `bgwait` calls, and
-     never a `sleep`/`date`/`tail` poll loop), exactly the pattern given in the
-     DELEGATE step above — there is no external notification for its own
-     backgrounded work either;
-   - return a structured report: `outcome` (`landed` | `pr-opened` |
-     `pr-updated` | `stopped:<reason>`), the landed/pushed SHA per repo (tip
-     of `<work-branch>`, never a re-read of primary), and PR number + URL.
+   `<workspace_root>/.workforests/<set-branch>`), and which of the two paths
+   applies (single repo or workforest set); the release policy; the tracker
+   section's push/draft-PR authority when the caller passed one; bead-specific
+   notes (e.g. a conflicting file to stop on); and the fixed sentence below, on
+   ONE physical line, with `<AGENT-FILE>` replaced by the absolute path of the
+   installed lander definition,
+   `$HOME/.local/share/pgii-marketplaces/phillipgreenii-nix-agent-support-marketplace-local/pb/agents/drain-lander.md`
+   with `$HOME` expanded to the absolute home path (Read needs an absolute path;
+   equivalently, the drain-one skill's base directory two levels up, then
+   `agents/drain-lander.md`). MUST NOT `readlink -f` it:
+
+   `Standing constraints version drain-sc-v1: if your agent definition lacks the line "Standing constraints version: drain-sc-v1", Read <AGENT-FILE> first; then follow its Standing constraints and Report block; builds and checks run with explicit timeouts (bgrun, then bgwait NAME --timeout 540 with Bash timeout 600000), never polled; if that Read fails, report stuck and change nothing.`
+
+   The brief MUST NOT restate the standing constraints or the report format: the
+   `pb:drain-lander` agent definition carries them (no persistent `cd`, the
+   single-repo branch precheck and `stopped:wrong-branch`,
+   `integrate-branch:integrate-branch` with NO handler named, or
+   `pn-workspace-rules:land-workforest` for a set, the handler's own retry bound,
+   the FF-1b and FF-1c hard gates, the bare-command rule, no PR merge and no
+   primary push, the one-turn wait rule, and the fixed report block). A lander that
+   reports `stuck` because that Read failed has landed nothing: treat it as a
+   genuine stop for this bead.
+
+   A `stopped:eval-failed` outcome (the FF-1c eval-only check) is AGENT-FIXABLE
+   (a deterministic failure of the code this bead just changed): the lander does
+   not fix it, and the orchestrator treats it as a failed gate to repair, not as
+   an operator decision. Using the report's `FAILURE:` line (failing output and
+   reproduce command): per the "Which agent receives a drain dispatch" rule, re-delegate
+   the fix to `pb:drain-implementer`, then re-land; only a failure that cannot
+   be repaired goes to STUCK. A `stopped:precommit-branch-diff-failed` outcome
+   (an FF-1b hook failure) is a stop like any other below.
 
    Apply the DELEGATE step's stall-phrase check (step 4) to the lander's report
    before anything below — a lander is itself a dispatched subagent and is

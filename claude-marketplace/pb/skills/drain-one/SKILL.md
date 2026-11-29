@@ -34,8 +34,9 @@ state takes the default, which is exactly what /drain-beads does.
 - **actor** (default: the output of `pb actor --role drain`, i.e. `<session-id>-drain`): the
   actor id passed as `--actor` on every `bd` write. This skill and its references call it `ID`. A caller that
   passes a literal actor overrides the `-drain` suffix rule (ruling `pg2-mcp1j`),
-  which makes the subagent-ownership check a no-op, so only the brief ban in
-  `references/delegate.md` protects subagent claims.
+  which makes the subagent-ownership check a no-op, so only the orchestrator-only verb list in
+  the `pb:drain-implementer` agent definition (and the CURATED brief's no-re-claim override in
+  `references/delegate.md`) protects subagent claims.
 - **release policy** (default `release`): `release` — a container hit returns
   `container-hit` still holding the claim, and the pinned-lander case releases the
   bead to `open`. `park` — NO path may leave the bead `open`, unclaimed and ready,
@@ -131,12 +132,21 @@ and the container's own priority, then:
 
 ## Steps
 
-2. **UNDERSTAND** (orchestrator reads the BEAD ONLY): `bd show <id>` to learn the
-   target repo(s), whether the work spans repos, and whether any acceptance
-   criterion can only be confirmed once the change is LIVE. The read MUST include the
+2. **UNDERSTAND** (orchestrator reads the BEAD ONLY) with this compact projection, to learn
+   the target repo(s), whether the work spans repos, and whether any acceptance
+   criterion can only be confirmed once the change is LIVE:
+
+   ```bash
+   bd show <id> --json --include-comments | jq -r '(if type=="object" and has("data") then .data else . end)[0] | "\(.id) [\(.issue_type)] \(.status) P\(.priority) \(.title)\nlabels: \(.labels // [] | join(", "))\ndeps: \(.dependencies // [] | map("\(.dependency_type) \(.id)") | join(", "))\ndesign: \(if (.design // "") == "" then "none" else "present, \(.design | length) chars" end)\n\nDESCRIPTION\n\(.description // "")\n\nACCEPTANCE CRITERIA\n\(.acceptance_criteria // "")\n\nNOTES\n\(.notes // "")\n\nCOMMENTS (\(.comments // [] | length))", (.comments // [] | .[] | "--- \(.created_at) \(.author)\n\(.text)")'
+   ```
+
+   It prints every comment untruncated and only the LENGTH of the design. When the
+   description, acceptance criteria and notes do not settle the target repo(s), single- vs
+   multi-repo, or whether an acceptance check needs the change live, read `.design` too (one
+   more projected read of the same `--json` output) before ISOLATE. The read MUST include the
    bead's COMMENTS: plain `bd show <id>` prints a COMMENTS section, but `bd show <id> --json`
    omits them (it returns only `comment_count` and `comments_omitted: true`), so with `--json`
-   add `--include-comments` (the J-1 unwrap still applies). A comment starting `TRIAGER-ANSWER:`
+   add `--include-comments` (the J-1 unwrap still applies), as the projection does. A comment starting `TRIAGER-ANSWER:`
    is the escalation-triager's resolution of the latest earlier `stuck:` finding on this bead;
    when it is newer than that finding you MUST treat it as binding instructions and follow it
    (its steps are part of the work, and the brief in step 4 MUST point the subagent at the
@@ -231,7 +241,9 @@ and the container's own priority, then:
    the per-bead rules, the curated-packet check, the curated and uncurated briefs,
    STAMP REFUSAL, the four report statuses and the stall-phrase check. In short:
    the brief is a POINTER (bead id, absolute repo root and worktree path, referenced
-   doc paths), never a payload; the subagent commits before it runs standalone
+   doc paths, and the fixed standing-constraints sentence), never a payload; the
+   `pb:drain-implementer` agent definition carries the standing constraints and the
+   report block: the subagent commits before it runs standalone
    gates, MUST NOT claim or close the bead, create beads, add dependencies or gates,
    or land anything, and ends with ONE of `done`, `done-pending-apply-verification`,
    `stuck`, `needs-more-repos`. Scan every subagent report for a stall phrase before
@@ -243,7 +255,8 @@ and the container's own priority, then:
    status is `stuck` → STUCK — EXCEPT a curated packet's stamp refusal, which takes
    step 4's STAMP REFUSAL, never STUCK. If the report itself claims it closed the bead,
    created a bead, or created a dependency/gate, that claim is ITSELF a
-   brief-violation to flag (orchestrator-only verbs — see step 4), regardless
+   brief-violation to flag (orchestrator-only verbs — the `pb:drain-implementer` agent
+   definition's verb list), regardless
    of what else the report says (bead `tc-eidt`, incident `tc-6zps`).
 
 6. **LAND via a dedicated LANDER SUBAGENT.** Read `references/land.md` in full now:
