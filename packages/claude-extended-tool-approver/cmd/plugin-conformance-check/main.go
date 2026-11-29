@@ -183,6 +183,16 @@ func isCompoundHeader(text string) bool {
 // or a case-arm (anything ending in `;;`, which is only ever valid inside a
 // `case` block).
 func isNonCommandLine(text string) bool {
+	return isStructuralNonCommand(text) || placeholderRe.MatchString(text)
+}
+
+// isStructuralNonCommand is isNonCommandLine without the placeholder test. It
+// is what extractCandidates skips BEFORE accumulation starts. A placeholder
+// line is NOT skipped there: it may open a quote, bracket or heredoc whose
+// continuation lines must be absorbed into it, or each continuation line
+// surfaces as a bogus candidate of its own. The placeholder test runs on the
+// whole joined text at flush instead, which drops the command.
+func isStructuralNonCommand(text string) bool {
 	if structuralLines[text] {
 		return true
 	}
@@ -193,9 +203,6 @@ func isNonCommandLine(text string) bool {
 		return true
 	}
 	if funcDefRe.MatchString(text) {
-		return true
-	}
-	if placeholderRe.MatchString(text) {
 		return true
 	}
 	if isCompoundHeader(text) {
@@ -358,8 +365,10 @@ func extractCandidates(file, content string) []candidate {
 				// case-arms) are skipped BEFORE accumulation starts: letting
 				// a lone "{" or "if" enter quote/bracket-depth tracking
 				// would wrongly merge it with an unrelated later line that
-				// happens to close the same bracket/keyword class.
-				if isNonCommandLine(trimmed) {
+				// happens to close the same bracket/keyword class. A
+				// placeholder line is accumulated instead and dropped at
+				// flush (see isStructuralNonCommand).
+				if isStructuralNonCommand(trimmed) {
 					lineNo++
 					continue
 				}

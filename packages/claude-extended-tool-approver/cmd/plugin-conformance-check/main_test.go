@@ -77,6 +77,64 @@ func TestExtractCandidates(t *testing.T) {
 	}
 }
 
+// TestExtractCandidates_IndentedFence pins extraction from fences nested in
+// list items (indented), including correct line numbers. fenceRe is not
+// anchored to the start of a line, so an indented fence already matches; this
+// guards that behaviour.
+func TestExtractCandidates_IndentedFence(t *testing.T) {
+	content := "1. Step one:\n" +
+		"\n" +
+		"   ```bash\n" +
+		"   bd show \"$ID\" --json | jq '.[0]'\n" +
+		"   git status\n" +
+		"   ```\n" +
+		"\n" +
+		"2. Next\n"
+	got := extractCandidates("skill.md", content)
+	want := []string{"bd show \"$ID\" --json | jq '.[0]'", "git status"}
+	if len(got) != len(want) {
+		t.Fatalf("got %d candidates, want %d: %+v", len(got), len(want), got)
+	}
+	for i, c := range got {
+		if c.text != want[i] {
+			t.Errorf("candidate %d text = %q, want %q", i, c.text, want[i])
+		}
+	}
+	if got[0].line != 4 {
+		t.Errorf("candidate 0 line = %d, want 4", got[0].line)
+	}
+}
+
+// TestExtractCandidates_PlaceholderLineOpeningAMultilineCommand pins that a
+// placeholder-bearing first line still absorbs its continuation. A jq program
+// whose first line holds a placeholder-shaped token (`<scratch>`, or a regex
+// named group such as `(?<n>...)`) opens a single quote that closes lines
+// later. The whole joined command is dropped as a placeholder, and none of
+// its continuation lines may surface as a candidate of its own: they are jq
+// program text, not shell, and each one used to fail the gate as an
+// unparseable command.
+func TestExtractCandidates_PlaceholderLineOpeningAMultilineCommand(t *testing.T) {
+	content := "```bash\n" +
+		"jq -n -c --slurpfile b <scratch>/before.jsonl '\n" +
+		"($b | map({key: .k, value: .v}) | from_entries) as $was\n" +
+		"| [$was[]]'\n" +
+		"jq -s 'def blocker: (capture(\"no schema for (?<n>[^ ]+)\").n // null);\n" +
+		"  [.[] | select(.old_decision == \"abstain\")]\n" +
+		"  | length' \"$SLIM\"\n" +
+		"git status\n" +
+		"```\n"
+	got := extractCandidates("skill.md", content)
+	if len(got) != 1 {
+		t.Fatalf("got %d candidates, want 1 (only `git status`): %+v", len(got), got)
+	}
+	if got[0].text != "git status" {
+		t.Errorf("candidate text = %q, want %q", got[0].text, "git status")
+	}
+	if got[0].line != 8 {
+		t.Errorf("candidate line = %d, want 8", got[0].line)
+	}
+}
+
 func TestExtractCandidates_NoFencedBlocks(t *testing.T) {
 	content := "Just prose with an inline `bd show <id>` backtick span and no fenced block.\n"
 	got := extractCandidates("skill.md", content)

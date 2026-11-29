@@ -7880,64 +7880,65 @@
               # makes this check catch a regression instead of silently
               # permitting one forever.
               #
-              # Every REMAINING `--allow` entry below is a doc-formatting/
-              # extraction-limitation artifact the extractor cannot safely
+              # `cat`, `done`, `@test` and `some_command` are doc-formatting/
+              # extraction-limitation artifacts the extractor cannot safely
               # join on its own (a heredoc nested inside an unrecognized
               # `"$(...` subshell-in-quote context, a stray case-pattern-
               # list fragment, a bats `@test` block, prose that landed
-              # inside a ```bash fence by mistake, a lone leading-`|`
-              # pipeline continuation with no detectable trailing operator
-              # on its preceding line). See
+              # inside a ```bash fence by mistake). See
               # cmd/plugin-conformance-check/main.go's doc comment for
               # exactly what the extractor does and does not join.
               #
-              # Four further entries cover commands the engine cannot see
+              # Further entries cover commands the engine cannot see
               # through, each narrowed to the exact prescribed command (not
               # the bare command name) so any other use still fails the gate:
               #   - `bd -C "$TRACKER_ROOT" ready` (process-handoff): the
               #     pipeline's `jq -r "$SEL"` takes its jq program from a
               #     shell variable, which safe-commands cannot prove is not a
               #     path, so it defers to claude-code by design.
-              #   - `jq -s --slurpfile specs` (identify-hook-misses): a long
-              #     multi-line jq program the engine defers on for the same
-              #     reason.
               #   - `claude-tool-tracker timing` (identify-slow-tools): the
               #     tracker plugin's own read-only reporting CLI; no rule
               #     models it.
-              #   - `bgrun "pre-land-eval-` (ff-merge-to-main): bgrun wraps
-              #     `pre-land-eval`, which no rule classifies.
-              #   - `bgrun "pgl-land-` and `pg-git-lander rebase`
-              #     (ff-merge-to-main): pg-git-lander has no ceta rule.
-              #   - `claude-tool-tracker ingest` (identify-hook-misses): the
-              #     tracker's own ingest CLI, which no rule models.
-              #   - `claude-extended-tool-approver evaluate $SRC`
-              #     (identify-hook-misses): piped into a `sed -n '/re/,$p'`
-              #     whose address is read as an unknown path.
-              # `--type=task` (identify-slow-tools) is an extraction artifact:
-              # the continuation fragment of a multi-line `bd create`.
+              #   - `pg-git-lander rebase` (ff-merge-to-main): pg-git-lander
+              #     has no ceta rule.
+              #
+              # The identify-hook-misses skill is attended operator triage
+              # that keeps every scratch file under one directory below
+              # CLAUDE_CODE_TMPDIR, named by the shell variables `$WORK` and
+              # `$SLIM`. The engine defers on a path or redirect target it
+              # cannot see (a shell variable) by design, and the directory
+              # differs per session, so the skill cannot name it literally;
+              # a prompt is acceptable in an attended skill. The entries are
+              # keyed on those two variables and on the skill's own commands:
+              #   - `--allow-reason` "dynamically-expanded path arg $SLIM",
+              #     "dynamically-expanded path arg $WORK/" and
+              #     "dynamically-expanded target $WORK/": its jq queries over
+              #     the slim export and its `specs list` redirects.
+              #   - `mkdir -p "$WORK"`: creating that directory.
+              #   - `bgrun tracker-ingest`, `bgrun ceta-export` and
+              #     `bgrun ceta-shapes`: its three background jobs (bgrun
+              #     wraps `claude-tool-tracker ingest` and `bash -c` bodies,
+              #     which no rule models).
+              #   - `eval "$(grep -E '^export CETA_'`: sourcing the installed
+              #     wrapper's CETA_* exports before a replay.
               plugin-conformance = pkgs.runCommand "check-plugin-conformance" { } ''
                 ${pkgs.plugin-conformance-check}/bin/plugin-conformance-check \
                   --allow-reason "env assignments only" \
+                  --allow-reason "dynamically-expanded path arg \$SLIM" \
+                  --allow-reason "dynamically-expanded path arg \$WORK/" \
+                  --allow-reason "dynamically-expanded target \$WORK/" \
                   --allow "cat" \
-                  --allow "--actor" \
-                  --allow ")\"" \
                   --allow "done" \
-                  --allow "EOF" \
-                  --allow "Context" \
                   --allow "@test" \
-                  --allow "|" \
-                  --allow "phillipgreenii-nix-agent-support" \
                   --allow "some_command" \
-                  --allow "--body-stdin" \
                   --allow "bd -C \"\$TRACKER_ROOT\" ready" \
-                  --allow "jq -s --slurpfile specs" \
                   --allow "claude-tool-tracker timing" \
-                  --allow "bgrun \"pre-land-eval-" \
-                  --allow "bgrun \"pgl-land-" \
                   --allow "pg-git-lander rebase" \
-                  --allow "claude-tool-tracker ingest" \
-                  --allow "claude-extended-tool-approver evaluate \$SRC" \
-                  --allow "--type=task" \
+                  --allow "mkdir -p \"\$WORK\"" \
+                  --allow "bgrun tracker-ingest" \
+                  --allow "bgrun ceta-export" \
+                  --allow "bgrun ceta-shapes" \
+                  --allow "eval \"\$(grep -E '^export CETA_'" \
                   ${./claude-marketplace}
                 touch $out
               '';
