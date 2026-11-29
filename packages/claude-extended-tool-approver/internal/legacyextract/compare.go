@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"runtime"
+	"strings"
 	"sync"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/claudecodeadapter"
@@ -255,6 +256,13 @@ func disagreementDisposition(row goldencorpus.Row, newVerdict goldencorpus.Verdi
 	if oldRank == newRank {
 		return "accepted change", fmt.Sprintf(
 			"same restrictiveness rank, different verdict spelling (old=%s -> new=%s; new reason: %s) -- permission-gate effect is unchanged.",
+			row.ExpectedVerdict, newVerdict, newReason,
+		)
+	}
+	if familyTag(row) == "secrets" && row.ExpectedVerdict == goldencorpus.NotApprove &&
+		newVerdict == goldencorpus.Reject && strings.Contains(newReason, "well-known credential store") {
+		return "accepted change", fmt.Sprintf(
+			"the legacy secrets rule asked for confirmation on a credential-store path; the effect engine hard-rejects the same access (old=%s -> new=%s; new reason: %s). This stricter ask-to-reject shape is the already-recorded spike-stricter agreement in internal/effectpolicy/testdata/agreement.txt, not a hole in the old rule and not over-blocking.",
 			row.ExpectedVerdict, newVerdict, newReason,
 		)
 	}

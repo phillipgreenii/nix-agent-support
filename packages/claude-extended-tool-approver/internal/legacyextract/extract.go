@@ -829,6 +829,12 @@ func processIdiomB(fset *token.FileSet, relFile, funcName string, rs *ast.RangeS
 			}
 		}
 	}
+	if commandField == "" && decisionField != "" {
+		if inputField := hookInputField(structType); inputField != "" {
+			processIdiomC(relFile, funcName, lit, structType, inputField, decisionField, nameField, res, caseNames)
+			return
+		}
+	}
 	if commandField == "" || decisionField == "" {
 		res.UnrecognisedTables = append(res.UnrecognisedTables, UnrecognisedTable{
 			File: relFile, Func: funcName,

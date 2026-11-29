@@ -1293,7 +1293,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RedirectTargetApproveOnlyWhenStaticallyResolvable (legacy RuleChain-era table test)."
   },
   {
@@ -1837,24 +1837,6 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_bare_assume_unchanged",
-    "tags": ["legacy", "legacy-assume"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "assume dev/developers-dev"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecUnwrap (legacy RuleChain-era table test)."
-  },
-  {
     "case": "legacy_bare_dd",
     "tags": ["legacy", "legacy-dangerouscmds"],
     "tool_input": {
@@ -2126,6 +2108,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RedirectTargetApproveOnlyWhenStaticallyResolvable (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_bash_c_cat_dotenv",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash -c 'cat .env'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bash_env_non_path_stays_reject",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -2160,6 +2160,78 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bash_ilc_cat_credentials",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash -ilc 'cat ~/.claude/.credentials'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bash_lc_cat_dotenv",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash -lc 'cat .env'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bash_lc_echo_hi",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash -lc 'echo hi'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bash_lc_inside_a_bd_comment_body_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd comment x \"$(echo hi)\" \u0026\u0026 bash -lc 'cat ~/.ssh/id_rsa'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_bash_n_nix_store_file",
@@ -2234,6 +2306,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BashSyntaxCheck (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_bash_rcfile_not_a_wrapper",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash --rcfile ~/.bashrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bats_test",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -2252,6 +2342,438 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_bb_add_positional_title_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb add \"SECURITY note about ~/.ssh/agent\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_comment_add_positional_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb comment add task-abc \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_comment_add_with_a_flag_before_target_id_keeps_every_positional",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb comment add --author a ~/.ssh/id_rsa body"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_non_prose_subcommand_keeps_a_path_argument",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb show task-abc secrets/id_rsa.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_note_id_positional_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb note ~/.ssh/id_rsa body"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_note_positional_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb note task-abc \"see ~/.ssh/id_rsa for details\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_note_with_stdin_redirect_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb note x body \u003c secrets/id_rsa.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_put_set_body_description_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb put --id task-abc --set \"body.description=names a/secrets/prod.yaml\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_put_set_body_title_path_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb put -- --set body.title=~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_put_set_body_title_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb put --id task-abc --set \"body.title=SECURITY ~/.ssh/agent\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_set_equals_glued_spelling",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb put --id task-abc --set=\"body.description=names a/secrets/prod.yaml\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_set_json_body_description_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb put --id task-abc --set-json 'body.description=\"names a/secrets/prod.yaml\"'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_set_on_a_non_prose_field_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb task update task-abc --set body.owner=~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_task_create_positional_title_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb task create \"SECURITY note about ~/.ssh/agent\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bb_task_update_set_body_title_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bb task update task-abc --set \"body.title=cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_c_dir_value_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd -C secrets/.ssh comment x body"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_close_reason_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd close pg2-x --reason \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_close_reason_prose_equals_spelling",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd close pg2-x --reason=\"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_comment_body_positional_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd comment pg2-x \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_comment_file_path_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd comment x --file secrets/id_rsa.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_comment_id_positional_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd comment ~/.ssh/id_rsa body"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_comment_with_stdin_redirect_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd comment x body \u003c secrets/id_rsa.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_create_description_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd create --description \"names a/secrets/prod.yaml\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_create_title_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd create --title \"SECURITY: ~/.ssh/agent glob probe\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bd_dir_outside_any_readable_zone",
     "tags": ["legacy", "legacy-safecmds"],
     "tool_input": {
@@ -2268,6 +2790,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_HandoffCreate (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bd_update_append_notes_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bd update pg2-x --append-notes \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_benign_export_approvable",
@@ -4053,6 +4593,96 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_cat_a_real_secret_json_under_secrets",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat secrets/svc/prod-token.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cat_bare_dotenv",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cat_claude_credentials",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ~/.claude/.credentials"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cat_deny_listed_ssh_key",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /Users/testuser/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_DenyListedSecretRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cat_dotenv",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_NilEvaluator_NamedFormStillRuns (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_cat_dotenv_asks",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -4108,6 +4738,42 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_cat_linux_credentials_json",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ~/.claude/.credentials.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cat_readme",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat README.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_cat_relative_at_non_readable_origin_abstains",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -4160,6 +4826,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_ExtraReadOnlyRoots (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cat_stdin_redirect_from_a_real_secret_under_secrets",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat \u003c secrets/svc/prod-token.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_cat_the_config",
@@ -5206,6 +5890,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_cp_is_not_in_the_skip_table",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ~/.ssh/id_rsa /tmp"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_cp_onto_git_config",
@@ -6615,24 +7317,6 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_direct_assume_exec_approvable_inner_approve",
-    "tags": ["legacy", "legacy-assume"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "assume dev/developers-dev --exec \"bin/stevedore show job_annotation/classify_title\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecUnwrap (legacy RuleChain-era table test)."
-  },
-  {
     "case": "legacy_disallowed_user_rejected",
     "tags": ["legacy", "legacy-ssh"],
     "tool_input": {
@@ -7191,6 +7875,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_dot_assume",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": ". assume dev/example-role"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_dot_command_dbinfo",
     "tags": ["legacy", "legacy-sqlite3"],
     "tool_input": {
@@ -7461,6 +8163,42 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/envvars_safesubvars_rootscope_test.go:TestIntegration_EnvVarsSafeSubVarsRootScope (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_echo_hello",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo hello"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_edit_normal_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/app.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_empty_mode_commit_on_primary",
     "tags": ["legacy", "legacy-primarycommit"],
     "tool_input": {
@@ -7567,6 +8305,24 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestMountOperandGate (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_env_bash_lc_cat_dotenv",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "env bash -lc 'cat .env'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_env_dynamic_evil_value",
@@ -8795,6 +9551,276 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_gh_issue_create_t_b_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "gh issue create -t \"fix ~/.ssh/agent glob\" -b \"body a/secrets/x\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_gh_pr_comment_body_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "gh pr comment 1 --body \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_gh_pr_create_body_file_path_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "gh pr create --body-file ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_add_env_stages_content_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git add .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_c_dir_commit_m_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C /repo commit -m \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_c_dir_grep_into_a_secrets_file_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C /repo grep TODO secrets/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_c_dir_grep_pattern_ending_pem_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C /repo grep -E '\\.pem|\\.key' main -- some/path"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_c_dir_ls_files_pathspec_is_not_a_read",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C /repo ls-files -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_c_secret_dir_ls_files_still_asks_about_the_directory",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C ~/.ssh ls-files"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_checkout_m_pathspec_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git checkout -m ~/.ssh/config"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_commit_f_path_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -F ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_commit_file_path_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit --file ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_commit_m_path_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -- -m ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_commit_m_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m \"drop the docs/secrets/prod.yaml example\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_commit_message_prose",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit --message \"cert probe via ~/.ssh/agent glob\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_git_config_f_reads_through_git",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -8850,6 +9876,150 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_FsmonitorReachingGitReadsApprove (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_git_diff_env_prints_content_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_c_pattern_ending_pem_key_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep -c -E '\\.pem|\\.key' main -- some/path"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_f_env_reads_env_as_the_pattern_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep -f .env file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_into_a_pem_file_m4_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep foo server.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_into_a_secrets_file_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep TODO secrets/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_l_pattern_ending_pem_key_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep -l -E '\\.pem|\\.key' main -- some/path"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_n_pattern_ending_pem_key_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep -n -E '\\.pem|\\.key' main -- some/path"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_grep_pattern_env_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep .env file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_git_log",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -8868,6 +10038,150 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_git_log_grep_is_a_different_subcommand_unaffected_by_the_fix",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --grep='\\.pem|\\.key'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_log_p_env_prints_content_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log -p -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_abbreviated_exclude_fr_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files --exclude-fr .envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_env_yarn_pathspecs_are_not_a_read",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -- .env.yarn */.env.yarn"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_envrc_pathspec_is_not_a_read",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files .envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_exclude_from_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files --exclude-from=.envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_exclude_per_directory_reads_files_by_name",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files --exclude-per-directory=.envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_exclude_standard_falls_back_to_screening_operands",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -o --exclude-standard -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_git_ls_files_in_a_substitution_still_denies",
     "tags": ["legacy", "legacy-engine"],
     "tool_input": {
@@ -8884,6 +10198,168 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_FsmonitorReachingGitReadsApprove (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_o_with_a_secret_pathspec_is_not_a_read",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -o -- secrets/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_ox_file_cluster_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -oX.envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_ox_file_cluster_reads_the_next_operand",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -oX .envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_x_file_glued_after_c_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C /repo ls-files -X.envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_x_file_glued_and_quoted_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -X'.envrc'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_x_file_glued_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -X.envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_x_non_secret_file_glued_is_not_a_secret_read",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -X.gitignore"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_x_reads_the_file_as_exclude_patterns",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -X .envrc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_ls_files_x_secret_path_glued_reads_the_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -X$HOME/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_git_porcelain_with_a_redirect_into_git",
@@ -8939,6 +10415,24 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_git_status_env_is_not_covered_by_the_ls_files_carve_out",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_git_status_in_a_substitution_approves",
@@ -9013,6 +10507,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_glob_no_path",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Glob",
+      "tool_input": {
+        "pattern": "**/*.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_global_flag_before_the_command_path",
@@ -9412,6 +10924,42 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_grep_e_env_pattern_value_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep -e .env file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_f_env_reads_env_as_the_pattern_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep -f .env file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_grep_file_malformed_glued_quoting_fails_safe_to_dirwrite_reject",
     "tags": ["legacy", "legacy-gitdir"],
     "tool_input": {
@@ -9467,6 +11015,117 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_in_a_wellknownsecret_dir",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Grep",
+      "tool_input": {
+        "path": "secrets/.ssh/",
+        "pattern": "password"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_in_a_wellknownsecret_dir_1",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Grep",
+      "tool_input": {
+        "path": ".ssh/",
+        "pattern": "password"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_NilEvaluator_NamedFormStillRuns (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_into_ssh_config",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep Host ~/.ssh/config"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_normal_dir",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Grep",
+      "tool_input": {
+        "path": "internal/",
+        "pattern": "TODO"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_password_into_dotenv_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep password .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_grep_pattern_env_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep .env file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_grep_v_filters_it_out",
@@ -9648,6 +11307,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_head_ssh_config",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "head -n 5 ~/.ssh/config"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_help",
@@ -10930,6 +12607,222 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row0",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "assume dev/example-role --exec \"bin/tool show x\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row1",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "assume dev/example-role --exec \"ls\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row10",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "source assume dev/example-role --exec \"rm -rf /\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row11",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "/usr/local/bin/assume dev/example-role --exec \"ls\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row2",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "assume dev/example-role --exec=ls"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row3",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "assume --exec \"bin/tool show x\" dev/example-role"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row4",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "assume dev/example-role --exec"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row5",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "assume dev/example-role --exec \"bin/tool show 'unterminated\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row6",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "source assume dev/example-role --exec \"bin/tool show x\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row7",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "source assume dev/example-role --exec=ls"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row8",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": ". assume dev/example-role --exec \"bin/tool show x\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row9",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": ". assume dev/example-role --exec=ls"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecRejects (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildTools_Prove_row0",
@@ -32166,42 +34059,6 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_CosmeticEnvVars_Unchanged (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_internal_rules_git_git_test_TestGit_FilterBranch_Approve_row0",
-    "tags": ["legacy", "legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --msg-filter 'sed \"/^Refs: NO-JIRA$/d\"' HEAD~4..HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_FilterBranch_Approve (legacy RuleChain-era table test)."
-  },
-  {
-    "case": "legacy_internal_rules_git_git_test_TestGit_FilterBranch_Approve_row1",
-    "tags": ["legacy", "legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git filter-branch --msg-filter 'sed \"s/old/new/\"' HEAD~2..HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_FilterBranch_Approve (legacy RuleChain-era table test)."
-  },
-  {
     "case": "legacy_internal_rules_git_git_test_TestGit_GitDirModifying_Ask_row0",
     "tags": ["legacy", "legacy-git"],
     "tool_input": {
@@ -36016,6 +37873,258 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/programenv_test.go:TestGit_ProgramEnvVar_DoesNotOverreach (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row0",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row1",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --continue"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row10",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --keep-base main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row11",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_SEQUENCE_EDITOR=: git rebase -i main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row12",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --exec x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row13",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase -- -x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row2",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --abort"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row3",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --skip"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row4",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase -q main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row5",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --onto a b c"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row6",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase -Xours main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row7",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase -s recursive -Xsubtree=lex main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row8",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --empty=drop main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row9",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --edit-todo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/rebaseexec_test.go:TestGit_RebaseExec_NegativeControlsStayApproved (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_internal_rules_git_symbolicref_test_TestGit_SymbolicRefConfigInjection_StillFires_row0",
@@ -46181,6 +48290,42 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_ProgramOperandRole (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_jq_arg_value_env_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "jq --arg x .env '.'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_jq_bare_filter_credentials_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "jq '.credentials' data.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_jq_bare_var_filter",
     "tags": ["legacy", "legacy-safecmds"],
     "tool_input": {
@@ -46233,6 +48378,24 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_jq_token_filter_over_auth_json_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "jq '.token' auth.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_kc_get_approve",
@@ -46305,6 +48468,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestDangerousCommands (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_kubectl_get_secrets_not_flagged",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl get secrets"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_kv_delete_asks",
@@ -46957,6 +49138,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_ls_tmp",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ls /tmp"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_malformed_arity_suffix_is_dropped",
     "tags": ["legacy", "legacy-buildtools"],
     "tool_input": {
@@ -47586,6 +49785,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_SelfCreatedDir_WorktreeAdd (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_nested_bash_lc_sh_lc_cat_dotenv",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash -lc 'sh -lc \"cat .env\"'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_nested_git",
@@ -49429,6 +51646,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_push_head_to_explicit_ref",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin HEAD:refs/heads/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_WorktreeVerbGrants (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_pvesh_create_not_allowed",
     "tags": ["legacy", "legacy-ssh"],
     "tool_input": {
@@ -49951,6 +52186,96 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/vault/vault_test.go:TestVault_Configured (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_read_credentials",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "~/.claude/.credentials"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_read_deny_listed_ssh_key",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "/Users/testuser/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_DenyListedSecretRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_read_non_denied_secret",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "/Users/testuser/.claude/.credentials"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_DenyListedSecretRejects (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_read_normal_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "internal/main.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_read_normal_file_1",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "internal/main.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_NilEvaluator_NamedFormStillRuns (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_read_only_flag_is_not_informational",
     "tags": ["legacy", "legacy-dangerouscmds"],
     "tool_input": {
@@ -49967,6 +52292,24 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestMountOperandGate (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_read_ssh_key",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule_NilEvaluator_NamedFormStillRuns (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_read_write_open_asks",
@@ -50508,6 +52851,42 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_rg_g_glob_value_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "rg -g '*.env' pattern file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_rg_pattern_env_is_not_a_file",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "rg .env somefile.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_rm_bare_git",
@@ -51561,6 +53940,42 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestDangerousCommands (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_sh_c_cat_credentials",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "sh -c \"cat ~/.claude/.credentials\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_sh_ilc_cat_a_real_secret_json_under_secrets",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "sh -ilc 'cat secrets/svc/prod-token.json'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_sh_n_readable_file",
     "tags": ["legacy", "legacy-safecmds"],
     "tool_input": {
@@ -51831,12 +54246,12 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_source_assume_exec_approvable_inner_approve",
+    "case": "legacy_source_assume",
     "tags": ["legacy", "legacy-assume"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
-        "command": "source assume dev/developers-dev --exec \"bin/stevedore show job_annotation/classify_title\""
+        "command": "source assume dev/example-role"
       }
     },
     "cwd_path_state": {
@@ -51845,44 +54260,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecUnwrap (legacy RuleChain-era table test)."
-  },
-  {
-    "case": "legacy_source_assume_exec_malformed_value_fails_closed",
-    "tags": ["legacy", "legacy-assume"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "source assume dev/developers-dev --exec \"bin/stevedore show 'unterminated\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecUnwrap (legacy RuleChain-era table test)."
-  },
-  {
-    "case": "legacy_source_assume_exec_non_approvable_inner_not_approve",
-    "tags": ["legacy", "legacy-assume"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "source assume dev/developers-dev --exec \"rm -rf /\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule_ExecUnwrap (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_source_in_flag_form",
@@ -51901,6 +54280,24 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestMountOperandGate (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_source_other_script",
+    "tags": ["legacy", "legacy-assume"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "source ./env.sh"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/assume/assume_test.go:TestAssumeRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_sqlite3_select_on_project_db",
@@ -54075,6 +56472,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/vault/vault_test.go:TestVault_Configured (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_unlisted_command_with_a_reason_flag",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "notes-tool --reason ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_unlisted_domain_abstains",
     "tags": ["legacy", "legacy-curl"],
     "tool_input": {
@@ -54581,6 +56996,22 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_webfetch",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "WebFetch",
+      "tool_input": {}
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_wget",
     "tags": ["legacy", "legacy-dangerouscmds"],
     "tool_input": {
@@ -54688,6 +57119,24 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_write_to_secret",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "~/.ssh/authorized_keys"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_xargs_a_value_not_command",
@@ -55120,6 +57569,42 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_yq_bare_filter_key_is_not_a_file_pg2_ia640_1_m4_gap",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "yq '.key' file.yaml"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_yq_filter_over_a_real_secret_file_m4_pem_still_asks",
+    "tags": ["legacy", "legacy-secrets"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "yq '.key' server.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_yq_i_write_dynamic_path",
