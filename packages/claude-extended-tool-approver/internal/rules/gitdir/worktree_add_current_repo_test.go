@@ -7,7 +7,24 @@ import (
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/temproot"
 )
+
+func TestPickFixtureBase_SkipsMissingAndTempRootCandidates(t *testing.T) {
+	isDir := func(p string) bool { return p != "/var/tmp" } // sandbox: no /var/tmp
+	notTemp := func(string) bool { return false }
+	got, ok := pickFixtureBase([]string{"/var/tmp", "/dev/shm"}, isDir, notTemp)
+	if !ok || got != "/dev/shm" {
+		t.Fatalf("missing /var/tmp: got %q,%v want /dev/shm,true", got, ok)
+	}
+	isTemp := func(p string) bool { return p == "/dev/shm" }
+	if got, ok := pickFixtureBase([]string{"/var/tmp", "/dev/shm"}, func(string) bool { return true }, isTemp); !ok || got != "/var/tmp" {
+		t.Fatalf("temp-root candidate must be skipped: got %q,%v", got, ok)
+	}
+	if _, ok := pickFixtureBase([]string{"/a"}, func(string) bool { return false }, notTemp); ok {
+		t.Fatal("no usable candidate must report !ok")
+	}
+}
 
 // worktree_add_current_repo_test.go pins tc-uelj's current-repo-root
 // carve-out for `git worktree add` — see gitdir.go's package doc,
@@ -35,11 +52,36 @@ import (
 // specifically is what approves the command. Fixtures are created directly
 // (not via t.TempDir()) and removed in t.Cleanup, matching this file's own
 // isolation requirement without borrowing $TMPDIR's ambient temp-root grant.
+//
+// The Linux nix build sandbox has no /var/tmp but provides a writable
+// /dev/shm, so the fixture parent is the first of fixtureBases that exists and
+// is not itself under a temp root.
+// fixtureBases are the candidate parents for newRealRepoFixture, in order.
+var fixtureBases = []string{"/var/tmp", "/dev/shm"}
+
+// pickFixtureBase returns the first candidate that is an existing directory
+// and not under a temp root (so the fixture still isolates this carve-out from
+// tempFixtureCarveOutApplies). The predicates are injected so the selection is
+// testable without a sandbox.
+func pickFixtureBase(candidates []string, isDir, isTempRoot func(string) bool) (string, bool) {
+	for _, c := range candidates {
+		if isDir(c) && !isTempRoot(c) {
+			return c, true
+		}
+	}
+	return "", false
+}
+
 func newRealRepoFixture(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/var/tmp", "ceta-tc-uelj-repo-")
+	isDir := func(p string) bool { fi, err := os.Stat(p); return err == nil && fi.IsDir() }
+	base, ok := pickFixtureBase(fixtureBases, isDir, temproot.Under)
+	if !ok {
+		t.Fatalf("no existing fixture root outside the temp roots among %v", fixtureBases)
+	}
+	dir, err := os.MkdirTemp(base, "ceta-tc-uelj-repo-")
 	if err != nil {
-		t.Fatalf("MkdirTemp under /var/tmp: %v (is it writable on this machine?)", err)
+		t.Fatalf("MkdirTemp under %s: %v", base, err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
