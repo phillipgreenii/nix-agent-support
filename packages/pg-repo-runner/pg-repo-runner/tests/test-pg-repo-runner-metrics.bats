@@ -102,7 +102,7 @@ EOF
 
 # make_nix_shim: stands in for nix; a green check.
 make_nix_shim() {
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$TEST_DIR/nix-shim"
+  printf '#!%s\nexit 0\n' "$BASH" >"$TEST_DIR/nix-shim"
   chmod +x "$TEST_DIR/nix-shim"
   export PG_REPO_RUNNER_NIX_BIN="$TEST_DIR/nix-shim"
 }
@@ -111,7 +111,7 @@ make_nix_shim() {
 # It also writes to stdout and stderr, which the runner MUST keep away from its own.
 make_fake_ccpool() {
   cat >"$TEST_DIR/ccpool-fake" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "\$*" >>"$CALLS"
 echo "ccpool-noise-on-stdout"
 echo "ccpool-noise-on-stderr" >&2

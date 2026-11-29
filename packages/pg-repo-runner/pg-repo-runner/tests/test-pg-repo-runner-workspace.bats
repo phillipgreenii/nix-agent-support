@@ -43,7 +43,7 @@ setup() {
   ws_fixture_setup
   # pn must NEVER be wrapped in pg-nix-log-wrapped: a sentinel records any call
   cat >"$TEST_DIR/wrapper-sentinel" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "\$*" >>"$TEST_DIR/wrapper.called"
 exec "\$@"
 EOF
@@ -334,7 +334,7 @@ build_count() {
 
 @test "a tip that moves while the set is created: the set is removed and no verdict is stored" {
   cat >"$TEST_DIR/mover-pn" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 if [[ "\${1:-} \${2:-} \${3:-}" == "workspace workforest add" && -e "$TEST_DIR/mover.armed" ]]; then
   rm -f "$TEST_DIR/mover.armed"
   echo moved >>"$WS/nix-alpha/f"
@@ -367,7 +367,7 @@ EOF
   h="$(ws_hash)"
   # a pn whose build SIGKILLs the runner itself (no trap can run): the set stays behind
   cat >"$TEST_DIR/crash-pn" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 if [[ "\${1:-} \${2:-}" == "workspace build" && -e "$TEST_DIR/crash.armed" ]]; then
   rm -f "$TEST_DIR/crash.armed"
   runner="\$(sed -n 's/.* pid=\([0-9]*\) role=build .* admitted\$/\1/p' "$STATE/run.log" | tail -n 1)"
@@ -464,7 +464,7 @@ EOF
 @test "a pn that refuses the set on the wsid check (one predating the set exemption) is a malfunction, not a red verdict" {
   # a wrapper over the tier's pn whose build fails the way pn's checkWsidUnique does
   cat >"$TEST_DIR/wsid-pn" <<EOF2
-#!/usr/bin/env bash
+#!$BASH
 if [[ \${1:-} == workspace && \${2:-} == build ]]; then
   echo 'wsid "x" already used by workspace "/canonical" (must be unique per machine)' >&2
   exit 1

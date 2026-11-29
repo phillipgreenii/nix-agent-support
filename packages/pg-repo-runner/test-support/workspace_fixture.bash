@@ -86,7 +86,7 @@ EOF
 ws_make_build_command() {
   echo 0 >"$TEST_DIR/build.exit"
   cat >"$TEST_DIR/build.sh" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 d="$TEST_DIR"
 echo x >>"\$d/build.count"
 {
@@ -105,8 +105,8 @@ EOF
 # remove and prune are real git worktree operations over the repos of the lock;
 # build runs the workspace's build command.
 ws_make_fake_pn() {
-  cat >"$TEST_DIR/fake-pn" <<'EOF'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$TEST_DIR/fake-pn"
+  cat >>"$TEST_DIR/fake-pn" <<'EOF'
 set -u
 root="${PN_WORKSPACE_ROOT:?}"
 repos() { jq -r '.order[]' "$root/pn-workspace.lock.json"; }

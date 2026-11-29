@@ -3,6 +3,7 @@
 SCRIPT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)/create-packet.sh"
 
 setup() {
+  ORIG_PATH="$PATH"
   TEST_DIR="$(mktemp -d)"
   MOCK_BIN="$TEST_DIR/bin"
   mkdir -p "$MOCK_BIN"
@@ -15,6 +16,7 @@ setup() {
 }
 
 teardown() {
+  PATH="$ORIG_PATH"
   rm -rf "$TEST_DIR"
 }
 
@@ -25,7 +27,7 @@ teardown() {
 mock_bd() {
   local new_id="$1"
   cat >"$MOCK_BIN/bd" <<MOCK
-#!/usr/bin/env bash
+#!$BASH
 echo "\$@" >> "$CALL_LOG"
 case "\$1" in
 create)
@@ -178,15 +180,20 @@ MOCK
 }
 
 @test "bd not on PATH is a clear error" {
-  PATH="/usr/bin:/bin"
+  # A PATH holding only what the script needs, never bd (the host /usr/bin
+  # may not exist or hold bash, e.g. on NixOS).
+  mkdir "$TEST_DIR/tools"
+  for t in bash env dirname cat awk; do ln -s "$(command -v $t)" "$TEST_DIR/tools/$t"; done
+  # shellcheck disable=SC2123
+  PATH="$TEST_DIR/tools"
   run "$SCRIPT" --parent xyz-1 --title "a packet" --body-file "$BODY_FILE" --acceptance "criteria"
   [ "$status" -eq 1 ]
   [[ "$output" == *"bd not found on PATH"* ]]
 }
 
 @test "a failing bd create call is a clear error" {
-  cat >"$MOCK_BIN/bd" <<'MOCK'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$MOCK_BIN/bd"
+  cat >>"$MOCK_BIN/bd" <<'MOCK'
 echo "mock bd: simulated create failure" >&2
 exit 1
 MOCK
@@ -197,8 +204,8 @@ MOCK
 }
 
 @test "a failing bd defer call is reported with the already-created id" {
-  cat >"$MOCK_BIN/bd" <<'MOCK'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$MOCK_BIN/bd"
+  cat >>"$MOCK_BIN/bd" <<'MOCK'
 case "$1" in
 create)
   echo "xyz-1.10"
@@ -280,8 +287,9 @@ MOCK
 @test "guard: the guard runs before the bd-on-PATH check" {
   # A PATH with awk (the guard needs it) but without bd.
   mkdir "$TEST_DIR/tools"
-  ln -s "$(command -v awk)" "$TEST_DIR/tools/awk"
-  PATH="$TEST_DIR/tools:/usr/bin:/bin"
+  for t in bash env dirname cat awk; do ln -s "$(command -v $t)" "$TEST_DIR/tools/$t"; done
+  # shellcheck disable=SC2123
+  PATH="$TEST_DIR/tools"
   printf -- '- [ ] a\n- [ ] b\n' >"$BODY_FILE"
   run "$SCRIPT" --parent xyz-1 --title "a packet" --body-file "$BODY_FILE" --acceptance "$(printf -- '- [ ] a\n- [ ] b')"
   [ "$status" -eq 3 ]
@@ -289,7 +297,7 @@ MOCK
 
 @test "guard: an awk failure never passes the guard: hard error, no bd call" {
   mock_bd "xyz-1.30"
-  printf '#!/usr/bin/env bash\nexit 2\n' >"$MOCK_BIN/awk"
+  printf '#!%s\nexit 2\n' "$BASH" >"$MOCK_BIN/awk"
   chmod +x "$MOCK_BIN/awk"
   printf -- '- [ ] a\n- [ ] b\n' >"$BODY_FILE"
   run "$SCRIPT" --parent xyz-1 --title "a packet" --body-file "$BODY_FILE" --acceptance "$(printf -- '- [ ] a\n- [ ] b')"

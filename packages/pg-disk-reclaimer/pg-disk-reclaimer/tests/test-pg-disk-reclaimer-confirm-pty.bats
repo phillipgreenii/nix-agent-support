@@ -145,6 +145,7 @@ assert_all_ran() {
 }
 
 @test "with no controlling terminal the run says so, runs nothing and exits 3, even when an answer is piped in" {
+  command -v python3 >/dev/null || skip "python3 is not on PATH"
   # Needs no pty: python's os.setsid gives the child NO controlling terminal.
   run bash -c 'yes | python3 -I -c "import os,sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])" "$@"' \
     _ "${RUN[@]}" reclaim --aggressiveness 5 --apply
@@ -155,6 +156,7 @@ assert_all_ran() {
 }
 
 @test "--apply --yes with no controlling terminal runs every item and exits 0, never prompting" {
+  command -v python3 >/dev/null || skip "python3 is not on PATH"
   run bash -c 'python3 -I -c "import os,sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])" "$@"' \
     _ "${RUN[@]}" reclaim --aggressiveness 5 --apply --yes
   [ "$status" -eq 0 ]
@@ -164,6 +166,7 @@ assert_all_ran() {
 }
 
 @test "--apply --no with no controlling terminal runs nothing and exits 2 (a decline, not exit 3)" {
+  command -v python3 >/dev/null || skip "python3 is not on PATH"
   run bash -c 'python3 -I -c "import os,sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])" "$@"' \
     _ "${RUN[@]}" reclaim --aggressiveness 5 --apply --no
   [ "$status" -eq 2 ]

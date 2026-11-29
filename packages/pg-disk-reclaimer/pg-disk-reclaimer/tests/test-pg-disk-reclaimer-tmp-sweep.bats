@@ -58,6 +58,12 @@ need_ps() {
   pgdr_require_sweep_tools
 }
 
+# need_python: skip a test whose live-process fixture is a python3 holder when the
+# host PATH has no python3 (the nix check provides it; a bare host hook run may not).
+need_python() {
+  command -v python3 >/dev/null || skip "python3 is not on PATH"
+}
+
 # ts_ago MINUTES: a touch -t timestamp MINUTES ago (GNU date, else BSD date).
 ts_ago() {
   local e
@@ -309,6 +315,7 @@ uuid() { printf '%08x-0000-4000-8000-%012x\n' "$1" "$1"; }
 }
 
 @test "build-tmp: an entry containing a unix socket is kept however old; a FIFO too" {
+  need_python
   need_ps
   command -v python3 >/dev/null
   mkroot
@@ -348,6 +355,7 @@ uuid() { printf '%08x-0000-4000-8000-%012x\n' "$1" "$1"; }
 }
 
 @test "build-tmp: an entry whose absolute path is in a live process's argv is kept" {
+  need_python
   need_ps
   mkroot
   mkdir "$ROOT/inuse" "$ROOT/idle"
@@ -366,6 +374,7 @@ uuid() { printf '%08x-0000-4000-8000-%012x\n' "$1" "$1"; }
 }
 
 @test "build-tmp: an entry that is a live process's cwd is kept" {
+  need_python
   need_ps
   mkroot
   mkdir "$ROOT/cwdent" "$ROOT/idle"
@@ -856,6 +865,7 @@ mkclaude() {
 }
 
 @test "claude-code-tmp: a live session uuid as a whole token in argv keeps the unit, however idle" {
+  need_python
   need_ps
   mkclaude
   local live idle
@@ -877,6 +887,7 @@ mkclaude() {
 }
 
 @test "claude-code-tmp: the uuid token boundary: -x and x- and xx..yy do not count, / and = do" {
+  need_python
   need_ps
   mkclaude
   local ua ub uc ud ue uf
@@ -903,6 +914,7 @@ mkclaude() {
 }
 
 @test "claude-code-tmp: a unit with an open file held by a live process is kept even though its uuid is not in argv" {
+  need_python
   need_ps
   mkclaude
   local u
@@ -925,6 +937,7 @@ mkclaude() {
 }
 
 @test "claude-code-tmp: an idle unit whose path is in argv is kept (the path guard applies at depth 3)" {
+  need_python
   need_ps
   mkclaude
   mkdir -p "$ROOT/claude-1/proj/sess"
@@ -1082,7 +1095,7 @@ jobpath() {
 
 @test "job PATH on macOS: with no pin and lsof only in /usr/sbin, the sweep falls back to /usr/sbin/lsof" {
   need_ps
-  [[ -x /usr/sbin/lsof ]] || skip "no /usr/sbin/lsof on this host"
+  [[ -x /usr/sbin/lsof ]] || skip "no BSD userland here: no /usr/sbin/lsof on this host"
   jobpath
   mkroot
   : >"$ROOT/oldfile"

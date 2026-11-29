@@ -152,7 +152,7 @@ EOF
 make_nix_shim() {
   echo 0 >"$TEST_DIR/nix.exit"
   cat >"$TEST_DIR/nix-shim" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "\$*" >>"$TEST_DIR/nix.argv"
 exit "\$(cat "$TEST_DIR/nix.exit")"
 EOF
@@ -166,7 +166,7 @@ EOF
 make_notifier() {
   echo 0 >"$TEST_DIR/notify.exit"
   cat >"$TEST_DIR/pg-osx-notify-stub" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 if [[ -f "$TEST_DIR/notify.exit" ]]; then rc=\$(cat "$TEST_DIR/notify.exit"); [[ \$rc -eq 0 ]] || exit "\$rc"; fi
 printf '[%s]' "\$@" >>"$TEST_DIR/notify.log"
 echo >>"$TEST_DIR/notify.log"

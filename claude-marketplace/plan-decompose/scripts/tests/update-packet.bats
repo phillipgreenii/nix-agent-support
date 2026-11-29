@@ -3,6 +3,7 @@
 SCRIPT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)/update-packet.sh"
 
 setup() {
+  ORIG_PATH="$PATH"
   TEST_DIR="$(mktemp -d)"
   MOCK_BIN="$TEST_DIR/bin"
   mkdir -p "$MOCK_BIN"
@@ -16,6 +17,7 @@ setup() {
 }
 
 teardown() {
+  PATH="$ORIG_PATH"
   rm -rf "$TEST_DIR"
 }
 
@@ -27,7 +29,7 @@ teardown() {
 # no claim about bd's own semantics.
 mock_bd() {
   cat >"$MOCK_BIN/bd" <<MOCK
-#!/usr/bin/env bash
+#!$BASH
 echo "\$@" >> "$CALL_LOG"
 case "\$1" in
 show)
@@ -260,8 +262,8 @@ show_empty() {
 }
 
 @test "a failing bd show is a clear error and no update runs" {
-  cat >"$MOCK_BIN/bd" <<'MOCK'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$MOCK_BIN/bd"
+  cat >>"$MOCK_BIN/bd" <<'MOCK'
 echo "$@" >> "$CALL_LOG_PATH"
 echo "mock bd: simulated show failure" >&2
 exit 1
@@ -276,7 +278,7 @@ MOCK
 
 @test "a failing bd update is a clear error" {
   cat >"$MOCK_BIN/bd" <<MOCK
-#!/usr/bin/env bash
+#!$BASH
 case "\$1" in
 show) echo '[{"id":"xyz-1.5"}]'; exit 0 ;;
 update) echo "mock bd: simulated update failure" >&2; exit 1 ;;
@@ -289,7 +291,12 @@ MOCK
 }
 
 @test "bd not on PATH is a clear error" {
-  PATH="/usr/bin:/bin"
+  # A PATH holding only what the script needs, never bd (the host /usr/bin
+  # may not exist or hold bash, e.g. on NixOS).
+  mkdir "$TEST_DIR/tools"
+  for t in bash env dirname cat awk; do ln -s "$(command -v $t)" "$TEST_DIR/tools/$t"; done
+  # shellcheck disable=SC2123
+  PATH="$TEST_DIR/tools"
   run "$SCRIPT" --id xyz-1.5 --body-file "$BODY_FILE"
   [ "$status" -eq 1 ]
   [[ "$output" == *"bd not found on PATH"* ]]
@@ -299,7 +306,7 @@ MOCK
 
 # A PATH whose awk always fails: the guard must not fail open.
 failing_awk() {
-  printf '#!/usr/bin/env bash\nexit 2\n' >"$MOCK_BIN/awk"
+  printf '#!%s\nexit 2\n' "$BASH" >"$MOCK_BIN/awk"
   chmod +x "$MOCK_BIN/awk"
 }
 

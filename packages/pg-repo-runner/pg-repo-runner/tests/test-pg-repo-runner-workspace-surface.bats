@@ -75,7 +75,7 @@ teardown() {
 # make_notifier: the recording stand-in for the pg-osx-notify CLI (one line per call).
 make_notifier() {
   cat >"$TEST_DIR/pg-osx-notify-stub" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 if [[ -f "$TEST_DIR/notify.exit" ]]; then rc=\$(cat "$TEST_DIR/notify.exit"); [[ \$rc -eq 0 ]] || exit "\$rc"; fi
 printf '[%s]' "\$@" >>"$TEST_DIR/notify.log"
 echo >>"$TEST_DIR/notify.log"

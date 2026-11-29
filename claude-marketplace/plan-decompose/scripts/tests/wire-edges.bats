@@ -26,8 +26,8 @@ teardown() {
 #   flaky     the first dep add stores nothing, later ones work
 #   cycle     like good, and `bd dep cycles` reports $MOCK_CYCLE_TEXT
 write_mock() {
-  cat >"$MOCK_BIN/bd" <<'MOCK'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$MOCK_BIN/bd"
+  cat >>"$MOCK_BIN/bd" <<'MOCK'
 echo "$*" >>"$CALLS"
 case "$1 $2" in
 "dep add")

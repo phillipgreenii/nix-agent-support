@@ -3,6 +3,7 @@
 SCRIPT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)/audit-docket-label-leak.sh"
 
 setup() {
+  ORIG_PATH="$PATH"
   TEST_DIR="$(mktemp -d)"
   MOCK_BIN="$TEST_DIR/bin"
   mkdir -p "$MOCK_BIN"
@@ -10,6 +11,7 @@ setup() {
 }
 
 teardown() {
+  PATH="$ORIG_PATH"
   rm -rf "$TEST_DIR"
 }
 
@@ -20,7 +22,7 @@ teardown() {
 mock_bd_list() {
   local data_json="$1"
   cat >"$MOCK_BIN/bd" <<MOCK
-#!/usr/bin/env bash
+#!$BASH
 if [[ "\$1" == "list" ]]; then
   echo '{"data": $data_json}'
   exit 0
@@ -124,15 +126,20 @@ MOCK
 }
 
 @test "bd not on PATH is a clear error" {
-  PATH="/usr/bin:/bin"
+  # A PATH holding only what the script needs, never bd (the host /usr/bin
+  # may not exist or hold bash, e.g. on NixOS).
+  mkdir "$TEST_DIR/tools"
+  for t in bash env dirname cat awk; do ln -s "$(command -v $t)" "$TEST_DIR/tools/$t"; done
+  # shellcheck disable=SC2123
+  PATH="$TEST_DIR/tools"
   run "$SCRIPT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"bd not found on PATH"* ]]
 }
 
 @test "a failing bd list call is a clear error, not a false clean run" {
-  cat >"$MOCK_BIN/bd" <<'MOCK'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$MOCK_BIN/bd"
+  cat >>"$MOCK_BIN/bd" <<'MOCK'
 echo "mock bd: simulated failure" >&2
 exit 1
 MOCK
@@ -145,8 +152,8 @@ MOCK
 # A mock `bd list` that honours --parent: with it, only the named docket's
 # children come back; without it, every docket-labeled bead does.
 mock_bd_list_by_parent() {
-  cat >"$MOCK_BIN/bd" <<'MOCK'
-#!/usr/bin/env bash
+  printf '#!%s\n' "$BASH" >"$MOCK_BIN/bd"
+  cat >>"$MOCK_BIN/bd" <<'MOCK'
 [[ "$1" == "list" ]] || { echo "mock bd: unexpected invocation: $*" >&2; exit 99; }
 parent=""
 shift

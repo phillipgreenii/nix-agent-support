@@ -298,18 +298,18 @@ write_verdict() { # REPO [SHA] [KIND] [RESULT]
 
 @test "rr_nix_run is nice -n <level> pg-nix-log-wrapped nix ARGS, every binary by absolute path" {
   cat >"$TEST_DIR/nice" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "nice \$1 \$2" >>"$TEST_DIR/argv"
 shift 2
 exec "\$@"
 EOF
   cat >"$TEST_DIR/wrapped" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "wrapped \$(basename "\$1")" >>"$TEST_DIR/argv"
 exec "\$@"
 EOF
   cat >"$TEST_DIR/nix" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "nix \$*" >>"$TEST_DIR/argv"
 EOF
   chmod +x "$TEST_DIR/nice" "$TEST_DIR/wrapped" "$TEST_DIR/nix"
@@ -334,9 +334,9 @@ nix flake check --no-write-lock-file" ]
   [ "$status" -eq 1 ]
   [[ $output == *"no nix binary"* ]]
 
-  printf '#!/usr/bin/env bash\necho ran "$@"\n' >"$TEST_DIR/nix"
+  printf '#!%s\necho ran "$@"\n' "$BASH" >"$TEST_DIR/nix"
   chmod +x "$TEST_DIR/nix"
-  printf '#!/usr/bin/env bash\nshift 2\nexec "$@"\n' >"$TEST_DIR/nice"
+  printf '#!%s\nshift 2\nexec "$@"\n' "$BASH" >"$TEST_DIR/nice"
   chmod +x "$TEST_DIR/nice"
   RR_NIX_BIN="$TEST_DIR/nix" RR_NIX_LOG_WRAPPED_BIN="" RR_NICE_BIN="$TEST_DIR/nice" \
     run rr_nix_run build .#x

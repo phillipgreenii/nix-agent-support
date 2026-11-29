@@ -165,7 +165,7 @@ make_git_wrapper() {
   local real
   real="$(command -v git)"
   cat >"$TEST_DIR/git-wrapper" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 printf '%s\n' "\$*" >>"$TEST_DIR/git.argv"
 exec "$real" "\$@"
 EOF
@@ -176,7 +176,7 @@ EOF
 make_notifier() {
   echo 0 >"$TEST_DIR/notify.exit"
   cat >"$TEST_DIR/pg-osx-notify-stub" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 if [[ -f "$TEST_DIR/notify.exit" ]]; then rc=\$(cat "$TEST_DIR/notify.exit"); [[ \$rc -eq 0 ]] || exit "\$rc"; fi
 printf '[%s]' "\$@" >>"$TEST_DIR/notify.log"
 echo >>"$TEST_DIR/notify.log"
@@ -549,7 +549,7 @@ assert_yielded() {
 # make_origin_guard EXIT: a stub pg-origin-guard that records its argv and exits EXIT.
 make_origin_guard() {
   cat >"$TEST_DIR/pg-origin-guard-stub" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 printf '%s\n' "\$*" >>"$TEST_DIR/guard.argv"
 exit $1
 EOF

@@ -24,14 +24,14 @@ setup() {
   # clock: every call advances 0.25 s
   echo 0 >"$TEST_DIR/now.n"
   cat >"$TEST_DIR/now" <<STUB
-#!/usr/bin/env bash
+#!$BASH
 n=\$(cat "$TEST_DIR/now.n"); echo \$((n + 1)) >"$TEST_DIR/now.n"
 us=\$((1700000000000000 + n * 250000))
 printf '%d.%06d\n' \$((us / 1000000)) \$((us % 1000000))
 STUB
   # free space: pops the first line of the sequence file, repeats the last
   cat >"$TEST_DIR/free" <<STUB
-#!/usr/bin/env bash
+#!$BASH
 f="$TEST_DIR/free.seq"; v=\$(head -n1 "\$f")
 if [ "\$(wc -l <"\$f")" -gt 1 ]; then tail -n +2 "\$f" >"\$f.n"; mv "\$f.n" "\$f"; fi
 echo "\$v"

@@ -173,7 +173,7 @@ EOF
 # the world in the middle of a pass.
 make_git_wrapper() {
   cat >"$TEST_DIR/git-wrapper" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 printf '%s\n' "\$*" >>"$TEST_DIR/git.argv"
 if [[ "\$*" == *merge-base* && -x "$TEST_DIR/on-merge-base" ]]; then
   mv "$TEST_DIR/on-merge-base" "$TEST_DIR/on-merge-base.ran"
@@ -187,13 +187,13 @@ EOF
 
 # set_hook BODY: the one-shot hook (a bash script body, run with the real git on PATH).
 set_hook() {
-  printf '#!/usr/bin/env bash\nset -e\n%s\n' "$1" >"$TEST_DIR/on-merge-base"
+  printf '#!%s\nset -e\n%s\n' "$BASH" "$1" >"$TEST_DIR/on-merge-base"
   chmod +x "$TEST_DIR/on-merge-base"
 }
 
 make_notifier() {
   cat >"$TEST_DIR/pg-osx-notify-stub" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 if [[ -f "$TEST_DIR/notify.exit" ]]; then rc=\$(cat "$TEST_DIR/notify.exit"); [[ \$rc -eq 0 ]] || exit "\$rc"; fi
 printf '[%s]' "\$@" >>"$TEST_DIR/notify.log"
 echo >>"$TEST_DIR/notify.log"

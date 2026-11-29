@@ -146,7 +146,7 @@ EOF
 # default 0) or "kill" (SIGKILL on itself, so its parent sees 137).
 make_nix_shim() {
   cat >"$TEST_DIR/nix-shim" <<EOF
-#!/usr/bin/env bash
+#!$BASH
 echo "\$*" >>"$TEST_DIR/nix.argv"
 [[ -z \${SHIM_SLEEP:-} ]] || sleep "\$SHIM_SLEEP"
 echo "shim output line"
@@ -165,7 +165,7 @@ EOF
 # (default 0: green with the sibling overrides). A signal exit is PN_SHIM_MODE=kill.
 make_pn_shim() {
   cat >"$TEST_DIR/pn-shim" <<SHIMEOF
-#!/usr/bin/env bash
+#!$BASH
 echo "\$PN_WORKSPACE_ROOT :: \$*" >>"$TEST_DIR/pn.argv"
 echo "pn shim output line"
 [[ -z \${PN_SHIM_TEXT:-} ]] || printf '%b\\n' "\$PN_SHIM_TEXT"
@@ -1166,6 +1166,10 @@ strict_path_env() {
   STRICT_RUNNER=("${RUNNER[@]}")
   # The raw-source runner starts with a bare `bash`; keep the nix one, not /bin/bash 3.2.
   [[ ${STRICT_RUNNER[0]} != bash ]] || STRICT_RUNNER[0]="$(command -v bash)"
+  # The fixture models a BSD base PATH (macOS /usr/bin), which has dirname; a
+  # host whose base PATH lacks it (NixOS) cannot run the raw-source runner there.
+  PATH=/usr/bin:/bin:/usr/sbin:/sbin command -v dirname >/dev/null 2>&1 ||
+    skip "this host's base PATH has no dirname, so it cannot model the BSD base PATH"
   # The fixture must fail on the old code: BSD-only PATH has no `realpath -e`.
   if PATH=/usr/bin:/bin:/usr/sbin:/sbin realpath -e -- / >/dev/null 2>&1; then
     skip "this host's base-PATH realpath supports -e, so it cannot reproduce the defect"
@@ -1198,6 +1202,9 @@ strict_path_env() {
 
 @test "real nix: a check over the cap is killed with its process group and stored as a timed-out red" {
   require_real_nix
+  # A remote builder runs the hung builder off this host, outside the process
+  # group the runner kills, so the cap cannot be observed there.
+  [[ -z $(nix config show builders 2>/dev/null) ]] || skip "nix offloads builds to remote builders here"
   local mark="600.$RANDOM$RANDOM" f i
   make_repo "$WS/nix-flk" flk
   write_workspace nix-alpha nix-beta nix-link nix-flk
