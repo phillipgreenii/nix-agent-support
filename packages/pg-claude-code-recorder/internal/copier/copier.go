@@ -326,16 +326,23 @@ func (c *Copier) addPath(f store.File, path string) error {
 			continue
 		}
 		fi, err := c.lstat(p)
-		if err != nil || !sameInode(fi, f) {
+		if err != nil || !sameInode(p, fi, f) {
 			recs = append(recs, &store.Rec{T: store.TPathClose, At: now, File: f.ID, Path: p})
 		}
 	}
 	return c.commit(recs...)
 }
 
-func sameInode(fi fs.FileInfo, f store.File) bool {
-	id, ok := identityOf("", fi)
-	return ok && id.Dev == f.Dev && id.Ino == f.Ino
+// sameInode reports whether the file now at path is f. A removed file's inode
+// number is reused at once by some file systems (ext4), so a matching device
+// and inode alone does not prove it: when both birth times are known they must
+// match too.
+func sameInode(path string, fi fs.FileInfo, f store.File) bool {
+	id, ok := identityOf(path, fi)
+	if !ok || id.Dev != f.Dev || id.Ino != f.Ino {
+		return false
+	}
+	return f.Birth == 0 || id.Birth == 0 || id.Birth == f.Birth
 }
 
 // closeOtherHolders closes path for any other file that currently holds it
@@ -553,7 +560,7 @@ func (c *Copier) sweepBatchLocked(files []store.File, all map[int64][]string, fo
 		var gone []string
 		for _, p := range paths {
 			fi, err := c.lstat(p)
-			if err != nil || (f.Mode != "link" && !sameInode(fi, f) && f.Mode != string(scope.Snapshot)) {
+			if err != nil || (f.Mode != "link" && !sameInode(p, fi, f) && f.Mode != string(scope.Snapshot)) {
 				gone = append(gone, p)
 			}
 		}
@@ -1376,7 +1383,7 @@ func (c *Copier) recoverLocked(retry *[]string) error {
 func (c *Copier) existingPath(f store.File) string {
 	ps, _ := c.st.CurrentPaths(f.ID)
 	for _, p := range ps {
-		if fi, err := c.lstat(p); err == nil && sameInode(fi, f) {
+		if fi, err := c.lstat(p); err == nil && sameInode(p, fi, f) {
 			return p
 		}
 	}

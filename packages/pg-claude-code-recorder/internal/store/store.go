@@ -1086,6 +1086,18 @@ func (s *Store) NewFileID() int64 {
 	return id
 }
 
+// ReleaseFileID gives back the id NewFileID just reserved when nothing was
+// recorded under it, so a file that fell back to another path does not leave a
+// gap and the ids stay in ingest order. It is a no-op once a later id was
+// reserved.
+func (s *Store) ReleaseFileID(id int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.nextFile == id+1 {
+		s.nextFile = id
+	}
+}
+
 // CopyPath is the copy file of an append file's generation.
 func (s *Store) CopyPath(file int64, gen int) string {
 	return filepath.Join(s.dir, CopiesDir, fmt.Sprintf("%d.%d", file, gen))

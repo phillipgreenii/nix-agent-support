@@ -66,6 +66,9 @@ type Options struct {
 	// SrcFS is the copier's source-side file system seam (tests count opens);
 	// the real file system when nil.
 	SrcFS copier.SrcFS
+	// Clone is the copier's clone seam (tests fake clone mode on a volume
+	// without reflinks); the system clone when nil.
+	Clone copier.ClonePolicy
 	// Group, when set, is the process's lifecycle run group (signals plus the
 	// shutdown deadline watchdog, armed before Open): every goLoop is also
 	// registered with it so an overrun names the loops still running, and each
@@ -281,7 +284,7 @@ func Open(opt Options) (*Daemon, error) {
 	d.seenDB = newSeenStore(st, opt.Clock, func(err error) { o.Log.Warn("seen_write_failed", "err", err.Error()) })
 	d.loadSeen()
 	d.scope = scope.New(cfg.ClaudeDir, cfg.EndsDir())
-	d.cp, err = copier.New(copier.Config{Store: st, Scope: d.scope, Clock: opt.Clock, Obs: o, SrcFS: opt.SrcFS})
+	d.cp, err = copier.New(copier.Config{Store: st, Scope: d.scope, Clock: opt.Clock, Obs: o, SrcFS: opt.SrcFS, Clone: opt.Clone})
 	if err != nil {
 		_ = st.Close()
 		return nil, err

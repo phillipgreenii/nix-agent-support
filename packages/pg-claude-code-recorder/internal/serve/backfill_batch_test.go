@@ -18,11 +18,12 @@ import (
 // test has nothing to measure.
 func TestBackfillGroupCommitsFirstCopies(t *testing.T) {
 	e := newEnv(t, false)
-	d := e.open(t)
-	defer func() { _ = d.Close() }()
-	if m, _ := d.cp.Method(); m != "clone" {
-		t.Skipf("copy method %s: group commit needs clone mode", m)
+	d, err := Open(Options{Config: e.cfg, Logger: NewLogger(e.log), NoEvents: true, Version: "test", Procs: e.procs, Clone: copyClone{}})
+	if err != nil {
+		t.Fatal(err)
 	}
+	e.d = d
+	defer func() { _ = d.Close() }()
 	n := 3*backfillBatch + 5
 	var files []watcher.FileInfo
 	base := time.Now()

@@ -92,7 +92,8 @@ func (c *Copier) stageFirstCopy(path string, conflict func(path string, id Ident
 		return nil, err
 	}
 	if off < 0 {
-		return nil, nil // byte mode: the ordinary path copies it
+		c.st.ReleaseFileID(fid) // the ordinary path allocates the id, in ingest order
+		return nil, nil         // byte mode: the ordinary path copies it
 	}
 	fh := firstHash(src, fst.Size())
 	observed := fst.Size()
