@@ -234,7 +234,6 @@ let
       name = "the grower items are in the registry by default and absent when disabled; the recorder store item needs the recorder retention enabled";
       ok =
         lib.all (id: lib.elem id (ids defaultC)) [
-          "claude-projects"
           "pg2-scratch-caches"
           "library-caches"
           "treefmt-eval-cache"
@@ -256,10 +255,13 @@ let
         && v.dryRunCommand == "pg-claude-code-recorder remove --dry-run";
     }
     {
-      name = "scheduled levels (1 to 3) never include the irreversible transcript deletion (level 4)";
+      name = "the retired claude-projects transcript-delete item does not come back";
+      ok = !(lib.elem "claude-projects" (ids defaultC));
+    }
+    {
+      name = "each grower item runs at its intended aggressiveness level";
       ok =
-        levels defaultC "claude-projects" == [ 4 ]
-        && levels defaultC "pg2-scratch-caches" == [ 2 ]
+        levels defaultC "pg2-scratch-caches" == [ 2 ]
         && levels defaultC "library-caches" == [ 2 ]
         && levels defaultC "treefmt-eval-cache" == [ 2 ]
         && levels recorderOnC "pg-claude-code-recorder-store" == [ 3 ]
@@ -303,7 +305,6 @@ let
     {
       name = "every grower removal has an age cutoff";
       ok = lib.all (id: has "time +" (lib.head (item defaultC id).variants).removeCommand) [
-        "claude-projects"
         "pg2-scratch-caches"
         "library-caches"
         "treefmt-eval-cache"

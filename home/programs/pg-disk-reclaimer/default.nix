@@ -71,27 +71,6 @@ let
       ];
     }
     {
-      id = "claude-projects";
-      description = "~/.claude/projects: Claude Code session transcripts untouched for 30 days";
-      path = "~/.claude/projects";
-      displayCommand = "du -sh ~/.claude/projects";
-      displayTimeoutSeconds = 300;
-      sizeKind = "upper_bound";
-      sizeMethod = "du-whole-root";
-      sizeBasis = "du -sk over the whole projects directory, which also counts transcripts newer than 30 days; the variant removes only files not modified for 30 days, so it frees at most this much.";
-      variants = [
-        {
-          # Level 4 (costly or irreversible): a deleted transcript cannot be
-          # resumed with `claude --resume`; there is no refill. Never part of the
-          # scheduled run (levels 1 to 3 only).
-          aggressiveness = 4;
-          variantDescription = "delete *.jsonl transcripts not modified for 30 days (no undo)";
-          dryRunCommand = "find ~/.claude/projects -type f -name '*.jsonl' -mtime +30 | wc -l";
-          removeCommand = "find ~/.claude/projects -type f -name '*.jsonl' -mtime +30 -delete";
-        }
-      ];
-    }
-    {
       id = "pg-ccaudit-index";
       description = "pg-ccaudit index: files whose newest event is older than 45 days";
       path = "~/.local/share/pg-ccaudit";
@@ -241,7 +220,7 @@ in
       description = ''
         Contribute the registry items for the largest growers on the Data
         volume: the pg-claude-code-recorder store (through the recorder's own
-        retention command only), `~/.claude/projects`, the pg-ccaudit index (pruned to 45 days) and
+        retention command only), the pg-ccaudit index (pruned to 45 days) and
         the claude-extended-tool-approver decision log (pruned to 90 days),
         both level 4, `~/.cache/pg2-*-scratch` and `~/Library/Caches`. Each has a size, a dry-run command and an age
         cutoff.
