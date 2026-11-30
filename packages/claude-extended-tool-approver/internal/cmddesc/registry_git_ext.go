@@ -420,7 +420,8 @@ var gitCheckoutSchema = CommandSchema{
 
 // gitExtendedSubcommands are merged into gitSchema.Subcommands (registry.go).
 func gitExtendedSubcommands() map[string]CommandSchema {
-	return map[string]CommandSchema{
+	m := gitReadonlySubcommands()
+	for k, v := range map[string]CommandSchema{
 		"merge-base":   gitMergeBaseSchema,
 		"cherry":       gitCherrySchema,
 		"range-diff":   gitRangeDiffSchema,
@@ -434,7 +435,10 @@ func gitExtendedSubcommands() map[string]CommandSchema {
 		"rebase":       gitRebaseSchema,
 		"merge":        gitMergeSchema,
 		"checkout":     gitCheckoutSchema,
+	} {
+		m[k] = v
 	}
+	return m
 }
 
 // withGitExtensions merges gitExtendedSubcommands into the base table; a name

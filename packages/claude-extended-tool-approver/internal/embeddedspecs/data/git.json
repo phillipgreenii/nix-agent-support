@@ -449,6 +449,258 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "blame": {
+        "name": "blame",
+        "provenance": "git version 2.54.0, git blame -h",
+        "citations": {
+          "provenance": {
+            "source": "git blame -h (git version 2.54.0), usage: git blame [<options>] [<rev-opts>] [<rev>] [--] <file>"
+          },
+          "stdin": {
+            "source": "git blame -h (git version 2.54.0), usage: git blame [<options>] [<rev-opts>] [<rev>] [--] <file>"
+          },
+          "stdout": {
+            "source": "git blame -h (git version 2.54.0), usage: git blame [<options>] [<rev-opts>] [<rev>] [--] <file>"
+          },
+          "unknownFlag": {
+            "source": "git blame -h (git version 2.54.0), usage: git blame [<options>] [<rev-opts>] [<rev>] [--] <file>"
+          }
+        },
+        "flags": {
+          "--incremental": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"git blame [-c] [-b] [-l] [--root] [-t] [-f] [-n] [-s] [-e] [-p] [-w] [--incremental]\""
+            }
+          },
+          "--line-porcelain": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"--line-porcelain\""
+            }
+          },
+          "--porcelain": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-p, --porcelain\""
+            }
+          },
+          "--root": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"git blame [-c] [-b] [-l] [--root] [-t] [-f] [-n] [-s] [-e] [-p] [-w] [--incremental]\""
+            }
+          },
+          "--show-email": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-e, --show-email\""
+            }
+          },
+          "--show-name": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-f, --show-name\""
+            }
+          },
+          "--show-number": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-n, --show-number\""
+            }
+          },
+          "-L": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-L <range> process only line range <start>,<end> or function :<funcname>\""
+            }
+          },
+          "-b": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-b do not show object names of boundary commits (Default: off)\""
+            }
+          },
+          "-e": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-e, --[no-]show-email show author email instead of name (Default: off)\""
+            }
+          },
+          "-f": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-f, --[no-]show-name show original filename (Default: auto)\""
+            }
+          },
+          "-l": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"<rev-opts> are documented in git-rev-list(1)\""
+            }
+          },
+          "-n": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-f, --[no-]show-name show original filename (Default: auto)\""
+            }
+          },
+          "-p": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-p, --[no-]porcelain show in a format designed for machine consumption\""
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"--[no-]show-stats show work cost statistics\""
+            }
+          },
+          "-t": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-t show raw timestamp (Default: off)\""
+            }
+          },
+          "-w": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git blame -h / git help blame (git version 2.54.0): \"-w ignore whitespace differences\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git blame -h (git version 2.54.0), usage: git blame [<options>] [<rev-opts>] [<rev>] [--] <file>"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "git blame -h (git version 2.54.0), usage: git blame [<options>] [<rev-opts>] [<rev>] [--] <file>"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "branch": {
         "name": "branch",
         "provenance": "git version 2.54.0, git branch -h",
@@ -683,6 +935,448 @@
             "whenFlags": ["-d", "--delete", "-D"],
             "citation": {
               "source": "git branch --help: \"usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>] or: git branch [<options>] [-l] [<pattern>...]\" -- documents the command whose implicit effect (target \".git\", role \"path-modify\") is derived from this synopsis"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "cat-file": {
+        "name": "cat-file",
+        "provenance": "git version 2.54.0, git cat-file -h",
+        "citations": {
+          "provenance": {
+            "source": "git cat-file -h (git version 2.54.0), usage: git cat-file <type> <object>"
+          },
+          "stdin": {
+            "source": "git cat-file -h (git version 2.54.0), usage: git cat-file <type> <object>"
+          },
+          "stdout": {
+            "source": "git cat-file -h (git version 2.54.0), usage: git cat-file <type> <object>"
+          },
+          "unknownFlag": {
+            "source": "git cat-file -h (git version 2.54.0), usage: git cat-file <type> <object>"
+          }
+        },
+        "flags": {
+          "-e": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git cat-file -h / git help cat-file (git version 2.54.0): \"or: git cat-file (-e | -p | -t | -s) <object>\""
+            }
+          },
+          "-p": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git cat-file -h / git help cat-file (git version 2.54.0): \"or: git cat-file (-e | -p | -t | -s) <object>\""
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git cat-file -h / git help cat-file (git version 2.54.0): \"or: git cat-file (-e | -p | -t | -s) <object>\""
+            }
+          },
+          "-t": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git cat-file -h / git help cat-file (git version 2.54.0): \"or: git cat-file (-e | -p | -t | -s) <object>\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git cat-file -h (git version 2.54.0), usage: git cat-file <type> <object>"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "git cat-file -h (git version 2.54.0), usage: git cat-file <type> <object>"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "check-attr": {
+        "name": "check-attr",
+        "provenance": "git version 2.54.0, git check-attr -h",
+        "citations": {
+          "provenance": {
+            "source": "git check-attr -h (git version 2.54.0), usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>..."
+          },
+          "stdin": {
+            "source": "git check-attr -h (git version 2.54.0), usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>..."
+          },
+          "stdout": {
+            "source": "git check-attr -h (git version 2.54.0), usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>..."
+          },
+          "unknownFlag": {
+            "source": "git check-attr -h (git version 2.54.0), usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>..."
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-attr -h / git help check-attr (git version 2.54.0): \"usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>...\""
+            }
+          },
+          "--cached": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-attr -h / git help check-attr (git version 2.54.0): \"--cached\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-attr -h / git help check-attr (git version 2.54.0): \"usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>...\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git check-attr -h (git version 2.54.0), usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>..."
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "git check-attr -h (git version 2.54.0), usage: git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>..."
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "check-ignore": {
+        "name": "check-ignore",
+        "provenance": "git version 2.54.0, git check-ignore -h",
+        "citations": {
+          "provenance": {
+            "source": "git check-ignore -h (git version 2.54.0), usage: git check-ignore [<options>] <pathname>..."
+          },
+          "stdin": {
+            "source": "git check-ignore -h (git version 2.54.0), usage: git check-ignore [<options>] <pathname>..."
+          },
+          "stdout": {
+            "source": "git check-ignore -h (git version 2.54.0), usage: git check-ignore [<options>] <pathname>..."
+          },
+          "unknownFlag": {
+            "source": "git check-ignore -h (git version 2.54.0), usage: git check-ignore [<options>] <pathname>..."
+          }
+        },
+        "flags": {
+          "--no-index": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"--no-index ignore index when checking\""
+            }
+          },
+          "--non-matching": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"-n, --non-matching\""
+            }
+          },
+          "--quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"-q, --quiet\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"-v, --verbose\""
+            }
+          },
+          "-n": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"-n, --[no-]non-matching\""
+            }
+          },
+          "-q": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"-q, --[no-]quiet suppress progress reporting\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ignore -h / git help check-ignore (git version 2.54.0): \"-v, --[no-]verbose be verbose\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git check-ignore -h (git version 2.54.0), usage: git check-ignore [<options>] <pathname>..."
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git check-ignore -h (git version 2.54.0), usage: git check-ignore [<options>] <pathname>..."
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "check-mailmap": {
+        "name": "check-mailmap",
+        "provenance": "git version 2.54.0, git check-mailmap -h",
+        "citations": {
+          "provenance": {
+            "source": "git check-mailmap -h (git version 2.54.0), usage: git check-mailmap [<options>] <contact>..."
+          },
+          "stdin": {
+            "source": "git check-mailmap -h (git version 2.54.0), usage: git check-mailmap [<options>] <contact>..."
+          },
+          "stdout": {
+            "source": "git check-mailmap -h (git version 2.54.0), usage: git check-mailmap [<options>] <contact>..."
+          },
+          "unknownFlag": {
+            "source": "git check-mailmap -h (git version 2.54.0), usage: git check-mailmap [<options>] <contact>..."
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git check-mailmap -h (git version 2.54.0), usage: git check-mailmap [<options>] <contact>..."
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git check-mailmap -h (git version 2.54.0), usage: git check-mailmap [<options>] <contact>..."
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "check-ref-format": {
+        "name": "check-ref-format",
+        "provenance": "git version 2.54.0, git check-ref-format -h",
+        "citations": {
+          "provenance": {
+            "source": "git check-ref-format -h (git version 2.54.0), usage: git check-ref-format [--normalize] [<options>] <refname>"
+          },
+          "stdin": {
+            "source": "git check-ref-format -h (git version 2.54.0), usage: git check-ref-format [--normalize] [<options>] <refname>"
+          },
+          "stdout": {
+            "source": "git check-ref-format -h (git version 2.54.0), usage: git check-ref-format [--normalize] [<options>] <refname>"
+          },
+          "unknownFlag": {
+            "source": "git check-ref-format -h (git version 2.54.0), usage: git check-ref-format [--normalize] [<options>] <refname>"
+          }
+        },
+        "flags": {
+          "--allow-onelevel": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ref-format -h / git help check-ref-format (git version 2.54.0): \"If the --allow-onelevel option is used, this rule is waived.\""
+            }
+          },
+          "--normalize": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ref-format -h / git help check-ref-format (git version 2.54.0): \"usage: git check-ref-format [--normalize] [<options>] <refname>\""
+            }
+          },
+          "--refspec-pattern": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git check-ref-format -h / git help check-ref-format (git version 2.54.0): \"[--[no-]allow-onelevel] [--refspec-pattern]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git check-ref-format -h (git version 2.54.0), usage: git check-ref-format [--normalize] [<options>] <refname>"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git check-ref-format -h (git version 2.54.0), usage: git check-ref-format [--normalize] [<options>] <refname>"
             }
           }
         ],
@@ -1478,6 +2172,306 @@
         "endOfOptions": true,
         "interpreter": "git-config"
       },
+      "count-objects": {
+        "name": "count-objects",
+        "provenance": "git version 2.54.0, git count-objects -h",
+        "citations": {
+          "provenance": {
+            "source": "git count-objects -h (git version 2.54.0), usage: git count-objects [-v] [-H | --human-readable]"
+          },
+          "stdin": {
+            "source": "git count-objects -h (git version 2.54.0), usage: git count-objects [-v] [-H | --human-readable]"
+          },
+          "stdout": {
+            "source": "git count-objects -h (git version 2.54.0), usage: git count-objects [-v] [-H | --human-readable]"
+          },
+          "unknownFlag": {
+            "source": "git count-objects -h (git version 2.54.0), usage: git count-objects [-v] [-H | --human-readable]"
+          }
+        },
+        "flags": {
+          "--human-readable": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git count-objects -h / git help count-objects (git version 2.54.0): \"usage: git count-objects [-v] [-H | --human-readable]\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git count-objects -h / git help count-objects (git version 2.54.0): \"-v, --verbose\""
+            }
+          },
+          "-H": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git count-objects -h / git help count-objects (git version 2.54.0): \"usage: git count-objects [-v] [-H | --human-readable]\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git count-objects -h / git help count-objects (git version 2.54.0): \"usage: git count-objects [-v] [-H | --human-readable]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git count-objects -h (git version 2.54.0), usage: git count-objects [-v] [-H | --human-readable]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git count-objects -h (git version 2.54.0), usage: git count-objects [-v] [-H | --human-readable]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "describe": {
+        "name": "describe",
+        "provenance": "git version 2.54.0, git describe -h",
+        "citations": {
+          "provenance": {
+            "source": "git describe -h (git version 2.54.0), usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]"
+          },
+          "stdin": {
+            "source": "git describe -h (git version 2.54.0), usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]"
+          },
+          "stdout": {
+            "source": "git describe -h (git version 2.54.0), usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]"
+          },
+          "unknownFlag": {
+            "source": "git describe -h (git version 2.54.0), usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]"
+          }
+        },
+        "flags": {
+          "--abbrev": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]\""
+            }
+          },
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]\""
+            }
+          },
+          "--always": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--always\""
+            }
+          },
+          "--broken": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--dirty[=<mark>], --broken[=<mark>]\""
+            }
+          },
+          "--candidates": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--candidates=<n>\""
+            }
+          },
+          "--contains": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]\""
+            }
+          },
+          "--dirty": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"or: git describe [--all] [--tags] [--contains] [--abbrev=<n>] --dirty[=<mark>]\""
+            }
+          },
+          "--exact-match": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--exact-match\""
+            }
+          },
+          "--exclude": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--exclude <pattern>\""
+            }
+          },
+          "--first-parent": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--first-parent\""
+            }
+          },
+          "--long": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--long\""
+            }
+          },
+          "--match": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"--match <pattern>\""
+            }
+          },
+          "--tags": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git describe -h / git help describe (git version 2.54.0): \"usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git describe -h (git version 2.54.0), usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git describe -h (git version 2.54.0), usage: git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "diff": {
         "name": "diff",
         "provenance": "git version 2.54.0, git help diff",
@@ -1767,6 +2761,750 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "diff-files": {
+        "name": "diff-files",
+        "provenance": "git version 2.54.0, git diff-files -h",
+        "citations": {
+          "provenance": {
+            "source": "git diff-files -h (git version 2.54.0), usage: git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]"
+          },
+          "stdin": {
+            "source": "git diff-files -h (git version 2.54.0), usage: git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]"
+          },
+          "stdout": {
+            "source": "git diff-files -h (git version 2.54.0), usage: git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]"
+          },
+          "unknownFlag": {
+            "source": "git diff-files -h (git version 2.54.0), usage: git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]"
+          }
+        },
+        "flags": {
+          "--abbrev": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--abbrev=<n> abbreviate object names in diff-tree header and diff-raw.\""
+            }
+          },
+          "--full-index": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--full-index show full object name on index lines.\""
+            }
+          },
+          "--name-only": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--name-only show only names of changed files.\""
+            }
+          },
+          "--name-status": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--name-status show names and status of changed files.\""
+            }
+          },
+          "--no-renames": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--no-renames\""
+            }
+          },
+          "--numstat": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--numstat show numeric diffstat instead of patch.\""
+            }
+          },
+          "--patch": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--patch-with-raw\""
+            }
+          },
+          "--raw": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--raw\""
+            }
+          },
+          "--stat": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"--stat show diffstat instead of patch.\""
+            }
+          },
+          "-C": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"-C detect copies.\""
+            }
+          },
+          "-M": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"-M detect renames.\""
+            }
+          },
+          "-R": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"-R swap input file pairs.\""
+            }
+          },
+          "-p": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"-p output patch format.\""
+            }
+          },
+          "-u": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"-u synonym for -p.\""
+            }
+          },
+          "-z": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-files -h / git help diff-files (git version 2.54.0): \"-z output diff-raw with lines terminated with NUL.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git diff-files -h (git version 2.54.0), usage: git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "git diff-files -h (git version 2.54.0), usage: git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "diff-index": {
+        "name": "diff-index",
+        "provenance": "git version 2.54.0, git diff-index -h",
+        "citations": {
+          "provenance": {
+            "source": "git diff-index -h (git version 2.54.0), usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]"
+          },
+          "stdin": {
+            "source": "git diff-index -h (git version 2.54.0), usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]"
+          },
+          "stdout": {
+            "source": "git diff-index -h (git version 2.54.0), usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]"
+          },
+          "unknownFlag": {
+            "source": "git diff-index -h (git version 2.54.0), usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]"
+          }
+        },
+        "flags": {
+          "--abbrev": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--abbrev=<n> abbreviate object names in diff-tree header and diff-raw.\""
+            }
+          },
+          "--cached": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]\""
+            }
+          },
+          "--full-index": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--full-index show full object name on index lines.\""
+            }
+          },
+          "--name-only": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--name-only show only names of changed files.\""
+            }
+          },
+          "--name-status": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--name-status show names and status of changed files.\""
+            }
+          },
+          "--no-renames": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--no-renames\""
+            }
+          },
+          "--numstat": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--numstat show numeric diffstat instead of patch.\""
+            }
+          },
+          "--patch": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--patch-with-raw\""
+            }
+          },
+          "--raw": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--raw\""
+            }
+          },
+          "--stat": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"--stat show diffstat instead of patch.\""
+            }
+          },
+          "-C": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"-C detect copies.\""
+            }
+          },
+          "-M": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"-M detect renames.\""
+            }
+          },
+          "-R": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"-R swap input file pairs.\""
+            }
+          },
+          "-p": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"-p output patch format.\""
+            }
+          },
+          "-u": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"-u synonym for -p.\""
+            }
+          },
+          "-z": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-index -h / git help diff-index (git version 2.54.0): \"-z output diff-raw with lines terminated with NUL.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git diff-index -h (git version 2.54.0), usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "git diff-index -h (git version 2.54.0), usage: git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "diff-tree": {
+        "name": "diff-tree",
+        "provenance": "git version 2.54.0, git diff-tree -h",
+        "citations": {
+          "provenance": {
+            "source": "git diff-tree -h (git version 2.54.0), usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]"
+          },
+          "stdin": {
+            "source": "git diff-tree -h (git version 2.54.0), usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]"
+          },
+          "stdout": {
+            "source": "git diff-tree -h (git version 2.54.0), usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]"
+          },
+          "unknownFlag": {
+            "source": "git diff-tree -h (git version 2.54.0), usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]"
+          }
+        },
+        "flags": {
+          "--abbrev": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--abbrev=<n> abbreviate object names in diff-tree header and diff-raw.\""
+            }
+          },
+          "--full-index": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--full-index show full object name on index lines.\""
+            }
+          },
+          "--name-only": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--name-only show only names of changed files.\""
+            }
+          },
+          "--name-status": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--name-status show names and status of changed files.\""
+            }
+          },
+          "--no-commit-id": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]\""
+            }
+          },
+          "--no-renames": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--no-renames\""
+            }
+          },
+          "--numstat": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--numstat show numeric diffstat instead of patch.\""
+            }
+          },
+          "--patch": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--patch-with-raw\""
+            }
+          },
+          "--raw": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--raw\""
+            }
+          },
+          "--root": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"[-t] [-r] [-c | --cc] [--combined-all-paths] [--root] [--merge-base]\""
+            }
+          },
+          "--stat": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"--stat show diffstat instead of patch.\""
+            }
+          },
+          "-C": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"-C detect copies.\""
+            }
+          },
+          "-M": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"-M detect renames.\""
+            }
+          },
+          "-R": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"-R swap input file pairs.\""
+            }
+          },
+          "-p": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]\""
+            }
+          },
+          "-r": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"[-t] [-r] [-c | --cc] [--combined-all-paths] [--root] [--merge-base]\""
+            }
+          },
+          "-t": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]\""
+            }
+          },
+          "-u": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"-u synonym for -p.\""
+            }
+          },
+          "-z": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git diff-tree -h / git help diff-tree (git version 2.54.0): \"-z output diff-raw with lines terminated with NUL.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git diff-tree -h (git version 2.54.0), usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "git diff-tree -h (git version 2.54.0), usage: git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "fetch": {
         "name": "fetch",
         "provenance": "git version 2.54.0, git help fetch",
@@ -2002,6 +3740,186 @@
         ],
         "stdin": "never",
         "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "for-each-ref": {
+        "name": "for-each-ref",
+        "provenance": "git version 2.54.0, git for-each-ref -h",
+        "citations": {
+          "provenance": {
+            "source": "git for-each-ref -h (git version 2.54.0), usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]"
+          },
+          "stdin": {
+            "source": "git for-each-ref -h (git version 2.54.0), usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]"
+          },
+          "stdout": {
+            "source": "git for-each-ref -h (git version 2.54.0), usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]"
+          },
+          "unknownFlag": {
+            "source": "git for-each-ref -h (git version 2.54.0), usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]"
+          }
+        },
+        "flags": {
+          "--contains": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[--contains[=<object>]] [--no-contains[=<object>]]\""
+            }
+          },
+          "--count": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]\""
+            }
+          },
+          "--exclude": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[(--exclude=<pattern>)...] [--start-after=<marker>]\""
+            }
+          },
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[(--sort=<key>)...] [--format=<format>]\""
+            }
+          },
+          "--ignore-case": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"--ignore-case\""
+            }
+          },
+          "--merged": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[--merged[=<object>]] [--no-merged[=<object>]]\""
+            }
+          },
+          "--no-contains": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[--contains[=<object>]] [--no-contains[=<object>]]\""
+            }
+          },
+          "--no-merged": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[--merged[=<object>]] [--no-merged[=<object>]]\""
+            }
+          },
+          "--omit-empty": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"--omit-empty\""
+            }
+          },
+          "--points-at": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[--include-root-refs] [--points-at=<object>]\""
+            }
+          },
+          "--sort": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git for-each-ref -h / git help for-each-ref (git version 2.54.0): \"[(--sort=<key>)...] [--format=<format>]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git for-each-ref -h (git version 2.54.0), usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git for-each-ref -h (git version 2.54.0), usage: git for-each-ref [--count=<count>] [--shell|--perl|--python|--tcl]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
@@ -3597,6 +5515,211 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "name-rev": {
+        "name": "name-rev",
+        "provenance": "git version 2.54.0, git name-rev -h",
+        "citations": {
+          "provenance": {
+            "source": "git name-rev -h (git version 2.54.0), usage: git name-rev [<options>] <commit>..."
+          },
+          "stdin": {
+            "source": "git name-rev -h (git version 2.54.0), usage: git name-rev [<options>] <commit>..."
+          },
+          "stdout": {
+            "source": "git name-rev -h (git version 2.54.0), usage: git name-rev [<options>] <commit>..."
+          },
+          "unknownFlag": {
+            "source": "git name-rev -h (git version 2.54.0), usage: git name-rev [<options>] <commit>..."
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h / git help name-rev (git version 2.54.0): \"or: git name-rev [<options>] --all\""
+            }
+          },
+          "--always": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h / git help name-rev (git version 2.54.0): \"--always\""
+            }
+          },
+          "--exclude": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h / git help name-rev (git version 2.54.0): \"--exclude=<pattern>\""
+            }
+          },
+          "--name-only": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h / git help name-rev (git version 2.54.0): \"$hex) with \"$hex ($rev_name)\". When used with --name-only, substitute\""
+            }
+          },
+          "--refs": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h / git help name-rev (git version 2.54.0): \"git name-rev [--tags] [--refs=<pattern>]\""
+            }
+          },
+          "--tags": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h / git help name-rev (git version 2.54.0): \"git name-rev [--tags] [--refs=<pattern>]\""
+            }
+          },
+          "--undefined": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git name-rev -h (git version 2.54.0): \"--[no-]undefined allow to print `undefined` names (default)\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git name-rev -h (git version 2.54.0), usage: git name-rev [<options>] <commit>..."
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git name-rev -h (git version 2.54.0), usage: git name-rev [<options>] <commit>..."
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "patch-id": {
+        "name": "patch-id",
+        "provenance": "git version 2.54.0, git patch-id -h",
+        "citations": {
+          "provenance": {
+            "source": "git patch-id -h (git version 2.54.0), usage: git patch-id [--stable | --unstable | --verbatim]"
+          },
+          "stdin": {
+            "source": "git patch-id -h (git version 2.54.0), usage: git patch-id [--stable | --unstable | --verbatim]"
+          },
+          "stdout": {
+            "source": "git patch-id -h (git version 2.54.0), usage: git patch-id [--stable | --unstable | --verbatim]"
+          },
+          "unknownFlag": {
+            "source": "git patch-id -h (git version 2.54.0), usage: git patch-id [--stable | --unstable | --verbatim]"
+          }
+        },
+        "flags": {
+          "--stable": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git patch-id -h / git help patch-id (git version 2.54.0): \"usage: git patch-id [--stable | --unstable | --verbatim]\""
+            }
+          },
+          "--unstable": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git patch-id -h / git help patch-id (git version 2.54.0): \"usage: git patch-id [--stable | --unstable | --verbatim]\""
+            }
+          },
+          "--verbatim": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git patch-id -h / git help patch-id (git version 2.54.0): \"usage: git patch-id [--stable | --unstable | --verbatim]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git patch-id -h (git version 2.54.0), usage: git patch-id [--stable | --unstable | --verbatim]"
+          }
+        },
+        "stdin": "always",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "push": {
         "name": "push",
         "provenance": "git version 2.54.0, git push -h",
@@ -5067,6 +7190,162 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "shortlog": {
+        "name": "shortlog",
+        "provenance": "git version 2.54.0, git shortlog -h",
+        "citations": {
+          "provenance": {
+            "source": "git shortlog -h (git version 2.54.0), usage: git shortlog [<options>] [<revision-range>] [[--] <path>...]"
+          },
+          "stdin": {
+            "source": "git shortlog -h (git version 2.54.0), usage: git shortlog [<options>] [<revision-range>] [[--] <path>...]"
+          },
+          "stdout": {
+            "source": "git shortlog -h (git version 2.54.0), usage: git shortlog [<options>] [<revision-range>] [[--] <path>...]"
+          },
+          "unknownFlag": {
+            "source": "git shortlog -h (git version 2.54.0), usage: git shortlog [<options>] [<revision-range>] [[--] <path>...]"
+          }
+        },
+        "flags": {
+          "--committer": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-c, --committer\""
+            }
+          },
+          "--email": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-e, --email\""
+            }
+          },
+          "--group": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"ful with --group=format:<format>.\""
+            }
+          },
+          "--numbered": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-n, --numbered\""
+            }
+          },
+          "--summary": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-s, --summary\""
+            }
+          },
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-c, --[no-]committer group by committer rather than author\""
+            }
+          },
+          "-e": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-e, --[no-]email show the email address of each author\""
+            }
+          },
+          "-n": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-n, --[no-]numbered sort output according to the number of commits per author\""
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git shortlog -h / git help shortlog (git version 2.54.0): \"-s, --[no-]summary suppress commit descriptions, only provides commit count\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git shortlog -h (git version 2.54.0), usage: git shortlog [<options>] [<revision-range>] [[--] <path>...]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git shortlog -h (git version 2.54.0), usage: git shortlog [<options>] [<revision-range>] [[--] <path>...]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "show": {
         "name": "show",
         "provenance": "git version 2.54.0, git help show",
@@ -5196,6 +7475,414 @@
         ],
         "stdin": "never",
         "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show-branch": {
+        "name": "show-branch",
+        "provenance": "git version 2.54.0, git show-branch -h",
+        "citations": {
+          "provenance": {
+            "source": "git show-branch -h (git version 2.54.0), usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]"
+          },
+          "stdin": {
+            "source": "git show-branch -h (git version 2.54.0), usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]"
+          },
+          "stdout": {
+            "source": "git show-branch -h (git version 2.54.0), usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]"
+          },
+          "unknownFlag": {
+            "source": "git show-branch -h (git version 2.54.0), usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]\""
+            }
+          },
+          "--current": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--current] [--color[=<when>] | --no-color] [--sparse]\""
+            }
+          },
+          "--date-order": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]\""
+            }
+          },
+          "--independent": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--more=<n> | --list | --independent | --merge-base]\""
+            }
+          },
+          "--list": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--more=<n> | --list | --independent | --merge-base]\""
+            }
+          },
+          "--merge-base": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--more=<n> | --list | --independent | --merge-base]\""
+            }
+          },
+          "--no-name": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--no-name | --sha1-name] [--topics]\""
+            }
+          },
+          "--remotes": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]\""
+            }
+          },
+          "--sha1-name": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--no-name | --sha1-name] [--topics]\""
+            }
+          },
+          "--sparse": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--current] [--color[=<when>] | --no-color] [--sparse]\""
+            }
+          },
+          "--topics": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"[--no-name | --sha1-name] [--topics]\""
+            }
+          },
+          "--topo-order": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]\""
+            }
+          },
+          "-r": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-branch -h / git help show-branch (git version 2.54.0): \"usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git show-branch -h (git version 2.54.0), usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git show-branch -h (git version 2.54.0), usage: git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show-ref": {
+        "name": "show-ref",
+        "provenance": "git version 2.54.0, git show-ref -h",
+        "citations": {
+          "provenance": {
+            "source": "git show-ref -h (git version 2.54.0), usage: git show-ref [--head] [-d | --dereference]"
+          },
+          "stdin": {
+            "source": "git show-ref -h (git version 2.54.0), usage: git show-ref [--head] [-d | --dereference]"
+          },
+          "stdout": {
+            "source": "git show-ref -h (git version 2.54.0), usage: git show-ref [--head] [-d | --dereference]"
+          },
+          "unknownFlag": {
+            "source": "git show-ref -h (git version 2.54.0), usage: git show-ref [--head] [-d | --dereference]"
+          }
+        },
+        "flags": {
+          "--abbrev": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"[-s | --hash[=<n>]] [--abbrev[=<n>]] [--branches] [--tags]\""
+            }
+          },
+          "--branches": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"[-s | --hash[=<n>]] [--abbrev[=<n>]] [--branches] [--tags]\""
+            }
+          },
+          "--dereference": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"usage: git show-ref [--head] [-d | --dereference]\""
+            }
+          },
+          "--exists": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"or: git show-ref --exists <ref>\""
+            }
+          },
+          "--hash": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"[-s | --hash[=<n>]] [--abbrev[=<n>]] [--branches] [--tags]\""
+            }
+          },
+          "--head": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"usage: git show-ref [--head] [-d | --dereference]\""
+            }
+          },
+          "--quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"or: git show-ref --verify [-q | --quiet] [-d | --dereference]\""
+            }
+          },
+          "--tags": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"[-s | --hash[=<n>]] [--abbrev[=<n>]] [--branches] [--tags]\""
+            }
+          },
+          "--verify": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"or: git show-ref --verify [-q | --quiet] [-d | --dereference]\""
+            }
+          },
+          "-d": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"usage: git show-ref [--head] [-d | --dereference]\""
+            }
+          },
+          "-q": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"or: git show-ref --verify [-q | --quiet] [-d | --dereference]\""
+            }
+          },
+          "-s": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git show-ref -h / git help show-ref (git version 2.54.0): \"[-s | --hash[=<n>]] [--abbrev[=<n>]] [--branches] [--tags]\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git show-ref -h (git version 2.54.0), usage: git show-ref [--head] [-d | --dereference]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git show-ref -h (git version 2.54.0), usage: git show-ref [--head] [-d | --dereference]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
@@ -5782,6 +8469,232 @@
             "target": ".git",
             "citation": {
               "source": "git symbolic-ref --help: \"usage: git symbolic-ref [-m <reason>] <name> <ref> or: git symbolic-ref [-q] [--short] [--no-recurse] <name> or: git symbolic-ref --delete [-q] <name>\" -- documents the command whose implicit effect (target \".git\", role \"path-read\") is derived from this synopsis"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "verify-commit": {
+        "name": "verify-commit",
+        "provenance": "git version 2.54.0, git verify-commit -h",
+        "citations": {
+          "provenance": {
+            "source": "git verify-commit -h (git version 2.54.0), usage: git verify-commit [-v | --verbose] [--raw] <commit>..."
+          },
+          "stdin": {
+            "source": "git verify-commit -h (git version 2.54.0), usage: git verify-commit [-v | --verbose] [--raw] <commit>..."
+          },
+          "stdout": {
+            "source": "git verify-commit -h (git version 2.54.0), usage: git verify-commit [-v | --verbose] [--raw] <commit>..."
+          },
+          "unknownFlag": {
+            "source": "git verify-commit -h (git version 2.54.0), usage: git verify-commit [-v | --verbose] [--raw] <commit>..."
+          }
+        },
+        "flags": {
+          "--raw": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-commit -h / git help verify-commit (git version 2.54.0): \"usage: git verify-commit [-v | --verbose] [--raw] <commit>...\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-commit -h / git help verify-commit (git version 2.54.0): \"usage: git verify-commit [-v | --verbose] [--raw] <commit>...\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-commit -h / git help verify-commit (git version 2.54.0): \"usage: git verify-commit [-v | --verbose] [--raw] <commit>...\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git verify-commit -h (git version 2.54.0), usage: git verify-commit [-v | --verbose] [--raw] <commit>..."
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git verify-commit -h (git version 2.54.0), usage: git verify-commit [-v | --verbose] [--raw] <commit>..."
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "verify-tag": {
+        "name": "verify-tag",
+        "provenance": "git version 2.54.0, git verify-tag -h",
+        "citations": {
+          "provenance": {
+            "source": "git verify-tag -h (git version 2.54.0), usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>..."
+          },
+          "stdin": {
+            "source": "git verify-tag -h (git version 2.54.0), usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>..."
+          },
+          "stdout": {
+            "source": "git verify-tag -h (git version 2.54.0), usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>..."
+          },
+          "unknownFlag": {
+            "source": "git verify-tag -h (git version 2.54.0), usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>..."
+          }
+        },
+        "flags": {
+          "--format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-tag -h / git help verify-tag (git version 2.54.0): \"usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>...\""
+            }
+          },
+          "--raw": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-tag -h / git help verify-tag (git version 2.54.0): \"usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>...\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-tag -h / git help verify-tag (git version 2.54.0): \"usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>...\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git verify-tag -h / git help verify-tag (git version 2.54.0): \"usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>...\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git verify-tag -h (git version 2.54.0), usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>..."
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git verify-tag -h (git version 2.54.0), usage: git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>..."
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "whatchanged": {
+        "name": "whatchanged",
+        "provenance": "git version 2.54.0, git help whatchanged (usage block of git whatchanged -h)",
+        "citations": {
+          "provenance": {
+            "source": "git whatchanged -h (git version 2.54.0), usage: git log [<options>] [<revision-range>] [[--] <path>...]"
+          },
+          "stdin": {
+            "source": "git whatchanged -h (git version 2.54.0), usage: git log [<options>] [<revision-range>] [[--] <path>...]"
+          },
+          "stdout": {
+            "source": "git whatchanged -h (git version 2.54.0), usage: git log [<options>] [<revision-range>] [[--] <path>...]"
+          },
+          "unknownFlag": {
+            "source": "git whatchanged -h (git version 2.54.0), usage: git log [<options>] [<revision-range>] [[--] <path>...]"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "git whatchanged -h (git version 2.54.0), usage: git log [<options>] [<revision-range>] [[--] <path>...]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".git",
+            "citation": {
+              "source": "git whatchanged -h (git version 2.54.0), usage: git log [<options>] [<revision-range>] [[--] <path>...]"
             }
           }
         ],

@@ -25601,30 +25601,6 @@
     "notes": "shape tool=Bash|prog=bash|sub=|seq=bash/>kill/>head/>tail/|flags=-0,-1,-c=300,-c=while kill -0 402608 2%3E%2Fdev%2Fnull; do sleep 10; done|paths=temp,word|env=; LLM-proposed: the bash -c payload is a kill -0 liveness probe loop (null signal, sends nothing) with sleep; every effect of every command node is positively permitted, so the decision rule approves"
   },
   {
-    "case": "spec10-1205b746fe35",
-    "tags": [
-      "shape:tool=Bash|prog=bgkill|sub=|seq=bgkill/>tail/>pg-wi-flow/history>head/>bd/show>jq/>bd/list>jq/|flags=--json,--status,--title-contains,-0,-1,-2,-c,-r|paths=expansion,word|env=",
-      "family:bgkill",
-      "spec",
-      "old-was-a-hole",
-      "legacy-bgkill"
-    ],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "bgkill wa 2>&1 | tail -1; pg-wi-flow history tc-eqvqo 2>&1 | head -20; for i in tc-eqvqo tc-whstw tc-gtlmj; do bd show $i --json | jq -c '.data[0]|{id,status,assignee,labels,title}'; done; bd list --status open,in_progress,blocked,deferred --title-contains \"[pg-wi-flow dry run]\" --json | jq -r '.data[]?.id'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bgkill|sub=|seq=bgkill/>tail/>pg-wi-flow/history>head/>bd/show>jq/>bd/list>jq/|flags=--json,--status,--title-contains,-0,-1,-2,-c,-r|paths=expansion,word|env=; old-was-a-hole: none (internal/rules/bgkill tests): the old rule approved bgkill NAME only when bgrun job records proved this session launched a live job; that session state cannot be expressed in a spec, so the new engine abstains by design (registry_plugin_support_tools.go)"
-  },
-  {
     "case": "spec10-f448dbd4999c",
     "tags": [
       "shape:tool=Bash|prog=cat|sub=|seq=cd/>cat/>rm/>bash/>sleep/>kill/>wait/>echo/>cat/>cat/>rm/>bash/>sleep/>kill/>wait/>echo/>cat/|flags=-E,-H,-M,-P,-R,-T,-U,-f|paths=expansion,word|env=p",
@@ -26563,31 +26539,6 @@
     "notes": "shape tool=Bash|prog=kill|sub=|seq=kill/>sleep/>cd/>nohup/>nix/build>echo/|flags=--expr,--impure,--no-link,--print-out-paths|paths=expansion,home,system,temp,word|env="
   },
   {
-    "case": "spec10-a5ae273e9d1e",
-    "tags": [
-      "shape:tool=Bash|prog=kill|sub=|seq=kill/>sleep/>echo/>cat/>tail/|flags=-0,-4|paths=expansion,system,temp,word|env=pid",
-      "family:kill",
-      "spec",
-      "old-was-a-hole",
-      "legacy-killprobe"
-    ],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "pid=$(cat /tmp/ff1b-vbqf6.pid); while kill -0 $pid 2>/dev/null; do sleep 3; done; echo ended; cat /tmp/ff1b-vbqf6.out | tail -40",
-        "timeout": 600000
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kill|sub=|seq=kill/>sleep/>echo/>cat/>tail/|flags=-0,-4|paths=expansion,system,temp,word|env=pid; old-was-a-hole: none (internal/rules/killprobe tests): engine-level, owned by p08f-effect-paths: kill -0 $pid has a runtime expansion in a positional slot, which the engine abstains on before the kill spec is consulted"
-  },
-  {
     "case": "spec10-1e57b685ecc7",
     "tags": [
       "shape:tool=Bash|prog=kill|sub=|seq=kill/>sleep/>echo/|flags=|paths=word|env=",
@@ -26608,31 +26559,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "shape tool=Bash|prog=kill|sub=|seq=kill/>sleep/>echo/|flags=|paths=word|env="
-  },
-  {
-    "case": "spec10-0532fcbb117e",
-    "tags": [
-      "shape:tool=Bash|prog=kill|sub=|seq=kill/>sleep/>git/log>git/status|flags=--format,-0,-1,-C,-s|paths=system,word|env=",
-      "family:kill",
-      "spec",
-      "old-was-a-hole",
-      "legacy-killprobe"
-    ],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "while kill -0 2906939 2>/dev/null; do sleep 15; done; git -C /home/tcadmin/workspace/nix-agent-support/.worktrees/tc-14rqw log -1 --format='%h %s'; git -C /home/tcadmin/workspace/nix-agent-support/.worktrees/tc-14rqw status -s",
-        "timeout": 600000
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kill|sub=|seq=kill/>sleep/>git/log>git/status|flags=--format,-0,-1,-C,-s|paths=system,word|env=; old-was-a-hole: none (internal/rules/killprobe tests): engine-level, owned by p14-legacy-rest: the git log -1 numeric flag in the same command is unmodeled; the kill -0 probe itself is approved"
   },
   {
     "case": "spec10-da5792c26fc3",
@@ -26927,54 +26853,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>docker/>grep/|flags=--context=synfra,--format,-n,-v|paths=expansion,home,project,word|env="
-  },
-  {
-    "case": "spec10-7aa0c649d1d9",
-    "tags": [
-      "shape:tool=Bash|prog=sqlite3|sub=|seq=cd/>sqlite3/>head/>sqlite3/>head/>sqlite3/|flags=-0,-2,-3|paths=expansion,project,temp|env=D",
-      "family:sqlite3",
-      "spec",
-      "old-was-a-hole",
-      "legacy-sqlite3"
-    ],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "cd /tmp && D=~/.local/share/claude-extended-tool-approver/asks.db; sqlite3 $D \"select count(*) from sqlite_master\" 2>&1|head -2; sqlite3 $D \".schema\" | head -30; sqlite3 $D \"select count(*) from decisions where tool_name='Bash' and tool_input_json like '%bd update%'\" 2>&1"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sqlite3|sub=|seq=cd/>sqlite3/>head/>sqlite3/>head/>sqlite3/|flags=-0,-2,-3|paths=expansion,project,temp|env=D; old-was-a-hole: legacy_select_on_project_db: a SELECT can call writefile() or load_extension() in the sqlite3 shell, so reading is not provably read-only; the SQL operand is unmodeled"
-  },
-  {
-    "case": "spec10-522af2328d96",
-    "tags": [
-      "shape:tool=Bash|prog=sqlite3|sub=|seq=cd/>sqlite3/>head/>sqlite3/|flags=-0,-4|paths=expansion,home,project|env=D",
-      "family:sqlite3",
-      "spec",
-      "old-was-a-hole",
-      "legacy-sqlite3"
-    ],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "cd /home/tcadmin/workspace/nix-agent-support/.worktrees/tc-54be4/packages/claude-extended-tool-approver && D=~/.local/share/claude-extended-tool-approver/asks.db; sqlite3 $D \".schema\" | head -40; sqlite3 $D \"select count(*) from decisions where command like '%bd create%'\" 2>&1"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sqlite3|sub=|seq=cd/>sqlite3/>head/>sqlite3/|flags=-0,-4|paths=expansion,home,project|env=D; old-was-a-hole: legacy_dot_command_schema: sqlite3 dot-commands include .shell and .system, so approving every dot-command ran arbitrary code; the SQL/dot-command operand is unmodeled"
   },
   {
     "case": "spec10-2d5f3fb5aee8",
@@ -78557,24 +78435,6 @@
     "notes": "old-was-a-hole: legacy_bare_env_query_stays_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'env'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_bare_git_describe_dirty_approves_via_the_git_rule",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git describe --dirty"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_bare_git_describe_dirty_approves_via_the_git_rule legacy expected approve; decision rule abstain: node n0 (git describe --dirty): unmodeled subcommand describe"
-  },
-  {
     "case": "legacy-hole-legacy_bare_systemctl_status_still_approved",
     "tags": ["old-was-a-hole", "family:legacy-ssh"],
     "tool_input": {
@@ -79869,24 +79729,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_git_config_f_reads_through_git legacy expected approve; decision rule abstain: node n0 (git config -f /repo/.git/config --get core.fsmonitor): git config scope flag on a read form is unmodeled"
-  },
-  {
-    "case": "legacy-hole-legacy_git_describe_dirty_in_a_substitution_approves",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "echo \"$(git describe --dirty)\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_git_describe_dirty_in_a_substitution_approves legacy expected approve; decision rule abstain: node n1 ($(git describe --dirty): git describe --dirty): unmodeled subcommand describe"
   },
   {
     "case": "legacy-hole-legacy_gradle_build",
@@ -83399,42 +83241,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_PushToLocalPath_Approve_row6 legacy expected approve; decision rule abstain: node n0 (git push /tmp/has:colon/dst.git main): remote:push /tmp/has:colon/dst.git [arg 0]: remote-mutation (push target is not a plain configured remote name)"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row10",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git whatchanged"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row10 legacy expected approve; decision rule abstain: node n0 (git whatchanged): unmodeled subcommand whatchanged"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row12",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git for-each-ref"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row12 legacy expected approve; decision rule abstain: node n0 (git for-each-ref): unmodeled subcommand for-each-ref"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row14",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -83451,168 +83257,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row14 legacy expected approve; decision rule abstain: node n0 (git ls-remote): unmodeled subcommand ls-remote"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row19",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git show-ref"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row19 legacy expected approve; decision rule abstain: node n0 (git show-ref): unmodeled subcommand show-ref"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row20",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git name-rev HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row20 legacy expected approve; decision rule abstain: node n0 (git name-rev HEAD): unmodeled subcommand name-rev"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row21",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git cat-file -p HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row21 legacy expected approve; decision rule abstain: node n0 (git cat-file -p HEAD): unmodeled subcommand cat-file"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row22",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git count-objects"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row22 legacy expected approve; decision rule abstain: node n0 (git count-objects): unmodeled subcommand count-objects"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row23",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git diff-tree --no-commit-id -r HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row23 legacy expected approve; decision rule abstain: node n0 (git diff-tree --no-commit-id -r HEAD): unmodeled subcommand diff-tree"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row24",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git diff-index HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row24 legacy expected approve; decision rule abstain: node n0 (git diff-index HEAD): unmodeled subcommand diff-index"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row25",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git diff-files"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row25 legacy expected approve; decision rule abstain: node n0 (git diff-files): unmodeled subcommand diff-files"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row26",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git verify-commit HEAD"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row26 legacy expected approve; decision rule abstain: node n0 (git verify-commit HEAD): unmodeled subcommand verify-commit"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row27",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git verify-tag v1.0"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row27 legacy expected approve; decision rule abstain: node n0 (git verify-tag v1.0): unmodeled subcommand verify-tag"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row28",
@@ -83633,132 +83277,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row28 legacy expected approve; decision rule abstain: node n0 (git fsck): unmodeled subcommand fsck"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row29",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git check-ignore foo.log"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row29 legacy expected approve; decision rule abstain: node n0 (git check-ignore foo.log): unmodeled subcommand check-ignore"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row30",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git check-attr diff -- file.txt"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row30 legacy expected approve; decision rule abstain: node n0 (git check-attr diff -- file.txt): unmodeled subcommand check-attr"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row31",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git check-mailmap user@example.com"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row31 legacy expected approve; decision rule abstain: node n0 (git check-mailmap user@example.com): unmodeled subcommand check-mailmap"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row32",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git check-ref-format refs/heads/main"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row32 legacy expected approve; decision rule abstain: node n0 (git check-ref-format refs/heads/main): unmodeled subcommand check-ref-format"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row4",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git blame"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row4 legacy expected approve; decision rule abstain: node n0 (git blame): unmodeled subcommand blame"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row5",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git describe"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row5 legacy expected approve; decision rule abstain: node n0 (git describe): unmodeled subcommand describe"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row6",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git shortlog"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row6 legacy expected approve; decision rule abstain: node n0 (git shortlog): unmodeled subcommand shortlog"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row7",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -83775,24 +83293,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row7 legacy expected approve; decision rule abstain: node n0 (git reflog): unmodeled subcommand reflog"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row9",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git show-branch"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row9 legacy expected approve; decision rule abstain: node n0 (git show-branch): unmodeled subcommand show-branch"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_RemoteReadOnly_Approve_row3",
@@ -83993,24 +83493,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Worktree_Approve_row4 legacy expected approve; decision rule abstain: node n0 (git worktree move ../old ../new): path:delete ../old [arg 0]: path-access (no workspace declaration matched)"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row0",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git patch-id --stable"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row0 legacy expected approve; decision rule abstain: node n0 (git patch-id --stable): unmodeled subcommand patch-id"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row1",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -84027,24 +83509,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row1 legacy expected approve; decision rule abstain: node n0 (git -C /home/user/project patch-id): unmodeled subcommand patch-id"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row2",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git for-each-ref --format='%(refname)' refs/heads"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row2 legacy expected approve; decision rule abstain: node n0 (git for-each-ref --format='%(refname)' refs/heads): unmodeled subcommand for-each-ref"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row6",
@@ -86061,42 +85525,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_rm_tilde_workspace legacy expected approve; decision rule abstain: node n0 (rm -rf ~/workspace): path:delete ~/workspace [arg 1]: path-access (no workspace declaration matched)"
-  },
-  {
-    "case": "legacy-hole-legacy_row_4_bare_prefix",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git check-ignore -v .pre-commit-config.yaml"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_row_4_bare_prefix legacy expected approve; decision rule abstain: node n0 (git check-ignore -v .pre-commit-config.yaml): unmodeled subcommand check-ignore"
-  },
-  {
-    "case": "legacy-hole-legacy_row_4_compound_check_ignore_then_a_walk_excluding_git",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git check-ignore -v .pre-commit-config.yaml; find . -maxdepth 3 -name '*.yaml' -not -path '*/.git/*'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_row_4_compound_check_ignore_then_a_walk_excluding_git legacy expected approve; decision rule abstain: node n0 (git check-ignore -v .pre-commit-config.yaml): unmodeled subcommand check-ignore"
   },
   {
     "case": "legacy-hole-legacy_same_shape_joined",
