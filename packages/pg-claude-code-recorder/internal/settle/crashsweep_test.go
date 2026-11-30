@@ -18,7 +18,7 @@ import (
 // invariants and finishes the scenario. Each scenario runs twice: a plain crash
 // (written data survives) and a power loss (data no sync made durable is
 // discarded). Run it with `go test -tags crashsweep -run TestCrashSweep` or
-// through checks.<system>.pg-claude-code-recorder-crashsweep-tests.
+// through integration-checks.pg-claude-code-recorder-crashsweep-tests.
 
 type sweepState struct {
 	content string
