@@ -58,9 +58,16 @@ func TestProfileScriptReportsTheCPUFigureFromPprofOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = ln.Close() }()
+	// The stubs name bash by its absolute PATH location, not #!/usr/bin/env:
+	// the nix build sandbox has no /usr/bin/env, so an env shebang fails with
+	// exit 126 there while passing on a host.
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Fatalf("bash is required to run the profile script: %v", err)
+	}
 	stub := func(name, body string) string {
 		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, []byte("#!/usr/bin/env bash\n"+body), 0o700); err != nil {
+		if err := os.WriteFile(p, []byte("#!"+bash+"\n"+body), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		return p
