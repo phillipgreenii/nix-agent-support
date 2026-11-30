@@ -26,8 +26,6 @@ type stageFacts struct {
 	Newest func() time.Time
 	// CheckedAt is the time of the last settle attempt (zero when none).
 	CheckedAt func() time.Time
-	// LowSpace reports whether the settle.after gate is waived.
-	LowSpace func() bool
 }
 
 // stageDecision is what evaluate must do. Clear, when non-empty, is the reason
@@ -89,7 +87,7 @@ func decideStage(session string, f stageFacts) stageDecision {
 			return d
 		}
 	}
-	if !quietAgeReached(f.Now, newest, f.After) && !f.LowSpace() {
+	if !quietAgeReached(f.Now, newest, f.After) {
 		out.Skipped = "quiet age below settle.after"
 		d.Out = out
 		return d

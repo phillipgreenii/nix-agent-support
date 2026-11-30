@@ -1,8 +1,7 @@
 package settle
 
 // The event-driven settle loop. Wake evaluates the Conversations whose inputs
-// changed (the dirty set, a process entering or leaving, a flip of low-space
-// mode) and the ones whose deadline passed (the due-time heap), with the same
+// changed (the dirty set, a process entering or leaving) and the ones whose deadline passed (the due-time heap), with the same
 // evaluate the full scan uses. Tick stays as the reconciliation: it runs at
 // start and every Config.Reconcile, rebuilds the heap, and is the oracle the
 // equivalence test compares Wake against.
@@ -105,7 +104,6 @@ func copySet(m map[string]bool) map[string]bool {
 func (s *Settler) seedLocked(ctx context.Context, groups map[string]*conv, live map[string]bool, now time.Time) {
 	s.due = NewDueHeap()
 	s.liveSeen = copySet(live)
-	s.lowSeen = s.LowSpace()
 	rows, _ := s.st.Stages()
 	stage := map[string]store.StageRow{}
 	for _, r := range rows {
@@ -212,9 +210,6 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 	}()
 	reg := s.cfg.Obs.Reg
 	s.checkLow()
-	low := s.LowSpace()
-	flip := low != s.lowSeen
-	s.lowSeen = low
 	live, err := s.cfg.Live()
 	if err != nil {
 		return stats, err
@@ -236,18 +231,6 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 	for session := range notLiveSessions(s.heldRewritten(ctx), live) {
 		work[session] = true
 	}
-	if flip {
-		rows, _ := s.st.Stages()
-		settled := map[string]bool{}
-		for _, r := range rows {
-			if r.Stage == StageSettled {
-				settled[r.Session] = true
-			}
-		}
-		for session := range unsettledSessions(s.gcache, settled) {
-			work[session] = true
-		}
-	}
 	items := s.due.PopDue(now)
 	removal := map[string]bool{}
 	for _, it := range items {
@@ -256,7 +239,7 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 			removal[it.Session] = true
 		}
 	}
-	for reason, on := range wakeReasons(len(dirty), len(items), sigLive, liveDiff, flip) {
+	for reason, on := range wakeReasons(len(dirty), len(items), sigLive, liveDiff) {
 		if on {
 			reg.Add(obs.MSettleWakes, map[string]string{"reason": reason}, 1)
 		}

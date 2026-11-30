@@ -769,7 +769,7 @@ const (
 
 // settleLoopEvent is the event-driven settle loop. After the first parse it runs
 // the reconciliation (Tick), then sleeps until the earliest of: the dirty set
-// signalling, the head of the due-time queue, the poll timer (the low-space and
+// signalling, the head of the due-time queue, the poll timer (the
 // live-process fallback, every settle.min_wake) and the reconcile timer. A wake
 // never starts sooner than settle.min_wake after the previous one, so a burst of
 // writes coalesces into one pass.

@@ -33,26 +33,14 @@ func notLiveSessions(set, live map[string]bool) map[string]bool {
 	return out
 }
 
-// unsettledSessions returns the cached sessions that have no settled row. A
-// low-space flip makes these due, because the quiet-age gate is lifted.
-func unsettledSessions[V any](cache map[string]V, settled map[string]bool) map[string]bool {
-	out := map[string]bool{}
-	for session := range cache {
-		if !settled[session] {
-			out[session] = true
-		}
-	}
-	return out
-}
-
 // wakeReasons says which wake reasons apply to a pass: dirty (a dirty session
 // or a live-set signal), due (a heap item came due) and poll (a live diff the
-// signal did not announce, a low-space flip, or nothing else to explain it).
-func wakeReasons(dirtyCount, dueCount int, sigLive, liveDiff, flip bool) map[string]bool {
+// signal did not announce, or nothing else to explain it).
+func wakeReasons(dirtyCount, dueCount int, sigLive, liveDiff bool) map[string]bool {
 	dirtyReason := dirtyCount > 0 || sigLive
 	return map[string]bool{
 		"dirty": dirtyReason,
 		"due":   dueCount > 0,
-		"poll":  (liveDiff && !sigLive) || flip || (!dirtyReason && dueCount == 0),
+		"poll":  (liveDiff && !sigLive) || (!dirtyReason && dueCount == 0),
 	}
 }

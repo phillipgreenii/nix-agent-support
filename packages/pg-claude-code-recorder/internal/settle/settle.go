@@ -262,7 +262,6 @@ type Settler struct {
 	// The event loop's state (see wake.go); guarded by run.
 	due      *DueHeap
 	liveSeen map[string]bool
-	lowSeen  bool
 	seeded   bool
 
 	mu        sync.Mutex
@@ -1173,7 +1172,6 @@ func (s *Settler) evaluate(ctx context.Context, c *conv, live bool, now time.Tim
 			defer s.mu.Unlock()
 			return s.checkedAt[c.session]
 		},
-		LowSpace: s.LowSpace,
 	})
 	if d.Clear != "" {
 		if err := s.clearStage(ctx, c.session, d.Clear, now); err != nil {
@@ -1522,7 +1520,7 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 	defer func() { c.hm = nil }()
 	out := Outcome{Session: c.session, Stage: StageQuiet}
 	newest := s.newest(ctx, c)
-	quiet := quietAgeReached(now, newest, s.cfg.After) || s.LowSpace()
+	quiet := quietAgeReached(now, newest, s.cfg.After)
 	fails, regen, err := s.check(ctx, c, quiet, now)
 	if err != nil {
 		return out, err

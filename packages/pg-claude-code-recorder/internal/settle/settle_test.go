@@ -372,7 +372,7 @@ func TestSafetyDefaultsDeleteNothingInClaudeDir(t *testing.T) {
 	}
 }
 
-func TestLowSpaceSettlesEarlyAndNeverRemoves(t *testing.T) {
+func TestLowSpaceDoesNotSettleEarlyAndNeverRemoves(t *testing.T) {
 	e := newEnv(t, false)
 	e.seed(3, time.Minute)
 	e.tick()
@@ -381,11 +381,30 @@ func TestLowSpaceSettlesEarlyAndNeverRemoves(t *testing.T) {
 	}
 	e.free = 1
 	e.tick()
-	if e.stage() != StageSettled || !e.sett.LowSpace() {
-		t.Fatalf("low space did not settle early: %s", e.stage())
+	if e.stage() != StageQuiet || !e.sett.LowSpace() {
+		t.Fatalf("low space changed the stage before settle.after: %s", e.stage())
 	}
 	if len(e.obs.EventsNamed(obs.EvStateDirLow)) != 1 {
 		t.Fatal("no state_dir_low event")
+	}
+	if _, err := os.Stat(e.path(e.transcript())); err != nil {
+		t.Fatal("original removed")
+	}
+}
+
+func TestLowSpaceDoesNotSettleEarlyInEventMode(t *testing.T) {
+	e := newEnvWith(t, false, func(e *env) {
+		e.extra = func(c *Config) { c.Mode = ModeEvent }
+	})
+	e.seed(3, time.Minute)
+	e.tick() // seeds the event loop; an unseeded Wake falls back to a tick
+	if e.stage() != StageQuiet || e.sett.LowSpace() {
+		t.Fatal("settled early without low space")
+	}
+	e.free = 1
+	e.wake()
+	if e.stage() != StageQuiet || !e.sett.LowSpace() {
+		t.Fatalf("low space changed the stage before settle.after: %s", e.stage())
 	}
 	if _, err := os.Stat(e.path(e.transcript())); err != nil {
 		t.Fatal("original removed")

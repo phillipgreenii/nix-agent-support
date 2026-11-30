@@ -22,7 +22,6 @@ func TestDecideStageTable(t *testing.T) {
 		changed   bool
 		newest    time.Time
 		checkedAt time.Time
-		lowSpace  bool
 	}
 	tests := []struct {
 		name string
@@ -37,7 +36,7 @@ func TestDecideStageTable(t *testing.T) {
 		noReads  []string // reads that must not happen
 		wantRead []string // reads that must happen
 	}{
-		{name: "live, no row", in: facts{live: true}, stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest", "checked", "low"}},
+		{name: "live, no row", in: facts{live: true}, stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest", "checked"}},
 		{name: "live, settled row clears", in: facts{live: true, row: StageSettled}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest"}},
 		{name: "live, held row clears", in: facts{live: true, row: StageHeld}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"newest"}},
 		{name: "removed reappears and then settles", in: facts{row: store.StageRemoved, newest: old}, clear: "path_reappeared", proceed: true, stage: StageQuiet, wantRead: []string{"newest"}},
@@ -52,10 +51,9 @@ func TestDecideStageTable(t *testing.T) {
 		{name: "held, recheck not due but forced, settles as held", in: facts{row: StageHeld, newest: old, checkedAt: now.Add(-time.Minute), force: true}, proceed: true, wasHeld: true, stage: StageQuiet},
 		{name: "held, never checked, settles as held", in: facts{row: StageHeld, newest: old}, proceed: true, wasHeld: true, stage: StageQuiet},
 		{name: "held, recheck due, settles as held", in: facts{row: StageHeld, newest: old, checkedAt: now.Add(-recheck)}, proceed: true, wasHeld: true, stage: StageQuiet},
-		{name: "no row, quiet long enough, settles", in: facts{newest: old}, proceed: true, stage: StageQuiet, noReads: []string{"changed", "checked", "low"}},
-		{name: "no row, fresh, skips", in: facts{newest: fresh}, stage: StageQuiet, skipped: "quiet age below settle.after", wantRead: []string{"low"}, noReads: []string{"changed", "checked"}},
-		{name: "no row, fresh, low space waives the gate", in: facts{newest: fresh, lowSpace: true}, proceed: true, stage: StageQuiet},
-		{name: "no row, exactly settle.after, settles", in: facts{newest: now.Add(-after)}, proceed: true, stage: StageQuiet, noReads: []string{"low"}},
+		{name: "no row, quiet long enough, settles", in: facts{newest: old}, proceed: true, stage: StageQuiet, noReads: []string{"changed", "checked"}},
+		{name: "no row, fresh, skips", in: facts{newest: fresh}, stage: StageQuiet, skipped: "quiet age below settle.after", noReads: []string{"changed", "checked"}},
+		{name: "no row, exactly settle.after, settles", in: facts{newest: now.Add(-after)}, proceed: true, stage: StageQuiet},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -74,7 +72,6 @@ func TestDecideStageTable(t *testing.T) {
 				},
 				Newest:    func() time.Time { reads["newest"]++; return tc.in.newest },
 				CheckedAt: func() time.Time { reads["checked"]++; return tc.in.checkedAt },
-				LowSpace:  func() bool { reads["low"]++; return tc.in.lowSpace },
 			}
 			d := decideStage("s", f)
 			if d.Clear != tc.clear || d.Proceed != tc.proceed || d.WasHeld != tc.wasHeld {

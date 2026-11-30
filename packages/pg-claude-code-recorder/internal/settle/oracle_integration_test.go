@@ -225,7 +225,7 @@ func (o *oracle) apply(a oAct) {
 	case "touch", "touchAge": // mtime only: no copier commit, no dirty signal
 		o.both(func(e *env) {
 			at := e.clk.Now()
-			if a.kind == "touchAge" { // a later quiet deadline (minute 13 for a touch at 5) that falls before the low-space window
+			if a.kind == "touchAge" { // a later quiet deadline (minute 13 for a touch at 5)
 				at = at.Add(-24*time.Hour + 8*time.Minute)
 			}
 			if _, err := os.Stat(e.path(oRel(a.i))); err == nil {
