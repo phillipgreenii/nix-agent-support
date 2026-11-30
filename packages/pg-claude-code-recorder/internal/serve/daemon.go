@@ -485,11 +485,13 @@ func (d *Daemon) sink(e watcher.Event) {
 // is the same file: its old path is closed, not tombstoned as deleted.
 func (d *Daemon) onSweepWalked(files []watcher.FileInfo) { d.walkedIdent = files }
 
-func (d *Daemon) onSweep(files []watcher.FileInfo) {
-	d.lastFullStatNS.Store(d.clock.Now().UnixNano())
-	found := make(map[copier.Identity]bool, len(files)+len(d.walkedIdent))
-	walked := make(map[string]copier.Identity, len(files)+len(d.walkedIdent))
-	for _, f := range append(append([]watcher.FileInfo(nil), d.walkedIdent...), files...) {
+// walkIdentities turns the watcher's view of a sweep into the copier's: the set
+// of identities seen and each path's identity. A zero Birth (no birth time
+// reported) maps to 0, as the copier stores it.
+func walkIdentities(files []watcher.FileInfo) (map[copier.Identity]bool, map[string]copier.Identity) {
+	found := make(map[copier.Identity]bool, len(files))
+	walked := make(map[string]copier.Identity, len(files))
+	for _, f := range files {
 		var birth int64
 		if !f.Birth.IsZero() {
 			birth = f.Birth.UnixNano()
@@ -498,6 +500,12 @@ func (d *Daemon) onSweep(files []watcher.FileInfo) {
 		found[id] = true
 		walked[f.Path] = id
 	}
+	return found, walked
+}
+
+func (d *Daemon) onSweep(files []watcher.FileInfo) {
+	d.lastFullStatNS.Store(d.clock.Now().UnixNano())
+	found, walked := walkIdentities(append(append([]watcher.FileInfo(nil), d.walkedIdent...), files...))
 	verify := d.verifyFirst.Swap(false)
 	if d.forcePending.CompareAndSwap(true, false) {
 		d.clearSkipCache()

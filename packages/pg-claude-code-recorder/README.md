@@ -157,8 +157,8 @@ compile-checked. inotify keeps no history, so every start sweeps. The kernel cap
 with `fs.inotify.max_user_watches`; raise it above the allowed-directory count, for example
 `sysctl fs.inotify.max_user_watches=524288`. A symlinked `history.jsonl` is skipped (the sweep
 `lstat`s it and ingests regular files only), as it always was. When the limit is hit, adding a watch fails with `ENOSPC` and `Start` returns that error. An inotify
-queue overflow (`fs.inotify.max_queued_events`) triggers a sweep. Linux reports no birth time
-(`FileInfo.Birth` is zero).
+queue overflow (`fs.inotify.max_queued_events`) triggers a sweep. On Linux the watcher fills
+`FileInfo.Birth` from statx, the same reader the copier uses (zero where the file system reports none).
 
 ## Serve, status and coverage (phase 1d)
 
