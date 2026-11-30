@@ -1416,7 +1416,7 @@ func GeneratePhase4Packet14P15(root string) (*P15Report, error) {
 		return nil, fmt.Errorf("p15: no git log schema registered")
 	}
 	rep := &P15Report{
-		Subject:   "git log numeric count (-<number>)",
+		Subject:   "git log numeric count (-<number>) and read-only git query subcommands",
 		Generator: "GeneratePhase4Packet14P15",
 		Test:      "TestP15ReportPhase4Packet14",
 	}
@@ -1425,5 +1425,22 @@ func GeneratePhase4Packet14P15(root string) (*P15Report, error) {
 	rep.probe(root, reg, "git log -<number> --oneline", "git log --oneline -5")
 	rep.probe(root, reg, "git log -<number><suffix>", "git log -5x")
 	rep.probeFlags(root, reg, logSchema, "git log", "")
+	// The read-only git query subcommands that turned abstaining shapes into
+	// approvals (cat-file, check-ignore, for-each-ref, patch-id) and the rest
+	// of the same family: the bare form and every flag, through the engine.
+	for _, sub := range []string{
+		"blame", "cat-file", "check-attr", "check-ignore", "check-mailmap",
+		"check-ref-format", "count-objects", "describe", "diff-files",
+		"diff-index", "diff-tree", "for-each-ref", "name-rev", "patch-id",
+		"shortlog", "show-branch", "show-ref", "verify-commit", "verify-tag",
+		"whatchanged",
+	} {
+		s, ok := schema.Subcommands[sub]
+		if !ok {
+			return nil, fmt.Errorf("p15: no git %s schema registered", sub)
+		}
+		rep.probe(root, reg, "git "+sub+" (plain invocation)", "git "+sub)
+		rep.probeFlags(root, reg, s, "git "+sub, "")
+	}
 	return rep, nil
 }
