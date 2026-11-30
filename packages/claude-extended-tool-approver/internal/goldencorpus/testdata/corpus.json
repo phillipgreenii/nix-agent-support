@@ -24589,7 +24589,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=get|seq=kubectl/get>echo/>kubectl/get>rg/>echo/>kubectl/get>awk/>sort/>uniq/>echo/>ssh/>echo/>curl/>jq/|flags=--context=kagents,--data-urlencode,--get,--no-headers,-A,-c,-n=longhorn-system,-o=BatchMode=yes,-s,-v|paths=expansion,flag-like,project,url,word|env="
+    "notes": "shape tool=Bash|prog=kubectl|sub=get|seq=kubectl/get>echo/>kubectl/get>rg/>echo/>kubectl/get>awk/>sort/>uniq/>echo/>ssh/>echo/>curl/>jq/|flags=--context=kagents,--data-urlencode,--get,--no-headers,-A,-c,-n=longhorn-system,-o=BatchMode=yes,-s,-v|paths=expansion,flag-like,project,url,word|env= | disposition: owner is kube-context-policy (effectpolicy.KubeContextPolicy); --context=kagents is not configured in rules_config.kube_contexts, so the policy returns Unknown/Abstain and not-approve is the CORRECT verdict (operator ruling 2026-09-07: kubectl varies per context; an unconfigured context abstains). The configured path is covered by spec_kube_context_policy_configured_get_approve."
   },
   {
     "case": "spec19-243dbda1a2e2",
@@ -26703,6 +26703,30 @@
     "notes": "shape tool=Bash|prog=kubectl|sub=port-forward|seq=kubectl/port-forward>echo/>sleep/>curl/>echo/>echo/>curl/>python3/>kill/|flags=--context=kprod,-S,-c=<expansion%3E,-n=monitoring,-s|paths=expansion,flag-like,project,system,temp,url,word|env=PF_PID"
   },
   {
+    "case": "spec_kube_context_policy_configured_get_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context=kagents get nodes"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy (effectpolicy.KubeContextPolicy). Paired with spec19-61f1f13630db and spec10-f894e09d2bfa: the same kubectl --context=kagents get shape that abstains when the context is unconfigured approves once rules_config.kube_contexts allows read for it."
+  },
+  {
     "case": "spec10-f894e09d2bfa",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=port-forward|seq=kubectl/port-forward>sleep/>curl/>echo/>curl/>kill/|flags=--context=kagents,-n=monitoring,-s|paths=expansion,flag-like,system,temp,url,word|env=PF_PID",
@@ -26723,7 +26747,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=port-forward|seq=kubectl/port-forward>sleep/>curl/>echo/>curl/>kill/|flags=--context=kagents,-n=monitoring,-s|paths=expansion,flag-like,system,temp,url,word|env=PF_PID"
+    "notes": "shape tool=Bash|prog=kubectl|sub=port-forward|seq=kubectl/port-forward>sleep/>curl/>echo/>curl/>kill/|flags=--context=kagents,-n=monitoring,-s|paths=expansion,flag-like,system,temp,url,word|env=PF_PID | disposition: owner is kube-context-policy (effectpolicy.KubeContextPolicy); --context=kagents is not configured in rules_config.kube_contexts, so the policy returns Unknown/Abstain and not-approve is the CORRECT verdict (operator ruling 2026-09-07: kubectl varies per context; an unconfigured context abstains). The configured path is covered by spec_kube_context_policy_configured_get_approve."
   },
   {
     "case": "spec10-d82db5c7cf6d",
