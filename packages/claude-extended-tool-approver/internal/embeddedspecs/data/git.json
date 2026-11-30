@@ -4520,6 +4520,42 @@
               "source": "git log -h (full): \"--until=<date>, --before=<date> Show commits older than <date>.\""
             }
           },
+          "--date": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--date=<format>\""
+            }
+          },
+          "--decorate": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--no-decorate, --decorate[=(short|full|auto|no)]\""
+            }
+          },
+          "--follow": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--follow\""
+            }
+          },
           "--format": {
             "arity": "one",
             "operand": {
@@ -4580,6 +4616,42 @@
               "source": "git log -h (full): \"--name-status Show only the name(s) and status of each changed file. See the de-\""
             }
           },
+          "--no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--no-color\""
+            }
+          },
+          "--no-decorate": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--no-decorate, --decorate[=(short|full|auto|no)]\""
+            }
+          },
+          "--no-ext-diff": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--no-ext-diff\""
+            }
+          },
           "--oneline": {
             "arity": "none",
             "operand": {
@@ -4614,6 +4686,18 @@
             },
             "citation": {
               "source": "git log -h (full): \"--pretty[=<format>], --format=<format> Pretty-print the contents of the commit logs in a given format, where\""
+            }
+          },
+          "--regexp-ignore-case": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"-i, --regexp-ignore-case\""
             }
           },
           "--since": {
@@ -4674,6 +4758,18 @@
             },
             "citation": {
               "source": "git log -h (full): \"tions (-S, -G).\""
+            }
+          },
+          "-i": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"-i, --regexp-ignore-case\""
             }
           },
           "-n": {
@@ -7398,6 +7494,30 @@
             },
             "citation": {
               "source": "git show -h (full): \"--name-status Show only the name(s) and status of each changed file. See the de-\""
+            }
+          },
+          "--no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--no-color\""
+            }
+          },
+          "--no-ext-diff": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help log (git version 2.54.0), OPTIONS: \"--no-ext-diff\""
             }
           },
           "--output": {

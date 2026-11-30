@@ -1416,7 +1416,7 @@ func GeneratePhase4Packet14P15(root string) (*P15Report, error) {
 		return nil, fmt.Errorf("p15: no git log schema registered")
 	}
 	rep := &P15Report{
-		Subject:   "git log numeric count (-<number>) and read-only git query subcommands",
+		Subject:   "git log numeric count (-<number>) and read-only git query subcommands (including git show)",
 		Generator: "GeneratePhase4Packet14P15",
 		Test:      "TestP15ReportPhase4Packet14",
 	}
@@ -1432,7 +1432,7 @@ func GeneratePhase4Packet14P15(root string) (*P15Report, error) {
 		"blame", "cat-file", "check-attr", "check-ignore", "check-mailmap",
 		"check-ref-format", "count-objects", "describe", "diff-files",
 		"diff-index", "diff-tree", "for-each-ref", "name-rev", "patch-id",
-		"shortlog", "show-branch", "show-ref", "verify-commit", "verify-tag",
+		"shortlog", "show", "show-branch", "show-ref", "verify-commit", "verify-tag",
 		"whatchanged",
 	} {
 		s, ok := schema.Subcommands[sub]

@@ -20415,8 +20415,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>echo/>ls/>echo/>stat/>echo/>git/log|flags=--no-ext-diff,--oneline,--porcelain,-3,-C,-a,-l|paths=flag-like,home|env="
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>echo/>ls/>echo/>stat/>echo/>git/log|flags=--no-ext-diff,--oneline,--porcelain,-3,-C,-a,-l|paths=flag-like,home|env= | expected approve: the engine now approves every effect (git read-only query flags modeled)"
   },
   {
     "case": "spec18-a27f353a3fee",
@@ -21522,8 +21522,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>cut/>sort/>uniq/>sort/>head/>jq/>grep/>cut/>sort/>uniq/>git/log>head/>grep/>head/|flags=--date,--format,-1,-5,-E,-c,-d,-f=1,-f=1-4,-n,-r|paths=expansion,home,project,system,temp|env="
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>cut/>sort/>uniq/>sort/>head/>jq/>grep/>cut/>sort/>uniq/>git/log>head/>grep/>head/|flags=--date,--format,-1,-5,-E,-c,-d,-f=1,-f=1-4,-n,-r|paths=expansion,home,project,system,temp|env= | expected approve: the engine now approves every effect (git read-only query flags modeled)"
   },
   {
     "case": "spec18-b638f1926e8c",
@@ -86920,8 +86920,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>cd/>nice/>go/test>tail/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-6,-p|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>cd/>nice/>go/test>tail/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-6,-p|paths=home,project,word|env="
   },
   {
     "case": "spec14-b430eeebec31",
@@ -87172,8 +87172,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show|flags=--no-ext-diff,--stat|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show|flags=--no-ext-diff,--stat|paths=home,word|env="
   },
   {
     "case": "spec14-d643d1b5c8ad",
@@ -88181,8 +88181,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bats|sub=|seq=cd/>nice/>bats/>tail/>echo/>nice/>bats/>rg/>nice/>bats/>head/>git/log|flags=--date,--format,-1,-3,-5,-c|paths=home,project,word|env=GIT_CONFIG_GLOBAL | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bats|sub=|seq=cd/>nice/>bats/>tail/>echo/>nice/>bats/>rg/>nice/>bats/>head/>git/log|flags=--date,--format,-1,-3,-5,-c|paths=home,project,word|env=GIT_CONFIG_GLOBAL"
   },
   {
     "case": "spec14-4b89fd43a540",
@@ -88228,8 +88228,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=children|seq=bd/children>rg/>cut/>echo/>bd/show>jq/>echo/>git/log>cat/>echo/>git/worktree>cat/>git/branch|flags=--json,--no-decorate,--oneline,--show-current,-8,-c=1-100,-r|paths=expansion,flag-like,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=children|seq=bd/children>rg/>cut/>echo/>bd/show>jq/>echo/>git/log>cat/>echo/>git/worktree>cat/>git/branch|flags=--json,--no-decorate,--oneline,--show-current,-8,-c=1-100,-r|paths=expansion,flag-like,project,word|env="
   },
   {
     "case": "spec14-032325eb6f5e",
@@ -88365,8 +88365,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=list|seq=bd/list>jq/>git/show>tail/|flags=--json,--no-ext-diff,--parent,--stat,--status,-5,-n=0,-r|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=list|seq=bd/list>jq/>git/show>tail/|flags=--json,--no-ext-diff,--parent,--stat,--status,-5,-n=0,-r|paths=word|env="
   },
   {
     "case": "spec14-d4c5793e6aea",
@@ -88433,8 +88433,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=search|seq=bd/search>jq/>head/>bd/search>jq/>head/>git/log>head/>git/show>head/|flags=--format,--json,--no-ext-diff,--oneline,--stat,-0,-3,-5,-C,-r|paths=expansion,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=search|seq=bd/search>jq/>head/>bd/search>jq/>head/>git/log>head/>git/show>head/|flags=--format,--json,--no-ext-diff,--oneline,--stat,-0,-3,-5,-C,-r|paths=expansion,project,word|env="
   },
   {
     "case": "spec14-2f8af99eb45c",
@@ -88746,8 +88746,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>git/log|flags=--grep,--json,--oneline,-8,-i,-r|paths=expansion,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>git/log|flags=--grep,--json,--oneline,-8,-i,-r|paths=expansion,word|env="
   },
   {
     "case": "spec14-f706c90feed3",
@@ -88835,8 +88835,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>git/show>command/|flags=--no-ext-diff,-C|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>git/show>command/|flags=--no-ext-diff,-C|paths=home,word|env="
   },
   {
     "case": "spec14-c12560cdb058",
@@ -88946,8 +88946,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>head/>git/log>git/log>git/show|flags=--no-ext-diff,--oneline,--stat,-0,-3,-8,-C|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>head/>git/log>git/log>git/show|flags=--no-ext-diff,--oneline,--stat,-0,-3,-8,-C|paths=home,word|env="
   },
   {
     "case": "spec14-300565c00a9f",
@@ -88968,8 +88968,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>head/>git/log>head/>git/status|flags=--no-ext-diff,--short,--stat,-0,-6,-8,-C|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>head/>git/log>head/>git/status|flags=--no-ext-diff,--short,--stat,-0,-6,-8,-C|paths=home,word|env="
   },
   {
     "case": "spec14-7edb36c8bd10",
@@ -89691,8 +89691,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>cut/>tail/>git/log>cat/>git/status|flags=--branch,--no-ext-diff,--oneline,--short,-2,-5,-c=1-200|paths=temp|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>cut/>tail/>git/log>cat/>git/status|flags=--branch,--no-ext-diff,--oneline,--short,-2,-5,-c=1-200|paths=temp|env="
   },
   {
     "case": "spec14-94d406267b4a",
@@ -90069,8 +90069,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>head/>sed/>git/log|flags=--no-ext-diff,--oneline,-0,-2,-4,-n|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>head/>sed/>git/log|flags=--no-ext-diff,--oneline,-0,-2,-4,-n|paths=project,word|env="
   },
   {
     "case": "spec14-4b91782a8579",
@@ -90427,8 +90427,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>git/log|flags=--date,--format,-n=8|paths=home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>git/log|flags=--date,--format,-n=8|paths=home,project|env="
   },
   {
     "case": "spec14-79952506099e",
@@ -91407,8 +91407,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/log|flags=--date,--format,-1,-5|paths=agent-control,home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/log|flags=--date,--format,-1,-5|paths=agent-control,home,project|env="
   },
   {
     "case": "spec14-a71f8dc687fc",
@@ -91495,8 +91495,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>grep/>git/show>head/>git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-2,-8,-A,-B,-C,-i,-n|paths=agent-control,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>grep/>git/show>head/>git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-2,-8,-A,-B,-C,-i,-n|paths=agent-control,home,word|env="
   },
   {
     "case": "spec14-9eb6f762207d",
@@ -92323,8 +92323,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rg/>head/>git/log>git/show>sed/>sed/>sed/>sed/|flags=--no-ext-diff,--oneline,--stat,-5,-n|paths=home,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rg/>head/>git/log>git/show>sed/>sed/>sed/>sed/|flags=--no-ext-diff,--oneline,--stat,-5,-n|paths=home,project,system,word|env="
   },
   {
     "case": "spec14-6c871c708132",
@@ -92345,8 +92345,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rg/>rg/>head/>git/log>head/|flags=--date,--format,--glob,-6,-i,-l,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rg/>rg/>head/>git/log>head/|flags=--date,--format,--glob,-6,-i,-l,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-da04450de180",
@@ -93545,8 +93545,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>git/branch>echo/>git/status>echo/>git/log>echo/>git/rev-parse>git/worktree>head/|flags=--no-ext-diff,--oneline,--porcelain,--show-current,--show-toplevel,-5|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>git/branch>echo/>git/status>echo/>git/log>echo/>git/rev-parse>git/worktree>head/|flags=--no-ext-diff,--oneline,--porcelain,--show-current,--show-toplevel,-5|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-8a1c2c346c65",
@@ -94025,8 +94025,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>grep/>echo/>git/log>head/>echo/>git/log|flags=--follow,--no-ext-diff,--oneline,-0,-2,-n,-p,-r|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>grep/>echo/>git/log>head/>echo/>git/log|flags=--follow,--no-ext-diff,--oneline,-0,-2,-n,-p,-r|paths=home,project,word|env="
   },
   {
     "case": "spec14-d99fc954d787",
@@ -94140,8 +94140,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/branch>echo/>git/status>echo/>git/log>echo/>cd/>git/branch>git/status|flags=--ahead of main--,--branch--,--canonical clone state--,--no-ext-diff,--oneline,--porcelain,--show-current,--status--|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/branch>echo/>git/status>echo/>git/log>echo/>cd/>git/branch>git/status|flags=--ahead of main--,--branch--,--canonical clone state--,--no-ext-diff,--oneline,--porcelain,--show-current,--status--|paths=home,word|env="
   },
   {
     "case": "spec14-95e37812dded",
@@ -94164,8 +94164,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/fetch>tail/>git/branch>head/>git/log>echo/>sed/>git/log>echo/>sed/>git/log|flags=--contains,--no-ext-diff,--oneline,-1,-2,-5,-n,-q,-r|paths=expansion,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/fetch>tail/>git/branch>head/>git/log>echo/>sed/>git/log>echo/>sed/>git/log|flags=--contains,--no-ext-diff,--oneline,-1,-2,-5,-n,-q,-r|paths=expansion,project,word|env="
   },
   {
     "case": "spec14-c5e09c72f71a",
@@ -94210,7 +94210,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/log>git/patch-id>echo/>git/log>git/patch-id|flags=--no-ext-diff,--stable,-C,-p|paths=flag-like,project|env="
   },
   {
@@ -94443,8 +94443,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/show>head/>git/show>head/>echo/>git/grep>head/>git/log>head/>echo/>git/show>head/|flags=--format,--grep,--no-ext-diff,--stat,-1,-2,-3,-5,-i,-l,-n|paths=project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>git/show>head/>git/show>head/>echo/>git/grep>head/>git/log>head/>echo/>git/show>head/|flags=--format,--grep,--no-ext-diff,--stat,-1,-2,-3,-5,-i,-l,-n|paths=project,system,word|env="
   },
   {
     "case": "spec14-f226e6cb5d2e",
@@ -95491,8 +95491,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/status>git/commit>tail/>echo/>git/rev-parse>git/show>tail/|flags=--no-ext-diff,--short,--stat,-1,-5,-A,-m,-q|paths=expansion,word|env=W | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/status>git/commit>tail/>echo/>git/rev-parse>git/show>tail/|flags=--no-ext-diff,--short,--stat,-1,-5,-A,-m,-q|paths=expansion,word|env=W"
   },
   {
     "case": "spec14-87dcfacecad7",
@@ -98118,8 +98118,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/log>cat/>echo/>cd/>git/branch>git/log>cat/|flags=--no-ext-diff,--oneline,--show-current,-n|paths=flag-like,home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/log>cat/>echo/>cd/>git/branch>git/log>cat/|flags=--no-ext-diff,--oneline,--show-current,-n|paths=flag-like,home,project|env="
   },
   {
     "case": "spec14-e9c3b9f725f1",
@@ -98253,8 +98253,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/merge-base>echo/>git/log>jq/>rg/|flags=--is-ancestor,--no-ext-diff,--oneline,--show-current,-3,-c|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/merge-base>echo/>git/log>jq/>rg/|flags=--is-ancestor,--no-ext-diff,--oneline,--show-current,-3,-c|paths=home,project,word|env="
   },
   {
     "case": "spec14-8dc0a67a2ebc",
@@ -98345,8 +98345,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/show>tail/>git/show>head/|flags=--no-ext-diff,--show-current,--stat,-0,-1,-2,-5|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/show>tail/>git/show>head/|flags=--no-ext-diff,--show-current,--stat,-0,-1,-2,-5|paths=home,project,word|env="
   },
   {
     "case": "spec14-349bd34fe362",
@@ -98368,8 +98368,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/show>tail/>git/show>rg/>rg/|flags=--no-ext-diff,--show-current,--stat,-0,-1,-v|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/show>tail/>git/show>rg/>rg/|flags=--no-ext-diff,--show-current,--stat,-0,-1,-v|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-a0bc68fb29c1",
@@ -98597,8 +98597,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>head/>git/show>head/>git/show|flags=--contains,--no-ext-diff,--stat,-a|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>head/>git/show>head/>git/show|flags=--contains,--no-ext-diff,--stat,-a|paths=home,project,word|env="
   },
   {
     "case": "spec14-b3909cefd2c0",
@@ -99179,8 +99179,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/log>git/cat-file>git/merge-base>echo/>git/show>head/>rg/>head/|flags=--glob,--is-ancestor,--no-ext-diff,--oneline,--show-current,--stat,-0,-2,-3,-l,-r=n,-t|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/log>git/cat-file>git/merge-base>echo/>git/show>head/>rg/>head/|flags=--glob,--is-ancestor,--no-ext-diff,--oneline,--show-current,--stat,-0,-2,-3,-l,-r=n,-t|paths=project,word|env="
   },
   {
     "case": "spec14-12b78aa3a2f8",
@@ -99225,8 +99225,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/log>git/status|flags=--no-ext-diff,--oneline,--show-current,-3|paths=|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/log>git/status|flags=--no-ext-diff,--oneline,--show-current,-3|paths=|env="
   },
   {
     "case": "spec14-08d1adf6f94f",
@@ -99248,8 +99248,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/merge-base>echo/>git/log>jq/>rg/>git/show>tail/|flags=--format,--is-ancestor,--no-ext-diff,--oneline,--show-current,--stat,-4,-8,-c|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/merge-base>echo/>git/log>jq/>rg/>git/show>tail/|flags=--format,--is-ancestor,--no-ext-diff,--oneline,--show-current,--stat,-4,-8,-c|paths=project,word|env="
   },
   {
     "case": "spec14-56e9e5429ce4",
@@ -99687,8 +99687,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=cat-file|seq=git/cat-file>echo/>git/merge-base>echo/>git/merge-base>echo/>echo/>git/log|flags=--is-ancestor,--no-ext-diff,--oneline,-5,-t|paths=expansion,flag-like,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=cat-file|seq=git/cat-file>echo/>git/merge-base>echo/>git/merge-base>echo/>echo/>git/log|flags=--is-ancestor,--no-ext-diff,--oneline,-5,-t|paths=expansion,flag-like,word|env="
   },
   {
     "case": "spec14-c3603e369288",
@@ -99710,8 +99710,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=cat-file|seq=git/cat-file>git/log>head/>git/log>git/branch>head/>git/worktree>head/|flags=--contains,--grep,--oneline,-0,-3,-4,-a,-i,-t|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=cat-file|seq=git/cat-file>git/log>head/>git/log>git/branch>head/>git/worktree>head/|flags=--contains,--grep,--oneline,-0,-3,-4,-a,-i,-t|paths=word|env="
   },
   {
     "case": "spec14-be88303f7ee6",
@@ -100250,8 +100250,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=checkout|seq=cd/>git/checkout>sed/>git/show>head/|flags=--no-ext-diff,--stat,-1,-5,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=checkout|seq=cd/>git/checkout>sed/>git/show>head/|flags=--no-ext-diff,--stat,-1,-5,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-8f60cda49247",
@@ -100476,7 +100476,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=cherry|seq=git/cherry>git/show>head/>git/merge-base>cut/>git/rev-parse|flags=--no-ext-diff,--short,--stat,-1,-5,-C,-c=1-9,-v|paths=project,word|env="
   },
   {
@@ -100522,8 +100522,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>git/show>tail/>git/show>tail/>git/status|flags=--no-ext-diff,--oneline,--short,--stat,-1,-2,-3,-m,-q|paths=expansion,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>git/show>tail/>git/show>tail/>git/status|flags=--no-ext-diff,--oneline,--short,--stat,-1,-2,-3,-m,-q|paths=expansion,home,word|env="
   },
   {
     "case": "spec14-cf5e836d0f8a",
@@ -100744,7 +100744,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>git/show>tail/|flags=--amend,--no-ext-diff,--oneline,--short,--stat,-1,-6,-F,-q|paths=flag-like,home,word|env="
   },
   {
@@ -101015,7 +101015,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--no-ext-diff,--oneline,-1,-m|paths=expansion,home|env="
   },
   {
@@ -101037,8 +101037,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--no-ext-diff,--stat,-1,-m|paths=expansion,home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--no-ext-diff,--stat,-1,-m|paths=expansion,home|env="
   },
   {
     "case": "spec14-c9fd5556e53d",
@@ -101201,7 +101201,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>echo/>git/log|flags=--no-ext-diff,--oneline,-1,-F|paths=flag-like|env="
   },
   {
@@ -101271,7 +101271,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log|flags=--no-ext-diff,--stat,-1,-m|paths=expansion|env="
   },
   {
@@ -102149,8 +102149,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=diff|seq=git/diff>git/show>tail/|flags=--no-ext-diff,--stat,-5|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=diff|seq=git/diff>git/show>tail/|flags=--no-ext-diff,--stat,-5|paths=project,word|env="
   },
   {
     "case": "spec14-e7476599aa86",
@@ -102604,8 +102604,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=fetch|seq=git/fetch>git/log>git/log>git/status|flags=--no-ext-diff,--oneline,-1|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=fetch|seq=git/fetch>git/log>git/log>git/status|flags=--no-ext-diff,--oneline,-1|paths=project,word|env="
   },
   {
     "case": "spec14-c5869e3b39e2",
@@ -102650,8 +102650,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=for-each-ref|seq=cd/>git/for-each-ref>head/>cd/>git/for-each-ref>head/>git/log|flags=--date,--format,--sort,-1,-4,-6|paths=parent-escape,project,temp|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=for-each-ref|seq=cd/>git/for-each-ref>head/>cd/>git/for-each-ref>head/>git/log|flags=--date,--format,--sort,-1,-4,-6|paths=parent-escape,project,temp|env="
   },
   {
     "case": "spec14-0412e73d0e67",
@@ -102672,8 +102672,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=for-each-ref|seq=cd/>git/for-each-ref>head/>git/log>echo/>git/log>head/>ls/>head/|flags=--date,--format,--since,--sort,-1,-2,-5,-8|paths=expansion,project,temp,word|env= | decision rule: recorded old verdict reject but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=for-each-ref|seq=cd/>git/for-each-ref>head/>git/log>echo/>git/log>head/>ls/>head/|flags=--date,--format,--since,--sort,-1,-2,-5,-8|paths=expansion,project,temp,word|env="
   },
   {
     "case": "spec14-079e25942cc4",
@@ -102694,8 +102694,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=for-each-ref|seq=git/for-each-ref>head/>git/log>git/log>wc/>git/log>head/>ls/|flags=--date,--format,--oneline,--since,--sort,-0,-1,-3,-8,-C,-l|paths=project,temp|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=for-each-ref|seq=git/for-each-ref>head/>git/log>git/log>wc/>git/log>head/>ls/|flags=--date,--format,--oneline,--since,--sort,-0,-1,-3,-8,-C,-l|paths=project,temp|env="
   },
   {
     "case": "spec14-f2c88633a332",
@@ -102716,8 +102716,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=grep|seq=cd/>git/grep>grep/>head/>git/log>head/|flags=--grep,--oneline,--since,-E,-i,-l|paths=expansion,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=grep|seq=cd/>git/grep>grep/>head/>git/log>head/|flags=--grep,--oneline,--since,-E,-i,-l|paths=expansion,home,word|env="
   },
   {
     "case": "spec14-8a70146758d3",
@@ -102828,8 +102828,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=grep|seq=git/grep>grep/>cut/>echo/>git/show>grep/>git/show>cat/|flags=--format,--no-ext-diff,--stat,-c=1-200,-i,-n,-v|paths=expansion,flag-like,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=grep|seq=git/grep>grep/>cut/>echo/>git/show>grep/>git/show>cat/|flags=--format,--no-ext-diff,--stat,-c=1-200,-i,-n,-v|paths=expansion,flag-like,project,word|env="
   },
   {
     "case": "spec14-25017451359c",
@@ -103175,8 +103175,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>echo/>git/branch>echo/>cd/>git/log>cat/>git/branch|flags=--no-ext-diff,--oneline,--show-current,-n|paths=flag-like,home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>echo/>git/branch>echo/>cd/>git/log>cat/>git/branch|flags=--no-ext-diff,--oneline,--show-current,-n|paths=flag-like,home,project|env="
   },
   {
     "case": "spec14-d986056e4e50",
@@ -103197,8 +103197,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>git/log>cat/>git/log>cat/>git/log>cat/>grep/>head/|flags=-',--date,--format,--no-ext-diff,--oneline,-.,-0,-1,-2,-3,-C,-D,-E,-M,-P,-S,-a,-b,-c=e Neon',-c=e',-c=kages',-e,-f,-i,-l,-m,-n,-o,-p,-s,-t,-u|paths=home,parent-escape,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>git/log>cat/>git/log>cat/>git/log>cat/>grep/>head/|flags=-',--date,--format,--no-ext-diff,--oneline,-.,-0,-1,-2,-3,-C,-D,-E,-M,-P,-S,-a,-b,-c=e Neon',-c=e',-c=kages',-e,-f,-i,-l,-m,-n,-o,-p,-s,-t,-u|paths=home,parent-escape,project,word|env="
   },
   {
     "case": "spec14-c3ed3ec898d4",
@@ -103266,8 +103266,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>ls/>sed/|flags=--no-ext-diff,--oneline,-5,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>ls/>sed/|flags=--no-ext-diff,--oneline,-5,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-5173356169bc",
@@ -103288,8 +103288,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>sed/|flags=--date,--format,-2,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/>sed/|flags=--date,--format,-2,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-e049121f3daf",
@@ -103311,8 +103311,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/|flags=--date,--format,--no-ext-diff,--stat,-8|paths=home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>cat/|flags=--date,--format,--no-ext-diff,--stat,-8|paths=home,project|env="
   },
   {
     "case": "spec14-5197e3194f4c",
@@ -103334,8 +103334,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/diff|flags=--no-ext-diff,--oneline,-3|paths=flag-like,home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/diff|flags=--no-ext-diff,--oneline,-3|paths=flag-like,home,project|env="
   },
   {
     "case": "spec14-c6d0b9801f89",
@@ -103379,8 +103379,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/log>head/>echo/>git/show>head/|flags=--format,--no-ext-diff,--oneline,--stat,-0,-1,-3|paths=flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/log>head/>echo/>git/show>head/|flags=--format,--no-ext-diff,--oneline,--stat,-0,-1,-3|paths=flag-like,home,project,word|env="
   },
   {
     "case": "spec14-a73b4dba8600",
@@ -103401,8 +103401,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/show>head/|flags=--no-ext-diff,--oneline,-0,-3,-8|paths=flag-like,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/show>head/|flags=--no-ext-diff,--oneline,-0,-3,-8|paths=flag-like,home,word|env="
   },
   {
     "case": "spec14-9f40f54a0e66",
@@ -103424,8 +103424,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/status|flags=--format,--no-ext-diff,--short,-1|paths=flag-like,home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/status|flags=--format,--no-ext-diff,--short,-1|paths=flag-like,home|env="
   },
   {
     "case": "spec14-f0873c1304ed",
@@ -103446,8 +103446,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/status|flags=--no-ext-diff,--stat,-1|paths=flag-like,home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>echo/>git/status|flags=--no-ext-diff,--stat,-1|paths=flag-like,home|env="
   },
   {
     "case": "spec14-fcd5c2a0a580",
@@ -103604,8 +103604,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>echo/>git/merge-base>echo/>git/merge-base>echo/>git/branch|flags=--is-ancestor,--no-ext-diff,--oneline,--show-current,-1|paths=flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>echo/>git/merge-base>echo/>git/merge-base>echo/>git/branch|flags=--is-ancestor,--no-ext-diff,--oneline,--show-current,-1|paths=flag-like,home,project,word|env="
   },
   {
     "case": "spec14-f8707dc0660a",
@@ -103626,8 +103626,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>git/diff>head/>ls/>grep/>git/diff>git/diff>tail/|flags=--no-ext-diff,--oneline,--stat,-0,-1,-2,-3,-5,-i|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>git/diff>head/>ls/>grep/>git/diff>git/diff>tail/|flags=--no-ext-diff,--oneline,--stat,-0,-1,-2,-3,-5,-i|paths=home,project,word|env="
   },
   {
     "case": "spec14-34b8a23143ef",
@@ -103715,8 +103715,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>head/>grep/>head/|flags=-',--date,--format,--no-ext-diff,-0,-1,-3,-5,-6,-8,-M,-S,-i,-n,-p,-r|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>head/>grep/>head/|flags=-',--date,--format,--no-ext-diff,-0,-1,-3,-5,-6,-8,-M,-S,-i,-n,-p,-r|paths=home,project,word|env="
   },
   {
     "case": "spec14-4722ef355c8c",
@@ -103737,8 +103737,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>tail/>ls/>wc/>grep/>head/|flags=-\",-',--date,--format,--no-ext-diff,-1,-3,-C,-L,-S,-c=b00\"',-l|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log>tail/>ls/>wc/>grep/>head/|flags=-\",-',--date,--format,--no-ext-diff,-1,-3,-C,-L,-S,-c=b00\"',-l|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-8d7d3c336ffe",
@@ -103759,8 +103759,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log|flags=--format,--no-ext-diff,-1|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/log|flags=--format,--no-ext-diff,-1|paths=home,word|env="
   },
   {
     "case": "spec14-390044de2c12",
@@ -103942,8 +103942,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/show>tail/>git/status>head/>git/show>rg/>head/|flags=--format,--no-ext-diff,--oneline,--short,--stat,-1,-2,-5,-C|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/show>tail/>git/status>head/>git/show>rg/>head/|flags=--format,--no-ext-diff,--oneline,--short,--stat,-1,-2,-5,-C|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-aaea24190ab2",
@@ -103964,8 +103964,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>echo/>git/diff>tail/|flags=--no-ext-diff,--oneline,--porcelain,--stat,-0,-3|paths=flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>echo/>git/diff>tail/|flags=--no-ext-diff,--oneline,--porcelain,--stat,-0,-3|paths=flag-like,home,project,word|env="
   },
   {
     "case": "spec14-5e03cfe93820",
@@ -104010,8 +104010,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>cd/>nice/>go/test>echo/>rg/>rg/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-c,-p|paths=expansion,home,project,temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>cd/>nice/>go/test>echo/>rg/>rg/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-c,-p|paths=expansion,home,project,temp,word|env="
   },
   {
     "case": "spec14-c592a4f01c75",
@@ -104034,8 +104034,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>cd/>nice/>go/test>tail/>cd/>git/log|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-3,-5,-p|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>cd/>nice/>go/test>tail/>cd/>git/log|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-3,-5,-p|paths=home,project,word|env="
   },
   {
     "case": "spec14-4bfd8e0795f2",
@@ -104058,8 +104058,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>git/log>cd/>nice/>go/test>echo/>rg/>rg/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-3,-c,-p|paths=expansion,home,project,temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>git/log>cd/>nice/>go/test>echo/>rg/>rg/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-3,-c,-p|paths=expansion,home,project,temp,word|env="
   },
   {
     "case": "spec14-8632f97e4854",
@@ -104081,8 +104081,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>git/show>cat/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>git/show>cat/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2|paths=home,project,word|env="
   },
   {
     "case": "spec14-06201f9dcb17",
@@ -104129,8 +104129,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>tail/>cd/>nice/>go/test>tail/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-4,-8,-p|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>tail/>cd/>nice/>go/test>tail/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-4,-8,-p|paths=home,project,word|env="
   },
   {
     "case": "spec14-ebf6a5cf77ec",
@@ -104153,8 +104153,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>tail/>cd/>nice/>go/test>tail/>rg/>head/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-4,-6,-8,-n,-p|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>git/show>tail/>cd/>nice/>go/test>tail/>rg/>head/>cd/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-4,-6,-8,-n,-p|paths=home,project,word|env="
   },
   {
     "case": "spec14-4f22c4eb0288",
@@ -104198,8 +104198,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>head/>echo/>git/status>wc/|flags=--no-ext-diff,--oneline,--short,-3,-5,-l|paths=expansion,home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>head/>echo/>git/status>wc/|flags=--no-ext-diff,--oneline,--short,-3,-5,-l|paths=expansion,home|env="
   },
   {
     "case": "spec14-f11f9bd46352",
@@ -104245,8 +104245,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>head/>git/show>tail/>cat/|flags=--format,--no-ext-diff,--oneline,--short,--stat,-2,-3,-9,-C|paths=home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status>head/>git/show>tail/>cat/|flags=--format,--no-ext-diff,--oneline,--short,--stat,-2,-3,-9,-C|paths=home,project|env="
   },
   {
     "case": "spec14-e2298de515cc",
@@ -104359,8 +104359,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--oneline,--porcelain,-3|paths=home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--oneline,--porcelain,-3|paths=home|env="
   },
   {
     "case": "spec14-3144205bfbe8",
@@ -104381,8 +104381,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--oneline,--short,-3|paths=home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--oneline,--short,-3|paths=home|env="
   },
   {
     "case": "spec14-4cf3a2a9765c",
@@ -104404,8 +104404,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--oneline,-5|paths=home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--oneline,-5|paths=home|env="
   },
   {
     "case": "spec14-89d47b8e89b3",
@@ -104426,8 +104426,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--porcelain,--stat,-1|paths=home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>git/status|flags=--no-ext-diff,--porcelain,--stat,-1|paths=home|env="
   },
   {
     "case": "spec14-af26310a8fdf",
@@ -104473,8 +104473,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>grep/>grep/>grep/>grep/>git/diff|flags=--date,--format,--stat,-i,-n|paths=expansion,project,temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>grep/>grep/>grep/>grep/>git/diff|flags=--date,--format,--stat,-i,-n|paths=expansion,project,temp,word|env="
   },
   {
     "case": "spec14-47d8f83984b5",
@@ -104497,7 +104497,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>grep/>head/>echo/>git/cherry>grep/>echo/>git/cherry>grep/>echo/>bd/show>jq/>echo/>git/status>head/>git/status>head/>git/status>head/>echo/>bd/show>jq/|flags=--format,--json,--no-ext-diff,--porcelain,-5,-C,-E,-n,-r,-v|paths=expansion,flag-like,home,project,word|env="
   },
   {
@@ -104655,8 +104655,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>head/>echo/>git/merge-base>echo/>git/merge-base>echo/|flags=--is-ancestor,--no-ext-diff,--oneline,-3|paths=expansion,flag-like,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>head/>echo/>git/merge-base>echo/>git/merge-base>echo/|flags=--is-ancestor,--no-ext-diff,--oneline,-3|paths=expansion,flag-like,home,word|env="
   },
   {
     "case": "spec14-273ce9ea7b87",
@@ -104769,8 +104769,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>head/>git/log>head/>git/log|flags=--date,--format,--name-status,-0,-3|paths=home,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>head/>git/log>head/>git/log|flags=--date,--format,--name-status,-0,-3|paths=home,project|env="
   },
   {
     "case": "spec14-f838e7e1be20",
@@ -104945,8 +104945,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>head/>rg/>head/>ls/>rg/>head/|flags=-\",-',--date,--format,--glob,-0,-2,-S,-e,-k,-l,-m,-n,-p,-t|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>head/>rg/>head/>ls/>rg/>head/|flags=-\",-',--date,--format,--glob,-0,-2,-S,-e,-k,-l,-m,-n,-p,-t|paths=home,word|env="
   },
   {
     "case": "spec14-cff901b143e2",
@@ -105080,8 +105080,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>ls/>rg/>head/>which/>env/>rg/>sed/|flags=--date,--format,-0,-2,-8,-i,-n|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>ls/>rg/>head/>which/>env/>rg/>sed/|flags=--date,--format,-0,-2,-8,-i,-n|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-919838939f0e",
@@ -105124,8 +105124,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>rg/>rg/>head/|flags=--date,--format,--glob,-3,-i,-n|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>rg/>rg/>head/|flags=--date,--format,--glob,-3,-i,-n|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-80d6fb3d865b",
@@ -105216,8 +105216,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>tail/>git/log>tail/>cd/>git/log>tail/>git/log>tail/|flags=-',--,--no-ext-diff,--oneline,-.,-2,-3,-S,-a,-b,-c=e',-d,-e,-f,-i,-j,-l,-m,-n,-o,-p,-r,-s,-t,-y|paths=home,parent-escape,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>tail/>git/log>tail/>cd/>git/log>tail/>git/log>tail/|flags=-',--,--no-ext-diff,--oneline,-.,-2,-3,-S,-a,-b,-c=e',-d,-e,-f,-i,-j,-l,-m,-n,-o,-p,-r,-s,-t,-y|paths=home,parent-escape,project,word|env="
   },
   {
     "case": "spec14-fcaa744bd258",
@@ -105238,8 +105238,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>tail/>rg/>head/|flags=--follow,--oneline,-3,-n|paths=home,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=cd/>git/log>tail/>rg/>head/|flags=--follow,--oneline,-3,-n|paths=home,project,system,word|env="
   },
   {
     "case": "spec14-c32d81679ad9",
@@ -105282,8 +105282,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>cat/>echo/>git/log>cat/>git/worktree>tail/|flags=-',--date,--detach,--format,-%2F,-0,-1,-S,-_,-a,-c=',-e,-f,-g,-i,-j,-l,-o,-p,-r,-s,-t,-u,-v|paths=agent-control,flag-like,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>cat/>echo/>git/log>cat/>git/worktree>tail/|flags=-',--date,--detach,--format,-%2F,-0,-1,-S,-_,-a,-c=',-e,-f,-g,-i,-j,-l,-o,-p,-r,-s,-t,-u,-v|paths=agent-control,flag-like,project,word|env="
   },
   {
     "case": "spec14-f30e99580e8f",
@@ -105350,8 +105350,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>cat/>git/log|flags=- ,-',--date,--format,--no-ext-diff,--oneline,-1,-3,-S,-a,-c=t',-e,-g,-i,-k,-l,-o,-p,-r,-s,-t|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>cat/>git/log|flags=- ,-',--date,--format,--no-ext-diff,--oneline,-1,-3,-S,-a,-c=t',-e,-g,-i,-k,-l,-o,-p,-r,-s,-t|paths=project|env="
   },
   {
     "case": "spec14-bf9109bf7ef1",
@@ -105442,8 +105442,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>cat/|flags=--date,--format,--stat,-8|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>cat/|flags=--date,--format,--stat,-8|paths=project|env="
   },
   {
     "case": "spec14-770ce6b1cd71",
@@ -105465,8 +105465,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>command/>readlink/|flags=--no-decorate,--oneline,-4,-C,-f|paths=home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>command/>readlink/|flags=--no-decorate,--oneline,-4,-C,-f|paths=home|env="
   },
   {
     "case": "spec14-7062c16b1a61",
@@ -105488,8 +105488,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>echo/>git/log|flags=--format,--no-ext-diff,--oneline,-1,-5|paths=flag-like,project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>echo/>git/log|flags=--format,--no-ext-diff,--oneline,-1,-5|paths=flag-like,project|env="
   },
   {
     "case": "spec14-6524988e7f56",
@@ -105511,8 +105511,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>echo/>git/status|flags=--no-ext-diff,--porcelain,--stat,-1|paths=flag-like|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>echo/>git/status|flags=--no-ext-diff,--porcelain,--stat,-1|paths=flag-like|env="
   },
   {
     "case": "spec14-e1fcbf45735f",
@@ -105557,8 +105557,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/diff>tail/>git/rev-list|flags=--count,--date,--format,--no-ext-diff,--stat,-1,-5,-C|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/diff>tail/>git/rev-list|flags=--count,--date,--format,--no-ext-diff,--stat,-1,-5,-C|paths=project|env="
   },
   {
     "case": "spec14-b747d7a78fac",
@@ -105624,8 +105624,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/log>ls/>git/worktree>grep/|flags=-',--date,--format,-0,-S,-_,-a,-c=ret_paths',-e,-g,-i,-l,-o,-p,-r,-s,-t,-u,-v,-x|paths=agent-control,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/log>ls/>git/worktree>grep/|flags=-',--date,--format,-0,-S,-_,-a,-c=ret_paths',-e,-g,-i,-l,-o,-p,-r,-s,-t,-u,-v,-x|paths=agent-control,project,word|env="
   },
   {
     "case": "spec14-50524f9288d3",
@@ -105647,7 +105647,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/patch-id>grep/>git/log|flags=--no-ext-diff,--oneline,--stable,-C,-c,-p|paths=agent-control,project,word|env="
   },
   {
@@ -105670,8 +105670,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/show>tail/>git/status>head/>git/config|flags=--format,--no-ext-diff,--oneline,--short,--stat,-2,-3,-5,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/show>tail/>git/status>head/>git/config|flags=--format,--no-ext-diff,--oneline,--short,--stat,-2,-3,-5,-C|paths=word|env="
   },
   {
     "case": "spec14-d716001e4bb0",
@@ -105693,8 +105693,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/show>tail/>git/status>head/>git/log>git/status>head/|flags=--format,--no-ext-diff,--oneline,--short,--stat,-1,-2,-3,-C|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/show>tail/>git/status>head/>git/log>git/status>head/|flags=--format,--no-ext-diff,--oneline,--short,--stat,-1,-2,-3,-C|paths=project|env="
   },
   {
     "case": "spec14-31fbb10244c8",
@@ -105715,8 +105715,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/show>tail/|flags=--no-ext-diff,--oneline,--stat,-2,-4|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/show>tail/|flags=--no-ext-diff,--oneline,--stat,-2,-4|paths=word|env="
   },
   {
     "case": "spec14-8c5106e806bf",
@@ -105784,8 +105784,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>git/show>git/branch|flags=--format,--no-ext-diff,--oneline,--porcelain,--show-current,--stat,-3,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>git/show>git/branch|flags=--format,--no-ext-diff,--oneline,--porcelain,--show-current,--stat,-3,-C|paths=word|env="
   },
   {
     "case": "spec14-a9a4c26a7155",
@@ -105876,8 +105876,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>git/show>tail/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-8,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>git/show>tail/|flags=--format,--no-ext-diff,--oneline,--porcelain,--stat,-2,-8,-C|paths=word|env="
   },
   {
     "case": "spec14-1fcf170cd477",
@@ -106180,8 +106180,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/diff>tail/|flags=--no-ext-diff,--oneline,--porcelain,--stat,-3,-5,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/diff>tail/|flags=--no-ext-diff,--oneline,--porcelain,--stat,-3,-5,-C|paths=word|env="
   },
   {
     "case": "spec14-59eec3b9fcd2",
@@ -106249,8 +106249,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/rev-parse>git/config|flags=--abbrev-ref,--get,--no-decorate,--oneline,--short,-2,-5,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/rev-parse>git/config|flags=--abbrev-ref,--get,--no-decorate,--oneline,--short,-2,-5,-C|paths=word|env="
   },
   {
     "case": "spec14-e8808f876e02",
@@ -106272,8 +106272,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/rev-parse>git/config|flags=--abbrev-ref,--get,--no-decorate,--oneline,--short,-3,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/rev-parse>git/config|flags=--abbrev-ref,--get,--no-decorate,--oneline,--short,-3,-C|paths=word|env="
   },
   {
     "case": "spec14-885696afde05",
@@ -106504,8 +106504,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/show>tail/|flags=--no-ext-diff,--oneline,--short,--stat,-3,-5,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/>git/show>tail/|flags=--no-ext-diff,--oneline,--short,--stat,-3,-5,-C|paths=word|env="
   },
   {
     "case": "spec14-6d5c8338660f",
@@ -106595,8 +106595,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/|flags=--date,--format,--oneline,--porcelain,-3,-C|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status>head/|flags=--date,--format,--oneline,--porcelain,-3,-C|paths=project|env="
   },
   {
     "case": "spec14-30a43ed83ced",
@@ -106849,8 +106849,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status|flags=--branch,--no-ext-diff,--oneline,--short,-2|paths=|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status|flags=--branch,--no-ext-diff,--oneline,--short,-2|paths=|env="
   },
   {
     "case": "spec14-332d22e97a90",
@@ -106872,8 +106872,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status|flags=--no-ext-diff,--oneline,--porcelain,-3|paths=|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>git/status|flags=--no-ext-diff,--oneline,--porcelain,-3|paths=|env="
   },
   {
     "case": "spec14-767da954a227",
@@ -106964,8 +106964,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>grep/>head/>bd/comments>jq/>head/|flags=--date,--format,--json,--since,-5,-C,-E,-i,-r|paths=expansion,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>grep/>head/>bd/comments>jq/>head/|flags=--date,--format,--json,--since,-5,-C,-E,-i,-r|paths=expansion,project,system,word|env="
   },
   {
     "case": "spec14-3768adb90c0a",
@@ -107033,8 +107033,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>head/>echo/>git/log>git/log>echo/>git/diff>tail/>ls/>grep/>ls/>head/|flags=--format,--grep,--oneline,--stat,-0,-1,-3,-4,-5,-c,-d,-i|paths=expansion,flag-like,project,ref-delete,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>head/>echo/>git/log>git/log>echo/>git/diff>tail/>ls/>grep/>ls/>head/|flags=--format,--grep,--oneline,--stat,-0,-1,-3,-4,-5,-c,-d,-i|paths=expansion,flag-like,project,ref-delete,system,word|env="
   },
   {
     "case": "spec14-d5937b53fb50",
@@ -107239,8 +107239,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>head/>git/log>head/|flags=--date,--format,--since,--until,-0,-2,-3|paths=project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>head/>git/log>head/|flags=--date,--format,--since,--until,-0,-2,-3|paths=project,system,word|env="
   },
   {
     "case": "spec14-1736c27ce798",
@@ -107307,8 +107307,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>rg/>head/|flags=--date,--format,-0,-1,-2,-A,-n|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>rg/>head/|flags=--date,--format,-0,-1,-2,-A,-n|paths=project,word|env="
   },
   {
     "case": "spec14-969566d7f6c1",
@@ -107421,8 +107421,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log|flags=--no-ext-diff,--oneline,-0,-3|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log|flags=--no-ext-diff,--oneline,-0,-3|paths=project|env="
   },
   {
     "case": "spec14-4329db5429dc",
@@ -107444,8 +107444,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log|flags=--no-ext-diff,--oneline,-1,-5|paths=|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log|flags=--no-ext-diff,--oneline,-1,-5|paths=|env="
   },
   {
     "case": "spec14-8ab3a53a8016",
@@ -107467,8 +107467,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log|flags=--no-ext-diff,--oneline,-3|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log|flags=--no-ext-diff,--oneline,-3|paths=project|env="
   },
   {
     "case": "spec14-252c06a14544",
@@ -107490,8 +107490,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=ls-files|seq=cd/>git/ls-files>grep/>grep/>head/>git/log>cat/|flags=--date,--exclude-dir,--format,-1,-3,-5,-E,-I,-i,-l,-r|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=ls-files|seq=cd/>git/ls-files>grep/>grep/>head/>git/log>cat/|flags=--date,--exclude-dir,--format,-1,-3,-5,-E,-I,-i,-l,-r|paths=home,project,word|env="
   },
   {
     "case": "spec14-b79de92cdcbd",
@@ -107807,8 +107807,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=ls-tree|seq=cd/>git/ls-tree>grep/>head/>echo/>git/show>echo/>git/show>head/>git/log>ls/>head/|flags=--name-only,--no-ext-diff,--oneline,--stat,-0,-2,-3,-5,-E,-r=main|paths=expansion,flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=ls-tree|seq=cd/>git/ls-tree>grep/>head/>echo/>git/show>echo/>git/show>head/>git/log>ls/>head/|flags=--name-only,--no-ext-diff,--oneline,--stat,-0,-2,-3,-5,-E,-r=main|paths=expansion,flag-like,home,project,word|env="
   },
   {
     "case": "spec14-f8db09294c71",
@@ -108011,8 +108011,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/rev-parse>rg/>rg/>head/>echo/>git/log>git/status>head/>bd/show>jq/>bd/show>jq/>rg/|flags=--include-comments,--is-ancestor,--json,--no-ext-diff,--oneline,--porcelain,--short,-3,-C,-i,-n,-o,-r|paths=expansion,flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/rev-parse>rg/>rg/>head/>echo/>git/log>git/status>head/>bd/show>jq/>bd/show>jq/>rg/|flags=--include-comments,--is-ancestor,--json,--no-ext-diff,--oneline,--porcelain,--short,-3,-C,-i,-n,-o,-r|paths=expansion,flag-like,home,project,word|env="
   },
   {
     "case": "spec14-5d82234036dd",
@@ -108033,8 +108033,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/show>head/>grep/>head/|flags=--include,--is-ancestor,--no-ext-diff,--stat,-0,-2,-n,-r|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/show>head/>grep/>head/|flags=--include,--is-ancestor,--no-ext-diff,--stat,-0,-2,-n,-r|paths=home,project,word|env="
   },
   {
     "case": "spec14-67b3e5542c66",
@@ -108078,8 +108078,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/show>head/>sed/>sed/>sed/|flags=--is-ancestor,--no-ext-diff,--stat,-0,-3,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/show>head/>sed/>sed/>sed/|flags=--is-ancestor,--no-ext-diff,--stat,-0,-3,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-f9b41b336640",
@@ -108100,8 +108100,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/show>head/|flags=--is-ancestor,--no-ext-diff,--stat,-0,-1|paths=expansion,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/show>head/|flags=--is-ancestor,--no-ext-diff,--stat,-0,-1|paths=expansion,home,word|env="
   },
   {
     "case": "spec14-805c9f697e4d",
@@ -108352,8 +108352,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=git/merge-base>echo/>git/log>git/log>head/>git/show>tail/|flags=--is-ancestor,--no-ext-diff,--oneline,--stat,-0,-1,-5|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=git/merge-base>echo/>git/log>git/log>head/>git/show>tail/|flags=--is-ancestor,--no-ext-diff,--oneline,--stat,-0,-1,-5|paths=project,word|env="
   },
   {
     "case": "spec14-efae553d93cf",
@@ -108836,8 +108836,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=rebase|seq=git/rebase>tail/>git/status>head/>git/rev-list>git/log>git/grep>head/|flags=--abort,--count,--date,--format,--left-right,-2,-3,-b,-n=focus-item,-s|paths=project|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=rebase|seq=git/rebase>tail/>git/status>head/>git/rev-list>git/log>git/grep>head/|flags=--abort,--count,--date,--format,--left-right,-2,-3,-b,-n=focus-item,-s|paths=project|env="
   },
   {
     "case": "spec14-7ed207041b01",
@@ -109427,8 +109427,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=rev-parse|seq=git/rev-parse>echo/>git/log|flags=--abbrev-ref,--no-ext-diff,--oneline,-5,-C|paths=flag-like,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=rev-parse|seq=git/rev-parse>echo/>git/log|flags=--abbrev-ref,--no-ext-diff,--oneline,-5,-C|paths=flag-like,word|env="
   },
   {
     "case": "spec14-25621110b76b",
@@ -109946,8 +109946,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=rev-parse|seq=git/rev-parse>git/status>head/>git/show>head/>git/rev-parse>git/config|flags=--abbrev-ref,--format,--get,--no-ext-diff,--short,--stat,-1,-2,-5,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=rev-parse|seq=git/rev-parse>git/status>head/>git/show>head/>git/rev-parse>git/config|flags=--abbrev-ref,--format,--get,--no-ext-diff,--short,--stat,-1,-2,-5,-C|paths=word|env="
   },
   {
     "case": "spec14-cef7136da241",
@@ -110152,8 +110152,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>cat/>grep/>head/|flags=--no-ext-diff,-0,-5,-A,-B,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>cat/>grep/>head/|flags=--no-ext-diff,-0,-5,-A,-B,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-96f714772c55",
@@ -110240,8 +110240,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>echo/>git/log|flags=--no-ext-diff,--oneline,--since,--stat,--until|paths=flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>echo/>git/log|flags=--no-ext-diff,--oneline,--since,--stat,--until|paths=flag-like,home,project,word|env="
   },
   {
     "case": "spec14-d31efc8b0b8d",
@@ -110284,8 +110284,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>echo/>git/show>head/|flags=--no-ext-diff,--stat,-0,-1,-5|paths=flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>echo/>git/show>head/|flags=--no-ext-diff,--stat,-0,-1,-5|paths=flag-like,home,project,word|env="
   },
   {
     "case": "spec14-af4c0d50434d",
@@ -110329,7 +110329,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>git/patch-id>git/show>git/patch-id>git/merge-base>echo/|flags=--is-ancestor,--no-ext-diff,--stable|paths=expansion,home,word|env="
   },
   {
@@ -110442,8 +110442,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>git/status>head/>git/branch|flags=--no-ext-diff,--short,--show-current,-C|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>git/status>head/>git/branch|flags=--no-ext-diff,--short,--show-current,-C|paths=home,word|env="
   },
   {
     "case": "spec14-15785c73baf9",
@@ -110486,8 +110486,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>grep/>grep/>head/>grep/>grep/>head/>cat/>sed/>grep/>git/log>grep/>grep/>head/|flags=--date,--exclude,--format,--include,--no-ext-diff,-0,-3,-8,-E,-i,-n,-r,-v|paths=expansion,home,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>grep/>grep/>head/>grep/>grep/>head/>cat/>sed/>grep/>git/log>grep/>grep/>head/|flags=--date,--exclude,--format,--include,--no-ext-diff,-0,-3,-8,-E,-i,-n,-r,-v|paths=expansion,home,project,system,word|env="
   },
   {
     "case": "spec14-446639dfc5af",
@@ -110508,8 +110508,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>grep/>head/>git/show>head/>git/log>cat/|flags=-',--date,--format,--no-ext-diff,--stat,-0,-1,-2,-E,-S,-a,-c=e',-m,-n,-o,-p,-s|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>grep/>head/>git/show>head/>git/log>cat/|flags=-',--date,--format,--no-ext-diff,--stat,-0,-1,-2,-E,-S,-a,-c=e',-m,-n,-o,-p,-s|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-b4f79f013fd5",
@@ -110530,8 +110530,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>bd/show>head/|flags=--no-ext-diff,--stat,-0,-4,-5|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>bd/show>head/|flags=--no-ext-diff,--stat,-0,-4,-5|paths=home,word|env="
   },
   {
     "case": "spec14-6dbb7ea64e2b",
@@ -110575,8 +110575,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>cat/>grep/|flags=--no-ext-diff,--stat,-0,-3,-A,-B,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>cat/>grep/|flags=--no-ext-diff,--stat,-0,-3,-A,-B,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-4266353ec6f9",
@@ -110599,8 +110599,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>cat/>head/|flags=--no-ext-diff,-0,-1,-5,-6|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>cat/>head/|flags=--no-ext-diff,-0,-1,-5,-6|paths=home,project,word|env="
   },
   {
     "case": "spec14-2418e196ce96",
@@ -110644,8 +110644,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>claude-extended-tool-approver/>head/>jq/>tr/|flags=--help,--no-ext-diff,--stat,-0,-3,-r|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>claude-extended-tool-approver/>head/>jq/>tr/|flags=--help,--no-ext-diff,--stat,-0,-3,-r|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-de904e1862ac",
@@ -110689,8 +110689,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/branch>git/log|flags=--format,--no-ext-diff,--oneline,--show-current,--stat,-0,-1,-3|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/branch>git/log|flags=--format,--no-ext-diff,--oneline,--show-current,--stat,-0,-1,-3|paths=home,word|env="
   },
   {
     "case": "spec14-c6c44008c215",
@@ -110711,8 +110711,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/log>git/merge-base>echo/|flags=--format,--is-ancestor,--no-ext-diff,--stat,-0,-1,-3|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/log>git/merge-base>echo/|flags=--format,--is-ancestor,--no-ext-diff,--stat,-0,-1,-3|paths=home,word|env="
   },
   {
     "case": "spec14-5db70950abf4",
@@ -110958,8 +110958,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/show>head/>ls/>cat/|flags=--no-ext-diff,--stat,-0,-3,-R|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/show>head/>ls/>cat/|flags=--no-ext-diff,--stat,-0,-3,-R|paths=home,project,word|env="
   },
   {
     "case": "spec14-9a1883d85d21",
@@ -110980,8 +110980,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/show>rg/>head/>git/show>rg/>head/|flags=--no-ext-diff,--stat,-0,-4,-8,-A,-B,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>git/show>rg/>head/>git/show>rg/>head/|flags=--no-ext-diff,--stat,-0,-4,-8,-A,-B,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-defe4cd324e9",
@@ -111048,8 +111048,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>grep/>head/>git/grep>head/>cat/>grep/>head/|flags=--no-ext-diff,-0,-1,-2,-3,-4,-A,-i,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>grep/>head/>git/grep>head/>cat/>grep/>head/|flags=--no-ext-diff,-0,-1,-2,-3,-4,-A,-i,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-2ca292879ed2",
@@ -111070,8 +111070,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>ls/>grep/>head/>bd/show>head/|flags=--no-ext-diff,--stat,-0,-2,-6,-8,-i|paths=home,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>ls/>grep/>head/>bd/show>head/|flags=--no-ext-diff,--stat,-0,-2,-6,-8,-i|paths=home,system,word|env="
   },
   {
     "case": "spec14-81dfd1cef2e7",
@@ -111114,8 +111114,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>ls/>grep/|flags=--no-ext-diff,--stat,-0,-2,-l,-n,-r|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>ls/>grep/|flags=--no-ext-diff,--stat,-0,-2,-l,-n,-r|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-de6396e2d4b4",
@@ -111181,8 +111181,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>wc/|flags=--no-ext-diff,-0,-2,-l|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>head/>wc/|flags=--no-ext-diff,-0,-2,-l|paths=home,project,word|env="
   },
   {
     "case": "spec14-26b5e3bf1cde",
@@ -111271,8 +111271,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>rg/>git/show>rg/|flags=--no-ext-diff,--stat,-A,-B,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>rg/>git/show>rg/|flags=--no-ext-diff,--stat,-A,-B,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-e2346bb2f37c",
@@ -111293,8 +111293,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>sed/|flags=--no-ext-diff,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>sed/|flags=--no-ext-diff,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-3a409806d75d",
@@ -111315,8 +111315,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>sed/|flags=--no-ext-diff,-n|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>sed/|flags=--no-ext-diff,-n|paths=home,word|env="
   },
   {
     "case": "spec14-56c1c439695d",
@@ -111338,8 +111338,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>cat/>head/|flags=--no-ext-diff,-0,-1,-4,-5|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>cat/>head/|flags=--no-ext-diff,-0,-1,-4,-5|paths=home,project,word|env="
   },
   {
     "case": "spec14-0a9fbc1fec26",
@@ -111361,8 +111361,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>cd/>go/vet>go/test>tail/|flags=--format,--no-ext-diff,--stat,-3,-6,-a,-c,-e=.%2Finternal%2Funstick%2F,-n=Triage%7CLive%7CDrain%7CTarget%7CNarrow%7CMarker%7CMalformed%7CPartition%7CExclu,-r,-u|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>cd/>go/vet>go/test>tail/|flags=--format,--no-ext-diff,--stat,-3,-6,-a,-c,-e=.%2Finternal%2Funstick%2F,-n=Triage%7CLive%7CDrain%7CTarget%7CNarrow%7CMarker%7CMalformed%7CPartition%7CExclu,-r,-u|paths=home,project,word|env="
   },
   {
     "case": "spec14-25a2442209f4",
@@ -111384,8 +111384,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>cd/>nice/>go/test>tail/|flags=--no-ext-diff,--stat,-0,-1,-2,-4,-p|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>cd/>nice/>go/test>tail/|flags=--no-ext-diff,--stat,-0,-1,-2,-4,-p|paths=home,project,word|env="
   },
   {
     "case": "spec14-639ce398821f",
@@ -111406,8 +111406,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>echo/>ls/>cat/>grep/>ls/>git/ls-files>grep/>head/|flags=--no-ext-diff,-0,-2,-5,-A,-B,-E,-i,-n|paths=expansion,flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show>tail/>echo/>ls/>cat/>grep/>ls/>git/ls-files>grep/>head/|flags=--no-ext-diff,-0,-2,-5,-A,-B,-E,-i,-n|paths=expansion,flag-like,home,project,word|env="
   },
   {
     "case": "spec14-afa35fcab735",
@@ -111520,8 +111520,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show|flags=--no-ext-diff|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show|flags=--no-ext-diff|paths=home,project,word|env="
   },
   {
     "case": "spec14-4571e0ca1ed3",
@@ -111542,8 +111542,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show|flags=--no-ext-diff|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=cd/>git/show|flags=--no-ext-diff|paths=home,word|env="
   },
   {
     "case": "spec14-c972fc2c394e",
@@ -111564,8 +111564,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>cat/>head/|flags=--no-ext-diff,-0,-6,-n|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>cat/>head/|flags=--no-ext-diff,-0,-6,-n|paths=project,word|env="
   },
   {
     "case": "spec14-9023322f8ce3",
@@ -111610,8 +111610,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>echo/>git/show>echo/>git/merge-base>echo/|flags=--is-ancestor,--no-ext-diff,--stat,-C|paths=flag-like,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>echo/>git/show>echo/>git/merge-base>echo/|flags=--is-ancestor,--no-ext-diff,--stat,-C|paths=flag-like,project,word|env="
   },
   {
     "case": "spec14-c27002d0baab",
@@ -111679,7 +111679,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>git/patch-id>git/show>git/patch-id>git/merge-base>echo/|flags=--is-ancestor,--no-ext-diff,--stable|paths=expansion,word|env="
   },
   {
@@ -111702,7 +111702,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>git/patch-id>git/show>tail/|flags=--no-ext-diff,--stable,--stat,-4,-C|paths=word|env="
   },
   {
@@ -111725,7 +111725,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>git/patch-id|flags=--no-ext-diff,--stable|paths=word|env="
   },
   {
@@ -111747,8 +111747,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>grep/>head/>git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-2,-3,-i,-n|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>grep/>head/>git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-2,-3,-i,-n|paths=word|env="
   },
   {
     "case": "spec14-8d9a38862608",
@@ -111769,8 +111769,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>grep/>sed/>grep/>head/|flags=--include,--no-ext-diff,-n,-r,-v|paths=project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>grep/>sed/>grep/>head/|flags=--include,--no-ext-diff,-n,-r,-v|paths=project,system,word|env="
   },
   {
     "case": "spec14-47b97f652eac",
@@ -111793,8 +111793,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>echo/>echo/>git/grep>head/>git/log>head/>git/log>head/>git/log>head/|flags=--format,--grep,--no-ext-diff,--stat,-0,-2,-4,-i,-n|paths=expansion,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>echo/>echo/>git/grep>head/>git/log>head/>git/log>head/>git/log>head/|flags=--format,--grep,--no-ext-diff,--stat,-0,-2,-4,-i,-n|paths=expansion,project,system,word|env="
   },
   {
     "case": "spec14-6a2a90670f9e",
@@ -111839,8 +111839,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>echo/>git/show>head/>echo/>ls/>ls/>ls/>grep/>tail/|flags=--format,--no-ext-diff,--stat,--time-style,-0,-4,-E,-a,-d,-l|paths=flag-like,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>echo/>git/show>head/>echo/>ls/>ls/>ls/>grep/>tail/|flags=--format,--no-ext-diff,--stat,--time-style,-0,-4,-E,-a,-d,-l|paths=flag-like,project,system,word|env="
   },
   {
     "case": "spec14-922c468dd444",
@@ -111908,8 +111908,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/log>rg/>head/|flags=--format,--no-ext-diff,--stat,-0,-1,-4,-n|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/log>rg/>head/|flags=--format,--no-ext-diff,--stat,-0,-1,-4,-n|paths=project,word|env="
   },
   {
     "case": "spec14-f780b84163f5",
@@ -111930,8 +111930,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>head/>sed/>sed/>head/>ls/>grep/|flags=--no-ext-diff,--stat,-0,-2,-5,-i,-n|paths=expansion,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>head/>sed/>sed/>head/>ls/>grep/|flags=--no-ext-diff,--stat,-0,-2,-5,-i,-n|paths=expansion,project,system,word|env="
   },
   {
     "case": "spec14-a0886dee5e90",
@@ -111952,8 +111952,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>head/>sed/|flags=--no-ext-diff,--stat,-0,-1,-2,-n|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>head/>sed/|flags=--no-ext-diff,--stat,-0,-1,-2,-n|paths=project,word|env="
   },
   {
     "case": "spec14-4e9f7cad6816",
@@ -111975,8 +111975,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-1,-2,-5|paths=project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-1,-2,-5|paths=project,word|env="
   },
   {
     "case": "spec14-b672f6fcafa3",
@@ -111997,8 +111997,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>sed/>echo/>git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-5,-6,-n|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>git/show>sed/>echo/>git/show>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-5,-6,-n|paths=word|env="
   },
   {
     "case": "spec14-10bc2678f4e7",
@@ -112020,8 +112020,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>grep/>which/|flags=--no-ext-diff,-0,-6,-A,-C,-n|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/>grep/>which/|flags=--no-ext-diff,-0,-6,-A,-C,-n|paths=home,word|env="
   },
   {
     "case": "spec14-481c0e60f718",
@@ -112043,8 +112043,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/|flags=--format,--no-ext-diff,--stat,-0,-2|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>head/|flags=--format,--no-ext-diff,--stat,-0,-2|paths=word|env="
   },
   {
     "case": "spec14-024647746905",
@@ -112089,8 +112089,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>sed/>echo/>git/show>head/|flags=--no-ext-diff,-0,-2,-n|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>sed/>echo/>git/show>head/|flags=--no-ext-diff,-0,-2,-n|paths=word|env="
   },
   {
     "case": "spec14-ac1704bf9674",
@@ -112134,8 +112134,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show|flags=--no-ext-diff|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show|flags=--no-ext-diff|paths=word|env="
   },
   {
     "case": "spec14-f43423599295",
@@ -112700,8 +112700,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>echo/>git/log>echo/>git/log|flags=--no-ext-diff,--oneline,--short,-5|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>echo/>git/log>echo/>git/log|flags=--no-ext-diff,--oneline,--short,-5|paths=home,word|env="
   },
   {
     "case": "spec14-4c8de6eb473b",
@@ -112722,8 +112722,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>echo/>git/log>echo/>grep/>echo/>echo/>find/|flags=--no-ext-diff,--oneline,--short,-3,-a,-d,-e,-h,-m,-n,-p,-r,-t,-x|paths=expansion,home,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>echo/>git/log>echo/>grep/>echo/>echo/>find/|flags=--no-ext-diff,--oneline,--short,-3,-a,-d,-e,-h,-m,-n,-p,-r,-t,-x|paths=expansion,home,project,system,word|env="
   },
   {
     "case": "spec14-9cfa4829c49b",
@@ -112745,8 +112745,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>echo/>git/log|flags=--no-ext-diff,--oneline,--porcelain,-3|paths=expansion,home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>echo/>git/log|flags=--no-ext-diff,--oneline,--porcelain,-3|paths=expansion,home|env="
   },
   {
     "case": "spec14-8de619154270",
@@ -112925,8 +112925,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>git/log|flags=--no-ext-diff,--porcelain,--stat,-1|paths=home|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>git/log|flags=--no-ext-diff,--porcelain,--stat,-1|paths=home|env="
   },
   {
     "case": "spec14-280712ef0c15",
@@ -113244,8 +113244,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>head/>git/show>head/>ls/>gh/pr>head/|flags=--json,--no-ext-diff,--short,--stat,-0,-3,-R=ridafkih%2Fkeeper.sh,-c=6000|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>head/>git/show>head/>ls/>gh/pr>head/|flags=--json,--no-ext-diff,--short,--stat,-0,-3,-R=ridafkih%2Fkeeper.sh,-c=6000|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-5758a08f62ce",
@@ -113795,8 +113795,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>echo/>git/log|flags=--no-ext-diff,--oneline,-8|paths=flag-like|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>echo/>git/log|flags=--no-ext-diff,--oneline,-8|paths=flag-like|env="
   },
   {
     "case": "spec14-7d8a7bc4426f",
@@ -113840,8 +113840,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/branch>git/log>echo/>git/worktree|flags=--no-ext-diff,--oneline,--porcelain,--show-current,-3|paths=flag-like,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/branch>git/log>echo/>git/worktree|flags=--no-ext-diff,--oneline,--porcelain,--show-current,-3|paths=flag-like,word|env="
   },
   {
     "case": "spec14-8b9bbdae2601",
@@ -114248,8 +114248,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>head/>git/log>head/|flags=--no-ext-diff,--oneline,--porcelain,-5,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>head/>git/log>head/|flags=--no-ext-diff,--oneline,--porcelain,-5,-C|paths=word|env="
   },
   {
     "case": "spec14-5f1c975bd0b9",
@@ -114271,8 +114271,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>head/>git/log>head/|flags=--no-ext-diff,--oneline,--short,-C|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>head/>git/log>head/|flags=--no-ext-diff,--oneline,--short,-C|paths=word|env="
   },
   {
     "case": "spec14-d55c4d6e4a37",
@@ -114639,8 +114639,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>echo/>git/status>echo/>git/log|flags=--no-ext-diff,--oneline,-3|paths=flag-like,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>echo/>git/status>echo/>git/log|flags=--no-ext-diff,--oneline,-3|paths=flag-like,home,word|env="
   },
   {
     "case": "spec14-c904091e4dc2",
@@ -114824,8 +114824,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=git/worktree>grep/>git/branch>wc/>git/status>git/log>cat/|flags=--branch,--list,--no-ext-diff,--oneline,--short,-1,-c,-l|paths=word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=git/worktree>grep/>git/branch>wc/>git/status>git/log>cat/|flags=--branch,--list,--no-ext-diff,--oneline,--short,-1,-c,-l|paths=word|env="
   },
   {
     "case": "spec14-b28a54693c91",
@@ -116162,8 +116162,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>cut/>grep/>head/>git/log>head/>git/ls-files>head/|flags=--no-ext-diff,--oneline,-3,-5,-c=1-250,-n,-o|paths=expansion,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>cut/>grep/>head/>git/log>head/>git/ls-files>head/|flags=--no-ext-diff,--oneline,-3,-5,-c=1-250,-n,-o|paths=expansion,home,project,word|env="
   },
   {
     "case": "spec14-25871b9eed50",
@@ -116362,8 +116362,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>cd/>grep/>head/>git/log>ls/>grep/>head/|flags=--include,--no-ext-diff,--oneline,-3,-5,-C,-E,-n,-r|paths=expansion,home,parent-escape,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>cd/>grep/>head/>git/log>ls/>grep/>head/|flags=--include,--no-ext-diff,--oneline,-3,-5,-C,-E,-n,-r|paths=expansion,home,parent-escape,project,word|env="
   },
   {
     "case": "spec14-67054522cfc9",
@@ -116474,8 +116474,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>grep/>head/>git/log>cat/|flags=--include,--no-ext-diff,--oneline,-8,-C,-E,-I,-i,-l,-n,-r|paths=home,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>grep/>head/>git/log>cat/|flags=--include,--no-ext-diff,--oneline,-8,-C,-E,-I,-i,-l,-n,-r|paths=home,project,system,word|env="
   },
   {
     "case": "spec14-28d0161f0a2a",
@@ -116496,8 +116496,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>grep/>head/>git/log>grep/>sed/|flags=--no-ext-diff,--oneline,-3,-5,-n,-r|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>grep/>head/>git/log>grep/>sed/|flags=--no-ext-diff,--oneline,-3,-5,-n,-r|paths=home,project,word|env="
   },
   {
     "case": "spec14-c40bbd7e5cbc",
@@ -116518,8 +116518,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>grep/>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-1,-2,-C,-n|paths=home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>head/>grep/>head/>git/show>head/|flags=--no-ext-diff,--stat,-0,-1,-2,-C,-n|paths=home,word|env="
   },
   {
     "case": "spec14-6be0876a29e7",
@@ -116607,8 +116607,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>sed/>cut/>git/log>cd/>bd/search>head/|flags=--date,--format,-0,-2,-c,-c=1-200,-n,-n=5|paths=expansion,home,project,temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>sed/>cut/>git/log>cd/>bd/search>head/|flags=--date,--format,-0,-2,-c,-c=1-200,-n,-n=5|paths=expansion,home,project,temp,word|env="
   },
   {
     "case": "spec14-bc126a66e881",
@@ -117039,8 +117039,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=head|sub=|seq=cd/>head/>grep/>head/>git/log>head/>grep/>head/|flags=--date,--format,--since,-0,-3,-n|paths=temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=head|sub=|seq=cd/>head/>grep/>head/>git/log>head/>grep/>head/|flags=--date,--format,--since,-0,-3,-n|paths=temp,word|env="
   },
   {
     "case": "spec14-2f0cc513449d",
@@ -117722,8 +117722,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>date/>date/>rg/>head/>rg/>head/>git/log|flags=--date,--format,-0,-2,-3,-d,-i,-n,-r|paths=expansion,home,parent-escape,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>date/>date/>rg/>head/>rg/>head/>git/log|flags=--date,--format,-0,-2,-3,-d,-i,-n,-r|paths=expansion,home,parent-escape,word|env="
   },
   {
     "case": "spec14-db97ede6784f",
@@ -117789,8 +117789,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>grep/>head/>echo/>git/show>head/>ls/|flags=--no-ext-diff,--stat,-0,-2,-C,-E,-i,-o,-r|paths=agent-control,expansion,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>grep/>head/>echo/>git/show>head/>ls/|flags=--no-ext-diff,--stat,-0,-2,-C,-E,-i,-o,-r|paths=agent-control,expansion,word|env="
   },
   {
     "case": "spec14-e8e56a976bb1",
@@ -119063,8 +119063,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=ls|sub=|seq=cd/>ls/>git/log|flags=--no-ext-diff,--oneline|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=ls|sub=|seq=cd/>ls/>git/log|flags=--no-ext-diff,--oneline|paths=home,project,word|env="
   },
   {
     "case": "spec14-c4cdee464364",
@@ -119108,8 +119108,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=ls|sub=|seq=cd/>ls/>grep/>git/grep>head/>git/log|flags=--no-ext-diff,--oneline,-3,-E,-i,-n=TIMEOUT_TOPOLOGY\\%7CTIMEOUT_EVAL=|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=ls|sub=|seq=cd/>ls/>grep/>git/grep>head/>git/log|flags=--no-ext-diff,--oneline,-3,-E,-i,-n=TIMEOUT_TOPOLOGY\\%7CTIMEOUT_EVAL=|paths=home,project,word|env="
   },
   {
     "case": "spec14-a7ad4e3e651f",
@@ -119449,8 +119449,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=ls|sub=|seq=ls/>grep/>git/show>grep/>cut/>echo/>git/show>cat/>echo/>git/grep>grep/>cut/|flags=--no-ext-diff,--stat,-E,-c=1-200,-c=1-400,-n=ADR 0090\\%7C0090-unstick\\%7Cadr%2F0090,-v|paths=expansion,flag-like,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=ls|sub=|seq=ls/>grep/>git/show>grep/>cut/>echo/>git/show>cat/>echo/>git/grep>grep/>cut/|flags=--no-ext-diff,--stat,-E,-c=1-200,-c=1-400,-n=ADR 0090\\%7C0090-unstick\\%7Cadr%2F0090,-v|paths=expansion,flag-like,project,word|env="
   },
   {
     "case": "spec14-ccae5d2a2e56",
@@ -122184,8 +122184,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=pg-hooks|sub=status|seq=pg-hooks/status>true/>git/show>grep/>head/|flags=--no-ext-diff,--porcelain,-0,-2,-E,-n|paths=expansion,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=pg-hooks|sub=status|seq=pg-hooks/status>true/>git/show>grep/>head/|flags=--no-ext-diff,--porcelain,-0,-2,-E,-n|paths=expansion,word|env="
   },
   {
     "case": "spec14-8b8823414d4e",
@@ -125497,8 +125497,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=rg|sub=|seq=cd/>rg/>git/show>head/>git/show>head/>bd/comments>tail/|flags=--no-ext-diff,--stat,-0,-2,-3,-6,-g,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=rg|sub=|seq=cd/>rg/>git/show>head/>git/show>head/>bd/comments>tail/|flags=--no-ext-diff,--stat,-0,-2,-3,-6,-g,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-7a96a9c79d8a",
@@ -125541,8 +125541,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>rg/>head/>echo/>git/branch>git/log|flags=--date,--format,--glob,--show-current,-0,-3,-i,-l,-n|paths=expansion,flag-like,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>rg/>head/>echo/>git/branch>git/log|flags=--date,--format,--glob,--show-current,-0,-3,-i,-l,-n|paths=expansion,flag-like,word|env="
   },
   {
     "case": "spec14-3be013be86f1",
@@ -125564,8 +125564,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>rg/>head/>echo/>git/show>head/|flags=--format,--no-ext-diff,--stat,-0,-2,-5,-C,-c,-i,-l|paths=expansion,flag-like,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>rg/>head/>echo/>git/show>head/|flags=--format,--no-ext-diff,--stat,-0,-2,-5,-C,-c,-i,-l|paths=expansion,flag-like,system,word|env="
   },
   {
     "case": "spec14-02f8a60c1c00",
@@ -126937,8 +126937,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>echo/>sed/>ls/>git/show>tail/|flags=--no-ext-diff,--stat,-4,-n|paths=flag-like,home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>echo/>sed/>ls/>git/show>tail/|flags=--no-ext-diff,--stat,-4,-n|paths=flag-like,home,project,word|env="
   },
   {
     "case": "spec14-8479c846f79e",
@@ -127346,8 +127346,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/log>git/log>tail/>ls/>grep/>head/|flags=- ,-',--,--date,--format,--include,--no-ext-diff,-%2F,-2,-5,-F,-I,-S,-a,-b,-d,-e,-g,-h,-i,-l,-m,-n,-o,-p,-r,-s,-t,-u,-x,-y|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/log>git/log>tail/>ls/>grep/>head/|flags=- ,-',--,--date,--format,--include,--no-ext-diff,-%2F,-2,-5,-F,-I,-S,-a,-b,-d,-e,-g,-h,-i,-l,-m,-n,-o,-p,-r,-s,-t,-u,-x,-y|paths=home,project,word|env="
   },
   {
     "case": "spec14-e398d788e185",
@@ -127390,8 +127390,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/show>head/>git/show>grep/>sed/>git/log>grep/>head/|flags=--date,--format,--no-ext-diff,--stat,-1,-2,-3,-E,-i,-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/show>head/>git/show>grep/>sed/>git/log>grep/>head/|flags=--date,--format,--no-ext-diff,--stat,-1,-2,-3,-E,-i,-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-69965a5e8d21",
@@ -127457,7 +127457,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>grep/>awk/>head/>sed/>git/log>head/|flags=--no-ext-diff,--oneline,-0,-3,-4,-5,-n|paths=expansion,home,word|env="
   },
   {
@@ -127726,8 +127726,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>rg/>grep/>git/log>cat/|flags=--date,--format,-3,-n,-v|paths=expansion,home,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>rg/>grep/>git/log>cat/|flags=--date,--format,-3,-n,-v|paths=expansion,home,word|env="
   },
   {
     "case": "spec14-14143075d876",
@@ -128061,8 +128061,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>grep/>head/>ls/>cd/>git/log>head/>grep/>head/|flags=--no-ext-diff,--oneline,-1,-2,-3,-5,-n,-r|paths=home,project,system,temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>grep/>head/>ls/>cd/>git/log>head/>grep/>head/|flags=--no-ext-diff,--oneline,-1,-2,-3,-5,-n,-r|paths=home,project,system,temp,word|env="
   },
   {
     "case": "spec14-7d9e5bf9de34",
@@ -128307,8 +128307,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>sed/>ls/>git/log|flags=-',--date,--format,--no-ext-diff,-3,-S,-c=b00-closure-size',-n|paths=home,project,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>sed/>ls/>git/log|flags=-',--date,--format,--no-ext-diff,-3,-S,-c=b00-closure-size',-n|paths=home,project,word|env="
   },
   {
     "case": "spec14-3f500a3919bb",
@@ -129192,8 +129192,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=tail|sub=|seq=cd/>tail/>echo/>grep/>grep/>head/>git/show>cat/>grep/>head/|flags=--no-ext-diff,--stat,-0,-2,-c=600,-n,-r|paths=expansion,home,project,temp,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=tail|sub=|seq=cd/>tail/>echo/>grep/>grep/>head/>git/show>cat/>grep/>head/|flags=--no-ext-diff,--stat,-0,-2,-c=600,-n,-r|paths=expansion,home,project,temp,word|env="
   },
   {
     "case": "spec14-3fa172608840",

@@ -676,6 +676,11 @@ var gitLogSchema = CommandSchema{
 		"--grep":   literal1,
 		"-S":       literal1, "-G": literal1,
 		"--output": {Arity: ArityOne, Operand: PathTruncate},
+		// Output-selection options from `git help log` (OPTIONS and the diff-options
+		// block it includes): none reads a file or runs a helper.
+		"--no-ext-diff": inert, "--no-color": inert, "--no-decorate": inert,
+		"--decorate": literalOpt, "--date": literal1,
+		"-i": inert, "--regexp-ignore-case": inert, "--follow": inert,
 	},
 	Positionals: PositionalSpec{Rest: Literal},
 	ImplicitEffects: []ImplicitEffect{
@@ -699,7 +704,8 @@ var gitShowSchema = CommandSchema{
 		"--stat":      inert,
 		"-p":          inert,
 		"--name-only": inert, "--name-status": inert,
-		"--output": {Arity: ArityOne, Operand: PathTruncate},
+		"--output":      {Arity: ArityOne, Operand: PathTruncate},
+		"--no-ext-diff": inert, "--no-color": inert,
 	},
 	Positionals: PositionalSpec{Rest: Literal},
 	ImplicitEffects: []ImplicitEffect{
