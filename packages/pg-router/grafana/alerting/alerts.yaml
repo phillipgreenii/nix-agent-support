@@ -2618,7 +2618,10 @@ groups:
 
       # pg-router-sensor-pull-failing: more than 30 percent of a sensor's pulls failed over
       # 15 minutes (deadline, exit, malformed or rejected). The ratio is NaN while a sensor
-      # has no pulls in the window, which compares false.
+      # has no pulls in the window, which compares false. The expression is gated on the host
+      # having been awake and scraped: Prometheus scrapes itself every 15s, so 8 or more up
+      # samples in 5 minutes mean the host was running; while it sleeps the few pulls that
+      # run are stale and fail, which is not a sensor fault.
       - uid: pg-router-sensor-pull-failing
         title: pg-router sensor pulls are failing (by sensor)
         condition: C
@@ -2629,7 +2632,7 @@ groups:
           severity: warning
         annotations:
           summary: "more than 30 percent of a pg-router sensor pulls failed over 15 minutes"
-          description: "The ratio of pg_router_sensor_pull_failures_total to pg_router_sensor_pull_total for the sensor in this alert's sensor label stayed above 0.3 over 15 minutes. Break it down by reason (deadline, exit, malformed, rejected) with sum by (reason)(increase(pg_router_sensor_pull_failures_total[15m])) and run the sensor by hand with its --raw flag."
+          description: 'The ratio of pg_router_sensor_pull_failures_total to pg_router_sensor_pull_total for the sensor in this alert''s sensor label stayed above 0.3 over 15 minutes. Break it down by reason (deadline, exit, malformed, rejected) with sum by (reason)(increase(pg_router_sensor_pull_failures_total[15m])) and run the sensor by hand with its --raw flag. The rule only evaluates while the host is running: it is gated on sum_over_time(up{job="prometheus"}[5m]) >= 8, so a sleeping host or a closed lid does not alert.'
         data:
           - refId: A
             relativeTimeRange:
@@ -2640,7 +2643,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3"
+              expr: '(sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:

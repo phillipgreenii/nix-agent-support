@@ -45,7 +45,7 @@ var levelAlerts = []struct {
 	},
 	{
 		"pg-router-sensor-pull-failing",
-		`sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3`,
+		`(sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)`,
 		"for: 5m", "noDataState: OK",
 	},
 	{
