@@ -122,6 +122,7 @@ very close to unmanaged, but you get the reap to help with clean up.")_
 | `lock-wait`                 | `10s`                               | How long a command waits for the repository's lock before `busy` (`INV-GWM-29`)                                   |
 | `git-timeout`               | `2m`                                | Timeout of one repository operation (`INV-GWM-31`)                                                                |
 | `create-timeout`            | `30m`                               | Timeout of a creation or a clean (`INV-GWM-31`)                                                                   |
+| `reap-item-timeout`         | `5m`                                | Longest one worktree's removal may take in a reap before the reap leaves it for the next run and moves on         |
 | `index-lock-stale-after`    | `10m`                               | Age after which a zero-byte index lock is stale (`INV-GWM-31`)                                                    |
 | `tombstone-retention`       | `7d`                                | How long a reclaimed lease's record is kept (`INV-GWM-7`, `INV-GWM-34`)                                           |
 | `exceptions`                | (empty)                             | Standing exceptions: worktrees that legitimately live outside pg-gwm (see "Standing exceptions")                  |

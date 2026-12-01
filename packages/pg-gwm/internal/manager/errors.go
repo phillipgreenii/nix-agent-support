@@ -99,7 +99,7 @@ func ErrMaxReached(max int, counts map[state.Status]int, brokenIDs []string) *Er
 	sort.Strings(parts)
 	hint := "release a worktree, wait with --wait, or raise max"
 	if len(brokenIDs) > 0 {
-		hint = fmt.Sprintf("broken worktree(s) %s count toward max; run: pg-gwm reap", strings.Join(brokenIDs, ", "))
+		hint = fmt.Sprintf("broken worktree(s) %s count toward max because a running command still holds them; wait with --wait, or raise max", strings.Join(brokenIDs, ", "))
 	}
 	return &Error{
 		Name: "max-reached", Code: CodeMaxReached,

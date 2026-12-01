@@ -313,10 +313,16 @@ func (r *reaper) markBroken() error {
 		if r.held(w.ID) {
 			continue
 		}
+		// Nothing holds it, so its creator is dead; a git it left running
+		// would write into the directory while it is removed.
+		orphan := m.killOrphanCreate(r.ctx, w.Path)
 		if _, err := os.Lstat(w.Path); errors.Is(err, os.ErrNotExist) {
 			continue // dropMissing handles it
 		}
 		reason := "the operation on it died before it finished"
+		if orphan {
+			reason = "the command that was creating it died; its git was stopped"
+		}
 		ev := state.Event{Kind: "broken", WorktreeID: w.ID, Outcome: "error", Details: map[string]any{"reason": reason}}
 		if w.Lease != nil {
 			ev.LeaseID, ev.Name, ev.Owner = w.Lease.ID, w.Lease.Name, w.Lease.Owner
@@ -426,10 +432,31 @@ func (r *reaper) retryBroken() {
 		if err != nil {
 			continue
 		}
-		gitErr := r.preserveAndRemove(w)
+		m.killOrphanCreate(r.ctx, w.Path) // the hold is ours, so its creator is dead
+		gitErr := r.removeWithin(w)
 		r.settleRetry(w, gitErr)
 		rel()
 	}
+}
+
+// removeWithin is preserveAndRemove bounded by reap-item-timeout, so one slow
+// removal cannot use up the whole reap deadline. A removal that outlasts the
+// bound reports gitrun.ErrTimedOut, which settleRetry treats as slow git: the
+// record stays for the next reap and this one moves on.
+func (r *reaper) removeWithin(w state.Worktree) error {
+	limit := r.m.Cfg.ReapItemTimeout
+	if limit.None || limit.D <= 0 {
+		return r.preserveAndRemove(w)
+	}
+	ictx, cancel := context.WithTimeout(r.ctx, limit.D)
+	defer cancel()
+	item := *r
+	item.ctx = ictx
+	err := item.preserveAndRemove(w)
+	if err != nil && ictx.Err() != nil && r.ctx.Err() == nil {
+		return fmt.Errorf("removing %s outlasted reap-item-timeout %s: %w", w.ID, limit.D, gitrun.ErrTimedOut)
+	}
+	return err
 }
 
 // neverLeased reports whether no lease ever took w, so nothing was written

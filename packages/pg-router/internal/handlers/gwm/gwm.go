@@ -225,6 +225,10 @@ func metaArgs(m map[string]string) []string {
 	return out
 }
 
+// pgGwmTermGrace is how long a timed-out pg-gwm call gets after SIGTERM to
+// clean up before SIGKILL.
+const pgGwmTermGrace = 15 * time.Second
+
 // Lease runs pg-gwm lease --or-renew for r.Name.
 func (c *CLI) Lease(ctx context.Context, r LeaseRequest) (Lease, error) {
 	args := []string{"lease", "--name", r.Name, "--or-renew"}
@@ -297,7 +301,10 @@ func (c *CLI) runTimeout(ctx context.Context, args []string, timeout time.Durati
 	if to <= 0 {
 		to = 2 * time.Minute
 	}
-	res := exec(ctx, cmdrun.Call{Name: bin, Args: args, Timeout: to})
+	// SIGTERM first, to pg-gwm's whole process group, lets pg-gwm stop its
+	// own git and record the worktree as broken; a bare SIGKILL of pg-gwm
+	// would leave the git it started running with no owner.
+	res := exec(ctx, cmdrun.Call{Name: bin, Args: args, Timeout: to, OwnProcGroup: true, TermGrace: pgGwmTermGrace})
 	if len(res.Stderr) > 0 {
 		slog.Info("pg-gwm stderr", "cmd", args[0], "stderr", strings.TrimSpace(string(res.Stderr)))
 	}

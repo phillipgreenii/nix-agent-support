@@ -101,7 +101,11 @@ Extensions:
   another repository, and MUST be cancelled with SIGTERM, then SIGKILL only if git has not exited after
   a 30-second grace, because a killed git leaves a lock behind and a git that had to be killed leaves
   its worktree broken. A zero-byte git index lock older than `index-lock-stale-after` (default 10 minutes)
-  MAY be removed only while the manager holds that worktree.
+  MAY be removed only while the manager holds that worktree. A record in a creation status or broken
+  that no command holds has a dead creator: it MUST NOT count toward `max`, and reap MUST stop any
+  git still creating that worktree (a lease client killed with SIGKILL cannot) before removing the
+  record. A removal in a reap is bounded by `reap-item-timeout` (default 5 minutes); one that
+  outlasts it is left for the next reap while the reap moves on.
 - **`INV-GWM-32`** <!-- uuid: 715fb890-c503-4988-9e55-0a239bbdfa41 --> — A scheduled job MUST run
   `pg-gwm reap --all-repos` every reaper interval (the reaper's own setting, `reaper.intervalSeconds`, default 600 seconds; it is not a per-repository key), over every repository in the
   user configuration and every repository in which a lease has been made (the manager MUST record each

@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"context"
 	"fmt"
 	"sort"
 
@@ -34,13 +35,29 @@ func (m *Manager) candidates(st *state.State) []*state.Worktree {
 	return append(avail, released...)
 }
 
-// counts tallies every managed worktree by effective status, and lists the
-// broken ones, for a max-reached refusal.
-func (m *Manager) counts(st *state.State) (map[state.Status]int, []string) {
+// countedWorktrees is how many managed worktrees count toward max. A record
+// whose creator is dead (creatorDead) does not count: nothing is working on
+// it, and reap or the next lease clears it.
+func (m *Manager) countedWorktrees(ctx context.Context, st *state.State) int {
+	n := 0
+	for _, w := range st.Worktrees {
+		if !m.creatorDead(ctx, w) {
+			n++
+		}
+	}
+	return n
+}
+
+// counts tallies the managed worktrees that count toward max by effective
+// status, and lists the broken ones among them, for a max-reached refusal.
+func (m *Manager) counts(ctx context.Context, st *state.State) (map[state.Status]int, []string) {
 	c := map[state.Status]int{}
 	var broken []string
 	now := m.now()
 	for _, w := range st.Worktrees {
+		if m.creatorDead(ctx, w) {
+			continue
+		}
 		c[w.Effective(now)]++
 		if w.Status == state.Broken {
 			broken = append(broken, w.ID)

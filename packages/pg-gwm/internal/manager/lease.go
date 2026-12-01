@@ -239,7 +239,7 @@ func (m *Manager) reserve(ctx context.Context, r LeaseRequest, mayReclaim bool) 
 	if p.opHold == nil && mayReclaim {
 		// Only a reclaim can give a worktree: at max, or with reuse on and an
 		// expired lease to take over (INV-GWM-19).
-		atMax := m.Cfg.Max != nil && len(st.Worktrees) >= *m.Cfg.Max
+		atMax := m.Cfg.Max != nil && m.countedWorktrees(ctx, st) >= *m.Cfg.Max
 		if atMax || (m.Cfg.Reuse && m.hasExpired(st)) {
 			w, err := m.reclaimOne(ctx, lk)
 			if err != nil {
@@ -361,8 +361,8 @@ func (m *Manager) newWorktreeID(st *state.State) string {
 // newWorktree is the create path of step 2: at max with no candidate it
 // refuses; otherwise it picks the slot and directory and checks the floor.
 func (m *Manager) newWorktree(ctx context.Context, st *state.State, lease *state.Lease, r LeaseRequest, now time.Time) (state.Worktree, error) {
-	if m.Cfg.Max != nil && len(st.Worktrees) >= *m.Cfg.Max {
-		counts, broken := m.counts(st)
+	if m.Cfg.Max != nil && m.countedWorktrees(ctx, st) >= *m.Cfg.Max {
+		counts, broken := m.counts(ctx, st)
 		return state.Worktree{}, ErrMaxReached(*m.Cfg.Max, counts, broken)
 	}
 	root := m.Cfg.WorktreeRoot
