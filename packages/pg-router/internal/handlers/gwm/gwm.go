@@ -32,6 +32,20 @@ type LeaseRequest struct {
 	Metadata          map[string]string
 	Branch            string
 	Create, Detach    bool
+	// Timeout bounds this lease call (a monorepo create or switch can take
+	// minutes); zero means CLI.Timeout, then two minutes.
+	Timeout time.Duration
+}
+
+// TimeoutError is a pg-gwm call killed at its timeout. Its text names the
+// verb and the configured duration.
+type TimeoutError struct {
+	Verb  string
+	After time.Duration
+}
+
+func (e *TimeoutError) Error() string {
+	return fmt.Sprintf("pg-gwm %s: timed out after %s", e.Verb, e.After)
 }
 
 // Lease is the record pg-gwm lease returned. Head is the worktree's commit at
@@ -231,7 +245,7 @@ func (c *CLI) Lease(ctx context.Context, r LeaseRequest) (Lease, error) {
 	if r.Branch != "" && !r.Create {
 		args = append(args, r.Branch)
 	}
-	out, err := c.run(ctx, args)
+	out, err := c.runTimeout(ctx, args, r.Timeout)
 	if err != nil {
 		return Lease{}, err
 	}
@@ -262,6 +276,12 @@ func (c *CLI) Lease(ctx context.Context, r LeaseRequest) (Lease, error) {
 }
 
 func (c *CLI) run(ctx context.Context, args []string) ([]byte, error) {
+	return c.runTimeout(ctx, args, 0)
+}
+
+// runTimeout is run with a per-call timeout; zero falls back to c.Timeout,
+// then two minutes.
+func (c *CLI) runTimeout(ctx context.Context, args []string, timeout time.Duration) ([]byte, error) {
 	exec := c.Exec
 	if exec == nil {
 		exec = cmdrun.Exec
@@ -270,7 +290,10 @@ func (c *CLI) run(ctx context.Context, args []string) ([]byte, error) {
 	if bin == "" {
 		bin = "pg-gwm"
 	}
-	to := c.Timeout
+	to := timeout
+	if to <= 0 {
+		to = c.Timeout
+	}
 	if to <= 0 {
 		to = 2 * time.Minute
 	}
@@ -282,7 +305,8 @@ func (c *CLI) run(ctx context.Context, args []string) ([]byte, error) {
 	case res.StartErr != nil:
 		return nil, fmt.Errorf("pg-gwm %s: %w", args[0], res.StartErr)
 	case res.TimedOut:
-		return nil, fmt.Errorf("pg-gwm %s: timed out after %s", args[0], to)
+		slog.Warn("pg-gwm call timed out", "cmd", args[0], "timeout", to.String())
+		return nil, &TimeoutError{Verb: args[0], After: to}
 	case res.CtxErr != nil:
 		return nil, fmt.Errorf("pg-gwm %s: %w", args[0], res.CtxErr)
 	case res.Code != 0 || res.Signal != "":

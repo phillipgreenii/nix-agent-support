@@ -170,6 +170,10 @@ type IsolationConfig struct {
 	// the dispatch returns), in pg-gwm's grammar ("3d"). Empty means
 	// DefaultParkedTTL. Worktree isolation only.
 	ParkedTTL string
+	// LeaseTimeout bounds the pg-gwm lease call (not renew, release or expire),
+	// in pg-gwm's grammar ("10m"). Creating or switching a monorepo worktree can
+	// take minutes. Empty means DefaultLeaseCallTimeout. Worktree isolation only.
+	LeaseTimeout string
 }
 
 const (
@@ -179,6 +183,8 @@ const (
 	// DefaultWorktreeLeaseTTL and DefaultParkedTTL are the lease TTL defaults.
 	DefaultWorktreeLeaseTTL = 30 * time.Minute
 	DefaultParkedTTL        = 72 * time.Hour
+	// DefaultLeaseCallTimeout is the default LeaseTimeout.
+	DefaultLeaseCallTimeout = 10 * time.Minute
 )
 
 // ReadOnly reports whether the role leases its worktree detached.
@@ -188,6 +194,12 @@ func (c IsolationConfig) ReadOnly() bool { return c.BranchAccess == BranchRead }
 // (the role file loader rejects an invalid one).
 func (c IsolationConfig) LeaseTTL() time.Duration {
 	return ttlOr(c.WorktreeLeaseTTL, DefaultWorktreeLeaseTTL)
+}
+
+// LeaseCallTimeout is the parsed LeaseTimeout, or the default when empty or
+// invalid (the role file loader rejects an invalid one).
+func (c IsolationConfig) LeaseCallTimeout() time.Duration {
+	return ttlOr(c.LeaseTimeout, DefaultLeaseCallTimeout)
 }
 
 // ParkTTL is the parsed ParkedTTL, or the default when empty or invalid.

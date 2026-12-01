@@ -753,6 +753,7 @@ let
           BranchAccess = roleCfg.ccpool.isolation.branchAccess;
           WorktreeLeaseTTL = roleCfg.ccpool.isolation.worktreeLeaseTTL;
           ParkedTTL = roleCfg.ccpool.isolation.parkedTTL;
+          LeaseTimeout = roleCfg.ccpool.isolation.leaseTimeout;
         }
         // lib.optionalAttrs (roleCfg.ccpool.isolation.type == "bead-worktree") {
           # bead-worktree (bead pg2-b49ydt): Go field names, rendered only for
@@ -1453,6 +1454,19 @@ let
                         works (`roles.IsolationConfig.WorktreeLeaseTTL`), a whole number of
                         days, hours, minutes or seconds (`d`, `h`, `m`, `s`). Worktree
                         isolation only.
+                      '';
+                    };
+                    leaseTimeout = lib.mkOption {
+                      type = lib.types.strMatching "[0-9]+[dhms]";
+                      default = "10m";
+                      example = "15m";
+                      description = ''
+                        How long the pg-gwm lease call (create or switch of the worktree)
+                        may run before the handler kills it
+                        (`roles.IsolationConfig.LeaseTimeout`), in the same duration grammar
+                        as `worktreeLeaseTTL`. Creating or switching a monorepo worktree can
+                        take minutes on a loaded host. Renew, release and expire keep their
+                        2-minute default. Worktree isolation only.
                       '';
                     };
                     parkedTTL = lib.mkOption {

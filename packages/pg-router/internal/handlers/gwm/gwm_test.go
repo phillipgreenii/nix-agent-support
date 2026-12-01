@@ -118,3 +118,47 @@ func TestByKeyAndRenewArgv(t *testing.T) {
 		t.Errorf("calls = %v", f.calls)
 	}
 }
+
+type timeoutExec struct {
+	calls []cmdrun.Call
+	res   cmdrun.Result
+}
+
+func (f *timeoutExec) run(_ context.Context, c cmdrun.Call) cmdrun.Result {
+	f.calls = append(f.calls, c)
+	return f.res
+}
+
+func TestCallTimeouts(t *testing.T) {
+	f := &timeoutExec{res: cmdrun.Result{Stdout: []byte(`{"id":"w","lease_id":"l","worktree_path":"/wt"}`)}}
+	c := &CLI{Exec: f.run, RepoRoot: "/root"}
+	ctx := context.Background()
+	if _, err := c.Lease(ctx, LeaseRequest{Name: "n", TTL: time.Minute, Timeout: 12 * time.Minute}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Lease(ctx, LeaseRequest{Name: "n", TTL: time.Minute}); err != nil {
+		t.Fatal(err)
+	}
+	_ = c.Renew(ctx, "l", time.Minute)
+	_ = c.Release(ctx, Key{LeaseID: "l"})
+	_ = c.Expire(ctx, Key{Name: "n"})
+	want := []time.Duration{12 * time.Minute, 2 * time.Minute, 2 * time.Minute, 2 * time.Minute, 2 * time.Minute}
+	for i, w := range want {
+		if f.calls[i].Timeout != w {
+			t.Errorf("call %d (%s) Timeout = %v, want %v", i, f.calls[i].Args[0], f.calls[i].Timeout, w)
+		}
+	}
+}
+
+func TestLeaseTimeoutErrorNamesConfiguredDuration(t *testing.T) {
+	f := &timeoutExec{res: cmdrun.Result{TimedOut: true}}
+	c := &CLI{Exec: f.run, RepoRoot: "/root"}
+	_, err := c.Lease(context.Background(), LeaseRequest{Name: "n", TTL: time.Minute, Timeout: 12 * time.Minute})
+	if err == nil || !strings.Contains(err.Error(), "timed out after 12m0s") {
+		t.Fatalf("err = %v, want it to name 12m0s", err)
+	}
+	var te *TimeoutError
+	if !errors.As(err, &te) || te.After != 12*time.Minute {
+		t.Errorf("err = %v is not a *TimeoutError of 12m", err)
+	}
+}

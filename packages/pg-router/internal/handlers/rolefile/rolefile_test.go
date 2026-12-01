@@ -851,3 +851,25 @@ func TestDecodeRole_gwmLeaseFields(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeRole_leaseTimeout(t *testing.T) {
+	r, err := loadRoleFile(mustWriteRoleFile(t, prefetchRoleBody(`{"Type":"worktree","LeaseTimeout":"15m"}`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := r.CCPool.Isolation.LeaseCallTimeout(); got != 15*time.Minute {
+		t.Errorf("LeaseCallTimeout = %v, want 15m", got)
+	}
+	d, err := loadRoleFile(mustWriteRoleFile(t, prefetchRoleBody(`{"Type":"worktree"}`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.CCPool.Isolation.LeaseCallTimeout(); got < 10*time.Minute {
+		t.Errorf("default LeaseCallTimeout = %v, want at least 10m", got)
+	}
+	for _, bad := range []string{`{"LeaseTimeout":"0m"}`, `{"LeaseTimeout":"10 minutes"}`, `{"LeaseTimeout":"m"}`, `{"LeaseTimeout":"1.5h"}`} {
+		if _, err := loadRoleFile(mustWriteRoleFile(t, prefetchRoleBody(bad))); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}

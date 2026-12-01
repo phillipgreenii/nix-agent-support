@@ -58,7 +58,7 @@ func (r *ccpoolRun) emitGWM(level, kind, msg string, fields map[string]any) {
 func (r *ccpoolRun) leaseWorktree(ctx context.Context, d DispatchContext, cc *roles.CCPoolConfig) (string, participant.Report, error) {
 	iso := gwmIsolation{
 		client: r.deps.GWM, git: r.deps.gitRun(), repoRoot: r.deps.Cfg.RepoRoot,
-		ttl: cc.Isolation.LeaseTTL(), readOnly: cc.Isolation.ReadOnly(),
+		ttl: cc.Isolation.LeaseTTL(), leaseTimeout: cc.Isolation.LeaseCallTimeout(), readOnly: cc.Isolation.ReadOnly(),
 	}
 	l, err := iso.lease(ctx, d.Role.Name, d.Item.ID, r.deps.ExternalID)
 	if err != nil {
@@ -102,6 +102,12 @@ func (r *ccpoolRun) mapGWMRefusal(ctx context.Context, d DispatchContext, cc *ro
 		if ge.Name == "" {
 			fields["error"] = ge.Sentinel.Error()
 		}
+	}
+	var te *gwm.TimeoutError
+	if errors.As(err, &te) {
+		// A timeout is a plain error, not a *gwm.Error: it falls through to the
+		// dispatch-failure default below, and the event names the timeout.
+		fields["timeout"] = te.After.String()
 	}
 	level, wrapped := "warn", error(nil)
 	switch {

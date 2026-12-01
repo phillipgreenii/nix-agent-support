@@ -12124,6 +12124,7 @@
                             };
                             branchAccess = "read";
                             worktreeLeaseTTL = "45m";
+                            leaseTimeout = "15m";
                             parkedTTL = "2d";
                           };
                         };
@@ -13411,6 +13412,8 @@
                         [ "$(jq -r .ccpool.isolation.BranchAccess "$twoRolesJson/feedback.json")" = read ]
                         [ "$(jq -r .ccpool.isolation.WorktreeLeaseTTL "$twoRolesJson/feedback.json")" = 45m ]
                         [ "$(jq -r .ccpool.isolation.ParkedTTL "$twoRolesJson/feedback.json")" = 2d ]
+                        [ "$(jq -r .ccpool.isolation.LeaseTimeout "$twoRolesJson/feedback.json")" = 15m ]
+                        [ "$(jq -r .ccpool.isolation.LeaseTimeout "$leaseDefaultsJson/lease.json")" = 10m ]
                         [ "$(jq -r .ccpool.isolation.BranchAccess "$leaseDefaultsJson/lease.json")" = write ]
                         [ "$(jq -r .ccpool.isolation.WorktreeLeaseTTL "$leaseDefaultsJson/lease.json")" = 30m ]
                         [ "$(jq -r .ccpool.isolation.ParkedTTL "$leaseDefaultsJson/lease.json")" = 3d ]

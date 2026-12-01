@@ -516,3 +516,39 @@ func TestLeaseWorktree_existingDirectoryDispatches(t *testing.T) {
 		t.Fatalf("wt=%q err=%v", wt, err)
 	}
 }
+
+// TestLeaseTimeoutReachesCallAndEvent proves the role's LeaseTimeout bounds the
+// lease call, that a timed-out lease names it in the error and in the
+// gwm_refusal event, and that it maps to a plain dispatch failure (not
+// capacity). The dispatch context carries no deadline of its own (the handler
+// runs it on context.Background()), so it outlasts the lease timeout.
+func TestLeaseTimeoutReachesCallAndEvent(t *testing.T) {
+	h := newGWMHarness(t, false)
+	h.role.CCPool.Isolation.LeaseTimeout = "15m"
+	h.gwm.On(gwmByVerb("lease")).Return(cmdrun.Result{TimedOut: true})
+	_, _, err := h.run.leaseWorktree(context.Background(), h.dispatchCtx(), h.role.CCPool)
+	if err == nil {
+		t.Fatal("a timed-out lease must fail")
+	}
+	if errors.Is(err, ErrPoolAtCapacity) {
+		t.Errorf("a timeout must be a dispatch failure, not capacity: %v", err)
+	}
+	if !strings.Contains(err.Error(), "timed out after 15m0s") {
+		t.Errorf("err = %v, want it to name 15m0s", err)
+	}
+	var n int
+	for _, c := range h.gwm.Calls() {
+		if len(c.Args) > 0 && c.Args[0] == "lease" {
+			n++
+			if c.Timeout != 15*time.Minute {
+				t.Errorf("lease Timeout = %v, want 15m", c.Timeout)
+			}
+		}
+	}
+	if n != 1 {
+		t.Errorf("lease calls = %d, want 1", n)
+	}
+	if ev := h.events(t); !strings.Contains(ev, `"kind":"gwm_refusal"`) || !strings.Contains(ev, `"timeout":"15m0s"`) {
+		t.Errorf("events row must carry the timeout: %s", ev)
+	}
+}

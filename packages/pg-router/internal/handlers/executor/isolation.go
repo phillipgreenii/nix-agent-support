@@ -218,7 +218,11 @@ type gwmIsolation struct {
 	git      GitRun
 	repoRoot string
 	ttl      time.Duration
-	readOnly bool
+	// leaseTimeout bounds the pg-gwm lease call. The dispatch context carries no
+	// deadline of its own (the handler's is context.Background()), so it
+	// outlasts this timeout, and the one retry below gets the same bound.
+	leaseTimeout time.Duration
+	readOnly     bool
 }
 
 // lease takes (or renews) the worktree lease for role and bead on behalf of
@@ -230,10 +234,11 @@ func (g gwmIsolation) lease(ctx context.Context, role, bead, session string) (gw
 	branch := gwmBranchPrefix + bead
 	exists := g.git(ctx, g.repoRoot, io.Discard, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch) == nil
 	req := gwm.LeaseRequest{
-		Repo:  g.repoRoot,
-		Name:  role + "/" + bead,
-		Owner: session,
-		TTL:   g.ttl,
+		Repo:    g.repoRoot,
+		Name:    role + "/" + bead,
+		Owner:   session,
+		TTL:     g.ttl,
+		Timeout: g.leaseTimeout,
 		Metadata: map[string]string{
 			"role": role, "bead": bead, "session": session,
 		},

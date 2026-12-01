@@ -232,7 +232,7 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 		default:
 			return roles.Role{}, fmt.Errorf("role config %s: isolation.branchAccess must be %q or %q, got %q", path, roles.BranchWrite, roles.BranchRead, iso.BranchAccess)
 		}
-		for name, v := range map[string]string{"worktreeLeaseTTL": iso.WorktreeLeaseTTL, "parkedTTL": iso.ParkedTTL} {
+		for name, v := range map[string]string{"worktreeLeaseTTL": iso.WorktreeLeaseTTL, "parkedTTL": iso.ParkedTTL, "leaseTimeout": iso.LeaseTimeout} {
 			if v == "" {
 				continue
 			}
