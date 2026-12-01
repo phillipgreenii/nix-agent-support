@@ -4,11 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
-	"path/filepath"
-	"sort"
 	"time"
-
-	ct "github.com/phillipgreenii/claude-transcript"
 
 	"github.com/phillipgreenii/pa-monitor/internal/core/limits"
 	"github.com/phillipgreenii/pa-monitor/internal/core/session"
@@ -147,8 +143,9 @@ func (m *Monitor) Scan(ctx context.Context, now time.Time) ([]*session.Session, 
 	keep := map[string]bool{} // files still wanted (by ref)
 	newTopo := make(map[string]sessionTopology, len(sessions))
 	cutoff := now.Add(-pricingWindow(now))
+	idx := newFileIndex(m.rd.files)
 	for _, s := range sessions {
-		fs := m.resolve(s)
+		fs := idx.resolve(s)
 		if fs == nil {
 			if m.sessionObs != nil && m.sessionObs.Criteria().matches(Transcript, time.Time{}, true, now) {
 				m.sessionObs.set(s.SessionID, transcript.Snapshot{})
@@ -162,7 +159,7 @@ func (m *Monitor) Scan(ctx context.Context, now time.Time) ([]*session.Session, 
 		if m.sessionObs != nil && m.sessionObs.Criteria().matches(Transcript, fs.last, true, now) {
 			m.sessionObs.set(s.SessionID, fs.snap)
 		}
-		subErr, maxSub := m.subagents(fs, keep)
+		subErr, maxSub := idx.subagents(fs, keep)
 		maxAct := laterOf(fs.last, maxSub)
 		if m.subErrObs != nil && m.subErrObs.Criteria().matches(Subagent, maxAct, true, now) {
 			m.subErrObs.set(s.SessionID, subErr)
@@ -259,77 +256,6 @@ func (m *Monitor) sync(ctx context.Context, now time.Time, ids []string) (foldEr
 		return nil, m.rd.facts.Wrap(foldErr)
 	}
 	return foldErr, nil
-}
-
-// resolve picks the transcript file of s: the one whose custom title is the
-// session's name, else the file named for the session id, else the newest in
-// its project; nil when the recorder holds none.
-func (m *Monitor) resolve(s *session.Session) *fileState {
-	slug := filepath.Base(filepath.Dir(s.TranscriptPath("")))
-	var cands []*fileState
-	for _, fs := range m.rd.files {
-		if fs.kind == kindTranscript && fs.project == slug {
-			cands = append(cands, fs)
-		}
-	}
-	if len(cands) == 0 {
-		for _, fs := range m.rd.files {
-			if fs.kind == kindTranscript && fs.session == s.SessionID {
-				cands = append(cands, fs)
-			}
-		}
-	}
-	if len(cands) == 0 {
-		return nil
-	}
-	sort.Slice(cands, func(i, j int) bool {
-		if !cands[i].last.Equal(cands[j].last) {
-			return cands[i].last.After(cands[j].last)
-		}
-		return cands[i].ref < cands[j].ref
-	})
-	if s.Name != "" {
-		for _, fs := range cands {
-			if fs.title == s.Name {
-				return fs
-			}
-		}
-	}
-	for _, fs := range cands {
-		if fs.session == s.SessionID {
-			return fs
-		}
-	}
-	return cands[0]
-}
-
-// subagents returns the latest terminal api error among the subagent files of
-// main's session (tagged FromSubagent) and the newest record time over them,
-// and marks those files as wanted.
-func (m *Monitor) subagents(main *fileState, keep map[string]bool) (*transcript.ErrorRecord, time.Time) {
-	var best *transcript.ErrorRecord
-	var maxLast time.Time
-	for ref, fs := range m.rd.files {
-		if fs.kind != kindSubagent || fs.session != main.session || fs.project != main.project {
-			continue
-		}
-		keep[ref] = true
-		maxLast = laterOf(maxLast, fs.last)
-		e := fs.snap.LastError
-		if e == nil || e.Kind == "" || !e.IsTerminal {
-			continue
-		}
-		if best == nil || e.At.After(best.At) {
-			cp := *e
-			best = &cp
-		}
-	}
-	if best == nil {
-		return nil, maxLast
-	}
-	best.IsContextLimit = ct.IsContextLimit(best.Kind, best.Text)
-	best.FromSubagent = true
-	return best, maxLast
 }
 
 // ResolvedPath returns sessionID's resolved transcript (the recorder's file
