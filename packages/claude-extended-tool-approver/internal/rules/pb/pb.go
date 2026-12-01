@@ -22,6 +22,7 @@
 //	actor                       --role V --scratchpad V
 //	drain isolate               --bead V --repo V --json --actor V --isolation V --session V --git-timeout V
 //	drain reclaim               --bead V --repo V --actor V --branch V --git-timeout V --json
+//	drain claim-next            --actor V --dir V --ready-arg V --skip V --retries V --json
 //	gate create                 --blocks V --repo V --commit V --commits V --reason V --json
 //	gate check                  --dry-run --json
 //	gate attach-verified-child  --impl V --title V --gate V --actor V --reason V --json
@@ -96,6 +97,10 @@ var leaves = map[string]spec{
 	"drain reclaim": {
 		"--bead": true, "--repo": true, "--actor": true, "--branch": true,
 		"--git-timeout": true, "--json": false,
+	},
+	"drain claim-next": {
+		"--actor": true, "--dir": true, "--ready-arg": true, "--skip": true,
+		"--retries": true, "--json": false,
 	},
 	"gate create": {
 		"--blocks": true, "--repo": true, "--commit": true, "--commits": true,

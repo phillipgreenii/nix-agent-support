@@ -372,7 +372,7 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// land stays unapproved here.
 		pggitlander.New(pe),
 		// pb approves the verbs and flags the pb command spec models (actor, drain
-		// isolate|reclaim, gate create|check|attach-verified-child, unstick), per the
+		// isolate|reclaim|claim-next, gate create|check|attach-verified-child, unstick), per the
 		// operator ruling that skill-prescribed pb commands are auto-approved; the
 		// spec alone drives only evaluate/replay, so without it every pb call
 		// abstained live and a dontAsk drain session could not isolate a bead.

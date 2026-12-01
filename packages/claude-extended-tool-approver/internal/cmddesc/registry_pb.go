@@ -107,6 +107,19 @@ func pbDrainReclaim() CommandSchema {
 	return s
 }
 
+// pbDrainClaimNext is `pb drain claim-next`. Like drain reclaim it post-dates the
+// 0.0.0-b674b6b9 host binary, so its provenance names the packages/pb source.
+// --dir is the bd -C target directory (an inert literal, as --repo is above);
+// the verb claims a bead through bd but declares no effect, per the model above.
+func pbDrainClaimNext() CommandSchema {
+	s := pbLeaf("drain claim-next", map[string]FlagSpec{
+		"--actor": literal1, "--dir": literal1, "--ready-arg": literal1,
+		"--skip": literal1, "--retries": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain claim-next --help (pb built from packages/pb, cmd/pb/drain_claim_next.go, 2026-12-01)"
+	return s
+}
+
 // pbGroup builds a pb verb group (`drain`, `gate`): only -h/--help of its own,
 // the leaves below it carry the real flags.
 func pbGroup(name string, subs map[string]CommandSchema) CommandSchema {
@@ -178,7 +191,8 @@ var pbSchema = CommandSchema{
 			// reclaim` (pg2-v3hsj). It post-dates the pb binary the other leaves
 			// were verified against, so its flags come from the source-built
 			// `pb drain reclaim --help` (packages/pb).
-			"reclaim": pbDrainReclaim(),
+			"reclaim":    pbDrainReclaim(),
+			"claim-next": pbDrainClaimNext(),
 		}),
 		"gate": pbGroup("gate", map[string]CommandSchema{
 			"create": pbLeaf("gate create", map[string]FlagSpec{

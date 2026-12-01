@@ -17,6 +17,7 @@ func TestSurface(t *testing.T) {
 		{"pb drain isolate --bead X --repo /abs/repo --bogus 1", false},
 		{"pb drain isolate --bead X --repo /abs/repo --json", true},
 		{"pb drain reclaim --bead X --repo /abs/repo --actor A", true},
+		{"pb drain claim-next --actor X --skip B --retries 2 --json", true},
 		{"pb gate check --dry-run", true},
 		{"pb gate check --json", true},
 		{"pb gate create --blocks X --repo r --commit abc --reason why", true},
