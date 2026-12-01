@@ -13,25 +13,30 @@ import (
 	"github.com/phillipgreenii/pg-gwm/internal/repo"
 )
 
+// DefaultMaxConcurrentCreates is the default of max-concurrent-creates: one
+// creation running and one queued behind it (creations run one at a time).
+const DefaultMaxConcurrentCreates = 2
+
 // RepoConfig is one repository's configuration; the TOML keys are the
 // behavior README's names.
 type RepoConfig struct {
-	WorktreeRoot        string   `toml:"worktree-root"`
-	WorktreeDirTemplate string   `toml:"worktree-dir-template"`
-	Min                 *int     `toml:"min"`
-	Max                 *int     `toml:"max"`
-	Reuse               bool     `toml:"reuse-reclaimed-worktrees"`
-	Clean               bool     `toml:"clean-reused-worktree"`
-	KeepList            []string `toml:"keep-list"`
-	ReuseHookPolicy     string   `toml:"reuse-hook-policy"`
-	FreeSpaceFloor      *uint64  `toml:"free-space-floor"`
-	DefaultTTL          Duration `toml:"default-ttl"`
-	LockWait            Duration `toml:"lock-wait"`
-	GitTimeout          Duration `toml:"git-timeout"`
-	CreateTimeout       Duration `toml:"create-timeout"`
-	ReapItemTimeout     Duration `toml:"reap-item-timeout"`
-	IndexLockStaleAfter Duration `toml:"index-lock-stale-after"`
-	TombstoneRetention  Duration `toml:"tombstone-retention"`
+	WorktreeRoot         string   `toml:"worktree-root"`
+	WorktreeDirTemplate  string   `toml:"worktree-dir-template"`
+	Min                  *int     `toml:"min"`
+	Max                  *int     `toml:"max"`
+	MaxConcurrentCreates *int     `toml:"max-concurrent-creates"`
+	Reuse                bool     `toml:"reuse-reclaimed-worktrees"`
+	Clean                bool     `toml:"clean-reused-worktree"`
+	KeepList             []string `toml:"keep-list"`
+	ReuseHookPolicy      string   `toml:"reuse-hook-policy"`
+	FreeSpaceFloor       *uint64  `toml:"free-space-floor"`
+	DefaultTTL           Duration `toml:"default-ttl"`
+	LockWait             Duration `toml:"lock-wait"`
+	GitTimeout           Duration `toml:"git-timeout"`
+	CreateTimeout        Duration `toml:"create-timeout"`
+	ReapItemTimeout      Duration `toml:"reap-item-timeout"`
+	IndexLockStaleAfter  Duration `toml:"index-lock-stale-after"`
+	TombstoneRetention   Duration `toml:"tombstone-retention"`
 	// Exceptions are the standing exceptions: worktrees that legitimately live
 	// outside pg-gwm. Declared as [[repos."<key>".exceptions]] tables.
 	Exceptions []Exception `toml:"exceptions"`
@@ -88,6 +93,10 @@ func withDefaults(c RepoConfig, main string) RepoConfig {
 	}
 	if c.WorktreeDirTemplate == "" {
 		c.WorktreeDirTemplate = "{{repo}}-wt-{{index}}"
+	}
+	if c.MaxConcurrentCreates == nil {
+		n := DefaultMaxConcurrentCreates
+		c.MaxConcurrentCreates = &n
 	}
 	if c.ReuseHookPolicy == "" {
 		c.ReuseHookPolicy = "run"

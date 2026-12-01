@@ -104,7 +104,7 @@ Extensions:
   MAY be removed only while the manager holds that worktree. A record in a creation status or broken
   that no command holds has a dead creator: it MUST NOT count toward `max`, and reap MUST stop any
   git still creating that worktree (a lease client killed with SIGKILL cannot) before removing the
-  record. A removal in a reap is bounded by `reap-item-timeout` (default 5 minutes); one that
+  record. A lease MUST NOT start a creation while `max-concurrent-creates` (default 2: one running, one queued, since creations run one at a time) worktrees are already being prepared or created by a live command; it MUST fail with `busy` and record nothing, so a burst of requesters queues behind the pool instead of starting one checkout each. A retry of a name already being prepared is not a new creation. A removal in a reap is bounded by `reap-item-timeout` (default 5 minutes); one that
   outlasts it is left for the next reap while the reap moves on.
 - **`INV-GWM-32`** <!-- uuid: 715fb890-c503-4988-9e55-0a239bbdfa41 --> — A scheduled job MUST run
   `pg-gwm reap --all-repos` every reaper interval (the reaper's own setting, `reaper.intervalSeconds`, default 600 seconds; it is not a per-repository key), over every repository in the

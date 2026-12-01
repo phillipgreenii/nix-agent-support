@@ -48,6 +48,18 @@ func (m *Manager) countedWorktrees(ctx context.Context, st *state.State) int {
 	return n
 }
 
+// creatingCount is the number of worktrees being prepared or created by a
+// live command (a record no command holds was abandoned and does not count).
+func (m *Manager) creatingCount(ctx context.Context, st *state.State) int {
+	n := 0
+	for _, w := range st.Worktrees {
+		if (w.Status == state.Preparing || w.Status == state.Creating) && !m.creatorDead(ctx, w) {
+			n++
+		}
+	}
+	return n
+}
+
 // counts tallies the managed worktrees that count toward max by effective
 // status, and lists the broken ones among them, for a max-reached refusal.
 func (m *Manager) counts(ctx context.Context, st *state.State) (map[state.Status]int, []string) {

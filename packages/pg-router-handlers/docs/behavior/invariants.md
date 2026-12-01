@@ -338,8 +338,16 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   to the working lease TTL. A lease that is not found, lost or already released is already over.
   The refusal of a lease call maps to an outcome, and each refusal MUST write an `events` row
   carrying the error name, its hint and the holder (the handler adds no counter of its own):
-  - `max-reached` and `busy` are a capacity decline, and `branch-in-use` is a busy decline that
-    names the holder;
+  - `max-reached` and `busy` are a capacity decline (`busy` includes `pg-gwm` refusing a new
+    creation because its limit of concurrent creations is reached), and `branch-in-use` is a busy
+    decline that names the holder;
+  - a lease call that times out is a capacity decline too, never a handler error: `pg-gwm` stops
+    the call and keeps the worktree record under the lease name, so the next attempt finds it by
+    name. The lease call (and only it) is bounded by the role's `LeaseTimeout`, default 10
+    minutes: the monorepo pool's measured creation took a mean of 92.3 seconds
+    (1845.5 s / 20 creates, 2026-12-01, host load average 58) and under load longer than the
+    two minutes that still bound the short verbs `renew`, `release` and `expire`. The
+    `events` row carries the timeout;
   - `low-disk` is an `ErrLowDisk` decline;
   - `name-held` is an internal error;
   - `ref-unresolvable`, `broken` and any other refusal are a dispatch failure, which runs the

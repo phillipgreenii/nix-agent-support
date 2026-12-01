@@ -519,8 +519,8 @@ func TestLeaseWorktree_existingDirectoryDispatches(t *testing.T) {
 
 // TestLeaseTimeoutReachesCallAndEvent proves the role's LeaseTimeout bounds the
 // lease call, that a timed-out lease names it in the error and in the
-// gwm_refusal event, and that it maps to a plain dispatch failure (not
-// capacity). The dispatch context carries no deadline of its own (the handler
+// gwm_refusal event, and that it maps to a retryable at-capacity decline, never
+// a handler error (the lease name stays with pg-gwm, so a retry finds it). The dispatch context carries no deadline of its own (the handler
 // runs it on context.Background()), so it outlasts the lease timeout.
 func TestLeaseTimeoutReachesCallAndEvent(t *testing.T) {
 	h := newGWMHarness(t, false)
@@ -530,8 +530,8 @@ func TestLeaseTimeoutReachesCallAndEvent(t *testing.T) {
 	if err == nil {
 		t.Fatal("a timed-out lease must fail")
 	}
-	if errors.Is(err, ErrPoolAtCapacity) {
-		t.Errorf("a timeout must be a dispatch failure, not capacity: %v", err)
+	if !errors.Is(err, ErrPoolAtCapacity) {
+		t.Errorf("a timeout must be a retryable decline, not a handler error: %v", err)
 	}
 	if !strings.Contains(err.Error(), "timed out after 15m0s") {
 		t.Errorf("err = %v, want it to name 15m0s", err)
@@ -550,5 +550,22 @@ func TestLeaseTimeoutReachesCallAndEvent(t *testing.T) {
 	}
 	if ev := h.events(t); !strings.Contains(ev, `"kind":"gwm_refusal"`) || !strings.Contains(ev, `"timeout":"15m0s"`) {
 		t.Errorf("events row must carry the timeout: %s", ev)
+	}
+}
+
+// TestSlowCreateDeclinesRetryableUnderDefaultBound: with no LeaseTimeout set,
+// the lease call is bounded well above the old two minutes, and a create that
+// still outlasts it is a retryable decline.
+func TestSlowCreateDeclinesRetryableUnderDefaultBound(t *testing.T) {
+	h := newGWMHarness(t, false)
+	h.gwm.On(gwmByVerb("lease")).Return(cmdrun.Result{TimedOut: true})
+	_, _, err := h.run.leaseWorktree(context.Background(), h.dispatchCtx(), h.role.CCPool)
+	if !errors.Is(err, ErrPoolAtCapacity) {
+		t.Fatalf("err = %v, want a retryable at-capacity decline", err)
+	}
+	for _, c := range h.gwm.Calls() {
+		if len(c.Args) > 0 && c.Args[0] == "lease" && c.Timeout <= 2*time.Minute {
+			t.Errorf("lease Timeout = %v, want above the old 2m bound", c.Timeout)
+		}
 	}
 }

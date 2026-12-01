@@ -88,6 +88,19 @@ func ErrBusy(holder string) *Error {
 	}
 }
 
+// ErrCreatesInFlight is a lease that would start another creation while the
+// repository's limit of concurrent creations is already in progress. It uses
+// the busy code, so a requester treats it as a retry-later refusal, and the
+// retry finds the same worktree by name once a creation finishes.
+func ErrCreatesInFlight(limit, inFlight int) *Error {
+	return &Error{
+		Name: "busy", Code: exitcode.Busy,
+		Message: fmt.Sprintf("%d worktree creations are already in progress (max-concurrent-creates is %d)", inFlight, limit),
+		Hint:    "retry in a moment: creations run one at a time, and a lease that already started one finds it by name",
+		Details: map[string]any{"holder": "worktree creations", "in_flight": inFlight, "max_concurrent_creates": limit},
+	}
+}
+
 // ErrMaxReached is a repository at max with nothing to reclaim.
 func ErrMaxReached(max int, counts map[state.Status]int, brokenIDs []string) *Error {
 	by := map[string]any{}

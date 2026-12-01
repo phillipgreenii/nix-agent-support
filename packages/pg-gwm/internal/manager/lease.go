@@ -365,6 +365,11 @@ func (m *Manager) newWorktree(ctx context.Context, st *state.State, lease *state
 		counts, broken := m.counts(ctx, st)
 		return state.Worktree{}, ErrMaxReached(*m.Cfg.Max, counts, broken)
 	}
+	if lim := m.Cfg.MaxConcurrentCreates; lim != nil && *lim > 0 {
+		if n := m.creatingCount(ctx, st); n >= *lim {
+			return state.Worktree{}, ErrCreatesInFlight(*lim, n)
+		}
+	}
 	root := m.Cfg.WorktreeRoot
 	in := config.TemplateInput{
 		Repo: m.Repo.Name, Name: lease.Name, LeaseID: lease.ID, Owner: lease.Owner,

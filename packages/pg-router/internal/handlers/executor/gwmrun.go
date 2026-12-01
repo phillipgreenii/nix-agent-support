@@ -105,14 +105,18 @@ func (r *ccpoolRun) mapGWMRefusal(ctx context.Context, d DispatchContext, cc *ro
 	}
 	var te *gwm.TimeoutError
 	if errors.As(err, &te) {
-		// A timeout is a plain error, not a *gwm.Error: it falls through to the
-		// dispatch-failure default below, and the event names the timeout.
+		// A timeout is a plain error, not a *gwm.Error. pg-gwm is still (or was
+		// just) preparing the worktree under the lease name, so the next attempt
+		// picks it up by name: the dispatch declines as backpressure (below), not
+		// as a handler error. The event names the timeout.
 		fields["timeout"] = te.After.String()
 	}
 	level, wrapped := "warn", error(nil)
 	switch {
 	case errors.Is(err, gwm.ErrMaxReached), errors.Is(err, gwm.ErrBusy), errors.Is(err, gwm.ErrBranchInUse):
 		wrapped = fmt.Errorf("%w: %v", ErrPoolAtCapacity, err)
+	case te != nil:
+		wrapped = fmt.Errorf("%w: isolation %s: %v", ErrPoolAtCapacity, d.Item.ID, err)
 	case errors.Is(err, gwm.ErrLowDisk):
 		wrapped = fmt.Errorf("isolation %s: %w: %v", d.Item.ID, ErrLowDisk, err)
 	case errors.Is(err, gwm.ErrNameHeld):
