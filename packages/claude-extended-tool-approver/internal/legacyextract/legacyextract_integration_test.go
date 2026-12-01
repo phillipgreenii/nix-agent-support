@@ -10,6 +10,7 @@ package legacyextract
 import (
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/goldencorpus"
@@ -200,30 +201,40 @@ func TestLegacyPnwfRowsGradeAgainstMarkerDirectory(t *testing.T) {
 	}
 }
 
-// TestLegacyGitdirRowsRunInsideARepository guards that every row extracted
-// from the gitdir rule's tests is graded inside a real repository, and that
-// no other family's rows are.
-func TestLegacyGitdirRowsRunInsideARepository(t *testing.T) {
+// TestLegacyRowsRunInsideARepositoryOnlyWhereTheOldTestDid guards which rows
+// are graded inside a real repository: every row of the gitdir rule's tests,
+// every row of the two engine integration tests that guard .git metadata, and
+// the primarycommit and primarypush rows whose old stub resolver was
+// canonMain(); no other row.
+func TestLegacyRowsRunInsideARepositoryOnlyWhereTheOldTestDid(t *testing.T) {
 	res, err := Run(repoRoot)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	gitdirRows := 0
+	gitdirRows, gitMetaRows, stubRows := 0, 0, 0
 	for _, r := range res.Rows {
-		isGitdir := false
+		want := false
 		for _, tag := range r.Tags {
 			if tag == "legacy-gitdir" {
-				isGitdir = true
+				want = true
+				gitdirRows++
+			}
+			if modeFamilies[tag] && r.CWDPathState.GitRepo {
+				want = true
+				stubRows++
 			}
 		}
-		if isGitdir {
-			gitdirRows++
+		for fn := range gitMetaEngineTests {
+			if strings.Contains(r.Notes, "internal/engine/engine_integration_test.go:"+fn+" ") {
+				want = true
+				gitMetaRows++
+			}
 		}
-		if r.CWDPathState.GitRepo != isGitdir {
-			t.Errorf("case %q: git_repo = %v, want %v", r.Case, r.CWDPathState.GitRepo, isGitdir)
+		if r.CWDPathState.GitRepo != want {
+			t.Errorf("case %q: git_repo = %v, want %v", r.Case, r.CWDPathState.GitRepo, want)
 		}
 	}
-	if gitdirRows == 0 {
-		t.Fatal("no legacy-gitdir rows extracted")
+	if gitdirRows == 0 || gitMetaRows == 0 || stubRows == 0 {
+		t.Fatalf("expected rows of all three kinds, got gitdir=%d gitmeta=%d canonMain=%d", gitdirRows, gitMetaRows, stubRows)
 	}
 }

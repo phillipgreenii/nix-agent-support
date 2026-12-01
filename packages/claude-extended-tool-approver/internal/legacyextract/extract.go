@@ -898,9 +898,53 @@ func processIdiomB(fset *token.FileSet, relFile, funcName string, rs *ast.RangeS
 			}
 		}
 		row := buildRow(relFile, funcName, i, name, cmd, declToVerdict[constName], hm)
+		applyStubResolverState(&row, fields)
 		row.Case = uniqueCase(row.Case, caseNames)
 		res.Rows = append(res.Rows, row)
 		res.Stats.Extracted++
+	}
+}
+
+// gitMetaEngineTests are the engine integration tests whose old rule chain
+// guarded .git metadata (the gitdir rule's role) on every row; they run in the
+// same protected-.git state the gitdir family's own tests do.
+var gitMetaEngineTests = map[string]bool{
+	"TestIntegration_GitDirDirectionAndRole":     true,
+	"TestIntegration_GitDirCensusFalsePositives": true,
+}
+
+// modeFamilies are the legacy tags whose table tests carry a per-row
+// permission-mode field the corpus can replay.
+var modeFamilies = map[string]bool{"legacy-primarycommit": true, "legacy-primarypush": true}
+
+// applyStubResolverState gives a primarycommit or primarypush row the state its
+// old table test ran with. Those tests (TestPrimaryCommitRule and
+// TestPrimaryCommit_MissingDir in internal/rules/primarycommit,
+// TestPrimaryPushRule in internal/rules/primarypush) drive the rule through a
+// stubResolver and a per-row permission-mode field. A row whose resolver is
+// canonMain() ran in a canonical clone checked out on the primary branch, which
+// is a git_repo fixture (HEAD on main, no linked-worktree marker); the
+// permission mode the row ran in is carried over when the corpus can express
+// it. A stub the fixture cannot express (a feature branch, a detached HEAD, a
+// linked worktree, a resolver error, a configured alias) leaves the row's state
+// unchanged: no state is invented.
+func applyStubResolverState(row *goldencorpus.Row, fields map[string]ast.Expr) {
+	if !modeFamilies[row.Tags[len(row.Tags)-1]] {
+		return
+	}
+	if me, ok := fields["mode"]; ok {
+		if bl, ok := me.(*ast.BasicLit); ok && bl.Kind == token.STRING {
+			if v, err := strconv.Unquote(bl.Value); err == nil && goldencorpus.Mode(v).Valid() {
+				row.Mode = goldencorpus.Mode(v)
+			}
+		}
+	}
+	if re, ok := fields["res"]; ok {
+		if call, ok := re.(*ast.CallExpr); ok && len(call.Args) == 0 {
+			if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "canonMain" {
+				row.CWDPathState.GitRepo = true
+			}
+		}
 	}
 }
 
@@ -960,7 +1004,7 @@ func buildRow(relFile, funcName string, idx int, name, cmd string, verdict golde
 			// The gitdir rule's tests all run inside a repository whose .git
 			// exists; without a real repository the new engine sees no git
 			// metadata to guard and the row grades against nothing.
-			GitRepo: family == "gitdir",
+			GitRepo: family == "gitdir" || (family == "engine" && gitMetaEngineTests[funcName]),
 		},
 		Mode:            goldencorpus.ModeDefault,
 		ExpectedVerdict: verdict,
