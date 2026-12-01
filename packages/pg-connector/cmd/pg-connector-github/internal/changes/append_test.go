@@ -26,6 +26,7 @@ func (r *rig) pendingRollup() store.PendingChange {
 	r.seedGroup(groups.Runs, runsContent("success"), "h1", "b1")
 	r.clk.Advance(time.Minute)
 	r.must(r.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
+	r.detailSettles()
 	p, ok := r.pending()
 	if !ok {
 		r.t.Fatal("no pending row")

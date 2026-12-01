@@ -124,6 +124,7 @@ func TestATombstoneMergesIntoAndEndsThePendingRow(t *testing.T) {
 	r.putQueries(store.QueryRow{Key: "mine", Configured: true, IDs: []string{ref}})
 	r.clk.Advance(time.Minute)
 	r.must(r.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
+	r.detailSettles()
 	if _, ok := r.pending(); !ok {
 		t.Fatal("no pending row")
 	}

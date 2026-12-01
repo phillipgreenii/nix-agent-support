@@ -247,18 +247,21 @@ func TestChangesQueueTheirDependentGroupsAtClass2OnceEach(t *testing.T) {
 		mutate func(*summary.Summary)
 		want   []string
 	}{
-		{"head", func(s *summary.Summary) { s.HeadRefOid = "head-2" }, []string{groups.Files, groups.Commits, groups.Runs}},
+		{"head", func(s *summary.Summary) { s.HeadRefOid = "head-2" }, []string{groups.Detail, groups.Files, groups.Commits, groups.Runs}},
 		{"base oid", func(s *summary.Summary) { s.BaseRefOid = "base-2" }, []string{groups.Files, groups.Commits, groups.Detail}},
 		{"base name", func(s *summary.Summary) { s.BaseRefName = "release" }, []string{groups.Files, groups.Commits, groups.Detail}},
 		{
 			"head and base", func(s *summary.Summary) { s.HeadRefOid, s.BaseRefOid = "head-2", "base-2" },
 			[]string{groups.Files, groups.Commits, groups.Runs, groups.Detail},
 		},
-		{"comment count", func(s *summary.Summary) { s.CommentCount++ }, []string{groups.Conversation}},
-		{"review count", func(s *summary.Summary) { s.ReviewCount++ }, []string{groups.Conversation}},
-		{"review thread count", func(s *summary.Summary) { s.ReviewThreadCount++ }, []string{groups.Conversation}},
-		{"updatedAt only", func(s *summary.Summary) { s.UpdatedAt = "2026-10-12T09:30:00Z" }, []string{groups.Conversation}},
-		{"checks state", func(s *summary.Summary) { s.ChecksState = "FAILURE" }, []string{groups.Runs}},
+		{"comment count", func(s *summary.Summary) { s.CommentCount++ }, []string{groups.Detail, groups.Conversation}},
+		{"review count", func(s *summary.Summary) { s.ReviewCount++ }, []string{groups.Detail, groups.Conversation}},
+		{"review thread count", func(s *summary.Summary) { s.ReviewThreadCount++ }, []string{groups.Detail, groups.Conversation}},
+		{"updatedAt only", func(s *summary.Summary) { s.UpdatedAt = "2026-10-12T09:30:00Z" }, []string{groups.Detail, groups.Conversation}},
+		{"review decision", func(s *summary.Summary) { s.ReviewDecision = "APPROVED" }, []string{groups.Detail}},
+		{"draft toggle", func(s *summary.Summary) { s.IsDraft = true }, []string{groups.Detail}},
+		{"state closed", func(s *summary.Summary) { s.State = "CLOSED" }, []string{groups.Detail}},
+		{"checks state", func(s *summary.Summary) { s.ChecksState = "FAILURE" }, []string{groups.Detail, groups.Runs}},
 		{"title only", func(s *summary.Summary) { s.Title = "Another title" }, nil},
 	}
 	for _, tc := range tests {
@@ -299,6 +302,43 @@ func TestChangesQueueTheirDependentGroupsAtClass2OnceEach(t *testing.T) {
 				t.Errorf("%d events, want %d", e.ev.total(), len(tc.want))
 			}
 		})
+	}
+}
+
+// The incident: a submitted review drops the reviewer from the requested
+// reviewers, which only the detail group carries. The review count rise must
+// queue detail so the stored review_requests stops naming the reviewer.
+func TestAReviewCountRiseRefetchesAStoredDetailRowThatNamesTheReviewer(t *testing.T) {
+	e := newEnv(t, groupsvctest.RigOptions{})
+	e.r.SeedSummary(node, e.r.Clock.Now())
+	e.f[groups.Detail].SetOutcome(func(tg groups.Target, n int) groups.Outcome {
+		reqs := []string{}
+		if n == 1 {
+			reqs = []string{"example-reviewer"}
+		}
+		content, _ := json.Marshal(map[string]any{"review_requests": reqs})
+		return groups.Outcome{Content: content, Stamps: tg.Stamps, Cost: 1}
+	})
+	e.seedGroup(groups.Detail)
+	var stored struct {
+		ReviewRequests []string `json:"review_requests"`
+	}
+	if err := json.Unmarshal(e.row(groups.Detail).Content, &stored); err != nil || len(stored.ReviewRequests) != 1 {
+		t.Fatalf("seeded detail = %s, err %v; want one requested reviewer", e.row(groups.Detail).Content, err)
+	}
+
+	e.refresh(func(s *summary.Summary) { s.ReviewCount++ })
+	e.drain()
+
+	if got := e.calls(groups.Detail); got != 2 {
+		t.Fatalf("%d detail fetches, want the seed and the review-triggered refetch", got)
+	}
+	stored.ReviewRequests = nil
+	if err := json.Unmarshal(e.row(groups.Detail).Content, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.ReviewRequests) != 0 {
+		t.Errorf("stored review_requests = %v, want none after the refetch", stored.ReviewRequests)
 	}
 }
 

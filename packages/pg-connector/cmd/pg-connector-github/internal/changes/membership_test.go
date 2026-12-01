@@ -76,6 +76,7 @@ func TestAMembershipRowMergesIntoAPendingRowAndLeavesItPending(t *testing.T) {
 	r.seedGroup(groups.Runs, runsContent("success"), "h1", "b1")
 	r.clk.Advance(time.Minute)
 	r.must(r.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
+	r.detailSettles()
 	before, _ := r.pending()
 
 	r.clk.Advance(time.Second)

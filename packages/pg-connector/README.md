@@ -370,6 +370,20 @@ calls, so `60 + 12`), MUST stay at or under the 4,000 points per hour usable cei
 whenever the string count or the list field set changes, using the logged `graphql_cost` rather than
 an estimate.
 
+Detail refetches are non-list spend. The detail group is queued at class 2 by every summary
+fingerprint change except a title-only or label-only one (head, base, review count or decision,
+draft, state, CI rollup, mergeability, or anything that queues conversation). A refetch is a
+`nodes(ids:)` batch booked at cost 1 per request (`detail/fetch.go`), so the cost is at most one
+point per queue and less when several ids share a batch. The measurable log is `events.jsonl` rows
+with `kind=origin`, `group=detail`, `batch_size` and `graphql_cost`. Arithmetic with stated
+assumptions (not a live measurement): 200 watched PRs, each changing its fingerprint 6 times an
+hour, gives 200 x 6 = 1,200 queues per hour, so at most 1,200 x 1 = 1,200 points per hour, which is
+30 percent of the 4,000 points per hour ceiling (1,200 / 4,000 = 0.30) before batching. With 20
+search strings the list spend is 20 x 2 x (60 + 12) = 2,880, and 2,880 + 1,200 = 4,080 would exceed
+the ceiling, so recompute with the real string count and the logged detail `graphql_cost` after
+deploy; if it does not fit, drop the update-time and comment-count triggers from `revalidate.Decide`
+and let a bare re-request stay bounded by the detail hard age.
+
 An event's `error` field is capped at 1024 bytes. A longer message keeps its first 256 bytes (the
 failing command) and its last bytes (the `gh` stderr, which names the cause), with an
 `...[N bytes elided]...` marker between them, so a connect failure, an HTTP 502/503/504, a timeout

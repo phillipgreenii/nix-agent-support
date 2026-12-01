@@ -108,6 +108,7 @@ func (l *lrig) rollupPending() {
 	l.seedGroup(groups.Runs, runsContent("success"), "h1", "b1")
 	l.clk.Advance(time.Minute)
 	l.must(l.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
+	l.detailSettles()
 	if got := l.awaitedGroups(); !slices.Equal(got, []string{groups.Runs}) {
 		l.t.Fatalf("awaited = %v, want [runs]", got)
 	}
@@ -172,6 +173,41 @@ func (l *lrig) sweep() int {
 	n, err := l.lc.Sweep(context.Background())
 	l.must(err)
 	return n
+}
+
+// A review submission queues detail and conversation; when the detail fetch
+// keeps failing the row is held only until the settle deadline, then appended.
+func TestAFailedDetailFetchHoldsAReviewRowOnlyUntilTheSettleDeadline(t *testing.T) {
+	l := newLifeRig(t)
+	l.seed(sample())
+	l.seedGroup(groups.Conversation, conversationContent(), "", "")
+	l.seedGroup(groups.Detail, detailContent(1), "h1", "b1")
+	l.clk.Advance(time.Minute)
+	l.must(l.changeSummary(func(s *summary.Summary) { s.ReviewCount++ }, nil))
+	if got := l.awaitedGroups(); !slices.Equal(got, []string{groups.Detail, groups.Conversation}) {
+		t.Fatalf("awaited = %v, want [detail conversation]", got)
+	}
+	l.clk.Advance(time.Second)
+	l.must(l.refresh(groups.Conversation, conversationContent(), "", "", l.clk.Now()))
+	// The detail fetch fails: it never refreshes. The row is still held.
+	if rows := l.changes(); len(rows) != 0 {
+		t.Fatalf("appended while detail was outstanding: %+v", rows)
+	}
+	l.clk.Advance(28 * time.Second)
+	if n := l.sweep(); n != 0 {
+		t.Fatalf("sweep before the deadline completed %d rows", n)
+	}
+	l.clk.Advance(time.Second)
+	if n := l.sweep(); n != 1 {
+		t.Fatalf("sweep at the deadline completed %d rows, want 1", n)
+	}
+	rows := l.changes()
+	if len(rows) != 1 || l.version() != 6 {
+		t.Fatalf("rows = %+v, version %d; want one row at version 6", rows, l.version())
+	}
+	if _, ok := l.pending(); ok {
+		t.Error("a pending row survived the deadline")
+	}
 }
 
 func TestSweepAppendsAPendingRowWhoseDeadlinePassedWithTheSummarysFieldsAndOneVersionBump(t *testing.T) {
@@ -535,6 +571,7 @@ func TestStatsCountsTheLastHourOnlyAndAnEventExactlyOneHourOldStillCounts(t *tes
 	// A failure 30 minutes later, on the same entity.
 	l.clk.Advance(30 * time.Minute)
 	l.must(l.changeSummary(func(s *summary.Summary) { s.ChecksState = "SUCCESS" }, nil))
+	l.detailSettles()
 	l.setLastError(groups.Runs, "boom")
 	l.clk.Advance(30 * time.Second)
 	l.sweep()

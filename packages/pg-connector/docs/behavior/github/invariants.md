@@ -94,6 +94,11 @@ restated.
   commit queues files, commits and CI runs; a changed base commit or base branch queues files,
   commits and detail; a changed comment, review or thread count, or update time, queues
   conversation; a changed known mergeability value queues detail; a changed CI rollup queues runs.
+  The detail group (review requests, merge-state status) MUST also be queued by a changed head
+  commit, review count, review decision, draft flag, CI rollup or pull request state, and whenever
+  conversation is queued, so every fingerprint change except a title-only or label-only one
+  refetches detail: the listing cannot see review requests, which GitHub clears when a review is
+  submitted. A bare re-request that moves nothing in the listing stays bounded by the hard age.
 - **`INV-GH-FRESH-5`** <!-- uuid: a1ff9a3a-87da-43a5-b184-b734c65c55cd --> — Each files, commits and runs row MUST record the head
   and base commit it was fetched for, and MUST be fresh only while those match the current summary.
   Content fetched for an old head MUST NOT be served as content for the new one, and MUST NOT settle
@@ -193,7 +198,7 @@ restated.
   every pending row before exit, and on start the daemon MUST re-queue each row's awaited groups or
   append it at once if its deadline has passed. Only a fetch that **started after** the detection
   (and after any later write invalidation) satisfies the barrier, and its recorded head and base MUST
-  match the detected summary (`INV-GH-FRESH-5`). While a row is pending for an entity, every further
+  match the detected summary (`INV-GH-FRESH-5`). Because detail is queued by every such change (`INV-GH-FRESH-4`), a pending row for a review, comment, push, draft, state or update-time change awaits detail too, so the appended row carries current review requests and merge-state status; if the detail fetch fails, the row waits only until the deadline. While a row is pending for an entity, every further
   change MUST merge into it: kinds are unioned, per field the earliest before and the latest after
   are kept, a field whose after equals its before again is dropped, and the deadline does not move.
   When every awaited group is refreshed or the deadline passes, the row MUST be appended with the

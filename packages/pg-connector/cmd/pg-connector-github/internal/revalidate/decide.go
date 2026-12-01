@@ -8,8 +8,13 @@
 //     the list fingerprint cannot trigger (it cannot see merge-state status or
 //     edited comment bodies).
 //   - QUEUE DEPENDENTS: when the summary changed in a way that stales other
-//     groups (head, base, conversation counts or updatedAt, a known mergeability
-//     move, the CI rollup), those groups are queued at class 2.
+//     groups, those groups are queued at class 2. The detail group (review
+//     requests, merge-state status) is queued by every fingerprint change but
+//     a title-only or label-only one: a head, base, review, review-decision,
+//     draft, state or CI-rollup move, a known mergeability move, or anything
+//     that queues conversation (comment, review or thread count, updatedAt).
+//     The list query cannot see those detail fields, so without this a
+//     submitted review left review_requests stale until the detail hard age.
 //   - POPULATE: a first sighting of a kept-alive PR books detail, conversation
 //     and runs for the background.
 //
@@ -74,6 +79,7 @@ func Decide(prev *summary.Summary, next summary.Stored) Plan {
 		cur := next.Summary
 		if cur.HeadRefOid != prev.HeadRefOid {
 			queue[groups.Files], queue[groups.Commits], queue[groups.Runs] = true, true, true
+			queue[groups.Detail] = true
 		}
 		if cur.BaseRefOid != prev.BaseRefOid || cur.BaseRefName != prev.BaseRefName {
 			queue[groups.Files], queue[groups.Commits], queue[groups.Detail] = true, true, true
@@ -81,9 +87,17 @@ func Decide(prev *summary.Summary, next summary.Stored) Plan {
 		if cur.CommentCount != prev.CommentCount || cur.ReviewCount != prev.ReviewCount ||
 			cur.ReviewThreadCount != prev.ReviewThreadCount || cur.UpdatedAt != prev.UpdatedAt {
 			queue[groups.Conversation] = true
+			// The detail group carries review_requests, which GitHub clears when
+			// a review is submitted and sets on a re-request; the list query
+			// cannot see it, so every conversation-moving change refetches it.
+			queue[groups.Detail] = true
+		}
+		if cur.ReviewDecision != prev.ReviewDecision || cur.IsDraft != prev.IsDraft || cur.State != prev.State {
+			queue[groups.Detail] = true
 		}
 		if cur.ChecksState != prev.ChecksState {
 			queue[groups.Runs] = true
+			queue[groups.Detail] = true
 		}
 	}
 	if next.MergeabilityChanged {

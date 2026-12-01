@@ -42,6 +42,7 @@ func TestARollupChangeAppendsNoRowUntilRunsIsRefreshedThenOneRowCarriesBoth(t *t
 	detected := r.clk.Now()
 
 	r.must(r.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
+	r.detailSettles()
 	if rows := r.changes(); len(rows) != 0 {
 		t.Fatalf("a row was appended before runs was refreshed: %+v", rows)
 	}
@@ -98,7 +99,7 @@ func TestNewlyAwaitedGroupsWithStoredContentGoStaleInTheSameTransaction(t *testi
 	r.clk.Advance(time.Minute)
 	r.must(r.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
 
-	for group, wantFresh := range map[string]time.Time{groups.Runs: r.clk.Now(), groups.Detail: t0.Add(time.Hour)} {
+	for group, wantFresh := range map[string]time.Time{groups.Runs: r.clk.Now(), groups.Detail: r.clk.Now()} {
 		var row store.GroupRow
 		r.must(r.inTx(func(tx *store.Tx) error {
 			var err error
@@ -122,11 +123,12 @@ func TestAHeadChangeWaitsForFilesCommitsAndRuns(t *testing.T) {
 	r.seedGroup(groups.Runs, runsContent("success"), "h1", "b1")
 	r.clk.Advance(time.Minute)
 	r.must(r.changeSummary(func(s *summary.Summary) { s.HeadRefOid = "h2" }, nil))
-	if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Files, groups.Commits, groups.Runs}) {
-		t.Fatalf("awaited = %v, want files commits runs", got)
+	if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Detail, groups.Files, groups.Commits, groups.Runs}) {
+		t.Fatalf("awaited = %v, want detail files commits runs", got)
 	}
 
 	r.clk.Advance(time.Second)
+	r.detailSettles()
 	r.must(r.refresh(groups.Files, filesContent("b"), "h2", "b1", r.clk.Now()))
 	r.must(r.refresh(groups.Commits, commitsContent("c2"), "h2", "b1", r.clk.Now()))
 	if rows := r.changes(); len(rows) != 0 {
@@ -211,11 +213,12 @@ func TestASummaryChangeWithAnEmptyResultThatQueuesDependentsStillCreatesThePendi
 	if !ok || len(p.Kinds) != 0 {
 		t.Fatalf("pending = %+v, ok %v; want a pending row with no kinds", p, ok)
 	}
-	if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Conversation}) {
-		t.Fatalf("awaited = %v, want [conversation]", got)
+	if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Detail, groups.Conversation}) {
+		t.Fatalf("awaited = %v, want [detail conversation]", got)
 	}
-	// The dependent refreshes and changes nothing: the merged result is empty.
+	// The dependents refresh and change nothing: the merged result is empty.
 	r.clk.Advance(time.Second)
+	r.detailSettles()
 	r.must(r.refresh(groups.Conversation, conversationContent(), "", "", r.clk.Now()))
 	if rows := r.changes(); len(rows) != 0 {
 		t.Fatalf("rows = %+v, want none", rows)
@@ -242,6 +245,7 @@ func TestASecondSummaryChangeMergesIntoThePendingRow(t *testing.T) {
 	first, _ := r.pending()
 	r.clk.Advance(time.Second)
 	r.must(r.refresh(groups.Files, filesContent("b"), "h2", "b1", r.clk.Now()))
+	r.detailSettles()
 	if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Commits, groups.Runs}) {
 		t.Fatalf("awaited = %v", got)
 	}
@@ -263,8 +267,8 @@ func TestASecondSummaryChangeMergesIntoThePendingRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(aw) != 3 || aw[0].Group != groups.Files || !aw[0].Since.Equal(secondAt) {
-		t.Errorf("awaited = %+v, want files (renewed at the second change), commits, runs", aw)
+	if len(aw) != 4 || aw[0].Group != groups.Detail || aw[1].Group != groups.Files || !aw[1].Since.Equal(secondAt) {
+		t.Errorf("awaited = %+v, want detail, files (renewed at the second change), commits, runs", aw)
 	}
 	fs, _ := classify.DecodeFields(p.Fields)
 	var names []string
@@ -279,6 +283,7 @@ func TestASecondSummaryChangeMergesIntoThePendingRow(t *testing.T) {
 	}
 
 	r.clk.Advance(time.Second)
+	r.detailSettles()
 	for _, g := range []struct{ name, content string }{
 		{groups.Files, filesContent("c")}, {groups.Commits, commitsContent("c3")}, {groups.Runs, runsContent("failure")},
 	} {
@@ -335,6 +340,7 @@ func TestAnUnparseableUpdatedAtLeavesTheOriginTimeUnknownAndSkipsDetected(t *tes
 	s.UpdatedAt = "not a time"
 	r.seed(s)
 	r.must(r.changeSummary(func(s *summary.Summary) { s.IsDraft = true }, nil))
+	r.detailSettles()
 	rows := r.changes()
 	if len(rows) != 1 || !rows[0].OriginUpdatedAt.IsZero() {
 		t.Fatalf("rows = %+v, want one with no origin time", rows)

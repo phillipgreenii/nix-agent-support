@@ -56,6 +56,7 @@ func TestAFetchThatStartedBeforeTheDetectionDoesNotSatisfyTheBarrierButItsFields
 	r.clk.Advance(time.Minute)
 	started := r.clk.Now().Add(-time.Second) // began before the detection
 	r.must(r.changeSummary(func(s *summary.Summary) { s.ChecksState = "FAILURE" }, nil))
+	r.detailSettles()
 
 	r.must(r.refresh(groups.Runs, runsContent("failure"), "h1", "b1", started))
 	if rows := r.changes(); len(rows) != 0 {
@@ -94,8 +95,8 @@ func TestAFetchRecordedForAnotherHeadOrBaseDoesNotSatisfyTheBarrier(t *testing.T
 			r.clk.Advance(time.Second)
 
 			r.must(r.refresh(groups.Files, filesContent("b"), c.head, c.base, r.clk.Now()))
-			if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Files, groups.Commits, groups.Runs}) {
-				t.Fatalf("awaited = %v, want all three still awaited", got)
+			if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Detail, groups.Files, groups.Commits, groups.Runs}) {
+				t.Fatalf("awaited = %v, want all four still awaited", got)
 			}
 			p, _ := r.pending()
 			fs, _ := classify.DecodeFields(p.Fields)
@@ -104,8 +105,8 @@ func TestAFetchRecordedForAnotherHeadOrBaseDoesNotSatisfyTheBarrier(t *testing.T
 			}
 
 			r.must(r.refresh(groups.Files, filesContent("c"), "h2", "b1", r.clk.Now()))
-			if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Commits, groups.Runs}) {
-				t.Errorf("awaited = %v, want commits runs after the matching fetch", got)
+			if got := r.awaitedGroups(); !slices.Equal(got, []string{groups.Detail, groups.Commits, groups.Runs}) {
+				t.Errorf("awaited = %v, want detail commits runs after the matching fetch", got)
 			}
 		})
 	}
@@ -118,6 +119,7 @@ func TestAnUnstampedGroupIgnoresTheRecordedHeadAndBase(t *testing.T) {
 	r.must(r.changeSummary(func(s *summary.Summary) { s.CommentCount = 3 }, nil))
 	r.clk.Advance(time.Second)
 	r.must(r.refresh(groups.Conversation, conversationContent(), "", "", r.clk.Now()))
+	r.detailSettles()
 	if _, ok := r.pending(); ok {
 		t.Fatal("the conversation fetch did not end the barrier")
 	}

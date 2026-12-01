@@ -24,6 +24,7 @@ func stored(prev, cur summary.Summary) summary.Stored {
 func TestDecideTable(t *testing.T) {
 	tests := []struct {
 		name   string
+		prior  func(*summary.Summary) // changes the previous summary, when a row starts from another state
 		mutate func(*summary.Summary)
 		next   func(*summary.Stored)
 		want   Plan
@@ -31,7 +32,7 @@ func TestDecideTable(t *testing.T) {
 		{name: "unchanged fingerprint extends detail and conversation", want: Plan{Extend: []string{groups.Detail, groups.Conversation}}},
 		{
 			name: "head changed", mutate: func(s *summary.Summary) { s.HeadRefOid = "head-2" },
-			want: Plan{Queue: []string{groups.Files, groups.Commits, groups.Runs}},
+			want: Plan{Queue: []string{groups.Detail, groups.Files, groups.Commits, groups.Runs}},
 		},
 		{
 			name: "base oid changed", mutate: func(s *summary.Summary) { s.BaseRefOid = "base-2" },
@@ -43,19 +44,35 @@ func TestDecideTable(t *testing.T) {
 		},
 		{
 			name: "comment count changed", mutate: func(s *summary.Summary) { s.CommentCount++ },
-			want: Plan{Queue: []string{groups.Conversation}},
+			want: Plan{Queue: []string{groups.Detail, groups.Conversation}},
 		},
 		{
 			name: "review count changed", mutate: func(s *summary.Summary) { s.ReviewCount++ },
-			want: Plan{Queue: []string{groups.Conversation}},
+			want: Plan{Queue: []string{groups.Detail, groups.Conversation}},
 		},
 		{
 			name: "review thread count changed", mutate: func(s *summary.Summary) { s.ReviewThreadCount++ },
-			want: Plan{Queue: []string{groups.Conversation}},
+			want: Plan{Queue: []string{groups.Detail, groups.Conversation}},
 		},
 		{
 			name: "updatedAt changed", mutate: func(s *summary.Summary) { s.UpdatedAt = "2026-10-12T09:00:00Z" },
-			want: Plan{Queue: []string{groups.Conversation}},
+			want: Plan{Queue: []string{groups.Detail, groups.Conversation}},
+		},
+		{
+			name: "review decision changed", mutate: func(s *summary.Summary) { s.ReviewDecision = "APPROVED" },
+			want: Plan{Queue: []string{groups.Detail}},
+		},
+		{
+			name: "draft toggled", mutate: func(s *summary.Summary) { s.IsDraft = true },
+			want: Plan{Queue: []string{groups.Detail}},
+		},
+		{
+			name: "open to closed", mutate: func(s *summary.Summary) { s.State = "CLOSED" },
+			want: Plan{Queue: []string{groups.Detail}},
+		},
+		{
+			name: "open to merged", mutate: func(s *summary.Summary) { s.State = "MERGED" },
+			want: Plan{Queue: []string{groups.Detail}},
 		},
 		{
 			name: "known mergeability change", mutate: func(s *summary.Summary) { s.Mergeable = "CONFLICTING" },
@@ -68,7 +85,7 @@ func TestDecideTable(t *testing.T) {
 		},
 		{
 			name: "checks state changed", mutate: func(s *summary.Summary) { s.ChecksState = "FAILURE" },
-			want: Plan{Queue: []string{groups.Runs}},
+			want: Plan{Queue: []string{groups.Detail, groups.Runs}},
 		},
 		{
 			name:   "head and base changed together queue each group once",
@@ -87,25 +104,31 @@ func TestDecideTable(t *testing.T) {
 		{name: "label only changes nothing", mutate: func(s *summary.Summary) { s.Labels = []string{"bug"}; s.LabelCount = 1 }, want: Plan{}},
 		{
 			name:   "terminal PR with an unchanged fingerprint is not extended",
+			prior:  func(s *summary.Summary) { s.State = "MERGED" },
 			mutate: func(s *summary.Summary) { s.State = "MERGED" },
 			next:   func(st *summary.Stored) { st.PrevFingerprint = st.Fingerprint },
 			want:   Plan{},
 		},
 		{
 			name:   "closed PR with an unchanged fingerprint is not extended",
+			prior:  func(s *summary.Summary) { s.State = "CLOSED" },
 			mutate: func(s *summary.Summary) { s.State = "CLOSED" },
 			next:   func(st *summary.Stored) { st.PrevFingerprint = st.Fingerprint },
 			want:   Plan{},
 		},
 		{
 			name:   "terminal PR whose head changed still queues its dependents",
+			prior:  func(s *summary.Summary) { s.State = "MERGED" },
 			mutate: func(s *summary.Summary) { s.State = "MERGED"; s.HeadRefOid = "head-2" },
-			want:   Plan{Queue: []string{groups.Files, groups.Commits, groups.Runs}},
+			want:   Plan{Queue: []string{groups.Detail, groups.Files, groups.Commits, groups.Runs}},
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			prev, cur := baseSummary(), baseSummary()
+			if tc.prior != nil {
+				tc.prior(&prev)
+			}
 			if tc.mutate != nil {
 				tc.mutate(&cur)
 			}

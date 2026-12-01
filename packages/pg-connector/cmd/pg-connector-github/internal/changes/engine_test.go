@@ -224,6 +224,14 @@ func (r *rig) pending() (store.PendingChange, bool) {
 	return ps[0], true
 }
 
+// detailSettles refreshes the detail group at the current instant, so a change
+// that also queues detail (every change but a title-only or label-only one)
+// leaves only its other awaited groups outstanding.
+func (r *rig) detailSettles() {
+	r.t.Helper()
+	r.must(r.refresh(groups.Detail, detailContent(1), "", "", r.clk.Now()))
+}
+
 func (r *rig) awaitedGroups() []string {
 	r.t.Helper()
 	p, ok := r.pending()
