@@ -31,9 +31,15 @@ func TestDoctorReadsLastSeenWithoutRacingTick(t *testing.T) {
 	rel := "projects/example-project/" + sess + "/subagents/agent-1.meta.json"
 	e.write(rel, `{"agentType":"example"}`, e.clk.Now().Add(-time.Minute), false)
 	e.ingest(rel)
-	// Change the original after it was recorded, with an older mtime, so the
-	// snapshot comparison differs and the Doctor asks for the file's last-seen time.
-	e.write(rel, `{"agentType":"changed"}`, e.clk.Now().Add(-48*time.Hour), false)
+	// Change the original after it was recorded, so the snapshot comparison
+	// differs and the Doctor asks for the file's last-seen time. The new mtime
+	// MUST NOT be older than the file's creation: on macOS, setting an mtime
+	// before the birth time moves the birth time back, the stored identity no
+	// longer matches, and the Doctor skips the file as gone (it never reaches
+	// the last-seen read). The file was created with a mtime of one minute
+	// ago, so 30 seconds ago is later than its birth and earlier than the
+	// snapshot's last-seen time.
+	e.write(rel, `{"agentType":"changed"}`, e.clk.Now().Add(-30*time.Second), false)
 
 	// tickAtPrefetch is closed by Tick just before it writes the cache; the
 	// Doctor's read waits for it so the read cannot finish before Tick has
