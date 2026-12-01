@@ -7,6 +7,10 @@ import { Controller, END_REASONS, parseAllow, resolveStateDir, type Io } from '.
 // else ~/.local/state/pg-claude-control. run.allow: PG_CLAUDE_CONTROL_RUN_ALLOW (comma-separated,
 // default exit,clear,compact). The engine refuses a module that binds or passes `$`, so each hook
 // spells out its own closures.
+// A bounded stderr tail (last lines, capped bytes) rides on the listener exit events.
+const TAIL_LINES = 5
+const TAIL_BYTES = 1024
+
 export const register: Register = on => {
   let ctl: Controller | undefined
 
@@ -51,12 +55,14 @@ export const register: Register = on => {
         const t0 = await io.now()
         let code: number | null = null
         let refused = false
+        let listenerPid: string | null = null
+        const tail: string[] = []
+        let err = ''
         try {
           const child = $.process.spawn({
             argv: ['bash', `${$.plugin.root}/scripts/listen.sh`],
             env: { PG_CLAUDE_CONTROL_STATE_DIR: stateDir },
           })
-          let err = ''
           for await (const piece of child) {
             if ('stream' in piece) {
               if (piece.stream === 'stdout') {
@@ -66,9 +72,12 @@ export const register: Register = on => {
                 const nl = err.lastIndexOf('\n')
                 if (nl >= 0) {
                   for (const l of err.slice(0, nl).split('\n')) {
+                    tail.push(l)
+                    if (tail.length > TAIL_LINES) tail.shift()
                     const m = /^(\w+)(?::\s*(.*))?$/.exec(l.trim())
                     if (m) {
                       if (m[1] === 'inbox_dir_refused') refused = true
+                      if (m[1] === 'listener_started') listenerPid = (m[2] ?? '').trim().slice(0, 20)
                       await c.event(io, m[1], { detail: m[2] ?? '' })
                     }
                   }
@@ -82,10 +91,21 @@ export const register: Register = on => {
         } catch (err2) {
           await c.event(io, 'listener_error', { error: String(err2) })
         }
+        if (err.trim()) {
+          tail.push(err.trim())
+          if (tail.length > TAIL_LINES) tail.shift()
+        }
+        const diag = {
+          pid: listenerPid,
+          exit: code,
+          ranMs: (await io.now()) - t0,
+          stderrTail: tail.join('\n').slice(-TAIL_BYTES),
+        }
         if (refused || code === 20) return // inbox directory refused: nothing to respawn into
         const d = c.respawn.onExit((await io.now()) - t0)
+        await c.event(io, 'listener.exit', { ...diag, tries: d.consecutive })
         if (d.giveUp) {
-          await c.event(io, 'listener.gave_up', { tries: d.consecutive })
+          await c.event(io, 'listener.gave_up', { ...diag, tries: d.consecutive })
           return
         }
         await $.clock.sleep(d.pauseMs)

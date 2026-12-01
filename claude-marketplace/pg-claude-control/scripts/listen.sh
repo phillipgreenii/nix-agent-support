@@ -62,6 +62,8 @@ prepare_dir "$state"
 prepare_dir "$inbox"
 prepare_dir "$inbox/payloads"
 
+printf 'listener_started: %s\n' "$parent" >&2
+
 trap cleanup EXIT
 trap 'exit 0' TERM INT HUP
 

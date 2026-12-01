@@ -10,6 +10,7 @@ type Piece = { stream: 'stdout' | 'stderr'; text: string } | { code: number }
 // run drives session.start with a fake engine whose listener child yields the given pieces per
 // spawn (a spawn past the script hangs forever), and returns once `settle` ms pass quietly.
 async function run(scripts: Piece[][]) {
+  const events: Record<string, any>[] = []
   const handlers: Record<string, (...a: any[]) => any> = {}
   register(((name: string, fn: (...a: any[]) => any) => {
     handlers[name] = fn
@@ -24,7 +25,10 @@ async function run(scripts: Piece[][]) {
     clock: { now: () => Date.now(), sleep: async () => void sleeps++ },
     fs: { read: async () => '', write: async () => undefined },
     process: {
-      run: async () => ({ exitCode: 0 }),
+      run: async (argv: string[], init?: { stdin?: string }) => {
+        if (argv[0] === 'tee' && init?.stdin) events.push(JSON.parse(init.stdin))
+        return { exitCode: 0 }
+      },
       spawn: () => {
         const pieces = scripts[spawns++]
         return (async function* () {
@@ -41,7 +45,7 @@ async function run(scripts: Piece[][]) {
   await handlers['session.start']($, { sessionId: 's' }, async (e: unknown) => e)
   await new Promise(r => setTimeout(r, 200))
   process.off('unhandledRejection', onRej)
-  return { spawns, sleeps, rejections }
+  return { spawns, sleeps, rejections, events }
 }
 
 test('a listener that refuses the inbox directory is not respawned', async () => {
@@ -63,4 +67,24 @@ test('a listener that exits otherwise is respawned after the pause', async () =>
   assert.deepEqual(r.rejections, [])
   assert.equal(r.sleeps, 1)
   assert.equal(r.spawns, 2)
+})
+
+test('listener exit and gave_up events carry the pid, exit code and a bounded stderr tail', async () => {
+  const noisy = (n: number): Piece[] => [
+    { stream: 'stderr', text: 'listener_started: 4242\n' },
+    ...Array.from({ length: 8 }, (_, i): Piece => ({ stream: 'stderr', text: `line ${i}${'x'.repeat(n)}\n` })),
+    { stream: 'stderr', text: 'partial no newline' },
+    { code: 3 },
+  ]
+  const r = await run(Array.from({ length: 6 }, () => noisy(400)))
+  const exits = r.events.filter(e => e.event === 'listener.exit')
+  const gave = r.events.filter(e => e.event === 'listener.gave_up')
+  assert.equal(exits.length, 6)
+  assert.equal(gave.length, 1)
+  assert.equal(gave[0].pid, '4242')
+  assert.equal(gave[0].exit, 3)
+  assert.equal(gave[0].tries, 6)
+  assert.ok(gave[0].stderrTail.length <= 1024)
+  assert.ok(gave[0].stderrTail.endsWith('partial no newline'))
+  assert.ok(gave[0].stderrTail.split('\n').length <= 5)
 })

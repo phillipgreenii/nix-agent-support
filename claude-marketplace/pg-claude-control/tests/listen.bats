@@ -163,3 +163,9 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
   wait_for 3 bash -c "! kill -0 $lpid 2>/dev/null"
   PARENT=""
 }
+
+# bats test_tags=fast
+@test "the listener announces its parent's pid on stderr at start" {
+  start_listener
+  wait_for 3 grep -qx "listener_started: $PARENT" "$ERR"
+}
