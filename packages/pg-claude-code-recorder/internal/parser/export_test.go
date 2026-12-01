@@ -7,5 +7,5 @@ import "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-c
 func (p *Parser) ParseStoredForTest(files []store.File, stop <-chan struct{}) (int, error) {
 	p.run.Lock()
 	defer p.run.Unlock()
-	return p.parseStored(files, nil, stop)
+	return p.parseStored(files, nil, nil, stop)
 }

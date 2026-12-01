@@ -200,3 +200,40 @@ func TestDrainUntilPutsUnvisitedFilesBackIntoPending(t *testing.T) {
 		t.Fatalf("records after the next drain = %d, want 2", n)
 	}
 }
+
+// A drain reads every dirty file and its generations in ONE read transaction,
+// not two statements (each taking the WAL shared-memory lock) per file, and
+// still parses every byte.
+func TestDrainReadsFilesAndGenerationsInOneTransaction(t *testing.T) {
+	read := func(files int) (begins int64, selects int64) {
+		name := fmt.Sprintf("drain-one-read-tx-%d", files)
+		c := countdriver.Register(name)
+		k := testkit.New(t)
+		k.StoreOptions = store.Options{DriverName: name}
+		k.Reopen()
+		var ids []int64
+		for i := 0; i < files; i++ {
+			body := strings.ReplaceAll(transcriptFixture, "example-session-1", fmt.Sprintf("example-session-%d", i))
+			ids = append(ids, k.Add("example-proj", fmt.Sprintf("example-session-%d.jsonl", i), body))
+		}
+		k.Parse()
+		for _, id := range ids {
+			k.Append(id, "")
+		}
+		p := parser.New(parser.Config{Store: k.Store, Sources: sources.All(), ClaudeDir: testkit.ClaudeDir})
+		for _, id := range ids {
+			p.Notify(id)
+		}
+		c.Reset()
+		if err := p.Drain(); err != nil {
+			t.Fatal(err)
+		}
+		return c.Begins(), c.Matching("FROM generations WHERE file_id=?")
+	}
+	// Nothing is left to parse, so the only transaction is the read-ahead.
+	b3, _ := read(3)
+	b12, _ := read(12)
+	if b3 != 1 || b12 != 1 {
+		t.Fatalf("read transactions: %d for 3 files, %d for 12; want 1 each", b3, b12)
+	}
+}

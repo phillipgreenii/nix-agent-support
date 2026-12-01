@@ -227,6 +227,13 @@ func (s *Settler) removeLockedBody(ctx context.Context, opt RemoveOptions, now t
 		}
 	}
 	var todo []*conv
+	// A pass that never yields the run lock reads the registry and last-seen
+	// facts of every Conversation in one read transaction up front, instead of
+	// one statement (one WAL shared-memory lock round trip) per Conversation.
+	endPrefetch := func() {}
+	if opt.yield == nil {
+		endPrefetch = s.prefetchBlockerReads(ctx, sessions, groups)
+	}
 	for _, session := range sessions {
 		if opt.yield != nil {
 			opt.yield()
@@ -268,6 +275,7 @@ func (s *Settler) removeLockedBody(ctx context.Context, opt RemoveOptions, now t
 		rep.Candidates = append(rep.Candidates, cand)
 		rep.Bytes += cand.Bytes
 	}
+	endPrefetch()
 	if opt.DryRun {
 		return rep, nil
 	}
@@ -364,9 +372,61 @@ func (s *Settler) blockers(ctx context.Context, c *conv, row store.StageRow, has
 	return out, next
 }
 
+// prefetchBlockerReads loads, in ONE read transaction, the two store reads
+// blockers makes per Conversation: whether a registry file names the session,
+// and the last-seen time of the Conversation's files (the s.seen cache, which
+// newest reads). The returned func drops both caches; the caller MUST call it
+// before the pass does anything that can change them or read them fresh
+// (removal itself). The run lock is held and not yielded while the caches
+// live. When the transaction fails the caches stay empty and each read goes to
+// the store as before.
+func (s *Settler) prefetchBlockerReads(ctx context.Context, sessions []string, groups map[string]*conv) func() {
+	var ids []int64
+	var names []string
+	for _, session := range sessions {
+		c := groups[session]
+		if c == nil || !uuidRe.MatchString(session) {
+			continue
+		}
+		names = append(names, session)
+		for _, f := range c.files {
+			ids = append(ids, f.ID)
+		}
+	}
+	if len(names) == 0 {
+		return func() {}
+	}
+	q := pick(s.st.SessionRefReady(), registryNamesQuery, registryNamesQueryRef)
+	var got map[int64]int64
+	reg := make(map[string]bool, len(names))
+	if err := s.st.ReadTxCtx(ctx, func(rd *store.Reader) (err error) {
+		if got, err = rd.LastSeenByFile(ids); err != nil {
+			return err
+		}
+		for _, session := range names {
+			var one int
+			reg[session] = rd.Q().QueryRow(q, session).Scan(&one) == nil
+		}
+		return nil
+	}); err != nil {
+		return func() {}
+	}
+	for _, id := range ids {
+		if _, ok := got[id]; !ok {
+			got[id] = 0
+		}
+	}
+	prev := s.seen
+	s.seen, s.regNames = got, reg
+	return func() { s.seen, s.regNames = prev, nil }
+}
+
 // registryNames reports whether a registry file that is still present names the
 // session (a Process may still be running it, or just left it behind).
 func (s *Settler) registryNames(ctx context.Context, session string) bool {
+	if v, ok := s.regNames[session]; ok {
+		return v
+	}
 	var one int
 	err := s.st.Read().QueryRowContext(ctx, pick(s.st.SessionRefReady(), registryNamesQuery, registryNamesQueryRef), session).Scan(&one)
 	return err == nil

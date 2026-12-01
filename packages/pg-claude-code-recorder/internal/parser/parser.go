@@ -453,20 +453,43 @@ func (p *Parser) parseFiles(ids []int64, stop <-chan struct{}) (int, error) {
 	defer p.run.Unlock()
 	var files []store.File
 	var first error
-	for _, id := range ids {
-		if stopped(stop) {
-			return 0, ErrParseStopped
-		}
-		f, err := p.cfg.Store.File(id)
-		if err != nil {
-			if first == nil {
-				first = err
+	// Every file and its generations are read in ONE read transaction (one WAL
+	// shared-memory lock round trip) instead of two statements per file.
+	gens := make(map[int64]fileGens, len(ids))
+	err := p.cfg.Store.ReadTx(func(rd *store.Reader) error {
+		for _, id := range ids {
+			if stopped(stop) {
+				return ErrParseStopped
 			}
-			continue
+			f, err := rd.File(id)
+			if err != nil {
+				if first == nil {
+					first = err
+				}
+				continue
+			}
+			files = append(files, f)
+			if f.Mode == "append" {
+				g, gerr := rd.Generations(id)
+				gens[id] = fileGens{gens: g, err: gerr}
+			}
 		}
-		files = append(files, f)
+		return nil
+	})
+	if errors.Is(err, ErrParseStopped) {
+		return 0, ErrParseStopped
 	}
-	return p.parseStored(files, first, stop)
+	if err != nil && first == nil {
+		first = err
+	}
+	return p.parseStored(files, first, gens, stop)
+}
+
+// fileGens is a file's generations as read ahead of parseStored, with the
+// error of that read.
+type fileGens struct {
+	gens []store.Generation
+	err  error
 }
 
 // parseLoaded is ParseFile for a File the caller already holds (ParseAll got it
@@ -474,13 +497,13 @@ func (p *Parser) parseFiles(ids []int64, stop <-chan struct{}) (int, error) {
 func (p *Parser) parseLoaded(f store.File) (int, error) {
 	p.run.Lock()
 	defer p.run.Unlock()
-	return p.parseStored([]store.File{f}, nil, nil)
+	return p.parseStored([]store.File{f}, nil, nil, nil)
 }
 
 // parseStored is the body of parseFiles for files already fetched; first is an
 // error from fetching them. The caller holds p.run. Generations are read here,
 // after any ReparseGen the caller ran, and never cached across it.
-func (p *Parser) parseStored(files []store.File, first error, stop <-chan struct{}) (int, error) {
+func (p *Parser) parseStored(files []store.File, first error, pre map[int64]fileGens, stop <-chan struct{}) (int, error) {
 	var work []*genWork
 	defer func() {
 		for _, w := range work {
@@ -505,7 +528,13 @@ func (p *Parser) parseStored(files []store.File, first error, stop <-chan struct
 		if !ok || f.Mode != "append" {
 			continue
 		}
-		gens, err := p.cfg.Store.Generations(id)
+		var gens []store.Generation
+		var err error
+		if fg, ok := pre[id]; ok {
+			gens, err = fg.gens, fg.err
+		} else {
+			gens, err = p.cfg.Store.Generations(id)
+		}
 		if err != nil {
 			if first == nil {
 				first = err

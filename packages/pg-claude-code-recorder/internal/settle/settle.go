@@ -252,6 +252,11 @@ type Settler struct {
 	// otherwise. Guarded by run.
 	seen map[int64]int64
 
+	// regNames caches, during the removal pass's blocker loop only, whether a
+	// registry file names each session (see prefetchBlockerReads); nil
+	// otherwise. Guarded by run.
+	regNames map[string]bool
+
 	// beforePrefetch and afterPrefetch are test seams, called by
 	// prefetchLastSeen just before and just after it writes seen, with the run
 	// lock held and no other lock taken. Nil in production: one comparison
