@@ -8,71 +8,14 @@ Read in full when step 6 of `SKILL.md` applies. Moved verbatim from /drain-beads
    itself in its own context (its own persistent shell keeps the ~37KB of
    dispatcher+handler skill text out of YOUR context).
 
-   **Worktree-pinning check — run BEFORE dispatching the lander.** Your OWN
-   session, not the bead's isolation worktree, can be environment-pinned: the
-   harness can refuse a git operation — direct, or via a dispatched subagent —
-   that targets a path outside that pin, including the repo's own canonical
-   clone. This is intentional, correct harness behavior (see the closed,
-   mischaracterized `pg2-79gml`; provenance for this check: `pg2-weug3`,
-   incident on epic `pg2-99f1r`; the false-abort correction below:
-   `pg2-u4r7t`). The pin is **proven ONLY by an OBSERVED refusal**: either a
-   harness pre-execution refusal message of the shape "This session is
-   isolated in the worktree `<path>`, but this command redirects git to the
-   shared checkout via -C. Refusing to run it" (observed in a session LAUNCHED
-   pinned to a `.claude/worktrees/<name>` worktree — the shape `pg2-79gml`
-   recorded), or a FAILED PROBE of the operation a land actually needs (e.g.
-   a read-only `git -C <abs-canonical> rev-parse --abbrev-ref HEAD` that is
-   refused or errors). Environment-block text alone — "This is a git
-   worktree… Do NOT `cd` to the original repository root" — and a `pwd` that
-   resolves under `.worktrees/<id>` or `.claude/worktrees/<name>` are
-   ADVISORY: they MUST NOT, alone, be treated as a pin, and an abort MUST NOT
-   rest on them. The harness rewrites that block whenever the persistent Bash
-   cwd lands in a worktree, including when YOU put it there (`pg2-u4r7t`,
-   2026-09-30: an orchestrator that had `cd`'d into `.worktrees/<id>` read the
-   rewritten block as a pin and falsely aborted a land, although a read-only
-   `git -C <canonical>` probe from that same cwd succeeded). So: PROBE
-   empirically before concluding anything, and if still unsure, dispatch the
-   lander and let it report `stopped:` — a wasted dispatch costs less than a
-   false abort.
-
-   **Self-pinned recovery.** If the block says worktree-pinned but YOU
-   persistent-`cd`'d there (the cwd is under `.worktrees/` or
-   `.claude/worktrees/` and you did not launch pinned), you pinned yourself
-   (see the Rules: the orchestrator MUST NOT persistent-`cd` into a worktree
-   or set root). Recover by running a plain `cd <abs-canonical-clone-root>` as
-   its OWN Bash call — NO `git` in the same command — then re-run the probe
-   above. Probe passes → NOT pinned; proceed to land. Do NOT abort the land on
-   a self-pin. Only a probe that STILL fails after the recovery `cd` counts as
-   an observed refusal.
-
-   That matters only when landing actually NEEDS canonical-clone access.
-   Check the resolved strategy the same cheap way the lander itself would —
-   `git config --get pgii-integrate-branch.strategy`, or run the bare
-   `integrate-branch-support` advisory command yourself and read its
-   `strategy` field — before deciding:
-   - NOT pinned (no observed refusal, probes pass), OR the resolved strategy is (or will resolve to)
-     `pull-request` (pushing `<work-branch>` needs no canonical-clone access) →
-     this check does not apply; proceed to dispatch the lander as below.
-   - PINNED (per an observed refusal or failed probe, as above) AND the
-     resolved strategy is (or will resolve to)
-     `ff-merge-to-main` → do NOT dispatch a lander subagent for this repo. It
-     would fail by construction — the harness's refusal applies to a
-     dispatched subagent exactly as it does to your own direct calls, so the
-     dispatch is a wasted call on an outcome already known. Instead, for
-     THIS bead: STOP short of landing and report directly to the operator —
-     the bead id, the worktree path, the branch (`<work-branch>`), and the
-     commit state already known from the implementation report (fully
-     committed, gates green; only landing is blocked) — the same shape of
-     report a genuine `stopped:` lander outcome produces today, reached
-     without spending a subagent dispatch on a call that cannot succeed.
-     Release the claim in that SAME call, per B-2/B-3
-     (`bd update <id> --status open --assignee "" --actor "ID"`) — do NOT
-     leave it `in_progress` under an actor id that can never come back to
-     finish it (B-1). Do NOT add the `human` label either — no PERSON needs to decide
-     anything about this bead; it only needs a session that is not pinned to
-     this worktree, same reasoning as the CLAIM-step SELF-CHECK's unattended
-     halt above being NOT a `human` park. Leave the worktree/branch exactly
-     as committed — nothing here is discarded. Then return to the caller with outcome `released`. Under release policy `park` (see `SKILL.md`), do NOT release to `open` as described above: ESCALATE the bead through `pb:drain-stuck` instead (a comment with the evidence plus `escalated`, released in the same update), because an open, unclaimed bead is re-offered within a minute, and return `released`.
+   **Worktree-pinning check.** Your own session is pinned ONLY when you have OBSERVED a harness
+   refusal of a git operation aimed at the canonical clone (message shape "This session is isolated
+   in the worktree `<path>`, but this command redirects git to the shared checkout via -C. Refusing
+   to run it") or a failed read-only `git -C <abs-canonical> rev-parse --abbrev-ref HEAD` probe.
+   Environment-block text and a worktree `pwd` alone are advisory and MUST NOT cause an abort. With
+   no such observation, proceed to dispatch the lander. After an observed refusal or failed probe,
+   Read `references/land-pinned.md` in full BEFORE dispatching (self-pinned recovery, the strategy
+   check and the release rules).
 
    The lander brief MUST contain: the bead id; the absolute canonical repo
    root; the worktree path and branch `<work-branch>` (for a set, the set root
@@ -87,7 +30,7 @@ Read in full when step 6 of `SKILL.md` applies. Moved verbatim from /drain-beads
    equivalently, the drain-one skill's base directory two levels up, then
    `agents/drain-lander.md`). MUST NOT `readlink -f` it:
 
-   `Standing constraints version drain-sc-v1: if your agent definition lacks the line "Standing constraints version: drain-sc-v1", Read <AGENT-FILE> first; then follow its Standing constraints and Report block; builds and checks run with explicit timeouts (bgrun, then bgwait NAME --timeout 540 with Bash timeout 600000), never polled; if that Read fails, report stuck and change nothing.`
+   `Standing constraints version drain-sc-v1: if your agent definition lacks the line "Standing constraints version: drain-sc-v1", Read <AGENT-FILE> first and follow its Standing constraints and Report block; if that Read fails, report stuck and change nothing.`
 
    The brief MUST NOT restate the standing constraints or the report format: the
    `pb:drain-lander` agent definition carries them (no persistent `cd`, the
@@ -110,8 +53,7 @@ Read in full when step 6 of `SKILL.md` applies. Moved verbatim from /drain-beads
 
    Apply the DELEGATE step's stall-phrase check (step 4) to the lander's report
    before anything below — a lander is itself a dispatched subagent and is
-   exactly as prone to this stall as an implementation subagent (bead
-   `tc-33p4`). A match means resend the correction and wait for a subsequent
+   exactly as prone to this stall as an implementation subagent (see the stall-phrase check). A match means resend the correction and wait for a subsequent
    report; do not verify or record a stalled one.
 
    VERIFY the verdict with ONE observation before recording — the report is a

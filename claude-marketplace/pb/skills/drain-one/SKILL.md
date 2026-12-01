@@ -238,8 +238,9 @@ and the container's own priority, then:
 
 4. **DELEGATE THE WORK** to a subagent (REQUIRED — this preserves your context).
    Read `references/rules.md` and `references/delegate.md` in full first: they hold
-   the per-bead rules, the curated-packet check, the curated and uncurated briefs,
-   STAMP REFUSAL, the four report statuses and the stall-phrase check. In short:
+   the per-bead rules, the curated-packet check, the uncurated brief, the four report
+   statuses and the stall-phrase check (the CURATED PATH and STAMP REFUSAL are in
+   `references/delegate-curated.md`, which `delegate.md` sends you to when they apply). In short:
    the brief is a POINTER (bead id, absolute repo root and worktree path, referenced
    doc paths, and the fixed standing-constraints sentence), never a payload; the
    `pb:drain-implementer` agent definition carries the standing constraints and the

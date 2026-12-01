@@ -6532,7 +6532,7 @@
                   # tripwire. Nobody may enable `bd reclaim` (a reaper keyed on
                   # lease expiry) against drain/pool claims until worker or
                   # pg-router heartbeats are chosen, implemented and recorded.
-                  drain_rules="$surface/claude-marketplace/pb/skills/drain-one/references/rules.md"
+                  drain_rules="$surface/claude-marketplace/pb/skills/drain-one/references/rules-more.md"
                   for want in 'is ADVISORY for drain and pool claims' 'MAY enable `bd reclaim`, or any reaper keyed on lease expiry' 'worker heartbeats or pg-router heartbeats have first been chosen'; do
                     if ! grep -qF -- "$want" "$drain_rules"; then
                       echo "FAIL: the pb:drain-one per-bead rules lost the lease-is-advisory tripwire wording (pg2-7gtae): $want" >&2

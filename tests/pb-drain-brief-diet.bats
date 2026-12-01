@@ -112,7 +112,7 @@ check_version() {
     }
     line="$(grep -F -- "$FIXED" "$root/$f")"
     has_all "$line" 'lacks the line "Standing constraints version: drain-sc-v' \
-      'Read <AGENT-FILE> first' 'first; then follow its Standing constraints' \
+      'Read <AGENT-FILE> first' 'first and follow its Standing constraints' \
       'if that Read fails, report stuck and change nothing.' || {
       echo "$f: fixed sentence incomplete"
       return 1
@@ -211,7 +211,7 @@ check_moved() {
 }
 
 @test "version mutant: deleting the Read clause is caught" {
-  strip "$work/$DELEGATE" 'Read <AGENT-FILE> first; '
+  strip "$work/$DELEGATE" 'Read <AGENT-FILE> first and '
   run check_version "$work"
   [ "$status" -ne 0 ]
   [[ "$output" == *"missing: Read <AGENT-FILE> first"* ]]
@@ -253,4 +253,42 @@ check_moved() {
   run grep -Ew '(tc|pg2)-[a-z0-9]{3,}' "$work/$IMPL" "$work/$LANDER"
   [ "$status" -eq 0 ]
   [[ "$output" == *"$fake"* ]]
+}
+
+# check_split ROOT: the once-per-session core files stay small, and each moved section is reachable by
+# an explicit Read instruction from the core file that owns its trigger.
+check_split() {
+  local d="$1/skills/drain-one/references" size
+  size=$(($(wc -c <"$d/rules.md") + $(wc -c <"$d/delegate.md")))
+  [ "$size" -le 13000 ] || {
+    echo "core rules.md + delegate.md too large: $size"
+    return 1
+  }
+  has_all "$(cat "$d/delegate.md")" 'references/delegate-curated.md' 'Stall-phrase check' \
+    '**Report statuses (both paths).**' || return 1
+  has_all "$(cat "$d/rules.md")" 'references/rules-more.md' 'Which agent receives a drain dispatch' || return 1
+  has_all "$(cat "$d/land.md")" 'references/land-pinned.md' 'OBSERVED' || return 1
+  has_all "$(cat "$d/delegate-curated.md")" '**CURATED PATH.**' '**STAMP REFUSAL' 'pb drain reclaim' || return 1
+  has_all "$(cat "$d/land-pinned.md")" 'Self-pinned recovery' 'PINNED' || return 1
+  has_all "$(cat "$d/rules-more.md")" 'is ADVISORY for drain and pool claims' 'OVERSIZE' || return 1
+}
+
+@test "core files stay small and each moved section is reachable by a Read instruction" {
+  run check_split "$work"
+  [ "$status" -eq 0 ] || echo "$output" >&2
+  [ "$status" -eq 0 ]
+}
+
+@test "split mutant: dropping the curated-file Read pointer from delegate.md is caught" {
+  strip "$work/$DELEGATE" 'references/delegate-curated.md'
+  run check_split "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: references/delegate-curated.md" ]
+}
+
+@test "split mutant: dropping the pinned-file Read pointer from land.md is caught" {
+  strip "$work/$LAND" 'references/land-pinned.md'
+  run check_split "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: references/land-pinned.md" ]
 }
