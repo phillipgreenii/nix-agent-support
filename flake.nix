@@ -9064,6 +9064,30 @@
                     touch "$out"
                   '';
 
+              # pg-router: the Claude Code login expired rule, a LogQL rule in its own file next to
+              # the promtool-only alerts.yaml. check-claude-login-alert.sh pins the structure and
+              # the expression, then runs the pipeline with `logcli --stdin` over the event
+              # fixtures under grafana/alerting/loki-rule-tests/ (promtool cannot evaluate LogQL).
+              test-pg-router-claude-login-alert-rules =
+                pkgs.runCommand "test-pg-router-claude-login-alert-rules"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bash
+                      pkgs.jq
+                      pkgs.yq-go
+                      pkgs.gnugrep
+                      pkgs.grafana-loki
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export HOME="$TMPDIR"
+                    bash ${./packages/pg-router/grafana/check-claude-login-alert.sh} \
+                      ${./packages/pg-router/grafana/alerting/claude-login-alerts.yaml} \
+                      ${./packages/pg-router/grafana/alerting/loki-rule-tests}
+                    touch "$out"
+                  '';
+
               # pa-monitor: the scan-stale alert rule. The script pins the Grafana-only fields and the
               # expression, then wraps refId A as a Prometheus alert and runs the cases under
               # grafana/alerting/rule-tests/ under `promtool test rules`.

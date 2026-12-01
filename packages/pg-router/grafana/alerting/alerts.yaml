@@ -1735,8 +1735,16 @@ groups:
       # and the five failures already encode persistence.
       #
       # "role busy a long time" (severity warning, the lower level): age > 4h (14400 s)
-      # and busy >= 1. A role that has been declined busy (a full pool, an unknown or
-      # absent decline kind counts as busy) with no progress for four hours. for: 10m.
+      # and busy >= 1 THROUGHOUT those four hours (min_over_time of the busy count over 4h,
+      # not its latest value). A role that has been declined busy (a full pool, an unknown
+      # or absent decline kind counts as busy) with no progress for four hours. for: 10m.
+      # The age is also long for a role that simply gets offers rarely (one a day): its age
+      # is always above 4h, so with the latest busy value alone the rule shrank to "one busy
+      # decline plus any failure in the last hour", and a fresh session-in-flight decline
+      # after a quiet day fired it. Requiring the busy count at 1 or more for the whole 4h
+      # means the role was already declined busy when the long idle stretch began. The range
+      # read also survives a scrape gap (a sleeping host): a 5 minute gap does not empty the
+      # clause the way an instant read would.
       #
       # increase() takes a NEW series' first sample as its baseline, so the first failure
       # of a role after a router restart does not by itself make an offer "recent"; the
@@ -1794,7 +1802,7 @@ groups:
           severity: warning
         annotations:
           summary: "pg-router role {{ $labels.role }} has made no progress for over 4 hours and has been declined busy"
-          description: "pg_router_role_last_progress_age_seconds for role {{ $labels.role }} stayed above 4 hours (14400 s, max over 15 minutes so an in-flight 0 does not reset it) while pg_router_role_busy_since_progress is 1 or more, and the role had a failing offer in the last hour (pg_router_failures_total, class declined or handler-error, rose, not counting the neutral reasons origin-unavailable and skipped-*, which are no fault and do not keep this alert alive). Busy is an exit-9 decline of kind busy, no kind, or a kind core does not know (a full pool, a session already in flight); neutral declines and shutdown hand-backs do not count. Lower severity than pg-router-role-stalled, which covers a role whose offers fail outright. Check `pg-router status` and the handler's pool for what the role is waiting on. A role with nothing to do never fires this."
+          description: "pg_router_role_last_progress_age_seconds for role {{ $labels.role }} stayed above 4 hours (14400 s, max over 15 minutes so an in-flight 0 does not reset it) while pg_router_role_busy_since_progress stayed at 1 or more throughout the same 4 hours (min over 4 hours), and the role had a failing offer in the last hour (pg_router_failures_total, class declined or handler-error, rose, not counting the neutral reasons origin-unavailable and skipped-*, which are no fault and do not keep this alert alive). Busy is an exit-9 decline of kind busy, no kind, or a kind core does not know (a full pool, a session already in flight); neutral declines and shutdown hand-backs do not count. Lower severity than pg-router-role-stalled, which covers a role whose offers fail outright. Check `pg-router status` and the handler's pool for what the role is waiting on. A role with nothing to do never fires this."
         data:
           - refId: A
             relativeTimeRange:
@@ -1805,7 +1813,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 14400) and on(role) (max by (role) (pg_router_role_busy_since_progress) >= 1) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0)
+              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 14400) and on(role) (min by (role) (min_over_time(pg_router_role_busy_since_progress[4h])) >= 1) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0)
           - refId: B
             datasourceUid: __expr__
             model:

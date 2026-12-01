@@ -178,6 +178,12 @@ in
         format = "jsonl";
         errorAlert.enable = false;
       };
+
+      # The Claude Code login expired rule reads that log stream (a LogQL rule, so it is
+      # its own file next to the promtool-only pg-router alerts.yaml).
+      phillipgreenii.observability.alertRuleFiles = [
+        ../../../packages/pg-router/grafana/alerting/claude-login-alerts.yaml
+      ];
     })
     (lib.mkIf poolMetricsEnabledByAnyUser {
       # poolMetrics LaunchAgent (bead pg2-mr0sl): the periodic pool-capacity

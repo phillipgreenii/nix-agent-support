@@ -1,5 +1,5 @@
 # promtool unit tests for the pg-router-role-busy-long alert (docket pg2-12gr4.8, design section
-# 5, ruling 30): "role busy a long time" is age > 4h AND busy >= 1 AND a recent offer. Run by the
+# 5, ruling 30): "role busy a long time" is age > 4h AND busy >= 1 throughout the 4h AND a recent offer. Run by the
 # flake check test-pg-router-alert-rules, which generates rules.yml next to this file: the
 # Grafana rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for: 10m`
 # and labels (severity: warning), plus a recording rule `wrapped:<uid with _>`.
@@ -131,6 +131,83 @@ tests:
         values: "0+1x400"
     alert_rule_test:
       - eval_time: 300m
+        alertname: pg-router-role-busy-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+
+  - name: a long idle age with a fresh busy decline does not fire, the busy count was 0 for most of the 4h
+    interval: 1m
+    input_series:
+      # A role offered work about once a day: its age is about 21h (75600 s) and keeps
+      # growing, so the age clause is always true. The busy count goes 0 to 1 at minute 300
+      # (an errored session still held its lease, so the re-offer was declined) and handler
+      # errors rise at 300-310. The latest busy value is 1 and the offers are recent, but the
+      # busy count has not been 1 or more for four hours, so nothing fires.
+      - series: pg_router_role_last_progress_age_seconds{role="daily",job="pg-router"}
+        values: "75600+60x400"
+      - series: pg_router_role_busy_since_progress{role="daily",job="pg-router"}
+        values: "0x300 1x100"
+      - series: pg_router_failures_total{class="handler-error",reason="session-in-flight",role="daily",job="pg-router"}
+        values: "0x300 0+1x10 10x90"
+    alert_rule_test:
+      - eval_time: 320m
+        alertname: pg-router-role-busy-long
+        exp_alerts: []
+      - eval_time: 380m
+        alertname: pg-router-role-busy-long
+        exp_alerts: []
+
+  - name: recurring busy declines with the busy count at one or more for the whole 4h fire
+    interval: 1m
+    input_series:
+      - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
+        values: "75600+60x600"
+      - series: pg_router_role_busy_since_progress{role="worker",job="pg-router"}
+        values: "1+0x600"
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="worker",job="pg-router"}
+        values: "0+1x600"
+    alert_rule_test:
+      - eval_time: 400m
+        alertname: pg-router-role-busy-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+
+  - name: a 6-minute scrape gap in the busy and age series does not leave the firing state
+    interval: 1m
+    input_series:
+      # Both series stop for minutes 300-305 (a sleeping host), the failures counter keeps its
+      # samples. Every clause reads a range, so the gap does not empty the expression: the
+      # alert stays firing through the gap and after it.
+      - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
+        values: "0+60x299 _x6 18360+60x95"
+      - series: pg_router_role_busy_since_progress{role="worker",job="pg-router"}
+        values: "1x299 _x6 1x95"
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="worker",job="pg-router"}
+        values: "0+1x400"
+    alert_rule_test:
+      - eval_time: 299m
+        alertname: pg-router-role-busy-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+      - eval_time: 303m
+        alertname: pg-router-role-busy-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+      - eval_time: 306m
+        alertname: pg-router-role-busy-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+      - eval_time: 330m
         alertname: pg-router-role-busy-long
         exp_alerts:
           - exp_labels:

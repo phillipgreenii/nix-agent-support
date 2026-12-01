@@ -861,7 +861,8 @@ sequenceDiagram
   - **role stalled** (the higher severity): the age is above a long threshold **and** the
     unsuccessful count is at or above a small count;
   - **role busy a long time** (the lower severity): the age is above a longer threshold **and**
-    the busy count is at least one.
+    the busy count was at least one throughout the longer threshold (its minimum over that
+    window, so a role offered work rarely and declined busy only just now does not fire).
 
   `role` is config-bounded on all four (`DEC-OBS-5`). On the two histograms `type` is the **full**
   event type, bounded by configuration the way `DEC-OBS-6` bounds the entity type: a lowercase

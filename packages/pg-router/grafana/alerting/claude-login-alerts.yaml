@@ -1,0 +1,72 @@
+# pg-router unified-alerting rule: the Claude Code login has expired.
+#
+# A LogQL rule over the ccpool handler's own event log (events.jsonl under
+# XDG_STATE_HOME/pg-router-ccpool-handler), shipped to Loki by the logSources entry
+# pg-router-ccpool-handler-events in darwin/modules/pg-router-ccpool-handler/default.nix.
+# When a ccpool session dies because the Claude Code login reached its time limit
+# ("Please run /login"), the handler writes an unclaimed_end record whose failure_signature
+# is api-auth. Every role of the pool is dead until someone runs /login, and each dead
+# session counts a strike against the bead it held, so the condition needs a person quickly:
+# severity critical.
+#
+# The rule fires while any api-auth record sits in the last 15 minutes. keepFiringFor 30m
+# holds it through the pool's gaps between offers, so one expired login pages once. The rule
+# cannot see an absence, so noDataState is OK. No awake gate: a sleeping host runs no
+# sessions, so it writes no records.
+#
+# Lives in its own file (not alerts.yaml) because alerts.yaml is the promtool-only file:
+# promtool cannot evaluate LogQL. Folder "Work" converges by title with the shared folder of
+# pg-router's other rules (never pin a folderUid). Annotations are STATIC text.
+#
+# The uid is NOT yet on pg-router-probe's list (that list lives in nix-ziprecruiter's
+# flake.nix next to pg-router-role-stalled); registering it there makes the probe file a bead
+# for this rule.
+# Tested by packages/pg-router/grafana/check-claude-login-alert.sh (logcli over the fixtures
+# in loki-rule-tests/) from the flake check test-pg-router-claude-login-alert-rules.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: pg-router-claude-login-alerts
+    folder: Work
+    interval: 1m
+    rules:
+      - uid: pg-router-claude-login-expired
+        title: pg-router Claude Code login expired
+        condition: C
+        for: 0s
+        keepFiringFor: 30m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "The Claude Code login has expired, every ccpool role is dead until /login is run"
+          description: "The ccpool handler's event log holds a session end with failure_signature api-auth in the last 15 minutes: a Claude Code session died because the login reached its time limit (Please run /login). Every ccpool role stops launching working sessions until someone runs /login in an interactive Claude Code session, and each failed session counts a strike against its bead. Run /login, then check beads labelled human or drain-unclaimed-end that were struck during the outage."
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="pg-router-ccpool-handler-events"} | json | failure_signature="api-auth" [15m])) > 0'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
