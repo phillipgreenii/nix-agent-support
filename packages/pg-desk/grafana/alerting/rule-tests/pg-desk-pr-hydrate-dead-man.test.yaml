@@ -5,8 +5,9 @@
 #
 # Time model: 1m series. The rule compares, over an hour, dispatches of the pr-change role (the router's
 # pg_router_throughput_total{role}) with the persisted PR hydrations counter. Dispatches with no
-# hydration increase, held for 15m, fire: not at 10m, firing at 25m. A window with no dispatch is an
-# idle window, not a failure.
+# hydration increase, held for 15m, fire once the hydration counter has 50 samples in the hour (the
+# coverage clause): pending at 60m, firing at 70m. A window with no dispatch is an idle window, not a
+# failure. A sparsely sampled hydration counter (host sleep) is quiet.
 rule_files:
   - rules.yml
 
@@ -21,10 +22,10 @@ tests:
       - series: pg_desk_hydrations_total{type="pr",job="pg-desk"}
         values: "50x180"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 60m
         alertname: pg-desk-pr-hydrate-dead-man
         exp_alerts: []
-      - eval_time: 25m
+      - eval_time: 70m
         alertname: pg-desk-pr-hydrate-dead-man
         exp_alerts:
           - exp_labels:
@@ -79,7 +80,7 @@ tests:
       - series: pg_desk_hydrations_total{type="issue",job="pg-desk"}
         values: "0+3x180"
     alert_rule_test:
-      - eval_time: 25m
+      - eval_time: 70m
         alertname: pg-desk-pr-hydrate-dead-man
         exp_alerts:
           - exp_labels:
@@ -96,6 +97,45 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+
+  - name: sparse pg-desk sampling with both counters advancing stays quiet for 4h
+    interval: 1m
+    input_series:
+      - series: pg_router_throughput_total{type="pr.changed",role="pr-change",job="pg-router"}
+        values: "0+1x240"
+      - series: pg_desk_hydrations_total{type="pr",job="pg-desk"}
+        values: "100 _x34 101 _x44 102 _x59 103 _x39 104 _x59"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+      - eval_time: 180m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+      - eval_time: 240m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+
+  - name: a 2h gap then dense flat hydrations and one accept after the wake stays quiet
+    interval: 1m
+    input_series:
+      - series: pg_router_throughput_total{type="pr.changed",role="pr-change",job="pg-router"}
+        values: "5x121 6x119"
+      - series: pg_desk_hydrations_total{type="pr",job="pg-desk"}
+        values: "_x120 80x120"
+    alert_rule_test:
+      - eval_time: 125m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+      - eval_time: 170m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
 
   - name: empty input is quiet
     interval: 1m

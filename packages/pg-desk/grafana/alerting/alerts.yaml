@@ -1391,6 +1391,15 @@ groups:
       # `pg-desk pr refresh`, a wrong binary, a lock held forever) would otherwise
       # look healthy to every other rule. Silent when the role was not dispatched:
       # an idle window is not a failure.
+      #
+      # Coverage clause: while the host sleeps pg-desk is sampled far less often than
+      # pg-router, and increase() over a window holding one pg-desk sample is empty, which
+      # the first `unless` would read as "no hydrations". The rule therefore stays silent
+      # unless the hydration counter has at least 50 samples in the hour (50 of the 60
+      # one-minute pg-desk scrapes, so after any wake the condition holds at most
+      # 60 - 50 = 10 min, under `for: 15m`). An ABSENT counter still fires. The 50 depends
+      # on the pg-desk scrape interval (60 s in the deployment): if that interval changes,
+      # change this number too. The router-pause guard must stay last (structure check T3).
       - uid: pg-desk-pr-hydrate-dead-man
         title: pg-desk PR hydrate stage is dead (dispatches, no hydrations)
         condition: C
@@ -1401,7 +1410,7 @@ groups:
           severity: warning
         annotations:
           summary: "The pr-change role was dispatched in the last hour but no PR was hydrated"
-          description: 'pg_router_throughput_total{role="pr-change"} increased in the last hour while pg_desk_hydrations_total{type="pr"} did not: the role is dispatched but its hydrate stage never ran. Run the composed command by hand in plan mode for one PR, and check the role definition and the lock directory. An own-origin skip (an annotation write by the decider itself coming back through the annotation feed) is a dispatch without a hydration; that is safe only because each skip follows a run that hydrated the PR. Suppressed while a pg-router router pause is active.'
+          description: 'pg_router_throughput_total{role="pr-change"} increased in the last hour while pg_desk_hydrations_total{type="pr"} did not: the role is dispatched but its hydrate stage never ran. Run the composed command by hand in plan mode for one PR, and check the role definition and the lock directory. An own-origin skip (an annotation write by the decider itself coming back through the annotation feed) is a dispatch without a hydration; that is safe only because each skip follows a run that hydrated the PR. Suppressed while a pg-router router pause is active, and while pg_desk_hydrations_total{type="pr"} has fewer than 50 samples in the hour (the host was asleep and pg-desk was scraped too sparsely to prove the counter flat; a missing counter still fires).'
         data:
           - refId: A
             relativeTimeRange:
@@ -1412,7 +1421,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(sum(increase(pg_router_throughput_total{role="pr-change"}[1h])) > 0) unless on() (sum(increase(pg_desk_hydrations_total{type="pr"}[1h])) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(sum(increase(pg_router_throughput_total{role="pr-change"}[1h])) > 0) unless on() (sum(increase(pg_desk_hydrations_total{type="pr"}[1h])) > 0) unless on() (max(count_over_time(pg_desk_hydrations_total{type="pr"}[1h])) < 50) unless on() (pg_router_resource_level{resource="router"} == 1)'
           - refId: B
             datasourceUid: __expr__
             model:
