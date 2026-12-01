@@ -6,7 +6,9 @@
 # Time model: both series are 1m gauges the keeper pushes every tick; a dead keeper emits NOTHING,
 # so its end is modelled as missing samples (`_`). The expression reads the last known lease
 # count (max_over_time over 30m offset 3m) and drops it while pg_keep_awake_keeper_up is
-# reporting 1 (instant selector, 5m lookback).
+# reporting 1 (instant selector, 5m lookback). The alert is gated on Prometheus scraping itself
+# (sum_over_time(up{job="prometheus"}[5m]) >= 8, 10 samples normal at a 30s scrape): the cases
+# that must fire model that scrape every 30s; a sleeping host stops it and the alert stays quiet.
 rule_files:
   - rules.yml
 
@@ -14,12 +16,14 @@ evaluation_interval: 1m
 
 tests:
   - name: a keeper that dies with live leases fires after the 5m wait, labelled critical
-    interval: 1m
+    interval: 30s
     input_series:
       - series: pg_keep_awake_leases_live{owner="pa-monitor"}
-        values: "2x60 _x180"
+        values: "2x120 _x360"
       - series: pg_keep_awake_keeper_up
-        values: "1x60 _x180"
+        values: "1x120 _x360"
+      - series: up{job="prometheus"}
+        values: "1x480"
     alert_rule_test:
       - eval_time: 62m
         alertname: pg-keep-awake-keeper-down-leases-live
@@ -71,12 +75,14 @@ tests:
         exp_alerts: []
 
   - name: the alert resolves once the last known leases age out of the 30m window
-    interval: 1m
+    interval: 30s
     input_series:
       - series: pg_keep_awake_leases_live{owner="pa-monitor"}
-        values: "2x60 _x180"
+        values: "2x120 _x360"
       - series: pg_keep_awake_keeper_up
-        values: "1x60 _x180"
+        values: "1x120 _x360"
+      - series: up{job="prometheus"}
+        values: "1x480"
     alert_rule_test:
       - eval_time: 80m
         alertname: pg-keep-awake-keeper-down-leases-live
@@ -85,5 +91,55 @@ tests:
               severity: critical
       # 60m last sample + 3m offset + 30m window: gone by 100m.
       - eval_time: 100m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+
+  - name: a host asleep (keeper and prometheus self-scrape both missing) never fires
+    interval: 30s
+    input_series:
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2x120 _x40 2x320"
+      - series: pg_keep_awake_keeper_up
+        values: "1x120 _x40 1x320"
+      - series: up{job="prometheus"}
+        values: "1x120 _x40 1x320"
+    alert_rule_test:
+      # 60m..80m is the 20 minute sleep; every minute from its start to the wake is quiet.
+      - eval_time: 62m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 66m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 85m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+
+  - name: a dark wake (one sample per 5m of each series) never fires
+    interval: 30s
+    input_series:
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2"
+      - series: pg_keep_awake_keeper_up
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1"
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 60m
         alertname: pg-keep-awake-keeper-down-leases-live
         exp_alerts: []

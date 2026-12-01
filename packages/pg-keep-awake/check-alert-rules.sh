@@ -57,15 +57,16 @@ printf '%s' "$alerts_json" | jq -e '
   fail "noDataState: rule 1 must be Alerting, rules 2 and 3 OK"
 
 # The design's expressions (section 12). Rule 1 keeps the design's expression verbatim as the
-# first operand of `or vector(0)` (see the file header).
+# innermost operand of the awake gate and `or vector(0)` (see the file header).
 expr_of() {
   printf '%s' "$alerts_json" | jq -r --arg uid "$1" '
     .groups[].rules[] | select(.uid == $uid) | .data[] | select(.refId == "A") | .model.expr'
 }
 design1='sum(max_over_time(pg_keep_awake_leases_live[30m] offset 3m)) > 0 unless on() (pg_keep_awake_keeper_up == 1)'
+awake_gate='sum_over_time(up{job="prometheus"}[5m]) >= 8'
 design3='pg_keep_awake_assertion_held == 1 and pg_keep_awake_battery_on_battery == 1 and pg_keep_awake_battery_percent <= pg_keep_awake_battery_release_pct'
-[ "$(expr_of pg-keep-awake-keeper-down-leases-live)" = "($design1) or vector(0)" ] ||
-  fail "rule 1 must be the design's expression, wrapped as (<design>) or vector(0)"
+[ "$(expr_of pg-keep-awake-keeper-down-leases-live)" = "(($design1) and on() ($awake_gate)) or vector(0)" ] ||
+  fail "rule 1 must be the design's expression, wrapped as ((<design>) and on() (<awake gate>)) or vector(0)"
 [ "$(expr_of pg-keep-awake-held-on-low-battery)" = "$design3" ] ||
   fail "rule 3 must be exactly the design's expression"
 [ "$(expr_of pg-keep-awake-keeper-down-pa-monitor)" = "min(pa_monitor_keep_awake_keeper_up)" ] ||

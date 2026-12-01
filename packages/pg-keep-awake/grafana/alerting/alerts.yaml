@@ -34,6 +34,14 @@
 # permanently. vector(0) turns "healthy or nothing to protect" into 0 and leaves the design's
 # expression untouched: the only change in what fires is that the healthy state does not.
 #
+# Rule 1 is also gated on `sum_over_time(up{job="prometheus"}[5m]) >= 8` (normal is 10 at a 30s
+# scrape): while the host sleeps (a caffeinate -i assertion does not keep a dark-woken Mac awake
+# on battery) or the whole ingest path stalls under load, the keeper's pushed metrics stop
+# arriving and `pg_keep_awake_keeper_up` goes absent although the keeper is alive. Prometheus
+# scraping itself is the "host is awake and ingesting" signal, the same gate other liveness rules
+# use. A keeper that is really dead alerts about 4 minutes later after a wake; a wedged but
+# running keeper stays rule 2's job.
+#
 # Rule 2 is independent of the keeper: pa-monitor keeps reporting pa_monitor_keep_awake_keeper_up
 # while the keeper is dead. Its noDataState is OK: no series means pa-monitor itself is not
 # running, which pa-monitor's own liveness and the launchd-health rule cover, and which says
@@ -71,7 +79,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "(sum(max_over_time(pg_keep_awake_leases_live[30m] offset 3m)) > 0 unless on() (pg_keep_awake_keeper_up == 1)) or vector(0)"
+              expr: '((sum(max_over_time(pg_keep_awake_leases_live[30m] offset 3m)) > 0 unless on() (pg_keep_awake_keeper_up == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:
