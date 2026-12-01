@@ -13,11 +13,14 @@ evaluation_interval: 1m
 
 tests:
   - name: capacity-absent fires 15 minutes after the gauge stops, labelless, and not before
-    interval: 1m
+    interval: 30s
     input_series:
+      # The capacity-absent rule is gated on Prometheus's own scrape (up every 30s).
+      - series: up{job="prometheus"}
+        values: "1x300"
       # Emitted until t=30m, then the recorder is gone.
       - series: ccpool_pool_capacity{pool="p",dim="free"}
-        values: "1x30 _x100"
+        values: "1x60 _x240"
     alert_rule_test:
       # Window not yet empty (last sample 30m, window 10m), then `for: 5m` still pending.
       - eval_time: 35m
@@ -33,25 +36,67 @@ tests:
               severity: warning
 
   - name: capacity-absent is quiet while the gauge is emitted, even at a slow 90s pace
-    interval: 90s
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x480"
+      # One sample every 90s.
       - series: ccpool_pool_capacity{pool="p",dim="free"}
-        values: "1x200"
+        values: "1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _"
     alert_rule_test:
       - eval_time: 4h
         alertname: pg-router-ccpool-pool-capacity-absent
         exp_alerts: []
 
   - name: capacity-absent rides out a recorder restart gap of 12 minutes
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
       - series: ccpool_pool_capacity{pool="p",dim="free"}
-        values: "1x20 _x11 1x60"
+        values: "1x40 _x24 1x120"
     alert_rule_test:
       - eval_time: 31m
         alertname: pg-router-ccpool-pool-capacity-absent
         exp_alerts: []
       - eval_time: 60m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+
+  - name: capacity-absent never fires while the host sleeps (gauge every 30m, up every 10m)
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: ccpool_pool_capacity{pool="p",dim="free"}
+        values: "1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _"
+    alert_rule_test:
+      - eval_time: 6h
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+      - eval_time: 15h
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+
+  - name: capacity-absent never fires across a 3h sleep gap and the wake that follows
+    interval: 30s
+    input_series:
+      # Awake 10m, asleep 3h (no scrape, no gauge), then up resumes and the gauge is back 2m later.
+      - series: up{job="prometheus"}
+        values: "1x20 _x360 1x200"
+      - series: ccpool_pool_capacity{pool="p",dim="free"}
+        values: "1x20 _x364 1x196"
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+      - eval_time: 191m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+      - eval_time: 195m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+      - eval_time: 240m
         alertname: pg-router-ccpool-pool-capacity-absent
         exp_alerts: []
 

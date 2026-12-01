@@ -8,7 +8,7 @@ import (
 // The two "ccpool went dark" rules (bead pg2-oewtdh): the recorder daemon was offline
 // for 33 h on 2026-10-31/11-02 and only the generic failure-rate rule fired.
 const (
-	wantCapacityAbsentExpr = `absent_over_time(ccpool_pool_capacity[10m])`
+	wantCapacityAbsentExpr = `absent_over_time(ccpool_pool_capacity[10m]) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)`
 	wantNoLaunchExpr       = `max((min_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) > 0 and count_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) >= 200) * on(type) group_left(role) pg_router_binding_info unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1)) unless on() (sum(count_over_time(ccpool_launch_outcome_total[2h])) > 0)`
 )
 
@@ -65,5 +65,18 @@ func TestCcpoolNoLaunchSelectsOnlyCcpoolQueues(t *testing.T) {
 	}
 	if !strings.Contains(got, "unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1)") {
 		t.Errorf("a paused consumer role must be left out of the backlog, per role: %q", got)
+	}
+}
+
+// The capacity-absent rule is gated on Prometheus's own scrape so a sleeping host, whose
+// launchd job does not run, does not look like a dead emitter; the annotation names the
+// real LaunchAgent label.
+func TestCcpoolCapacityAbsentGatedAndNamesRealLabel(t *testing.T) {
+	r := ruleBlock(t, "pg-router-ccpool-pool-capacity-absent")
+	if !strings.Contains(r, `sum_over_time(up{job="prometheus"}[5m]) >= 8`) {
+		t.Errorf("capacity-absent must be gated on the prometheus scrape: %q", r)
+	}
+	if !strings.Contains(r, "com.phillipg.pg-router-ccpool-handler-pool-metrics") || strings.Contains(r, "org.nixos.pg-router-ccpool-handler-pool-metrics") {
+		t.Errorf("annotation must name com.phillipg.pg-router-ccpool-handler-pool-metrics")
 	}
 }

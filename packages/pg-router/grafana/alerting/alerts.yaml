@@ -2247,13 +2247,18 @@ groups:
       #
       # pg-router-ccpool-pool-capacity-absent: ccpool_pool_capacity is emitted by the
       # handler's pool-metrics LaunchAgent (poolMetrics.intervalSeconds, about every 60s;
-      # live samples are 60-100s apart). absent_over_time returns a series (value 1, no
+      # awake samples are 61-63s apart). absent_over_time returns a series (value 1, no
       # labels) only when NO sample landed in the window and nothing at all when the gauge
       # is healthy, so a healthy pool yields no data and noDataState: OK is correct. The
       # 10m window is 6+ missed emissions, so a LaunchAgent restart or one slow emit does
-      # not trip it; `for: 5m` then absorbs a laptop wake, whose first evaluations see
-      # the gap before the first fresh sample (within about 2 minutes) clears it. The
-      # rule fires about 15 minutes after the gauge stops. A machine with the router
+      # not trip it. While the host sleeps launchd does not fire StartInterval (only some
+      # DarkWakes run it, 5 to 77 minutes apart), and Grafana re-runs the evaluations it
+      # missed at their original times, which alone fulfils `for: 5m`. So the rule is
+      # gated on Prometheus's own scrape (up{job="prometheus"} has at least 8 samples in
+      # 5m, the same gate as the sensor pull failure rule): asleep the gate is closed, and
+      # after a wake it opens only once the gauge is back (about 22s). The rule fires
+      # about 15 minutes after the gauge stops on an awake host. A starved Prometheus
+      # closes the gate, the same caveat as every gated rule. A machine with the router
       # alerts but no ccpool pool-metrics agent would fire it permanently; the router
       # alerts are registered only where the observability stack and ccpool are deployed.
       - uid: pg-router-ccpool-pool-capacity-absent
@@ -2266,7 +2271,7 @@ groups:
           severity: warning
         annotations:
           summary: "ccpool_pool_capacity has had no sample for 10 minutes; the pool-metrics emitter is down"
-          description: "No ccpool_pool_capacity sample arrived in 10 minutes (the pool-metrics LaunchAgent emits about every 60 seconds) and that held for another 5 minutes. The router declines every ccpool dispatch with `pool capacity unknown` while the gauge is dark, so no review, worker, feedback, drain or triager session launches. First check that the LaunchAgent org.nixos.pg-router-ccpool-handler-pool-metrics is loaded and its log (StandardErrorPath) for emit errors, then that the OTLP collector accepts pushes, then run `ccpool capacity --emit-metrics --pool <dir>` by hand. A pool-metrics agent that was never deployed on this machine fires this rule permanently: deploy it (pg2-dwm97z)."
+          description: "No ccpool_pool_capacity sample arrived in 10 minutes (the pool-metrics LaunchAgent emits about every 60 seconds) and that held for another 5 minutes. The router reads ccpool capacity directly and declines every ccpool dispatch with `pool capacity unknown` while it cannot, so no review, worker, feedback, drain or triager session launches. First check that the LaunchAgent com.phillipg.pg-router-ccpool-handler-pool-metrics is loaded and its log (StandardErrorPath) for emit errors, then that the OTLP collector accepts pushes, then run `ccpool capacity --emit-metrics --pool <dir>` by hand. A pool-metrics agent that was never deployed on this machine fires this rule permanently: deploy it (pg2-dwm97z)."
         data:
           - refId: A
             relativeTimeRange:
@@ -2277,7 +2282,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: absent_over_time(ccpool_pool_capacity[10m])
+              expr: absent_over_time(ccpool_pool_capacity[10m]) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)
           - refId: B
             datasourceUid: __expr__
             model:
