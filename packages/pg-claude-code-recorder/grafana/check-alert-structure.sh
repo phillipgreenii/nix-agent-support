@@ -17,12 +17,13 @@
 #       description names the first command to run), labels with exactly the one key severity
 #       (warning or critical), and a non-empty for
 #   S4  every rule uses datasourceUid prometheus with instant: true
-#   S5  noDataState is Alerting for daemon-down, heartbeat-stale and doctor-mismatch,
-#       OK for every other rule
+#   S5  noDataState is Alerting for heartbeat-stale and doctor-mismatch, OK for every other rule
+#       (daemon-down is OK: its expression is empty while the host sleeps)
 #   S6  every pg_claude_code_recorder_* token of an expression is a catalogued name (a histogram's
 #       _bucket/_sum/_count stripped first)
-#   S7  the guards: daemon-down adds the router pause to an `or vector(0)` value (never empty, so a
-#       pause cannot read as NoData-as-Alerting; no `unless`) and its description states the
+#   S7  the guards: daemon-down adds the router pause to an `or vector(0)` value (never empty while the
+#       host is awake, so a pause cannot read as NoData-as-Alerting; no `unless`), gates it on the
+#       host-awake expression (a sleeping host is empty, noDataState OK) and its description states the
 #       30s scrape interval; heartbeat-stale and doctor-mismatch carry `and on() (max(up{...}) == 1)`
 #       and `or vector(0)`; control-inbox-gone selects only state="gone"; crash-share carries
 #       a volume floor and the stale-at-discovery counter
@@ -82,7 +83,7 @@ EXPECTED_UIDS=(
 # removal-backlog (replaced by removal-due 2026-11-05, removal being operator-run), and unknown-key-burst and
 # bad-line-rate (both replaced by format-drift, one rate rule over lines parsed; Phillip, 2026-11-05).
 RETIRED_UIDS=(pg-ccrec-free-space pg-ccrec-removal-backlog pg-ccrec-unknown-key-burst pg-ccrec-bad-line-rate)
-NODATA_ALERTING=(pg-ccrec-daemon-down pg-ccrec-heartbeat-stale pg-ccrec-doctor-mismatch)
+NODATA_ALERTING=(pg-ccrec-heartbeat-stale pg-ccrec-doctor-mismatch)
 
 # check <alerts> <deletes> <retired>: print RULE-Sn lines for each failing rule (at most one line per rule).
 check() {
@@ -137,7 +138,7 @@ check() {
   if ! printf '%s' "$j" | jq -e --argjson na "$nodata" '
       .groups[].rules | all(
         if (.uid as $u | $na | index($u)) then .noDataState == "Alerting" else .noDataState == "OK" end)' >/dev/null; then
-    rule_fail "RULE-S5: noDataState must be Alerting for daemon-down, heartbeat-stale and doctor-mismatch, and OK for every other rule"
+    rule_fail "RULE-S5: noDataState must be Alerting for heartbeat-stale and doctor-mismatch, and OK for every other rule"
   fi
   # S6
   local bad="" tok base
@@ -162,7 +163,7 @@ check() {
   if ! printf '%s' "$j" | jq -e --arg up "$up" '
       def rule($n): .groups[].rules[] | select(.uid == "pg-ccrec-" + $n);
       def expr($n): [rule($n) | .data[] | select(.refId == "A") | .model.expr] | first;
-      (expr("daemon-down") | endswith("+ on() (max(pg_router_resource_level{resource=\"router\"} == 1) or vector(0))") and contains("or vector(0)) + on()") and (contains("unless") | not))
+      (expr("daemon-down") | contains("+ on() (max(pg_router_resource_level{resource=\"router\"} == 1) or vector(0))) and on() ((host_power_last_wake_timestamp_seconds{kind=\"full\"} > on() host_power_last_sleep_timestamp_seconds)") and contains("or vector(0)) + on()") and (contains("unless on() (pg_router") | not))
       and ([rule("daemon-down") | .annotations.description | test("scrape interval is 30s")] | first)
       and (. as $root | ["daemon-down", "doctor-mismatch"] | all(. as $n | $root | rule($n) | .annotations.logql | test("^\\{service_name=\"pg-claude-code-recorder\"\\}")))
       and (expr("heartbeat-stale") | contains($up) and contains("or vector(0)"))
@@ -245,7 +246,8 @@ mutant RULE-S2 "a folderUid" '.groups[0].folderUid = "x"'
 mutant RULE-S3 "a missing for" 'del(.groups[0].rules[0].for)'
 mutant RULE-S3 "an extra label" '.groups[0].rules[0].labels.team = "x"'
 mutant RULE-S4 "a non-instant query" '.groups[0].rules[0].data[0].model.instant = false'
-mutant RULE-S5 "a missing noDataState" 'del(.groups[0].rules[] | select(.uid == "pg-ccrec-daemon-down") | .noDataState)'
+mutant RULE-S5 "a missing noDataState" 'del(.groups[0].rules[] | select(.uid == "pg-ccrec-heartbeat-stale") | .noDataState)'
+mutant RULE-S5 "daemon-down back on noDataState Alerting" '(.groups[0].rules[] | select(.uid == "pg-ccrec-daemon-down") | .noDataState) = "Alerting"'
 mutant RULE-S5 "a wrong noDataState" '(.groups[0].rules[] | select(.uid == "pg-ccrec-copy-lag") | .noDataState) = "Alerting"'
 mutant RULE-S6 "an uncatalogued metric" \
   '(.groups[0].rules[] | select(.uid == "pg-ccrec-copy-lag") | .data[0].model.expr) = "max(pg_claude_code_recorder_not_a_metric)"'
