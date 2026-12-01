@@ -322,28 +322,44 @@ proceeding on currently loaded text (direct interactive invocation).`)
    bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json
    ```
 
-   zr-refactor campaign beads carry their own protocol; excluded here by design (zr-
-   refactor spec §3). If the invocation supplied `$ARGUMENTS`, apply them as additional
-   NARROWING filters here (see "Optional scope arguments"); they never remove
-   `--exclude-label escalated,attention,human-focus,human-focus-required,human` (nor its campaign counterpart above), the
-   `--exclude-type epic` exclusion, or the deferred exclusion.
-
-   Filter the result array (`.data[]` under the `{"data":[…]}` envelope, the bare top-level `[]` when `BD_JSON_ENVELOPE` is unset — J-1) client-side, in the returned (priority) order, skipping any entry whose
-   `is_template` is `true`. Then claim the first surviving candidate:
+   That block is the canonical definition of the claim queue (the mirror check pins it to
+   `queues.json`); `pb drain claim-next` has the same filters built in, so the two MUST be
+   edited together. Run the claim as ONE verb call instead of retyping the sequence:
 
    ```bash
-   bd update <id> --claim --actor "ID" --json
+   pb drain claim-next --actor "ID"
    ```
 
-   This claims the highest-priority NON-TEMPLATE ready bead (assignee=ID, status=in_progress)
-   and returns it. A SUCCESSFUL list with no non-template candidate → Goal met → write the final summary (DL-4), then STOP (also run
-   `session-mode set-status finished`, best-effort — this is the loop's own natural,
-   deterministic termination point; no hook is used or needed for this) — UNLESS this session
-   was invoked with `--monitor-if-empty`, in which case take the ARM path in
-   "--monitor-if-empty" above instead of stopping. A transient error on either call, OR the
-   claim call failing because a peer claimed the same candidate first (the accepted
-   preview-then-claim race window) → back off briefly and retry the WHOLE sequence from the
-   list step, never re-issue the same claim call unchanged.
+   It performs the preview-then-claim sequence of "Template/formula exclusion" above exactly:
+   it lists the candidates with the filters above (no `--claim`), walks them in the returned
+   (priority) order skipping every entry whose `is_template` is `true` (and any `--skip <id>`),
+   and claims the first survivor with `bd update <id> --claim --actor ID`. It never claims a
+   template. A claim that fails (a peer claimed the candidate first, or a transient `bd`
+   error) restarts the WHOLE list-and-claim sequence after a short backoff (up to
+   `--retries`, default 3), never re-issuing the same claim unchanged; the verb exits 1 only
+   when every attempt failed. It then runs the container probe of `pb:drain-one` and prints
+   the outcome on its first line:
+   - `outcome=empty` — a SUCCESSFUL list with no non-template candidate → Goal met → write
+     the final summary (DL-4), then STOP (also run `session-mode set-status finished`,
+     best-effort — this is the loop's own natural, deterministic termination point; no hook
+     is used or needed for this) — UNLESS this session was invoked with
+     `--monitor-if-empty`, in which case take the ARM path in "--monitor-if-empty" above
+     instead of stopping.
+   - `outcome=claimed` — the highest-priority NON-TEMPLATE ready bead is claimed
+     (assignee=ID, status=in_progress), the container probe found nothing, and the compact
+     understand projection of `pb:drain-one` step 2 follows (UNDERSTAND is then already
+     done: do not re-read the bead).
+   - `outcome=container-hit` — claimed, but the probe fired (`check=note` with the notes, or
+     `check=children` with one child per line); you STILL HOLD the claim, and "Container
+     guard — loop response" below applies.
+
+   zr-refactor campaign beads carry their own protocol; excluded here by design (zr-
+   refactor spec §3). If the invocation supplied `$ARGUMENTS`, pass each as an additional
+   NARROWING `bd ready` flag with `--ready-arg` (see "Optional scope arguments"); they never
+   remove `--exclude-label escalated,attention,human-focus,human-focus-required,human` (nor
+   its campaign counterpart above), the `--exclude-type epic` exclusion, or the deferred
+   exclusion. Pass each bead this session has released without progress (DL-1) as
+   `--skip <id>`.
 
    **`--exclude-type epic` is load-bearing, not cosmetic** (provenance: bead
    `pg2-xcw7u`). In this workspace's convention every epic — sampled across all

@@ -7,5 +7,6 @@ func newDrainCmd() *cobra.Command {
 	cmd.AddCommand(newDrainIsolateCmd())
 	cmd.AddCommand(newDrainReclaimCmd())
 	cmd.AddCommand(newDrainReleaseCmd())
+	cmd.AddCommand(newDrainClaimNextCmd())
 	return cmd
 }

@@ -360,3 +360,138 @@ func (c Client) Ready(ctx context.Context, dir string) ([]byte, error) {
 	}
 	return []byte(res.Stdout), nil
 }
+
+// ReadyCandidate is the part of one `bd ready --json` row the claim path reads.
+type ReadyCandidate struct {
+	ID         string `json:"id"`
+	IsTemplate bool   `json:"is_template"`
+}
+
+// unwrapData returns the payload of a bd --json document: the `data` member of
+// the envelope, or the document itself when BD_JSON_ENVELOPE is unset (J-1).
+func unwrapData(out string) (json.RawMessage, error) {
+	var probe map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(out), &probe); err == nil {
+		if d, ok := probe["data"]; ok {
+			return d, nil
+		}
+	}
+	return json.RawMessage(out), nil
+}
+
+// ReadyCandidates lists the ready beads of the DB at dir, in bd's priority
+// order, WITHOUT claiming any. args are extra `bd ready` flags (the drain
+// filters). -n 0 is load-bearing: bd ready caps its rows by default, and a
+// capped list could hold only templates.
+func (c Client) ReadyCandidates(ctx context.Context, dir string, args []string) ([]ReadyCandidate, error) {
+	a := append(dirArgs(dir), "ready", "-n", "0", "--json")
+	res, err := c.R.Run(ctx, "bd", append(a, args...), run.Options{Env: bdEnv(), Timeout: ReadyTimeout})
+	if err != nil {
+		return nil, wrapErr("bd ready", res, err)
+	}
+	data, err := unwrapData(res.Stdout)
+	if err != nil {
+		return nil, err
+	}
+	var rows []ReadyCandidate
+	if err := json.Unmarshal(data, &rows); err != nil {
+		return nil, fmt.Errorf("parse bd ready json: %w", err)
+	}
+	return rows, nil
+}
+
+func dirArgs(dir string) []string {
+	if dir == "" {
+		return nil
+	}
+	return []string{"-C", dir}
+}
+
+// ClaimBead atomically claims issue id for actor (`bd update --claim`). It
+// fails when the bead was claimed, closed or deferred by someone else.
+func (c Client) ClaimBead(ctx context.Context, dir, id, actor string) error {
+	args := append(dirArgs(dir), "update", id, "--claim", "--actor", actor, "--json")
+	res, err := c.R.Run(ctx, "bd", args, run.Options{Env: bdEnv()})
+	if err != nil {
+		return wrapErr("bd update --claim "+id, res, err)
+	}
+	return nil
+}
+
+// Dep is one dependency edge of a bead as `bd show --json` reports it.
+type Dep struct {
+	ID   string `json:"id"`
+	Type string `json:"dependency_type"`
+}
+
+// BeadComment is one comment of a bead.
+type BeadComment struct {
+	CreatedAt string `json:"created_at"`
+	Author    string `json:"author"`
+	Text      string `json:"text"`
+}
+
+// FullBead is the part of `bd show --json --include-comments` the drain
+// understand projection prints.
+type FullBead struct {
+	ID                 string        `json:"id"`
+	IssueType          string        `json:"issue_type"`
+	Status             string        `json:"status"`
+	Priority           int           `json:"priority"`
+	Title              string        `json:"title"`
+	Labels             []string      `json:"labels"`
+	Dependencies       []Dep         `json:"dependencies"`
+	Design             string        `json:"design"`
+	Description        string        `json:"description"`
+	AcceptanceCriteria string        `json:"acceptance_criteria"`
+	Notes              string        `json:"notes"`
+	Comments           []BeadComment `json:"comments"`
+}
+
+// ShowFull reads bead id with its comments (plain --json omits them).
+func (c Client) ShowFull(ctx context.Context, dir, id string) (FullBead, error) {
+	args := append(dirArgs(dir), "show", id, "--json", "--include-comments")
+	res, err := c.R.Run(ctx, "bd", args, run.Options{Env: bdEnv()})
+	if err != nil {
+		return FullBead{}, wrapErr("bd show "+id, res, err)
+	}
+	data, err := unwrapData(res.Stdout)
+	if err != nil {
+		return FullBead{}, err
+	}
+	var many []FullBead
+	if err := json.Unmarshal(data, &many); err == nil && len(many) > 0 {
+		return many[0], nil
+	}
+	var one FullBead
+	if err := json.Unmarshal(data, &one); err == nil && one.ID != "" {
+		return one, nil
+	}
+	return FullBead{}, fmt.Errorf("bd show returned no bead %q: %s", id, res.Stdout)
+}
+
+// ChildRef is one child of a parent bead.
+type ChildRef struct {
+	ID       string `json:"id"`
+	Status   string `json:"status"`
+	Priority int    `json:"priority"`
+}
+
+// Children lists every child of parent in ANY status (--status all is
+// load-bearing: a closed child still proves the bead was decomposed).
+func (c Client) Children(ctx context.Context, dir, parent string) ([]ChildRef, error) {
+	args := append(dirArgs(dir), "list", "--parent", parent, "--status", "all", "-n", "0", "--json")
+	res, err := c.R.Run(ctx, "bd", args, run.Options{Env: bdEnv()})
+	if err != nil {
+		return nil, wrapErr("bd list --parent "+parent, res, err)
+	}
+	data, err := unwrapData(res.Stdout)
+	if err != nil {
+		return nil, err
+	}
+	var rows []ChildRef
+	if err := json.Unmarshal(data, &rows); err != nil {
+		return nil, fmt.Errorf("parse bd list json: %w", err)
+	}
+	return rows, nil
+}

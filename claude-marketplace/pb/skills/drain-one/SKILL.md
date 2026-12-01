@@ -119,6 +119,12 @@ treating the claimed bead as workable:
     bead already has children, regardless of what `notes` says, so it is a
     container-shaped non-issue exactly like check 1.
 
+`pb drain claim-next --actor <ID>` runs both checks itself right after its claim: when
+the bead came from that verb, its first output line already is the probe result
+(`outcome=container-hit check=note|children` with the evidence below it, or
+`outcome=claimed`), so do NOT repeat the two checks; treat a `container-hit` line as
+the match described below. Run the two checks by hand only for a bead claimed another way.
+
 The probe is READ-ONLY. If neither check matches, continue at step 2. If the
 caller says the probe is already settled for this bead (an epic drill-down
 descendant, or a resumed claim), skip it. On a match, collect: which check fired,
@@ -132,7 +138,10 @@ and the container's own priority, then:
 
 ## Steps
 
-2. **UNDERSTAND** (orchestrator reads the BEAD ONLY) with this compact projection, to learn
+2. **UNDERSTAND** (orchestrator reads the BEAD ONLY). When the bead was claimed by
+   `pb drain claim-next` with `outcome=claimed`, its output after the first line IS this
+   projection (same fields, comments included): skip the read below. Otherwise read it with
+   this compact projection, to learn
    the target repo(s), whether the work spans repos, and whether any acceptance
    criterion can only be confirmed once the change is LIVE:
 
