@@ -22130,6 +22130,7 @@
                     export GOFLAGS=''${GOFLAGS//-trimpath/}
                     log="$TMPDIR/integration.log"
                     : > "$log"
+                    onLinux="${if pkgs.stdenv.hostPlatform.isLinux then "1" else ""}"
                     pkgs=$(grep -rl --include='*_test.go' '^//go:build integration' . | xargs -n1 dirname | sort -u)
                     if [ -z "$pkgs" ]; then
                       echo "pg-claude-code-recorder-integration-tests: no test file carries //go:build integration" >&2
@@ -22155,6 +22156,13 @@
                       fi
                       for t in $names; do
                         if ! grep -q -- "^--- PASS: $t " "$log"; then
+                          # Per-OS skip allowlist: a test that skips itself on this OS
+                          # for the reason named here is accepted, and only that.
+                          if [ -n "$onLinux" ] && [ "$t" = TestWatcherRealFSEventsBurst ] && grep -q -- "^--- SKIP: $t " "$log"; then
+                            # Real FSEvents exists only on darwin; Linux inotify is
+                            # covered by the watcher unit seams.
+                            continue
+                          fi
                           echo "pg-claude-code-recorder-integration-tests: $dir: $t did not report PASS (skipped or not run)" >&2
                           failed="$failed $dir"
                         fi
@@ -22166,7 +22174,11 @@
                       echo "pg-claude-code-recorder-integration-tests: failing packages:$failed" >&2
                       exit 1
                     fi
-                    if grep -q -- '^--- SKIP' "$log"; then
+                    skips=$(grep -- '^--- SKIP' "$log" || true)
+                    if [ -n "$onLinux" ]; then
+                      skips=$(echo "$skips" | grep -v -- '^--- SKIP: TestWatcherRealFSEventsBurst ' || true)
+                    fi
+                    if [ -n "$skips" ]; then
                       cat "$log"
                       echo "pg-claude-code-recorder-integration-tests: a test was SKIPPED" >&2
                       exit 1

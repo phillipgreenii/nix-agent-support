@@ -68,6 +68,22 @@ func (*Real) Environ(pid int) (map[string]string, error) {
 	return env, nil
 }
 
+// zombie reports whether the process has exited but is not yet reaped by its
+// parent (state Z in /proc/<pid>/stat): it still has a /proc entry, but it is
+// dead, which is what a kqueue NOTE_EXIT reports on darwin.
+func zombie(pid int) bool {
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return false
+	}
+	s := string(b)
+	i := strings.LastIndexByte(s, ')')
+	if i < 0 || i+2 >= len(s) {
+		return false
+	}
+	return s[i+2] == 'Z' || s[i+2] == 'X'
+}
+
 // Watch polls once a second for the pid to vanish or to change start time.
 func (r *Real) Watch(pid int, onExit func(time.Time)) (func(), error) {
 	t0, err := r.StartTime(pid)
@@ -83,6 +99,10 @@ func (r *Real) Watch(pid int, onExit func(time.Time)) (func(), error) {
 			case <-done:
 				return
 			case <-tk.C:
+				if zombie(pid) {
+					onExit(time.Now())
+					return
+				}
 				if t, err := r.StartTime(pid); err != nil || !t.Equal(t0) {
 					onExit(time.Now())
 					return

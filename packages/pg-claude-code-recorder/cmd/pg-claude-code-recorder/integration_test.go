@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -101,7 +102,7 @@ func newDaemonEnv(t *testing.T) *daemonEnv {
 	if err := os.MkdirAll(filepath.Join(d.claude, "projects", "example-proj"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	conf := fmt.Sprintf("claudeDir = %q\nstateDir = %q\nsocket = %q\nlogFile = %q\n[copy]\nthrottle = \"0s\"\n[sweep]\nmax_files_per_second = 0\n",
+	conf := fmt.Sprintf("claudeDir = %q\nstateDir = %q\nsocket = %q\nlogFile = %q\nminFreeBytes = 1\n[copy]\nthrottle = \"0s\"\n[sweep]\nmax_files_per_second = 0\n",
 		d.claude, d.state, d.sock, d.logFile)
 	if err := os.WriteFile(d.cfg, []byte(conf), 0o600); err != nil {
 		t.Fatal(err)
@@ -348,7 +349,11 @@ func TestCrashAtACopyPointThenRestartRecovers(t *testing.T) {
 	// The first copy of a new file may be a clone, which never reaches the
 	// append crash point; the append below does.
 	cmd := d.start(t, "PG_CLAUDE_CODE_RECORDER_FAULT=copy.after-fsync")
-	d.waitCaughtUp(t)
+	if runtime.GOOS == "darwin" {
+		d.waitCaughtUp(t)
+	}
+	// Off darwin there is no clone: the first copy is itself an append and
+	// reaches the crash point, so the daemon dies before it can report caught up.
 	f, err := os.OpenFile(d.transcript(), os.O_APPEND|os.O_WRONLY, 0)
 	if err != nil {
 		t.Fatal(err)
