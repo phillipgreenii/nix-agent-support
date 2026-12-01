@@ -8326,9 +8326,16 @@
                 ];
               };
 
-              # pg-claude-code-recorder LOCK-ORDER tier. ON DEMAND ONLY: build it by hand
-              # (`nix build .#checks.<system>.pg-claude-code-recorder-lockorder-tests -L`). It MUST
-              # NOT be wired into any hook, run-unit-tests, pre-land or land gate (V-4;
+              # pg-claude-code-recorder LOCK-ORDER tier. UNIT TIER by measurement, so it stays in
+              # `checks` (`nix build .#checks.<system>.pg-claude-code-recorder-lockorder-tests -L`).
+              # Measured 2026-12-01 on x86_64-linux (4 cores, GOMAXPROCS unset, load average
+              # 1.5): the -race -tags lockorder test binary run from internal/settle under GNU
+              # time, 5 runs, minimum wall 2.72 s against a 1.02 s `-test.run '^$'` baseline
+              # (minimum), so 1.70 s net (CPU 1.3-1.8 s user + 0.2-0.3 s sys; the tests report
+              # 1.47-1.90 s plus 0.19-0.37 s). That is seconds for a package, inside V-4's unit
+              # tier, and it is a single process with no daemon. It is NOT wired into a hook,
+              # run-unit-tests or a land gate, and an operator who finds it slow on a loaded
+              # host SHOULD re-measure before moving it into `integration-checks` (V-4;
               # phillipg-nix-repo-base ADR 0024). The `lockorder` build tag swaps the settler's run
               # lock and the copier lock for go-deadlock's Mutex (internal/lockcheck; a build
               # without the tag never links go-deadlock). Runs the `//go:build lockorder`

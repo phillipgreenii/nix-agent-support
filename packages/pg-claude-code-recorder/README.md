@@ -37,7 +37,7 @@ the `-linux-cross-compile` check (`GOOS=linux CGO_ENABLED=0 go vet ./...`) keeps
 | `faults`      | fault injection                                                                                                     | guarded by `-integration-tests-gating`                                                 |
 | `soak`        | soak (`integration-checks.pg-claude-code-recorder-soak`, budgets in `internal/parser/testdata/soak-budgets.json`)   | guarded by `-integration-tests-gating`                                                 |
 | `crashsweep`  | crash injection after every file-system operation of the settle scenarios (`internal/settle`)                       | `integration-checks.pg-claude-code-recorder-crashsweep-tests` (on demand, 30m timeout) |
-| `lockorder`   | go-deadlock lock-order checks on the settler run lock and the copier lock (`internal/settle`, `internal/lockcheck`) | `pg-claude-code-recorder-lockorder-tests` (on demand, `-race`, 10m timeout)            |
+| `lockorder`   | go-deadlock lock-order checks on the settler run lock and the copier lock (`internal/settle`, `internal/lockcheck`) | `pg-claude-code-recorder-lockorder-tests` (a `checks` unit tier, `-race`, about 1.7 s) |
 
 `internal/query` also keeps its five costliest tests (`*_slow_integration_test.go`: the file-facts
 rebuild, the inventory read count, the session-pinned aggregate plan, the partial-index baseline
