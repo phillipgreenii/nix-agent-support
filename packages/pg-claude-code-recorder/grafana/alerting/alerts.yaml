@@ -39,12 +39,12 @@ groups:
       # 2026-10-29: "a sleeping host MUST NOT read as the service being down"; same gate as
       # pg-conn-github-daemon-down and pg-router-liveness-down): Prometheus itself is suspended while the Mac
       # sleeps, so every scrape target has a gap on wake and a live recorder read as an absent up series
-      # (20 pages from 2026-11-27 to 2026-12-01, each ending at a power_wake). The whole expression is
-      # gated `and on() <awake>` (host-activity's full-wake timestamp newer than its last-sleep one, or no
-      # sleep ever recorded, or both absent while host_power_transitions_total exists); host-activity's
-      # series age out asleep, so the result is EMPTY then and noDataState is OK (it was Alerting). With the
-      # host awake an absent up series still reads 0 (`or vector(0)`) and pages, so a vanished scrape target
-      # is still caught.
+      # (20 pages from 2026-11-27 to 2026-12-01, each ending at a power_wake). A third term mutes the alert
+      # unless Prometheus's own self-scrape is dense (`vector(1) unless on() (sum_over_time(up{job="prometheus"}[5m])
+      # >= 8)` adds 1, lifting the value to 1 or more, so the threshold below 1 does not fire): the self-scrape
+      # is sparse in sleep and in a DarkWake, which the earlier host-activity full-wake gate misread as asleep
+      # for most awake minutes. With the host awake an absent up series still reads 0 (`or vector(0)`) and
+      # pages, so a vanished scrape target is still caught; the expression is never empty.
       # The scrape interval is 30s (darwin/modules/pg-claude-code-recorder metricsTargets), so for: 2m is
       # four missed scrapes.
       # router pause guard: while the host is awake the expression is never empty. A missing up series reads 0 (`or vector(0)`),
@@ -62,7 +62,7 @@ groups:
           severity: critical
         annotations:
           summary: "pg-claude-code-recorder has not been scraped for over 2 minutes"
-          description: "Prometheus has had no successful scrape of the recorder (up of job pg-claude-code-recorder is 0, or the series is gone) for over 2 minutes; the scrape interval is 30s, so about 4 scrapes in a row have failed. The recorder is not copying, so Claude Code files changed meanwhile are caught up on restart (no loss while remove.enable is false). Run pg-claude-code-recorder status, then read the launch agent log (launchd-stderr.log in the agent log directory). Suppressed while a pg-router router pause is active and while the host sleeps (Prometheus is suspended too, so a gap after wake is not a down daemon)."
+          description: "Prometheus has had no successful scrape of the recorder (up of job pg-claude-code-recorder is 0, or the series is gone) for over 2 minutes; the scrape interval is 30s, so about 4 scrapes in a row have failed. The recorder is not copying, so Claude Code files changed meanwhile are caught up on restart (no loss while remove.enable is false). Run pg-claude-code-recorder status, then read the launch agent log (launchd-stderr.log in the agent log directory). Suppressed while a pg-router router pause is active and while Prometheus is not scraping itself densely (fewer than 8 of the last 5 minutes' 10 self-scrapes: the host is asleep or in a DarkWake, Prometheus is suspended too, so a gap after wake is not a down daemon)."
           logql: '{service_name="pg-claude-code-recorder"}'
         data:
           - refId: A
@@ -74,7 +74,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '((min(up{job="pg-claude-code-recorder"}) or vector(0)) + on() (max(pg_router_resource_level{resource="router"} == 1) or vector(0))) and on() ((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total)))'
+              expr: '(min(up{job="pg-claude-code-recorder"}) or vector(0)) + on() ((vector(1) unless on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) + on() (max(pg_router_resource_level{resource="router"} == 1) or vector(0))'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -96,7 +96,10 @@ groups:
       # Heartbeat. Grafana has no inhibition, so the guard is in the expression: the value exists
       # only while the daemon is scraped (and on() up == 1), and is 0 otherwise, so a down daemon pages
       # through pg-ccrec-daemon-down alone. The gauge is registered at zero at start, so a daemon that
-      # never completes a sweep reads as an enormous age. noDataState Alerting still catches Prometheus
+      # never completes a sweep reads as an enormous age. The heartbeat is a wall-clock stamp, so its age grows
+      # across a sleep; a third term requires Prometheus's own self-scrape to be dense (sum_over_time of
+      # up{job="prometheus"} over 5m at least 8), which is false in sleep and DarkWake, so the age is only
+      # judged while the host is awake. noDataState Alerting still catches Prometheus
       # itself returning nothing.
       - uid: pg-ccrec-heartbeat-stale
         title: pg-claude-code-recorder heartbeat is stale
@@ -108,7 +111,7 @@ groups:
           severity: warning
         annotations:
           summary: "pg-claude-code-recorder last successful sweep is over 45 minutes old"
-          description: "The recorder is scraped (up is 1) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
+          description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
         data:
           - refId: A
             relativeTimeRange:
@@ -119,7 +122,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0))'
+              expr: '(((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0))'
           - refId: B
             datasourceUid: __expr__
             model:

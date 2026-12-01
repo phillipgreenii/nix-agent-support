@@ -160,13 +160,14 @@ check() {
   fi
   # S7
   local up='and on() (max(up{job="pg-claude-code-recorder"}) == 1)'
-  if ! printf '%s' "$j" | jq -e --arg up "$up" '
+  local gate='and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
+  if ! printf '%s' "$j" | jq -e --arg up "$up" --arg gate "$gate" '
       def rule($n): .groups[].rules[] | select(.uid == "pg-ccrec-" + $n);
       def expr($n): [rule($n) | .data[] | select(.refId == "A") | .model.expr] | first;
-      (expr("daemon-down") | contains("+ on() (max(pg_router_resource_level{resource=\"router\"} == 1) or vector(0))) and on() ((host_power_last_wake_timestamp_seconds{kind=\"full\"} > on() host_power_last_sleep_timestamp_seconds)") and contains("or vector(0)) + on()") and (contains("unless on() (pg_router") | not))
+      (expr("daemon-down") | contains("(vector(1) unless on() (sum_over_time(up{job=\"prometheus\"}[5m]) >= 8)) or vector(0)) + on() (max(pg_router_resource_level{resource=\"router\"} == 1) or vector(0))") and (contains("host_power") | not) and (contains("unless on() (pg_router") | not))
       and ([rule("daemon-down") | .annotations.description | test("scrape interval is 30s")] | first)
       and (. as $root | ["daemon-down", "doctor-mismatch"] | all(. as $n | $root | rule($n) | .annotations.logql | test("^\\{service_name=\"pg-claude-code-recorder\"\\}")))
-      and (expr("heartbeat-stale") | contains($up) and contains("or vector(0)"))
+      and (expr("heartbeat-stale") | contains($up) and contains("or vector(0)") and contains($gate) and (contains("host_power") | not))
       and (expr("doctor-mismatch") | contains($up) and contains("or vector(0)"))
       and (expr("control-inbox-gone") | contains("state=\"gone\"") and (contains("never_loaded") | not))
       and (expr("crash-share") | contains("> 20") and contains("registry_stale_at_discovery_total"))
@@ -174,7 +175,7 @@ check() {
       and (expr("request-slow") | contains("> 50)") and contains("{le=\"10\"}"))
       and (expr("schema-rebuild-required") | contains("service_name=\"pg-claude-code-recorder\"") and contains("event=\"schema_rebuild_required\""))
       and (expr("shutdown-overrun") | contains("service_name=\"pg-claude-code-recorder\"") and contains("event=\"shutdown_overrun\""))' >/dev/null; then
-    rule_fail "RULE-S7: a guard is missing or wrong (daemon-down router pause and scrape interval; daemon-down and doctor-mismatch logql annotation on the recorder log stream; heartbeat-stale and doctor-mismatch up guard; control-inbox-gone state gone; crash-share floor; loop-stalled literal bounds and no parser_drain; request-slow floor and le=10 bucket; schema-rebuild-required and shutdown-overrun service_name and event)"
+    rule_fail "RULE-S7: a guard is missing or wrong (daemon-down self-scrape gate, router pause and scrape interval, no host_power gate; daemon-down and doctor-mismatch logql annotation on the recorder log stream; heartbeat-stale up guard and self-scrape gate, doctor-mismatch up guard; control-inbox-gone state gone; crash-share floor; loop-stalled literal bounds and no parser_drain; request-slow floor and le=10 bucket; schema-rebuild-required and shutdown-overrun service_name and event)"
   fi
   # S8
   local ruids

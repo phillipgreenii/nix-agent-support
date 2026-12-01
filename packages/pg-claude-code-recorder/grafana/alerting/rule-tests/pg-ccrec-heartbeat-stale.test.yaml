@@ -4,21 +4,24 @@
 # with `expr: (<A>) <op> <threshold>` (op and threshold from the refId C evaluator), the rule's `for`
 # and labels, plus a recording rule `wrapped:<uid with _>` over the same expression.
 #
-# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+# Time model: one sample per 30s scrape (the self-scrape gate needs 8 of 10 samples in 5m), series names carry the pg_claude_code_recorder_ prefix.
 rule_files:
   - rules.yml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
-# The value is the heartbeat age in seconds while the daemon is scraped (and on() up == 1), 0 otherwise.
+# The value is the heartbeat age in seconds while the daemon is scraped (and on() up == 1) and Prometheus's
+# own self-scrape is dense (sum_over_time of up{job="prometheus"} over 5m at least 8), 0 otherwise.
 tests:
   - name: scraped (up 1) with a heartbeat 2h old fires after the 5m for (age 7200 above 2700)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x200"
+        values: "1x400"
       - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
-        values: "0x200"
+        values: "0x400"
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-heartbeat-stale
@@ -30,18 +33,20 @@ tests:
               severity: warning
 
   - name: guarded - up of 0 with the same stale heartbeat does not fire (the value is 0, so daemon-down alone pages)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
       - series: up{job="pg-claude-code-recorder"}
-        values: "0x200"
+        values: "0x400"
       - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
-        values: "0x200"
+        values: "0x400"
     promql_expr_test:
       - expr: count(wrapped:pg_ccrec_heartbeat_stale)
         eval_time: 120m
         exp_samples: []
       # The rule expression itself (refId A) reads 0, not absent, while the daemon is not scraped.
-      - expr: (((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0))
+      - expr: (((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0))
         eval_time: 120m
         exp_samples:
           - labels: "{}"
@@ -52,35 +57,75 @@ tests:
         exp_alerts: []
 
   - name: a heartbeat that advances with the clock never fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x200"
+        values: "1x400"
       - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
-        values: "0+60x200"
+        values: "0+30x400"
     alert_rule_test:
       - eval_time: 120m
         alertname: pg-ccrec-heartbeat-stale
         exp_alerts: []
 
   - name: a heartbeat 30 minutes old (under 3 sweep intervals of 15m) does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x200"
+        values: "1x400"
       - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
-        values: "0+60x30 1800x200"
+        values: "0+30x60 1800x400"
     alert_rule_test:
       - eval_time: 55m
         alertname: pg-ccrec-heartbeat-stale
         exp_alerts: []
 
   - name: both absent (no scrape at all) gives 0, not an alert (noDataState does not apply)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
       - series: pg_claude_code_recorder_caught_up{job="x"}
-        values: "1x30"
+        values: "1x60"
     alert_rule_test:
       - eval_time: 20m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+
+  - name: dark-wake pattern (sparse recorder up and self-scrapes, old stamp) does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
+        values: "0x240"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 119m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+
+  - name: wake after a sleep with a fresh stamp within 2 minutes does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x200 1x200"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x20 _x200 1x200"
+      - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
+        values: "600x223 6690+30x200"
+    alert_rule_test:
+      - eval_time: 125m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 150m
         alertname: pg-ccrec-heartbeat-stale
         exp_alerts: []

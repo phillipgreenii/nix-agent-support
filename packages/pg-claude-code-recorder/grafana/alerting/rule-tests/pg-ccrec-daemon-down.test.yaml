@@ -10,71 +10,64 @@ rule_files:
 
 evaluation_interval: 1m
 
-# NOT provable here: noDataState OK is a Grafana field (the expression is EMPTY while the host sleeps,
-# and an empty result must read OK, not Alerting); promtool only sees that the PromQL yields no sample.
-# check-alert-structure.sh pins the field. Every case below carries an awake host (full wake 200 newer
-# than last sleep 100) unless it says otherwise; the sleep cases are at the end.
+# The awake gate is Prometheus's own self-scrape: up{job="prometheus"} must have at least 8 samples in
+# the last 5m (10 at the 30s scrape interval). Every case below carries a dense self-scrape unless it
+# says otherwise; the sleep and DarkWake cases are at the end. The expression is never empty (a gap or a
+# missing series reads 0 or 1), so noDataState does not apply; check-alert-structure.sh pins the field.
 tests:
   - name: up of 0 held past the 2m for fires critical (severity only, min() has no by)
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "0x30"
+        values: "0x60"
     alert_rule_test:
       - eval_time: 1m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
-      - eval_time: 5m
+      # The self-scrape gate needs 8 samples in 5m, so it opens about 4m in and the 2m for ends at 6m.
+      - eval_time: 7m
         alertname: pg-ccrec-daemon-down
         exp_alerts:
           - exp_labels:
               severity: critical
 
   - name: up of 1 never fires
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "1x30"
+        values: "1x60"
     alert_rule_test:
       - eval_time: 20m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
 
   - name: another job's up of 0 is not this daemon
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "1x30"
+        values: "1x60"
       - series: up{job="pg-router",instance="127.0.0.1:1"}
-        values: "0x30"
+        values: "0x60"
     alert_rule_test:
       - eval_time: 20m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
 
   - name: guarded - up of 0 under an active router pause does not fire
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "0x30"
+        values: "0x60"
       - series: pg_router_resource_level{resource="router"}
-        values: "1x30"
+        values: "1x60"
     promql_expr_test:
       - expr: count(wrapped:pg_ccrec_daemon_down)
         eval_time: 10m
@@ -85,16 +78,14 @@ tests:
         exp_alerts: []
 
   - name: a router pause of 0 (inactive) does not suppress
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "0x30"
+        values: "0x60"
       - series: pg_router_resource_level{resource="router"}
-        values: "0x30"
+        values: "0x60"
     alert_rule_test:
       - eval_time: 10m
         alertname: pg-ccrec-daemon-down
@@ -105,21 +96,19 @@ tests:
   # The pause case of the expression: a live daemon under a router pause must not read as
   # NoData (Grafana maps an empty result to Alerting through noDataState).
   - name: daemon up and a router pause active gives a sample (not empty) and does not fire
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "1x30"
+        values: "1x60"
       - series: pg_router_resource_level{resource="router"}
-        values: "1x30"
+        values: "1x60"
     promql_expr_test:
       - expr: count(wrapped:pg_ccrec_daemon_down)
         eval_time: 10m
         exp_samples: []
-      - expr: ((min(up{job="pg-claude-code-recorder"}) or vector(0)) + on() (max(pg_router_resource_level{resource="router"} == 1) or vector(0))) and on() ((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total)))
+      - expr: (min(up{job="pg-claude-code-recorder"}) or vector(0)) + on() ((vector(1) unless on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) + on() (max(pg_router_resource_level{resource="router"} == 1) or vector(0))
         eval_time: 10m
         exp_samples:
           - labels: "{}"
@@ -130,28 +119,24 @@ tests:
         exp_alerts: []
 
   - name: daemon up and no router level series does not fire
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "1x30"
+        values: "1x60"
     alert_rule_test:
       - eval_time: 20m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
 
   - name: daemon down (up of 0) and no router level series still fires
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "0x30"
+        values: "0x60"
     alert_rule_test:
       - eval_time: 10m
         alertname: pg-ccrec-daemon-down
@@ -160,14 +145,12 @@ tests:
               severity: critical
 
   - name: up series gone (another series present) and no router level fires (the expression reads 0, not empty)
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: pg_claude_code_recorder_caught_up{job="x"}
-        values: "1x30"
+        values: "1x60"
     promql_expr_test:
       - expr: count(wrapped:pg_ccrec_daemon_down)
         eval_time: 10m
@@ -182,79 +165,68 @@ tests:
               severity: critical
 
   - name: up series gone under an active router pause does not fire
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x30"
+      - series: up{job="prometheus"}
+        values: "1x60"
       - series: pg_claude_code_recorder_caught_up{job="x"}
-        values: "1x30"
+        values: "1x60"
       - series: pg_router_resource_level{resource="router"}
-        values: "1x30"
+        values: "1x60"
     alert_rule_test:
       - eval_time: 10m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
 
-  # The case the awake gate fixes: the Mac sleeps, Prometheus is suspended too, and on wake the up
-  # series has a gap. host-activity's gauges age out asleep, so the result is empty (Grafana NoData,
-  # mapped to OK), whatever happens to up.
-  - name: sleeping host (up and host-activity gauges all stale) does not fire and is empty
-    interval: 1m
+  # The case the self-scrape gate fixes: the Mac sleeps or DarkWakes, Prometheus is suspended or sparse,
+  # and the recorder's up series has gaps or a down reading. The value is lifted to 1 by the gate term,
+  # so nothing fires, whatever happens to up.
+  - name: sleeping host (self-scrape gone, recorder up gone) does not fire
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x100"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "1x10 _x50"
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x10 _x50"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x10 _x50"
-    promql_expr_test:
-      - expr: count(wrapped:pg_ccrec_daemon_down)
-        eval_time: 30m
-        exp_samples: []
+        values: "1x20 _x100"
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
 
-  - name: dark wake (last sleep newer than last full wake) with up gone does not fire
-    interval: 1m
+  - name: dark wake (sparse self-scrape, recorder up of 0) does not fire
+    interval: 30s
     input_series:
-      - series: pg_claude_code_recorder_caught_up{job="x"}
-        values: "1x30"
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "100x30"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "200x30"
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-ccrec-daemon-down
+        exp_alerts: []
+
+  - name: self-scrape series gone entirely with recorder up of 0 does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
+        values: "0x60"
     alert_rule_test:
       - eval_time: 10m
         alertname: pg-ccrec-daemon-down
         exp_alerts: []
 
-  - name: no sleep ever recorded, up of 0 fires
-    interval: 1m
+  - name: dense self-scrape resumed after a sleep with the recorder still down fires
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "_x20 1x60"
       - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "0x30"
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x30"
+        values: "_x20 0x60"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 9m
         alertname: pg-ccrec-daemon-down
-        exp_alerts:
-          - exp_labels:
-              severity: critical
-
-  - name: host-activity alive with no transition history (both gauges absent), up of 0 fires
-    interval: 1m
-    input_series:
-      - series: up{job="pg-claude-code-recorder",instance="127.0.0.1:49320"}
-        values: "0x30"
-      - series: host_power_transitions_total
-        values: "0x30"
-    alert_rule_test:
-      - eval_time: 10m
+        exp_alerts: []
+      - eval_time: 38m
         alertname: pg-ccrec-daemon-down
         exp_alerts:
           - exp_labels:
