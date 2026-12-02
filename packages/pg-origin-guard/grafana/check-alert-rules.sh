@@ -5,16 +5,19 @@
 #   check-alert-rules.sh <alerts.yaml> <rule-tests-dir>
 #   check-alert-rules.sh --self-test <alerts.yaml> <rule-tests-dir>
 #
-# promtool cannot evaluate LogQL, so the behaviour is checked with `logcli query --stdin`
-# (see packages/pg-connector/grafana/check-loki-rules.sh, whose sum(count_over_time(..))
-# shape this rule extends with `sum by (realm)` and `unless`). The expression
-#   sum by (realm)(count_over_time(<sel> | json | available="0" [15m])) > 0
-#     unless sum by (realm)(count_over_time(<sel> | json | available="1" [15m])) > 0
-# is cut into its two pipelines. For every <name>.jsonl in the rule-tests directory (event rows
-# in the tool's real shape, the whole file standing for the 15 minute window) and its
-# <name>.expect (the realms that must fire, one per line, empty for none), the realms of the
-# file are evaluated one by one: a realm fires when its available="0" count is above 0 and its
-# available="1" count is 0. logcli ignores the stream selector, which rule S3 pins instead.
+# promtool cannot evaluate LogQL and logcli cannot run metric queries ("metrics Query: not
+# supported"), so the behaviour is checked in two steps. The expression
+#   last_over_time(<sel> | json realm, available, event | event="guard_state" | __error__=""
+#     | unwrap available [2h]) by (realm) < bool 1
+# is cut into its log pipeline (run by `logcli query --stdin`, which keeps the guard_state rows) and
+# its window; the last-value-per-realm and `< bool 1` steps are modelled in jq. A fixture
+# <name>.jsonl (event rows in the tool's real shape) is evaluated at one instant, the newest ts of
+# the file, and <name>.expect lists the realms that must fire (one per line, empty for none). A
+# fixture with a <name>.at file is evaluated at every instant in it instead: one line per instant,
+# "<ts> <realm> ..." naming the realms that must fire at that instant ("-" for none), and needs no
+# .expect. Per realm and instant the event rows with ts in (instant - window, instant] are taken,
+# the last one by ts wins, and the realm fires when that row has available=0. logcli ignores the
+# stream selector, which rule S3 pins instead.
 #
 # Every failure line starts with RULE-xn so a mutant can assert the exact rule that fired.
 #
@@ -22,11 +25,11 @@
 #       refIds A B C, a threshold gt 0, labels exactly {severity: critical}, noDataState OK,
 #       for 10m
 #   S2  the annotations summary and description are non-empty STATIC text (no templating)
-#   S3  the expression has the contract's shape: both sides select {service_name="pg-origin-guard"},
-#       parse json, use [15m] windows and sum by (realm); no awake gate or other metric is named
-#   B1  the fixtures cover unavailable-only, recovery, flapping and no data, each with an
-#       .expect file
-#   B2  for every fixture the realms that fire are exactly the .expect realms
+#   S3  the expression has the contract's shape: last_over_time over {service_name="pg-origin-guard"}
+#       guard_state rows with a [2h] window, by (realm), < bool 1; no awake gate or other metric
+#   B1  the fixtures cover unavailable-only, recovery, flapping, no data and the 60 minute gaps
+#       (gaps.at), each with an .expect (or .at) file
+#   B2  for every fixture and instant the realms that fire are exactly the expected realms
 #
 # Needs yq (mikefarah), jq, sed and logcli (grafana-loki).
 # Exit codes: 0 consistent (self-test: real inputs pass and every mutant fails with exactly its
@@ -64,16 +67,22 @@ done
 uid="pg-origin-guard-auth-unavailable"
 sel='{service_name="pg-origin-guard"}'
 
-# select_count <pipeline> <file>: lines of the file the pipeline selects (1 when logcli fails).
-select_count() {
-  local out
-  out="$(HOME="${TMPDIR:-/tmp}" logcli query --stdin --quiet "$1" <"$2" 2>/dev/null)" || return 1
-  printf '%s' "$out" | grep -c . || true
+# select_rows <pipeline> <file>: the raw lines of the file the pipeline selects (fails when logcli does).
+select_rows() {
+  HOME="${TMPDIR:-/tmp}" logcli query --stdin --quiet -o raw "$1" <"$2" 2>/dev/null
+}
+
+# fire_at <rows-file> <instant> <window-seconds>: the realms firing at the instant, sorted, one per line.
+fire_at() {
+  jq -s -r --arg at "$2" --argjson w "$3" '
+    ($at | fromdateiso8601) as $t
+    | map(select((.ts | fromdateiso8601) as $e | $e > $t - $w and $e <= $t))
+    | group_by(.realm) | map(sort_by(.ts) | last | select(.available == 0) | .realm) | .[]' "$1" | sort
 }
 
 # lint <alerts.yaml> <tests-dir>: prints RULE-xn lines to stderr, returns 1 when any fired.
 lint() {
-  local file="$1" dir="$2" status=0 json expr rule p0 p1 f name want got realm n0 n1 tmp
+  local file="$1" dir="$2" status=0 json expr rule p0 window f name want got at tmp
   json="$(yq -o=json -I=0 '.' "$file")"
   rule="$(jq -c --arg u "$uid" '[.groups[]?.rules[]? | select(.uid == $u)] | if length == 1 then .[0] else empty end' <<<"$json")"
   if [ -z "$rule" ] ||
@@ -95,45 +104,52 @@ lint() {
     status=1
   fi
   expr="$(jq -r '.data[0].model.expr' <<<"$rule")"
-  p0="" p1=""
-  if [[ $expr =~ ^sum\ by\ \(realm\)\(count_over_time\((\{service_name=\"pg-origin-guard\"\}\ \|\ json\ \|\ available=\"0\")\ \[15m\]\)\)\ \>\ 0\ unless\ sum\ by\ \(realm\)\(count_over_time\((\{service_name=\"pg-origin-guard\"\}\ \|\ json\ \|\ available=\"1\")\ \[15m\]\)\)\ \>\ 0$ ]]; then
+  p0="" window=""
+  if [[ $expr =~ ^last_over_time\((\{service_name=\"pg-origin-guard\"\}\ \|\ json\ realm,\ available,\ event\ \|\ event=\"guard_state\"\ \|\ __error__=\"\")\ \|\ unwrap\ available\ \[2h\]\)\ by\ \(realm\)\ \<\ bool\ 1$ ]]; then
     p0="${BASH_REMATCH[1]}"
-    p1="${BASH_REMATCH[2]}"
+    window=7200
   else
     echo "RULE-S3: the expression does not have the contract's shape: $expr" >&2
     return 1
   fi
   [ "${p0%% |*}" = "$sel" ] || status=1
 
-  # B1: the required scenarios exist, each with its .expect.
-  for name in unavailable-heartbeats recovery flapping no-data; do
-    if [ ! -f "$dir/$name.jsonl" ] || [ ! -f "$dir/$name.expect" ]; then
-      echo "RULE-B1: missing fixture $name.jsonl or $name.expect" >&2
+  # B1: the required scenarios exist, each with its .expect (or .at).
+  for name in unavailable-heartbeats recovery flapping no-data gaps; do
+    if [ ! -f "$dir/$name.jsonl" ] || { [ ! -f "$dir/$name.expect" ] && [ ! -f "$dir/$name.at" ]; }; then
+      echo "RULE-B1: missing fixture $name.jsonl or its .expect/.at" >&2
       status=1
     fi
   done
   tmp="$(mktemp -d)"
   for f in "$dir"/*.jsonl; do
     name="$(basename "$f" .jsonl)"
-    [ -f "$dir/$name.expect" ] || continue
-    want="$(sort "$dir/$name.expect")"
-    got=""
-    while IFS= read -r realm; do
-      [ -n "$realm" ] || continue
-      jq -c --arg r "$realm" 'select(.realm == $r)' "$f" >"$tmp/realm.jsonl"
-      if ! n0="$(select_count "$p0" "$tmp/realm.jsonl")" || ! n1="$(select_count "$p1" "$tmp/realm.jsonl")"; then
-        echo "RULE-B2: $name: logcli cannot run the pipelines" >&2
-        status=1
-        continue
-      fi
-      if [ "$n0" -gt 0 ] && [ "$n1" -eq 0 ]; then
-        got="$got$realm"$'\n'
-      fi
-    done < <(jq -r '.realm' "$f" 2>/dev/null | sort -u)
-    got="$(printf '%s' "$got" | sort)"
-    if [ "$got" != "$want" ]; then
-      echo "RULE-B2: $name: realms firing [$(echo "$got" | tr '\n' ' ')] differ from the expected [$(echo "$want" | tr '\n' ' ')]" >&2
+    [ -f "$dir/$name.expect" ] || [ -f "$dir/$name.at" ] || continue
+    if ! select_rows "$p0" "$f" >"$tmp/rows.jsonl"; then
+      echo "RULE-B2: $name: logcli cannot run the pipeline" >&2
       status=1
+      continue
+    fi
+    if [ -f "$dir/$name.at" ]; then
+      while read -r at want; do
+        [ -n "$at" ] || continue
+        [ "$want" = "-" ] && want=""
+        want="$(printf '%s\n' $want | sort)"
+        got="$(fire_at "$tmp/rows.jsonl" "$at" "$window")"
+        if [ "$got" != "$want" ]; then
+          echo "RULE-B2: $name at $at: realms firing [$(echo "$got" | tr '\n' ' ')] differ from the expected [$(echo "$want" | tr '\n' ' ')]" >&2
+          status=1
+        fi
+      done <"$dir/$name.at"
+    else
+      want="$(sort "$dir/$name.expect")"
+      at="$(jq -r '.ts' "$f" 2>/dev/null | sort | tail -n1)"
+      got=""
+      [ -z "$at" ] || got="$(fire_at "$tmp/rows.jsonl" "$at" "$window")"
+      if [ "$got" != "$want" ]; then
+        echo "RULE-B2: $name: realms firing [$(echo "$got" | tr '\n' ' ')] differ from the expected [$(echo "$want" | tr '\n' ' ')]" >&2
+        status=1
+      fi
     fi
   done
   rm -rf "$tmp"
@@ -193,7 +209,8 @@ mutant RULE-S1 "severity warning" "$r.labels.severity = \"warning\""
 mutant RULE-S1 "folder renamed" '.groups[0].folder = "Other"'
 mutant RULE-S2 "templated annotation" "$r.annotations.description = \"realm {{ \$labels.realm }} is down\""
 mutant RULE-S3 "awake gate appended" "$r.data[0].model.expr += \" unless on() (pg_keep_awake_awake == 0)\""
-mutant RULE-S3 "unless side dropped" "$r.data[0].model.expr = \"sum by (realm)(count_over_time({service_name=\\\"pg-origin-guard\\\"} | json | available=\\\"0\\\" [15m])) > 0\""
+mutant RULE-S3 "15m window" "$r.data[0].model.expr |= sub(\"2h\\]\", \"15m]\")"
+mutant RULE-S3 "count shape restored" "$r.data[0].model.expr = \"sum by (realm)(count_over_time({service_name=\\\"pg-origin-guard\\\"} | json | available=\\\"0\\\" [15m])) > 0\""
 mutant RULE-B1 "recovery fixture missing" "" recovery
 dir="$(mktemp -d "$work/m.XXXXXX")"
 mkdir "$dir/fx"

@@ -203,13 +203,16 @@ than `retention_days`; a prune failure MUST NOT fail the write; no size cap.
 
 Alert (Grafana, folder and conventions of `packages/pg-router/grafana/alerting/alerts.yaml`, severity critical,
 `noDataState: OK`): `pg-origin-guard-auth-unavailable` fires when
-`sum by (realm)(count_over_time({service_name="pg-origin-guard"} | json | available="0" [15m])) > 0 unless
-sum by (realm)(count_over_time({service_name="pg-origin-guard"} | json | available="1" [15m])) > 0` holds for
-10 minutes; this shape fits the existing Loki checker (`check-loki-rules.sh`). No awake gate (a sleeping host
-runs nothing, so no heartbeats, so no data). Annotations are STATIC text describing the problem (git
+`last_over_time({service_name="pg-origin-guard"} | json realm, available, event | event="guard_state" | __error__="" | unwrap available [2h]) by (realm) < bool 1`
+holds for 10 minutes, that is, when the last `guard_state` event of a realm in the past 2 hours has
+`available=0`. The window is longer than the log cadence on purpose: events are written only when a caller
+runs the tool, callers come every 20 to 55 minutes (gaps of 120 minutes occur), so one continuous outage is one
+continuous firing, and the alert resolves on the first evaluation after an `available=1` event. A realm that
+flaps fires when its newest event is `available=0` and stays quiet when it is `available=1`. No awake gate (a
+sleeping host runs nothing, so no events, so no data). Annotations are STATIC text describing the problem (git
 authentication to a realm has been unavailable; the reason is in the event), with no remedy and no
-templating. Known limit: with no caller at all (no wrapper run, no `Check`, no periodic runner) heartbeats stop
-and the alert resolves after the 15 minute window; the handler's gate in Phase 2 and the periodic runner
+templating. Known limit: with no caller at all (no wrapper run, no `Check`, no periodic runner) events stop
+and the alert resolves after the 2 hour window; the handler's gate in Phase 2 and the periodic runner
 planned elsewhere supply the callers. Not registered with `pg-router-probe` (no bead filing).
 
 ## 6. Presence

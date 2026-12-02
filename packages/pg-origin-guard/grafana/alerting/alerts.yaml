@@ -4,17 +4,23 @@
 # XDG_STATE_HOME/pg-origin-guard), shipped to Loki by the logSources entry in
 # darwin/modules/pg-origin-guard/default.nix (service_name pg-origin-guard).
 # The tool writes a guard_state event with available=0 on every transition to
-# unavailable and as a heartbeat (every heartbeat_interval) while the realm stays
-# unavailable, and available=1 on recovery.
+# unavailable and as a heartbeat while the realm stays unavailable, and
+# available=1 on recovery. It only writes when some caller runs it (a wrapper run
+# or `check`), and callers arrive every 20 to 55 minutes, so the 5 minute
+# heartbeat_interval never applies and the gap between events is routinely
+# 30 to 60 minutes and sometimes 120.
 #
-# The rule fires, per realm, when the last 15 minutes hold at least one
-# available="0" event and no available="1" event, and that has held for 10
-# minutes. A recovery event or a flapping realm (both values inside the window)
-# therefore keeps it quiet: the second sum() is the `unless` side.
+# The rule fires, per realm, when the LAST guard_state event inside the past 2
+# hours has available=0 (`< bool 1` is 1 for it), and that has held for 10
+# minutes. Looking at the last event, over a window longer than the log cadence,
+# makes one continuous outage one continuous firing instead of a fire/resolve
+# every hour, and it resolves on the first evaluation after an available=1 event.
+# A realm that flaps and whose newest event is available=0 fires; one whose
+# newest event is available=1 is quiet.
 #
 # Known limit: with no caller at all (no wrapper run, no `check`, no periodic
-# runner) no heartbeats are written, so a realm that stays unavailable stops
-# producing events and the alert RESOLVES once the 15 minute window passes. The
+# runner) no events are written, so a realm that stays unavailable stops
+# producing events and the alert RESOLVES once the 2 hour window passes. The
 # handler gate (follow-up work) and a periodic runner (planned elsewhere) supply
 # callers. The rule cannot see an absence, so noDataState is OK.
 #
@@ -44,18 +50,18 @@ groups:
           severity: critical
         annotations:
           summary: "Git authentication to a realm has been unavailable for at least 10 minutes"
-          description: "pg-origin-guard has reported git authentication to a realm as unavailable (available=0 events and no available=1 event in the last 15 minutes). The reason is in the guard_state event of the pg-origin-guard log."
+          description: "pg-origin-guard has reported git authentication to a realm as unavailable (its last guard_state event in the past 2 hours has available=0). The reason is in the guard_state event of the pg-origin-guard log."
         data:
           - refId: A
             relativeTimeRange:
-              from: 900
+              from: 7200
               to: 0
             datasourceUid: loki
             model:
               refId: A
               editorMode: code
               queryType: instant
-              expr: 'sum by (realm)(count_over_time({service_name="pg-origin-guard"} | json | available="0" [15m])) > 0 unless sum by (realm)(count_over_time({service_name="pg-origin-guard"} | json | available="1" [15m])) > 0'
+              expr: 'last_over_time({service_name="pg-origin-guard"} | json realm, available, event | event="guard_state" | __error__="" | unwrap available [2h]) by (realm) < bool 1'
           - refId: B
             datasourceUid: __expr__
             model:
