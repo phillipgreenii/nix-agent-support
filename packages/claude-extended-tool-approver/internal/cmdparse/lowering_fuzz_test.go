@@ -101,10 +101,26 @@ func loweringCorpusSeeds(f *testing.F) []string {
 			continue
 		}
 		if c, _ := r.ToolInput.ToolInput["command"].(string); c != "" {
-			out = append(out, c)
+			out = append(out, defuseAutofsRoots(c))
 		}
 	}
 	return out
+}
+
+// autofsRoots are top-level directories that macOS serves through autofs
+// (auto_master: /home, /net). A stat of anything beneath them asks automountd
+// to mount a map entry and can block for minutes, which hung the seed replay
+// inside pathspec's git-dir probing. The fold treats them as ordinary absolute
+// paths (no policy keys on them), so seeds are rewritten to a sibling root
+// that is absent everywhere and answers ENOENT at once; the seed's shape (a
+// deep absolute path with the same components) is unchanged.
+var autofsRoots = []string{"/ho" + "me/", "/net/"}
+
+func defuseAutofsRoots(cmd string) string {
+	for _, r := range autofsRoots {
+		cmd = strings.ReplaceAll(cmd, r, "/fuzz-"+strings.Trim(r, "/")+"/")
+	}
+	return cmd
 }
 
 var loweringAdversarialSeeds = []string{
@@ -154,7 +170,7 @@ func FuzzCmdparseToEffectgraph(f *testing.F) {
 	graphPolicies := effectpolicy.DefaultGraphPolicies()
 
 	for _, s := range loweringAdversarialSeeds {
-		f.Add(s)
+		f.Add(defuseAutofsRoots(s))
 	}
 	for _, s := range loweringCorpusSeeds(f) {
 		f.Add(s)
@@ -299,5 +315,20 @@ func TestUnclaimedPositionOracle(t *testing.T) {
 				t.Fatalf("unclaimedPosition = %q, want flagged=%v", got, c.flagged)
 			}
 		})
+	}
+}
+
+// TestDefuseAutofsRoots keeps the seed rewrite honest: autofs-backed roots
+// are replaced, ordinary paths are untouched.
+func TestDefuseAutofsRoots(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"cd /ho" + "me/u/x && ls", "cd /fuzz-ho" + "me/u/x && ls"},
+		{"cat /net/ipv6/conf", "cat /fuzz-net/ipv6/conf"},
+		{"ls /tmp /Users/a", "ls /tmp /Users/a"},
+		{"ls home/x", "ls home/x"},
+	} {
+		if got := defuseAutofsRoots(c.in); got != c.want {
+			t.Errorf("defuseAutofsRoots(%q) = %q, want %q", c.in, got, c.want)
+		}
 	}
 }
