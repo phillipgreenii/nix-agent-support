@@ -55,7 +55,7 @@ rr_now() { rr_date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 # --- state directory and run log ------------------------------------------
 
-# Sets RR_STATE_DIR, RR_RUN_LOG and RR_LEASE and creates the directory tree.
+# Sets RR_STATE_DIR, RR_RUN_LOG, RR_LEASE and RR_LEASE_SYNC and creates the directory tree.
 # The state directory is $XDG_STATE_HOME/pg-repo-runner (never a path under a
 # repo): the verdict store, the run log, the lease and the kill file live there.
 rr_init_state() {
@@ -64,6 +64,8 @@ rr_init_state() {
   RR_STATE_DIR="$base/pg-repo-runner"
   RR_RUN_LOG="$RR_STATE_DIR/run.log"
   RR_LEASE="$RR_STATE_DIR/lease"
+  # shellcheck disable=SC2034  # read by pg-repo-runner.sh and by status
+  RR_LEASE_SYNC="$RR_STATE_DIR/lease-sync"
   mkdir -p "$RR_STATE_DIR" "$RR_STATE_DIR/verdicts" && chmod 0700 "$RR_STATE_DIR"
 }
 
@@ -240,7 +242,8 @@ rr_load_admits() {
 
 # --- single-flight lease --------------------------------------------------
 
-# One lease, shared by every role: a symlink at $RR_LEASE whose target is
+# A lease is a symlink (the shared one at $RR_LEASE, held by verify and build;
+# sync has its own at $RR_LEASE_SYNC, so a long verify cannot starve it) whose target is
 # "<pid>:<process start time>" of the owner. `ln -s` is atomic and fails when the
 # name exists, so creating the link IS taking the lease. It is never waited for.
 # A lease is STALE when its pid is dead or now belongs to a process with a
@@ -268,32 +271,35 @@ rr_owner_alive() {
   [[ $now == "$stamp" ]]
 }
 
-# Takes the lease without waiting. Returns 0 when held by this process, 1 when a
-# live owner holds it, 2 when the state directory cannot be used.
+# rr_lease_acquire [PATH]: takes the lease at PATH (default $RR_LEASE) without
+# waiting. Returns 0 when held by this process, 1 when a live owner holds it, 2
+# when the state directory cannot be used. Records PATH in RR_LEASE_PATH for
+# rr_lease_release.
 rr_lease_acquire() {
-  local stamp owner target aside
+  local stamp owner target aside lease="${1:-$RR_LEASE}"
+  RR_LEASE_PATH="$lease"
   stamp="$(rr_proc_stamp "$$")" || return 2
   owner="$$:$stamp"
   mkdir -p "$RR_STATE_DIR" 2>/dev/null || return 2
-  if ln -s "$owner" "$RR_LEASE" 2>/dev/null; then
+  if ln -s "$owner" "$lease" 2>/dev/null; then
     RR_LEASE_OWNER="$owner"
     return 0
   fi
-  target="$(readlink "$RR_LEASE" 2>/dev/null)" || return 1
+  target="$(readlink "$lease" 2>/dev/null)" || return 1
   rr_owner_alive "$target" && return 1
   # Stale: rename it aside first, re-check what was actually moved, then take it.
   aside="$RR_STATE_DIR/.reclaim.$$"
-  if mv "$RR_LEASE" "$aside" 2>/dev/null; then
+  if mv "$lease" "$aside" 2>/dev/null; then
     if rr_owner_alive "$(readlink "$aside" 2>/dev/null)"; then
       # Lost a race: the moved link belongs to a live owner. Put it back (BSD
       # `mv -n` exits 0 without moving when the target exists, so always sweep
       # the leftover afterwards).
-      mv -n "$aside" "$RR_LEASE" 2>/dev/null
+      mv -n "$aside" "$lease" 2>/dev/null
       rm -f "$aside"
       return 1
     fi
     rm -f "$aside"
-    if ln -s "$owner" "$RR_LEASE" 2>/dev/null; then
+    if ln -s "$owner" "$lease" 2>/dev/null; then
       RR_LEASE_OWNER="$owner"
       return 0
     fi
@@ -307,8 +313,8 @@ rr_lease_acquire() {
 rr_lease_release() {
   local target
   [[ -n ${RR_LEASE_OWNER:-} ]] || return 0
-  target="$(readlink "$RR_LEASE" 2>/dev/null)" || return 0
-  [[ $target == "$RR_LEASE_OWNER" ]] && rm -f "$RR_LEASE"
+  target="$(readlink "${RR_LEASE_PATH:-$RR_LEASE}" 2>/dev/null)" || return 0
+  [[ $target == "$RR_LEASE_OWNER" ]] && rm -f "${RR_LEASE_PATH:-$RR_LEASE}"
   RR_LEASE_OWNER=""
   return 0
 }

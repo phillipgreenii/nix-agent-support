@@ -56,7 +56,7 @@ repo) keeps `sync` from reaching the push step. `pg-repo-runner status` prints `
 the config `kill_switch` file.
 
 **`status`.** `pg-repo-runner status [--json] [--repo KEY]` reads the state directory only. The text form is
-`state dir:`, `kill switch:` (`absent` or the file), `lease:` (`free`, `held by <pid>:<start>` or `stale (...)`),
+`state dir:`, `kill switch:` (`absent` or the file), `lease:` and `lease-sync:` (each `free`, `held by <pid>:<start>` or `stale (...)`),
 `verdicts:` (a tab-separated row per verdict: repo, sha[0:12], kind, result, inputs, finishedAt),
 `open transitions:` (repo, kind, sha[0:12], bead id or `bead-pending`, `notified` or `notify-pending`) and
 `sync:` (repo, outcome, behind, ahead, behind-before-fetch, at); `--json` prints only the verdicts, as one
@@ -85,8 +85,9 @@ in its role body, before anything is created).
    exists: exit 9.
 5. **load check.** The 1-minute load average MUST be strictly below the threshold
    (`thresholds.max_load`, else the core count): otherwise exit 9.
-6. **single-flight lease.** One lease for all roles, taken without waiting (see below): held by a
-   live process, exit 9.
+6. **single-flight lease.** `verify` and `build` share one lease; `sync` has its own (`lease-sync`),
+   so a long `verify` cannot starve it. Taken without waiting (see below): held by a live process,
+   exit 9.
 7. **act**, then record a verdict, then release the lease.
 
 Exit codes: `0` for any verdict (a red check is data, not a failure), `9` for "not now" (pg-router
@@ -236,7 +237,8 @@ commit snapshot, so it needs no exception (its gitignored dev symlink is not par
 
 ### Lease
 
-`$XDG_STATE_HOME/pg-repo-runner/lease` is a symlink whose target is `<pid>:<process start time>`.
+`$XDG_STATE_HOME/pg-repo-runner/lease` (held by `verify` and `build`) and
+`$XDG_STATE_HOME/pg-repo-runner/lease-sync` (held by `sync`) are each a symlink whose target is `<pid>:<process start time>`.
 `ln -s` is atomic and fails when the name exists, so creating it IS taking the lease. A lease is
 stale when its pid is dead, or alive with a different start time (a recycled pid); a stale lease is
 renamed aside (atomic, so one reclaimer wins), re-checked, and taken. This is the pattern

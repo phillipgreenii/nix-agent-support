@@ -778,6 +778,17 @@ DIFF_REV_TEXT="• Updated input 'sib':\n    'github:o/sib/$(printf 'a%.0s' {1..
   [ ! -e "$(verdict_file nix-alpha "$ALPHA_SHA")" ]
 }
 
+@test "verify is admitted when only the sync lease is held" {
+  sleep 300 >/dev/null 2>&1 3>&- &
+  local sleeper=$!
+  mkdir -p "$STATE"
+  ln -s "$sleeper:$(ps -o lstart= -p "$sleeper" | tr -s ' ')" "$STATE/lease-sync"
+  verify
+  kill "$sleeper" 2>/dev/null || true
+  [ "$status" -eq 0 ]
+  [ "$(nix_runs)" -eq 1 ]
+}
+
 @test "a repo with verify off, one outside the workspace file and a symlinked one are not checked" {
   verify "nix-beta@$(git -C "$WS/nix-beta" rev-parse HEAD)"
   [ "$status" -eq 0 ]

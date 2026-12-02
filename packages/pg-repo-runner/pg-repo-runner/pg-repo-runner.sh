@@ -116,9 +116,10 @@ The roles run the kernel steps in this order, and stop at the first that fails:
                config key kill_switch, exists: exit 9.
   5. load      The 1-minute load average MUST be strictly below the threshold
                (thresholds.max_load, else the core count): otherwise exit 9.
-  6. lease     One lease file in the state dir, shared by every role, taken
-               without waiting. Held by a live process: exit 9. A dead owner (or
-               a recycled pid) is reclaimed.
+  6. lease     One lease file in the state dir (lease), shared by verify and
+               build; sync has its own (lease-sync), so a long verify cannot
+               starve it. Taken without waiting. Held by a live process: exit
+               9. A dead owner (or a recycled pid) is reclaimed.
   7. act       The role body.
 
 verify, in its act step: <sha> MUST exist (else the run is skipped, exit 0); if
@@ -758,7 +759,7 @@ act_build() {
 
 # run_role ROLE SCOPE: SCOPE is `repo` (the item names a repo) or `workspace`.
 run_role() {
-  local role="$1" scope="$2" root item key rc kill load max
+  local role="$1" scope="$2" root item key rc kill load max lease_path
   # shellcheck disable=SC2034  # read by rr_log in pg-repo-runner.bash
   RR_ROLE="$role"
   rr_metrics_trap "$role"
@@ -826,8 +827,12 @@ run_role() {
     decline "1-minute load $load is not below $max"
   fi
   # 6. lease
+  # sync has its own single-flight lease, so a long verify holding the shared one
+  # cannot starve it (sync reads verdicts and pushes; it starts no nix)
+  lease_path="$RR_LEASE"
+  [[ $role != sync ]] || lease_path="$RR_LEASE_SYNC"
   rc=0
-  rr_lease_acquire || rc=$?
+  rr_lease_acquire "$lease_path" || rc=$?
   case "$rc" in
   0) ;;
   1) decline "the lease is held by another run" ;;
@@ -1069,15 +1074,19 @@ run_status() {
     kill="$RR_STATE_DIR/push.disabled"
   fi
   printf 'kill switch: %s\n' "${kill:-absent}"
-  if lease="$(readlink "$RR_LEASE" 2>/dev/null)"; then
-    if rr_owner_alive "$lease"; then
-      printf 'lease: held by %s\n' "$lease"
+  local label lpath
+  for label in lease lease-sync; do
+    lpath="$RR_STATE_DIR/$label"
+    if lease="$(readlink "$lpath" 2>/dev/null)"; then
+      if rr_owner_alive "$lease"; then
+        printf '%s: held by %s\n' "$label" "$lease"
+      else
+        printf '%s: stale (%s)\n' "$label" "$lease"
+      fi
     else
-      printf 'lease: stale (%s)\n' "$lease"
+      printf '%s: free\n' "$label"
     fi
-  else
-    printf 'lease: free\n'
-  fi
+  done
   if [[ $(rr_jq 'length' <<<"$verdicts") -eq 0 ]]; then
     printf 'verdicts: none\n'
   else

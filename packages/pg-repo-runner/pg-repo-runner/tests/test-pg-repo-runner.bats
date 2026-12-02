@@ -195,6 +195,7 @@ assert_not_admitted() {
 
 assert_no_lease() {
   [ ! -e "$STATE/lease" ] && [ ! -L "$STATE/lease" ]
+  [ ! -e "$STATE/lease-sync" ] && [ ! -L "$STATE/lease-sync" ]
 }
 
 start_sleeper() {
@@ -391,16 +392,36 @@ write_verdict() { # REPO SHA KIND RESULT
   start_sleeper
   mkdir -p "$STATE"
   ln -s "$SLEEPER_OWNER" "$STATE/lease"
-  role sync
+  role build "workspace@$BUILD_HASH"
   [ "$status" -eq 9 ]
   [[ $output == *"lease is held"* ]]
   assert_not_admitted
   [ "$(readlink "$STATE/lease")" = "$SLEEPER_OWNER" ]
-  # every role shares the one lease
+}
+
+@test "a held shared lease does not stop sync: sync is admitted and writes a sync record" {
+  start_sleeper
+  mkdir -p "$STATE"
+  ln -s "$SLEEPER_OWNER" "$STATE/lease"
+  role sync
+  [ "$status" -eq 0 ]
+  assert_admitted
+  [ "$(readlink "$STATE/lease")" = "$SLEEPER_OWNER" ]
+  [ ! -e "$STATE/lease-sync" ] && [ ! -L "$STATE/lease-sync" ]
+  [ -n "$(ls "$STATE"/sync* 2>/dev/null || ls -R "$STATE" | rg -i sync)" ]
+}
+
+@test "a held sync lease yields exit 9 for sync, and leaves verify and the sync lease alone" {
+  start_sleeper
+  mkdir -p "$STATE"
+  ln -s "$SLEEPER_OWNER" "$STATE/lease-sync"
   role sync
   [ "$status" -eq 9 ]
+  [[ $output == *"lease is held"* ]]
+  assert_not_admitted
+  [ "$(readlink "$STATE/lease-sync")" = "$SLEEPER_OWNER" ]
   role build "workspace@$BUILD_HASH"
-  [ "$status" -eq 9 ]
+  [ "$status" -ne 9 ]
 }
 
 @test "a lease whose owner is dead is reclaimed, the run is admitted and the lease is released" {
@@ -408,7 +429,7 @@ write_verdict() { # REPO SHA KIND RESULT
   local dead=$!
   wait "$dead"
   mkdir -p "$STATE"
-  ln -s "$dead:Thu Jan 1 00:00:00 1970" "$STATE/lease"
+  ln -s "$dead:Thu Jan 1 00:00:00 1970" "$STATE/lease-sync"
   role sync
   assert_admitted
   assert_no_lease
@@ -418,7 +439,7 @@ write_verdict() { # REPO SHA KIND RESULT
 @test "a lease whose pid was recycled by another process is reclaimed" {
   start_sleeper
   mkdir -p "$STATE"
-  ln -s "$SLEEPER:Thu Jan 1 00:00:00 1970" "$STATE/lease"
+  ln -s "$SLEEPER:Thu Jan 1 00:00:00 1970" "$STATE/lease-sync"
   role sync
   assert_admitted
   assert_no_lease
@@ -528,6 +549,7 @@ write_verdict() { # REPO SHA KIND RESULT
   touch "$STATE/push.disabled"
   run "${RUNNER[@]}" status
   [[ $output == *"lease: held by $SLEEPER_OWNER"* ]]
+  [[ $output == *"lease-sync: free"* ]]
   [[ $output == *"kill switch: $STATE/push.disabled"* ]]
   rm "$STATE/lease"
   ln -s "$SLEEPER:Thu Jan 1 00:00:00 1970" "$STATE/lease"
