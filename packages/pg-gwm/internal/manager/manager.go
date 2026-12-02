@@ -28,7 +28,15 @@ type Manager struct {
 	Counters  state.Counters
 	Now       func() time.Time
 	FreeBytes func(string) (uint64, error)
+	// SlowCreateAfter is the creation duration above which a "create-slow"
+	// event is logged; zero means DefaultSlowCreateAfter.
+	SlowCreateAfter time.Duration
 }
+
+// DefaultSlowCreateAfter is the default of Manager.SlowCreateAfter: a
+// creation with core.fsmonitor overridden that still takes longer than this
+// is worth a log line.
+const DefaultSlowCreateAfter = 30 * time.Second
 
 func (m *Manager) now() time.Time {
 	if m.Now == nil {
@@ -114,4 +122,29 @@ func parseWorktreeList(out string) []gitWT {
 		}
 	}
 	return wts
+}
+
+// createWorktree creates the worktree w at path through the provisioner and,
+// when the creation took longer than the slow threshold, appends a
+// "create-slow" event whose details carry fsmonitor_disabled (every
+// preparation call overrides core.fsmonitor per command, INV-GWM-27). It does
+// not touch the lease-phase counters, which the caller records on success.
+func (m *Manager) createWorktree(ctx context.Context, w state.Worktree, path string, spec provision.BranchSpec) error {
+	start := m.now()
+	err := m.Prov.Create(ctx, path, spec, "pg-gwm "+w.ID)
+	limit := m.SlowCreateAfter
+	if limit <= 0 {
+		limit = DefaultSlowCreateAfter
+	}
+	if took := m.now().Sub(start); took > limit {
+		outcome := "ok"
+		if err != nil {
+			outcome = "error"
+		}
+		m.event(state.Event{
+			Kind: "create-slow", WorktreeID: w.ID, Outcome: outcome,
+			Details: map[string]any{"path": path, "seconds": took.Seconds(), "fsmonitor_disabled": true},
+		})
+	}
+	return err
 }

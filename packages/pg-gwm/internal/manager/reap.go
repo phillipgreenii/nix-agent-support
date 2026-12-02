@@ -839,7 +839,7 @@ func (r *reaper) createStandby(id, path string) bool {
 		var rel func()
 		rel, err = m.Store.HoldCreate(cctx, span(m.Cfg.CreateTimeout, 24*time.Hour))
 		if err == nil {
-			err = m.Prov.Create(cctx, path, provision.BranchSpec{Detach: true}, "pg-gwm "+id)
+			err = m.createWorktree(cctx, state.Worktree{ID: id}, path, provision.BranchSpec{Detach: true})
 			rel()
 		}
 	}

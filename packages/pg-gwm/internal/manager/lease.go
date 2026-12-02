@@ -471,7 +471,7 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 			return m.fail(ctx, p, err)
 		}
 		t1 := time.Now()
-		err = m.Prov.Create(ctx, p.w.Path, p.spec, "pg-gwm "+p.w.ID)
+		err = m.createWorktree(ctx, p.w, p.w.Path, p.spec)
 		rel()
 		if err != nil {
 			return m.fail(ctx, p, err)

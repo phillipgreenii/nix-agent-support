@@ -84,7 +84,7 @@ func TestForDefaults(t *testing.T) {
 	c := config.File{}.For(r)
 	if c.WorktreeRoot != main+".worktrees" || c.WorktreeDirTemplate != "{{repo}}-wt-{{index}}" ||
 		c.LockWait.D != 10*time.Second || c.TombstoneRetention.D != 7*24*time.Hour || c.Reuse || c.Clean ||
-		!c.DefaultTTL.None || c.GitTimeout.D != 2*time.Minute || c.CreateTimeout.D != 30*time.Minute ||
+		!c.DefaultTTL.None || c.GitTimeout.D != 2*time.Minute || c.CreateTimeout.D != 30*time.Minute || c.CreateGitTimeout.D != 10*time.Minute ||
 		c.IndexLockStaleAfter.D != 10*time.Minute || c.ReuseHookPolicy != "run" || c.Min != nil || c.Max != nil {
 		t.Fatalf("%+v", c)
 	}

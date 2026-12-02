@@ -95,8 +95,9 @@ Extensions:
   MUST be handled by unlocking, pruning its registration and dropping its record, never by deleting a
   branch. When `worktree-root` itself is missing, reap MUST change nothing in that repository and warn.
 - **`INV-GWM-31`** <!-- uuid: 890a6355-fead-4a95-9821-dbaf85814f3b --> — Every repository operation
-  MUST run under a timeout (`git-timeout`, default 2 minutes; `create-timeout`, default 30 minutes, for
-  a creation, a clean or a removal, which on a large tree outlast `git-timeout` and, killed, leave a
+  MUST run under a timeout (`git-timeout`, default 2 minutes; `create-git-timeout`, default 10 minutes,
+  for the git call of a creation alone, so a creation blocked on a daemon fails well before
+  `create-timeout`, default 30 minutes, which bounds a clean or a removal and holds the creation slot, which on a large tree outlast `git-timeout` and, killed, leave a
   half-deleted tree), in an environment that ignores any inherited variable redirecting git to
   another repository, and MUST be cancelled with SIGTERM, then SIGKILL only if git has not exited after
   a 30-second grace, because a killed git leaves a lock behind and a git that had to be killed leaves

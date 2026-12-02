@@ -42,8 +42,8 @@ func TestRemovalSequenceCommandShapes(t *testing.T) {
 	}
 	want := []string{
 		"-C /wt fsmonitor--daemon stop",
-		"-C /repo worktree unlock /wt",
-		"-C /repo worktree remove --force /wt",
+		"-C /repo -c core.fsmonitor=false worktree unlock /wt",
+		"-C /repo -c core.fsmonitor=false worktree remove --force /wt",
 	}
 	calls := f.Calls()
 	if len(calls) != len(want) {

@@ -214,8 +214,14 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   family (audit, cleanup, disk-reclaim, sweeps) MUST treat a worktree locked with a reason starting
   `pg-gwm` as in use and MUST NOT remove it. The lock does not restrict work inside the worktree.
 - **`INV-GWM-27`** <!-- uuid: 82f5ef54-c248-4ae4-bea6-0e327661f540 --> — The manager MUST NOT write
-  `core.fsmonitor`. Before removing a worktree it MUST stop that worktree's file-system monitor daemon,
-  if one runs, so the removal does not feed a daemon about to disappear. _(Operator, 2026-10-05:
+  `core.fsmonitor`. Every preparation call (create, switch, clean, the unsaved-work check, preserve,
+  unlock and remove) MUST override `core.fsmonitor` to false for that one command only and never write
+  it, so a git that would wait on a daemon with no cached state does not block; only the calls that read
+  no index (`rev-list`, `rev-parse --absolute-git-dir`, `worktree prune`, `fsmonitor--daemon stop`) need
+  no override. A create MUST leave no file-system monitor daemon it started, including when it timed out
+  or was killed, and one that takes longer than 30 seconds MUST log a `create-slow` event whose details
+  carry `fsmonitor_disabled`. Before removing a worktree the manager MUST stop that worktree's file-system monitor
+  daemon, if one runs, so the removal does not feed a daemon about to disappear. _(Operator, 2026-10-05:
   fsmonitor stays on for the large monorepo.)_
 
 ## The host interface

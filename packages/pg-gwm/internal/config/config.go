@@ -34,6 +34,7 @@ type RepoConfig struct {
 	LockWait             Duration `toml:"lock-wait"`
 	GitTimeout           Duration `toml:"git-timeout"`
 	CreateTimeout        Duration `toml:"create-timeout"`
+	CreateGitTimeout     Duration `toml:"create-git-timeout"`
 	ReapItemTimeout      Duration `toml:"reap-item-timeout"`
 	IndexLockStaleAfter  Duration `toml:"index-lock-stale-after"`
 	TombstoneRetention   Duration `toml:"tombstone-retention"`
@@ -111,6 +112,7 @@ func withDefaults(c RepoConfig, main string) RepoConfig {
 		{&c.LockWait, "10s"},
 		{&c.GitTimeout, "2m"},
 		{&c.CreateTimeout, "30m"},
+		{&c.CreateGitTimeout, "10m"},
 		{&c.ReapItemTimeout, "5m"},
 		{&c.IndexLockStaleAfter, "10m"},
 		{&c.TombstoneRetention, "7d"},

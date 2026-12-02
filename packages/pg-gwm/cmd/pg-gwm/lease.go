@@ -52,7 +52,7 @@ func (a *app) buildManager(r repo.Repo, file config.File) *manager.Manager {
 		Repo:     r,
 		Cfg:      cfg,
 		Store:    store,
-		Prov:     provision.NewWorktree(r.Main, a.git, cfg.GitTimeout.D, cfg.CreateTimeout.D),
+		Prov:     provision.NewWorktree(r.Main, a.git, cfg.GitTimeout.D, cfg.CreateTimeout.D).WithCreateGitTimeout(cfg.CreateGitTimeout.D),
 		Git:      a.git,
 		Registry: state.Registry{Path: state.RegistryPath()},
 		Counters: state.Counters{Path: state.CountersPath()},

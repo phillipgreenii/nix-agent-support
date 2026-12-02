@@ -31,6 +31,14 @@ var DefaultKeepList = []string{
 // hook for one git invocation without writing configuration.
 var skipHooks = []string{"-c", "core.hooksPath=/dev/null"}
 
+// noFSMonitor is the per-command core.fsmonitor override that stops one git
+// invocation from asking the file-system monitor daemon for its state, which
+// can block for hours on a worktree whose daemon has built no cache. It never
+// writes configuration (INV-GWM-27). Every provisioner call carries it except
+// the four that read no index: rev-list, rev-parse --absolute-git-dir,
+// worktree prune and fsmonitor--daemon stop (see gitNoIndex).
+var noFSMonitor = []string{"-c", "core.fsmonitor=false"}
+
 // preserveSubject is the subject of every preservation commit (INV-GWM-24).
 const preserveSubject = "adding dirty WIP"
 
@@ -40,6 +48,8 @@ type Worktree struct {
 	g             gitrun.Git
 	gitTimeout    time.Duration
 	createTimeout time.Duration
+	// createGitTimeout bounds the git worktree add of Create alone.
+	createGitTimeout time.Duration
 }
 
 var _ Provisioner = (*Worktree)(nil)
@@ -48,10 +58,32 @@ var _ Provisioner = (*Worktree)(nil)
 // is repoMain. Create is bounded by createTimeout, every other git call by
 // gitTimeout.
 func NewWorktree(repoMain string, g gitrun.Git, gitTimeout, createTimeout time.Duration) *Worktree {
-	return &Worktree{repo: repoMain, g: g, gitTimeout: gitTimeout, createTimeout: createTimeout}
+	return &Worktree{repo: repoMain, g: g, gitTimeout: gitTimeout, createTimeout: createTimeout, createGitTimeout: createTimeout}
+}
+
+// WithCreateGitTimeout bounds Create's git worktree add by d instead of the
+// createTimeout the clean and the removal keep; a d of zero or less leaves
+// the bound unchanged.
+func (w *Worktree) WithCreateGitTimeout(d time.Duration) *Worktree {
+	if d > 0 {
+		w.createGitTimeout = d
+	}
+	return w
+}
+
+// override returns args with the core.fsmonitor override before them.
+func override(args []string) []string {
+	return append(append([]string{}, noFSMonitor...), args...)
 }
 
 func (w *Worktree) git(ctx context.Context, dir string, args ...string) (string, error) {
+	return w.g.Exec(ctx, dir, w.gitTimeout, override(args)...)
+}
+
+// gitNoIndex runs a git call that reads no index (rev-list, rev-parse
+// --absolute-git-dir, worktree prune, fsmonitor--daemon stop) and so cannot
+// block on the file-system monitor: the only calls without the override.
+func (w *Worktree) gitNoIndex(ctx context.Context, dir string, args ...string) (string, error) {
 	return w.g.Exec(ctx, dir, w.gitTimeout, args...)
 }
 
@@ -59,11 +91,17 @@ func (w *Worktree) git(ctx context.Context, dir string, args ...string) (string,
 // gitTimeout on a large repository; a kill leaves a half-deleted tree, so it
 // is bounded by createTimeout instead.
 func (w *Worktree) gitLong(ctx context.Context, dir string, args ...string) (string, error) {
-	return w.g.Exec(ctx, dir, w.createTimeout, args...)
+	return w.g.Exec(ctx, dir, w.createTimeout, override(args)...)
 }
 
 func (w *Worktree) gitTrim(ctx context.Context, dir string, args ...string) (string, error) {
 	out, err := w.git(ctx, dir, args...)
+	return strings.TrimSpace(out), err
+}
+
+// gitTrimNoIndex is gitTrim for a call that reads no index.
+func (w *Worktree) gitTrimNoIndex(ctx context.Context, dir string, args ...string) (string, error) {
+	out, err := w.gitNoIndex(ctx, dir, args...)
 	return strings.TrimSpace(out), err
 }
 
@@ -107,10 +145,17 @@ func (b BranchSpec) args(dir string, add bool) []string {
 }
 
 // Create adds a locked linked worktree at dir. git runs the repository's
-// post-checkout hook as part of worktree add.
+// post-checkout hook as part of worktree add. The call is bounded by the
+// create git timeout; a timeout kills git's whole process group. Whatever the
+// outcome, when the worktree has a .git link Create then stops its
+// file-system monitor daemon, so no daemon it started outlives it; that stop
+// is best effort and never changes the result.
 func (w *Worktree) Create(ctx context.Context, dir string, b BranchSpec, lockReason string) error {
-	args := append([]string{"worktree", "add", "--lock", "--reason", lockReason}, b.args(dir, true)...)
-	_, err := w.g.Exec(ctx, w.repo, w.createTimeout, args...)
+	args := override(append([]string{"worktree", "add", "--lock", "--reason", lockReason}, b.args(dir, true)...))
+	_, err := w.g.Exec(ctx, w.repo, w.createGitTimeout, args...)
+	if _, serr := os.Lstat(filepath.Join(dir, ".git")); serr == nil {
+		_ = w.StopFSMonitor(context.WithoutCancel(ctx), dir)
+	}
 	return err
 }
 
@@ -216,7 +261,7 @@ func (w *Worktree) Unsaved(ctx context.Context, dir string) (Unsaved, error) {
 		u.Files = append(u.Files, f)
 	}
 	sort.Strings(u.Files)
-	gd, err := w.gitTrim(ctx, dir, "rev-parse", "--absolute-git-dir")
+	gd, err := w.gitTrimNoIndex(ctx, dir, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return u, err
 	}
@@ -231,7 +276,7 @@ func (w *Worktree) Unsaved(ctx context.Context, dir string) (Unsaved, error) {
 		}
 	}
 	u.Blocker = strings.Join(dedupe(blockers), "; ")
-	rl, err := w.gitTrim(ctx, dir, "rev-list", "HEAD", "--not", "--branches", "--tags")
+	rl, err := w.gitTrimNoIndex(ctx, dir, "rev-list", "HEAD", "--not", "--branches", "--tags")
 	if err != nil {
 		return u, err
 	}
@@ -303,14 +348,14 @@ func (w *Worktree) Remove(ctx context.Context, dir string) error {
 
 // Prune forgets worktrees whose directory no longer exists.
 func (w *Worktree) Prune(ctx context.Context) error {
-	_, err := w.git(ctx, w.repo, "worktree", "prune")
+	_, err := w.gitNoIndex(ctx, w.repo, "worktree", "prune")
 	return err
 }
 
 // StopFSMonitor stops the file-system monitor daemon of dir; one that is not
 // running is success.
 func (w *Worktree) StopFSMonitor(ctx context.Context, dir string) error {
-	_, err := w.git(ctx, dir, "fsmonitor--daemon", "stop")
+	_, err := w.gitNoIndex(ctx, dir, "fsmonitor--daemon", "stop")
 	var ge *gitrun.GitError
 	if errors.As(err, &ge) && strings.Contains(ge.Stderr, "not running") {
 		return nil
