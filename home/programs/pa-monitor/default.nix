@@ -330,14 +330,16 @@ in
               ExitTimeOut = 15;
               StandardErrorPath = "${config.xdg.stateHome}/pa-monitor/launchd-stderr.log";
               StandardOutPath = "${config.xdg.stateHome}/pa-monitor/launchd-stdout.log";
-              # pg2-klusl (from pg2-r9ly8's host-load attribution): the daemon showed
-              # 20-69% CPU in every sample of a host at load 50-110 on 11 cores. It is a
-              # monitor, not interactive work, so tell launchd to run it at background
-              # priority (lower CPU and I/O scheduling class; same precedent as
-              # beads-exporter). This does NOT reduce what it computes: it only makes
-              # it yield to builds, tests and the user's own tools when the host is
-              # saturated, and costs nothing when the host is idle.
-              ProcessType = "Background";
+              # ProcessType Standard (launchd priority 20, like pg-router and dolt; still
+              # below claude sessions and apps). This REVERSES an earlier Background
+              # setting (priority 4, chosen so the daemon yielded to builds when the host
+              # was saturated). Reason: at host load1 of 139 to 348 a Background daemon
+              # answered GetState slower than the claude-sensor's 3 s status deadline, so
+              # the sensor pull failed (23 failures in one day). The daemon's load is
+              # in-process (poll/assemble), so there is no child process to push down the
+              # way beads-exporter does; Standard is the smallest change that keeps the
+              # monitor answering under load.
+              ProcessType = "Standard";
               # Profiling endpoint (github.com/phillipgreenii/x/pprofserver): a 0600
               # unix socket beside the daemon's own socket, so no port is allocated
               # or exposed. The daemon creates the socket itself and ignores a bad

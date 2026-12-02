@@ -19200,8 +19200,9 @@
                 assert e.enable;
                 # pg2-fdtvv: ADR 0011 -- no log file for a filelog logSources entry
                 assert e.logCollection.enable == false;
-                # pg2-klusl: the daemon yields CPU/IO to builds and tests under host load
-                assert e.serviceConfig.ProcessType == "Background";
+                # ProcessType Standard (priority 20): a Background daemon starved past the
+                # claude-sensor's 3 s GetState deadline at high host load
+                assert e.serviceConfig.ProcessType == "Standard";
                 # the daemon's 8 s shutdown deadline plus a 7 s margin, under launchd's 60 s clamp
                 assert e.serviceConfig.ExitTimeOut == 15;
                 # profiling endpoint: an absolute unix-socket path (never a TCP address),
