@@ -1927,10 +1927,21 @@ groups:
       # more than 7 days stops alerting; by then the stale alert has long since fired.
       #
       # pg-router-ccpool-janitor-stale: the last completed run is more than 3 intervals
-      # (1800 seconds) old. launchd StartInterval does not fire while the machine sleeps,
-      # and the stack that evaluates this rule sleeps with it, so `for: 1h` absorbs the gap
-      # after a wake until the first run lands. First check: the janitor's launchd log
-      # (the LaunchAgent's StandardErrorPath),
+      # (1800 seconds) old, while the host has been awake for at least half of the last
+      # hour. launchd StartInterval does not fire while the machine sleeps, and the stack
+      # that evaluates this rule sleeps with it. The janitor ran only during DarkWakes,
+      # about every 4 hours, so on battery its stamp aged past 30 minutes and past `for: 1h`
+      # while the host was asleep (four false alerts on 2026-11-26/27). The gate
+      # `sum_over_time(up{job="prometheus"}[1h]) >= 60` counts Prometheus's own scrape
+      # (every 30 seconds, so 60 samples is 30 awake minutes of the last hour; the number
+      # assumes that scrape interval). It is false in a sleep or a DarkWake (a handful of
+      # samples) and for the first half hour after a wake, which covers the first janitor
+      # run after the wake. A 5 minute gate is NOT used here: the host takes a maintenance
+      # sleep about every hour, which would close a short gate each time and reset
+      # `for: 1h`, so a real outage could go unalerted for a day. With the 1h window the
+      # hourly pattern (50 awake minutes of 60) keeps the gate open, and a janitor that
+      # stops on an awake host still alerts 90 minutes after its last success. First check:
+      # the janitor's launchd log (the LaunchAgent's StandardErrorPath),
       # then `launchctl list | grep janitor`, then one hand run
       # (`pg-router-handler-ccpool janitor --config <cfg> --role-file <f>`). Annotations are
       # STATIC (see the escalation convention above).
@@ -1943,8 +1954,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "the ccpool handler's janitor has not completed a run, nor finished any role, for more than 30 minutes"
-          description: "ccpool_janitor_last_success_timestamp_seconds and ccpool_janitor_role_last_success_timestamp_seconds are both more than 3 janitor intervals (30 minutes, interval 10 minutes) old and stayed that way for an hour, so closed-bead sessions, orphans and stale locks are no longer swept between dispatches. First check the janitor's launchd log (the LaunchAgent's StandardErrorPath), then host load and whether the machine was asleep, then run one pass by hand: pg-router-handler-ccpool janitor with the agent's --config and --role-file arguments. A run that only hits its deadline does not count as a success, see pg-router-ccpool-janitor-deadline."
+          summary: "the ccpool handler's janitor has not completed a run, nor finished any role, for more than 30 minutes while the host was awake"
+          description: "ccpool_janitor_last_success_timestamp_seconds and ccpool_janitor_role_last_success_timestamp_seconds are both more than 3 janitor intervals (30 minutes, interval 10 minutes) old and stayed that way for an hour, while Prometheus's own scrape shows the host awake for at least 30 of the last 60 minutes (a sleeping host does not alert), so closed-bead sessions, orphans and stale locks are no longer swept between dispatches. First check the janitor's launchd log (the LaunchAgent's StandardErrorPath), then host load and whether the machine was asleep, then run one pass by hand: pg-router-handler-ccpool janitor with the agent's --config and --role-file arguments. A run that only hits its deadline does not count as a success, see pg-router-ccpool-janitor-deadline."
         data:
           - refId: A
             relativeTimeRange:
@@ -1955,7 +1966,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (time() - max(last_over_time(ccpool_janitor_last_success_timestamp_seconds[7d]) or last_over_time(ccpool_janitor_role_last_success_timestamp_seconds[7d]))) > 1800
+              expr: ((time() - max(last_over_time(ccpool_janitor_last_success_timestamp_seconds[7d]) or last_over_time(ccpool_janitor_role_last_success_timestamp_seconds[7d]))) > 1800) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)
           - refId: B
             datasourceUid: __expr__
             model:

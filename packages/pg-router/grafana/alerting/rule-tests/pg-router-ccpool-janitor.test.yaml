@@ -3,20 +3,24 @@
 # `alert: <uid>` with `expr: (<A>) > 0` and the rule's `for`.
 #
 # Time model: promtool's clock starts at 0; the janitor pushes one sample per run, every
-# 10m (interval below), so a 35m window holds three or four runs. Grafana's `for` is carried
-# over, so a rule is pending for its `for` after the first true evaluation.
+# 10m, so a 35m window holds three or four runs. The stale cases use a 30s step
+# with up{job="prometheus"} every 30s (the stale gate reads it), so their runs are spaced with
+# `_` gaps. Grafana's `for` is carried over, so a rule is pending for its `for` after the first true evaluation.
 rule_files:
   - rules.yml
 
 evaluation_interval: 1m
 
 tests:
-  - name: stale fires after the last success is over 30m old and 1h has passed, not when runs are fresh
-    interval: 10m
+  - name: stale fires after the last success is over 30m old and 1h has passed on an awake host, not when runs are fresh
+    interval: 30s
     input_series:
-      # Runs succeed until t=30m (sample 3), then stop.
+      # Prometheus's own scrape, every 30s: the stale rule is gated on 30 awake minutes in the last hour.
+      - series: up{job="prometheus"}
+        values: "1x500"
+      # Runs succeed every 10m until t=30m (sample 3), then stop.
       - series: ccpool_janitor_last_success_timestamp_seconds
-        values: "0 600 1200 1800"
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19"
     alert_rule_test:
       - eval_time: 40m
         alertname: pg-router-ccpool-janitor-stale
@@ -28,15 +32,17 @@ tests:
               severity: warning
 
   - name: stale stays quiet when every run hits its deadline but some role keeps finishing, and fires when neither advances
-    interval: 10m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x500"
       # No run completes (last_success frozen at 0) but role b finishes every run until t=60m.
       - series: ccpool_janitor_last_success_timestamp_seconds
-        values: "0x30"
+        values: "0x500"
       - series: ccpool_janitor_role_last_success_timestamp_seconds{role="b"}
-        values: "0 600 1200 1800 2400 3000 3600 3600x23"
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19 2400 _x19 3000 _x19 3600 _x19"
       - series: ccpool_janitor_role_last_success_timestamp_seconds{role="a"}
-        values: "0x30"
+        values: "0x500"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-router-ccpool-janitor-stale
@@ -48,24 +54,89 @@ tests:
               severity: warning
 
   - name: stale stays quiet while runs keep completing and on a host that never ran the janitor
-    interval: 10m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x500"
+      # A run every 10m for the whole 250m.
       - series: ccpool_janitor_last_success_timestamp_seconds
-        values: "0+600x30"
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19 2400 _x19 3000 _x19 3600 _x19 4200 _x19 4800 _x19 5400 _x19 6000 _x19 6600 _x19 7200 _x19 7800 _x19 8400 _x19 9000 _x19 9600 _x19 10200 _x19 10800 _x19 11400 _x19 12000 _x19 12600 _x19 13200 _x19 13800 _x19 14400 _x19"
       - series: unrelated_metric
-        values: "1x30"
+        values: "1x500"
     alert_rule_test:
       - eval_time: 200m
         alertname: pg-router-ccpool-janitor-stale
         exp_alerts: []
 
   - name: stale is silent when there is no janitor series at all
-    interval: 10m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x500"
       - series: unrelated_metric
-        values: "1x30"
+        values: "1x500"
     alert_rule_test:
       - eval_time: 200m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+
+  # A battery-sleeping host: Prometheus is scraped only in a DarkWake (every 10m here) and the
+  # janitor runs every 4h. The stamp is over 30m old for hours, but the host is not awake.
+  - name: stale never fires while the host sleeps on battery (janitor every 4h, up every 10m)
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x23 14400 _x23 28800 _x23 43200 _x23 57600 _x23 72000 _x23 86400 _x23"
+    alert_rule_test:
+      - eval_time: 10h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 20h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+
+  # Hourly maintenance sleep: the host is up 50 of every 60 minutes and the janitor stops after
+  # t=30m. A short (5m) awake gate would close in each 10m sleep and reset `for: 1h`, so this
+  # never fires; the 1h/60 gate stays open and fires 90m after the last success.
+  - name: stale still fires by about 2h under an hourly maintenance sleep when the janitor has stopped
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20"
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 180m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+
+  # Wake after 6h asleep: no scrape, then every 30s; the first janitor run lands 20m later and it then runs every 10m.
+  # The gate stays closed for the first 30 awake minutes, the janitor is back before that.
+  - name: stale never fires on a wake after a 6h gap when the janitor is back within 20m
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "_x720 1x600"
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x758 22800 _x19 23400 _x19 24000 _x19 24600 _x19 25200 _x19 25800 _x19 26400 _x19 27000 _x19 27600 _x19 28200 _x19 28800 _x19 29400 _x19 30000 _x19 30600 _x19 31200 _x19 31800 _x19 32400 _x19 33000 _x19 33600 _x19 34200 _x19"
+    alert_rule_test:
+      - eval_time: 6h10m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 6h45m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 9h
         alertname: pg-router-ccpool-janitor-stale
         exp_alerts: []
 
