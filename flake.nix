@@ -12698,6 +12698,11 @@
                                   type = lib.types.attrsOf lib.types.anything;
                                   default = { };
                                 };
+                                # The handler now registers its Claude login alert rule file.
+                                alertRuleFiles = lib.mkOption {
+                                  type = lib.types.listOf lib.types.path;
+                                  default = [ ];
+                                };
                                 # pg2-om899.6: the pool-metrics LaunchAgent merges
                                 # obs.mkEmitterEnv into EnvironmentVariables; a stub
                                 # helper lets the eval check prove that wiring.
