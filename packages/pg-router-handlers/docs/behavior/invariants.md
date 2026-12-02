@@ -209,7 +209,9 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   `budget_stops=<n>`. The record is cleared only when the bead is CLOSED; a reopened bead keeps
   its history. The threshold is the role setting `budget_stop_escalate_after` (default 3, `0`
   disables all of the above). This invariant only counts; acting on the count is `INV-CCH-12`.
-  The handler has no metrics emitter, so it emits no metric for this.
+  The handler has no metrics emitter, so it emits no metric for this. A hard stop MUST NOT reset or
+  clean a worktree that `pg-gwm` manages (`INV-CCH-15`): only `pg-gwm` cleans up a leased worktree,
+  because it preserves unsaved work. A hard stop MAY reset and clean a worktree with no lease.
 - **`INV-CCH-12`** — when a hard stop (any budget limit: time, tokens or cost) brings a bead's
   recorded stop count (`INV-CCH-11`) to the threshold or above, the handler MUST, BEFORE the
   unclaim, put the bead on the escalated path (operator ruling, Phillip, 2026-10-14, bead

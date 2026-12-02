@@ -2,6 +2,7 @@ package watchdog
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -191,5 +192,40 @@ func TestOSGitRun_ignoresLeakedGitDir(t *testing.T) {
 	}
 	if got := fixtureConfigGet(t, leakedFx, "pgbh09g.marker"); got != "" {
 		t.Fatalf("leaked repo's config carries the marker (%q); OSGit.Run wrote into the LEAKED repository instead of the directory it was explicitly given (%s)", got, target)
+	}
+}
+
+// TestTerminal_resetsOnlyAWorktreeNoGWMLeaseHolds: the hard stop's reset and
+// clean MUST NOT touch a worktree leased from pg-gwm (operator ruling, Phillip,
+// 2026-12-02: "if a worktree is managed by pg-gwm, then only it should deal with
+// clean up. the watchdog will not affect a pg-gwm managed worktree."), while a
+// session without the lease metadata is still reset and cleaned.
+func TestTerminal_resetsOnlyAWorktreeNoGWMLeaseHolds(t *testing.T) {
+	cases := []struct {
+		name      string
+		meta      map[string]string
+		wantStray bool // the untracked file survives the hard stop
+	}{
+		{"leased worktree is left alone", map[string]string{ccpool.MetaKeyGWMLease: "lease-1"}, true},
+		{"unleased worktree is reset", nil, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := initFixtureRepo(t, "main")
+			stray := filepath.Join(fx.Dir, "unsaved.txt")
+			if err := os.WriteFile(stray, []byte("unsaved work"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cc := &fakeCC{}
+			wd := newWD(&fakeReader{seq: []usage.Snapshot{{}}}, cc, &recBD{}, tokBudget(1000))
+			wd.RepoRoot = filepath.Join(t.TempDir(), "no-such-repo") // never the worktree itself
+			wd.WorktreeDir = fx.Dir
+			cc.list = []ccpool.Session{{ExternalID: "s", CWD: fx.Dir, Meta: tc.meta}}
+			wd.terminal(context.Background(), "s", "zr-1", &BudgetError{})
+			_, err := os.Stat(stray)
+			if survived := err == nil; survived != tc.wantStray {
+				t.Errorf("untracked file survived = %v, want %v (stat err=%v)", survived, tc.wantStray, err)
+			}
+		})
 	}
 }

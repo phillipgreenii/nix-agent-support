@@ -64,9 +64,14 @@ var openGit gitOpener = func(ctx context.Context, dir string) (gitLocatorCleaner
 func (w *Watchdog) terminal(ctx context.Context, sessionName, beadID string, be *BudgetError) {
 	_ = w.CC.Cancel(ctx, sessionName) // 2nd cancel (idempotent/safe)
 
-	wt := w.sessionCWD(ctx, sessionName)
+	row := w.sessionRow(ctx, sessionName)
+	wt := row.CWD
 	didReset := false
-	if safeToReset(ctx, wt, w.RepoRoot, w.WorktreeDir) {
+	// A worktree leased from pg-gwm is cleaned up only by pg-gwm (operator ruling,
+	// Phillip, 2026-12-02: "if a worktree is managed by pg-gwm, then only it should
+	// deal with clean up. the watchdog will not affect a pg-gwm managed worktree.").
+	// The reset and clean would discard unsaved work that pg-gwm preserves.
+	if row.Meta[ccpool.MetaKeyGWMLease] == "" && safeToReset(ctx, wt, w.RepoRoot, w.WorktreeDir) {
 		octx, ocancel := context.WithTimeout(ctx, gitCallTimeout)
 		defer ocancel()
 		if client, err := openGit(octx, wt); err == nil {
@@ -279,17 +284,19 @@ func (w *Watchdog) escalate(ctx context.Context, sessionName, beadID string, be 
 	return outcome, false
 }
 
-func (w *Watchdog) sessionCWD(ctx context.Context, externalID string) string {
+// sessionRow returns the pool row of the session named externalID, or the zero
+// Session when the pool cannot be listed or holds no such row.
+func (w *Watchdog) sessionRow(ctx context.Context, externalID string) ccpool.Session {
 	sessions, err := w.CC.List(ctx)
 	if err != nil {
-		return ""
+		return ccpool.Session{}
 	}
 	for _, s := range sessions {
 		if s.ExternalID == externalID {
-			return s.CWD
+			return s
 		}
 	}
-	return ""
+	return ccpool.Session{}
 }
 
 // safeToReset returns true only when path is a real git worktree root, distinct
