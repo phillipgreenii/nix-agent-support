@@ -195,9 +195,6 @@ func TestUnclaimedEnd_otherSignaturesKeepTwoStrikes(t *testing.T) {
 		lines func(t *testing.T) []string
 		want  failsig.Signature
 	}{
-		{"api-auth", ccpool.StateErrored, false, func(t *testing.T) []string {
-			return []string{assistantText(t, "Please run /login · API Error: 401 Invalid authentication credentials")}
-		}, failsig.APIAuth},
 		{"context-limit", ccpool.StateErrored, false, func(t *testing.T) []string {
 			return []string{assistantText(t, "Prompt is too long")}
 		}, failsig.ContextLimit},
@@ -241,6 +238,43 @@ func TestUnclaimedEnd_otherSignaturesKeepTwoStrikes(t *testing.T) {
 				t.Errorf("strike two reports %+v, want Escalated", two.result)
 			}
 		})
+	}
+}
+
+// An expired login (api-auth) is exempt from the strikes (operator ruling,
+// Phillip, 2026-12-02): twice on one bead, with and without a strike already
+// present, nothing is written to the bead, the error carries the documented
+// substring and names api-auth, and no verb is reported. A context-limit end
+// right beside it still strikes (negative control).
+func TestUnclaimedEnd_apiAuthIsExemptAndContextLimitStillStrikes(t *testing.T) {
+	login := assistantText(t, "Please run /login · API Error: 401 Invalid authentication credentials")
+	for _, labels := range [][]string{nil, {unclaimedEndLabel}} {
+		for i := 1; i <= 2; i++ {
+			out := runUnclaimedEnd(t, ccpool.StateErrored, false, labels, login)
+			var ue *unclaimedEnd
+			if !errors.As(out.err, &ue) || !ue.exempt || ue.escalated {
+				t.Fatalf("labels=%v end %d: got %v, want an exempt, non-escalated end", labels, i, out.err)
+			}
+			if len(out.bd.Updates) != 0 || len(out.bd.Comments) != 0 {
+				t.Errorf("labels=%v end %d: must write nothing; updates=%v comments=%v", labels, i, out.bd.Updates, out.bd.Comments)
+			}
+			if hasUpdateContaining(out.bd, unclaimedEndLabel) || hasUpdateContaining(out.bd, "human") {
+				t.Errorf("labels=%v end %d: no strike may land; updates=%v", labels, i, out.bd.Updates)
+			}
+			if !strings.Contains(out.err.Error(), UsageLimitEndSentinel) || !strings.Contains(out.err.Error(), "api-auth") {
+				t.Errorf("error %q lacks the documented substring or the api-auth signature", out.err)
+			}
+			if len(out.result.Actions) != 0 {
+				t.Errorf("no bead write means no verb, got %+v", out.result)
+			}
+			if rec := findKind(t, out.raw, "unclaimed_end"); rec["failure_signature"] != "api-auth" {
+				t.Errorf("unclaimed_end record = %v", rec)
+			}
+		}
+	}
+	ctx := runUnclaimedEnd(t, ccpool.StateErrored, false, nil, assistantText(t, "Prompt is too long"))
+	if !dtest.HasUpdate(ctx.bd, "update zr-d --add-label drain-unclaimed-end") {
+		t.Errorf("context-limit must still strike; updates=%v", ctx.bd.Updates)
 	}
 }
 

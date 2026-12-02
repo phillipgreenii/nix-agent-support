@@ -554,7 +554,10 @@ counting under the residual failure-rate series.
 
 **Usage-limit sentinel.** When a handler's session ended without claiming its bead, or died while
 running under any role, because it hit an account usage or spend limit or an API outage (the handler's
-`api-rate-limit` and `api-transient` failure signatures), the error text it reports **MUST contain the stable substring
+`api-rate-limit` and `api-transient` failure signatures), or, for a session that ended without claiming
+its bead only, because the Claude login expired (the `api-auth` failure signature; the handler's
+error text then names `api-auth` in its parenthesis and reuses this same substring, so the core counts
+it under `reason="usage-limit"` too; the login-expiry alert, not this series, is what pages), the error text it reports **MUST contain the stable substring
 `session ended on a usage limit or API outage`** (for example `zr-1: session ended on a usage limit
 or API outage before claiming its bead (api-rate-limit; no strike counted)`). The handler exempts
 such an end from its own strike policy

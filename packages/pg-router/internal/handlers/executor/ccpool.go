@@ -1879,7 +1879,7 @@ func (r *ccpoolRun) fail(ctx context.Context, d DispatchContext, reason string) 
 // session was closed); the capacity usage-limit reading is never consulted.
 func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reason string) error {
 	sig := r.captureSignature()
-	exempt := unclaimedEndExempt(sig.Signature)
+	exempt := deathExempt(sig.Signature)
 	action := d.Role.CCPool.OnFailure
 	if exempt {
 		action = roles.Unclaim
@@ -2116,9 +2116,19 @@ func (r *ccpoolRun) unclaimedEndResult(ctx context.Context, d DispatchContext, n
 }
 
 // unclaimedEndExempt reports whether an unclaimed end with this signature is
-// outside the two-strike policy: the session died on a limit or an outage, not
-// on anything about the bead (INV-CCH-28).
+// outside the two-strike policy: the session died on a limit, an outage or an
+// expired login, not on anything about the bead (INV-CCH-28; api-auth joined
+// by the operator ruling of Phillip, 2026-12-02). The error such an end returns
+// reuses UsageLimitEndSentinel and names the signature in its parenthesis.
 func unclaimedEndExempt(s failsig.Signature) bool {
+	return deathExempt(s) || s == failsig.APIAuth
+}
+
+// deathExempt reports whether a death (the session was claimed, or the role is
+// a triager) with this signature is outside the role's on_failure: a limit or
+// an outage only. An expired login is NOT in this set; the 2026-12-02 ruling
+// widened the unclaimed-end exemption alone.
+func deathExempt(s failsig.Signature) bool {
 	return s == failsig.APIRateLimit || s == failsig.APITransient
 }
 

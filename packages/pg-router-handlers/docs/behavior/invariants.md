@@ -913,21 +913,29 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     earns the strikes but cannot be given `human`, so it would be re-offered without bound; the
     role's query is expected to exclude templates, and the worker's own check ends without
     claiming one.
-  - **Limit and outage exemption.** An unclaimed end whose session died on a usage or spend limit
-    or an API outage is NOT a strike (operator ruling, Phillip, 2026-10-14, bead `pg2-e0imq`,
-    superseding `pg2-0fsuu`'s "policy MUST NOT change" for this class only). The class is read from
-    the failure signature of `INV-CCH-9` alone: `api-rate-limit` (a usage or spend limit, a 429) and
-    `api-transient` (a 5xx, `529 Overloaded`, a dropped socket, an unreachable API). Such an end
-    MUST NOT add `drain-unclaimed-end`, MUST NOT add `human`, and MUST leave an existing
+  - **Limit and outage exemption.** An unclaimed end whose session died on a usage or spend limit,
+    an API outage or an expired Claude login is NOT a strike (operator ruling, Phillip, 2026-10-14,
+    superseding the earlier "policy MUST NOT change" for the limit and outage class only; widened
+    to `api-auth` by the operator ruling of Phillip, 2026-12-02, answer "a" to "exempt api-auth
+    from strikes", which supersedes, for `api-auth` only, the 2026-10-14 ruling's "every other
+    signature ... keeps the two-strike policy"). The class is read from the failure signature of
+    `INV-CCH-9` alone: `api-rate-limit` (a usage or spend limit, a 429), `api-transient` (a 5xx,
+    `529 Overloaded`, a dropped socket, an unreachable API) and `api-auth` (a 401, `Please run
+/login`: the login expired, which no bead caused and which a second session cannot fix). Such
+    an end MUST NOT add `drain-unclaimed-end`, MUST NOT add `human`, and MUST leave an existing
     `drain-unclaimed-end` exactly as it was (neither added to nor cleared, so the count of
     consecutive ends for other causes is preserved); it writes nothing to the bead and reports no
     verb. The decision MUST NOT depend on the capacity usage-limit reading that `INV-CCH-26` logs
     at a death: that reading was `false` inside a blocked window, so it cannot be the key. Every
-    other signature (`api-auth`, `context-limit`, `git-*`, `session-*`, `unknown`, and so on) keeps
-    the two-strike policy above exactly. The error the dispatch returns for an exempt end MUST
+    other signature (`context-limit`, `git-*`, `session-*`, `unknown`, and so on) keeps the
+    two-strike policy above exactly. The accepted cost for `api-auth`: while the login is expired
+    the router relaunches a short session per ready bead each poll until the operator runs
+    `/login`; the critical alert `pg-router-claude-login-expired` is what tells the operator.
+    The error the dispatch returns for an exempt end, `api-auth` included, MUST
     contain the stable substring `session ended on a usage limit or API outage`
     (`packages/pg-router/docs/behavior/interfaces.md`, "Usage-limit sentinel"), so the router can count it under its own reason
-    instead of as an unexplained handler failure.
+    instead of as an unexplained handler failure; the parenthesized signature in the error text
+    (`api-auth`) tells the cases apart.
   - **Limit and outage death of any role.** The same class is exempt from the role's `on_failure`
     when the session dies on the death path of `INV-CCH-7` (the bead was claimed, or the role is a
     triager that works a bead it never claims) instead of ending unclaimed (operator ruling,

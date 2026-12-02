@@ -68,14 +68,15 @@ Fixture output for the first recipe is `2026-09-23T14:01:00.000000000Z` / `worke
   line.
 - `unclaimed_end` records (a drain session that ended without claiming its bead) carry the same
   `failure_signature` and `signature_evidence`, and still no `dispatch_result`. An end whose
-  signature is `api-rate-limit` or `api-transient` is exempt from the two-strike policy: the bead
+  signature is `api-rate-limit`, `api-transient` or `api-auth` (an expired login; operator ruling,
+  Phillip, 2026-12-02) is exempt from the two-strike policy: the bead
   gets no `drain-unclaimed-end` label and no `human` (an existing label is left as it was), and the
   handler's error carries `session ended on a usage limit or API outage`, which pg-router counts as
   `reason="usage-limit"`. Every other signature keeps the two strikes. To list the exempt ends:
 
   ```bash
   jq -r 'select(.kind=="unclaimed_end" and (.failure_signature=="api-rate-limit"
-         or .failure_signature=="api-transient"))
+         or .failure_signature=="api-transient" or .failure_signature=="api-auth"))
          | "\(.time) \(.role) \(.bead) \(.failure_signature)"' "$LOG"
   ```
 
