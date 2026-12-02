@@ -34,6 +34,13 @@ fail() {
 
 alerts_json="$(yq -o=json -I=0 '.' "$alerts")"
 
+# host-activity's host_power_last_wake_* gauges mean "user full wake", not "host running" (an hourly
+# Maintenance Sleep refreshes last-sleep while full wakes are rare), so no rule may use them as an
+# awake gate: gate on the up{job="prometheus"} self-scrape instead.
+printf '%s' "$alerts_json" | jq -e '
+  [.groups[].rules[].data[] | (.model.expr // "") | select(test("host_power_last_(wake|sleep)"))] | length == 0' >/dev/null ||
+  fail "a rule reads host_power_last_wake or host_power_last_sleep as an awake gate; use the up{job=\"prometheus\"} self-scrape gate"
+
 for uid in $(printf '%s' "$rule_uids" | jq -r '.[]'); do
   printf '%s' "$alerts_json" | jq -e --arg uid "$uid" '
     [.groups[].rules[] | select(.uid == $uid)] | length == 1' >/dev/null ||

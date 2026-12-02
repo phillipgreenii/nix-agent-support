@@ -16,7 +16,8 @@
 #   S4  the Prometheus rules use datasourceUid prometheus (instant: true), the two Loki rules
 #       (store-aside and unavailable-ratio) use loki with queryType: instant
 #   S5  every rule has noDataState OK; daemon-down is value-based (pg2-nxukx8): absent() plus the
-#       host-awake gate
+#       Prometheus self-scrape gate (sum_over_time(up{job="prometheus"}[5m]) >= 8); no rule
+#       expression uses host_power_last_wake or host_power_last_sleep (user full wake, not host running)
 #   S6  every pg_connector_github_* token of an expression is a catalogued name (a histogram's
 #       _bucket/_sum/_count stripped first)
 #   S7  the Loki expression selects {service_name="pg-connector-github"}, names store_moved_aside
@@ -152,9 +153,16 @@ lint() {
   fi
   bad="$(jq -r --arg down "$down_uid" '
     .groups[]?.rules[]? | select(.uid == $down) | .data[0].model.expr
-    | select((contains("absent(pg_connector_github_daemon_up)") and contains("host_power_last_wake_timestamp_seconds") and contains("host_power_transitions_total")) | not)' <<<"$json")"
+    | select((contains("absent(pg_connector_github_daemon_up)") and contains("and on() (sum_over_time(up{job=\"prometheus\"}[5m]) >= 8)")) | not)' <<<"$json")"
   if [ -n "$bad" ]; then
-    echo "RULE-S5: daemon-down expression lacks the absent() branch or the host-awake gate" >&2
+    echo "RULE-S5: daemon-down expression lacks the absent() branch or the Prometheus self-scrape gate" >&2
+    status=1
+  fi
+  # The host-activity gauges mean "user full wake", not "host running": no rule may gate on them.
+  bad="$(jq -r '
+    .groups[]?.rules[]? | select([.data[]?.model.expr // empty | select(test("host_power_last_(wake|sleep)"))] | length > 0) | .uid' <<<"$json")"
+  if [ -n "$bad" ]; then
+    echo "RULE-S5: rule uses host_power_last_wake or host_power_last_sleep as an awake gate (use the up{job=\"prometheus\"} self-scrape): $(printf '%s' "$bad" | tr '\n' ' ')" >&2
     status=1
   fi
 
@@ -355,6 +363,8 @@ mutant S5 "daemon-down at noDataState Alerting" \
   "($(rule_of pg-conn-github-daemon-down) | .noDataState) = \"Alerting\"" ""
 mutant S5 "daemon-down without the absent() branch" \
   "($(rule_of pg-conn-github-daemon-down) | .data[0].model.expr) |= sub(\"absent[(]pg_connector_github_daemon_up[)]\"; \"vector(1)\")" ""
+mutant S5 "daemon-down gated on the host-activity full-wake timestamp again" \
+  "($(rule_of pg-conn-github-daemon-down) | .data[0].model.expr) |= sub(\" and on[(][)] [(]sum_over_time.*\$\"; \" and on() (host_power_last_wake_timestamp_seconds{kind=\\\"full\\\"} > on() host_power_last_sleep_timestamp_seconds)\")" ""
 mutant S5 "a rule at noDataState Alerting" \
   "($(rule_of pg-conn-github-interactive-slow) | .noDataState) = \"Alerting\"" ""
 mutant S6 "an expression name missing from the catalog" "" \

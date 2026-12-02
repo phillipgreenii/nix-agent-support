@@ -15,7 +15,9 @@ func unquoteExpr(s string) string {
 	return s
 }
 
-const awakeExpr = `((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total)))`
+// awakeExpr is the self-scrape gate of the short-for rules: Prometheus's own up series has at least
+// 8 of the 10 samples a 30 second scrape leaves in 5 minutes, which is false in a sleep or a DarkWake.
+const awakeExpr = `(sum_over_time(up{job="prometheus"}[5m]) >= 8)`
 
 // The seven level alerts. Each has a rule test in grafana/alerting/rule-tests named for its
 // uid, a rule_uids entry in check-alert-rules.sh (TestLevelAlertsAreChecked) and static
@@ -83,18 +85,37 @@ func TestLevelAlerts(t *testing.T) {
 
 // A sleeping laptop must not page the sensor-stale rule even though no data alerts: the
 // expression returns a 0 sample while the host sleeps (an empty result would read as no
-// data), and its first branch is gated on the same awake condition the liveness rule uses.
+// data), and its first branch is gated on the same self-scrape condition the liveness rule uses.
 func TestSensorStaleIsGatedOnAwake(t *testing.T) {
 	r := ruleBlock(t, "pg-router-sensor-stale")
 	live := unquoteExpr(ruleExpr(t, ruleBlock(t, "pg-router-liveness-down")))
 	if !strings.Contains(live, awakeExpr) {
-		t.Fatalf("test bug: the liveness rule no longer carries the awake condition %q", awakeExpr)
+		t.Fatalf("test bug: the liveness rule no longer carries the self-scrape gate %q", awakeExpr)
 	}
 	if got := strings.Count(unquoteExpr(ruleExpr(t, r)), awakeExpr); got != 2 {
-		t.Errorf("sensor-stale carries the awake condition %d times, want 2 (the gate and the asleep branch)", got)
+		t.Errorf("sensor-stale carries the self-scrape gate %d times, want 2 (the gate and the asleep branch)", got)
 	}
 	if !strings.Contains(r, "noDataState: Alerting") {
 		t.Error("sensor-stale must alert on no data while the host is awake")
+	}
+}
+
+// host-activity's host_power_last_wake_* gauges mean "user full wake", not "host running": an
+// hourly Maintenance Sleep refreshes the last-sleep stamp while full wakes are rare, so a rule
+// gated on them was muted for most awake time (451 of 7566 scraped minutes over 7 days). No rule
+// may read them; the awake gate is Prometheus's own up{job="prometheus"} self-scrape.
+func TestNoRuleGatesOnFullWakeGauges(t *testing.T) {
+	data, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"host_power_last_wake", "host_power_last_sleep"} {
+		if strings.Contains(string(data), name) {
+			if i := strings.Index(string(data), name); i >= 0 {
+				line := strings.Count(string(data[:i]), "\n") + 1
+				t.Errorf("alerts.yaml line %d reads %s; gate on sum_over_time(up{job=\"prometheus\"}[5m]) >= 8 instead", line, name)
+			}
+		}
 	}
 }
 

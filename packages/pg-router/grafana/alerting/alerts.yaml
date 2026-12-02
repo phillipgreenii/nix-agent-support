@@ -63,38 +63,30 @@ groups:
       # internal/metrics/metrics.go's WithLiveness/MetricLiveness).
       # pg2-787q92 (operator ruling, Phillip, 2026-10-29, on pg2-qhmtvg: "the
       # computer being asleep should not be considered as a service is down"):
-      # noDataState is OK and the query is VALUE-BASED, gated on the host being
-      # awake. Grafana state history for 2026-10-15..10-29 (152 annotations) showed
-      # every Pending and Alerting transition of this rule was "(NoData)" -- no
-      # real 0 sample ever fired it -- so the old noDataState: Alerting turned
-      # every host sleep (and scrape gap) into a critical page. The expression is
-      #   (pg_router_liveness < 1 or up{job="pg-router"} == 0) and on() <awake>
-      # where <awake> is host-activity's full-wake timestamp being newer than its
-      # last-sleep timestamp (or no sleep ever recorded). Those gauges are pushed by
-      # host-activity, so while the host sleeps they age out of Prometheus and the
-      # whole expression returns nothing (NoData -> OK, Pending resets); a dark
-      # wake leaves last-sleep newer than last-full-wake, so it stays quiet too. A
-      # real stalled daemon (liveness 0) or unreachable endpoint (up 0) with the
-      # host awake still returns a 0 sample for the full `for`, so it still pages.
-      # pg2-onqsvn (fail-open when the gauges were never exported): the
-      # host-activity exporter publishes the last-sleep/last-wake gauges only
-      # after a transition was recorded, so a collector with zero transitions
-      # exports neither while it still pushes host_power_transitions_total
-      # (observed live 2026-10-29: gauges absent, counters present, awake).
-      # The awake gate was then an empty vector and the rule could never fire.
-      # CHOICE: fix on the alert side (not a 0 sentinel in the exporter, which is
-      # nix-support-apps). A third awake branch counts the host as awake when BOTH
-      # gauges are absent AND host_power_transitions_total is present, i.e.
-      # host-activity is alive and pushing but has no transition history. A
-      # sleeping host still reads as asleep because ALL host-activity series,
-      # the counter included, age out together, so the third branch is empty
-      # too (the pg2-ph0ut9 case). Cases: rule-tests/pg-router-liveness-down.test.yaml.
-      # Coverage for a dead daemon on a host with no host-activity is the
-      # launchd-health "daemon not running" per-label rule for
-      # com.phillipg.pg-router-daemon (severity critical in launchd-health.nix's
-      # notRunningSeverityOverrides). Same gating idea as pg2-jlp1m (load gate on
-      # the stack liveness rules) and pg2-bij5y (up{job="prometheus"} gate on
-      # host-activity-stale). PromQL cases: rule-tests/pg-router-liveness-down.test.yaml.
+      # noDataState is OK and the query is VALUE-BASED, gated on the host running.
+      # Grafana state history for 2026-10-15..10-29 (152 annotations) showed every
+      # Pending and Alerting transition of this rule was "(NoData)" -- no real 0
+      # sample ever fired it -- so the old noDataState: Alerting turned every host
+      # sleep (and scrape gap) into a critical page. The expression is
+      #   (pg_router_liveness < 1 or up{job="pg-router"} == 0) and on() <running>
+      # where <running> is Prometheus's own self-scrape:
+      # (sum_over_time(up{job="prometheus"}[5m]) >= 8) counts at least 8 of the 10
+      # samples a 30 second scrape interval leaves in 5 minutes. Prometheus is
+      # suspended with the host, so a sleep or a DarkWake leaves a handful of samples
+      # and the gate is empty (NoData -> OK, Pending resets). The earlier gate, the
+      # host-activity "user full wake" timestamps newer than its last-sleep timestamp,
+      # read asleep for most awake time (an hourly Maintenance Sleep refreshes the
+      # last-sleep stamp while full wakes are rare: 451 awake minutes of 7566 scraped
+      # over 7 days), and must not gate any alert rule (check-alert-rules.sh pins it).
+      # A real stalled daemon (liveness 0) or unreachable endpoint (up 0) with the host
+      # running still returns a 0 sample for the full `for`, so it still pages; the gate
+      # needs about 4 minutes of dense scrape after a wake to open, inside the 5m `for`.
+      # Coverage for a dead daemon on a host that sleeps is the launchd-health
+      # "daemon not running" per-label rule for com.phillipg.pg-router-daemon (severity
+      # critical in launchd-health.nix's notRunningSeverityOverrides). Same gating idea
+      # as pg2-jlp1m (load gate on the stack liveness rules) and pg2-bij5y
+      # (up{job="prometheus"} gate on host-activity-stale). PromQL cases:
+      # rule-tests/pg-router-liveness-down.test.yaml.
       - uid: pg-router-liveness-down
         title: pg-router liveness is down
         condition: C
@@ -105,7 +97,7 @@ groups:
           severity: critical
         annotations:
           summary: "pg-router daemon liveness has been down for over 5 minutes"
-          description: "pg_router_liveness has reported 0, or the pg-router scrape target has been down, for over 5 minutes while the host was awake -- the daemon's last tick has fallen outside its liveness window, or its /metrics endpoint is unreachable. A sleeping host is deliberately not counted (pg2-787q92). This is exactly the condition observed live in pg2-5sirm that no alert previously covered. Check `pg-router status` and the com.phillipg.pg-router-daemon LaunchAgent."
+          description: "pg_router_liveness has reported 0, or the pg-router scrape target has been down, for over 5 minutes while the host was running (Prometheus's own scrape was dense) -- the daemon's last tick has fallen outside its liveness window, or its /metrics endpoint is unreachable. A sleeping host is deliberately not counted (pg2-787q92). This is exactly the condition observed live in pg2-5sirm that no alert previously covered. Check `pg-router status` and the com.phillipg.pg-router-daemon LaunchAgent."
         data:
           - refId: A
             relativeTimeRange:
@@ -116,7 +108,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(pg_router_liveness < 1 or up{job="pg-router"} == 0) and on() ((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total)))'
+              expr: '(pg_router_liveness < 1 or up{job="pg-router"} == 0) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2470,8 +2462,9 @@ groups:
       # stale: 1 for that sensor, which fires after `for` labelled with the sensor. Host
       # awake, no sensor series at all: empty, which is NoData and so Alerting (noDataState),
       # because a router that exports no sensor series while the host is awake is itself
-      # broken. Host asleep: the sensor branch is gated on the host being awake (the
-      # condition pg-router-liveness-down uses) and `vector(0) unless on() <awake>` returns a
+      # broken. Host asleep: the sensor branch is gated on the host running (the
+      # self-scrape gate sum_over_time(up{job="prometheus"}[5m]) >= 8 that
+      # pg-router-liveness-down uses) and `vector(0) unless on() <running>` returns a
       # single 0 sample, so a sleeping laptop is Normal rather than NoData.
       - uid: pg-router-sensor-stale
         title: pg-router sensor has not reported (by sensor)
@@ -2494,7 +2487,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(max by (sensor)(pg_router_sensor_last_observed_age_seconds > bool 600) and on() ((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total)))) or (vector(0) unless on() ((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total))))'
+              expr: '(max by (sensor)(pg_router_sensor_last_observed_age_seconds > bool 600) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or (vector(0) unless on() (sum_over_time(up{job="prometheus"}[5m]) >= 8))'
           - refId: B
             datasourceUid: __expr__
             model:

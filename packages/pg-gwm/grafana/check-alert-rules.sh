@@ -65,6 +65,8 @@ assert() {
 # --- part 1: Grafana-only fields -------------------------------------------------------
 
 assert "apiVersion must be 1" '.apiVersion == 1'
+assert "no rule may read host_power_last_wake or host_power_last_sleep: they mean user full wake, not host running (gate on the up{job=\"prometheus\"} self-scrape instead)" \
+  '[.groups[].rules[].data[] | (.model.expr // "") | select(test("host_power_last_(wake|sleep)"))] | length == 0'
 assert "no folderUid may appear anywhere (grafana/grafana#125079)" \
   '[.. | objects | select(has("folderUid"))] | length == 0'
 assert "every group must name a folder by title" \

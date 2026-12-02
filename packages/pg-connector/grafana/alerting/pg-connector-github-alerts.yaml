@@ -51,18 +51,17 @@ groups:
       # sleeps the daemon is suspended, the series goes stale and the old
       # noDataState: Alerting rule paged across every sleep. A crashed daemon shows up
       # only as an ABSENT gauge, so the expression turns "absent" into a sample of 0:
-      #   (min(daemon_up) < 1 or absent(daemon_up) - 1) and on() <awake>
-      # <awake> is the three-branch gate of pg-router-liveness-down (see its comment
-      # in packages/pg-router/grafana/alerting/alerts.yaml): host-activity's full-wake
-      # timestamp is newer than its last-sleep timestamp, or no sleep was ever
-      # recorded, or both gauges are absent while host_power_transitions_total is
-      # present (host-activity alive with no transition history). host-activity's
-      # series age out while the host sleeps, so the whole expression is empty
-      # (NoData -> OK, Pending resets) asleep, and a dark wake leaves last-sleep
-      # newer than the last full wake. A real 0 or an absent gauge with the host
-      # awake still yields a sample below 1 for the whole `for`, so it pages.
+      #   (min(daemon_up) < 1 or absent(daemon_up) - 1) and on() <running>
+      # <running> is Prometheus's own self-scrape, the gate of pg-router-liveness-down
+      # (see its comment in packages/pg-router/grafana/alerting/alerts.yaml):
+      # (sum_over_time(up{job="prometheus"}[5m]) >= 8), at least 8 of the 10 samples a 30
+      # second scrape interval leaves in 5 minutes. Prometheus is suspended with the host,
+      # so asleep (or in a DarkWake) the whole expression is empty (NoData -> OK, Pending
+      # resets). The host-activity full-wake timestamps are NOT used: they read asleep for
+      # most awake time. A real 0 or an absent gauge with the host running still yields a
+      # sample below 1 for the whole `for`, so it pages.
       # `for: 2m` stays: the daemon exports every 30 s (telemetry DefaultInterval), so
-      # four pushes fit between the wake that opens the gate and the end of the window.
+      # the gate opens about 4 minutes after a wake, so the `for` window is measured from there.
       # Backup for a host with no host-activity: launchd-health's "daemon not running"
       # rule for com.phillipg.pg-connector-github-daemon. Cases:
       # rule-tests/pg-conn-github-daemon-down.test.yaml.
@@ -87,7 +86,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(min(pg_connector_github_daemon_up) < 1 or absent(pg_connector_github_daemon_up) - 1) and on() ((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) or (host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total)))'
+              expr: '(min(pg_connector_github_daemon_up) < 1 or absent(pg_connector_github_daemon_up) - 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:

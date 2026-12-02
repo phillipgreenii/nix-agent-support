@@ -24,30 +24,28 @@
 # the exporter-down rule names the second case). The exporter also bounds its git work to 60 percent
 # of the scrape timeout, so a scrape under host load still carries these ages.
 #
-# Host sleep gate (the awake gate of pg-router-liveness-down and pg-router-sensor-stale in the
-# pg-router alerts). The reaper is a launchd agent and does not run while the host sleeps, so its
-# wall-clock ages keep growing through a sleep, and the first evaluation after a wake finds no
+# Host sleep gate (the self-scrape gate family of pg-router-liveness-down and pg-router-sensor-stale
+# in the pg-router alerts). The reaper is a launchd agent and does not run while the host sleeps, so
+# its wall-clock ages keep growing through a sleep, and the first evaluation after a wake finds no
 # sample at all (Prometheus did not scrape while asleep); both used to page though the reaper was
 # healthy. The expression is
 #   (<ages> and on() <settled>) or (vector(0) unless on() <settled>)
-# where <settled> is host-activity's full-wake timestamp newer than its last-sleep timestamp (or
-# no sleep ever recorded, or neither gauge exported while host_power_transitions_total is present
-# AND Prometheus has scraped pg-gwm continuously: count_over_time(up{job="pg-gwm"}[5m]) >= 4)
-# AND that wake more than 600 seconds ago (one reaper interval, so the reaper has had one run since
-# the wake before a wall-clock age counts). While the host sleeps, or has just woken, <settled> is
-# empty and the second branch returns a single 0 sample: Normal, not NoData.
+# where <settled> is Prometheus's own self-scrape being dense for the last 10 minutes:
+#   min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8
+# Every minute of the last 10 must see at least 8 of the 10 samples a 30 second scrape interval
+# leaves in 5 minutes, so the gate opens about 14 minutes after a wake (4 for the first window to fill,
+# then the 10 minute settling window, one reaper interval of 600 seconds, so the reaper has had one run
+# since the wake before a wall-clock age counts). The sum(...) or vector(0) wrapper makes a missing
+# series count as 0 inside the subquery. While the host sleeps, or has just woken, <settled> is empty
+# and the second branch returns a single 0 sample: Normal, not NoData. The earlier gate, the
+# host-activity "user full wake" timestamps newer than its last-sleep timestamp, read asleep for most
+# awake time (an hourly Maintenance Sleep refreshes the last-sleep stamp while full wakes are rare) and
+# must not gate any alert rule (check-alert-rules.sh of pg-connector pins that across packages).
+# A sleep, a dark wake or a Prometheus restart leaves too few samples and closes the gate, while an
+# exporter that is down or a reaper that never ran, with the host awake and Prometheus scraping, still
+# fires.
 #
-# Dark wake (chosen fix: gate on Prometheus's own scrape continuity, the alert-side direction).
-# The "neither gauge exported" arm used to be true whenever both host_power gauges had aged out of
-# the 5 minute lookback while the counters were present, which is exactly a dark wake more than
-# 5 minutes after the last push: the gate then read "awake and settled", the age branch was empty
-# (no pg-gwm scrape during the sleep) and noDataState fired. That arm now also requires at least 4
-# samples of up{job="pg-gwm"} in the last 5 minutes (up is written on every scrape, failed ones
-# included). A sleep, a dark wake or a Prometheus restart leaves too few samples and closes the
-# gate (Normal, via the vector(0) branch), while an exporter that is down or a reaper that never
-# ran, with the host awake and Prometheus scraping, still fires.
-#
-# While the host is awake and settled, the first branch applies unchanged: an age over 1800 fires, and no age series
+# While the host is running and settled, the first branch applies unchanged: an age over 1800 fires, and no age series
 # at all (the reaper never ran) is empty, so noDataState Alerting fires. Cases:
 # rule-tests/pg-gwm-reaper-stale.test.yaml.
 apiVersion: 1
@@ -80,7 +78,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) and on() (time() - host_power_last_wake_timestamp_seconds{kind="full"} > 600)) or ((host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) and on() (time() - host_power_last_wake_timestamp_seconds{kind="full"} > 600)) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total) and on() (count_over_time(up{job="pg-gwm"}[5m]) >= 4)))) or (vector(0) unless on() (((host_power_last_wake_timestamp_seconds{kind="full"} > on() host_power_last_sleep_timestamp_seconds) and on() (time() - host_power_last_wake_timestamp_seconds{kind="full"} > 600)) or ((host_power_last_wake_timestamp_seconds{kind="full"} unless on() host_power_last_sleep_timestamp_seconds) and on() (time() - host_power_last_wake_timestamp_seconds{kind="full"} > 600)) or (absent(host_power_last_wake_timestamp_seconds{kind="full"}) and on() absent(host_power_last_sleep_timestamp_seconds) and on() count(host_power_transitions_total) and on() (count_over_time(up{job="pg-gwm"}[5m]) >= 4))))'
+              expr: '(max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)) or (vector(0) unless on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8))'
           - refId: B
             datasourceUid: __expr__
             model:

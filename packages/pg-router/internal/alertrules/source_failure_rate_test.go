@@ -83,9 +83,9 @@ func TestLivenessRuleCoversDeadDaemon(t *testing.T) {
 	if !strings.Contains(r, "noDataState: OK") || strings.Contains(r, "noDataState: Alerting") {
 		t.Error("pg-router-liveness-down must be noDataState: OK (a sleeping host must not page)")
 	}
-	for _, need := range []string{`pg_router_liveness < 1`, `up{job="pg-router"} == 0`, `host_power_last_wake_timestamp_seconds{kind="full"}`, `host_power_last_sleep_timestamp_seconds`} {
+	for _, need := range []string{`pg_router_liveness < 1`, `up{job="pg-router"} == 0`, `sum_over_time(up{job="prometheus"}[5m]) >= 8`} {
 		if !strings.Contains(r, need) {
-			t.Errorf("pg-router-liveness-down lost %q from its value-based, host-awake-gated query", need)
+			t.Errorf("pg-router-liveness-down lost %q from its value-based, self-scrape-gated query", need)
 		}
 	}
 }

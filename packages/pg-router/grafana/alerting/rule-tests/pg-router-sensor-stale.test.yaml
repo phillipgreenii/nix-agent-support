@@ -3,27 +3,28 @@
 # `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for` and labels, plus a recording rule
 # `wrapped:<uid with _>` over the same expression, and `raw:<uid with _>` over the bare
 # refId A expression (what Grafana reads before the threshold: a 0 sample is a value, an empty
-# result is NoData). Every series has a 1m interval.
+# result is NoData). The host-running gate is Prometheus's own self-scrape,
+# `sum_over_time(up{job="prometheus"}[5m]) >= 8`: every case carries a dense
+# `up{job="prometheus"}` unless it says otherwise, and every series has a 30s interval (at 1m the
+# gate cannot reach 8).
 rule_files:
   - rules.yml
 
 evaluation_interval: 1m
 
 tests:
-  - name: a stale sensor with the host awake fires after for 5m, labelled with its sensor
-    interval: 1m
+  - name: a stale sensor with a dense self-scrape fires after for 5m, labelled with its sensor
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
       - series: pg_router_sensor_last_observed_age_seconds{sensor="host-sensor",job="pg-router"}
-        values: "700x60"
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x60"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x60"
+        values: "700x120"
     alert_rule_test:
       - eval_time: 4m
         alertname: pg-router-sensor-stale
         exp_alerts: []
-      - eval_time: 10m
+      - eval_time: 12m
         alertname: pg-router-sensor-stale
         exp_alerts:
           - exp_labels:
@@ -31,16 +32,14 @@ tests:
               severity: warning
 
   - name: a fresh sensor does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
       - series: pg_router_sensor_last_observed_age_seconds{sensor="host-sensor",job="pg-router"}
-        values: "30x60"
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x60"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x60"
+        values: "30x120"
     promql_expr_test:
-      # Awake and fresh returns a 0 sample for the sensor (a value, so Normal), not an empty
+      # Running and fresh returns a 0 sample for the sensor (a value, so Normal), not an empty
       # result (NoData, which noDataState Alerting would fire).
       - expr: raw:pg_router_sensor_stale
         eval_time: 30m
@@ -53,15 +52,13 @@ tests:
         exp_alerts: []
 
   - name: a sleeping host does not page, and the expression still returns a sample (not no data)
-    interval: 1m
+    interval: 30s
     input_series:
-      # The sensor series carries on aging while the host sleeps (the last sleep is newer than the last wake).
+      # The self-scrape stops with the host; the sensor series carries on aging in the data we have.
+      - series: up{job="prometheus"}
+        values: "1x20 _x100"
       - series: pg_router_sensor_last_observed_age_seconds{sensor="host-sensor",job="pg-router"}
-        values: "7000x60"
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "100x60"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "200x60"
+        values: "7000x120"
     promql_expr_test:
       # The asleep branch is a single 0 sample: a value (OK), where an empty result would be NoData -> Alerting.
       - expr: raw:pg_router_sensor_stale
@@ -74,14 +71,47 @@ tests:
         alertname: pg-router-sensor-stale
         exp_alerts: []
 
-  - name: a host awake with no sensor series at all returns an empty result (NoData, which alerts)
-    interval: 1m
+  - name: a dark wake (sparse self-scrape) with a stale sensor does not page
+    interval: 30s
     input_series:
-      - series: host_power_last_wake_timestamp_seconds{kind="full"}
-        values: "200x60"
-      - series: host_power_last_sleep_timestamp_seconds
-        values: "100x60"
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: pg_router_sensor_last_observed_age_seconds{sensor="host-sensor",job="pg-router"}
+        values: "7000x90"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-router-sensor-stale
+        exp_alerts: []
+
+  - name: a running host with no sensor series at all returns an empty result (NoData, which alerts)
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
     promql_expr_test:
       - expr: raw:pg_router_sensor_stale
         eval_time: 30m
         exp_samples: []
+
+  # Wake: the host slept from 10m to 40m with the sensor aged past 600; the self-scrape resumes at
+  # 40m. The gate opens about 4m later and `for` restarts there, so it fires 5m after that.
+  - name: a wake with the sensor still stale fires only after the gate opens and the for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x60 1x120"
+      - series: pg_router_sensor_last_observed_age_seconds{sensor="host-sensor",job="pg-router"}
+        values: "7000x200"
+    alert_rule_test:
+      - eval_time: 38m
+        alertname: pg-router-sensor-stale
+        exp_alerts: []
+      - eval_time: 44m
+        alertname: pg-router-sensor-stale
+        exp_alerts: []
+      - eval_time: 52m
+        alertname: pg-router-sensor-stale
+        exp_alerts:
+          - exp_labels:
+              sensor: host-sensor
+              severity: warning
