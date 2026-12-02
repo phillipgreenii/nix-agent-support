@@ -466,6 +466,34 @@ var capRefusalReason = regexp.MustCompile(`scriptout: unavailable: \S+ cap reach
 
 func isCapRefusalReason(reason string) bool { return capRefusalReason.MatchString(reason) }
 
+// secondaryLimitReason matches GitHub's secondary rate limit as the
+// daemon-forwarded backend renders it: the unavailable sentinel followed by
+// ratefeed's "github: secondary rate limit (HTTP status not visible|HTTP <code>):
+// retry after <d>". The governor still counts the throttled spend in its window,
+// so the retry must wait at least CapWindowWait, or the carried <d> when longer.
+// The sentinel prefix is required, so prose that merely mentions a rate limit is
+// not matched. If pg-connector rewords it the longer wait silently stops; the
+// tests pin today's wording.
+var secondaryLimitReason = regexp.MustCompile(
+	`scriptout: unavailable: .*github: secondary rate limit \([^)]*\): retry after (\S+)`,
+)
+
+// secondaryLimitWait reports the wait a secondary-rate-limit reason needs:
+// the larger of CapWindowWait and the reason's own retry-after duration (an
+// unparseable duration counts as CapWindowWait). ok is false when the reason is
+// not a secondary rate limit.
+func secondaryLimitWait(reason string) (time.Duration, bool) {
+	m := secondaryLimitReason.FindStringSubmatch(reason)
+	if m == nil {
+		return 0, false
+	}
+	wait := CapWindowWait
+	if d, err := time.ParseDuration(strings.TrimRight(m[1], ".,;")); err == nil && d > wait {
+		wait = d
+	}
+	return wait, true
+}
+
 // configMismatchReason matches the daemon's refusal of a request whose
 // backends block was rendered from a different config than the one the daemon
 // runs: the wire-taxonomy "invalid argument" carrying "config hash mismatch"
@@ -500,6 +528,9 @@ func (r *run) retryDeadlines(ctx context.Context, held []pending) ([]pending, er
 		}
 		if isCapRefusalReason(p.row.Reason) && floor < CapWindowWait {
 			floor = CapWindowWait
+		}
+		if w, ok := secondaryLimitWait(p.row.Reason); ok && floor < w {
+			floor = w
 		}
 		if isConfigMismatchReason(p.row.Reason) && floor < ConfigRestartWait {
 			floor = ConfigRestartWait

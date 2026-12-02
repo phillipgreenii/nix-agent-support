@@ -1196,6 +1196,59 @@ func TestOtherUnavailableReasonsKeepTheOrdinaryWait(t *testing.T) {
 	}
 }
 
+func TestSecondaryRateLimitWaitsAtLeastTheWindowOrTheCarriedRetryAfter(t *testing.T) {
+	for name, tc := range map[string]struct {
+		reason string
+		want   time.Duration
+	}{
+		"status not visible": {`scriptout: unavailable: github: secondary rate limit (HTTP status not visible): retry after 1m0s`, pull.CapWindowWait},
+		"403":                {`scriptout: unavailable: github: secondary rate limit (HTTP 403): retry after 1m0s`, pull.CapWindowWait},
+		"429 shorter":        {`scriptout: unavailable: github: secondary rate limit (HTTP 429): retry after 5s`, pull.CapWindowWait},
+		"429 longer":         {`scriptout: unavailable: github: secondary rate limit (HTTP 429): retry after 90s`, 90 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			conn := &scriptedConn{answers: map[string][]string{
+				"":          {listDoc([]string{srcRow("pr-github", "degraded", tc.reason)})},
+				"pr-github": {listDoc([]string{srcRow("pr-github", "succeeded", "")}, goodItem("pr-github", "p"))},
+			}}
+			e, sl := retryEnv(t, conn)
+			res := run(t, e, pull.Opts{})
+			if len(sl.waits) != 1 || sl.waits[0] != tc.want {
+				t.Errorf("waits = %v; want one wait of %v", sl.waits, tc.want)
+			}
+			if r := rowsBySource(res)["pr-github"]; r.Status != pull.StatusSucceeded {
+				t.Errorf("pr-github = %+v; want succeeded after the retry", r)
+			}
+		})
+	}
+}
+
+func TestSecondaryRateLimitProseWithoutSentinelKeepsTheOrdinaryWait(t *testing.T) {
+	for name, reason := range map[string]string{
+		"prose unavailable": "scriptout: unavailable: the secondary rate limit was mentioned",
+		"no sentinel":       "github: secondary rate limit (HTTP 403): retry after 1m0s",
+		"primary limit":     "scriptout: unavailable: github: primary rate limit exhausted, resets at 2026-12-02T16:00:00Z",
+	} {
+		t.Run(name, func(t *testing.T) {
+			conn := &scriptedConn{answers: map[string][]string{
+				"":      {listDoc([]string{srcRow("src-x", "degraded", reason)})},
+				"src-x": {listDoc([]string{srcRow("src-x", "succeeded", "")}, goodItem("src-x", "x"))},
+			}}
+			e, sl := retryEnv(t, conn)
+			run(t, e, pull.Opts{})
+			if name == "no sentinel" {
+				if len(sl.waits) != 0 {
+					t.Errorf("waits = %v; want none", sl.waits)
+				}
+				return
+			}
+			if len(sl.waits) != 1 || sl.waits[0] != pull.DefaultRetryWait {
+				t.Errorf("waits = %v; want the ordinary %v", sl.waits, pull.DefaultRetryWait)
+			}
+		})
+	}
+}
+
 const configMismatch = `scriptout: invalid argument: pg-connector-pr-github: scriptout: invalid argument: config hash mismatch: the request's backends block was rendered from config /nix/store/a-pg-connector-github-config.json (hash 517de5c9) but the daemon runs config /nix/store/b-pg-connector-github-config.json (hash f77567c1)`
 
 func TestConfigHashMismatchWaitsOutTheDaemonRestartAndRecovers(t *testing.T) {
