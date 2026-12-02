@@ -23,7 +23,11 @@ const outcomeGuard = ` or (vector(0) and on() absent(pg_desk_liveness == 1))`
 
 // wantWatchedSourceExpr MUST equal the expr of rule
 // pg-desk-watched-source-not-observed (the approach of sweep_bound_test.go).
-const wantWatchedSourceExpr = `max by (backend) (pg_desk_watched_source_observed_age_seconds)` + outcomeGuard
+const wantWatchedSourceExpr = `max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (` + jiraObserved + ` and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(` + jiraObserved + `))` + outcomeGuard
+
+// jiraObserved is the Jira backend's series, the one the credential-guard
+// ownership clause removes while the guard is degraded.
+const jiraObserved = `pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"}`
 
 // watchedSourceBoundSeconds is the rule's fixed threshold: one day.
 const watchedSourceBoundSeconds = 86400

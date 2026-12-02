@@ -115,6 +115,10 @@ groups:
       # a query that has gone without a whole-query success for 25 minutes. A
       # deployment that raises query_ttl_default or a query's query_ttl above 300
       # s needs a larger literal here, or this rule fires for a healthy query.
+      # Credential-guard ownership: while the guard is degraded
+      # (pg_connector_issue_jira_auth_degraded > 0) the daemon refuses Jira calls, so
+      # every query ages by design and pg-conn-jira-auth-degraded owns the outage;
+      # this rule is suppressed then and fires as before once the guard is healthy.
       - uid: pg-conn-jira-query-stale
         title: pg-connector-issue-jira configured query is stale
         condition: C
@@ -136,7 +140,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (query) (pg_connector_issue_jira_query_last_success_age_seconds)
+              expr: max by (query) (pg_connector_issue_jira_query_last_success_age_seconds) unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -360,10 +364,15 @@ groups:
       # token is rechecked by the daemon (5 min, 15 min, 1 h, then hourly) and
       # clears itself; the other reasons need a restart. A daemon that is down reports nothing (noDataState
       # OK); pg-conn-jira-daemon-down covers that.
+      # keepFiringFor 15m: this rule owns the whole outage (the query-stale rule and
+      # the pg-desk stale-source rules are suppressed while it is above 0), and the
+      # host's hourly maintenance-sleep scrape gaps (about 7 minutes) otherwise cut
+      # one lasting degrade into an episode per hour (NoData exits Alerting).
       - uid: pg-conn-jira-auth-degraded
         title: pg-connector-issue-jira credential guard degraded
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:

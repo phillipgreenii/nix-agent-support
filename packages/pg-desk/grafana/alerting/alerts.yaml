@@ -391,6 +391,13 @@ groups:
       # deployment with no owning backend emits one backendless series valued 0.
       # No router pause guard: an empty result would alert under NoData.
       #
+      # Jira credential-guard ownership: while pg_connector_issue_jira_auth_degraded
+      # is above 0 the Jira daemon refuses every call, so its backend's observation
+      # ages by design and pg-conn-jira-auth-degraded owns the outage; that one
+      # backend series is removed (any other backend still fires). The second branch
+      # keeps an answer (a label-less 0) while the guard is degraded and the Jira
+      # series exists, so removing the only series cannot turn into NoData, which
+      # noDataState: Alerting would page.
       - uid: pg-desk-watched-source-not-observed
         title: pg-desk has not observed a watched source for over a day
         condition: C
@@ -412,7 +419,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (backend) (pg_desk_watched_source_observed_age_seconds) or (vector(0) and on() absent(pg_desk_liveness == 1))
+              expr: max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"} and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"})) or (vector(0) and on() absent(pg_desk_liveness == 1))
           - refId: B
             datasourceUid: __expr__
             model:

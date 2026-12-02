@@ -5,7 +5,7 @@
 # recording rule `wrapped:<uid with _>`.
 #
 # The gauge is ONE series: reason=none at 0 while healthy, reason=<why> at 1 while degraded (the none
-# series is then not reported). One sample per 1m scrape; a firing alert carries severity only (the
+# series is then not reported). The rule has keepFiringFor 15m, wrapped as keep_firing_for. One sample per 1m scrape; a firing alert carries severity only (the
 # expression is max() without a by clause).
 rule_files:
   - rules.yml
@@ -61,7 +61,7 @@ tests:
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
 
-  - name: a degrade that is cleared by a restart before the 5m for elapses never fires, and the alert clears after a restart
+  - name: a degrade that is cleared by a restart before the 5m for elapses never fires, and the alert clears after a restart (once keepFiringFor has run out)
     interval: 1m
     input_series:
       - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
@@ -72,7 +72,7 @@ tests:
       - eval_time: 4m
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 45m
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
 
@@ -89,7 +89,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: error
-      - eval_time: 20m
+      - eval_time: 45m
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
 
@@ -100,5 +100,34 @@ tests:
         values: "1x60"
     alert_rule_test:
       - eval_time: 30m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+
+  - name: a 7-minute scrape gap (host maintenance sleep) does not end the episode, a long gap does
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x10 _x7 1x10 _x30"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_labels:
+              severity: error
+      # Mid-gap (samples end at 9m, the 5m lookback ends at 14m, the next sample is at 17m):
+      # still firing through keep_firing_for.
+      - eval_time: 16m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_labels:
+              severity: error
+      # After the gap the series is back, never left Alerting.
+      - eval_time: 20m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_labels:
+              severity: error
+      # Long after the last sample (26m) the alert resolves.
+      - eval_time: 55m
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
