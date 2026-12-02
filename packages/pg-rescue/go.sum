@@ -1,6 +1,6 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/phillipgreenii/x v0.0.0-20261201143147-e091344071ce h1:h8GhZEcLssVKMFbgbfkU741PGU8pIctyAGou5sNdy2w=
-github.com/phillipgreenii/x v0.0.0-20261201143147-e091344071ce/go.mod h1:G5pSXknsdpB35v2s4dYIsXRgEoXVJVQX4N9J+eHVAiM=
+github.com/phillipgreenii/x v0.0.0-20261202200524-ad890dd75e82 h1:PstYHkb5wDjXtCvdBD/p1edne3BTJsjS/7koYg3Gdf0=
+github.com/phillipgreenii/x v0.0.0-20261202200524-ad890dd75e82/go.mod h1:G5pSXknsdpB35v2s4dYIsXRgEoXVJVQX4N9J+eHVAiM=
 github.com/spf13/pflag v1.1.0 h1:6W6MbVUrnMb8PEhjkqwsVLY7ryuzRfFHF4mQd7L94ag=
 github.com/spf13/pflag v1.1.0/go.mod h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An2Bg=

@@ -53,8 +53,8 @@ github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
 github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL47Hk=
 github.com/ncruces/go-strftime v1.1.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
-github.com/phillipgreenii/x v0.0.0-20261201143147-e091344071ce h1:h8GhZEcLssVKMFbgbfkU741PGU8pIctyAGou5sNdy2w=
-github.com/phillipgreenii/x v0.0.0-20261201143147-e091344071ce/go.mod h1:G5pSXknsdpB35v2s4dYIsXRgEoXVJVQX4N9J+eHVAiM=
+github.com/phillipgreenii/x v0.0.0-20261202200524-ad890dd75e82 h1:PstYHkb5wDjXtCvdBD/p1edne3BTJsjS/7koYg3Gdf0=
+github.com/phillipgreenii/x v0.0.0-20261202200524-ad890dd75e82/go.mod h1:G5pSXknsdpB35v2s4dYIsXRgEoXVJVQX4N9J+eHVAiM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/prometheus/client_golang v1.24.1 h1:JnJkREXzWxUdCuPFpIWZiPispT9xVV59uiuyR2bPlnU=
 github.com/prometheus/client_golang v1.24.1/go.mod h1:F+oSRECHg4sse5ucfYpYDeIv/hu68Zo0uoHKetWnzcE=

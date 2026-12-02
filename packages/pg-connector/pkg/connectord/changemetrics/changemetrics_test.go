@@ -25,6 +25,7 @@ type fixture struct {
 	reader *sdkmetric.ManualReader
 	mp     *sdkmetric.MeterProvider
 	now    time.Time
+	built  []*Metrics
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -51,11 +52,17 @@ func (f *fixture) build(prefix string, mutate func(*Config)) *Metrics {
 		f.t.Fatal(err)
 	}
 	f.t.Cleanup(func() { _ = m.Close() })
+	f.built = append(f.built, m)
 	return m
 }
 
 func (f *fixture) collect() map[string]metricdata.Metrics {
 	f.t.Helper()
+	// The gauges serve the last poll's snapshot, so poll first: a test is
+	// deterministic without a background loop.
+	for _, m := range f.built {
+		_ = m.Refresh(context.Background())
+	}
 	var rm metricdata.ResourceMetrics
 	if err := f.reader.Collect(context.Background(), &rm); err != nil {
 		f.t.Fatal(err)
@@ -186,6 +193,11 @@ func TestNamesAndLabelSetsOfTheEightInstruments(t *testing.T) {
 	f := newFixture(t)
 	exerciseEveryInstrument(f, "example_prefix.")
 	got := f.collect()
+	for name := range got {
+		if strings.HasPrefix(name, "example_prefix_change_poll_") {
+			delete(got, name) // the poll's freshness series, tested apart
+		}
+	}
 
 	want := map[string]string{
 		"example_prefix.change.settle":                       "result",
@@ -353,7 +365,7 @@ func TestEveryConfiguredKindAndOriginWordIsAcceptedUnfolded(t *testing.T) {
 	}
 }
 
-func TestSettlePendingAndWatchedReportTheSourceCountAndSkipOnError(t *testing.T) {
+func TestSettlePendingAndWatchedReportTheSourceCountAndKeepTheLastGoodOnError(t *testing.T) {
 	f := newFixture(t)
 	n, fail := 3, false
 	f.build("p.", func(c *Config) {
@@ -383,9 +395,12 @@ func TestSettlePendingAndWatchedReportTheSourceCountAndSkipOnError(t *testing.T)
 	fail = true
 	got := f.collect()
 	for _, name := range []string{"p.change.settle_pending", "p.watched.entities"} {
-		if _, ok := got[name]; ok {
-			t.Errorf("%s must be unreported while its source fails", name)
+		if _, ok := got[name]; !ok {
+			t.Errorf("%s must keep its last good value while its source fails", name)
 		}
+	}
+	if v := gaugeInts(t, f.metric("p.watched.entities"))[""]; v != 0 {
+		t.Errorf("watched.entities = %d after a failed poll, want the last good 0", v)
 	}
 }
 

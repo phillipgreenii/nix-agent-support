@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/gofrs/flock v0.13.2
-	github.com/phillipgreenii/x v0.0.0-20261201143147-e091344071ce
+	github.com/phillipgreenii/x v0.0.0-20261202200524-ad890dd75e82
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	go.opentelemetry.io/otel v1.47.0

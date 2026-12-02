@@ -293,6 +293,9 @@ func (d *daemon) start(ctx context.Context) (err error) {
 	d.tokMetrics.set(tel)
 	if tel != nil {
 		d.rt.Use(tel.Middleware())
+		// The gauge callbacks read no store: this loop polls the store-backed
+		// sources and they serve its last good result.
+		d.background(bgCtx, "telemetry_poll", tel.Run)
 	}
 	onSpend := func(ev governor.SpendEvent) {
 		d.ev.OnSpend(ev)

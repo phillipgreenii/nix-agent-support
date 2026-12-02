@@ -26,6 +26,7 @@ type changeFixture struct {
 	reader *sdkmetric.ManualReader
 	mp     *sdkmetric.MeterProvider
 	now    time.Time
+	built  []*Telemetry
 }
 
 func newChangeFixture(t *testing.T) *changeFixture {
@@ -54,11 +55,17 @@ func (f *changeFixture) build(mutate func(*Options)) *Telemetry {
 		f.t.Fatal(err)
 	}
 	f.t.Cleanup(func() { _ = tel.Close() })
+	f.built = append(f.built, tel)
 	return tel
 }
 
 func (f *changeFixture) collect() map[string]metricdata.Metrics {
 	f.t.Helper()
+	// The gauges serve the last poll, so poll first: a test is deterministic
+	// without the background loop.
+	for _, tel := range f.built {
+		_ = tel.Refresh(context.Background())
+	}
 	var rm metricdata.ResourceMetrics
 	if err := f.reader.Collect(context.Background(), &rm); err != nil {
 		f.t.Fatal(err)
@@ -115,7 +122,7 @@ func TestSettledCountsEachResultWordUnderItsOwnSeries(t *testing.T) {
 	}
 }
 
-func TestSettlePendingReportsTheSourceCountAndSkipsOnError(t *testing.T) {
+func TestSettlePendingReportsTheSourceCountAndKeepsTheLastGoodOnError(t *testing.T) {
 	f := newChangeFixture(t)
 	n, fail := 3, false
 	f.build(func(o *Options) {
@@ -133,9 +140,9 @@ func TestSettlePendingReportsTheSourceCountAndSkipsOnError(t *testing.T) {
 	if v := gaugeInt(t, f.metric(MetricChangeSettlePending), ""); v != 0 {
 		t.Errorf("settle_pending = %d, want 0", v)
 	}
-	fail = true
-	if _, ok := f.collect()[MetricChangeSettlePending]; ok {
-		t.Error("settle_pending must be unreported while its source fails")
+	n, fail = 5, true
+	if v := gaugeInt(t, f.metric(MetricChangeSettlePending), ""); v != 0 {
+		t.Errorf("settle_pending = %d while its source fails, want the last good 0", v)
 	}
 }
 

@@ -13,7 +13,7 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/connectord/store"
 )
 
-func TestWatchedEntitiesReportsTheSourceCountAndSkipsOnError(t *testing.T) {
+func TestWatchedEntitiesReportsTheSourceCountAndKeepsTheLastGoodOnError(t *testing.T) {
 	f := newChangeFixture(t)
 	n, fail := 4, false
 	f.build(func(o *Options) {
@@ -27,9 +27,9 @@ func TestWatchedEntitiesReportsTheSourceCountAndSkipsOnError(t *testing.T) {
 	if v := gaugeInt(t, f.metric(MetricWatchedEntities), ""); v != 4 {
 		t.Errorf("watched.entities = %d, want 4", v)
 	}
-	fail = true
-	if _, ok := f.collect()[MetricWatchedEntities]; ok {
-		t.Error("watched.entities must be unreported while its source fails")
+	n, fail = 9, true
+	if v := gaugeInt(t, f.metric(MetricWatchedEntities), ""); v != 4 {
+		t.Errorf("watched.entities = %d while its source fails, want the last good 4", v)
 	}
 }
 

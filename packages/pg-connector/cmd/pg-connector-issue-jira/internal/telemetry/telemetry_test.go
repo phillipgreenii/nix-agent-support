@@ -125,8 +125,24 @@ func fixedPositions(ps ...feed.Position) func(context.Context) ([]feed.Position,
 	return func(context.Context) ([]feed.Position, error) { return ps, nil }
 }
 
+// collect polls every source once (the gauges serve the last poll, so a test
+// is deterministic without the background loop) and returns the daemon's
+// series. The freshness series of the polls are left out: they are not in the
+// metric catalog and their own tests read collectAll.
 func (f *fixture) collect() map[string]metricdata.Metrics {
 	f.t.Helper()
+	out := f.collectAll()
+	for name := range out {
+		if strings.Contains(name, "_poll_") {
+			delete(out, name)
+		}
+	}
+	return out
+}
+
+func (f *fixture) collectAll() map[string]metricdata.Metrics {
+	f.t.Helper()
+	_ = f.tel.Refresh(context.Background())
 	var rm metricdata.ResourceMetrics
 	if err := f.reader.Collect(context.Background(), &rm); err != nil {
 		f.t.Fatal(err)

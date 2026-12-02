@@ -14,8 +14,8 @@ cachePackages = [
     hash = 'sha256-XWlYH0c8IcxAwQTnIi6WYqq44nOKUylSWxWO/vi+8pE='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261201143147-e091344071ce'
-    hash = 'sha256-eaRGPjbYDgAF4M3D4yvNin56uOddTrzgQMAtO3gdwYk='
+    version = 'v0.0.0-20261202200524-ad890dd75e82'
+    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
 
   [mod.'github.com/spf13/cobra']
     version = 'v1.10.2'

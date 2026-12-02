@@ -71,6 +71,9 @@ func newFixture(t *testing.T) *fixture {
 
 func (f *fixture) collect() map[string]metricdata.Metrics {
 	f.t.Helper()
+	// The gauges serve the last poll, so poll first: a test is deterministic
+	// without the background loop.
+	_ = f.tel.Refresh(context.Background())
 	var rm metricdata.ResourceMetrics
 	if err := f.reader.Collect(context.Background(), &rm); err != nil {
 		f.t.Fatal(err)
@@ -198,6 +201,11 @@ func TestEveryPhase2MetricAppearsWithExactlyItsLabels(t *testing.T) {
 	}
 
 	got := f.collect()
+	for name := range got {
+		if strings.Contains(name, "_poll_") {
+			delete(got, name) // the polls' freshness series, tested apart
+		}
+	}
 	want := map[string][]string{
 		"pg_connector_github.daemon.up":                    {""},
 		"pg_connector_github.budget.spent":                 {"bucket=graphql,group=summary,purpose=query"},

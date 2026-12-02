@@ -10,7 +10,7 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/connectord/scheduler"
 )
 
-func TestTrackedEntitiesReportsEachClassAndSkipsOnError(t *testing.T) {
+func TestTrackedEntitiesReportsEachClassAndKeepsTheLastGoodOnError(t *testing.T) {
 	f := newChangeFixture(t)
 	c, fail := TrackedCounts{Members: 7, OtherOpen: 3, ClosedGrace: 2}, false
 	f.build(func(o *Options) {
@@ -35,9 +35,9 @@ func TestTrackedEntitiesReportsEachClassAndSkipsOnError(t *testing.T) {
 	if v := gaugeInt(t, f.metric(MetricTrackedEntities), "class="+ClassMembers); v != 0 {
 		t.Errorf("tracked.entities[members] after the set emptied = %d, want 0", v)
 	}
-	fail = true
-	if _, ok := f.collect()[MetricTrackedEntities]; ok {
-		t.Error("tracked.entities must be unreported while its source fails")
+	c, fail = TrackedCounts{Members: 5}, true
+	if v := gaugeInt(t, f.metric(MetricTrackedEntities), "class="+ClassMembers); v != 0 {
+		t.Errorf("tracked.entities[members] = %d while its source fails, want the last good 0", v)
 	}
 }
 

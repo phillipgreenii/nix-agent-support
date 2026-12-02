@@ -19,10 +19,14 @@ package changemetrics
 
 import (
 	"context"
+	"errors"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/phillipgreenii/x/scrapesnap"
+	"github.com/phillipgreenii/x/scrapesnap/otelsnap"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 
@@ -37,8 +41,11 @@ const (
 	other   = "other"
 )
 
-// Sources are the polled values behind the gauges. A nil source leaves the
-// gauges it feeds unreported; a failing source skips only its own gauges.
+// Sources are the polled values behind the gauges. A background poller reads
+// them (see Metrics.Run); the gauge callback itself reads no source. A nil
+// source leaves the gauges it feeds unreported; a failing source keeps its
+// last good value, and a source that never succeeded leaves its gauges
+// unreported.
 type Sources struct {
 	// Pending returns the stored pending-change row count, polled for
 	// change.settle_pending.
@@ -75,6 +82,28 @@ type Config struct {
 	Now func() time.Time
 	// Sources are the polled values.
 	Sources Sources
+	// Interval is the minimum wall time between two polls of the sources; zero
+	// means DefaultInterval.
+	Interval time.Duration
+	// Timeout bounds one poll; zero means DefaultTimeout.
+	Timeout time.Duration
+}
+
+// The default poll cadence of the sources behind the gauges.
+const (
+	DefaultInterval = 15 * time.Second
+	DefaultTimeout  = 10 * time.Second
+)
+
+// snapshot is what one poll of the sources read. A nil field is a value that
+// has not been read yet.
+type snapshot struct {
+	pending   *int
+	consumers []feed.Position
+	haveCons  bool
+	queries   []store.QueryRow
+	haveQ     bool
+	watched   *int
 }
 
 // Metrics holds the instruments. It is safe for concurrent use.
@@ -95,11 +124,14 @@ type Metrics struct {
 	consumersMu sync.RWMutex
 	consumers   map[string]struct{}
 
+	poller *scrapesnap.Poller[snapshot]
+
 	registration metric.Registration
+	freshness    metric.Registration
 }
 
-// New creates the instruments on meter and registers the polled-gauge
-// callback.
+// New creates the instruments on meter and registers the gauge callback and
+// the poll's freshness series. The sources are read only once Run is called.
 func New(meter metric.Meter, cfg Config) (*Metrics, error) {
 	m := &Metrics{cfg: cfg, now: cfg.Now, started: cfg.Started}
 	if m.now == nil {
@@ -153,16 +185,110 @@ func New(meter metric.Meter, cfg Config) (*Metrics, error) {
 		return nil, err
 	}
 
+	m.poller = scrapesnap.NewPoller(m.collect, scrapesnap.Options{
+		Interval: durOr(cfg.Interval, DefaultInterval),
+		Timeout:  durOr(cfg.Timeout, DefaultTimeout),
+		Now:      cfg.Now,
+	})
+	m.freshness, err = otelsnap.RegisterFreshness(meter, freshnessNamespace(p), m.poller.Freshness)
+	if err != nil {
+		return nil, err
+	}
 	m.registration, err = meter.RegisterCallback(m.observe,
 		m.settlePending, m.consumerLag, m.consumerOldest, m.queryAge, m.watched)
 	if err != nil {
+		_ = m.freshness.Unregister()
 		return nil, err
 	}
 	return m, nil
 }
 
-// Close unregisters the gauge callback.
-func (m *Metrics) Close() error { return m.registration.Unregister() }
+func durOr(d, def time.Duration) time.Duration {
+	if d <= 0 {
+		return def
+	}
+	return d
+}
+
+// freshnessNamespace names the poll's freshness series: the prefix with its
+// dots turned to underscores, then "change_poll".
+func freshnessNamespace(prefix string) string {
+	return strings.ReplaceAll(prefix, ".", "_") + "change_poll"
+}
+
+// Close unregisters the gauge callback and the freshness series.
+func (m *Metrics) Close() error {
+	return errors.Join(m.registration.Unregister(), m.freshness.Unregister())
+}
+
+// Run polls the sources in the background until ctx ends; the first poll
+// starts at once. It blocks, so call it on its own goroutine. A poll that
+// fails or times out keeps the last good values, which the gauge callback
+// keeps serving.
+func (m *Metrics) Run(ctx context.Context) {
+	if !m.hasSources() {
+		<-ctx.Done()
+		return
+	}
+	m.poller.Run(ctx)
+}
+
+// Refresh polls the sources once, now, and publishes what it read. The daemon
+// does not call it; it is for a test that needs the gauges current without
+// waiting for Run.
+func (m *Metrics) Refresh(ctx context.Context) error {
+	s, err := m.collect(ctx)
+	m.poller.Holder().Store(s)
+	return err
+}
+
+func (m *Metrics) hasSources() bool {
+	src := m.cfg.Sources
+	return src.Pending != nil || src.Consumers != nil || src.Queries != nil || src.Watched != nil
+}
+
+// collect reads every set source. A source that fails keeps its last good
+// value, and the others still advance (the merged snapshot is published
+// before the failures are returned, so a failing source costs only its own
+// gauges).
+func (m *Metrics) collect(ctx context.Context) (snapshot, error) {
+	src := m.cfg.Sources
+	cur, _ := m.poller.Holder().Load()
+	var errs []error
+	if src.Pending != nil {
+		if n, err := src.Pending(ctx); err != nil {
+			errs = append(errs, err)
+		} else {
+			cur.pending = &n
+		}
+	}
+	if src.Consumers != nil {
+		if ps, err := src.Consumers(ctx); err != nil {
+			errs = append(errs, err)
+		} else {
+			cur.consumers, cur.haveCons = ps, true
+			m.noteConsumers(ps)
+		}
+	}
+	if src.Queries != nil && src.ConfiguredQueries != nil {
+		if rows, err := src.Queries(ctx); err != nil {
+			errs = append(errs, err)
+		} else {
+			cur.queries, cur.haveQ = rows, true
+		}
+	}
+	if src.Watched != nil {
+		if n, err := src.Watched(ctx); err != nil {
+			errs = append(errs, err)
+		} else {
+			cur.watched = &n
+		}
+	}
+	if len(errs) > 0 && ctx.Err() == nil {
+		m.poller.Holder().Store(cur)
+	}
+	return cur, errors.Join(errs...)
+}
 
 // ChangeObserver returns the engine.Observer that feeds change.settle and
 // change.detection_delay_seconds from the change engine's events.
@@ -274,32 +400,27 @@ func (m *Metrics) noteConsumers(ps []feed.Position) {
 	m.consumersMu.Unlock()
 }
 
-// observe is the polled-gauge callback: settle_pending, consumer.lag_rows,
+// observe is the gauge callback: settle_pending, consumer.lag_rows,
 // consumer.oldest_unacked_age_seconds, query.last_success_age_seconds and
-// watched.entities. An unset source leaves its gauges unreported; a failing
-// source skips only its own gauges.
-func (m *Metrics) observe(ctx context.Context, o metric.Observer) error {
-	src := m.cfg.Sources
-	if src.Pending != nil {
-		if n, err := src.Pending(ctx); err == nil {
-			o.ObserveInt64(m.settlePending, int64(n))
-		}
+// watched.entities. It reads only the latest snapshot the background poll
+// published, never a source, so it cannot block the export. A gauge whose
+// source has not yet succeeded is unreported.
+func (m *Metrics) observe(_ context.Context, o metric.Observer) error {
+	s, ok := m.poller.Holder().Load()
+	if !ok {
+		return nil
 	}
-	if src.Consumers != nil {
-		if ps, err := src.Consumers(ctx); err == nil {
-			m.noteConsumers(ps)
-			m.observeConsumers(o, ps)
-		}
+	if s.pending != nil {
+		o.ObserveInt64(m.settlePending, int64(*s.pending))
 	}
-	if src.Queries != nil && src.ConfiguredQueries != nil {
-		if rows, err := src.Queries(ctx); err == nil {
-			m.observeQueries(o, rows)
-		}
+	if s.haveCons {
+		m.observeConsumers(o, s.consumers)
 	}
-	if src.Watched != nil {
-		if n, err := src.Watched(ctx); err == nil {
-			o.ObserveInt64(m.watched, int64(n))
-		}
+	if s.haveQ {
+		m.observeQueries(o, s.queries)
+	}
+	if s.watched != nil {
+		o.ObserveInt64(m.watched, int64(*s.watched))
 	}
 	return nil
 }

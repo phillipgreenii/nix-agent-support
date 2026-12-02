@@ -499,6 +499,7 @@ type harness struct {
 	opt scenarioOpts
 	ctx context.Context
 
+	tel    *telemetry.Telemetry
 	clk    *governor.ManualClock
 	t0     time.Time
 	gate   *latencyGate
@@ -1207,10 +1208,15 @@ func (h *harness) startTelemetry() {
 		h.t.Fatal(err)
 	}
 	h.t.Cleanup(func() { _ = tel.Close() })
+	h.tel = tel
 }
 
 // sample reads the gauges once.
 func (h *harness) sample() {
+	// The gauges serve the last poll of the sources, so poll first.
+	if h.tel != nil {
+		_ = h.tel.Refresh(h.ctx)
+	}
 	var rm metricdata.ResourceMetrics
 	if err := h.reader.Collect(h.ctx, &rm); err != nil {
 		h.t.Fatal(err)

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/x/scrapesnap"
+	"github.com/phillipgreenii/x/scrapesnap/otelsnap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -148,8 +150,15 @@ type Options struct {
 	// leaves it unreported.
 	Watched func(context.Context) (int, error)
 	// Tracked returns the tracked-entity class counts, polled for
-	// tracked.entities (summary.Service.Classes); nil leaves it unreported.
+	// tracked.entities (summary.Service.Classes); nil leaves it unreported. Like
+	// every source above it is read by the background poll Run starts, never by
+	// the gauge callback.
 	Tracked func(context.Context) (TrackedCounts, error)
+	// PollInterval is the minimum wall time between two polls of the sources;
+	// zero means changemetrics.DefaultInterval.
+	PollInterval time.Duration
+	// PollTimeout bounds one poll; zero means changemetrics.DefaultTimeout.
+	PollTimeout time.Duration
 	// TrackedLimit is the configured tracked-set limit, exported as tracked.limit
 	// so an alert can compare tracked.entities with it; zero or negative means
 	// none is configured and the gauge is not reported.
@@ -185,7 +194,12 @@ type Telemetry struct {
 	// (pkg/connectord/changemetrics), registered under metricPrefix.
 	changes *changemetrics.Metrics
 
+	// poller reads Tracked in the background; observe serves its last good
+	// value.
+	poller *scrapesnap.Poller[TrackedCounts]
+
 	registration metric.Registration
+	freshness    metric.Registration
 }
 
 // New creates the instruments and registers the polled-gauge callback.
@@ -285,10 +299,12 @@ func New(opts Options) (*Telemetry, error) {
 	}
 
 	if t.changes, err = changemetrics.New(m, changemetrics.Config{
-		Prefix:  metricPrefix,
-		Kinds:   classify.Kinds(),
-		Started: opts.Started,
-		Now:     t.now,
+		Prefix:   metricPrefix,
+		Kinds:    classify.Kinds(),
+		Started:  opts.Started,
+		Now:      t.now,
+		Interval: opts.PollInterval,
+		Timeout:  opts.PollTimeout,
 		Sources: changemetrics.Sources{
 			Pending:           opts.Pending,
 			Consumers:         opts.Consumers,
@@ -300,22 +316,82 @@ func New(opts Options) (*Telemetry, error) {
 		return nil, err
 	}
 
+	t.poller = scrapesnap.NewPoller(t.collectTracked, scrapesnap.Options{
+		Interval: durOr(opts.PollInterval, changemetrics.DefaultInterval),
+		Timeout:  durOr(opts.PollTimeout, changemetrics.DefaultTimeout),
+		Now:      opts.Now,
+	})
+	if t.freshness, err = otelsnap.RegisterFreshness(m, freshnessNamespace, t.poller.Freshness); err != nil {
+		_ = t.changes.Close()
+		return nil, err
+	}
+
 	t.registration, err = m.RegisterCallback(t.observe, t.up, t.remaining, t.paused, t.backlog, t.depth, t.overdue, t.storeBytes, t.tracked, t.trackedLimit)
 	if err != nil {
+		_ = t.freshness.Unregister()
 		_ = t.changes.Close()
 		return nil, err
 	}
 	return t, nil
 }
 
+// freshnessNamespace names the freshness series of the tracked-count poll.
+const freshnessNamespace = "pg_connector_github_store_poll"
+
+func durOr(d, def time.Duration) time.Duration {
+	if d <= 0 {
+		return def
+	}
+	return d
+}
+
+// collectTracked is the poll of the Tracked source.
+func (t *Telemetry) collectTracked(ctx context.Context) (TrackedCounts, error) {
+	return t.opts.Tracked(ctx)
+}
+
+// Run reads the store-backed sources in the background until ctx ends: the
+// change metrics' sources and Tracked, each on its own poll. It blocks, so
+// call it on its own goroutine. The gauge callback reads none of them; it
+// serves the last good value of each poll.
+func (t *Telemetry) Run(ctx context.Context) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t.changes.Run(ctx)
+	}()
+	if t.opts.Tracked == nil {
+		<-ctx.Done()
+	} else {
+		t.poller.Run(ctx)
+	}
+	<-done
+}
+
+// Refresh polls every source once, now, and publishes what it read. The daemon
+// does not call it; it is for a test that needs the gauges current without
+// waiting for Run.
+func (t *Telemetry) Refresh(ctx context.Context) error {
+	err := t.changes.Refresh(ctx)
+	if t.opts.Tracked != nil {
+		c, terr := t.opts.Tracked(ctx)
+		if terr == nil {
+			t.poller.Holder().Store(c)
+		}
+		err = errors.Join(err, terr)
+	}
+	return err
+}
+
 // Close unregisters the gauge callbacks.
 func (t *Telemetry) Close() error {
-	return errors.Join(t.registration.Unregister(), t.changes.Close())
+	return errors.Join(t.registration.Unregister(), t.freshness.Unregister(), t.changes.Close())
 }
 
 // observe is the polled-gauge callback: it reads the governor's and the
-// scheduler's state at collection time.
-func (t *Telemetry) observe(ctx context.Context, o metric.Observer) error {
+// scheduler's in-memory state and the last good result of the Tracked poll at
+// collection time. It reads no store.
+func (t *Telemetry) observe(_ context.Context, o metric.Observer) error {
 	o.ObserveInt64(t.up, 1)
 	if t.opts.StorePath != "" {
 		o.ObserveInt64(t.storeBytes, storeSize(t.opts.StorePath))
@@ -343,7 +419,7 @@ func (t *Telemetry) observe(ctx context.Context, o metric.Observer) error {
 		}
 	}
 	if t.opts.Tracked != nil {
-		if c, err := t.opts.Tracked(ctx); err == nil {
+		if c, ok := t.poller.Holder().Load(); ok {
 			for _, kv := range []struct {
 				class string
 				n     int

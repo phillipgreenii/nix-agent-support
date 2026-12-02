@@ -4,6 +4,7 @@ cachePackages = [
   'github.com/google/uuid',
   'github.com/mattn/go-isatty',
   'github.com/ncruces/go-strftime',
+  'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen',
   'github.com/phillipgreenii/x/cmdrun',
   'github.com/phillipgreenii/x/exitcode',
@@ -23,6 +24,7 @@ cachePackages = [
   'modernc.org/libc/honnef.co/go/netdb',
   'modernc.org/libc/langinfo',
   'modernc.org/libc/limits',
+  'modernc.org/libc/locale',
   'modernc.org/libc/netdb',
   'modernc.org/libc/netinet/in',
   'modernc.org/libc/poll',
@@ -69,8 +71,8 @@ cachePackages = [
     hash = 'sha256-Q8VG+Tvb9/dr6p/wLbHwe4Myk8e+dtbVSlgoCfE6t3M='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261201143147-e091344071ce'
-    hash = 'sha256-eaRGPjbYDgAF4M3D4yvNin56uOddTrzgQMAtO3gdwYk='
+    version = 'v0.0.0-20261202200524-ad890dd75e82'
+    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
 
   [mod.'github.com/remyoudompheng/bigfft']
     version = 'v0.0.0-20230129092748-24d4a6f8daec'

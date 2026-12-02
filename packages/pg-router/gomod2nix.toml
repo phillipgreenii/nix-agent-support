@@ -36,10 +36,12 @@ cachePackages = [
   'github.com/ncruces/go-strftime',
   'github.com/phillipgreenii/claude-transcript',
   'github.com/phillipgreenii/pg-failsig',
+  'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client/clienttest',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client',
+  'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/pkg/deskapi',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen',
   'github.com/phillipgreenii/x/cmdrun',
   'github.com/phillipgreenii/x/cmdruntest',
@@ -350,8 +352,8 @@ cachePackages = [
     hash = 'sha256-67f5PY1iAwKwnX7EeNkNoLlh01FAqXILXwxeScsCvNc='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261201143147-e091344071ce'
-    hash = 'sha256-eaRGPjbYDgAF4M3D4yvNin56uOddTrzgQMAtO3gdwYk='
+    version = 'v0.0.0-20261202200524-ad890dd75e82'
+    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
 
   [mod.'github.com/prometheus/client_golang']
     version = 'v1.24.1'
