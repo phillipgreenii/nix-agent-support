@@ -138,6 +138,22 @@ func (r *reaper) stop() bool {
 	return false
 }
 
+// withinDeadline derives from parent a context that ends when the run
+// deadline passes, measured on the manager's clock, so an in-flight git
+// cannot outlast the run. hit reports, after the work, that the deadline (not
+// the parent) ended it. With no deadline the parent is returned unchanged.
+func (r *reaper) withinDeadline(parent context.Context) (ctx context.Context, cancel context.CancelFunc, hit func() bool) {
+	if r.o.Deadline.IsZero() {
+		return parent, func() {}, func() bool { return false }
+	}
+	remaining := r.o.Deadline.Sub(r.m.nowWall())
+	if remaining < 0 {
+		remaining = 0
+	}
+	ctx, cancel = context.WithTimeout(parent, remaining)
+	return ctx, cancel, func() bool { return parent.Err() == nil && ctx.Err() != nil }
+}
+
 func (m *Manager) nowWall() time.Time {
 	if m.Now == nil {
 		return time.Now()
@@ -445,15 +461,21 @@ func (r *reaper) retryBroken() {
 // record stays for the next reap and this one moves on.
 func (r *reaper) removeWithin(w state.Worktree) error {
 	limit := r.m.Cfg.ReapItemTimeout
-	if limit.None || limit.D <= 0 {
-		return r.preserveAndRemove(w)
+	dctx, dcancel, deadlineHit := r.withinDeadline(r.ctx)
+	defer dcancel()
+	ictx, cancel := dctx, func() {}
+	if !limit.None && limit.D > 0 {
+		ictx, cancel = context.WithTimeout(dctx, limit.D)
 	}
-	ictx, cancel := context.WithTimeout(r.ctx, limit.D)
 	defer cancel()
 	item := *r
 	item.ctx = ictx
 	err := item.preserveAndRemove(w)
 	if err != nil && ictx.Err() != nil && r.ctx.Err() == nil {
+		if deadlineHit() {
+			r.late = true
+			return fmt.Errorf("removing %s outlasted the reap deadline: %w", w.ID, gitrun.ErrTimedOut)
+		}
 		return fmt.Errorf("removing %s outlasted reap-item-timeout %s: %w", w.ID, limit.D, gitrun.ErrTimedOut)
 	}
 	return err
@@ -807,14 +829,23 @@ func (r *reaper) reserveStandby() (id, path string, stopped bool) {
 func (r *reaper) createStandby(id, path string) bool {
 	m := r.m
 	defer r.standbyHold()
+	// The wait for the create hold and the create itself end with the run
+	// deadline, so one slow create cannot hold the run (and with it every
+	// repository's next record) past the deadline.
+	cctx, ccancel, deadlineHit := r.withinDeadline(r.ctx)
+	defer ccancel()
 	err := os.MkdirAll(m.Cfg.WorktreeRoot, 0o755)
 	if err == nil {
 		var rel func()
-		rel, err = m.Store.HoldCreate(r.ctx, span(m.Cfg.CreateTimeout, 24*time.Hour))
+		rel, err = m.Store.HoldCreate(cctx, span(m.Cfg.CreateTimeout, 24*time.Hour))
 		if err == nil {
-			err = m.Prov.Create(r.ctx, path, provision.BranchSpec{Detach: true}, "pg-gwm "+id)
+			err = m.Prov.Create(cctx, path, provision.BranchSpec{Detach: true}, "pg-gwm "+id)
 			rel()
 		}
+	}
+	if err != nil && deadlineHit() {
+		r.late = true
+		err = fmt.Errorf("creation was stopped at the reap deadline: %w", err)
 	}
 	lk, cancel, lerr := m.lockDetached(r.ctx)
 	if lerr != nil {

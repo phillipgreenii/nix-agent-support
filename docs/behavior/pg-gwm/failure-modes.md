@@ -110,7 +110,12 @@ Extensions:
   `pg-gwm reap --all-repos` every reaper interval (the reaper's own setting, `reaper.intervalSeconds`, default 600 seconds; it is not a per-repository key), over every repository in the
   user configuration and every repository in which a lease has been made (the manager MUST record each
   such repository in a user-level registry), single-flight per repository and bounded by a deadline,
-  and MUST record each run. The lease's own one-candidate reclaim (`INV-GWM-19`) complements it and MUST
+  and MUST record each run. The deadline MUST bind git that is already running: a creation, the wait
+  for the creation hold and a retry removal MUST end when the deadline passes (the worktree being
+  created is then recorded `broken` and retried by the next run, and the repository's outcome is
+  `deadline`), so that one slow repository cannot delay the records of the others or its own next
+  record past the stale-reaper alert's threshold. The deadline plus the reaper interval plus git's
+  stop grace MUST stay under that threshold. The lease's own one-candidate reclaim (`INV-GWM-19`) complements it and MUST
   NOT replace it. _(Operator ruling, Phillip, 2026-11-14: "yes".)_
 - **`INV-GWM-33`** <!-- uuid: 9d1cadda-27a6-4acc-9c9e-76a1d62a15c9 --> — The manager MUST emit, per
   repository: managed worktrees by status; the age of the oldest `lease-expired` lease; the age of the

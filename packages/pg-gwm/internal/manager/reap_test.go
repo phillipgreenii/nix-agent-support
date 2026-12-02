@@ -823,3 +823,75 @@ func TestReapRecordsTimestampAndStepDurations(t *testing.T) {
 		t.Error("no reap event")
 	}
 }
+
+// A create that never returns ends at the run deadline: the reap does not
+// wait for create-timeout, the half-made worktree is recorded broken for the
+// next run to retry, and the outcome is deadline.
+func TestReapBoundsCreateAtRunDeadline(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Min = ptr(1) })
+	blk := newBlocking(e.m.Prov)
+	e.m.Prov = blk
+	res := e.mustReap(ReapOptions{Deadline: e.now.Add(100 * time.Millisecond)})
+	if res.Outcome != ReapDeadline || len(res.Created) != 0 || len(res.Broken) != 1 {
+		t.Fatalf("reap = %+v", res)
+	}
+	if e.count(state.Broken) != 1 {
+		t.Errorf("states = %+v", e.state().Worktrees)
+	}
+	rec, err := state.ReadReaperRecord(state.ReaperPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := rec.Repos[e.m.Repo.Label]; !ok || !got.At.Equal(e.now.UTC()) {
+		t.Errorf("the slow repository's entry = %+v (ok %v), want At %v", got, ok, e.now)
+	}
+}
+
+// One repository whose create hangs does not hold back the record of the
+// others: ReapAll returns at the deadline with every repository's entry
+// stamped at its own reap.
+func TestReapAllSlowCreateDoesNotDelayOtherRecords(t *testing.T) {
+	e, _, f, mk := reapAllEnv(t)
+	slow := mk
+	mk = func(rp repo.Repo) (*Manager, error) {
+		m, err := slow(rp)
+		if err == nil && rp.Main == realPath(e.mainDir) {
+			m.Cfg.Min = ptr(1)
+			m.Prov = newBlocking(m.Prov)
+		}
+		return m, err
+	}
+	reg := state.Registry{Path: state.RegistryPath()}
+	other := filepath.Join(t.TempDir(), "other")
+	_ = other
+	clock := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	reapAllNow = func() time.Time { return clock }
+	t.Cleanup(func() { reapAllNow = time.Now })
+
+	results := ReapAll(t.Context(), f, reg, mk, ReapOptions{Deadline: e.now.Add(100 * time.Millisecond)})
+	if len(results) == 0 {
+		t.Fatal("no results")
+	}
+	rec, err := state.ReadReaperRecord(state.ReaperPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	slowRes := false
+	for _, r := range results {
+		if r.Repo == realPath(e.mainDir) {
+			slowRes = true
+			if r.Outcome != ReapDeadline {
+				t.Errorf("slow repository outcome = %s", r.Outcome)
+			}
+		}
+	}
+	if !slowRes {
+		t.Fatalf("slow repository missing from %+v", results)
+	}
+	if rec.Outcome != ReapDeadline || !rec.Ended.Equal(clock) {
+		t.Errorf("run record = %+v", rec)
+	}
+	if got, ok := rec.Repos[e.m.Repo.Label]; !ok || got.Outcome != ReapDeadline {
+		t.Errorf("slow repository entry = %+v (ok %v)", got, ok)
+	}
+}

@@ -8,6 +8,14 @@
 # intervals) fires. A repository whose reap keeps being skipped keeps its entry and ages until this
 # fires.
 #
+# A repository's age is the gap between its two records, so it stays under 1800 seconds only while
+# a run is bounded: the run deadline (--deadline, default 5 minutes) ends an in-flight create, its
+# wait for the create hold and a retry removal, not only the gap between steps. A run therefore
+# ends within the deadline plus git's 30-second stop grace, and the gap between two records is at
+# most about deadline + the 600-second interval + that grace. An operator who sets --deadline MUST
+# keep deadline + 600 s + 30 s under 1800 s. A create stopped at the deadline leaves a broken
+# record that the next run retries, so a create that needs longer than the deadline never completes.
+#
 # The expression reads each age through last_over_time over 5 minutes (five 1-minute scrape
 # intervals), so one or a few timed-out scrapes, which leave stale markers and an empty instant
 # query, do not fire the rule while the last recorded age is under 1800 seconds. The rule still
