@@ -20682,7 +20682,7 @@
                 let
                   rendered = import ./tests/pg-connector-home-render.nix { inherit lib pkgs; };
                   fixtures = ./tests/fixtures/pg-connector-home;
-                  goGithubInstances = ./packages/pg-connector/cmd/pg-connector/testdata/registry-github-instances.yaml;
+                  goGithubInstances = ./packages/pg-connector/internal/registry/testdata/registry-github-instances.yaml;
                 in
                 pkgs.runCommand "pg-connector-home-rendering"
                   {
@@ -20735,7 +20735,7 @@
                     # Nix-rendered output, the golden and the Go parser are tied
                     # together (compared semantically, like every other golden
                     # here, so a prettier reindent of either copy cannot trip it)
-                    same ${fixtures + "/instances.yaml"} ${./packages/pg-connector/cmd/pg-connector/testdata/registry-instances.yaml}
+                    same ${fixtures + "/instances.yaml"} ${./packages/pg-connector/internal/registry/testdata/registry-instances.yaml}
                     # deployment-shaped registry (docket pg2-z5fax.5, Phase 3c): the
                     # module's rendered registry for an enabled daemon (the five
                     # registry lists, the config store path normalized to the fixed

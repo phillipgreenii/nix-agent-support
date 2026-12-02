@@ -1004,7 +1004,7 @@ in
   # daemon config's store path replaced by one fixed example path, so the
   # result is comparable to tests/fixtures/pg-connector-home/
   # github-instances.yaml (the SAME bytes as the Go parse fixture
-  # packages/pg-connector/cmd/pg-connector/testdata/registry-github-instances.yaml).
+  # packages/pg-connector/internal/registry/testdata/registry-github-instances.yaml).
   # The `backends` blocks (config stamp), `state` and `configSchemaVersion` are
   # dropped: the stamp follows the config's content and is pinned by
   # `githubCases` and the jq checks of the check.
