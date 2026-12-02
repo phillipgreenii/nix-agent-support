@@ -131,6 +131,7 @@ func TestBashErrorSitesReportGenuineFailure(t *testing.T) {
 		"pg-ccaudit":         true,
 		"pg-connector":       true,
 		"pg-gwm-worktree":    true,
+		"nix-out-link":       true,
 		"pg-gwm-readonly":    true,
 		"pg-git-lander":      true,
 		"pg-review":          true,

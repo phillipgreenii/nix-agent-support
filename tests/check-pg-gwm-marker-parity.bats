@@ -10,11 +10,36 @@ REPO_ROOT="$BATS_TEST_DIRNAME/.."
 SCRIPT="$REPO_ROOT/scripts/check-pg-gwm-marker-parity.sh"
 RULES="$REPO_ROOT/home/programs/agent-rules/pgii-agent-rules.md"
 RULE_GO="$REPO_ROOT/packages/claude-extended-tool-approver/internal/rules/pggwmworktree/rule.go"
+OUTLINK_GO="$REPO_ROOT/packages/claude-extended-tool-approver/internal/rules/nixoutlink/rule.go"
 
 @test "real rules text and real hook agree on PG_GWM_EXCEPTION" {
   run "$SCRIPT" "$RULES" "$RULE_GO"
   [ "$status" -eq 0 ]
   [ "$output" = "ok: PG_GWM_EXCEPTION" ]
+}
+
+@test "real rules text and both real hooks agree on both markers" {
+  run "$SCRIPT" "$RULES" "$RULE_GO" "$OUTLINK_GO"
+  [ "$status" -eq 0 ]
+  [ "$output" = "ok: PG_GWM_EXCEPTION PG_NIX_OUTLINK_EXCEPTION" ]
+}
+
+@test "a renamed L-6 marker in the rules text fails" {
+  sed 's/PG_NIX_OUTLINK_EXCEPTION/PG_NIX_OUTLINK_EXCUSE/g' "$RULES" >"$BATS_TEST_TMPDIR/rules.md"
+  run "$SCRIPT" "$BATS_TEST_TMPDIR/rules.md" "$RULE_GO" "$OUTLINK_GO"
+  [ "$status" -ne 0 ]
+}
+
+@test "a renamed L-6 marker in the nix-out-link rule fails" {
+  sed 's/^const ExceptionEnv = .*/const ExceptionEnv = "PG_NIX_OUTLINK_EXCUSE"/' "$OUTLINK_GO" >"$BATS_TEST_TMPDIR/rule.go"
+  run "$SCRIPT" "$RULES" "$RULE_GO" "$BATS_TEST_TMPDIR/rule.go"
+  [ "$status" -ne 0 ]
+}
+
+@test "an L-6 text that no longer names the nix-out-link rule fails" {
+  sed 's/nix-out-link/outlink-guard/g' "$RULES" >"$BATS_TEST_TMPDIR/rules.md"
+  run "$SCRIPT" "$BATS_TEST_TMPDIR/rules.md" "$RULE_GO" "$OUTLINK_GO"
+  [ "$status" -ne 0 ]
 }
 
 @test "a renamed marker in the rules text fails" {

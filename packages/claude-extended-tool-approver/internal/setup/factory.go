@@ -26,6 +26,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/mcp"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/monorepo"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/nix"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/nixoutlink"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pathsafety"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pb"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgccaudit"
@@ -250,6 +251,13 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// It is not-applicable for everything else, including every repository
 		// the pg-gwm configuration does not list.
 		pggwmworktree.New(),
+		// nix-out-link rejects a Nix GC-root out-link (nix build, rebuild tools,
+		// --profile, --add-root) outside a swept tmp-root unit (L-6). It MUST
+		// precede pathsafety, nix, safecmds, buildtools and pg-nix-log-wrapped
+		// (first-match-wins: the nix rule approves `nix build`), and follows
+		// configrules so a consumer approvedCommands entry still wins. Not
+		// applicable unless CETA_SWEPT_ROOTS names an active root.
+		nixoutlink.New(),
 		claudetools.New(),
 		// killshell gates the (non-Bash) KillShell tool by shell ownership. It is
 		// harmless for every other tool (ErrNotApplicable — NOT a terminal NoOpinion,

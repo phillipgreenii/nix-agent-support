@@ -2939,8 +2939,8 @@
                     touch $out
                   '';
 
-              # The pg-gwm exception marker is spelled identically in the always-on rules
-              # text and in the tool approver's pggwmworktree rule
+              # The pg-gwm and nix-out-link exception markers are spelled identically in the
+              # always-on rules text and in the tool approver's pggwmworktree and nixoutlink rules
               # (tests/check-pg-gwm-marker-parity.bats, real script, real files).
               check-pg-gwm-marker-parity =
                 pkgs.runCommand "check-pg-gwm-marker-parity"
@@ -2953,11 +2953,12 @@
                     ];
                   }
                   ''
-                    mkdir -p scripts tests home/programs/agent-rules packages/claude-extended-tool-approver/internal/rules/pggwmworktree
+                    mkdir -p scripts tests home/programs/agent-rules packages/claude-extended-tool-approver/internal/rules/pggwmworktree packages/claude-extended-tool-approver/internal/rules/nixoutlink
                     cp ${./scripts/check-pg-gwm-marker-parity.sh} scripts/check-pg-gwm-marker-parity.sh
                     cp ${./tests/check-pg-gwm-marker-parity.bats} tests/check-pg-gwm-marker-parity.bats
                     cp ${./home/programs/agent-rules/pgii-agent-rules.md} home/programs/agent-rules/pgii-agent-rules.md
                     cp ${./packages/claude-extended-tool-approver/internal/rules/pggwmworktree/rule.go} packages/claude-extended-tool-approver/internal/rules/pggwmworktree/rule.go
+                    cp ${./packages/claude-extended-tool-approver/internal/rules/nixoutlink/rule.go} packages/claude-extended-tool-approver/internal/rules/nixoutlink/rule.go
                     chmod +x scripts/check-pg-gwm-marker-parity.sh
                     bats tests/check-pg-gwm-marker-parity.bats
                     touch $out

@@ -185,7 +185,7 @@ func (r *Rule) evaluateStatix(args []string) (hookio.RuleResult, error) {
 //     pre-existing, tracked gap for a future, dedicated pass rather than
 //     folded into this change.
 func (r *Rule) evaluateNix(args []string, input *hookio.HookInput) (hookio.RuleResult, error) {
-	subcmd, ok := nixSubcommand(args)
+	subcmd, ok := NixSubcommand(args)
 	if !ok || subcmd == "" {
 		return hookio.NotApplicable()
 	}
@@ -289,7 +289,7 @@ var rebuildApproved = map[string]bool{
 }
 
 func (r *Rule) evaluateRebuild(basename string, args []string) (hookio.RuleResult, error) {
-	subcmd, clean := rebuildVerb(args)
+	subcmd, clean := RebuildVerb(args)
 	if rebuildReject[subcmd] {
 		return hookio.RuleResult{
 			Decision: hookio.Reject,
@@ -404,7 +404,7 @@ func normalizeExpr(s string) string {
 // --arg, --argstr, --override-input, -I, --store, --extra-experimental-features,
 // or a flag this list does not know) makes the subcommand unidentifiable: its
 // VALUE would be read as the subcommand (`nix --option build x run <flake>`
-// looks like `nix build`). nixSubcommand then reports not-ok and the rule
+// looks like `nix build`). NixSubcommand then reports not-ok and the rule
 // returns NotApplicable, deferring to the prompt. The list is deliberately
 // small: an unknown flag costs a prompt, a misread subcommand costs an
 // unreviewed `nix run`.
@@ -416,10 +416,10 @@ var nixBoolFlags = map[string]bool{
 	"-k": true, "--keep-going": true, "--debug": true,
 }
 
-// nixSubcommand returns the nix subcommand, and false when a dash token
+// NixSubcommand returns the nix subcommand, and false when a dash token
 // before it is not a known boolean flag (so the subcommand cannot be told
 // apart from an option value).
-func nixSubcommand(args []string) (string, bool) {
+func NixSubcommand(args []string) (string, bool) {
 	for _, a := range args {
 		if len(a) > 0 && a[0] == '-' {
 			if nixBoolFlags[a] {
@@ -449,12 +449,12 @@ var rebuildValueFlags = map[string]int{
 	"--option": 2, "--arg": 2, "--argstr": 2, "--override-input": 2,
 }
 
-// rebuildVerb returns the rebuild verb with known value options' values
+// RebuildVerb returns the rebuild verb with known value options' values
 // skipped (so `home-manager --flake build switch` is verb `switch`, never
 // `build`), and whether the scan was clean: clean is false when anything but
 // a known boolean flag preceded the verb. Only a clean scan may APPROVE; a
 // reject verb is honoured either way.
-func rebuildVerb(args []string) (string, bool) {
+func RebuildVerb(args []string) (string, bool) {
 	clean := true
 	for i := 0; i < len(args); i++ {
 		a := args[i]
