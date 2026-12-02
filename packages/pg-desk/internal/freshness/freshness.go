@@ -58,6 +58,13 @@ const (
 	// stale threshold judges a polled source, this one judges whether anything
 	// still polls it.
 	AbandonedAfter = 7 * 24 * time.Hour
+	// SupersededAfter is how much later a sibling record of the same backend
+	// and query, under a different key, must have been last seen for the older
+	// record to be treated as superseded: a key change (an instance
+	// discriminator dropped or added) leaves the old key's ledger row behind,
+	// and nothing polls it again. A live poller stamps last_seen every poll,
+	// so one hour is far past any live cadence.
+	SupersededAfter = time.Hour
 )
 
 // LedgerError, LedgerRow and LedgerConsumer are the published client's ledger
@@ -390,7 +397,34 @@ func liveRecords(recs []Record, now time.Time) []Record {
 	if len(live) == 0 {
 		return recs
 	}
-	return live
+	return dropSuperseded(live)
+}
+
+// dropSuperseded drops a record when another record with the same query
+// (the caller passes one backend's records), under a different key, was last
+// seen more than SupersededAfter after it: the poller moved to the newer key,
+// so the older row is a ghost that would otherwise hold the backend stale
+// until AbandonedAfter. A record with an unknown last_seen is never dropped
+// (fail closed), and the record with the newest last_seen of a query always
+// survives, so a lone record that stops polling still goes stale.
+func dropSuperseded(recs []Record) []Record {
+	out := make([]Record, 0, len(recs))
+	for _, r := range recs {
+		superseded := false
+		if r.LastSeenAt != nil {
+			for _, o := range recs {
+				if o.Query == r.Query && o.key() != r.key() && o.LastSeenAt != nil &&
+					o.LastSeenAt.Sub(*r.LastSeenAt) > SupersededAfter {
+					superseded = true
+					break
+				}
+			}
+		}
+		if !superseded {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // allAbandoned reports whether every record is abandoned (nothing polls the

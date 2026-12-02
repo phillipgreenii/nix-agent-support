@@ -74,3 +74,80 @@ tests:
           - exp_labels:
               job: pg-desk
               severity: warning
+
+  # The host's hourly maintenance sleep leaves 7m holes in the scrape. keepFiringFor 15m (carried
+  # into the wrapped rule as keep_firing_for) bridges them, so one lasting staleness is one alert.
+  - name: a stale source with 7-minute scrape gaps every 65 minutes stays firing
+    interval: 1m
+    input_series:
+      - series: pg_desk_sources_stale{job="pg-desk"}
+        values: "1x57 _x7 1x57 _x7 1x57 _x7 1x57"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-desk-sources-stale
+        exp_alerts:
+          - exp_labels:
+              job: pg-desk
+              severity: warning
+      - eval_time: 61m
+        alertname: pg-desk-sources-stale
+        exp_alerts:
+          - exp_labels:
+              job: pg-desk
+              severity: warning
+      - eval_time: 130m
+        alertname: pg-desk-sources-stale
+        exp_alerts:
+          - exp_labels:
+              job: pg-desk
+              severity: warning
+
+  # Jira's age is past 900 s and its credential guard is degraded: auth-degraded owns the outage,
+  # so a count of 1 (Jira alone) is subtracted away and nothing fires.
+  - name: only Jira stale while its guard is degraded does not fire
+    interval: 1m
+    input_series:
+      - series: pg_desk_sources_stale{job="pg-desk"}
+        values: "1x60"
+      - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
+        values: "2000x60"
+      - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-sources-stale
+        exp_alerts: []
+
+  - name: a second stale source beside a degraded Jira still fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_sources_stale{job="pg-desk"}
+        values: "2x60"
+      - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
+        values: "2000x60"
+      - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-sources-stale
+        exp_alerts:
+          - exp_labels:
+              job: pg-desk
+              severity: warning
+
+  - name: Jira stale with a healthy guard still fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_sources_stale{job="pg-desk"}
+        values: "1x60"
+      - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
+        values: "2000x60"
+      - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-sources-stale
+        exp_alerts:
+          - exp_labels:
+              job: pg-desk
+              severity: warning

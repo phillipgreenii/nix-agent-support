@@ -178,10 +178,19 @@ groups:
       # fetch having failed. Same backoff exemption as pg-desk-sync-stale; a source
       # that is still stale 10m after the backoff ends alerts as before. The router
       # pause guard stays the tail of the expression.
+      # Jira credential-guard ownership: while the Jira daemon's guard is degraded
+      # (pg_connector_issue_jira_auth_degraded > 0) and Jira's age is past 900 s
+      # (DefaultSourceStaleAfter), that one stale source is subtracted from the count
+      # so pg-conn-jira-auth-degraded owns the outage; any other stale source, or a
+      # stale Jira with a healthy guard, still counts. group_left() keeps the
+      # instance and job labels, so the fingerprint is unchanged. keepFiringFor 15m
+      # bridges the host's hourly maintenance-sleep scrape gaps, which otherwise cut
+      # one lasting staleness into an episode per hour (NoData exits Alerting).
       - uid: pg-desk-sources-stale
         title: pg-desk has stale sources
         condition: C
         for: 10m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
@@ -199,7 +208,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: pg_desk_sources_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)
+              expr: (pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)
           - refId: B
             datasourceUid: __expr__
             model:

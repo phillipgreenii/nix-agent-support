@@ -15,7 +15,7 @@ import (
 // wantSourcesExpr MUST equal the expr of rule pg-desk-sources-stale. It reuses
 // the `unless on()` router pause suppression of pg-desk-sync-stale, so
 // evalStaleRule models it too.
-const wantSourcesExpr = `pg_desk_sources_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`
+const wantSourcesExpr = `(pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`
 
 func sourcesRuleBlock(t *testing.T) string {
 	t.Helper()
@@ -44,7 +44,7 @@ func TestSourcesStaleRuleExprMatchesModel(t *testing.T) {
 	if r.For != "10m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
 		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
 	}
-	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]", "router pause"} {
+	for _, need := range []string{"for: 10m", "keepFiringFor: 15m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]", "router pause"} {
 		if !strings.Contains(rest, need) {
 			t.Errorf("rule lost %q", need)
 		}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/freshness"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/lanestate"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
@@ -79,6 +80,13 @@ func TestEveryMetricNamedByAnAlertIsEmittedByARealScrape(t *testing.T) {
 	// A consumer's lag is emitted per registered consumer (the focus role's
 	// issue consumer registers on its first read).
 	if err := s.RegisterConsumer(context.Background(), "focus", "issue", time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	// A recorded source success makes pg_desk_source_age_seconds emit a series.
+	ok := time.Now().UTC()
+	if err := freshness.Update(context.Background(), s, []freshness.LedgerRow{
+		{Type: "pr", Backend: "pg-connector-pr-github", Query: "mine", RefreshedAt: &ok},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	body := scrapeWith(t, s, WithPollInterval(func(string) (time.Duration, bool) { return time.Minute, true }))

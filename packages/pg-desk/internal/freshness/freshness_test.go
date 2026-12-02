@@ -437,7 +437,8 @@ func TestSourcesAbandonedBoundary(t *testing.T) {
 			mustUpdate(
 				t, st,
 				seen(inst(ledgerRow("b", "q", ts(-time.Minute)), "/live"), 0),
-				seen(inst(ledgerRow("b", "q", nil), "/other"), tc.lastSeen),
+				// a different query: the supersede rule is not what is under test.
+				seen(inst(ledgerRow("b", "q2", nil), "/other"), tc.lastSeen),
 			)
 			if r := onlySource(t, mustSources(t, st, nil, t0), "b"); r.Stale != tc.wantStale {
 				t.Errorf("stale = %v, want %v (%+v)", r.Stale, tc.wantStale, r)
@@ -569,5 +570,42 @@ func TestSourcesRetiredBackendStillPolledKeepsReporting(t *testing.T) {
 	cfg := &config.Config{Freshness: config.FreshnessConfig{RetiredSources: []string{"pr-github"}}}
 	if r := onlySource(t, mustSources(t, st, cfg, t0), b); !r.Stale {
 		t.Errorf("row = %+v, a retired-but-polled backend must read stale", r)
+	}
+}
+
+func TestSourcesSupersededKeyDoesNotHoldBackendStale(t *testing.T) {
+	st := store.OpenForTest(t)
+	// The old instance-keyed row stopped being polled 2h before the
+	// no-instance sibling was last seen: the poller moved to the new key.
+	mustUpdate(
+		t, st,
+		seen(inst(ledgerRow("b", "q", ts(-3*time.Hour)), "/old"), -2*time.Hour),
+		seen(ledgerRow("b", "q", ts(-time.Minute)), 0),
+	)
+	r := onlySource(t, mustSources(t, st, nil, t0), "b")
+	if r.Stale || r.AgeSeconds == nil || *r.AgeSeconds != 60 {
+		t.Errorf("row = %+v, want fresh at 60s with the superseded key ignored", r)
+	}
+}
+
+func TestSourcesLoneStoppedRecordStillGoesStale(t *testing.T) {
+	st := store.OpenForTest(t)
+	mustUpdate(t, st, seen(ledgerRow("b", "q", ts(-2*time.Hour)), -2*time.Hour))
+	r := onlySource(t, mustSources(t, st, nil, t0), "b")
+	if !r.Stale {
+		t.Errorf("row = %+v, a lone record that stopped must stay stale", r)
+	}
+}
+
+func TestSourcesSiblingsSeenWithinAnHourBothCount(t *testing.T) {
+	st := store.OpenForTest(t)
+	mustUpdate(
+		t, st,
+		seen(inst(ledgerRow("b", "q", ts(-3*time.Hour)), "/old"), -30*time.Minute),
+		seen(ledgerRow("b", "q", ts(-time.Minute)), 0),
+	)
+	r := onlySource(t, mustSources(t, st, nil, t0), "b")
+	if !r.Stale || r.AgeSeconds == nil || *r.AgeSeconds != 3*3600 {
+		t.Errorf("row = %+v, want the older success (3h) to count when siblings are seen less than 1h apart", r)
 	}
 }
