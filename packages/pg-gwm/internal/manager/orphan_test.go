@@ -159,6 +159,7 @@ func TestReapStopsOrphanedCreate(t *testing.T) {
 	done := make(chan struct{})
 	go func() { _ = cmd.Wait(); close(done) }()
 	t.Cleanup(func() { _ = syscall.Kill(-pgid, syscall.SIGKILL); <-done })
+	answerProcTableIfDenied(t, pgid, cmd.Args)
 
 	deadline := time.Now().Add(10 * time.Second)
 	for !exists(marker) {
@@ -190,6 +191,26 @@ func TestReapStopsOrphanedCreate(t *testing.T) {
 	if n := e.m.countedWorktrees(t.Context(), ptrState(e.state())); n != 0 {
 		t.Errorf("counted worktrees = %d, want 0", n)
 	}
+}
+
+// answerProcTableIfDenied keeps the test independent of the sandbox. Reap finds
+// an orphaned git through the process table (ps), and a nix build sandbox
+// denies ps ("Operation not permitted"), so there reap saw no git to stop and
+// the test waited for one that nothing signalled. When the real table cannot be
+// read, answer it with the one process group the test started; the signalling
+// under test (SIGTERM to the group, then reaping) stays real. Where ps works the
+// real table is used and so is the discovery.
+func answerProcTableIfDenied(t *testing.T, pgid int, args []string) {
+	t.Helper()
+	if _, err := listProcs(t.Context()); err == nil {
+		return
+	}
+	t.Log("process table unreadable (sandbox); answering it with the test's own git")
+	orig := listProcs
+	listProcs = func(context.Context) ([]procRow, error) {
+		return []procRow{{pid: pgid, pgid: pgid, args: strings.Join(args, " ")}}, nil
+	}
+	t.Cleanup(func() { listProcs = orig })
 }
 
 func ptrState(s state.State) *state.State { return &s }
