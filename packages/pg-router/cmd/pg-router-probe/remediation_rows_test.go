@@ -37,6 +37,8 @@ func TestJiraRowsShape(t *testing.T) {
 		"pg-conn-jira-daemon-down":            {false, 10 * time.Minute, []string{"launchctl", "kickstart", "gui/501/" + jiraConnectorJob}},
 		"pg-conn-jira-query-stale":            {true, 15 * time.Minute, []string{"launchctl", "kickstart", "-k", "gui/501/" + jiraConnectorJob}},
 		"pg-desk-watched-source-not-observed": {true, 15 * time.Minute, []string{"launchctl", "kickstart", "-k", "gui/501/" + jiraConnectorJob}},
+		"pg-ccrec-daemon-down":                {false, 10 * time.Minute, []string{"launchctl", "kickstart", "gui/501/" + recorderJob}},
+		"pg-conn-github-daemon-down":          {false, 10 * time.Minute, []string{"launchctl", "kickstart", "gui/501/" + githubConnectorJob}},
 	}
 	for uid, w := range want {
 		s, ok := remediationRegistry[uid]
@@ -81,6 +83,40 @@ func TestJiraQueryStalePrecondition(t *testing.T) {
 		if ok, _ := rowRequiresHold(t, uid, running, uid, other); ok {
 			t.Errorf("%s firing must fail", other)
 		}
+	}
+}
+
+func TestRecorderDaemonDownPrecondition(t *testing.T) {
+	const uid = "pg-ccrec-daemon-down"
+	if ok, n := rowRequiresHold(t, uid, jobState{Loaded: true}, uid); !ok {
+		t.Errorf("loaded and stopped must pass, failed %s", n)
+	}
+	if ok, _ := rowRequiresHold(t, uid, jobState{Loaded: true, Running: true}, uid); ok {
+		t.Error("a running job must fail")
+	}
+	if ok, _ := rowRequiresHold(t, uid, jobState{}, uid); ok {
+		t.Error("a job that is not loaded must fail")
+	}
+	for _, other := range []string{"pg-ccrec-blocked-no-space", "pg-ccrec-schema-rebuild-required"} {
+		if ok, _ := rowRequiresHold(t, uid, jobState{Loaded: true}, uid, other); ok {
+			t.Errorf("%s firing must fail", other)
+		}
+	}
+}
+
+func TestGithubDaemonDownPrecondition(t *testing.T) {
+	const uid = "pg-conn-github-daemon-down"
+	if ok, n := rowRequiresHold(t, uid, jobState{Loaded: true}, uid); !ok {
+		t.Errorf("loaded and stopped must pass, failed %s", n)
+	}
+	if ok, _ := rowRequiresHold(t, uid, jobState{Loaded: true, Running: true}, uid); ok {
+		t.Error("a running job must fail")
+	}
+	if ok, _ := rowRequiresHold(t, uid, jobState{}, uid); ok {
+		t.Error("a job that is not loaded must fail")
+	}
+	if ok, _ := rowRequiresHold(t, uid, jobState{Loaded: true}, uid, "pg-conn-github-auth-failing"); ok {
+		t.Error("an auth-failing alert must fail: a restart must not mask a credential failure")
 	}
 }
 

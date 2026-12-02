@@ -66,3 +66,49 @@ func init() {
 		Requires: []remediationPredicate{predConnectorAlertFiring()},
 	}
 }
+
+// Launchd labels and rule uids of the recorder and GitHub connector rows.
+const (
+	recorderJob        = "com.phillipg.pg-claude-code-recorder"
+	githubConnectorJob = "com.phillipg.pg-connector-github-daemon"
+
+	uidCcrecDaemonDown     = "pg-ccrec-daemon-down"
+	uidCcrecBlockedNoSpace = "pg-ccrec-blocked-no-space"
+	uidCcrecSchemaRebuild  = "pg-ccrec-schema-rebuild-required"
+	uidGithubDaemonDown    = "pg-conn-github-daemon-down"
+	uidGithubAuthFailing   = "pg-conn-github-auth-failing"
+)
+
+// predNoneFiring holds when none of the named rules fires. The rules named
+// are the ones a plain restart would only mask.
+func predNoneFiring(name string, uids ...string) remediationPredicate {
+	return remediationPredicate{Name: name, Check: func(rc remediationContext) bool {
+		for _, u := range uids {
+			if rc.Firing[u] {
+				return false
+			}
+		}
+		return true
+	}}
+}
+
+func init() {
+	// Recorder: a store that is down for lack of space or a pending schema
+	// rebuild restarts into the same state, so those alerts veto the restart.
+	remediationRegistry[uidCcrecDaemonDown] = remediationSpec{
+		Job: recorderJob, Settle: 10 * time.Minute, Risk: "medium",
+		Requires: []remediationPredicate{
+			predJobNotRunning(),
+			predNoneFiring("recorder-space-and-rebuild-not-firing", uidCcrecBlockedNoSpace, uidCcrecSchemaRebuild),
+		},
+	}
+	// GitHub connector: never masks a credential failure. The row only
+	// kickstarts the daemon job; it does not touch git or gh authentication.
+	remediationRegistry[uidGithubDaemonDown] = remediationSpec{
+		Job: githubConnectorJob, Settle: 10 * time.Minute, Risk: "low",
+		Requires: []remediationPredicate{
+			predJobNotRunning(),
+			predNoneFiring("no-github-auth-failing-firing", uidGithubAuthFailing),
+		},
+	}
+}

@@ -16,10 +16,14 @@ pg-router-probe run --remediate <rule-uid> [--remediate <rule-uid> ...]
 ```
 
 A uid that is not in the registry, or that is in the deny set, is a startup error (exit 2). The
-registry holds three rows (`remediation_rows.go`), all for the Jira connector job:
+registry holds five rows (`remediation_rows.go`). Three are for the Jira connector job:
 `pg-conn-jira-daemon-down` (kickstart, 10 minute settle), `pg-conn-jira-query-stale` and
-`pg-desk-watched-source-not-observed` (kickstart -k, 15 minute settle). No module or config passes
-`--remediate` for any of them yet: kickstart -k for that job awaits an operator ruling.
+`pg-desk-watched-source-not-observed` (kickstart -k, 15 minute settle). Two are plain kickstarts
+with a 10 minute settle: `pg-ccrec-daemon-down` (recorder job; vetoed while its no-space or
+schema-rebuild alert fires) and `pg-conn-github-daemon-down` (GitHub connector daemon job; vetoed
+while a GitHub auth-failing alert fires; it never touches git or gh credentials). No module or
+config passes `--remediate` for any of them yet: kickstart -k for the Jira job awaits an operator
+ruling.
 
 ## Deny set (checked first)
 
