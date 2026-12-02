@@ -7164,6 +7164,7 @@
                       echo 'echo "READONLY=$CETA_EXTRA_READONLY_ROOTS"'
                       echo 'echo "UNATTENDED=$CETA_UNATTENDED_EXTRA_READONLY_ROOTS"'
                       echo 'echo "DENIED=$CETA_DENIED_ROOTS"'
+                      echo 'printf "SWEPT=%s\\n" "$CETA_SWEPT_ROOTS"'
                     } > $out/bin/claude-extended-tool-approver
                     chmod +x $out/bin/claude-extended-tool-approver
                   '';
@@ -7195,6 +7196,13 @@
                           "$TMPDIR/pd-*"
                         ];
                         unattendedExtraReadOnlyRoots = [ "/var/log" ];
+                        sweptRoots = [
+                          {
+                            path = "/swept-root";
+                            marker = ".swept-marker";
+                            depth = 2;
+                          }
+                        ];
                       };
                     }
                   ];
@@ -7233,6 +7241,7 @@
                   want_line 'PREFIX=/home/tester/.cache/pd-*:$TMPDIR/pd-*'
                   want_line 'UNATTENDED=/var/log'
                   want_line 'DENIED=/k-absent'
+                  want_line "SWEPT=2$(printf '\t').swept-marker$(printf '\t')shared$(printf '\t')/swept-root"
                   printf '%s\n' "$out_text" | grep -q '^READONLY=.*/home/tester/.cache/k-exact' \
                     || fail "the baseline's CETA did not export the extra read-only roots"
                   echo "ok: the baseline PATH resolves claude-extended-tool-approver to the CETA wrapper"
@@ -17076,6 +17085,137 @@
                       || fail "temproot.go header does not cite ADR 0059"
                     ! grep -q '0056-ceta-temp-repo-carve-out' "$temprootGo" \
                       || fail "temproot.go still cites the stale ADR 0056 filename"
+                    touch $out
+                  '';
+
+              # Durable check for ceta's sweptRoots option: the option reaches the hook
+              # wrapper as `--set CETA_SWEPT_ROOTS`, one line per root in the format
+              # <depth>\t<marker>\t<exempt,comma>\t<path>; the default adds no flag; a
+              # second module's contribution (as a tmp-root module makes) list-merges; and
+              # a relative path is rejected by an assertion. Forces cfg.package to a stub
+              # that prints the variable, so the real symlinkJoin + makeWrapper output is
+              # RUN, not assumed.
+              test-ceta-swept-roots =
+                let
+                  stubPkg = pkgs.runCommand "ceta-swept-stub-0" { } ''
+                    mkdir -p $out/bin
+                    printf '#!${pkgs.runtimeShell}\nprintf "SWEPT<%%s>\\n" "$CETA_SWEPT_ROOTS"\n' \
+                      > $out/bin/claude-extended-tool-approver
+                    chmod +x $out/bin/claude-extended-tool-approver
+                  '';
+                  evalCfg =
+                    extra:
+                    (lib.evalModules {
+                      specialArgs = { inherit pkgs lib; };
+                      modules = [
+                        ./home/programs/claude-extended-tool-approver/default.nix
+                        (
+                          { lib, ... }:
+                          {
+                            options = {
+                              phillipgreenii.programs.claude-code.enable = lib.mkEnableOption "claude (stub)";
+                              phillipgreenii.programs.claude-code.knownAbsentRoots = lib.mkOption {
+                                type = lib.types.listOf lib.types.str;
+                                default = [ ];
+                              };
+                              home.homeDirectory = lib.mkOption {
+                                type = lib.types.str;
+                                default = "/home/test";
+                              };
+                              home.packages = lib.mkOption {
+                                type = lib.types.listOf lib.types.package;
+                                default = [ ];
+                              };
+                              warnings = lib.mkOption {
+                                type = lib.types.listOf lib.types.str;
+                                default = [ ];
+                              };
+                              assertions = lib.mkOption {
+                                type = lib.types.listOf lib.types.unspecified;
+                                default = [ ];
+                              };
+                            };
+                          }
+                        )
+                        {
+                          phillipgreenii.programs.claude-code.enable = true;
+                          phillipgreenii.programs.claude-extended-tool-approver = {
+                            enable = true;
+                            package = stubPkg;
+                          };
+                        }
+                        extra
+                      ];
+                    }).config;
+                  withRoots = roots: {
+                    phillipgreenii.programs.claude-extended-tool-approver.sweptRoots = roots;
+                  };
+                  hookOf = cfg: lib.head cfg.home.packages;
+                  failedAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
+                  codeTmp = {
+                    path = "/Volumes/gitrepos/claude_code_tmp";
+                    marker = ".claude-code-tmp-root";
+                    depth = 3;
+                  };
+                  buildTmp = {
+                    path = "/Volumes/gitrepos/build_tmp";
+                    marker = ".build-tmp-root";
+                    depth = 1;
+                  };
+                  defaultCfg = evalCfg { };
+                  oneCfg = evalCfg (withRoots [ codeTmp ]);
+                  # Two independent contributors, as two tmp-root modules are.
+                  mergedCfg = evalCfg {
+                    imports = [
+                      (withRoots [ codeTmp ])
+                      (withRoots [ buildTmp ])
+                    ];
+                  };
+                  noExemptCfg = evalCfg (withRoots [ (buildTmp // { exempt = [ ]; }) ]);
+                  merged = mergedCfg.phillipgreenii.programs.claude-extended-tool-approver.sweptRoots;
+                  bad = path: failedAssertions (evalCfg (withRoots [ (buildTmp // { inherit path; }) ]));
+                in
+                assert lib.length merged == 2;
+                assert lib.all (r: r.exempt == [ "shared" ]) merged;
+                assert failedAssertions mergedCfg == [ ];
+                assert lib.length (bad "relative/dir") == 1;
+                assert lib.length (bad "/a:/b") == 1;
+                assert bad "/Volumes/gitrepos/build_tmp" == [ ];
+                pkgs.runCommand "ceta-swept-roots-ok"
+                  {
+                    defaultHook = hookOf defaultCfg;
+                    oneHook = hookOf oneCfg;
+                    mergedHook = hookOf mergedCfg;
+                    noExemptHook = hookOf noExemptCfg;
+                  }
+                  ''
+                    fail() { echo "FAIL: $*" >&2; exit 1; }
+                    bin=bin/claude-extended-tool-approver
+                    tab="$(printf '\t')"
+
+                    ! grep -q CETA_SWEPT_ROOTS "$defaultHook/$bin" \
+                      || fail "default wrapper mentions CETA_SWEPT_ROOTS"
+                    [ "$(env -u CETA_SWEPT_ROOTS "$defaultHook/$bin")" = "SWEPT<>" ] \
+                      || fail "default run exported CETA_SWEPT_ROOTS"
+
+                    got="$(env -u CETA_SWEPT_ROOTS "$oneHook/$bin")"
+                    want="SWEPT<3''${tab}.claude-code-tmp-root''${tab}shared''${tab}/Volumes/gitrepos/claude_code_tmp>"
+                    [ "$got" = "$want" ] || fail "one-root line wrong: got '$got'"
+
+                    got="$(env -u CETA_SWEPT_ROOTS "$mergedHook/$bin")"
+                    case "$got" in
+                      *"3''${tab}.claude-code-tmp-root''${tab}shared''${tab}/Volumes/gitrepos/claude_code_tmp"*) ;;
+                      *) fail "merged output lacks the claude-code-tmp line: '$got'" ;;
+                    esac
+                    case "$got" in
+                      *"1''${tab}.build-tmp-root''${tab}shared''${tab}/Volumes/gitrepos/build_tmp"*) ;;
+                      *) fail "merged output lacks the build-tmp line: '$got'" ;;
+                    esac
+                    [ "$(printf '%s\n' "$got" | wc -l)" -eq 2 ] || fail "merged output is not two lines: '$got'"
+
+                    got="$(env -u CETA_SWEPT_ROOTS "$noExemptHook/$bin")"
+                    [ "$got" = "SWEPT<1''${tab}.build-tmp-root''${tab}''${tab}/Volumes/gitrepos/build_tmp>" ] \
+                      || fail "empty exempt must render an empty third field: '$got'"
                     touch $out
                   '';
 

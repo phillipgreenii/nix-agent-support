@@ -143,6 +143,31 @@ let
     else
       unattendedRootProblem parent;
 
+  # sweptRoots rendering: one line per root, `<depth>\t<marker>\t<exempt,comma>\t<path>`,
+  # newline-joined like CETA_INPUT_PROCESSORS.
+  sweptRootLine =
+    r:
+    lib.concatStringsSep "\t" [
+      (toString r.depth)
+      r.marker
+      (lib.concatStringsSep "," r.exempt)
+      r.path
+    ];
+  sweptRootProblem =
+    r:
+    if !(lib.hasPrefix "/" r.path) then
+      "is not absolute"
+    else if lib.hasInfix ":" r.path then
+      "contains ':'"
+    else if lib.hasInfix "\n" r.path then
+      "contains a newline"
+    else if lib.any (f: lib.hasInfix "\t" f || lib.hasInfix "\n" f) ([ r.marker ] ++ r.exempt) then
+      "has a marker or exempt entry containing a tab or newline"
+    else if lib.any (e: lib.hasInfix "," e) r.exempt then
+      "has an exempt entry containing ','"
+    else
+      null;
+
   # wrapProgram flags, contributed only by the settings that are active. The
   # binary is wrapped iff at least one flag is present; otherwise the unwrapped
   # package is used directly.
@@ -184,6 +209,11 @@ let
     ++ lib.optional (
       knownAbsentRoots != [ ]
     ) ''--set CETA_DENIED_ROOTS "${lib.concatStringsSep ":" knownAbsentRoots}"''
+    # Swept tmp roots (nix-out-link rule): --set, nothing else defines it. Baked in
+    # so pool sessions (no CLAUDE_CODE_TMPDIR) have it too.
+    ++ lib.optional (
+      cfg.sweptRoots != [ ]
+    ) ''--set CETA_SWEPT_ROOTS "${lib.concatStringsSep "\n" (map sweptRootLine cfg.sweptRoots)}"''
     # The per-machine tracker cut-over switch (internal/cutover). Off: nothing is
     # exported and the binary behaves as it always has.
     ++ lib.optional cfg.trackerCutover "--set CETA_TRACKER_CUTOVER 1";
@@ -427,6 +457,40 @@ in
         the module asserts this.
       '';
     };
+    sweptRoots = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            path = lib.mkOption {
+              type = lib.types.str;
+              description = "Absolute root directory (no ':' or newline).";
+            };
+            marker = lib.mkOption {
+              type = lib.types.str;
+              description = "Entry directly under `path` that must exist for the root to count.";
+            };
+            depth = lib.mkOption {
+              type = lib.types.ints.positive;
+              description = "Sweep depth: a swept unit is `path/<c1>/.../<cdepth>`.";
+            };
+            exempt = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ "shared" ];
+              description = "First path components directly under `path` that the sweep skips.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = ''
+        Tmp roots a sweep deletes whole units from, exported as CETA_SWEPT_ROOTS
+        (one line per root: `<depth>\t<marker>\t<exempt,comma>\t<path>`). The
+        nix-out-link rule learns the swept roots from here, not from the session
+        environment, so interactive and pool sessions alike have them. Each
+        enabled tmp-root module contributes its root. Empty by default (no flag).
+        Definitions list-merge.
+      '';
+    };
   };
 
   config = lib.mkIf (config.phillipgreenii.programs.claude-code.enable && cfg.enable) {
@@ -443,7 +507,11 @@ in
       ++ map (root: {
         assertion = unattendedRootProblem root == null;
         message = "phillipgreenii.programs.claude-extended-tool-approver.unattendedExtraReadOnlyRoots: \"${root}\" ${unattendedRootProblem root}";
-      }) cfg.unattendedExtraReadOnlyRoots;
+      }) cfg.unattendedExtraReadOnlyRoots
+      ++ map (r: {
+        assertion = sweptRootProblem r == null;
+        message = "phillipgreenii.programs.claude-extended-tool-approver.sweptRoots: \"${r.path}\" ${sweptRootProblem r}";
+      }) cfg.sweptRoots;
 
     # Base read-only inspection roots (pg2-t76k8): home dot-files/dirs that are
     # safe to READ for inspection but are deliberately NOT base-code path-safety

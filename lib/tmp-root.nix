@@ -293,6 +293,13 @@ let
           phillipgreenii.programs.claude-extended-tool-approver = lib.mkIf cfg.enable {
             extraTempRoots = [ rootPath ];
             extraReadWriteRoots = [ rootPath ];
+            sweptRoots = [
+              {
+                path = rootPath;
+                inherit marker;
+                depth = sweepDepth;
+              }
+            ];
           };
         })
       ];
