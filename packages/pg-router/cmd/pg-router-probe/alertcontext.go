@@ -42,6 +42,10 @@ type alertContext struct {
 	LogsNote string
 	// Related are the open beads filed for the same rule uid.
 	Related []string
+	// History are the rule's last episodes (newest first); HistoryNote
+	// explains an empty History (not configured, fetch failed, none).
+	History     []string
+	HistoryNote string
 }
 
 // relatedBeads returns the sorted ids of the non-closed beads that carry the
@@ -68,8 +72,25 @@ func relatedBeads(f finding, existing []connectorIssue) []string {
 // error: context is best effort and must not block filing the bead.
 func buildAlertContext(ctx context.Context, f finding, existing []connectorIssue,
 	fetchLogs func(ctx context.Context, query string) ([]string, error),
+	fetchHistory func(ctx context.Context, ruleUID string) ([]stateEpisode, error),
 ) alertContext {
 	ac := alertContext{Related: relatedBeads(f, existing), LogQuery: f.Annotations[logQueryAnnotation]}
+	switch {
+	case fetchHistory == nil || f.RuleUID == "":
+		ac.HistoryNote = "state history not available (no Grafana URL or rule uid)"
+	default:
+		eps, err := fetchHistory(ctx, f.RuleUID)
+		switch {
+		case err != nil:
+			ac.HistoryNote = "state history fetch failed: " + err.Error()
+		case len(eps) == 0:
+			ac.HistoryNote = "no alerting episodes in the state history"
+		default:
+			for _, e := range eps {
+				ac.History = append(ac.History, e.String())
+			}
+		}
+	}
 	switch {
 	case ac.LogQuery == "":
 		ac.LogsNote = "no \"" + logQueryAnnotation + "\" annotation on the rule"
@@ -89,16 +110,20 @@ func buildAlertContext(ctx context.Context, f finding, existing []connectorIssue
 	return ac
 }
 
-// renderAlertContext renders the body's "Context:" section for a grafana
-// alert finding ("" for any other kind).
+// renderAlertContext renders the body's "Context:" section. It is always
+// emitted; a part that cannot be filled states why.
 func renderAlertContext(f finding) string {
-	if f.Kind != kindGrafanaAlert {
-		return ""
-	}
 	var b strings.Builder
 	b.WriteString("\nContext:\n")
+	if f.Kind != kindGrafanaAlert {
+		fmt.Fprintf(&b, "No Grafana rule stands behind this finding (kind %v), so there is no dashboard, rule annotations, logs or state history to list.\n", f.Kind)
+		b.WriteString("The Evidence above is the full detail the probe has.\n")
+		return b.String()
+	}
 	if f.DashboardURL != "" {
 		b.WriteString("Dashboard: " + f.DashboardURL + "\n")
+	} else {
+		b.WriteString("Dashboard: none (no dashboard annotation, generator URL or Grafana base URL to build a link from)\n")
 	}
 	b.WriteString("Rule annotations:\n")
 	keys := make([]string, 0, len(f.Annotations))
@@ -107,7 +132,7 @@ func renderAlertContext(f finding) string {
 	}
 	sort.Strings(keys)
 	if len(keys) == 0 {
-		b.WriteString("  (none)\n")
+		b.WriteString("  (none: the alert instance carried no public annotations)\n")
 	}
 	for _, k := range keys {
 		fmt.Fprintf(&b, "  %s: %s\n", k, f.Annotations[k])
@@ -127,6 +152,14 @@ func renderAlertContext(f finding) string {
 		}
 	} else {
 		b.WriteString("Recent logs: " + f.Context.LogsNote + "\n")
+	}
+	if len(f.Context.History) > 0 {
+		fmt.Fprintf(&b, "State history (last %d episodes, newest first):\n", len(f.Context.History))
+		for _, h := range f.Context.History {
+			b.WriteString("  " + h + "\n")
+		}
+	} else {
+		b.WriteString("State history: " + f.Context.HistoryNote + "\n")
 	}
 	if len(f.Context.Related) > 0 {
 		b.WriteString("Related open beads (same rule uid): " + strings.Join(f.Context.Related, ", ") + "\n")

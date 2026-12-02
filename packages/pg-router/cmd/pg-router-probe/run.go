@@ -369,6 +369,10 @@ type runDeps struct {
 	// an empty --loki-url, disables log fetching; a failure never blocks
 	// filing the bead.
 	fetchLogs func(ctx context.Context, opts runOptions, query string) ([]string, error)
+	// fetchHistory returns the rule's last alerting episodes from Grafana's
+	// state history; nil or an empty --grafana-url disables it, and a
+	// failure never blocks filing the bead.
+	fetchHistory func(ctx context.Context, opts runOptions, ruleUID string) ([]stateEpisode, error)
 }
 
 // defaultRunDeps wires the real implementations; backend is the pg-connector
@@ -404,6 +408,11 @@ func defaultRunDeps(backend string) runDeps {
 			lctx, cancel := context.WithTimeout(ctx, opts.lokiTimeout)
 			defer cancel()
 			return c.recentLines(lctx, query, recentLogLines, time.Now())
+		},
+		fetchHistory: func(ctx context.Context, opts runOptions, ruleUID string) ([]stateEpisode, error) {
+			hctx, cancel := context.WithTimeout(ctx, opts.grafanaTimeout)
+			defer cancel()
+			return newGrafanaClient(opts.grafanaURL, opts.grafanaToken, &http.Client{Timeout: opts.grafanaTimeout}).ruleHistory(hctx, ruleUID)
 		},
 	}
 }
@@ -825,6 +834,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				predecessor := ""
 				if c := newestClosedMatch(f, loadClosed()); c != nil {
 					predecessor = c.ID
+					f.PredecessorReason = strings.TrimSpace(c.CloseReason)
 				}
 				f.Context = gatherContext(ctx, opts, deps, f, existing)
 				body := renderBody(f, now, skippedNote, predecessor)
@@ -983,9 +993,13 @@ func gatherContext(ctx context.Context, opts runOptions, deps runDeps, f finding
 	if f.Kind != kindGrafanaAlert {
 		return alertContext{}
 	}
+	var fetchHist func(context.Context, string) ([]stateEpisode, error)
+	if opts.grafanaURL != "" && deps.fetchHistory != nil {
+		fetchHist = func(c context.Context, uid string) ([]stateEpisode, error) { return deps.fetchHistory(c, opts, uid) }
+	}
 	var fetch func(context.Context, string) ([]string, error)
 	if opts.lokiURL != "" && deps.fetchLogs != nil {
 		fetch = func(c context.Context, q string) ([]string, error) { return deps.fetchLogs(c, opts, q) }
 	}
-	return buildAlertContext(ctx, f, existing, fetch)
+	return buildAlertContext(ctx, f, existing, fetch, fetchHist)
 }

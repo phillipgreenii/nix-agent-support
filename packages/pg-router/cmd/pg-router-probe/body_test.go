@@ -16,7 +16,10 @@ func TestRenderBodyShape(t *testing.T) {
 		"Finding: something happened\n" +
 		"Since: 2026-09-22T12:00:00Z\n" +
 		"Evidence:\n" +
-		"raw=1\n"
+		"raw=1\n" +
+		"\nContext:\n" +
+		"No Grafana rule stands behind this finding (kind ), so there is no dashboard, rule annotations, logs or state history to list.\n" +
+		"The Evidence above is the full detail the probe has.\n"
 	if body != want {
 		t.Fatalf("got:\n%q\nwant:\n%q", body, want)
 	}
@@ -57,8 +60,8 @@ func TestRenderBodyRemediationForEscalationHuman(t *testing.T) {
 	body := renderBody(f, time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC), "", "")
 	want := "\nRemediation:\norigin down\nrenew the cert\n" +
 		"Close this bead once the alert clears after remediation (pg-router-probe never closes beads).\n"
-	if !strings.HasSuffix(body, want) {
-		t.Fatalf("body = %q, want suffix %q", body, want)
+	if !strings.Contains(body, want+"\nContext:\n") {
+		t.Fatalf("body = %q, want Remediation then Context %q", body, want)
 	}
 }
 

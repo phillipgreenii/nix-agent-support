@@ -87,6 +87,9 @@ type finding struct {
 	Annotations  map[string]string
 	DashboardURL string
 	Context      alertContext
+	// PredecessorReason is the close reason of the newest closed bead for
+	// the same fingerprint ("" when none or unrecorded); body-only.
+	PredecessorReason string
 }
 
 // checkGrafanaAlerts builds one finding per currently-firing alert already

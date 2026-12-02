@@ -92,6 +92,8 @@ type connectorIssue struct {
 	// closed bead it is effectively its close time (dedup.go's
 	// newestClosedMatch).
 	UpdatedAt string `json:"updated_at,omitempty"`
+	// CloseReason is bd's close_reason on a closed bead ("" when absent).
+	CloseReason string `json:"close_reason,omitempty"`
 }
 
 // defaultDedupQuery is the named pg-connector query this probe's dedup

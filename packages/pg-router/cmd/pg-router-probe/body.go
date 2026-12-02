@@ -48,6 +48,11 @@ func renderBody(f finding, firstSeen time.Time, skippedNote, predecessorID strin
 	body += renderAlertContext(f)
 	if predecessorID != "" {
 		body += "\nPredecessor: " + predecessorID + " (closed; this alert fired again)\n"
+		if f.PredecessorReason != "" {
+			body += "Predecessor close reason: " + f.PredecessorReason + "\n"
+		} else {
+			body += "Predecessor close reason: not recorded\n"
+		}
 	}
 	if skippedNote != "" {
 		body += "\nNote: this run's other sub-check(s) were skipped/degraded: " + skippedNote + "\n"

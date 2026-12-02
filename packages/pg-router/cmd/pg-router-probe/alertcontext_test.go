@@ -48,17 +48,71 @@ func TestRenderBodyAlertContextDegradesVisibly(t *testing.T) {
 		Context: alertContext{LogsNote: "log fetch failed: boom"},
 	}
 	body := renderBody(f, time.Now(), "", "")
-	for _, want := range []string{"(none)", "Current value: unavailable", "Recent logs: log fetch failed: boom", "Related open beads (same rule uid): none"} {
+	for _, want := range []string{"(none: ", "Current value: unavailable", "Recent logs: log fetch failed: boom", "Related open beads (same rule uid): none"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body lacks %q:\n%s", want, body)
 		}
 	}
 }
 
-func TestRenderBodyNoContextForNonAlert(t *testing.T) {
+func TestRenderBodyContextForNonAlertStatesReason(t *testing.T) {
 	f := finding{Kind: kindBinaryHashMismatch, Fingerprint: "fp1", Summary: "s", Evidence: "e"}
-	if body := renderBody(f, time.Now(), "", ""); strings.Contains(body, "Context:") {
-		t.Fatalf("unexpected Context in %q", body)
+	body := renderBody(f, time.Now(), "", "")
+	if !strings.Contains(body, "Context:\nNo Grafana rule stands behind this finding") {
+		t.Fatalf("want a Context section with a reason in %q", body)
+	}
+}
+
+func TestRenderBodyContextWithAndWithoutAnnotations(t *testing.T) {
+	with := finding{
+		Kind: kindGrafanaAlert, Fingerprint: "fp", RuleUID: "r", Summary: "s", Evidence: "e",
+		DashboardURL: "http://g/d/x", Annotations: map[string]string{"runbook_url": "rb", "logql": "q"},
+		Context: alertContext{
+			LogQuery: "q", Logs: []string{"l1"},
+			History: []string{"state=Alerting since=2026-01-01T00:00:00Z until=ongoing"},
+		},
+		PredecessorReason: "fixed the config",
+	}
+	body := renderBody(with, time.Now(), "", "pred-1")
+	for _, want := range []string{"Dashboard: http://g/d/x", "  runbook_url: rb", "Recent logs (last 1):", "State history (last 1 episodes, newest first):\n  state=Alerting since=", "Predecessor close reason: fixed the config"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q:\n%s", want, body)
+		}
+	}
+	without := finding{
+		Kind: kindGrafanaAlert, Fingerprint: "fp", Summary: "s", Evidence: "e",
+		Context: alertContext{LogsNote: "no \"logql\" annotation on the rule", HistoryNote: "state history not available (no Grafana URL or rule uid)"},
+	}
+	body = renderBody(without, time.Now(), "", "pred-1")
+	for _, want := range []string{"Context:\n", "Dashboard: none (", "(none: the alert instance carried no public annotations)", "Recent logs: no \"logql\" annotation", "State history: state history not available", "Predecessor close reason: not recorded"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q:\n%s", want, body)
+		}
+	}
+}
+
+func TestRuleHistoryLastThreeEpisodes(t *testing.T) {
+	// Transitions sorted by time: A@1000 N@2000 A@3000 N@4000 A@5000 N@6000 A@7000 A@8000
+	// give four episodes; the newest three are listed, the last one ongoing.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/rules/history" || r.URL.Query().Get("ruleUID") != "r1" {
+			t.Errorf("bad request %s", r.URL)
+		}
+		_, _ = w.Write([]byte(`{"data":{"values":[[8000,1000,2000,3000,4000,5000,6000,7000],[{"current":"Alerting"},{"current":"Alerting"},{"current":"Normal"},{"current":"Alerting"},{"current":"Normal"},{"current":"Alerting"},{"current":"Normal"},{"current":"Alerting"}]]}}`))
+	}))
+	defer srv.Close()
+	eps, err := newGrafanaClient(srv.URL, "", srv.Client()).ruleHistory(context.Background(), "r1")
+	if err != nil || len(eps) != 3 {
+		t.Fatalf("%v %v", eps, err)
+	}
+	if !eps[0].Until.IsZero() || eps[0].Since.UnixMilli() != 7000 {
+		t.Fatalf("newest episode should be the ongoing one from 7000: %+v", eps[0])
+	}
+	if eps[1].Since.UnixMilli() != 5000 || eps[1].Until.UnixMilli() != 6000 {
+		t.Fatalf("second: %+v", eps[1])
+	}
+	if !strings.Contains(eps[0].String(), "until=ongoing") {
+		t.Fatal(eps[0].String())
 	}
 }
 
@@ -78,19 +132,29 @@ func TestRelatedBeadsMatchesRuleUIDOnly(t *testing.T) {
 
 func TestBuildAlertContextLogPaths(t *testing.T) {
 	f := finding{RuleUID: "r", Annotations: map[string]string{"logql": "q"}}
-	ok := buildAlertContext(context.Background(), f, nil, func(context.Context, string) ([]string, error) { return []string{"a"}, nil })
+	ok := buildAlertContext(context.Background(), f, nil, func(context.Context, string) ([]string, error) { return []string{"a"}, nil }, nil)
 	if len(ok.Logs) != 1 || ok.LogQuery != "q" {
 		t.Fatalf("got %+v", ok)
 	}
-	bad := buildAlertContext(context.Background(), f, nil, func(context.Context, string) ([]string, error) { return nil, errors.New("boom") })
+	bad := buildAlertContext(context.Background(), f, nil, func(context.Context, string) ([]string, error) { return nil, errors.New("boom") }, nil)
 	if !strings.Contains(bad.LogsNote, "boom") {
 		t.Fatalf("got %+v", bad)
 	}
-	none := buildAlertContext(context.Background(), f, nil, nil)
+	none := buildAlertContext(context.Background(), f, nil, nil, nil)
 	if !strings.Contains(none.LogsNote, "--loki-url") {
 		t.Fatalf("got %+v", none)
 	}
-	noq := buildAlertContext(context.Background(), finding{}, nil, nil)
+	hist := buildAlertContext(context.Background(), f, nil, nil, func(context.Context, string) ([]stateEpisode, error) {
+		return []stateEpisode{{State: "Alerting", Since: time.Unix(1, 0)}}, nil
+	})
+	if len(hist.History) != 1 || !strings.Contains(hist.History[0], "until=ongoing") {
+		t.Fatalf("got %+v", hist)
+	}
+	histBad := buildAlertContext(context.Background(), f, nil, nil, func(context.Context, string) ([]stateEpisode, error) { return nil, errors.New("down") })
+	if !strings.Contains(histBad.HistoryNote, "down") {
+		t.Fatalf("got %+v", histBad)
+	}
+	noq := buildAlertContext(context.Background(), finding{}, nil, nil, nil)
 	if !strings.Contains(noq.LogsNote, "logql") {
 		t.Fatalf("got %+v", noq)
 	}
