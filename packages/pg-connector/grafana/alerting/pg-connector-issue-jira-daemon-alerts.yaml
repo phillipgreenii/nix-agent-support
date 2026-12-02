@@ -158,6 +158,16 @@ groups:
 
       # Consumer stuck: a consumer's oldest unacknowledged change row is older
       # than 15 minutes (900 seconds).
+      # Gates (the same two clauses as the pg-desk poll-dependent rules): the age
+      # is a wall-clock stamp that grows across a host sleep, so the rule needs
+      # Prometheus's own self-scrape to be dense
+      # (sum_over_time(up{job="prometheus"}[5m]) >= 8); and pg-router's producer
+      # load backoff (pg_router_producer_load_backoff set in the last 10m) skips
+      # the producer ticks that poll and acknowledge the consumer, so the age
+      # grows with nothing failed. A sustained backoff is reported once by
+      # pg-router-producer-load-backoff; an absent gauge exempts nothing. A
+      # consumer still unacknowledged 15m after the host is awake and not backed
+      # off fires as before.
       - uid: pg-conn-jira-consumer-stuck
         title: pg-connector-issue-jira consumer is stuck
         condition: C
@@ -168,7 +178,7 @@ groups:
           severity: warning
         annotations:
           summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-          description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl."
+          description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
         data:
           - refId: A
             relativeTimeRange:
@@ -179,7 +189,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds)
+              expr: max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)
           - refId: B
             datasourceUid: __expr__
             model:
