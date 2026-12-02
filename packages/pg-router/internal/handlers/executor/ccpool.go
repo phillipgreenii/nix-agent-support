@@ -1701,6 +1701,12 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 		// active is read once per poll, ahead of the end test, because the stall
 		// bound below reads the row that read observed.
 		isActive := r.activeIn(poll, name)
+		if !isActive {
+			var cerr error
+			if _, isActive, cerr = r.confirmLiveLoss(ctx, poll, name); cerr != nil {
+				return cerr
+			}
+		}
 		prevActive = isActive
 		// An unanswered Bash call inside its declared timeout is activity too
 		// (pg2-r4ig2): a subagent in one long hook run writes nothing until it
@@ -2197,6 +2203,57 @@ func (r *ccpoolRun) activeIn(p sessionPoll, externalID string) bool {
 	}
 	r.noteAbsent()
 	return false // absent ⇒ gone
+}
+
+// liveLossConfirmReads is how many further list reads must ALSO show a session
+// not live, one poll interval apart, before the wait loop believes it. ccpool's
+// live column is a single tmux read: under heavy host load that read can fail
+// to see a running session (tmux answering "error connecting" is parsed as "no
+// server", an empty pane map, every row live=false), and one such reading
+// parked a running triager's bead as session-gone. A really dead session stays
+// not live, so the confirmation only delays its detection by this many polls.
+const liveLossConfirmReads = 2
+
+// suspectLiveLoss reports whether the poll shows the session present, not live,
+// yet in a state that says it is still working and with nobody having closed
+// it: the shape of a wrong liveness reading rather than of an end. A row with a
+// close reason or a teardown under way, or one ccpool recorded as idle or
+// errored, is a recorded end and is believed at once.
+func suspectLiveLoss(p sessionPoll, externalID string) bool {
+	if p.err != nil {
+		return false
+	}
+	for _, s := range p.sessions {
+		if s.ExternalID != externalID {
+			continue
+		}
+		if s.Live || s.CloseReason != "" || s.PurgePending() {
+			return false
+		}
+		switch s.State {
+		case ccpool.StateStarting, ccpool.StateReady, ccpool.StateWorking, ccpool.StateNeedsInput:
+			return true
+		}
+		return false
+	}
+	return false
+}
+
+// confirmLiveLoss re-reads the pool up to liveLossConfirmReads times while the
+// poll shows only a suspect live=false (suspectLiveLoss), and returns the poll
+// that settled it and whether the session is active in it. The first re-read
+// that shows the session live (or any recorded end) wins.
+func (r *ccpoolRun) confirmLiveLoss(ctx context.Context, p sessionPoll, externalID string) (sessionPoll, bool, error) {
+	for i := 0; i < liveLossConfirmReads && suspectLiveLoss(p, externalID); i++ {
+		if err := r.deps.waitPoll(ctx, r.deps.Cfg.PollInterval); err != nil {
+			return p, false, err
+		}
+		p = r.pollSessions(ctx)
+		if r.activeIn(p, externalID) {
+			return p, true, nil
+		}
+	}
+	return p, false, nil
 }
 
 // sessionLive reports whether the session addressed by externalID is present in
