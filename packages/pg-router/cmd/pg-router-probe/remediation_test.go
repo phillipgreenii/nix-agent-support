@@ -132,10 +132,7 @@ func (h *remHarness) record() *remediationRecord {
 	return snap.Alerts[h.fingerprint()].Remediation
 }
 
-func TestRegistryShippedEmptyAndValid(t *testing.T) {
-	if len(remediationRegistry) != 0 {
-		t.Fatalf("the framework change enables no rule, got %d rows", len(remediationRegistry))
-	}
+func TestRegistryShippedRowsValid(t *testing.T) {
 	if p := validateRegistry(remediationRegistry); len(p) != 0 {
 		t.Fatalf("registry problems: %v", p)
 	}
@@ -203,13 +200,13 @@ func TestStartupValidation(t *testing.T) {
 }
 
 func TestRunCmdRejectsUnknownAndDeniedUIDs(t *testing.T) {
-	for _, uid := range []string{"pg-conn-jira-query-stale", "pg-router-liveness-down"} {
+	for _, uid := range []string{"unregistered-rule-uid", "pg-router-liveness-down"} {
 		cmd := newRunCmd()
 		cmd.SetArgs([]string{"--remediate", uid, "--snapshot-path", filepath.Join(t.TempDir(), "s.json")})
 		cmd.SilenceUsage, cmd.SilenceErrors = true, true
 		err := cmd.Execute()
 		if err == nil {
-			t.Fatalf("--remediate %s must fail at startup (the shipped registry has no rows)", uid)
+			t.Fatalf("--remediate %s must fail at startup (unknown or denied)", uid)
 		}
 		if got := exitCodeOf(t, err); got != 2 {
 			t.Errorf("--remediate %s: exit %d, want 2 (usage error)", uid, got)
