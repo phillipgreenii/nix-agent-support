@@ -132,6 +132,12 @@ func (h *Handler) populate(ctx context.Context, node string) {
 // and its background task moves to it. A row that does not exist, or has a
 // refresh queued at class 1 or 2 or running, is left alone; a row at its maximum
 // age is not extended and its due re-pull stands.
+//
+// The forced re-pull is booked with due == max_age_at, and the scheduler wakes
+// at the due instant (not on a poll), so the re-pull starts at the cap; only a
+// governor hold can delay it. A later fetch of the same group that changes
+// nothing (a read-through) is not the cap re-pull and must not be mistaken for a
+// late one.
 func (h *Handler) extend(ctx context.Context, node, group string) error {
 	row, ok, err := h.cfg.Store.GetGroup(ctx, entity.KindPR, node, group)
 	if err != nil || !ok || len(row.Content) == 0 {

@@ -214,6 +214,36 @@ func TestAnUnchangedSummaryExtendsFreshUntilToTheMaxAgeAndTheMaximumForcesOneRep
 	}
 }
 
+// The forced re-pull at the maximum age is booked to run AT the maximum: not a
+// poll interval, a batch quantum or any other delay later. What can still hold
+// it past that instant is only the scheduler's governor hold, never this
+// package.
+func TestTheForcedRepullRunsAtTheMaximumAgeNotLater(t *testing.T) {
+	e := newEnv(t, groupsvctest.RigOptions{})
+	e.r.SeedSummary(node, e.r.Clock.Now())
+	t0 := e.r.Clock.Now()
+	e.seedGroup(groups.Detail)
+	for k := 1; k <= 29; k++ {
+		e.r.Clock.Advance(time.Minute)
+		e.refresh(nil)
+		e.drain()
+	}
+	e.r.Clock.Advance(time.Minute - time.Nanosecond)
+	e.refresh(nil)
+	e.drain()
+	if got := e.calls(groups.Detail); got != 1 {
+		t.Fatalf("%d detail fetches one nanosecond before the maximum, want 1", got)
+	}
+	e.r.Clock.Advance(time.Nanosecond)
+	e.drain()
+	if got := e.calls(groups.Detail); got != 2 {
+		t.Fatalf("%d detail fetches at the maximum, want the re-pull to have run", got)
+	}
+	if row := e.row(groups.Detail); !row.FetchedAt.Equal(t0.Add(30 * time.Minute)) {
+		t.Errorf("fetched_at = %v, want exactly the maximum age", row.FetchedAt)
+	}
+}
+
 func TestAnUnchangedSummaryWithNothingStoredExtendsNothing(t *testing.T) {
 	e := newEnv(t, groupsvctest.RigOptions{})
 	e.r.SeedSummary(node, e.r.Clock.Now())
