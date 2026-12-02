@@ -294,6 +294,18 @@ groups:
       # 30 minutes ended failed or timeout rather than settled, so consumers'
       # reads are going back to origin. NaN (no settle at all in the window)
       # never exceeds the threshold, which is the healthy quiet case.
+      #
+      # Two guards keep a host sleep from paging. A DarkWake makes the settle
+      # deadlines expire in a burst (a timed-out settle still appends its change
+      # row, and the awaited groups append their own row once they refresh, so
+      # nothing is lost). (1) The Prometheus self-scrape must have been dense
+      # (at least 8 of 10 five-minute samples, checked at every minute of the
+      # whole 30 minute window), so any window containing a sleep is suppressed;
+      # a gate checked only at evaluation time misses a wake whose timeouts are
+      # still inside the window. (2) At least 3 non-settled results must be in
+      # the window, so one or two timeouts at low volume cannot reach 20 percent.
+      # Known cost: the gate also closes when Prometheus (background band)
+      # misses its own scrapes under load.
       - uid: pg-conn-github-settle-failing
         title: pg-connector-github change settle is failing
         condition: C
@@ -304,7 +316,7 @@ groups:
           severity: warning
         annotations:
           summary: "pg-connector-github: over 20 percent of change settles failed or timed out in the last 30 minutes"
-          description: "More than 20 percent of pg_connector_github_change_settle increases over 30 minutes had a result other than settled (failed or timeout), so consumers' reads are going back to origin instead of being served from the store. Check GitHub reachability, the budget pause state and daemon.log.jsonl."
+          description: "More than 20 percent of pg_connector_github_change_settle increases over 30 minutes had a result other than settled (failed or timeout), with at least 3 non-settled results, while the host stayed awake for the whole window. A timed-out settle still appends its change row, and the awaited groups are expired when the change is detected whatever the settle result, so consumers' reads may go back to origin until the groups refresh. Check GitHub reachability, gh auth, the budget pause state and daemon.log.jsonl."
         data:
           - refId: A
             relativeTimeRange:
@@ -315,7 +327,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: sum(increase(pg_connector_github_change_settle{result!="settled"}[30m])) / sum(increase(pg_connector_github_change_settle[30m]))
+              expr: (sum(increase(pg_connector_github_change_settle{result!="settled"}[30m])) / sum(increase(pg_connector_github_change_settle[30m]))) and on() (sum(increase(pg_connector_github_change_settle{result!="settled"}[30m])) >= 3) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)
           - refId: B
             datasourceUid: __expr__
             model:

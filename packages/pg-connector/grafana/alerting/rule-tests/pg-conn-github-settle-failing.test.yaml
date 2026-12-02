@@ -1,29 +1,32 @@
 # promtool unit tests for the pg-conn-github-settle-failing alert. Run by the flake check
 # test-pg-connector-github-alert-rules, which generates rules.yml next to this file: the Grafana
-# rule's refId A wrapped as `alert: <uid>` with
-# `expr: (sum(increase(pg_connector_github_change_settle{result!="settled"}[30m])) / sum(increase(pg_connector_github_change_settle[30m]))) > 0.2`,
-# the rule's `for: 10m` and labels, plus a recording rule `wrapped:<uid with _>`.
+# rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) > 0.2`, where A is the non-settled
+# ratio over 30m, ANDed with a floor of at least 3 non-settled results in the window and with an
+# awake gate (the min over the whole 30m window of sum_over_time(up{job="prometheus"}[5m]) is at
+# least 8), the rule's `for: 10m` and labels, plus a recording rule `wrapped:<uid with _>`.
 #
-# Time model: counters are written the way the collector delivers them, one sample per 1m scrape,
-# no _total suffix, label `result` (settled, failed or timeout) plus service_name and job. The
-# ratio is read at 60m, after the 30m window holds only steady-state history. 100 settle attempts a
-# minute-pair are written as per-minute increments, so `0+79x120` is 79 settled a minute and
-# `0+21x120` 21 failed a minute, a 21 percent failure ratio. `sum()` has no `by`, so a firing alert
-# carries severity only. The rule fires strictly ABOVE 20 percent: exactly 20 percent is not a
-# breach, and the Binding decision's "20 percent fires" is therefore pinned as 21 percent.
+# Time model: one sample per 30s scrape (the awake gate needs 8 of 10 self-scrape samples in 5m),
+# counters written the way the collector delivers them, no _total suffix, label `result` (settled,
+# failed or timeout) plus service_name and job. The ratio is read at 60m, after the 30m window holds
+# only steady-state history. The per-sample increments are per 30s, so `0+39.5x240` is 79 settled a
+# minute and `0+10.5x240` is 21 failed a minute, a 21 percent failure ratio. `sum()` has no `by`,
+# so a firing alert carries severity only. The rule fires strictly ABOVE 20 percent: exactly 20
+# percent is not a breach, so "20 percent fires" is pinned as 21 percent.
 rule_files:
   - rules.yml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: 21 percent of settles failing fires after the for, with severity only
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
       - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+79x120"
+        values: "0+39.5x240"
       - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+21x120"
+        values: "0+10.5x240"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-conn-github-settle-failing
@@ -32,12 +35,14 @@ tests:
               severity: warning
 
   - name: 19 percent of settles failing does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
       - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+81x120"
+        values: "0+40.5x240"
       - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+19x120"
+        values: "0+9.5x240"
     promql_expr_test:
       - expr: count(wrapped:pg_conn_github_settle_failing)
         eval_time: 60m
@@ -48,14 +53,16 @@ tests:
         exp_alerts: []
 
   - name: failed and timeout together count as non-settled (11 plus 11 of 100 is 22 percent)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
       - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+78x120"
+        values: "0+39x240"
       - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+11x120"
+        values: "0+5.5x240"
       - series: pg_connector_github_change_settle{result="timeout",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+11x120"
+        values: "0+5.5x240"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-conn-github-settle-failing
@@ -64,12 +71,14 @@ tests:
               severity: warning
 
   - name: an idle counter with no increase gives no alert (0/0 is NaN, never above the bar)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
       - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "40x120"
+        values: "40x240"
       - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "30x120"
+        values: "30x240"
     promql_expr_test:
       - expr: count(wrapped:pg_conn_github_settle_failing)
         eval_time: 60m
@@ -80,25 +89,29 @@ tests:
         exp_alerts: []
 
   - name: only settled results moving (no failed series at all) gives no alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
       - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+10x120"
+        values: "0+5x240"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-conn-github-settle-failing
         exp_alerts: []
 
   - name: a failure burst shorter than the 10m for never fires
-    interval: 1m
+    interval: 30s
     input_series:
-      # Healthy 10 settles a minute. At 40m a burst of 100 failures lands: 100 of about 400 in the
-      # 30m window is 25 percent, pending for one eval. At 41m a catch-up of 1000 settles lands
+      - series: up{job="prometheus"}
+        values: "1x240"
+      # Healthy 5 settles per 30s. At 40m a burst of 100 failures lands: 100 of about 400 in the
+      # 30m window is 25 percent, pending for one eval. At 40m30s a catch-up of 1000 settles lands
       # and the ratio drops to about 7 percent, far inside the 10m for.
       - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0+10x40 1400+10x60"
+        values: "0+5x80 1400+5x120"
       - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "0x39 100x70"
+        values: "0x79 100x140"
     alert_rule_test:
       - eval_time: 40m
         alertname: pg-conn-github-settle-failing
@@ -111,10 +124,82 @@ tests:
         exp_alerts: []
 
   - name: no settle series at all gives no alert (noDataState is OK for this rule)
-    interval: 1m
+    interval: 30s
     input_series:
-      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
-        values: "1x120"
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_github_change_settle_other_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x240"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-settle-failing
+        exp_alerts: []
+
+  - name: the floor holds - 2 non-settled of 2 settles (ratio 1.0) does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      # Settled never moves; failed steps 0 to 1 at 30m and 1 to 2 at 31m, so the 30m window holds 2
+      # non-settled results and a ratio of 1.0 that would fire without the floor of 3.
+      - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5x240"
+      - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x59 1x2 2x179"
+    promql_expr_test:
+      - expr: count(wrapped:pg_conn_github_settle_failing)
+        eval_time: 55m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 55m
+        alertname: pg-conn-github-settle-failing
+        exp_alerts: []
+
+  - name: the floor is met - 4 non-settled with a ratio of 1.0 fires while awake
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5x240"
+      - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x59 1x2 2x2 3x2 4x175"
+    alert_rule_test:
+      - eval_time: 55m
+        alertname: pg-conn-github-settle-failing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+
+  - name: a sleep inside the 30m window suppresses it even though the host is awake at evaluation
+    interval: 30s
+    input_series:
+      # Self-scrape missing from 35m to 45m (a 10m sleep). At 60m the host has been awake for 15m,
+      # but the gap is still in the 30m window, so the gate is closed. At 100m the window is clean
+      # and the 21 percent ratio, held since the wake, fires.
+      - series: up{job="prometheus"}
+        values: "1x70 _x20 1x150"
+      - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+39.5x240"
+      - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+10.5x240"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-settle-failing
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: pg-conn-github-settle-failing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+
+  - name: an absent self-scrape closes the gate (the gate reads 0, not absent)
+    interval: 30s
+    input_series:
+      - series: pg_connector_github_change_settle{result="settled",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+39.5x240"
+      - series: pg_connector_github_change_settle{result="failed",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+10.5x240"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-conn-github-settle-failing
