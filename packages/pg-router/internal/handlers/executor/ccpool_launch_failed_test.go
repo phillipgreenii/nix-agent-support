@@ -11,7 +11,7 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/ccpool"
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
 	"github.com/phillipgreenii/pg-router/internal/handlers/item"
-	"github.com/phillipgreenii/x/gitclient"
+	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
 )
 
 // Tests for INV-CCH-34 and INV-CCH-38 as the ccpool executor realizes them: a
@@ -53,9 +53,6 @@ func TestRun_launchFailed_declinesWithRedactedTail_purgesReclaimsMutatesNothing(
 	}
 	if len(cc.Closed) != 1 || !cc.ClosedPurge[0] {
 		t.Errorf("the abandoned session must be purge-closed once; Closed=%v purge=%v", cc.Closed, cc.ClosedPurge)
-	}
-	if !h.reclaimed() {
-		t.Errorf("the worktree and anchor branch must be reclaimed; calls=%v", h.opener.WTM.Calls)
 	}
 	if len(bd.Updates) != 0 || len(bd.Comments) != 0 {
 		t.Errorf("a decline mutates no bead (no label, no human, no comment); updates=%v comments=%v", bd.Updates, bd.Comments)
@@ -101,34 +98,19 @@ func TestRun_cancelledContext_doesNotDecline(t *testing.T) {
 	if len(res.Actions) != 0 || len(bd.Updates) != 0 {
 		t.Errorf("no escalation or bead write on a cancelled context; res=%+v updates=%v", res, bd.Updates)
 	}
-	if !h.reclaimed() {
-		t.Errorf("the abandoned worktree is still reclaimed; calls=%v", h.opener.WTM.Calls)
-	}
 }
 
-// failingWTM is a WorktreeManager whose worktree add fails with an ordinary
-// (not disk-full) git error: a per-bead worktree defect.
-type failingWTM struct{ lowDiskWTM }
-
-func (failingWTM) CreateWorktree(context.Context, string, string, gitclient.CreateWorktreeOptions) (*gitclient.Handle, error) {
-	return nil, &gitclient.GitError{ExitCode: 128, Stderr: "fatal: a branch named 'pg-router/zr-w' already exists"}
-}
-
-// A non-low-disk isolation failure (before any session exists) is NOT a decline:
-// it is an accepted failure that writes no label and escalates nothing.
+// A non-low-disk isolation failure (before any session exists; here a
+// worktree role with no pg-gwm client) is NOT a decline: it is an accepted
+// failure that writes no label and escalates nothing.
 func TestRun_isolationFailure_isAcceptedFailureWithNoLabel(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{Show: map[string]string{"zr-w": `{"id":"zr-w","status":"open","labels":["pool-launch-fail"]}`}}
 	cc := &dtest.FakeCC{}
 	e := newExec(cc, bd, cfg)
-	e.deps.GitOpener = func(_ context.Context, dir string) (gitclient.WorktreeManager, error) {
-		if dir == cfg.WorktreeDir+"/zr-w" {
-			return nil, gitclient.ErrNotARepository
-		}
-		return failingWTM{}, nil
-	}
-	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
+	role := workerRole(cfg)
+	role.CCPool.Isolation = roles.IsolationConfig{}
+	d := DispatchContext{Role: role, Item: item.Item{ID: "zr-w"}}
 
 	res, err := e.run(context.Background(), d)
 

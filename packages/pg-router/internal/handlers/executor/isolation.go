@@ -15,7 +15,6 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/parknote"
 	"github.com/phillipgreenii/pg-router/internal/handlers/query"
 	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
-	"github.com/phillipgreenii/pg-router/internal/handlers/worktree"
 )
 
 // Isolation prepares the WORKSPACE_ROOT a dispatched ccpool session runs in,
@@ -40,7 +39,9 @@ type Isolation interface {
 func newIsolation(cfg roles.IsolationConfig, deps Deps) Isolation {
 	switch cfg.Type {
 	case "", "worktree":
-		return worktreeIsolation{open: deps.gitOpener(), worktreeDir: deps.Cfg.WorktreeDir, repoRoot: deps.Cfg.RepoRoot}
+		// The worktree strategy is served by pg-gwm leases (gwmIsolation), never
+		// by this factory: reaching it means no pg-gwm client was wired.
+		return errIsolation{err: ErrNoGWM}
 	case "none":
 		return noneIsolation{repoRoot: deps.Cfg.RepoRoot}
 	case "path":
@@ -54,19 +55,11 @@ func newIsolation(cfg roles.IsolationConfig, deps Deps) Isolation {
 	}
 }
 
-// worktreeIsolation is the long-standing default: a fresh, isolated per-item
-// git worktree so a worker never runs on whatever branch RepoRoot happens to be
-// on (pg2-yukh root cause #2). Thin wrapper around internal/worktree.Ensure,
-// which is built on x/gitclient's WorktreeManager role (pg2-mj9n0).
-type worktreeIsolation struct {
-	open        worktree.Opener
-	worktreeDir string
-	repoRoot    string
-}
-
-func (w worktreeIsolation) Ensure(ctx context.Context, itemID string) (string, error) {
-	return worktree.Ensure(ctx, w.open, w.worktreeDir, w.repoRoot, itemID)
-}
+// ErrNoGWM is returned when a role with worktree isolation is dispatched and
+// no pg-gwm client is wired (Deps.GWM == nil). The handler creates no
+// worktree of its own, so the dispatch fails hard instead of running in the
+// shared checkout or creating a checkout outside pg-gwm's accounting.
+var ErrNoGWM = errors.New("worktree isolation needs a pg-gwm client and none is configured; this handler creates no worktree of its own")
 
 // noneIsolation creates nothing: the dispatched session's WORKSPACE_ROOT is
 // RepoRoot directly. For a role whose own prompt/skill manages its own

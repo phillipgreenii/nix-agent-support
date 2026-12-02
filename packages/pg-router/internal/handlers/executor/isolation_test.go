@@ -3,6 +3,7 @@ package executor
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -70,26 +71,25 @@ func (c *fakeCmd) Run(_ context.Context, argv []string) ([]byte, error) {
 	return []byte(out), nil
 }
 
-func TestNewIsolation_worktreeIsDefault(t *testing.T) {
+// The worktree strategy is served only by pg-gwm leases; the factory refuses
+// it and creates nothing.
+func TestNewIsolation_worktreeIsRefusedWithoutGWM(t *testing.T) {
 	dir := t.TempDir()
 	worktreeDir := filepath.Join(dir, "worktrees")
-	want := filepath.Join(worktreeDir, "bead-1")
-	g := &fakeGitOpener{missingAt: map[string]bool{want: true}}
+	g := &fakeGitOpener{}
 	deps := Deps{Cfg: testCfg(dir, worktreeDir), GitOpener: g.Open}
 
 	for _, typ := range []string{"", "worktree"} {
 		got, err := newIsolation(roles.IsolationConfig{Type: typ}, deps).Ensure(context.Background(), "bead-1")
-		if err != nil {
-			t.Fatalf("Type=%q: unexpected error: %v", typ, err)
-		}
-		if got != want {
-			t.Fatalf("Type=%q: workspaceRoot = %q, want %q", typ, got, want)
+		if !errors.Is(err, ErrNoGWM) || got != "" {
+			t.Fatalf("Type=%q: got (%q, %v), want (\"\", ErrNoGWM)", typ, got, err)
 		}
 	}
-	// Both calls must have gone through the real worktree.Ensure — proven by
-	// the CreateWorktree invocation appearing in the fake's call log.
-	if len(g.wtm.calls) == 0 {
-		t.Fatalf("expected a CreateWorktree call, got none; opens=%v", g.calls)
+	if len(g.calls) != 0 || len(g.wtm.calls) != 0 {
+		t.Fatalf("nothing may be opened or created; opens=%v wtm=%v", g.calls, g.wtm.calls)
+	}
+	if _, err := os.Stat(worktreeDir); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("the worktree dir must not be created: %v", err)
 	}
 }
 

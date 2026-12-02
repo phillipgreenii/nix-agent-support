@@ -729,6 +729,37 @@ func TestLoad_worktreeDir_configWinsOverEnv(t *testing.T) {
 	}
 }
 
+// The worktree directory key and variable are still accepted (the nix side sets
+// both until its companion change lands) but deprecated: each use warns, and
+// leaving them unset warns about nothing.
+func TestLoad_worktreeDir_acceptedWithDeprecationWarning(t *testing.T) {
+	var buf strings.Builder
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	t.Setenv("PG_ROUTER_WORKTREE_DIR", "/env/wt")
+	writeCfg(t, "[pool]\nworktree_dir = \"/config/wt\"\n")
+	if _, err := Load(); err != nil {
+		t.Fatalf("both settings must still be accepted: %v", err)
+	}
+	for _, src := range []string{"PG_ROUTER_WORKTREE_DIR", "[pool].worktree_dir"} {
+		if !strings.Contains(buf.String(), "deprecated") || !strings.Contains(buf.String(), src) {
+			t.Errorf("want a deprecation warning naming %q; log:\n%s", src, buf.String())
+		}
+	}
+
+	buf.Reset()
+	t.Setenv("PG_ROUTER_WORKTREE_DIR", "")
+	writeCfg(t, "[pool]\n")
+	if _, err := Load(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "worktree_dir") {
+		t.Errorf("no warning expected when unset; log:\n%s", buf.String())
+	}
+}
+
 // A [pool] table that omits worktree_dir must NOT clobber the env value.
 func TestLoad_worktreeDir_envWhenConfigOmitsKey(t *testing.T) {
 	t.Setenv("PG_ROUTER_WORKTREE_DIR", "/env/wt")

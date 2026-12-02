@@ -84,6 +84,7 @@ func drainLikeRole(name string, cfg config.Config) roles.Role {
 			OnFailure: roles.AddHuman, OnDispatchFail: roles.DispatchLeave,
 			PromptBody: workerPromptBody, Prompt: mustParsePrompt(name, workerPromptBody),
 			Budget: cfg.WorkerBudget(), BudgetStopEscalateAfter: 1,
+			Isolation: roles.IsolationConfig{Type: "none"},
 		},
 	}
 }

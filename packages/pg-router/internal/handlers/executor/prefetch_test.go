@@ -10,7 +10,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/phillipgreenii/pg-router/internal/handlers/ccpool"
 	"github.com/phillipgreenii/pg-router/internal/handlers/config"
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
 	"github.com/phillipgreenii/pg-router/internal/handlers/item"
@@ -389,51 +388,6 @@ func (d Deps) gitRunOut(ctx context.Context, dir string, args ...string) (string
 	var b strings.Builder
 	err := d.gitRun()(ctx, dir, &b, args...)
 	return strings.TrimSpace(b.String()), err
-}
-
-// Dispatch wiring: the pre-fetch runs after isolation and before the session
-// launches, and the rendered nudge carries its outcome.
-func TestDispatch_prefetchRunsBeforeLaunchAndFeedsPrompt(t *testing.T) {
-	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
-	body := `rev={{.Prefetch.Rev}} ok={{.Prefetch.OK}} diff={{.Prefetch.DiffFile}} numstat={{.Prefetch.NumstatFile}}`
-	pf := roles.PrefetchConfig{Rev: testRev, DiffBase: "origin/main"}
-	role := reviewRole(cfg)
-	role.CCPool.PromptBody = body
-	role.CCPool.Prompt = mustParsePrompt("review", body)
-	role.CCPool.Isolation = roles.IsolationConfig{Prefetch: &pf}
-
-	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-pf": {"in_progress", "closed"}}}
-	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-review-zr-pf", Live: true, State: ccpool.StateWorking}}}}
-	g := &scriptGit{local: map[string]bool{goodSHA: true, "origin/main": true}}
-	deps := newExec(cc, bd, cfg).deps
-	g.excludeFile = filepath.Join(t.TempDir(), "info", "exclude")
-	deps.GitRun = g.run
-	deps.ExternalID = "pg-router-review-zr-pf"
-	deps.Git = &dtest.NoopGit{}
-	deps.GitOpener = (&dtest.NoopGitOpener{}).Open
-	// The worktree dir must exist for the manifest, as it does once git created it.
-	wt := filepath.Join(cfg.WorktreeDir, "zr-pf")
-	if err := os.MkdirAll(wt, 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	d := DispatchContext{Role: role, Item: prefetchItem(goodSHA)}
-	if _, err := (ccpoolExecutor{}).Dispatch(context.Background(), d, deps); err != nil {
-		t.Fatalf("dispatch: %v", err)
-	}
-
-	if len(cc.SentText) != 1 {
-		t.Fatalf("want one nudge, got %d", len(cc.SentText))
-	}
-	want := "rev=" + goodSHA + " ok=true diff=" + filepath.Join(wt, ".pg-router", "diff.patch") +
-		" numstat=" + filepath.Join(wt, ".pg-router", "numstat.txt")
-	if !strings.Contains(cc.SentText[0], want) {
-		t.Errorf("nudge = %q, want it to contain %q", cc.SentText[0], want)
-	}
-	if !g.has("checkout --detach --quiet " + goodSHA) {
-		t.Errorf("checkout must have run before launch; calls=%v", g.calls)
-	}
 }
 
 func TestRenderNudge_prefetchFieldsEmptyWithoutPrefetchBlock(t *testing.T) {

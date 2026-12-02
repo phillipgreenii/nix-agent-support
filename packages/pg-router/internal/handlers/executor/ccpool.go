@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -147,21 +145,14 @@ var ErrPoolAtCapacity = errors.New("ccpool: no free slot")
 // nothing.
 var ErrPoolCapacityUnknown = errors.New("ccpool: pool capacity unknown")
 
-// ErrLowDisk re-exports internal/worktree.ErrLowDisk under this package's own
-// Err* naming (bead pg2-8vn8t), mirroring ErrPoolAtCapacity/
-// ErrPoolCapacityUnknown just above: a worktree-isolation failure caused by
-// the filesystem running out of room is a transient, SYSTEM-WIDE condition,
-// never a bead-specific defect — the 2026-09-23 incident's repeated
-// 'git worktree add ... exit 128' failures escalated several UNRELATED beads
-// to `human` (one per dispatch that happened to land while the volume was
-// full), which is exactly the noise this sentinel exists to stop. It is the
-// SAME error value as worktree.ErrLowDisk (not a distinct wrapping sentinel),
-// so errors.Is(err, ErrLowDisk) and errors.Is(err, worktree.ErrLowDisk) match
-// identically; this alias exists purely so callers outside this file (e.g.
-// internal/wire's BusyDeclineFor, which already
-// references this package's other two sentinels this same way) never need
-// their own import of internal/worktree just to check it.
-var ErrLowDisk = worktree.ErrLowDisk
+// ErrLowDisk marks a worktree-isolation refusal caused by the filesystem
+// running out of room (pg-gwm's low-disk exit maps to it). It is a transient,
+// SYSTEM-WIDE condition, never a bead-specific defect, so the dispatch
+// declines busy (wire's BusyDeclineFor) instead of escalating one bead per
+// dispatch that happened to land while the volume was full. It survives the
+// removal of the handler's own worktree creator because the pg-gwm path still
+// produces it.
+var ErrLowDisk = errors.New("worktree: low disk space")
 
 // ErrSessionInFlight: an earlier attempt of the same bead and role is in flight
 // (its turn is in progress, or a handler still holds its supervision lease) and
@@ -327,29 +318,15 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 	// back to RepoRoot for that strategy (a role using "none" gets RepoRoot on
 	// purpose, by its own explicit config, not as a fallback).
 	//
-	// Remember whether the per-bead worktree already existed: only a worktree
-	// THIS dispatch created is reclaimed if the dispatch dies before a session
-	// takes ownership of it (reclaimAbandonedWorktree, pg2-w3usi).
-	//
-	// Hold the per-bead worktree lock (SHARED) from before the worktree exists
-	// until this dispatch returns, so the worktree-keyed sweep can tell a worktree
-	// a live dispatch is using from one a killed handler leaked (pg2-ganjb,
-	// INV-CCH-19). A SIGKILL drops the lock with the process.
+	// A worktree-isolation role leases its checkout from pg-gwm (ADR 0126),
+	// which owns slot accounting, the disk floor and the reaper. With no pg-gwm
+	// client wired the dispatch is a hard error: this handler creates no
+	// worktree of its own.
 	useGWM := r.useGWM(cc)
 	if usesWorktreeIsolation(cc.Isolation) && !useGWM {
-		defer r.holdWorktreeLock(ctx, d.Item.ID)()
+		return participant.Report{}, fmt.Errorf("isolation %s: %w", d.Item.ID, ErrNoGWM)
 	}
-	preexisting := usesWorktreeIsolation(cc.Isolation) && !useGWM && r.worktreePathExists(d.Item.ID)
-	// Free-space floor (INV-CCH-8): creating a worktree writes gigabytes, so a
-	// NEW worktree is only started while the volume keeps at least
-	// Cfg.MinFreeBytes free, above the floors other tools on the machine act on.
-	// A worktree that already exists is reused and adds nothing.
-	if usesWorktreeIsolation(cc.Isolation) && !useGWM && !preexisting {
-		if _, fErr := r.deps.checkFreeSpace(); fErr != nil {
-			slog.Warn("dispatch declined: free space below the worktree floor", "role", d.Role.Name, "bead", d.Item.ID, "err", fErr)
-			return participant.Report{}, fmt.Errorf("isolation %s: %w", d.Item.ID, fErr)
-		}
-	}
+	preexisting := false
 	var wt string
 	var wtErr error
 	if useGWM {
@@ -585,16 +562,6 @@ func (r *ccpoolRun) closeFailedDispatchSession(ctx context.Context, beadID strin
 		slog.Error("close of the session after a failed dispatch failed after retry; session may still hold a pool slot",
 			"external_id", r.deps.ExternalID, "bead", beadID, "err", err)
 	}
-}
-
-// worktreePathExists reports whether the per-bead worktree directory for
-// beadID is already on disk (worktree.Ensure keys it as WorktreeDir/<beadID>).
-// Read BEFORE Ensure to tell a worktree this dispatch creates from a reused
-// one. A stat error other than "does not exist" counts as existing: it fails
-// toward NOT reclaiming.
-func (r *ccpoolRun) worktreePathExists(beadID string) bool {
-	_, err := os.Stat(filepath.Join(r.deps.Cfg.WorktreeDir, beadID))
-	return err == nil || !errors.Is(err, fs.ErrNotExist)
 }
 
 // reclaimAbandonedWorktree removes the per-bead worktree and pg-router/<bead>

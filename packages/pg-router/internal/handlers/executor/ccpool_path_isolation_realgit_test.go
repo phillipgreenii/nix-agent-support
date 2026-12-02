@@ -122,27 +122,3 @@ func TestRealGitPathIsolation_dispatchRunsNoWorktreeAddOrRemove(t *testing.T) {
 		})
 	}
 }
-
-// A worktree an earlier worktree-isolation attempt left for the same bead is not
-// touched by a path-isolated dispatch (it is neither this role's nor removed).
-func TestRealGitPathIsolation_leavesAnExistingBeadWorktreeAlone(t *testing.T) {
-	for _, p := range abandonPoints {
-		t.Run(p.name, func(t *testing.T) {
-			h := newRealGitHarness(t)
-			previousTip := h.leavePreviousAttempt()
-			_, calls := h.withPathIsolation()
-
-			if err := h.dispatch(p.cc(h.launchHook(nil))); err == nil {
-				t.Fatal("an abandoned dispatch must report an error")
-			}
-
-			if got := calls(); len(got) != 0 {
-				t.Errorf("path isolation must run no worktree add/remove; calls = %v", got)
-			}
-			h.wantKept()
-			if got := h.branchTip(); got != previousTip {
-				t.Errorf("branch %s must keep the previous attempt's commit %s, got %s", realGitBranch, previousTip, got)
-			}
-		})
-	}
-}

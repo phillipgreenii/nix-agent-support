@@ -443,6 +443,7 @@ func (r *Registry) decodeRoleSet(path, configDir string, c *Config) (roles.RoleS
 	// (repo) takes precedence over PG_ROUTER_WORKTREE_DIR (env, global). An absent
 	// key leaves the env/default value intact.
 	if shape.Pool.WorktreeDir != "" {
+		slog.Warn(worktreeDirDeprecation, "source", "[pool].worktree_dir")
 		c.WorktreeDir = shape.Pool.WorktreeDir
 	}
 	for key, val := range map[string]string{

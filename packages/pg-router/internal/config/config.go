@@ -417,7 +417,10 @@ func loadWith(ctx context.Context, src Sources, loc CommandLocator) (Config, err
 	// role identity now lives only in config / built-in defaults (spec C decision 7).
 	c.RepoRoot = src.envStr("PG_ROUTER_REPO_ROOT", c.RepoRoot)
 	c.BeadsPrefix = src.envStr("PG_ROUTER_BEADS_PREFIX", c.BeadsPrefix)
-	c.WorktreeDir = src.envStr("PG_ROUTER_WORKTREE_DIR", c.WorktreeDir)
+	if v := src.envStr("PG_ROUTER_WORKTREE_DIR", ""); v != "" {
+		slog.Warn(worktreeDirDeprecation, "source", "PG_ROUTER_WORKTREE_DIR")
+		c.WorktreeDir = v
+	}
 	c.MaxWait = src.envSecs("PG_ROUTER_MAX_WAIT", c.MaxWait)
 	c.PollInterval = src.envSecs("PG_ROUTER_POLL_INTERVAL", c.PollInterval)
 	c.LoadBackoffThreshold = src.envFloat("PG_ROUTER_LOAD_BACKOFF_THRESHOLD", c.LoadBackoffThreshold)
@@ -502,6 +505,14 @@ func loadWith(ctx context.Context, src Sources, loc CommandLocator) (Config, err
 // gitProbeTimeout bounds the startup git-common-dir probe (a var so tests can
 // shorten it).
 var gitProbeTimeout = 5 * time.Second
+
+// worktreeDirDeprecation is the warning logged when the worktree directory is
+// configured. pg-router creates no worktrees any more (checkouts are leased
+// from pg-gwm), so the setting is deprecated; it is still accepted because the
+// hygiene sweeps of leftover legacy checkouts, the interrupted-checkout reclaim
+// and the census key on it. Unknown keys are rejected only after the nix
+// companion that stops setting it has landed.
+const worktreeDirDeprecation = "worktree_dir / PG_ROUTER_WORKTREE_DIR is deprecated: pg-router no longer creates worktrees (pg-gwm leases them); the value is still read only by the leftover-checkout sweeps"
 
 // resolveConfigPath resolves the DEFAULT .pg-router/config.toml location for
 // repoRoot: <canonical-clone-root>/.pg-router/config.toml, found by running

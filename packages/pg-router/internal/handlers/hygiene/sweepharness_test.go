@@ -162,13 +162,31 @@ func (h *sweepHarness) git(dir string, args ...string) string {
 	return string(out)
 }
 
-// leak creates the per-bead worktree exactly as dispatch does (worktree.Ensure:
-// pg-router/<bead> off HEAD) and ages it.
+// createBeadWorktree puts a legacy per-bead worktree (<dir>/<bead> on branch
+// pg-router/<bead>, off HEAD) on disk: the hygiene sweeps still reconcile
+// leftovers of that shape, though nothing creates them any more.
+func createBeadWorktree(ctx context.Context, open worktree.Opener, worktreeDir, repoRoot, beadID string) (string, error) {
+	path := filepath.Join(worktreeDir, beadID)
+	if err := os.MkdirAll(worktreeDir, 0o755); err != nil {
+		return "", err
+	}
+	wm, err := open(ctx, repoRoot)
+	if err != nil {
+		return "", err
+	}
+	h, err := wm.CreateWorktree(ctx, path, "pg-router/"+beadID, gitclient.CreateWorktreeOptions{ResetBranch: true})
+	if err == nil && h != nil {
+		err = h.Wait()
+	}
+	return path, err
+}
+
+// leak creates a legacy per-bead worktree (pg-router/<bead> off HEAD) and ages it.
 func (h *sweepHarness) leak(bead string) string {
 	h.t.Helper()
-	path, err := worktree.Ensure(context.Background(), h.opener, h.wtDir, h.repo, bead)
+	path, err := createBeadWorktree(context.Background(), h.opener, h.wtDir, h.repo, bead)
 	if err != nil {
-		h.t.Fatalf("worktree.Ensure(%s): %v", bead, err)
+		h.t.Fatalf("createBeadWorktree(%s): %v", bead, err)
 	}
 	old := h.nowFixed.Add(-time.Hour)
 	if err := os.Chtimes(filepath.Join(path, ".git"), old, old); err != nil {

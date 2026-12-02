@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
@@ -49,7 +50,8 @@ func fastCfg() config.Config {
 	c := config.Default()
 	c.MaxWait = 50 * time.Millisecond
 	c.PollInterval = time.Millisecond
-	c.MinFreeBytes = 0 // the floor has its own tests; keep the rest independent of the host disk
+	c.MinFreeBytes = 0
+	c.RepoRoot = "/repo" // the "none" isolation the test roles use runs in RepoRoot
 	return c
 }
 
@@ -75,7 +77,7 @@ func feedbackRole(config.Config) roles.Role {
 		CCPool: &roles.CCPoolConfig{
 			Actor: "pgii-pool__process-feedback", SkillMD: "",
 			Completion: roles.CloseOnly, OnFailure: roles.Unclaim, OnDispatchFail: roles.DispatchUnclaim,
-			AuthorshipGuard: false, PromptBody: feedbackPromptBody, Prompt: mustParsePrompt("feedback", feedbackPromptBody),
+			AuthorshipGuard: false, Isolation: roles.IsolationConfig{Type: "none"}, PromptBody: feedbackPromptBody, Prompt: mustParsePrompt("feedback", feedbackPromptBody),
 			Budget: budget.Budget{}, // unlimited => no watchdog
 		},
 	}
@@ -87,7 +89,7 @@ func workerRole(cfg config.Config) roles.Role {
 		CCPool: &roles.CCPoolConfig{
 			Actor: "pgii-pool__worker", SkillMD: "",
 			Completion: roles.CloseOrHandback, OnFailure: roles.AddHuman, OnDispatchFail: roles.DispatchLeave,
-			AuthorshipGuard: true, PromptBody: workerPromptBody, Prompt: mustParsePrompt("worker", workerPromptBody),
+			AuthorshipGuard: true, Isolation: roles.IsolationConfig{Type: "none"}, PromptBody: workerPromptBody, Prompt: mustParsePrompt("worker", workerPromptBody),
 			Budget: cfg.WorkerBudget(),
 		},
 	}
@@ -99,7 +101,7 @@ func reviewRole(cfg config.Config) roles.Role {
 		CCPool: &roles.CCPoolConfig{
 			Actor: "pgii-pool__review", SkillMD: "",
 			Completion: roles.CloseOrHandback, OnFailure: roles.AddHuman, OnDispatchFail: roles.DispatchLeave,
-			AuthorshipGuard: false, PromptBody: reviewPromptBody, Prompt: mustParsePrompt("review", reviewPromptBody),
+			AuthorshipGuard: false, Isolation: roles.IsolationConfig{Type: "none"}, PromptBody: reviewPromptBody, Prompt: mustParsePrompt("review", reviewPromptBody),
 			Budget: cfg.WorkerBudget(),
 		},
 	}
@@ -1685,26 +1687,43 @@ func verbOf(res participant.Report) participant.Verb {
 	return res.Actions[0].Verb
 }
 
-// pg2-yukh #2: the worker session must launch in a FRESH per-bead worktree
-// (<WorktreeDir>/<beadID>), never the shared monorepo at Cfg.RepoRoot.
-func TestDispatch_launchesInFreshPerBeadWorktree(t *testing.T) {
-	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
-	// Bead closes fast so run() returns cleanly (mirror TestWaitDone_workerCloses).
-	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress", "closed"}}}
-	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateWorking}}}}
-	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
-	deps := newExec(cc, bd, cfg).deps
-	deps.ExternalID = "pg-router-worker-zr-w"
-	deps.Git = &dtest.NoopGit{}
-	deps.GitOpener = (&dtest.NoopGitOpener{}).Open
-	_, err := ccpoolExecutor{}.Dispatch(context.Background(), d, deps)
-	if err != nil {
-		t.Fatalf("dispatch should succeed (bead closed), got %v", err)
-	}
-	want := filepath.Join(cfg.WorktreeDir, "zr-w")
-	if cc.EnsuredCwd != want {
-		t.Errorf("session launched at %q, want fresh worktree %q (not RepoRoot %q)", cc.EnsuredCwd, want, cfg.RepoRoot)
+// A role with worktree isolation and no pg-gwm client is a hard dispatch
+// error: the handler creates no worktree of its own, so nothing is created
+// (not even the configured worktree directory), no session is launched and no
+// bead is touched.
+func TestDispatch_worktreeIsolationWithoutGWM_isAHardErrorAndCreatesNothing(t *testing.T) {
+	for _, typ := range []string{"", "worktree"} {
+		t.Run("type="+typ, func(t *testing.T) {
+			cfg := fastCfg()
+			cfg.WorktreeDir = filepath.Join(t.TempDir(), "legacy-worktrees")
+			bd := &dtest.ScriptBD{}
+			cc := &dtest.FakeCC{}
+			role := workerRole(cfg)
+			role.CCPool.Isolation = roles.IsolationConfig{Type: typ}
+			deps := newExec(cc, bd, cfg).deps
+			deps.ExternalID = "pg-router-worker-zr-w"
+			deps.Git = &dtest.NoopGit{}
+			opener := &dtest.NoopGitOpener{}
+			deps.GitOpener = opener.Open
+			if deps.GWM != nil {
+				t.Fatal("precondition: GWM must be nil")
+			}
+
+			_, err := ccpoolExecutor{}.Dispatch(context.Background(), DispatchContext{Role: role, Item: item.Item{ID: "zr-w"}}, deps)
+
+			if !errors.Is(err, ErrNoGWM) {
+				t.Fatalf("err = %v, want errors.Is(err, ErrNoGWM)", err)
+			}
+			if errors.Is(err, ErrLowDisk) || errors.Is(err, ErrPoolAtCapacity) {
+				t.Fatalf("a missing pg-gwm client is not a decline: %v", err)
+			}
+			if _, statErr := os.Stat(cfg.WorktreeDir); !errors.Is(statErr, fs.ErrNotExist) {
+				t.Errorf("no directory may be created under the worktree dir; stat err = %v", statErr)
+			}
+			if len(cc.Ensured) != 0 || len(opener.WTM.Calls) != 0 || len(bd.Updates) != 0 {
+				t.Errorf("nothing may be launched, created or mutated; ensured=%v wtm=%v updates=%v", cc.Ensured, opener.WTM.Calls, bd.Updates)
+			}
+		})
 	}
 }
 
@@ -2094,46 +2113,6 @@ func (lowDiskWTM) CreateWorktree(context.Context, string, string, gitclient.Crea
 func (lowDiskWTM) RemoveWorktree(context.Context, string, bool) error { return nil }
 func (lowDiskWTM) PruneWorktrees(context.Context) error               { return nil }
 
-// TestRun_isolationLowDiskDeclinesBusyNoEscalation proves a worktree-add
-// failure caused by a full filesystem (bead pg2-8vn8t) is classified
-// ErrLowDisk and mutates NO bead at all (no pool-launch-fail/human
-// escalation — see ccpool.go's own doc comment at its isolation-Ensure
-// error branch): before this fix, ANY isolation failure — including this
-// one — escalated per-bead via escalateLaunchFailure, which is exactly what
-// flooded several UNRELATED beads with `human` during the incident (each
-// dispatch that happened to land while the volume was full got its own
-// escalation for the SAME underlying cause). It must also stay distinct from
-// either pool-capacity sentinel — a third, independent "decline and retry
-// later" case, not a launch failure.
-func TestRun_isolationLowDiskDeclinesBusyNoEscalation(t *testing.T) {
-	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
-	bd := &dtest.ScriptBD{}
-	cc := &dtest.FakeCC{}
-	e := newExec(cc, bd, cfg)
-	path := filepath.Join(cfg.WorktreeDir, "zr-w")
-	e.deps.GitOpener = func(_ context.Context, dir string) (gitclient.WorktreeManager, error) {
-		if dir == path {
-			return nil, gitclient.ErrNotARepository // path doesn't exist yet -> attempt create
-		}
-		return lowDiskWTM{}, nil
-	}
-	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
-	_, err := e.run(context.Background(), d)
-	if !errors.Is(err, ErrLowDisk) {
-		t.Fatalf("err = %v, want errors.Is(err, ErrLowDisk)", err)
-	}
-	if errors.Is(err, ErrPoolAtCapacity) || errors.Is(err, ErrPoolCapacityUnknown) {
-		t.Fatalf("a low-disk isolation failure must not also satisfy either pool-capacity sentinel; err = %v", err)
-	}
-	if len(cc.Ensured) != 0 {
-		t.Fatal("no ccpool session may be launched when isolation itself failed")
-	}
-	if len(bd.Updates) != 0 {
-		t.Fatalf("low disk must not mutate the bead (no pool-launch-fail/human escalation); updates=%v", bd.Updates)
-	}
-}
-
 // TestRun_notIngestedClosesSession proves a never-ingested session is closed
 // (reason handler, via the CLI runner) before the bead is unclaimed, so a
 // ready-but-empty row does not hold a counted slot until idle_ttl.
@@ -2232,11 +2211,9 @@ func TestDispatch_redeliveryAfterSettle_launchesFreshSession(t *testing.T) {
 		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateWorking}}, // the nudge's liveness check
 		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateWorking}},
 		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateWorking}},
-		// att-1 has settled (idle) when its own finishWait runs: cleanupWorktree's
-		// needs_input, live-peer and quiet List reads, then closeSettledSession's
-		// re-read (4 Lists, INV-CCH-17), which closes it (non-purge).
-		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateIdle}},
-		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateIdle}},
+		// att-1 has settled (idle) when its own finishWait runs: closeSettledSession's
+		// re-read (INV-CCH-17) closes it (non-purge). The role has no worktree
+		// isolation, so no worktree cleanup reads precede it.
 		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateIdle}},
 		{{ExternalID: "att-1", Name: display, Live: true, State: ccpool.StateIdle}},
 		// By the time the redelivery lands the handler's close has stamped the row
@@ -2312,34 +2289,6 @@ func TestDispatch_watchdogHardStop_unclaimed(t *testing.T) {
 
 // --- pg2-4roho: dispatch-level end-to-end worktree cleanup coverage ---
 
-// TestDispatch_success_removesWorktree confirms decision item 1's primary
-// fix end-to-end: a normal successful dispatch removes its own per-bead
-// worktree immediately (RemoveWorktree with force=false — decision item 5's
-// own guard), rather than waiting on preshutdown.go's once-per-process sweep.
-func TestDispatch_success_removesWorktree(t *testing.T) {
-	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
-	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress", "closed"}}}
-	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateWorking}}}}
-	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
-	deps := newExec(cc, bd, cfg).deps
-	deps.ExternalID = "pg-router-worker-zr-w"
-	deps.Git = &dtest.NoopGit{}
-	opener := &dtest.NoopGitOpener{}
-	deps.GitOpener = opener.Open
-	_, err := ccpoolExecutor{}.Dispatch(context.Background(), d, deps)
-	if err != nil {
-		t.Fatalf("dispatch should succeed (bead closed), got %v", err)
-	}
-	wantWT := filepath.Join(cfg.WorktreeDir, "zr-w")
-	if !hasRemoveCall(opener, wantWT, false) {
-		t.Errorf("expected a RemoveWorktree(force=false) call for %s; calls=%v", wantWT, opener.WTM.Calls)
-	}
-	if !hasDeleteBranchCall(opener, "pg-router/zr-w", true) {
-		t.Errorf("expected a DeleteBranch(force=true) call for pg-router/zr-w (pg2-ci75j); calls=%v", opener.WTM.Calls)
-	}
-}
-
 // TestDispatch_needsInputTimeout_doesNotRemoveWorktree is the pg2-lyriv
 // regression guard at the Dispatch level: a session that stays needs_input
 // through MaxWait is still reported as a failure (unaffected — matches
@@ -2367,49 +2316,6 @@ func TestDispatch_needsInputTimeout_doesNotRemoveWorktree(t *testing.T) {
 	}
 	if anyDeleteBranchCall(opener) {
 		t.Errorf("needs_input session's branch must NOT be deleted; calls=%v", opener.WTM.Calls)
-	}
-}
-
-// TestDispatch_watchdogHardStop_removesWorktree extends
-// TestDispatch_watchdogHardStop_unclaimed with the worktree-cleanup
-// assertion: a budget hard-stop (the "timeout" of decision item 1's three
-// terminal outcomes) removes the worktree too — this fixture's session is
-// not needs_input, so needsInputAlive must not block it.
-func TestDispatch_watchdogHardStop_removesWorktree(t *testing.T) {
-	cfg := fastCfg()
-	cfg.BudgetTokens = 1000 // finite cap so the ramp trips it
-	cfg.WorktreeDir = t.TempDir()
-	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress"}}}
-	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, TranscriptPath: "/t", CWD: "/repo"}}}}
-	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
-	deps := newExec(cc, bd, cfg).deps
-	deps.ExternalID = "pg-router-worker-zr-w"
-	deps.Git = &dtest.NoopGit{}
-	opener := &dtest.NoopGitOpener{}
-	deps.GitOpener = opener.Open
-	// Same real-clock wrapping as TestDispatch_watchdogHardStop_unclaimed —
-	// see that test's own comment for why the watchdog and waitDone's manual
-	// clock must share a wall-clock timeline here.
-	origTick := deps.Tick
-	deps.Tick = func(ctx context.Context, d time.Duration) error {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(d):
-		}
-		return origTick(ctx, d)
-	}
-	deps.UsageReader = &dtest.RampReader{Seq: []usage.Snapshot{{OutputTokens: 2000}}} // immediately >100%
-	_, err := ccpoolExecutor{}.Dispatch(context.Background(), d, deps)
-	if err == nil {
-		t.Fatal("expected a budget error")
-	}
-	wantWT := filepath.Join(cfg.WorktreeDir, "zr-w")
-	if !hasRemoveCall(opener, wantWT, false) {
-		t.Errorf("expected a RemoveWorktree(force=false) call for %s after budget hard-stop; calls=%v", wantWT, opener.WTM.Calls)
-	}
-	if !hasDeleteBranchCall(opener, "pg-router/zr-w", true) {
-		t.Errorf("expected a DeleteBranch(force=true) call for pg-router/zr-w after budget hard-stop (pg2-ci75j); calls=%v", opener.WTM.Calls)
 	}
 }
 

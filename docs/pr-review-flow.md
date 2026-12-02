@@ -223,7 +223,8 @@ sequenceDiagram
 
 The review role reads `repo` / `pr_number` / `branch` / `head_sha` from the
 `review-pr` bead metadata (`builtin.go` (`reviewPromptBody`)); the worktree is
-keyed on the bead ID (`executor/ccpool.go` (`run` → `worktree.Ensure`)).
+leased from pg-gwm, named `<role>/<bead ID>` (`executor/ccpool.go` (`run` →
+`leaseWorktree`)); the handler creates no worktree of its own.
 
 **Review-input schema.** Every producer of a review payload — the
 `pg-router` review-role prompt, a human piping

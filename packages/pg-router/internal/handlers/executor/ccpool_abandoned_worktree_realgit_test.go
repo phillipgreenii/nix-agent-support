@@ -16,7 +16,6 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/item"
 	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
 	"github.com/phillipgreenii/pg-router/internal/handlers/sharedrepo"
-	"github.com/phillipgreenii/pg-router/internal/handlers/worktree"
 	"github.com/phillipgreenii/x/gitclient"
 	"github.com/phillipgreenii/x/gitfixture"
 )
@@ -282,26 +281,6 @@ func (h *realGitHarness) wantKept() {
 	}
 }
 
-// leavePreviousAttempt puts the worktree and anchor branch in place BEFORE the
-// dispatch, the way an earlier attempt of the same bead left them (through
-// worktree.Ensure, which dispatch itself uses), plus a commit of that attempt's
-// work on the branch. It returns the branch tip.
-func (h *realGitHarness) leavePreviousAttempt() string {
-	h.t.Helper()
-	ctx := h.t.Context()
-	if _, err := worktree.Ensure(ctx, h.open, h.wtDir, h.repo.Dir, realGitBead); err != nil {
-		h.t.Fatalf("previous attempt's worktree: %v", err)
-	}
-	c, err := h.client(ctx, h.wt)
-	if err != nil {
-		h.t.Fatalf("open previous attempt's worktree: %v", err)
-	}
-	if _, err := c.Run(ctx, "commit", "--allow-empty", "-m", "previous attempt's work"); err != nil {
-		h.t.Fatalf("previous attempt's commit: %v", err)
-	}
-	return h.branchTip()
-}
-
 // captureRealGitLog redirects slog's default logger into the returned buffer
 // until the test ends (the technique the other executor tests use).
 func captureRealGitLog(t *testing.T) *jsonlloggertest.Buffer {
@@ -320,142 +299,5 @@ func wantLogged(t *testing.T, logs *jsonlloggertest.Buffer, wants ...string) {
 		if !strings.Contains(out, w) {
 			t.Errorf("log must contain %q; got:\n%s", w, out)
 		}
-	}
-}
-
-// Control: a clean worktree this dispatch created, with no live session row, IS
-// reclaimed -- directory, git's registration of it, and the anchor branch. The
-// "kept" tests below change one thing each, so this proves the harness reaches
-// the reclaim and that git really removes what is kept elsewhere.
-func TestRealGitReclaim_cleanWorktreeCreatedHere_isReclaimed(t *testing.T) {
-	for _, p := range abandonPoints {
-		t.Run(p.name, func(t *testing.T) {
-			logs := captureRealGitLog(t)
-			h := newRealGitHarness(t)
-
-			if err := h.dispatch(p.cc(h.launchHook(nil))); err == nil {
-				t.Fatal("an abandoned dispatch must report an error")
-			}
-
-			h.wantLaunchedIntoRealWorktree()
-			h.wantReclaimed()
-			wantLogged(t, logs,
-				"dispatch: reclaiming worktree of a dispatch that never reached a running session",
-				"dispatch: worktree removed",
-				"dispatch: branch deleted")
-		})
-	}
-}
-
-// A worktree holding uncommitted work by the time the reclaim runs is kept: the
-// removal is non-force, so git itself refuses a dirty tree, and the anchor
-// branch is only deleted once the worktree is gone.
-func TestRealGitReclaim_dirtyWorktree_isKept(t *testing.T) {
-	dirtiers := []struct{ name, file, content string }{
-		{"untracked file", "wip.txt", "uncommitted work\n"},
-		{"modified tracked file", "tracked.txt", "edited, not committed\n"},
-	}
-	for _, p := range abandonPoints {
-		t.Run(p.name, func(t *testing.T) {
-			for _, d := range dirtiers {
-				t.Run(d.name, func(t *testing.T) {
-					logs := captureRealGitLog(t)
-					h := newRealGitHarness(t)
-					dirty := func(cwd string) {
-						if err := os.WriteFile(filepath.Join(cwd, d.file), []byte(d.content), 0o644); err != nil {
-							t.Fatalf("dirty the worktree: %v", err)
-						}
-					}
-
-					if err := h.dispatch(p.cc(h.launchHook(dirty))); err == nil {
-						t.Fatal("an abandoned dispatch must report an error")
-					}
-
-					h.wantLaunchedIntoRealWorktree()
-					h.wantKept()
-					if got, err := os.ReadFile(filepath.Join(h.wt, d.file)); err != nil || string(got) != d.content {
-						t.Errorf("the uncommitted work must survive intact: content %q, err %v", got, err)
-					}
-					// It is git's own refusal that kept it, not some other early exit.
-					wantLogged(t, logs, "worktree cleanup: remove failed", "modified or untracked files")
-				})
-			}
-		})
-	}
-}
-
-// A worktree that already existed before this dispatch (an earlier attempt's,
-// with that attempt's commit on the anchor branch) is never reclaimed by it,
-// even though it is clean and no session is live: it is left to finishWait and
-// the reconciles.
-func TestRealGitReclaim_preexistingWorktree_isKept(t *testing.T) {
-	for _, p := range abandonPoints {
-		t.Run(p.name, func(t *testing.T) {
-			h := newRealGitHarness(t)
-			previousTip := h.leavePreviousAttempt()
-
-			if err := h.dispatch(p.cc(h.launchHook(nil))); err == nil {
-				t.Fatal("an abandoned dispatch must report an error")
-			}
-
-			h.wantLaunchedIntoRealWorktree()
-			h.wantKept()
-			if !h.branchPresent() {
-				return // wantKept has already reported it
-			}
-			if got := h.branchTip(); got != previousTip {
-				t.Errorf("branch %s must still hold the previous attempt's commit %s, got %s", realGitBranch, previousTip, got)
-			}
-		})
-	}
-}
-
-// A session of this dispatch that is still live, or whose liveness cannot be
-// read, is never deprived of its working directory.
-func TestRealGitReclaim_liveOwnSession_isKept(t *testing.T) {
-	scenarios := []struct {
-		name   string
-		script func(h *realGitHarness, cc launchHookCC)
-		logged string
-	}{
-		{
-			name: "own session row is live",
-			script: func(h *realGitHarness, cc launchHookCC) {
-				// The purge-close did not stop it, so it may still reach ready.
-				cc.CloseErr = errors.New("ccpool close: boom")
-				cc.ListSeq = [][]ccpool.Session{{{ExternalID: realGitExt, Live: true, State: ccpool.StateStarting, CWD: h.wt}}}
-			},
-			logged: "abandoned worktree kept -- its session is still live",
-		},
-		{
-			name: "session list unreadable",
-			script: func(_ *realGitHarness, cc launchHookCC) {
-				// The dispatch's first read (prior sessions, INV-CCH-30) succeeds and
-				// finds nothing in flight; the reclaim's read then fails.
-				cc.ListErr = errors.New("ccpool list: transient")
-				cc.ListErrFrom = 1
-			},
-			logged: "abandoned worktree left for next sweep -- session list failed",
-		},
-	}
-	for _, p := range abandonPoints {
-		t.Run(p.name, func(t *testing.T) {
-			for _, s := range scenarios {
-				t.Run(s.name, func(t *testing.T) {
-					logs := captureRealGitLog(t)
-					h := newRealGitHarness(t)
-					cc := p.cc(h.launchHook(nil))
-					s.script(h, cc)
-
-					if err := h.dispatch(cc); err == nil {
-						t.Fatal("an abandoned dispatch must report an error")
-					}
-
-					h.wantLaunchedIntoRealWorktree()
-					h.wantKept()
-					wantLogged(t, logs, s.logged)
-				})
-			}
-		})
 	}
 }

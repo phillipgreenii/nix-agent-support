@@ -74,25 +74,22 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   fails (including a guard that went stale because the claim changed hands) MUST NOT be discarded: it
   MUST be logged, MUST be counted as one `death_release_failed` eventlog record, and the dispatch MUST
   report no unclaim/escalation verb for it. Bead `pg2-qyc3h`.
-- **`INV-CCH-8`** — when preparing per-bead isolation (`git worktree add`) fails because the
-  filesystem has run out of room, the handler MUST NOT treat it as a failure of that bead — a full
+- **`INV-CCH-8`** — when preparing per-bead isolation (leasing the checkout from pg-gwm) is refused
+  because the filesystem has run out of room, the handler MUST NOT treat it as a failure of that bead — a full
   disk is a transient, system-wide condition that would hit whichever bead happened to dispatch
   next, not a defect in the one that hit it first. It MUST signal this ONLY through the
   transport's pre-accept busy decline (`conformance.ExitBusy`, reason `low-disk`, kind `fault`,
   `INV-CCH-37`), mutating no bead, so the core simply re-offers the event later with backoff. This
   is consistent with `INV-CCH-3`/`INV-CCH-6`: a system-wide resource shortage is a pre-accept
   signal, not a post-accept or per-bead outcome.
-  - **Free-space floor before creation.** Before creating a NEW per-bead worktree the handler MUST
-    compare the free bytes of the volume holding the worktree directory against the configured
-    floor (`minFreeBytes`, default 25 GiB: the router's role gates admit work from 12 GiB, and one fresh
-    checkout of a large repository measured about 12 GiB, so a checkout started at the floor can
-    take free space below the recorder's 20 GiB low-space mode; that margin is given up). Below the floor it MUST create no worktree
-    and launch no session, and MUST decline exactly as above (reason `low-disk`, kind `fault`, the
-    measured free bytes and the floor in the reply detail), so the core's declined metric counts it
-    and the event log records it. A floor of `0` disables the check; a worktree that already exists
-    is reused without it; a free-space reading that cannot be taken passes (the guard never stops
-    dispatching by itself failing). The pool's total worktree bytes is the janitor census gauge
-    `ccpool_worktree_bytes`.
+  - **Free-space floor.** The handler no longer measures free space or creates worktrees itself:
+    pg-gwm owns the disk floor for the checkouts it leases, and its low-disk refusal takes the
+    decline above. The `minFreeBytes` setting is retained only so existing configurations still
+    load. A role with worktree isolation dispatched with no pg-gwm client configured MUST fail the
+    dispatch as an accepted failure (see the next bullet) and MUST create no directory.
+    The janitor census gauges `ccpool_worktree_count` and `ccpool_worktree_bytes` are KEPT: they
+    measure leftover legacy checkouts under the configured worktree directory, which the
+    leftover sweeps and the `reclaim-interrupted` subcommand still handle.
   - **Any other isolation failure.** A non-low-disk failure to prepare per-bead isolation (a
     per-bead worktree defect, before any session exists) is NOT a decline. It is an accepted failure
     (exit `1`) that adds no label to the bead and sets no `human`, and it counts as unsuccessful in

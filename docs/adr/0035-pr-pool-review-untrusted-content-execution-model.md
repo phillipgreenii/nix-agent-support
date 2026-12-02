@@ -47,7 +47,8 @@ hooks, `nix` build scripts, `Makefile`/format hooks). A read-only audit (bead co
   `~/.aws/credentials` / `~/.ssh/id_ed25519` / `~/.config/gh/hosts.yml` /
   `~/.claude/.credentials.json`; `Read`/`Grep`/`Glob` follow it and the review posts it out.
 - **Worktree teardown: absent.** `worktree.Ensure` reuses idempotently and never removes;
-  it also does not check out the PR head (the prompt does).
+  it also does not check out the PR head (the prompt does). _Superseded note: `worktree.Ensure`
+  was deleted; the handler leases its checkout from pg-gwm (ADR 0126)._
 
 ### Blocking findings resolved by this decision
 
@@ -83,7 +84,8 @@ complete boundary under an allow-default profile.
 
 0. **Trusted orchestrator pre-step (Template Method) — resolves B1 + B3 + checkout hooks.**
    The executor already runs a trusted pre-step (`worktree.Ensure`, `executor/ccpool.go:46`)
-   before creating the review session (`:63`). Extend it to fetch + hard-reset +
+   before creating the review session (`:63`). _Superseded note: `worktree.Ensure` was deleted
+   when ADR 0126 moved worktree creation to `pg-gwm` leases; the pre-step is now the lease._ Extend it to fetch + hard-reset +
    `git clean -ffdx` + check out the PR head with **hardened git** — `-c
 protocol.ext.allow=never -c protocol.file.allow=user -c core.hooksPath=/dev/null`, no
    attacker-controlled flags — and to write a review **diff artifact** the model reads via

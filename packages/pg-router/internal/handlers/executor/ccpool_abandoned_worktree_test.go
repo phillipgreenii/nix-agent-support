@@ -88,35 +88,6 @@ func (h *abandonedHarness) reclaimed() bool {
 	return hasRemoveCall(h.opener, h.wt, false) && hasDeleteBranchCall(h.opener, "pg-router/zr-w", true)
 }
 
-// The kill/cancel window: ctx is cancelled after the worktree exists but
-// before the session row does. The handler must still remove both.
-func TestRun_cancelBetweenWorktreeAndSession_reclaimsWorktreeAndBranch(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	fake := &dtest.FakeCC{}
-	h := newAbandonedHarness(t, cancelOnEnsureCC{FakeCC: fake, cancel: cancel}, workerRole)
-
-	err := h.dispatch(ctx)
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("err = %v, want it to wrap context.Canceled", err)
-	}
-	if !h.reclaimed() {
-		t.Fatalf("worktree and anchor branch must be reclaimed despite the cancelled ctx; calls=%v", h.opener.WTM.Calls)
-	}
-}
-
-func TestRun_sessionEnsureFails_reclaimsWorktreeAndBranch(t *testing.T) {
-	cc := &dtest.FakeCC{EnsureErr: errors.New("ccpool new: did not reach ready")}
-	h := newAbandonedHarness(t, cc, workerRole)
-
-	if err := h.dispatch(context.Background()); err == nil {
-		t.Fatal("ensure failure should error")
-	}
-	if !h.reclaimed() {
-		t.Fatalf("worktree and anchor branch must be reclaimed after a failed session Ensure; calls=%v", h.opener.WTM.Calls)
-	}
-}
-
 // A failed purge that leaves the abandoned session live (it may still reach
 // ready) must keep its working directory.
 func TestRun_sessionEnsureFails_sessionStillLive_keepsWorktree(t *testing.T) {
@@ -159,46 +130,6 @@ func TestRun_sessionEnsureFails_preexistingWorktree_isKept(t *testing.T) {
 	_ = h.dispatch(context.Background())
 	if anyRemoveCall(h.opener) || anyDeleteBranchCall(h.opener) {
 		t.Fatalf("a worktree that pre-existed the dispatch must not be reclaimed; calls=%v", h.opener.WTM.Calls)
-	}
-}
-
-// RemoveWorktree runs with force=false, so git refuses a dirty tree; the
-// anchor branch must then survive too.
-func TestRun_sessionEnsureFails_dirtyWorktree_keepsBranch(t *testing.T) {
-	cc := &dtest.FakeCC{EnsureErr: errors.New("ccpool new: did not reach ready")}
-	h := newAbandonedHarness(t, cc, workerRole)
-	var opens []string
-	h.run.deps.GitOpener = func(_ context.Context, dir string) (gitclient.WorktreeManager, error) {
-		opens = append(opens, dir)
-		if dir == h.wt && len(opens) == 1 {
-			return nil, gitclient.ErrNotARepository // first probe: not created yet
-		}
-		return failingRemoveWTM{}, nil
-	}
-
-	_ = h.dispatch(context.Background())
-	// probe(wt), open(repoRoot) for create, open(wt) for the failed remove;
-	// a branch delete would add a second open of repoRoot.
-	repoOpens := 0
-	for _, o := range opens {
-		if o == h.run.deps.Cfg.RepoRoot {
-			repoOpens++
-		}
-	}
-	if repoOpens != 1 {
-		t.Fatalf("a refused (dirty) removal must not be followed by a branch delete; opens=%v", opens)
-	}
-}
-
-func TestRun_nudgeNotIngested_reclaimsWorktreeAndBranch(t *testing.T) {
-	cc := &dtest.FakeCC{SendErr: ccpool.ErrPromptNotIngested}
-	h := newAbandonedHarness(t, cc, workerRole)
-
-	if err := h.dispatch(context.Background()); err == nil {
-		t.Fatal("dropped nudge must fail the dispatch")
-	}
-	if !h.reclaimed() {
-		t.Fatalf("worktree and anchor branch must be reclaimed when the nudge was never ingested; calls=%v", h.opener.WTM.Calls)
 	}
 }
 
