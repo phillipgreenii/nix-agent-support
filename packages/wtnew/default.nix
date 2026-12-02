@@ -2,6 +2,8 @@
   pkgs,
   bashBuilders,
   integrate-branch-support,
+  pg-gwm,
+  pb,
 }:
 let
   # Shared hermetic-by-construction bats git-fixture harness (pg2-j8fm8;
@@ -12,7 +14,13 @@ let
 
   wtnew = pkgs.callPackage ./wtnew {
     inherit (bashBuilders) mkBashScript;
-    inherit pkgs integrate-branch-support testSupport;
+    inherit
+      pkgs
+      integrate-branch-support
+      pg-gwm
+      pb
+      testSupport
+      ;
   };
 in
 {

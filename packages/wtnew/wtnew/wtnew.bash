@@ -133,3 +133,78 @@ wtnew_precommit_fact() {
   *) printf 'missing' ;;
   esac
 }
+
+# wtnew_gwm_config_path: print pg-gwm's configuration file path, resolved the
+# way `pb drain isolate` does (gwmConfigPath): $XDG_CONFIG_HOME/pg-gwm/config.toml,
+# else ~/.config/pg-gwm/config.toml.
+wtnew_gwm_config_path() {
+  if [ -n "${XDG_CONFIG_HOME:-}" ]; then
+    printf '%s/pg-gwm/config.toml' "$XDG_CONFIG_HOME"
+  else
+    printf '%s/.config/pg-gwm/config.toml' "${HOME:-}"
+  fi
+}
+
+# wtnew_gwm_writable_ancestor DIR: succeed when a file can be created in the
+# nearest EXISTING ancestor of DIR (pg-gwm creates the root on demand); the
+# same temp-file probe as `pb drain isolate` (writableAncestor).
+wtnew_gwm_writable_ancestor() {
+  local d="$1" probe
+  while :; do
+    if [ -d "$d" ]; then
+      probe="$(mktemp "$d/.wtnew-gwm-probe-XXXXXX" 2>/dev/null)" || return 1
+      rm -f "$probe"
+      return 0
+    fi
+    [ "$d" = "$(dirname "$d")" ] && return 1
+    d="$(dirname "$d")"
+  done
+}
+
+# wtnew_gwm_worktree_root ROOT: when pg-gwm manages the repository at ROOT,
+# print the worktree-root its lease would use and succeed; otherwise print
+# nothing and fail. This is option (a): a bash re-implementation of the rule
+# `pb drain isolate` applies (packages/pb/internal/drain/gwm.go useGwm):
+#   1. pg-gwm is on PATH and `pg-gwm config check` succeeds;
+#   2. the config file has a [repos."<path>"] (or [repos.'<path>']) table whose
+#      symlink-resolved key equals ROOT (a trailing comment on the header is
+#      tolerated, as in gwmRepoHeader); worktree-root defaults to <ROOT>.worktrees;
+#   3. the nearest existing ancestor of that worktree-root is writable.
+# A pre-check is mandatory: pg-gwm refuses nothing for an unconfigured
+# repository, so attempting a lease and falling back would create a worktree
+# under the default sibling root.
+wtnew_gwm_worktree_root() {
+  local root="$1" cfg line key resolved in=0 found=0 wtroot=""
+  local header_re='^[[:space:]]*\[repos\.("([^"]*)"|'"'"'([^'"'"']*)'"'"')\][[:space:]]*(#.*)?$'
+  local any_re='^[[:space:]]*\['
+  local root_re='^[[:space:]]*worktree-root[[:space:]]*=[[:space:]]*("([^"]*)"|'"'"'([^'"'"']*)'"'"')'
+  command -v pg-gwm >/dev/null 2>&1 || return 1
+  pg-gwm config check >/dev/null 2>&1 || return 1
+  cfg="$(wtnew_gwm_config_path)"
+  [ -r "$cfg" ] || return 1
+  root="$(cd -P "$root" 2>/dev/null && pwd -P)" || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line =~ $header_re ]]; then
+      key="${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
+      resolved="$(cd -P "$key" 2>/dev/null && pwd -P)" || resolved="$key"
+      if [ "$resolved" = "$root" ]; then
+        in=1
+        found=1
+        wtroot="$root.worktrees"
+      else
+        in=0
+      fi
+      continue
+    fi
+    if [[ $line =~ $any_re ]]; then
+      in=0
+      continue
+    fi
+    if [ "$in" = 1 ] && [[ $line =~ $root_re ]]; then
+      wtroot="${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
+    fi
+  done <"$cfg"
+  [ "$found" = 1 ] || return 1
+  wtnew_gwm_writable_ancestor "$wtroot" || return 1
+  printf '%s' "$wtroot"
+}

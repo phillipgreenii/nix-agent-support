@@ -7,6 +7,10 @@
 
 `wtnew {{pg2-abcde}}`
 
+- In a repository pg-gwm manages, the worktree is leased from pg-gwm (4h, role=manual) instead; stderr prints the `pg-gwm renew --name {{pg2-abcde}}` and `pg-gwm release --name {{pg2-abcde}}` commands:
+
+`wtnew {{pg2-abcde}}`
+
 - Branch from a specific ref instead of the resolved primary branch:
 
 `wtnew {{pg2-abcde}} --base {{origin/main}}`

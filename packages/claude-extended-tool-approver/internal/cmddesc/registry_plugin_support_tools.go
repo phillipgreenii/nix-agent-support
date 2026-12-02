@@ -107,6 +107,9 @@ var handToHumanSchema = CommandSchema{
 // `.worktrees`, declared as an implicit PathCreate so the ordinary write ladder
 // judges it exactly as it judges `git worktree add` (the leading positional there
 // is a PathCreate); a path outside the project's read-write zone is not approved.
+// In a repository pg-gwm manages, wtnew leases the worktree from pg-gwm instead
+// (under the configured worktree-root); the flags are unchanged and the modeled
+// `.worktrees` effect stays the conservative description of the raw path.
 var wtnewSchema = CommandSchema{
 	Name:       "wtnew",
 	Provenance: "wtnew --help ('Create a fresh git worktree for manual (non-drain) work'), packages/wtnew/wtnew/wtnew.sh show_help",

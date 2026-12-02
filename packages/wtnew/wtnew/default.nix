@@ -2,6 +2,10 @@
   mkBashScript,
   pkgs,
   integrate-branch-support,
+  pg-gwm,
+  # pb is a test-only dependency: the bats suite runs `pb drain isolate` on the
+  # same fixtures to prove wtnew's managed-repository decision agrees with it.
+  pb,
   testSupport ? null,
 }:
 mkBashScript {
@@ -12,11 +16,14 @@ mkBashScript {
     pkgs.git
     pkgs.jq
     integrate-branch-support
+    pg-gwm
   ];
   testDeps = [
     pkgs.git
     pkgs.jq
     integrate-branch-support
+    pg-gwm
+    pb
   ];
   inherit testSupport;
 }

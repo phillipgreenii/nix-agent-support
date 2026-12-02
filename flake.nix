@@ -644,7 +644,7 @@
             (import ./packages/wtnew {
               pkgs = final;
               inherit bashBuilders;
-              inherit (final) integrate-branch-support;
+              inherit (final) integrate-branch-support pg-gwm pb;
             }).wtnew.script;
           # wtdone (bead pg2-hpurf): guarded worktree teardown, the paired
           # counterpart to wtnew above -- lsof liveness guard, fsmonitor
@@ -21425,7 +21425,7 @@
             // (import ./packages/wtnew {
               inherit pkgs;
               bashBuilders = pkgs._agentSupportBashBuilders;
-              inherit (pkgs) integrate-branch-support;
+              inherit (pkgs) integrate-branch-support pg-gwm pb;
             }).checks
             # test-wtdone (bead pg2-hpurf). Same one-line idiom as wtnew
             # above: without this the suite (incl. the refuse-when-anchored
