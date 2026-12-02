@@ -54,3 +54,28 @@ func (q *Queue) AcceptedAfter(listenerID, eventID string, at time.Time) bool {
 	}
 	return false
 }
+
+// SupersededRedrive reports whether a redrive that has come due is pointless:
+// listenerID has already accepted a later event for the same entity than the
+// ORIGINAL delivery the redrive chain started from. AcceptedAfter at enqueue time
+// cannot see these: a burst of deliveries for one entity fails one after another,
+// and each redrive is enqueued before the later deliveries are accepted. By the
+// time the redrives come due those later deliveries have been worked, and only
+// the newest of them needs its redrive (the handler works from the entity's
+// current state, ADR 0121 D3). The comparison instant is the original event's
+// stamp when it is still retained, else the redrive's own.
+func (q *Queue) SupersededRedrive(listenerID, eventID string) bool {
+	q.mu.Lock()
+	at := time.Time{}
+	if e, ok := q.entries[eventID]; ok {
+		at = e.evt.At
+	}
+	if e, ok := q.entries[RedriveBase(eventID)]; ok {
+		at = e.evt.At
+	}
+	q.mu.Unlock()
+	if at.IsZero() {
+		return false
+	}
+	return q.AcceptedAfter(listenerID, eventID, at)
+}

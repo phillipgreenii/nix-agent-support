@@ -550,6 +550,15 @@ func (l *roleListener) Offer(o eventqueue.Offering) eventqueue.OfferResult {
 		return eventqueue.OfferResult{Accepted: false, Decline: eventqueue.DeclineUnavailable}
 	}
 	evt := o.Event
+	// A redrive that has come due is re-checked: a later delivery of the same
+	// entity may have been accepted while it waited, and then re-running this one
+	// is pointless (the handler works from the entity's current state). It is
+	// settled without a dispatch.
+	if evt.Generation > 0 && l.redriveQ != nil && l.redriveQ.SupersededRedrive(l.role.Name, evt.ID) {
+		slog.Info("orchestrator: redrive skipped when due; a later event for the same entity was already accepted",
+			"role", l.role.Name, "event", evt.ID, "generation", evt.Generation)
+		return eventqueue.OfferResult{Accepted: true, Decline: eventqueue.DeclineNone}
+	}
 	d := discover.DeriveContextFromQueueEvent(l.role, evt)
 	// started is the wall instant this run began; the queue's own in-flight instant
 	// (Offering.StartedAt) is preferred for the row so events.jsonl and the

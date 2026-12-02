@@ -599,7 +599,7 @@ func (g *Gatherer) gatherJiraXrefs(ctx context.Context, entityID string, show pr
 				raw, notFound, err := g.targetedCall(ctx, []string{"issue", "show", key}, beadsEnv)
 				switch {
 				case err != nil:
-					f.degrade("issue show")
+					f.degrade(degradedIssueShow(key, err))
 				case notFound:
 					// Well-formed negative answer, not a degradation — see
 					// this method's own doc comment.
@@ -673,6 +673,18 @@ func (g *Gatherer) repoFor(entityType, entityID string) string {
 		return ""
 	}
 	return g.cfg.RepoForEntity(entityType, entityID)
+}
+
+// degradedIssueShow names a failed issue show for Facts.Degraded: the verb,
+// the ticket key and, when the failure carries one, its error code (for
+// example "issue show DAG-266: unauthenticated"). The bare verb hid which
+// ticket failed and why from the run record.
+func degradedIssueShow(key string, err error) string {
+	name := "issue show " + key
+	if code := ErrorCode(err); code != "" {
+		name += ": " + code
+	}
+	return name
 }
 
 // degrade records name as the failing input IFF nothing has degraded this

@@ -844,10 +844,15 @@ retained events that are already expired but still owed to a listener, not only 
   per **registered** listener, `0` when idle. `role` is the listener id, the label
   `listener_in_flight` carries (`DEC-OBS-7`), so cardinality is bounded by configured roles (`DEC-OBS-9`
   "Bounds"). Both come from one queue pass under one lock, so they cannot disagree.
-- **No alert.** None reads these gauges. Operator ruling, 2026-11-02, verbatim: "hold on alert for now.
+- **No alert of its own.** No rule fires on these gauges alone. Operator ruling, 2026-11-02, verbatim: "hold on alert for now.
   i don't want noise due to incorrect tuning. we might need have different values per listener." The
-  existing `pg-router-queue-depth-growing` alert and the per-type `queue_depth`, `backlog` and
-  `queue_oldest_age` gauges keep their behavior; only their descriptions say they count retained events.
+  per-type `queue_depth`, `backlog` and `queue_oldest_age` gauges keep their behavior; only their descriptions
+  say they count retained events. Amended 2026-12-02: the existing `pg-router-queue-depth-growing` alert
+  now **requires** a real backlog read from `pg_router_listener_pending`: the bound role's minimum pending
+  over 30 minutes must be at least 10 (`min_over_time(...[30m]) >= 10`). It replaced an exclusion of roles whose
+  pending read 0 on every scrape of 10 minutes, which never applied to a busy lane (pending blips between 1
+  and 88 while the retained depth ramps by about 150 an hour on a weekday, about 800 after 5.5 hours) and so
+  fired on retained depth on weekday mornings. A dead consumer stays with `pg-router-queue-stalled`.
 
 ### `DEC-OBS-13` — a per-listener counter of events whose retention ended while a matching listener never accepted them <!-- uuid: 2c0e0f2d-0b7a-4487-9c1e-e44ca1ba4138 -->
 

@@ -221,14 +221,24 @@ groups:
       # (packages/pg-router/docs/decisions/observability.md). Not tightened here: the
       # ratio term is the pg2-7xvn8 plateau-noise guard, and loosening it needs
       # operator approval.
-      # Retention is not a backlog (DEC-OBS-12), same as pg-router-queue-stalled: a depth
-      # that rises only because events every listener already settled are retained for
-      # their time to live (pr.changed, 6 hours) is not a queue falling behind. The rule
-      # therefore maps type to role with the same pg_router_binding_info join as queue-stalled and
-      # applies `unless on(role) (min by (role) (min_over_time(pg_router_listener_pending[10m])) == 0)`,
-      # which drops a role whose pending gauge read 0 on every scrape of 10 minutes. It is an
-      # exclusion, not a requirement: a type no role binds, or a scrape with no pending
-      # series, leaves the rule as it was. The rise, ratio and presence terms are unchanged.
+      # Retention is not a backlog (DEC-OBS-12): pg_router_queue_depth also counts events
+      # every listener already settled, which stay for their time to live (pr.changed, 6
+      # hours), so on a weekday the depth ramps by about 150 an hour with nothing owed
+      # (about 800 after 5.5 hours). The rule therefore maps type to role with the same
+      # pg_router_binding_info join as queue-stalled and REQUIRES a real backlog of owed
+      # events: `and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10)`,
+      # at least 10 events waiting on every scrape of 30 minutes. This replaced an
+      # exclusion of roles whose pending gauge read 0 on every scrape of 10 minutes: a busy
+      # lane's pending count blips between 1 and 88, so that exclusion never applied and the
+      # rule fired on retained depth on weekday mornings (2026-11-03, 11-04, 11-16, 11-17,
+      # 11-19, and 2026-12-01 twice). Replay over 2026-11-30T15Z to 2026-12-01T22Z: the old
+      # expression was true for 24, 23 and 42 minutes, the new one for 4 and 6 minutes, so
+      # `for: 15m` is never met. It still catches a consumer that falls behind (10 or more
+      # offerable events waiting for 30 minutes while depth rises); a dead consumer is
+      # pg-router-queue-stalled, failing dispatches are pg-router-pr-dispatch-failed and
+      # pg-router-role-stalled. A type no role binds, or a scrape with no pending series,
+      # no longer fires (the requirement is not met). The rise, ratio and presence terms are
+      # unchanged.
       - uid: pg-router-queue-depth-growing
         title: pg-router queue depth is growing (by type)
         condition: C
@@ -239,7 +249,7 @@ groups:
           severity: warning
         annotations:
           summary: "pg-router queue depth for type {{ $labels.type }} has been growing"
-          description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type {{ $labels.type }} while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had events pending on at least one scrape of the last 10 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched. This is the exact per-type buildup observed live in pg2-5sirm. Boundary with pg-router-queue-slow-growth (the two are complementary, by ruling pg2-24s66z): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+          description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type {{ $labels.type }} while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in pg2-5sirm. Boundary with pg-router-queue-slow-growth (the two are complementary, by ruling pg2-24s66z): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
         data:
           - refId: A
             relativeTimeRange:
@@ -250,7 +260,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max without (role) ((delta(pg_router_queue_depth[1h]) >= 25 and delta(pg_router_queue_depth[30m]) >= 10 and delta(pg_router_queue_depth[15m]) >= 5 and delta(pg_router_queue_depth[15m] offset 15m) >= 5 and delta(pg_router_queue_depth[30m]) > 0.25 * avg_over_time(pg_router_queue_depth[30m]) and count_over_time(pg_router_queue_depth[30m]) >= 54) * on(type) group_left(role) pg_router_binding_info unless on(role) (min by (role) (min_over_time(pg_router_listener_pending[10m])) == 0))
+              expr: max without (role) ((delta(pg_router_queue_depth[1h]) >= 25 and delta(pg_router_queue_depth[30m]) >= 10 and delta(pg_router_queue_depth[15m]) >= 5 and delta(pg_router_queue_depth[15m] offset 15m) >= 5 and delta(pg_router_queue_depth[30m]) > 0.25 * avg_over_time(pg_router_queue_depth[30m]) and count_over_time(pg_router_queue_depth[30m]) >= 54) * on(type) group_left(role) pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10))
           - refId: B
             datasourceUid: __expr__
             model:

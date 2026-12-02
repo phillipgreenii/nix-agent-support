@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -226,7 +227,8 @@ func TestRedrive_RestartMidRedriveKeepsGeneration(t *testing.T) {
 }
 
 // A redrive is skipped when the role has since accepted a later event of the same
-// entity: only the last generation's failure then counts, and no second redrive is made.
+// entity: it is skipped when it is enqueued, and a redrive already waiting is skipped
+// again when it comes due, without a dispatch.
 func TestRedrive_SkippedWhenALaterEventForTheEntityWasAccepted(t *testing.T) {
 	start := time.Now()
 	h := &alwaysKilled{ok: map[string]bool{"pr-1@b": true}}
@@ -241,12 +243,48 @@ func TestRedrive_SkippedWhenALaterEventForTheEntityWasAccepted(t *testing.T) {
 	}
 	rig.q.Dispatch() // pr-1@b succeeds
 	rig.advance(2 * time.Hour)
-	rig.q.Dispatch() // pr-1@a~r1 fails: a later event for pr-1 was accepted
+	rig.q.Dispatch() // pr-1@a~r1 comes due: a later event for pr-1 was accepted, so it is not run
 	if len(rig.redrive.calls) != 1 {
 		t.Fatalf("redrives = %v, want only the first", rig.redrive.calls)
 	}
-	if len(rig.failed.calls) != 1 {
-		t.Fatalf("failed dispatches = %v, want 1", rig.failed.calls)
+	if len(rig.failed.calls) != 0 {
+		t.Fatalf("failed dispatches = %v, want none (the redrive was skipped, not run)", rig.failed.calls)
+	}
+	for _, c := range h.calls {
+		if c == "pr-1@a~r1" {
+			t.Fatalf("handler calls = %v, the superseded redrive must not be dispatched", h.calls)
+		}
+	}
+}
+
+// A burst of deliveries for one entity fails one after another, so each redrive is
+// enqueued before the later deliveries are accepted; when the redrives come due
+// only the newest delivery's redrive runs (a due redrive is re-checked, and the
+// older ones are skipped).
+func TestRedrive_DueRedrivesOfABurstCoalesceToTheNewest(t *testing.T) {
+	start := time.Now()
+	h := &alwaysKilled{}
+	rig := newRedriveRig(t, eventqueue.NewMemStore(), start, h, 0, 1)
+	for i, id := range []string{"pr-1@a", "pr-1@b", "pr-1@c"} {
+		if _, err := rig.q.Enqueue(originalEvent(id, start.Add(time.Duration(i)*time.Second))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 3 {
+		rig.q.Dispatch() // each delivery fails and enqueues its redrive
+	}
+	rig.advance(2 * time.Hour)
+	for range 3 {
+		rig.q.Dispatch()
+	}
+	var redriven []string
+	for _, c := range h.calls {
+		if strings.HasSuffix(c, "~r1") {
+			redriven = append(redriven, c)
+		}
+	}
+	if len(redriven) != 1 || redriven[0] != "pr-1@c~r1" {
+		t.Fatalf("redriven calls = %v (all calls %v), want only the newest delivery's redrive pr-1@c~r1", redriven, h.calls)
 	}
 }
 
@@ -256,6 +294,7 @@ func (errRedriveQueue) Enqueue(eventqueue.Event) (eventqueue.EnqueueResult, erro
 	return eventqueue.Enqueued, errors.New("log full")
 }
 func (errRedriveQueue) AcceptedAfter(string, string, time.Time) bool { return false }
+func (errRedriveQueue) SupersededRedrive(string, string) bool        { return false }
 
 // A redrive that cannot be enqueued counts as a normal terminal failure.
 func TestRedrive_EnqueueFailureCountsAsTerminalFailure(t *testing.T) {
@@ -280,6 +319,7 @@ func (r *recordingRedriveQueue) Enqueue(e eventqueue.Event) (eventqueue.EnqueueR
 	return eventqueue.Enqueued, nil
 }
 func (r *recordingRedriveQueue) AcceptedAfter(string, string, time.Time) bool { return false }
+func (r *recordingRedriveQueue) SupersededRedrive(string, string) bool        { return false }
 
 // The redrive's fields: new id, generation + 1, notBefore now + delay, a window
 // of the original's length from notBefore, same type and payload; a shutdown

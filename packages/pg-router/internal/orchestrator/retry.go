@@ -35,10 +35,14 @@ type DispatchRedriveObserver interface {
 
 // RedriveQueue is the slice of the event queue a redrive needs: enqueue the fresh
 // copy, and ask whether a later event of the same entity was already accepted by
-// the role (then the redrive is skipped). *eventqueue.Queue implements it.
+// the role (then the redrive is skipped, both when it is enqueued and when it comes due).
+// *eventqueue.Queue implements it.
 type RedriveQueue interface {
 	Enqueue(evt eventqueue.Event) (eventqueue.EnqueueResult, error)
 	AcceptedAfter(listenerID, eventID string, at time.Time) bool
+	// SupersededRedrive reports, when a redrive comes due, whether a later event
+	// of the same entity than the redrive chain's original was already accepted.
+	SupersededRedrive(listenerID, eventID string) bool
 }
 
 // DispatchFailedObserver is notified once per dispatch that ENDED failed: a

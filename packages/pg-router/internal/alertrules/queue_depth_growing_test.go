@@ -16,7 +16,7 @@ import (
 const (
 	// growthCore is the modelled part of rule pg-router-queue-depth-growing: the rise,
 	// ratio and presence terms. The rule wraps it in the type-to-role join and the
-	// retained-settled exclusion (wantExpr).
+	// owed-backlog requirement (wantExpr).
 	growthCore = `delta(pg_router_queue_depth[1h]) >= 25 and delta(pg_router_queue_depth[30m]) >= 10 and delta(pg_router_queue_depth[15m]) >= 5 and delta(pg_router_queue_depth[15m] offset 15m) >= 5 and delta(pg_router_queue_depth[30m]) > 0.25 * avg_over_time(pg_router_queue_depth[30m]) and count_over_time(pg_router_queue_depth[30m]) >= 54`
 
 	window      = 30 * time.Minute
@@ -31,10 +31,10 @@ const (
 )
 
 // wantExpr is the expr of rule pg-router-queue-depth-growing: growthCore joined to the
-// consuming role through pg_router_binding_info, minus the roles whose pending gauge
-// read 0 on every scrape of 10 minutes (settled, retained events only).
+// consuming role through pg_router_binding_info, and required to have had at
+// least 10 events pending on every scrape of 30 minutes (owed events, not retained ones).
 func wantExpr() string {
-	return "max without (role) ((" + growthCore + ")" + stalledJoin + `pg_router_binding_info unless on(role) (min by (role) (min_over_time(pg_router_listener_pending[10m])) == 0))`
+	return "max without (role) ((" + growthCore + ")" + stalledJoin + `pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10))`
 }
 
 type sample struct {

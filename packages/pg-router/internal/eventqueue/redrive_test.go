@@ -50,3 +50,32 @@ func TestAcceptedAfter(t *testing.T) {
 		t.Error("another entity must not count")
 	}
 }
+
+func TestSupersededRedrive(t *testing.T) {
+	now := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
+	q, err := New(NewMemStore(), WithClock(func() time.Time { return now }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(id string, at time.Time, accepted bool) {
+		q.entries[id] = newEntry(Event{ID: id, Type: "t", At: at, ExpiresAt: at})
+		if accepted {
+			q.entries[id].accepted["r"] = true
+		}
+	}
+	add("pr-1@a", now.Add(-time.Hour), true)
+	add("pr-1@a~r1", now, false) // the redrive's own stamp is the enqueue time
+	if q.SupersededRedrive("r", "pr-1@a~r1") {
+		t.Error("with no later delivery accepted the redrive is not superseded")
+	}
+	add("pr-1@b", now.Add(-30*time.Minute), true) // later than the original, earlier than the redrive stamp
+	if !q.SupersededRedrive("r", "pr-1@a~r1") {
+		t.Error("a later delivery accepted before the redrive was enqueued must supersede it")
+	}
+	if q.SupersededRedrive("other", "pr-1@a~r1") {
+		t.Error("another listener's accept must not count")
+	}
+	if q.SupersededRedrive("r", "pr-9@a~r1") {
+		t.Error("an unknown chain is never superseded")
+	}
+}

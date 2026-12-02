@@ -302,7 +302,7 @@ func helperRun(behavior string, log *callLog, c cmdrun.Call) cmdrun.Result {
 			case "jira_not_found":
 				return writeAndExit(notFoundFixture(), 4)
 			case "jira_error":
-				return fail("unavailable", 1)
+				return writeAndExit(`{"protocolVersion":1,"error":{"code":"unauthenticated","message":"credential guard is degraded"}}`, 1)
 			default:
 				priority := "Low"
 				if key == fixtureTicketKey1 {
@@ -781,7 +781,8 @@ func TestGather_JiraTicketScan_NotFoundIsNotADegradation(t *testing.T) {
 
 // TestGather_JiraTicketScan_ErrorDegrades proves the OTHER-than-not_found
 // failure half: a genuine issue show failure degrades this run exactly
-// like every other non-triggering-entity input, naming "issue show".
+// like every other non-triggering-entity input, naming "issue show", the
+// failing ticket key and the error code.
 func TestGather_JiraTicketScan_ErrorDegrades(t *testing.T) {
 	withFactory(t, "jira_error")
 	g := NewGatherer(testConfigWithTicketPatterns("/configured/beads", fixtureTicketPatterns), &fakeXrefUpserter{})
@@ -790,8 +791,9 @@ func TestGather_JiraTicketScan_ErrorDegrades(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Gather returned an error for a non-critical degraded input: %v", err)
 	}
-	if facts.Degraded != "issue show" {
-		t.Fatalf("Degraded = %q, want %q", facts.Degraded, "issue show")
+	want := "issue show " + fixtureTicketKey1 + ": unauthenticated"
+	if facts.Degraded != want {
+		t.Fatalf("Degraded = %q, want %q (the failing key and the error code)", facts.Degraded, want)
 	}
 }
 

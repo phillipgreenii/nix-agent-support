@@ -41,6 +41,9 @@ tests:
         values: "1x2880"
       - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
         values: "2+0.941667x1440"
+      # Owed events: at least 10 pending on every scrape (the rule requires a real backlog).
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12+0.02x1440"
     alert_rule_test:
       - eval_time: 10m
         alertname: pg-router-queue-depth-growing
@@ -64,6 +67,9 @@ tests:
         values: "1x2880"
       - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
         values: "2+1.083333x1440"
+      # Owed events: at least 10 pending on every scrape (the rule requires a real backlog).
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12+0.02x1440"
     alert_rule_test:
       - eval_time: 10m
         alertname: pg-router-queue-depth-growing
@@ -112,6 +118,8 @@ tests:
       # pg-router-queue-slow-growth in pg-router-queue-slow-growth.test.yaml.
       - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
         values: "400+0.941667x1440"
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "50x1440"
     alert_rule_test:
       - eval_time: 4h
         alertname: pg-router-queue-depth-growing
@@ -131,11 +139,11 @@ tests:
         values: "2+0.941667x1440"
       - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
         values: "0x1440"
-      # The same rise with events actually owed still pages.
+      # The same rise with events actually owed (10 or more pending) still pages.
       - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
         values: "2+0.941667x1440"
       - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
-        values: "3x1440"
+        values: "12x1440"
     alert_rule_test:
       - eval_time: 1h30m
         alertname: pg-router-queue-depth-growing
@@ -143,4 +151,48 @@ tests:
           - exp_labels:
               job: pg-router
               type: issue.changed
+              severity: warning
+
+  - name: a busy lane whose depth rises 150 an hour through settled events while pending blips 0 to 60 does not fire
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      # 150 an hour is 1.25 per 30s scrape: retained, already settled events (the 2026-12-01
+      # weekday shape, depth 1 to about 800 over 5.5 hours).
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "1+1.25x720"
+      # Pending blips between 0 and 60 and touches 0 inside every 30 minutes, so its 30 minute
+      # minimum is 0: the old 10 minute exclusion never applied to such a lane, the new
+      # requirement is never met.
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0"
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+
+  - name: pending at 10 or more and rising with depth rising 150 an hour fires at 1h30m
+    interval: 30s
+    input_series:
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "1+1.25x720"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "10+0.1x720"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: pr.changed
               severity: warning
