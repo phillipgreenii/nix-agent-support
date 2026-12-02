@@ -58,3 +58,55 @@ tests:
       - eval_time: 60m
         alertname: pg-router-git-auth-expiring
         exp_alerts: []
+
+  # One continuous ZR certificate outage: the sensor reads 0 whenever validity is unknown, and the
+  # hourly Maintenance Sleep leaves 7 to 16 minute scrape gaps. The 30m last_over_time window
+  # bridges each gap, so the alert stays firing instead of resolving and re-firing.
+  - name: one continuous outage with 16 and 7 minute sample gaps stays firing throughout
+    interval: 1m
+    input_series:
+      # 0 at t=0..9, gap 10..25, 0 at 26..30, gap 31..37, 0 from 38 on.
+      - series: pg_router_resource_reading{resource="git_auth_zr",unit="s_left",job="pg-router"}
+        values: "0x10 _x16 0x5 _x7 0x60"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts:
+          - exp_labels: { resource: git_auth_zr, severity: warning }
+      - eval_time: 20m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts:
+          - exp_labels: { resource: git_auth_zr, severity: warning }
+      - eval_time: 28m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts:
+          - exp_labels: { resource: git_auth_zr, severity: warning }
+      - eval_time: 34m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts:
+          - exp_labels: { resource: git_auth_zr, severity: warning }
+      - eval_time: 45m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts:
+          - exp_labels: { resource: git_auth_zr, severity: warning }
+
+  # Resolve timing. promtool here cannot model keepFiringFor (the generator emits only `for` and
+  # labels, and honouring keep_firing_for for every rule would change cases of other rules that were
+  # written without it), so the alert's own resolve lag is not asserted. What is asserted: the
+  # expression is true through the outage and drops to false at the first valid reading above 7200 s
+  # (last_over_time returns the newest sample, not the stale 0). In Grafana the alert then stays
+  # firing for keepFiringFor 10m plus at most one 1m evaluation, i.e. it resolves within about 11m.
+  - name: the first valid reading above 7200 seconds after the outage ends the condition at once
+    interval: 1m
+    input_series:
+      # 0 at t=0..19, valid 9000 from t=20 on.
+      - series: pg_router_resource_reading{resource="git_auth_zr",unit="s_left",job="pg-router"}
+        values: "0x20 9000x100"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts:
+          - exp_labels: { resource: git_auth_zr, severity: warning }
+      - eval_time: 21m
+        alertname: pg-router-git-auth-expiring
+        exp_alerts: []
