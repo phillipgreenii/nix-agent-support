@@ -93,7 +93,9 @@ while :; do
     printf '%s\n' "$line" || leave stdout_closed 0
   else
     rc=$?
-    if [ "$rc" -le 128 ]; then leave read_failed "$rc"; fi # EOF cannot happen on a read-write FIFO
+    # EOF cannot happen on a read-write FIFO. bash 5 reports a read -t timeout as >128, but bash
+    # 3.2 (macOS /bin/bash) reports it as 1, so there a status <=128 is a timeout while fd 3 is open.
+    if [ "$rc" -le 128 ] && { [ "${BASH_VERSINFO[0]}" -ge 4 ] || ! [ -e /dev/fd/3 ]; }; then leave read_failed "$rc"; fi
     # one-second health check: the FIFO deleted or replaced by another file is recreated
     if ! ours; then
       exec 3<&-

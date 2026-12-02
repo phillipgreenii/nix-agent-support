@@ -4,6 +4,9 @@
 # cleanup, which wait for the one-second health check.
 
 setup() {
+  # the bash that runs the listener: PGCC_BASH (the flake runs this file under nix bash 5 and under
+  # macOS /bin/bash 3.2), else the bash on PATH
+  LISTEN_BASH="${PGCC_BASH:-bash}"
   LISTEN="${PGCC_LISTEN:-$BATS_TEST_DIRNAME/../scripts/listen.sh}"
   STATE="$(mktemp -d)"
   export PG_CLAUDE_CONTROL_STATE_DIR="$STATE"
@@ -22,7 +25,7 @@ teardown() {
 
 # Starts the listener as a child of a throwaway bash (its $PPID), which stays alive until killed.
 start_listener() {
-  (exec bash -c 'bash "$1" >"$2" 2>"$3" & echo $! >"$4"; wait' _ "$LISTEN" "$OUT" "$ERR" "$PIDF") &
+  (exec bash -c '"$5" "$1" >"$2" 2>"$3" & echo $! >"$4"; wait' _ "$LISTEN" "$OUT" "$ERR" "$PIDF" "$LISTEN_BASH") &
   PARENT=$!
   FIFO="$STATE/inbox/$PARENT.fifo"
   for _ in $(seq 1 50); do
@@ -82,7 +85,7 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
 @test "a symbolic link as the inbox directory is refused with exit 20 and an event" {
   mkdir -p "$STATE/elsewhere"
   ln -s "$STATE/elsewhere" "$STATE/inbox"
-  run bash "$LISTEN"
+  run "$LISTEN_BASH" "$LISTEN"
   [ "$status" -eq 20 ]
   [[ "$output" == *"inbox_dir_refused"* ]]
 }
@@ -90,7 +93,7 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
 # bats test_tags=fast
 @test "a directory owned by someone else is refused" {
   [ ! -O / ] || skip "the root directory is ours"
-  PG_CLAUDE_CONTROL_STATE_DIR=/ run bash "$LISTEN"
+  PG_CLAUDE_CONTROL_STATE_DIR=/ run "$LISTEN_BASH" "$LISTEN"
   [ "$status" -eq 20 ]
   [[ "$output" == *"not owned"* ]]
 }
@@ -144,12 +147,12 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
 @test "a stale FIFO left by a killed listener is replaced when the next listener of that pid starts" {
   # one parent starts a listener, SIGKILLs it (its FIFO stays), then starts a second one
   (exec bash -c '
-    bash "$1" >"$2" 2>"$3" & first=$!
+    "$7" "$1" >"$2" 2>"$3" & first=$!
     for _ in $(seq 1 50); do [ -p "$5"/inbox/$$.fifo ] && break; sleep 0.1; done
     kill -9 $first
     chmod 644 "$5"/inbox/$$.fifo # marks the stale FIFO: the replacement is created 0600
-    bash "$1" >"${6:?second output path required}" 2>"$3" & echo $! >"$4"
-    wait' _ "$LISTEN" "$OUT" "$ERR" "$PIDF" "$STATE" "$OUT2") &
+    "$7" "$1" >"${6:?second output path required}" 2>"$3" & echo $! >"$4"
+    wait' _ "$LISTEN" "$OUT" "$ERR" "$PIDF" "$STATE" "$OUT2" "$LISTEN_BASH") &
   PARENT=$!
   FIFO="$STATE/inbox/$PARENT.fifo"
   wait_healed test -s "$PIDF"
@@ -180,6 +183,16 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
   wait_healed test ! -e "$FIFO"
   wait_healed bash -c "! kill -0 $lpid 2>/dev/null"
   PARENT=""
+}
+
+# bats test_tags=slow
+@test "the listener survives past 5 seconds of idle (a read timeout is not EOF) and still delivers" {
+  start_listener
+  sleep 5
+  [ -p "$FIFO" ]
+  kill -0 "$(cat "$PIDF")"
+  printf 'ping after-idle\n' >"$FIFO"
+  wait_healed grep -qx 'ping after-idle' "$OUT"
 }
 
 # bats test_tags=fast

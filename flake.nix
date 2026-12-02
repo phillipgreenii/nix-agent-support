@@ -7009,7 +7009,12 @@
                     export HOME="$TMPDIR"
                     export BATS_TEST_TIMEOUT=60
                     export PGCC_LISTEN=${src}/claude-marketplace/pg-claude-control/scripts/listen.sh
+                    # once under the nix bash 5, then under the system bash when there is one
+                    # (macOS /bin/bash is 3.2, whose read -t timeout status is 1, not >128)
                     bats --verbose-run ${src}/claude-marketplace/pg-claude-control/tests/listen.bats
+                    if [ -x /bin/bash ]; then
+                      PGCC_BASH=/bin/bash bats --verbose-run ${src}/claude-marketplace/pg-claude-control/tests/listen.bats
+                    fi
                     touch $out
                   '';
 
