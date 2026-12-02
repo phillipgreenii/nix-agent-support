@@ -6,6 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/clock"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/copier"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/scope"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 )
 
@@ -131,5 +134,42 @@ func TestLastSeenStatementCountIsConstant(t *testing.T) {
 	t.Logf("last-seen statements: 6 files prefetch %d reads %d, 60 files prefetch %d reads %d", sp, sr, lp, lr)
 	if sp != lp || lp > 2 || sr != 0 || lr != 0 {
 		t.Fatalf("statements grow with the data: prefetch %d/%d, reads %d/%d", sp, lp, sr, lr)
+	}
+}
+
+// newest over an uncached multi-file conversation reads every file's last-seen
+// time in one statement, and agrees with the per-file computation.
+func TestNewestBatchesUncachedFiles(t *testing.T) {
+	e := newCSEnv(t)
+	clk := clock.NewFake(time.Unix(0, 1e12))
+	cp, err := copier.New(copier.Config{Store: e.st, Scope: scope.New("/c", ""), Clock: clk, Clone: &fakeClone{}, JSONRetries: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s = New(Config{Store: e.st, Copier: cp, ClaudeDir: "/c", Clock: clk})
+	groups := lastSeenFixture(e, 12)
+	c := &conv{session: "multi"}
+	var want time.Time
+	for _, g := range groups {
+		c.files = append(c.files, g.files...)
+		if w := perFileLastSeen(e.st, g.files[0]); w.After(want) {
+			want = w
+		}
+	}
+	e.s.seen = nil
+	// The copier's own path lookup reads the store per file; measure it apart so
+	// the assertion covers only the last-seen reads.
+	e.cnt.Reset()
+	for _, f := range c.files {
+		cp.ReadOriginalPath(f)
+	}
+	base := e.cnt.Queries()
+	e.cnt.Reset()
+	got := e.s.newest(context.Background(), c)
+	if !got.Equal(want) {
+		t.Fatalf("newest %v, want %v", got.UnixNano(), want.UnixNano())
+	}
+	if q := e.cnt.Queries() - base; q > 2 {
+		t.Fatalf("newest issued %d last-seen statements for %d files, want a constant", q, len(c.files))
 	}
 }

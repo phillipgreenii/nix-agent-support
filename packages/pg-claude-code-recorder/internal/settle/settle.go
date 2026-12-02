@@ -1104,6 +1104,7 @@ func (s *Settler) setReason(session, reason string) {
 // change.
 func (s *Settler) newest(ctx context.Context, c *conv) time.Time {
 	var best time.Time
+	var missing []store.File // files with no original mtime and no cached last-seen
 	for _, f := range c.files {
 		var t time.Time
 		if p := s.cfg.Copier.ReadOriginalPath(f); p != "" {
@@ -1112,13 +1113,48 @@ func (s *Settler) newest(ctx context.Context, c *conv) time.Time {
 			}
 		}
 		if t.IsZero() {
-			t = s.lastSeen(ctx, f)
+			if v, ok := s.seen[f.ID]; ok {
+				t = time.Unix(0, max(f.FirstSeen, v))
+			} else {
+				missing = append(missing, f)
+				continue
+			}
 		}
 		if t.After(best) {
 			best = t
 		}
 	}
+	if len(missing) > 0 {
+		// One read transaction for every file the cache lacks, instead of one
+		// per file (each costs a pooled connection checkout and a snapshot).
+		for _, t := range s.lastSeenBatchFromStore(ctx, missing) {
+			if t.After(best) {
+				best = t
+			}
+		}
+	}
 	return best
+}
+
+// lastSeenBatchFromStore is lastSeenFromStore for several files in one read
+// transaction; a read error leaves each file at its FirstSeen.
+func (s *Settler) lastSeenBatchFromStore(ctx context.Context, fs []store.File) []time.Time {
+	ids := make([]int64, len(fs))
+	for i, f := range fs {
+		ids[i] = f.ID
+	}
+	var got map[int64]int64
+	if err := s.st.ReadTxCtx(ctx, func(rd *store.Reader) (err error) {
+		got, err = rd.LastSeenByFile(ids)
+		return err
+	}); err != nil {
+		got = nil
+	}
+	out := make([]time.Time, len(fs))
+	for i, f := range fs {
+		out[i] = time.Unix(0, max(f.FirstSeen, got[f.ID]))
+	}
+	return out
 }
 
 // lastSeen is for callers that hold the run lock (it may read s.seen).
