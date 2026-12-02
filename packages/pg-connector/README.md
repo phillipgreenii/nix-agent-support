@@ -810,8 +810,12 @@ launchd entry sets it to `<state_dir>/pprof.sock` unless `jira.pprof.enable` is 
   to that file. `pjira` is configured, outside this daemon, to read its token through `token_link` (the nix module's
   `jira.tokenFile` is the one value both the daemon config and that `pjira` config render from). The daemon removes the
   file and the link on shutdown and any leftover at the next start. A 401 from `pjira` re-reads the keychain; an
-  unchanged token marks the daemon degraded for auth and it stays degraded until restarted (recovery is restart
-  only; there is no recheck timer). The token never appears in config, logs, metrics or process arguments.
+  unchanged token marks the daemon degraded for auth (`token_rejected`); the daemon then rechecks with one authenticated
+  probe (`pjira auth-status`, through the request rate cap) 5 min, 15 min and 1 h after the latch, then hourly, re-reading
+  the keychain first so a rotated token is picked up. A successful probe clears the degraded state without a restart; a
+  failed one keeps it and schedules the next. Each probe is logged (`token_probe`: attempt, result, next probe time).
+  `token_unavailable` keeps its 1, 2 and 5 minute keychain retries and `token_file` its keepalive retry, then both wait
+  for a restart. The token never appears in config, logs, metrics or process arguments.
 - **Budget.** The request rate and concurrency are internal and conservative, and the origin's own rate-limit reading
   is an input (bead `pg2-doihln`). `pjira` conveys it on stderr, one `pjira-ratelimit: ` line of compact JSON per
   response that carried a header (`status`, and when present `limit`, `remaining`, `near_limit`, `retry_after_seconds`,

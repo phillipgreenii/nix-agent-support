@@ -378,6 +378,11 @@ func (d *daemon) start(ctx context.Context) (err error) {
 	if err != nil {
 		return fmt.Errorf("origin runner: %w", err)
 	}
+	// A rejected token is rechecked by the guard through the runner (so the
+	// request rate cap applies) instead of staying latched until a restart.
+	if th := d.tok.Load(); th != nil {
+		th.guard.SetProber(runner.Probe)
+	}
 	backend := jira.New(runner)
 
 	rules := groups.Rules(groups.Settings{

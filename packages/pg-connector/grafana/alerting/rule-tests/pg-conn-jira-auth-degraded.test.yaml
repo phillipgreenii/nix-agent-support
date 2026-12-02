@@ -76,7 +76,7 @@ tests:
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
 
-  - name: after the guard recovers (restart) the alert clears
+  - name: after the guard recovers (a successful probe or a restart) the alert clears
     interval: 1m
     input_series:
       - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}

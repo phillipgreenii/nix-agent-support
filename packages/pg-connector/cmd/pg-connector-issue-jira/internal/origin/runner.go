@@ -218,6 +218,18 @@ func (r *Runner) observe(result string, d time.Duration) {
 	}
 }
 
+type probeKey struct{}
+
+// Probe makes one authenticated `pjira auth-status` call that is NOT refused
+// while the credential guard is degraded (it is how the guard rechecks a
+// rejected token). It still passes the governor, the concurrency cap and the
+// 429 rules, so it stays within the daemon's request rate cap. It returns nil
+// when Jira accepted the token.
+func (r *Runner) Probe(ctx context.Context) error {
+	_, err := r.Run(context.WithValue(ctx, probeKey{}, true), "auth-status")
+	return err
+}
+
 // Run executes `pjira <args...>` under the governor, the concurrency cap and
 // the 429 rules. The Call (class, purpose, group, batch size) comes from ctx.
 func (r *Runner) Run(ctx context.Context, args ...string) (string, error) {
@@ -225,7 +237,7 @@ func (r *Runner) Run(ctx context.Context, args ...string) (string, error) {
 	start := r.clock.Now()
 
 	// A degraded credential guard refuses without launching pjira or spending.
-	if r.refresher != nil && r.refresher.Degraded() {
+	if probe, _ := ctx.Value(probeKey{}).(bool); !probe && r.refresher != nil && r.refresher.Degraded() {
 		r.observe(ResultUnauthenticated, r.clock.Now().Sub(start))
 		return "", &CallError{Kind: KindUnauthenticated, Err: ErrTokenDegraded}
 	}

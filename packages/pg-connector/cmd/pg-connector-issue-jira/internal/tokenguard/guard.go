@@ -27,6 +27,7 @@ const (
 	ReadRepull  = "repull"
 	ReadRewrite = "rewrite"
 	ReadBackoff = "backoff"
+	ReadProbe   = "probe"
 )
 
 const (
@@ -43,7 +44,8 @@ var DefaultBackoff = []time.Duration{time.Minute, 2 * time.Minute, 5 * time.Minu
 // Event is one thing the guard reports to its Recorder. It never carries the
 // token or a digest.
 type Event struct {
-	// Name is token_read, token_file_write or token_degraded.
+	// Name is token_read, token_file_write, token_degraded, token_probe or
+	// token_recovered.
 	Name string
 	// Reason is the read reason (token_read) or the degraded reason.
 	Reason string
@@ -55,6 +57,10 @@ type Event struct {
 	// Err is the OS error text of a failed token_file_write. The store's
 	// errors never contain the token. It is for the log only, never a label.
 	Err string
+	// Attempt and Next are set on token_probe: the probe number (1-based)
+	// and the wait until the next one (zero when none follows).
+	Attempt int
+	Next    time.Duration
 }
 
 // Recorder receives the guard's events; part of the telemetry wiring
@@ -91,7 +97,27 @@ type Config struct {
 	Timer            Timer          // nil: SystemTimer
 	Recorder         Recorder       // nil: drops events
 	Backoff          []time.Duration
+	// ProbeSchedule is the time after the token_rejected latch of each of the
+	// first probes; later probes follow every ProbeEvery. nil:
+	// DefaultProbeSchedule.
+	ProbeSchedule []time.Duration
+	// ProbeEvery is the interval after the schedule runs out; zero:
+	// DefaultProbeEvery.
+	ProbeEvery time.Duration
 }
+
+// Prober makes one authenticated call to Jira that bypasses the degraded
+// refusal and reports whether Jira accepted the token. The daemon wires the
+// origin runner's Probe (so the request rate cap applies); nil disables the
+// recheck.
+type Prober func(ctx context.Context) error
+
+// DefaultProbeSchedule is the time after the token_rejected latch of the first
+// three rechecks (5 min, 15 min, 1 h); DefaultProbeEvery follows hourly.
+var DefaultProbeSchedule = []time.Duration{5 * time.Minute, 15 * time.Minute, time.Hour}
+
+// DefaultProbeEvery is the recheck interval after DefaultProbeSchedule.
+const DefaultProbeEvery = time.Hour
 
 // Guard is the token lifecycle owner. It implements origin.Refresher.
 type Guard struct {
@@ -102,6 +128,9 @@ type Guard struct {
 	timer    Timer
 	rec      Recorder
 	backoff  []time.Duration
+	sched    []time.Duration
+	every    time.Duration
+	prober   Prober
 
 	cancel context.CancelFunc
 	ctx    context.Context
@@ -121,6 +150,7 @@ type Guard struct {
 	rejected  [sha256.Size]byte
 	hasRej    bool
 	looping   bool
+	probing   bool
 }
 
 var _ origin.Refresher = (*Guard)(nil)
@@ -130,6 +160,13 @@ func New(c Config) *Guard {
 	g := &Guard{
 		kc: c.Keychain, store: c.Store, svc: c.Service, acc: c.Account,
 		clock: c.Clock, timer: c.Timer, rec: c.Recorder, backoff: c.Backoff,
+		sched: c.ProbeSchedule, every: c.ProbeEvery,
+	}
+	if g.sched == nil {
+		g.sched = DefaultProbeSchedule
+	}
+	if g.every <= 0 {
+		g.every = DefaultProbeEvery
 	}
 	if g.clock == nil {
 		g.clock = governor.SystemClock{}
@@ -320,6 +357,114 @@ func (g *Guard) degrade(reason string) {
 	g.reason = reason
 	g.mu.Unlock()
 	g.rec.Record(Event{Name: "token_degraded", Reason: reason})
+	if reason == ReasonTokenRejected {
+		g.startProbing()
+	}
+}
+
+// SetProber wires the authenticated probe the token_rejected recheck uses. It
+// is called once, before the daemon serves; without it a rejected token stays
+// latched until a restart.
+func (g *Guard) SetProber(p Prober) {
+	g.mu.Lock()
+	g.prober = p
+	g.mu.Unlock()
+}
+
+// startProbing starts the bounded recheck loop of a token_rejected latch once.
+func (g *Guard) startProbing() {
+	g.mu.Lock()
+	if g.probing || g.closing || g.prober == nil {
+		g.mu.Unlock()
+		return
+	}
+	g.probing = true
+	g.mu.Unlock()
+	g.wg.Add(1)
+	go g.probeLoop()
+}
+
+// probeWait is the wait before probe n (1-based): the schedule is measured
+// from the latch, so the wait is the difference of two schedule entries.
+func (g *Guard) probeWait(n int) time.Duration {
+	at := func(i int) time.Duration { // time of probe i (1-based) after the latch
+		if i <= len(g.sched) {
+			return g.sched[i-1]
+		}
+		return g.sched[len(g.sched)-1] + time.Duration(i-len(g.sched))*g.every
+	}
+	if n == 1 {
+		return at(1)
+	}
+	return at(n) - at(n-1)
+}
+
+// probeLoop rechecks a token_rejected latch: at each probe time it re-reads
+// the keychain (a rotated token is picked up), writes the file and makes one
+// authenticated call. A success clears the degrade; a failure keeps it and
+// waits for the next probe. It ends on a clear, on a different reason or on
+// Close.
+func (g *Guard) probeLoop() {
+	defer g.wg.Done()
+	defer func() {
+		g.mu.Lock()
+		g.probing = false
+		g.mu.Unlock()
+	}()
+	for n := 1; ; n++ {
+		select {
+		case <-g.timer.After(g.probeWait(n)):
+		case <-g.ctx.Done():
+			return
+		}
+		g.refreshMu.Lock()
+		g.mu.Lock()
+		stop := g.closing || g.reason != ReasonTokenRejected
+		probe := g.prober
+		g.mu.Unlock()
+		if stop || probe == nil {
+			g.refreshMu.Unlock()
+			return
+		}
+		// The keychain read and file write; a failed read keeps the latch.
+		result := "ok"
+		if tok, err := g.read(g.ctx, ReadProbe); err != nil {
+			g.mu.Lock()
+			g.readErr = keychain.KindOf(err)
+			g.mu.Unlock()
+			result = "keychain_" + string(keychain.KindOf(err))
+		} else if !g.install(tok) {
+			result = "token_file_failed"
+		}
+		g.refreshMu.Unlock()
+		// The call runs without refreshMu: a failed call asks the guard to
+		// refresh, which takes it (and is refused while degraded).
+		if result == "ok" {
+			if err := probe(g.ctx); err != nil {
+				result = "failed"
+			}
+		}
+		recovered := false
+		if result == "ok" {
+			g.mu.Lock()
+			if g.reason == ReasonTokenRejected && !g.closing {
+				g.reason, g.hasRej, g.readErr = "", false, ""
+				recovered = true
+			}
+			g.mu.Unlock()
+		}
+		ev := Event{Name: "token_probe", Attempt: n, Result: result}
+		if !recovered {
+			ev.Next = g.probeWait(n + 1)
+		}
+		g.rec.Record(ev)
+		if recovered {
+			g.rec.Record(Event{Name: "token_recovered"})
+		}
+		if recovered || result == "ok" {
+			return
+		}
+	}
 }
 
 // noteReadError records a failed read. An existing token_rejected reason and

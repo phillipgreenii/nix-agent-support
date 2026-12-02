@@ -5,8 +5,9 @@
 //
 // Log events (daemon.log.jsonl): token_read, token_file_written,
 // token_link_written, token_file_removed, token_file_stale_removed,
-// token_file_touched, token_file_write_failed, token_file_remove_failed and
-// auth_degraded. None carries the token or a digest. auth_degraded carries
+// token_file_touched, token_file_write_failed, token_file_remove_failed,
+// auth_degraded, token_probe (attempt, result, next_probe_in) and
+// auth_recovered. None carries the token or a digest. auth_degraded carries
 // only reason, never error_code: the Loki rule that counts auth failures
 // reads failure_class and error_code, so it does not see the transition (the
 // pg-conn-jira-auth-degraded gauge rule does).
@@ -55,7 +56,7 @@ func readReason(r string) string {
 	switch r {
 	case tokenguard.ReadStart:
 		return "start"
-	case tokenguard.ReadBackoff:
+	case tokenguard.ReadBackoff, tokenguard.ReadProbe:
 		return "backoff"
 	default:
 		return "auth_error"
@@ -92,6 +93,14 @@ func (o *Observer) Record(ev tokenguard.Event) {
 		o.log("token_file_write_failed", "path", o.path(false), "error", ev.Err)
 	case "token_degraded":
 		o.log("auth_degraded", "reason", ev.Reason)
+	case "token_probe":
+		next := "none"
+		if ev.Next > 0 {
+			next = ev.Next.String()
+		}
+		o.log("token_probe", "attempt", ev.Attempt, "result", ev.Result, "next_probe_in", next)
+	case "token_recovered":
+		o.log("auth_recovered")
 	}
 }
 

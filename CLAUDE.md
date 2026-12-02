@@ -216,8 +216,10 @@ wherever the path is needed (the daemon-only `pjira` config must render the same
 `token_link`, `keychain_service` or `keychain_account`: the daemon reads no keychain and writes no file. When set, the
 daemon reads the keychain once at start, writes the token to an owner-only file in the per-user temp directory
 (`TMPDIR`, not rendered by nix: it is unknown at evaluation time and the daemon discovers it at start), and points the
-link at it; it removes both at shutdown. Recovery from a degraded auth state (a 401 whose re-read token is unchanged)
-is a daemon RESTART only. The mapping is covered by `test-pg-connector-home-rendering`.
+link at it; it removes both at shutdown. A degraded auth state from a 401 whose re-read token is unchanged
+(`token_rejected`) is rechecked by the daemon, not latched: one authenticated probe 5 min, 15 min and 1 h after the
+latch, then hourly, each re-reading the keychain first; a successful probe clears it without a restart.
+`token_unavailable` and `token_file` keep their own retries and then wait for a restart. The mapping is covered by `test-pg-connector-home-rendering`.
 
 **Launchd and state.** The entry is `pg-connector-issue-jira-daemon`, label `com.phillipg.pg-connector-issue-jira-daemon`,
 KeepAlive and RunAtLoad, whose whole command is `exec <pkg>/bin/pg-connector-issue-jira --config <file> serve`. The state

@@ -207,6 +207,7 @@ func newRig(t *testing.T, script ...keychain.Result) *rig {
 		t.Fatal(err)
 	}
 	r.run = run
+	r.guard.SetProber(run.Probe)
 	return r
 }
 

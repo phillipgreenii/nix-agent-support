@@ -236,22 +236,6 @@ func TestDegradedSurvivesInFlightSuccess(t *testing.T) {
 	}
 }
 
-func TestNoKeychainReadAfterRejectedHoweverLong(t *testing.T) {
-	r := newRig(t, ok("old"), ok("old"))
-	r.start()
-	r.clock.Advance(2 * time.Minute)
-	_, _ = r.call()
-	reads := r.kc.Calls()
-	for i := 0; i < 5; i++ {
-		r.clock.Advance(72 * time.Hour)
-		r.timer.Advance(72 * time.Hour)
-		_, _ = r.call()
-	}
-	if r.kc.Calls() != reads || r.timer.Pending() != 0 {
-		t.Errorf("reads %d (was %d), timers %d, want no read and no timer after token_rejected", r.kc.Calls(), reads, r.timer.Pending())
-	}
-}
-
 func TestReadErrorsBackOffThenWaitForRestart(t *testing.T) {
 	r := newRig(t, keychain.Fail(keychain.KindLocked), keychain.Fail(keychain.KindLocked),
 		keychain.Fail(keychain.KindTimeout), keychain.Fail(keychain.KindItemMissing))
