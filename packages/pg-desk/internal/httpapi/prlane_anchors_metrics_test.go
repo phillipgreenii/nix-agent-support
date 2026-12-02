@@ -140,3 +140,19 @@ func TestMetricsCountAHiddenPRWithAnOpenAnchorApartFromTheOpenOnes(t *testing.T)
 		`pg_desk_pr_stale_anchors 0`,
 	)
 }
+
+// The last PR age sweep's failed count is exported once a sweep has recorded an
+// outcome, and has no series before that (never 0).
+func TestMetricsExposeThePRSweepLastFailedCount(t *testing.T) {
+	setClock(t, time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC))
+	s := store.OpenNewSchemaForTest(t)
+	mustUpsertInterpretation(t, s, store.Interpretation{Repo: "o/r", EntityType: "pr", EntityID: "o/r#1", Panel: PanelMineAwaitingMe, AsOf: "2026-10-10T00:00:00Z"})
+	body := scrapeWithConfig(t, s, testConfig())
+	if strings.Contains(body, "pg_desk_pr_sweep_last_failed") {
+		t.Fatalf("series before any sweep:\n%s", body)
+	}
+	if _, err := s.RecordPRSweepRun(context.Background(), store.PRSweepRun{At: "2026-10-11T00:00:00Z", Selected: 3, Failed: 2}); err != nil {
+		t.Fatal(err)
+	}
+	requireLines(t, scrapeWithConfig(t, s, testConfig()), `pg_desk_pr_sweep_last_failed 2`)
+}

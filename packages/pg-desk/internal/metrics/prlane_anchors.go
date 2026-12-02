@@ -37,11 +37,19 @@ const (
 	// as open: a lost or failed `merged` hydration leaves the store saying
 	// "open", which the stale-anchor count cannot see. 0 when there is none.
 	MetricPROpenAnchorHydrationAge = "pg_desk_pr_open_anchor_oldest_hydration_age_seconds"
+	// MetricPRSweepLastFailed is how many PRs the last heartbeat PR age sweep
+	// that selected a PR failed to refresh or announce. No series until a sweep
+	// has recorded an outcome, never 0.
+	MetricPRSweepLastFailed = "pg_desk_pr_sweep_last_failed"
 )
 
 // PRAnchorsSnapshot is the open-anchor view at one scrape.
 type PRAnchorsSnapshot struct {
 	Open, OpenHidden, OpenHiddenFinished, Stale, StaleOldestAgeSeconds, OldestHydrationAgeSeconds int
+	// SweepLastFailed is the failed count of the last recorded PR age sweep;
+	// it is exported only when SweepLastKnown.
+	SweepLastFailed int
+	SweepLastKnown  bool
 }
 
 // PRAnchorsFunc supplies the open-anchor view at collect time. It MUST return
@@ -88,6 +96,11 @@ func RegisterPRAnchors(mp metric.MeterProvider, fn PRAnchorsFunc) error {
 	if err != nil {
 		return err
 	}
+	sweepFailed, err := gauge(MetricPRSweepLastFailed,
+		"PRs the last heartbeat PR age sweep that selected a PR failed to refresh or announce; no series until a sweep has recorded an outcome")
+	if err != nil {
+		return err
+	}
 
 	_, err = m.RegisterCallback(func(_ context.Context, o metric.Observer) error {
 		snap, ok, err := fn()
@@ -103,7 +116,10 @@ func RegisterPRAnchors(mp metric.MeterProvider, fn PRAnchorsFunc) error {
 		o.ObserveInt64(stale, int64(snap.Stale))
 		o.ObserveInt64(staleAge, int64(snap.StaleOldestAgeSeconds))
 		o.ObserveInt64(hydAge, int64(snap.OldestHydrationAgeSeconds))
+		if snap.SweepLastKnown {
+			o.ObserveInt64(sweepFailed, int64(snap.SweepLastFailed))
+		}
 		return nil
-	}, open, hidden, hiddenFinished, stale, staleAge, hydAge)
+	}, open, hidden, hiddenFinished, stale, staleAge, hydAge, sweepFailed)
 	return err
 }

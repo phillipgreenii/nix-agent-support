@@ -326,6 +326,9 @@ which the legacy deletion removes). Each is emitted with a value when healthy (`
 - `pg_desk_pr_open_anchors_hidden_finished` — how many of those hidden PRs the store shows as merged or
   closed. The decider still runs the closure rule for a hidden PR in that state, so a value above `0`
   means a finished PR's anchor was not closed.
+- `pg_desk_pr_sweep_last_failed` — how many PRs the last recorded heartbeat PR age sweep failed to refresh
+  or announce (see [`changes.md`](changes.md), "PR age sweep for open anchors"); no series until a sweep
+  has recorded an outcome, never `0`.
 - `pg_desk_pr_stale_anchors` — how many of the open-anchor PRs the store shows as merged or closed.
 - `pg_desk_pr_stale_anchor_oldest_age_seconds` — the age of the oldest of those, from the PR row's last
   hydration (when the store learned it was closed), `0` when there is none.

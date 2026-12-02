@@ -213,7 +213,13 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 		if err != nil {
 			return metrics.PRAnchorsSnapshot{}, false, err
 		}
+		sweep, sweepFound, err := st.LastPRSweepRun(ctx)
+		if err != nil {
+			// An unreadable sweep record drops only its own series.
+			sweepFound = false
+		}
 		return metrics.PRAnchorsSnapshot{
+			SweepLastFailed: sweep.Failed, SweepLastKnown: sweepFound,
 			Open: a.Open, OpenHidden: a.OpenHidden, OpenHiddenFinished: a.OpenHiddenFinished, Stale: a.Stale,
 			StaleOldestAgeSeconds:     a.StaleOldestAgeSeconds,
 			OldestHydrationAgeSeconds: a.OldestHydrationAgeSeconds,

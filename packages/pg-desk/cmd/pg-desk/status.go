@@ -166,10 +166,24 @@ func printInterpretationCatchUp(ctx context.Context, w io.Writer, st *store.Stor
 	}
 	if !found {
 		fmt.Fprintln(w, "last catch-up: never")
+	} else {
+		fmt.Fprintf(w, "last catch-up: %s via %s: selected %d, changed %d, unchanged %d, stamped only %d, skipped %d, failed %d, remaining %d\n",
+			orDash(run.At), orDash(run.Source), run.Selected, run.Changed, run.Unchanged, run.StampedOnly, run.Skipped, run.Failed, run.Remaining)
+	}
+	sweep, found, err := st.LastPRSweepRun(ctx)
+	if err != nil {
+		return fmt.Errorf("read last pr sweep: %w", err)
+	}
+	if !found {
+		fmt.Fprintln(w, "last pr sweep: never")
 		return nil
 	}
-	fmt.Fprintf(w, "last catch-up: %s via %s: selected %d, changed %d, unchanged %d, stamped only %d, skipped %d, failed %d, remaining %d\n",
-		orDash(run.At), orDash(run.Source), run.Selected, run.Changed, run.Unchanged, run.StampedOnly, run.Skipped, run.Failed, run.Remaining)
+	fmt.Fprintf(w, "last pr sweep: %s: selected %d, refreshed %d, announced %d, failed %d, stopped by %q",
+		orDash(sweep.At), sweep.Selected, sweep.Refreshed, sweep.Announced, sweep.Failed, sweep.StoppedBy)
+	if sweep.FirstError != "" {
+		fmt.Fprintf(w, ", first error: %s", sweep.FirstError)
+	}
+	fmt.Fprintln(w)
 	return nil
 }
 

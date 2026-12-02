@@ -60,6 +60,22 @@ type prSweepOutcome struct {
 	selected, refreshed, announced, failed int
 	// stoppedBy is "" or "budget".
 	stoppedBy string
+	// firstErr is the first failure's error text, "" when none failed.
+	firstErr string
+}
+
+// noteFailure counts one failed PR and keeps the first failure's text.
+func (o *prSweepOutcome) noteFailure(err error, degraded string) {
+	o.failed++
+	if o.firstErr != "" {
+		return
+	}
+	switch {
+	case err != nil:
+		o.firstErr = err.Error()
+	case degraded != "":
+		o.firstErr = "degraded: " + degraded
+	}
 }
 
 // runPRSweep is the heartbeat's PR sweep step. It never returns an error: a
@@ -80,6 +96,15 @@ func runPRSweep(cmd *cobra.Command, st *store.Store, start time.Time) {
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: %v\n", err)
 		return
+	}
+	if out.selected > 0 {
+		run := store.PRSweepRun{
+			At: heartbeatClock().UTC().Format(time.RFC3339), Selected: out.selected, Refreshed: out.refreshed,
+			Announced: out.announced, Failed: out.failed, StoppedBy: out.stoppedBy, FirstError: out.firstErr,
+		}
+		if _, rerr := st.RecordPRSweepRun(cmd.Context(), run); rerr != nil {
+			_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: record last run: %v\n", rerr)
+		}
 	}
 	if out.selected > 0 || out.failed > 0 || out.stoppedBy != "" {
 		_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: %d selected, %d refreshed, %d announced, %d failed (stopped by %q)\n",
@@ -174,7 +199,7 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 				eerr = focusInject(ctx, ev)
 			}
 			if eerr != nil {
-				out.failed++
+				out.noteFailure(eerr, "")
 				continue
 			}
 			out.announced++
@@ -182,7 +207,7 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 		}
 		res, herr := refreshEntity(ctx, cfg, st, entityTypePR, id)
 		if herr != nil || res.Degraded != "" {
-			out.failed++
+			out.noteFailure(herr, res.Degraded)
 			continue
 		}
 		out.refreshed++

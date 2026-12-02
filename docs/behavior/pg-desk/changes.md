@@ -656,6 +656,17 @@ for `pr`, and only for that population:
   and until its anchor closes. A failed injection counts as failed.
 - **Observable.** A heartbeat whose sweep selected, failed or was stopped writes one stderr line
   `heartbeat: pr age sweep: N selected, N refreshed, N announced, N failed (stopped by "...")`.
+- **Recorded outcome.** The stderr line is discarded in production (the heartbeat never fails on a sweep
+  problem), so every heartbeat whose sweep selected at least one PR also records its outcome in the store
+  (one JSON value under the `prsweep.last_run` meta key, replaced each time): the finish time, and the
+  counts selected, refreshed, announced and failed, what stopped it (`budget` or empty) and the first
+  failure's error text, truncated to 200 characters. A heartbeat that selected nothing writes nothing, so
+  the record keeps describing the last sweep that did work. `pg-desk status` prints it as one line,
+  `last pr sweep: <time>: selected N, refreshed N, announced N, failed N, stopped by "...", first error:
+...` (the error clause only when one was recorded), or `last pr sweep: never`. The failed count is
+  exported as `pg_desk_pr_sweep_last_failed`, which has no series until a sweep has been recorded (never
+  `0`), so a sweep that fails every announcement shows on the dashboard beside
+  `pg_desk_pr_open_anchors_hidden_finished`.
 - **Effect.** A successful hydration moves `hydrated_at`, so the gauge falls under `sweep.max_age` for a
   healthy store and the `pg-desk-pr-anchor-hydration-old` alert (7 days) fires only when the sweep itself is
   failing.
