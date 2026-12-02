@@ -384,6 +384,26 @@ the ceiling, so recompute with the real string count and the logged detail `grap
 deploy; if it does not fit, drop the update-time and comment-count triggers from `revalidate.Decide`
 and let a bare re-request stay bounded by the detail hard age.
 
+End-to-end latency from a detail refetch to the pg-desk panel (measured 2026-12-01 on two PRs, from
+`events.jsonl` of this daemon, the `change_log` and `consumer` tables of its `store.sqlite`, and the
+pg-router `events.jsonl`; times are UTC). The path is: the detail refetch commits its change row
+(or the settle barrier appends the pending row); the `pr-changes` pull source of pg-router reads
+`changes` about once a minute and enqueues a `pr.changed` item (0 to about 70 seconds of poll
+wait); the `pr-change` role waits for a dispatch slot (19 to 44 seconds seen) and runs (7 to 14
+seconds seen, most of it the `show` call into the daemon, which is a cache hit for a settled row but
+up to 20 seconds when it has to refetch). Measured: PR A, row committed 21:28:37, enqueued
+21:29:11, flipped about 21:29:47 (70 seconds); PR B, cap-forced detail refetch committed its
+`review_requests` row at 21:29:47, enqueued 21:30:21, delivered 21:30:41 to 21:30:48 (about 60
+seconds). The later 21:34:36 detail refetch of PR B was a read-through from a `show` call and
+produced no change row, and the 21:39:03 pg-desk `change_log` row is the next, separate row (the
+operator's own pending review, committed 21:38:11). pg-desk writes a `change_log` row only when a
+row carries kinds, and a row that moves only `review_requests` or `merge_state_status` has no kinds,
+so the earlier reinterpretation left no `change_log` mark; the interpretation was then overwritten
+at 21:39:03, which is why that time looked like the flip. So there is no 4.5-minute defect in the
+settle barrier, feed delivery or hydration: the budget is about a minute to a minute and a half
+(poll wait plus dispatch wait plus run), inside the two-minute target. Do not read a panel flip
+from `change_log` alone for a field-only row.
+
 An event's `error` field is capped at 1024 bytes. A longer message keeps its first 256 bytes (the
 failing command) and its last bytes (the `gh` stderr, which names the cause), with an
 `...[N bytes elided]...` marker between them, so a connect failure, an HTTP 502/503/504, a timeout
