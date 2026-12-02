@@ -94,7 +94,15 @@ let
       modules = [
         ../home/programs/pg-disk-reclaimer/default.nix
         stubs
-        { phillipgreenii.programs.pg-disk-reclaimer.enable = true; }
+        {
+          phillipgreenii.programs.pg-disk-reclaimer = {
+            enable = true;
+            # This test reads the rendered registry.json at evaluation time, which
+            # cannot carry the store paths the stray-nix-gcroots commands embed;
+            # that item is covered by test-pg-disk-reclaimer-hm-registry.
+            strayGcRoots.enable = lib.mkDefault false;
+          };
+        }
         cfg
       ]
       ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
