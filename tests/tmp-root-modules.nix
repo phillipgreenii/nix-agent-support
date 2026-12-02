@@ -79,6 +79,11 @@ let
           type = lib.types.listOf lib.types.attrs;
           default = [ ];
         };
+        # the modules also contribute their swept roots to the stray-gcroots backstop
+        strayGcRoots.sweptRoots = lib.mkOption {
+          type = lib.types.listOf lib.types.attrs;
+          default = [ ];
+        };
       };
     };
 
