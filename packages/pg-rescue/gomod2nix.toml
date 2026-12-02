@@ -15,8 +15,8 @@ cachePackages = [
     hash = 'sha256-ptdUJvuc21ixeLt+M5way/na3aCnCO4MYHWulWp8NEY='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261118145935-46d6423c44db'
-    hash = 'sha256-J3GhDpTwvipAFmmqI4GguXKtETEmq6/K+Usj1+GcWsM='
+    version = 'v0.0.0-20261201143147-e091344071ce'
+    hash = 'sha256-eaRGPjbYDgAF4M3D4yvNin56uOddTrzgQMAtO3gdwYk='
 
   [mod.'github.com/spf13/pflag']
     version = 'v1.1.0'

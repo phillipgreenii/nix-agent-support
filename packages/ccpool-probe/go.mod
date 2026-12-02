@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector v0.0.0
-	github.com/phillipgreenii/x v0.0.0-20261118145935-46d6423c44db
+	github.com/phillipgreenii/x v0.0.0-20261201143147-e091344071ce
 	github.com/spf13/cobra v1.10.2
 )
 

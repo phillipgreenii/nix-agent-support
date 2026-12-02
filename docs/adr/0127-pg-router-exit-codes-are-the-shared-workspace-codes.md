@@ -57,3 +57,17 @@ reserved-3 rule also made `3` mean "precheck" in pg-router and "daemon down" eve
 - Superseded statements: ADR 0042's Decision table (`≥3` as one undifferentiated band, `9` as the
   required spelling) and `DEC-WIRE-1`'s "Reconciling against ADR 0042" bullet (`3` reserved, band
   starting at `4`). ADR 0042's decision that usage is `2` and busy is not `2` stands.
+
+## Amendment 2026-12-01: shared code 12 Unsupported
+
+The shared codes now also include **Unsupported 12** (an operation the backend does not support), added
+to the `exitcode` package of `x`. The reserved range is now 13 to 19. Operator ruling (Phillip,
+2026-12-01), answering which exit code the pg-connector ledger Strategy's "unsupported by this backend"
+error returns, verbatim: "1 C" (option C: first add a shared code to `x/exitcode` and this ADR, in its
+own change landed before the pg-connector change that uses it). The ruling is the one exception to the
+rule that a contract package defines no new codes, for this single shared code.
+
+The pg-connector ledger Strategy (the frozen JSON ledger behind its `ChangeSource` interface) returns
+this error for a change-feed feature the ledger cannot support, and the umbrella maps it to
+`exitcode.Unsupported`. The backends' existing `unknown_op` exit (20) is unchanged. The decisions above
+are otherwise unchanged.

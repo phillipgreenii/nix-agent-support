@@ -262,8 +262,8 @@ cachePackages = [
     hash = 'sha256-Q8VG+Tvb9/dr6p/wLbHwe4Myk8e+dtbVSlgoCfE6t3M='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261123062853-466f5b647dbb'
-    hash = 'sha256-qrVGk9ZQ9ffFVWfeT8a+PPSiw55ia0t+mypnkZPs9k8='
+    version = 'v0.0.0-20261201143147-e091344071ce'
+    hash = 'sha256-eaRGPjbYDgAF4M3D4yvNin56uOddTrzgQMAtO3gdwYk='
 
   [mod.'github.com/prometheus/client_golang']
     version = 'v1.24.1'
