@@ -2392,6 +2392,22 @@ groups:
       # age is by role; the rule has no pending-count clause, per the ruling above.
       # Revisit the 14400 here and in internal/alertrules/listener_oldest_pending_test.go
       # together once a longer baseline exists (the window above is short).
+      #
+      # Two later changes (2026-12-01 research on a repo-verify episode that was not a
+      # backlog: the in-flight verify itself, a nix flake check, was the oldest pending
+      # item):
+      #   - The gauge's age is measured on the router's AWAKE clock (eventqueue
+      #     Queue.ageOf): the age the event had when the router first held it plus the
+      #     awake time since, so a host sleep does not age it. The runner's own cap works
+      #     that way too (its timeout never fired at 99671 s wall against a 30000 s cap).
+      #   - repo-verify has its own bar, 36000 s (10 h). It is a one-lane role whose
+      #     in-flight event counts as pending, so a normal age reaches the runner's check
+      #     interval 3600 s + check cap 30000 s = 33600 s. 36000 s still catches a verify
+      #     that outlives its cap and a router that stops offering repo.tip (repo-verify
+      #     is exempt from queue-stalled). Every other role keeps 4 h, so the triager-jam
+      #     case is unchanged. The named override, its reason and its coveredBy rules are
+      #     in listener-oldest-pending-overrides.json (beside queue-stalled-exempt-roles.json),
+      #     pinned by internal/alertrules/listener_oldest_pending_test.go.
       - uid: pg-router-listener-oldest-pending
         title: pg-router listener has had work pending a long time (by role)
         condition: C
@@ -2413,7 +2429,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (role) (pg_router_listener_oldest_pending_age_seconds) > 14400
+              expr: max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 or max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000
           - refId: B
             datasourceUid: __expr__
             model:

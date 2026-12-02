@@ -350,10 +350,27 @@ type entry struct {
 	// failed holds the dead-letter record per role for a dispatch that ended
 	// terminally failed (opFailed records); kept while the event is retained.
 	failed map[string]DeadLetter
+
+	// anchor is the queue clock's reading when this process first held the entry
+	// (Enqueue, reopen, log replay), and offset is anchor minus evt.At: the age
+	// the event already had at that moment. Neither is persisted. The pending-age
+	// gauges report offset plus the AWAKE time since anchor (Queue.ageOf), so a
+	// host sleep does not age the event. Keep anchor as the raw q.now() value:
+	// its monotonic reading is what excludes the sleep; do not .UTC() or Round(0).
+	anchor time.Time
+	offset time.Duration
 }
 
 func newEntry(evt Event) *entry {
 	return &entry{evt: evt, accepted: map[string]bool{}, settled: map[string]bool{}}
+}
+
+// newEntryAt builds an entry anchored at now (see entry.anchor).
+func newEntryAt(evt Event, now time.Time) *entry {
+	e := newEntry(evt)
+	e.anchor = now
+	e.offset = now.Sub(evt.At)
+	return e
 }
 
 type listenerState struct {
@@ -465,6 +482,10 @@ type Queue struct {
 	mu   sync.Mutex
 	cell atomic.Pointer[depthCell]
 	now  func() time.Time
+	// awakeSince measures the time elapsed since t on a clock that does not
+	// advance while the host sleeps (default now.Sub(t), which uses Go's
+	// monotonic reading in production). Only a test overrides it (WithAwakeSince).
+	awakeSince func(t time.Time) time.Duration
 	// after is the wait seam RunUntilIdle blocks on between passes (default
 	// time.After). It is paired with the `now` clock seam so a mock clock can
 	// drive BOTH coherently: a mock `after` advances virtual time by the tick and
@@ -614,6 +635,32 @@ type Option func(*Queue)
 // tests.
 func WithClock(now func() time.Time) Option { return func(q *Queue) { q.now = now } }
 
+// WithAwakeSince injects how the pending-age gauges (OldestPendingAgeByType,
+// PendingByListener) measure the time since an entry was anchored: elapsed time
+// on a clock that does NOT advance while the host sleeps. The default is
+// now.Sub(anchor); in production both operands carry Go's monotonic reading,
+// so Sub already excludes sleep. Only a test needs to override it: a time.Time
+// cannot be built with a wall reading that jumped ahead of its monotonic
+// reading, so a test models a sleep with a function that excludes it while its
+// WithClock clock moves on. Same shape as metrics.WithAwakeSince.
+func WithAwakeSince(since func(t time.Time) time.Duration) Option {
+	return func(q *Queue) { q.awakeSince = since }
+}
+
+// ageOf is the pending age of e: the age it had when this process first held it
+// plus the awake time since. It keeps "age since the source stamp" but leaves out
+// host sleep (a verify that runs across a laptop sleep is not an old backlog).
+func (q *Queue) ageOf(e *entry, now time.Time) time.Duration {
+	if e.anchor.IsZero() { // built without an anchor (tests): fall back to the stamp
+		return nonNegative(now.Sub(e.evt.At))
+	}
+	since := q.awakeSince
+	if since == nil {
+		since = func(t time.Time) time.Duration { return now.Sub(t) }
+	}
+	return nonNegative(e.offset + since(e.anchor))
+}
+
 // WithSleeper injects the wait seam RunUntilIdle blocks on between passes
 // (default time.After). It is the companion to WithClock: a mock clock supplies
 // an `after` that ADVANCES its virtual time by the requested tick and fires
@@ -674,6 +721,7 @@ func (q *Queue) reopenLocked(e *entry, dup Event, now time.Time) {
 		return
 	}
 	e.evt.At, e.evt.ExpiresAt = at, exp
+	e.anchor, e.offset = now, now.Sub(at) // re-anchor on the new stamp
 	for lid := range e.settled {
 		if !e.accepted[lid] {
 			delete(e.settled, lid)
@@ -861,7 +909,7 @@ func (q *Queue) replay() error {
 				levelHi = offs[i]
 			}
 		case opEnqueue:
-			e := newEntry(r.event())
+			e := newEntryAt(r.event(), q.now())
 			if _, seen := q.entries[e.evt.ID]; !seen {
 				q.order = append(q.order, e.evt.ID)
 				// A genuinely new retained entry (the `!seen` branch, mirrored from
@@ -872,6 +920,7 @@ func (q *Queue) replay() error {
 		case opReopen:
 			if e, ok := q.entries[r.EventID]; ok {
 				e.evt.At, e.evt.ExpiresAt = r.At, r.ExpiresAt
+				e.offset = e.anchor.Sub(r.At)
 			}
 		case opAccept:
 			if e, ok := q.entries[r.EventID]; ok {
@@ -1026,7 +1075,7 @@ func (q *Queue) Enqueue(evt Event) (EnqueueResult, error) {
 		delete(q.entries, e.evt.ID)
 		q.publishCellLocked(e.evt.Type, evt.Type, evt.Type)
 		q.dropFromOrder(evt.ID)
-		q.entries[evt.ID] = newEntry(evt)
+		q.entries[evt.ID] = newEntryAt(evt, q.now())
 		q.order = append(q.order, evt.ID)
 		unlock()
 		if staleMiss {
@@ -1042,7 +1091,7 @@ func (q *Queue) Enqueue(evt Event) (EnqueueResult, error) {
 	if err := q.appendLocked(enqueueRecord); err != nil {
 		return reject(classifyWriteErr(err))
 	}
-	q.entries[evt.ID] = newEntry(evt)
+	q.entries[evt.ID] = newEntryAt(evt, q.now())
 	q.order = append(q.order, evt.ID)
 	q.publishCellLocked("", evt.Type, evt.Type)
 	unlock()
@@ -2246,7 +2295,7 @@ func (q *Queue) OldestPendingAgeByType() map[string]time.Duration {
 		if !owed {
 			continue
 		}
-		age := nonNegative(now.Sub(e.evt.At))
+		age := q.ageOf(e, now)
 		if cur, seen := out[e.evt.Type]; !seen || age > cur {
 			out[e.evt.Type] = age
 		}
@@ -2328,7 +2377,7 @@ func (q *Queue) PendingByListener() map[string]ListenerPending {
 		if e.evt.NotYetEligible(now) {
 			continue
 		}
-		age := nonNegative(now.Sub(e.evt.At))
+		age := q.ageOf(e, now)
 		for _, ls := range q.listeners {
 			lid := ls.l.ID()
 			if !ls.l.Matches(e.evt) || e.settled[lid] {

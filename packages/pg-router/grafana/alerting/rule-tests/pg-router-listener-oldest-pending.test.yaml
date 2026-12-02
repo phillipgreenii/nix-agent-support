@@ -1,5 +1,6 @@
 # promtool unit tests for the pg-router-listener-oldest-pending alert: the oldest pending age of a
-# role's listener above 14400 s (4 h), for 30m, severity warning. Run by the flake check
+# role's listener above 14400 s (4 h), for 30m, severity warning; repo-verify alone has the bar
+# 36000 s (10 h, listener-oldest-pending-overrides.json). Run by the flake check
 # test-pg-router-alert-rules, which wraps the Grafana rule's refId A as `alert: <uid>`.
 #
 # Time model: 1m interval; "0+60x400" grows one minute of age per scrape, so the age passes
@@ -67,3 +68,39 @@ tests:
       - eval_time: 300m
         alertname: pg-router-listener-oldest-pending
         exp_alerts: []
+
+  - name: repo-verify at its normal ceiling (check interval + cap) does not fire
+    interval: 1m
+    input_series:
+      - series: pg_router_listener_oldest_pending_age_seconds{role="repo-verify",job="pg-router"}
+        values: "33600x400"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pg-router-listener-oldest-pending
+        exp_alerts: []
+
+  - name: repo-verify over 10h for 31m fires, warning
+    interval: 1m
+    input_series:
+      - series: pg_router_listener_oldest_pending_age_seconds{role="repo-verify",job="pg-router"}
+        values: "36001x400"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-router-listener-oldest-pending
+        exp_alerts:
+          - exp_labels:
+              role: repo-verify
+              severity: warning
+
+  - name: review at 14401 s for 31m still fires on the default bar
+    interval: 1m
+    input_series:
+      - series: pg_router_listener_oldest_pending_age_seconds{role="review",job="pg-router"}
+        values: "14401x400"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-router-listener-oldest-pending
+        exp_alerts:
+          - exp_labels:
+              role: review
+              severity: warning

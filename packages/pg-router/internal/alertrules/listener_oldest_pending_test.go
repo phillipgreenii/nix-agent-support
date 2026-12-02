@@ -1,17 +1,77 @@
 package alertrules
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 )
 
+const listenerOverridesFile = "../../grafana/alerting/listener-oldest-pending-overrides.json"
+
+type listenerOverride struct {
+	Role             string   `json:"role"`
+	ThresholdSeconds int      `json:"thresholdSeconds"`
+	Reason           string   `json:"reason"`
+	CoveredBy        []string `json:"coveredBy"`
+}
+
+type listenerOverrides struct {
+	Rule                    string             `json:"rule"`
+	Doc                     string             `json:"doc"`
+	DefaultThresholdSeconds int                `json:"defaultThresholdSeconds"`
+	Overrides               []listenerOverride `json:"overrides"`
+}
+
+// The override file names every role with its own bar; the rule expression is
+// exactly the default clause (excluding those roles) plus one clause per override,
+// and every coveredBy uid is a rule in alerts.yaml.
+func TestListenerOldestPendingOverridesPinned(t *testing.T) {
+	b, err := os.ReadFile(listenerOverridesFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var l listenerOverrides
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&l); err != nil {
+		t.Fatalf("%s: %v", listenerOverridesFile, err)
+	}
+	if l.Rule != "pg-router-listener-oldest-pending" || l.DefaultThresholdSeconds != 14400 {
+		t.Errorf("rule/default = %q/%d, want pg-router-listener-oldest-pending/14400", l.Rule, l.DefaultThresholdSeconds)
+	}
+	if len(l.Overrides) != 1 || l.Overrides[0].Role != "repo-verify" || l.Overrides[0].ThresholdSeconds != 36000 {
+		t.Fatalf("overrides = %+v, want exactly repo-verify at 36000", l.Overrides)
+	}
+	var excluded []string
+	clauses := ""
+	for _, o := range l.Overrides {
+		if o.Reason == "" || len(o.CoveredBy) == 0 {
+			t.Errorf("override %q needs a reason and the rules that still watch it", o.Role)
+		}
+		for _, uid := range o.CoveredBy {
+			ruleBlock(t, uid) // fails the test when the uid is not in alerts.yaml
+		}
+		excluded = append(excluded, o.Role)
+		clauses += fmt.Sprintf(` or max by (role) (pg_router_listener_oldest_pending_age_seconds{role=%q}) > %d`, o.Role, o.ThresholdSeconds)
+	}
+	want := fmt.Sprintf(`max by (role) (pg_router_listener_oldest_pending_age_seconds{role!~%q}) > %d`, strings.Join(excluded, "|"), l.DefaultThresholdSeconds)
+	want = strings.Replace(want, `role!~"repo-verify"`, `role!="repo-verify"`, 1) + clauses
+	if got := ruleExpr(t, ruleBlock(t, "pg-router-listener-oldest-pending")); got != want {
+		t.Errorf("rule expr does not match the override file:\n got %q\nwant %q", got, want)
+	}
+}
+
 // pg-router-listener-oldest-pending: the oldest pending age of a role's listener above
-// 4 h (14400 s). The PromQL behaviour is covered by
+// 4 h (14400 s); repo-verify alone has the bar 36000 s (10 h), named in
+// grafana/alerting/listener-oldest-pending-overrides.json. The PromQL behaviour is covered by
 // rule-tests/pg-router-listener-oldest-pending.test.yaml; this pins the Grafana-only
 // fields promtool cannot run. The derivation of 14400 is in the alerts.yaml comment above
 // the rule. Raise it there and here together. The per-listener pending count gauge has no
 // alert by operator ruling (Phillip, 2026-11-02).
-const wantListenerOldestPendingExpr = `max by (role) (pg_router_listener_oldest_pending_age_seconds) > 14400`
+const wantListenerOldestPendingExpr = `max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 or max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000`
 
 func TestListenerOldestPendingRule(t *testing.T) {
 	r := ruleBlock(t, "pg-router-listener-oldest-pending")

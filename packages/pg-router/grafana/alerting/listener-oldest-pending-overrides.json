@@ -1,0 +1,17 @@
+{
+  "rule": "pg-router-listener-oldest-pending",
+  "doc": "Named per-role threshold overrides for the pg-router-listener-oldest-pending rule. Every other role keeps the rule's default bar (14400 s). A role listed here MUST be excluded from the default clause by the rule's `{role!=\"x\"}` selector and carry its own `> thresholdSeconds` clause (exactly this set, no more). Adding an entry needs a reason, the rules that still watch the role (coveredBy, each a uid in alerts.yaml) and a test; internal/alertrules/listener_oldest_pending_test.go pins all of it.",
+  "defaultThresholdSeconds": 14400,
+  "overrides": [
+    {
+      "role": "repo-verify",
+      "thresholdSeconds": 36000,
+      "reason": "repo-verify is a one-lane role and its in-flight event counts as pending until it settles, so the oldest pending age includes the whole run of nix flake check. The age is measured on the router's awake clock (host sleep excluded). The normal ceiling is the runner's check interval (3600 s) plus its per-repo check cap (checkTimeout 30000 s for nix-agent-support) = 33600 s, so 36000 s is just above a verify that ran to its cap. A verify that outlives its cap (a broken timeout or a wedged handler) still fires. The default 4 h bar paged on a legitimate 5 h awake run.",
+      "coveredBy": [
+        "pg-router-role-busy-long",
+        "pg-router-role-stalled",
+        "pg-router-failure-rate"
+      ]
+    }
+  ]
+}
