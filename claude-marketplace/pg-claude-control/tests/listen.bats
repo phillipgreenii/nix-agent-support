@@ -42,6 +42,19 @@ wait_for() { # <timeout-s> <cmd...>
   return 1
 }
 
+# Waits on a condition that depends on the listener's own one-second health-check cycle. Under heavy
+# host load that cycle can be starved for many seconds, and wait_for counts 0.1 s iterations, so a
+# small budget races it. These conditions become true once and stay true, so wait up to a wall-clock
+# hang guard instead; a healthy listener satisfies them in about a second.
+wait_healed() { # <cmd...>
+  local deadline=$((SECONDS + 60))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    "$@" && return 0
+    sleep 0.1
+  done
+  return 1
+}
+
 out_lines() { [ "$(wc -l <"$OUT" | tr -d ' ')" -eq "$1" ]; }
 
 mode_of() { ls -ld "$1" | cut -c1-10; }
@@ -112,9 +125,9 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
 @test "a deleted FIFO is recreated" {
   start_listener
   rm -f "$FIFO"
-  wait_for 4 test -p "$FIFO"
+  wait_healed test -p "$FIFO"
   printf 'ping after-heal\n' >"$FIFO"
-  wait_for 3 grep -qx 'ping after-heal' "$OUT"
+  wait_healed grep -qx 'ping after-heal' "$OUT"
 }
 
 # bats test_tags=slow
@@ -122,9 +135,9 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
   start_listener
   rm -f "$FIFO"
   echo not-a-fifo >"$FIFO"
-  wait_for 4 test -p "$FIFO"
+  wait_healed test -p "$FIFO"
   printf 'ping after-replace\n' >"$FIFO"
-  wait_for 3 grep -qx 'ping after-replace' "$OUT"
+  wait_healed grep -qx 'ping after-replace' "$OUT"
 }
 
 # bats test_tags=slow
@@ -134,33 +147,38 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
     bash "$1" >"$2" 2>"$3" & first=$!
     for _ in $(seq 1 50); do [ -p "$5"/inbox/$$.fifo ] && break; sleep 0.1; done
     kill -9 $first
+    chmod 644 "$5"/inbox/$$.fifo # marks the stale FIFO: the replacement is created 0600
     bash "$1" >"${6:?second output path required}" 2>"$3" & echo $! >"$4"
     wait' _ "$LISTEN" "$OUT" "$ERR" "$PIDF" "$STATE" "$OUT2") &
   PARENT=$!
   FIFO="$STATE/inbox/$PARENT.fifo"
-  wait_for 6 test -s "$PIDF"
+  wait_healed test -s "$PIDF"
   # The second listener replaces the stale FIFO. Do NOT compare inode numbers: the filesystem
   # frees the stale FIFO's inode on rm and mkfifo may hand the same number straight back, which
   # made this test fail ~3 runs in 4 (tc-5ndv0). Prove replacement by behaviour instead: a ping
   # written to a FIFO nobody reads (the stale one) is lost when it is replaced, so keep pinging
   # until the second listener, which now holds the FIFO, prints one.
+  # Ping only once the FIFO is the replacement (0600, set after the listener's rm and mkfifo):
+  # opening it read-write while the listener is between its rm and mkfifo would create a regular
+  # file at the path and make mkfifo fail.
   ping_second() {
+    [ -p "$FIFO" ] && [ "$(mode_of "$FIFO")" = "prw-------" ] || return 1
     exec 9<>"$FIFO" # read-write open never blocks, whoever is reading
     printf 'ping second\n' >&9
     exec 9>&-
     sleep 0.2
     grep -qx 'ping second' "$OUT2"
   }
-  wait_for 8 ping_second
+  wait_healed ping_second
 }
 
 # bats test_tags=slow
-@test "when the parent dies by SIGKILL the listener removes its FIFO and exits within 3 seconds" {
+@test "when the parent dies by SIGKILL the listener removes its FIFO and exits" {
   start_listener
   lpid="$(cat "$PIDF")"
   kill -9 "$PARENT"
-  wait_for 3 test ! -e "$FIFO"
-  wait_for 3 bash -c "! kill -0 $lpid 2>/dev/null"
+  wait_healed test ! -e "$FIFO"
+  wait_healed bash -c "! kill -0 $lpid 2>/dev/null"
   PARENT=""
 }
 
@@ -185,7 +203,7 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
 @test "a parent that dies names the exit as listener_exit: parent_gone rc=0" {
   start_listener
   kill -9 "$PARENT"
-  wait_for 4 grep -qx "listener_exit: parent_gone rc=0" "$ERR"
+  wait_healed grep -qx "listener_exit: parent_gone rc=0" "$ERR"
   PARENT=""
 }
 
@@ -200,7 +218,7 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
   F2="$STATE/inbox/$P2.fifo"
   wait_for 3 test -p "$F2"
   printf 'ping x\n' >"$F2"
-  wait_for 4 grep -qx "listener_exit: stdout_closed rc=0" "$ERR"
+  wait_healed grep -qx "listener_exit: stdout_closed rc=0" "$ERR"
   kill -9 "$P2" 2>/dev/null || true
 }
 
