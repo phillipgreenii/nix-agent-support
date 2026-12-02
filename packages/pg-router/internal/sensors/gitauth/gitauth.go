@@ -8,6 +8,10 @@
 // certificate"), so the text is parsed. The unknown value of a credential is
 // the WORST level: every failure to read the agent answers UNAVAILABLE.
 //
+// A probe that only timed out (or could not reach the agent) keeps the last
+// good reading while the cached expiry still has the margin left; a genuinely
+// missing, unmatched or expired certificate still answers UNAVAILABLE.
+//
 // Config keys: resource (required, git_auth_<remote>), exactly one of key_id
 // or principal, margin (duration, default 30m), ls_remote_url (optional).
 // The pull query's environment allowlist is SSH_AUTH_SOCK.
@@ -19,6 +23,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -47,6 +52,9 @@ const (
 	LsRemoteTimeout = 10 * time.Second
 	probeTimeout    = 5 * time.Second
 	reasonUnit      = "s_left"
+	// validToKey is the Extra slot key holding the last good certificate expiry
+	// (unix seconds); a probe that merely timed out falls back to it.
+	validToKey = "valid_to"
 )
 
 // Cert is one certificate parsed from ssh-keygen -L output.
@@ -268,7 +276,13 @@ func (s *Sensor) verdict(ctx context.Context, env sensorcli.Env) (string, time.D
 	//cmdrun:unbounded cctx carries the sensor timeout
 	add := s.Run(cctx, cmdrun.Call{Name: SSHAddName, Args: SSHAddArgs, Env: agentEnv, OwnProcGroup: true})
 	if !add.OK() {
-		return bad, 0, fmt.Sprintf("ssh-add -L failed: %s", failText(add))
+		why := fmt.Sprintf("ssh-add -L failed: %s", failText(add))
+		if transient(add) {
+			if left, ok := s.cachedLeft(env); ok {
+				return levels.Binary.Best(), left, why + " (transient; keeping last good certificate expiry)"
+			}
+		}
+		return bad, 0, why
 	}
 	if strings.TrimSpace(string(add.Stdout)) == "" {
 		return bad, 0, "ssh-add -L lists no identity"
@@ -276,9 +290,14 @@ func (s *Sensor) verdict(ctx context.Context, env sensorcli.Env) (string, time.D
 	//cmdrun:unbounded cctx carries the sensor timeout
 	kg := s.Run(cctx, cmdrun.Call{Name: SSHKeygenName, Args: SSHKeygenArgs, Stdin: add.Stdout, Env: []string{"TZ=UTC"}, OwnProcGroup: true})
 	if kg.StartErr != nil || kg.CtxErr != nil {
-		return bad, 0, fmt.Sprintf("ssh-keygen -L failed: %s", failText(kg))
+		why := fmt.Sprintf("ssh-keygen -L failed: %s", failText(kg))
+		if left, ok := s.cachedLeft(env); ok {
+			return levels.Binary.Best(), left, why + " (transient; keeping last good certificate expiry)"
+		}
+		return bad, 0, why
 	}
 	cert, ok := s.pick(ParseCerts(string(kg.Stdout)))
+	s.remember(env, cert, ok)
 	if !ok {
 		return bad, 0, "no certificate matches the configured key id or principal"
 	}
@@ -314,6 +333,45 @@ func (s *Sensor) lsRemote(ctx context.Context) string {
 		return ""
 	}
 	return fmt.Sprintf("git ls-remote %s: %s", class, tail)
+}
+
+// transient reports whether a failed ssh-add says nothing about the
+// certificate: a timeout, a start failure, or exit 2 (agent unreachable). Exit
+// 1 is "agent has no identities" and stays a genuine failure.
+func transient(r cmdrun.Result) bool {
+	return r.CtxErr != nil || r.StartErr != nil || r.Code == 2
+}
+
+// remember stores the expiry of the matched certificate, or clears it when no
+// certificate matched. Under --raw nothing is persisted.
+func (s *Sensor) remember(env sensorcli.Env, c Cert, ok bool) {
+	if env.Raw || env.Store == nil {
+		return
+	}
+	ex := env.Store.Extra(s.Resource)
+	if ok && !c.Forever() {
+		ex[validToKey] = strconv.FormatInt(c.ValidTo.Unix(), 10)
+	} else {
+		delete(ex, validToKey)
+	}
+	env.Store.SetExtra(s.Resource, ex)
+}
+
+// cachedLeft returns the time left on the last good certificate when it still
+// has at least the margin left; an expired or near-expiry cache is not used.
+func (s *Sensor) cachedLeft(env sensorcli.Env) (time.Duration, bool) {
+	if env.Raw || env.Store == nil {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(env.Store.Extra(s.Resource)[validToKey], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	left := time.Unix(n, 0).Sub(env.Now)
+	if left < s.Margin {
+		return 0, false
+	}
+	return left, true
 }
 
 func failText(r cmdrun.Result) string {

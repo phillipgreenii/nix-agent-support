@@ -429,3 +429,85 @@ func TestKeygenStartFailure(t *testing.T) {
 		t.Errorf("level %s", got)
 	}
 }
+
+// stateful runs the sensor with state and refresh, returning the level.
+func (r *rig) stateful() string {
+	r.t.Helper()
+	r.env["PG_ROUTER_LEVEL_REFRESH"] = "1"
+	code, m := r.run()
+	if code != 0 || m == nil {
+		r.t.Fatalf("exit %d, stderr %s", code, r.errb.String())
+	}
+	return m["level"].(string)
+}
+
+func timeoutResult() *cmdrun.Result {
+	return &cmdrun.Result{CtxErr: os.ErrDeadlineExceeded}
+}
+
+func TestProbeTimeoutKeepsLastGoodWhileCacheValid(t *testing.T) {
+	r := newRig(t, cfgKey())
+	r.kgOut = block(1, "me", "p", "from 2026-11-11T11:00:00 to 2026-11-11T20:00:00")
+	if got := r.stateful(); got != "AVAILABLE" {
+		t.Fatalf("good read: %s", got)
+	}
+	r.addRes = timeoutResult()
+	if got := r.stateful(); got != "AVAILABLE" {
+		t.Errorf("ssh-add timeout with valid cache: %s", got)
+	}
+	r.addRes = &cmdrun.Result{Code: 2, Stderr: []byte("Error connecting to agent")}
+	if got := r.stateful(); got != "AVAILABLE" {
+		t.Errorf("ssh-add exit 2 with valid cache: %s", got)
+	}
+	// keygen timing out is equally transient.
+	r.addRes = nil
+	r.fake.On(cmdruntest.Match("ssh-keygen", "-L", "-f", "-")).Return(cmdrun.Result{CtxErr: os.ErrDeadlineExceeded})
+	if got := r.stateful(); got != "AVAILABLE" {
+		t.Errorf("ssh-keygen timeout with valid cache: %s", got)
+	}
+}
+
+func TestProbeTimeoutWithExpiredCacheIsUnavailable(t *testing.T) {
+	r := newRig(t, cfgKey())
+	// Expired one minute before t0: the cache holds an expiry that has passed.
+	r.kgOut = block(1, "me", "p", "from 2026-11-11T08:00:00 to 2026-11-11T11:59:00")
+	r.stateful()
+	r.addRes = timeoutResult()
+	if got := r.stateful(); got != "UNAVAILABLE" {
+		t.Errorf("timeout with expired cache: %s", got)
+	}
+}
+
+func TestProbeTimeoutWithoutCacheIsUnavailable(t *testing.T) {
+	r := newRig(t, cfgKey())
+	r.addRes = timeoutResult()
+	if got := r.stateful(); got != "UNAVAILABLE" {
+		t.Errorf("timeout with no cache: %s", got)
+	}
+}
+
+func TestGenuineLossStillUnavailableAndClearsCache(t *testing.T) {
+	r := newRig(t, cfgKey())
+	r.kgOut = block(1, "me", "p", "from 2026-11-11T11:00:00 to 2026-11-11T20:00:00")
+	if got := r.stateful(); got != "AVAILABLE" {
+		t.Fatalf("good read: %s", got)
+	}
+	// The certificate vanishes from the agent: UNAVAILABLE within one probe.
+	r.kgOut = block(1, "other", "p", "forever")
+	if got := r.stateful(); got != "UNAVAILABLE" {
+		t.Fatalf("missing cert: %s", got)
+	}
+	// A later timeout must not resurrect the old expiry.
+	r.addRes = timeoutResult()
+	if got := r.stateful(); got != "UNAVAILABLE" {
+		t.Errorf("timeout after loss: %s", got)
+	}
+	// An agent with no identities is genuine, not transient.
+	r.kgOut = block(1, "me", "p", "from 2026-11-11T11:00:00 to 2026-11-11T20:00:00")
+	r.addRes = nil
+	r.stateful()
+	r.addRes = &cmdrun.Result{Code: 1, Stderr: []byte("The agent has no identities.")}
+	if got := r.stateful(); got != "UNAVAILABLE" {
+		t.Errorf("no identities: %s", got)
+	}
+}
