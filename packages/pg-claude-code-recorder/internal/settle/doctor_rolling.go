@@ -389,6 +389,17 @@ func countBad(ms []DoctorMismatch) int {
 	return len(bad)
 }
 
+// countFindings counts the entries that are not notices.
+func countFindings(ms []DoctorMismatch) int {
+	n := 0
+	for _, m := range ms {
+		if !IsNotice(m.Kind) {
+			n++
+		}
+	}
+	return n
+}
+
 func hasID(ids []int64, id int64) bool {
 	for _, x := range ids {
 		if x == id {
@@ -444,9 +455,9 @@ func (d *Doctor) runSlice(ctx context.Context, cur *DoctorCursor, budget int64) 
 		// The journal replay runs at most once per journalEvery; the archives
 		// follow. A replay that finds something is repeated by the next cycle.
 		if now := d.clock.Now(); journalDue(cur.JournalCheckedNS, now) {
-			before := len(cur.Mismatches)
+			before := countFindings(cur.Mismatches)
 			d.doctorJournal(ctx, add)
-			if len(cur.Mismatches) == before {
+			if countFindings(cur.Mismatches) == before {
 				cur.JournalCheckedNS = now.UnixNano()
 			}
 		}

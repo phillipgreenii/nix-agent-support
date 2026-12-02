@@ -1,11 +1,15 @@
 package settle
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 )
 
 // rollEnv is an env whose settler runs the rolling doctor with budget bytes per
@@ -107,6 +111,38 @@ func TestRollingCycleReplaysTheJournalOnlyEveryJournalEvery(t *testing.T) {
 	e.tickDoctor() // a cycle past journalEvery replays again
 	if c := e.loadCursor(); c.JournalCheckedNS != e.clk.Now().UnixNano() {
 		t.Fatalf("journal_checked_ns %d, want %d after journalEvery", c.JournalCheckedNS, e.clk.Now().UnixNano())
+	}
+}
+
+// A journal older than the undo fix holds records of a file the index never
+// applied. That is a notice, not a finding, and the replay is stamped done so
+// the next cycles skip it.
+func TestRollingCycleStampsTheJournalWhenOnlyOrphanRecordsDiffer(t *testing.T) {
+	e := rollEnv(t, 1<<30)
+	e.many(2)
+	id := e.st.NewFileID()
+	if err := e.st.Commit(&store.Rec{T: store.TFile, At: 5, File: id, Source: "claude-transcript", Mode: "append", Dev: 1, Ino: 99, Birth: 3}); err != nil {
+		t.Fatal(err)
+	}
+	e.skipInv = true // the test makes the index disagree with the journal on purpose
+	if err := e.st.WithWrite("", func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(context.Background(), `DELETE FROM files WHERE id=?`, id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.sett.Doctor()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range res.Mismatches {
+		if m.Kind == MismatchJournal {
+			t.Fatalf("an orphan journal record was reported as a mismatch: %+v", m)
+		}
+	}
+	e.tickDoctor()
+	if c := e.loadCursor(); c.JournalCheckedNS == 0 {
+		t.Fatal("journal_checked_ns was not set: the replay would repeat every cycle")
 	}
 }
 

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -136,4 +138,68 @@ func (j *JournalFreeze) Replay() (string, error) { return j.ReplayCtx(context.Ba
 // ReplayCtx is Replay with the scratch store opened and closed under ctx.
 func (j *JournalFreeze) ReplayCtx(ctx context.Context) (string, error) {
 	return replayDump(ctx, j.data, j.decoded())
+}
+
+// UndoFixAt is when the store began cutting a journal back after the index
+// refused a commit (undoJournaled): unix nanoseconds of 2026-11-11 18:52:23
+// -05:00. Before it, a refused apply (a locked database) left its records in
+// the journal for good, so an older journal can name files the index never had.
+const UndoFixAt int64 = 1794441143 * 1_000_000_000
+
+// ReplayWithoutOrphans replays the frozen journal with the records of orphan
+// files left out and returns that Dump and the orphan ids. An orphan is a file
+// id whose file record the journal holds, dated before UndoFixAt, and the index
+// lacks: the leftover of a commit the index refused before the journal was cut
+// back. With no orphan it returns "" and no ids. Records of other files are
+// replayed unchanged, so a lost index write that is not an orphan still shows
+// as a difference.
+func (j *JournalFreeze) ReplayWithoutOrphans(ctx context.Context) (replay string, orphans []int64, err error) {
+	live := liveFileIDs(j.Live)
+	recs := j.decoded().recs
+	skip := map[int64]bool{}
+	for _, r := range recs {
+		if r.T == TFile && r.At < UndoFixAt && !live[r.File] && !skip[r.File] {
+			skip[r.File] = true
+			orphans = append(orphans, r.File)
+		}
+	}
+	if len(orphans) == 0 {
+		return "", nil, nil
+	}
+	var buf []byte
+	kept := make([]Rec, 0, len(recs))
+	for _, r := range recs {
+		if r.File != 0 && skip[r.File] {
+			continue
+		}
+		b, merr := json.Marshal(r)
+		if merr != nil {
+			return "", nil, merr
+		}
+		buf = append(append(buf, b...), '\n')
+		kept = append(kept, r)
+	}
+	replay, err = replayDump(ctx, buf, &decodedJournal{recs: kept, good: int64(len(buf))})
+	return replay, orphans, err
+}
+
+// liveFileIDs reads the file ids out of a Dump's [files] section.
+func liveFileIDs(dump string) map[int64]bool {
+	ids := map[int64]bool{}
+	in := false
+	for _, l := range strings.Split(dump, "\n") {
+		if strings.HasPrefix(l, "[") && strings.HasSuffix(l, "]") {
+			in = l == "[files]"
+			continue
+		}
+		if !in {
+			continue
+		}
+		if i := strings.IndexByte(l, '|'); i > 0 {
+			if id, err := strconv.ParseInt(l[:i], 10, 64); err == nil {
+				ids[id] = true
+			}
+		}
+	}
+	return ids
 }

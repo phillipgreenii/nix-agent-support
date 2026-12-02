@@ -51,11 +51,14 @@ const (
 	// NoticeUnrecoverable: the stored bytes are missing and the source is gone
 	// or no longer hashes to the manifest value, so nothing can restore them.
 	NoticeUnrecoverable = "copy_unrecoverable"
+	// NoticeJournalOrphans: the journal holds records the index never applied,
+	// all of files older than the journal cut-back fix; nothing is lost.
+	NoticeJournalOrphans = "journal_unapplied_records"
 )
 
 // IsNotice reports whether kind is a non-critical kind.
 func IsNotice(kind string) bool {
-	return kind == NoticeRestored || kind == NoticeOutOfScope || kind == NoticeUnrecoverable
+	return kind == NoticeRestored || kind == NoticeOutOfScope || kind == NoticeUnrecoverable || kind == NoticeJournalOrphans
 }
 
 // DoctorMismatch is one thing doctor found wrong.
@@ -245,6 +248,14 @@ func (d *Doctor) doctorJournal(ctx context.Context, add func(DoctorMismatch)) {
 	case rerr != nil:
 		add(DoctorMismatch{Kind: MismatchJournal, Detail: fmt.Sprintf("dump: replay=%v", rerr)})
 	case replay != fz.Live:
+		// A journal older than the undo fix can hold the records of commits
+		// the index refused; when leaving those files out makes the replay
+		// equal the index, that is all the difference is: a notice, not a
+		// finding, and the journal check counts as done.
+		if alt, orphans, aerr := fz.ReplayWithoutOrphans(ctx); aerr == nil && len(orphans) > 0 && alt == fz.Live {
+			add(DoctorMismatch{Kind: NoticeJournalOrphans, Detail: fmt.Sprintf("the journal holds records of %d file ids the index never applied (a commit refused before the journal was cut back): %v", len(orphans), orphans)})
+			return
+		}
 		add(DoctorMismatch{Kind: MismatchJournal, Detail: "a replay of the journal differs from the index: " + store.DumpDiff(replay, fz.Live)})
 	}
 }
