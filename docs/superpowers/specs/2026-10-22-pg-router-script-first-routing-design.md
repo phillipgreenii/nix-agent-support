@@ -118,7 +118,7 @@ outside a git repository that holds `.beads`), so the annotation lands in the tr
 
 A new bash package `pg-rescue-resolve-conflict` is the argv of the `resolve-conflict-script` role. It is
 generic: it names no employer and no tracker, and every machine-specific value arrives as an argument
-(a repo-to-directory map, a worktree root, a tracker directory). Inputs from the role argv: the item id,
+(a repo-to-directory map, a tracker directory). Inputs from the role argv: the item id,
 and from the item metadata (9.8) `repo`, `branch`, `base`, `head_sha`. Behaviour, in order:
 
 1. Sweep (D9), then claim the item so it leaves `bd ready` and a decider sees it as claimed; the actor
@@ -128,10 +128,13 @@ and from the item metadata (9.8) `repo`, `branch`, `base`, `head_sha`. Behaviour
    names. Then compare `origin/<branch>` with `--head-sha`: when they differ the item describes a head
    that no longer exists (S26: a new head is a new item), so the shim closes the item as stale
    (reason naming the run id and both shas), removes nothing else, and exits `0` (outcome `stale`);
-   no agent handler ever runs for a stale item. Otherwise create an isolated git worktree of the PR
-   branch (a detached checkout of `origin/<branch>`) under the configured worktree root; its name
-   carries the run id, so two runs never share one, and `git worktree prune` runs in the repository
-   directory first.
+   no agent handler ever runs for a stale item. Otherwise lease an isolated worktree of the PR
+   branch from pg-gwm (`pg-gwm lease --repo <clone> --name <run id and item id> --detach --ttl ...
+--wait ... --print=path refs/remotes/origin/<branch>`, a detached checkout); the lease name carries
+   the run id, so two runs never share one. The shim never removes, unlocks or prunes a worktree
+   itself. The repository's post-checkout hook is accepted during a lease (pg-gwm has no per-lease
+   hook switch and always runs it on a create), so no pg-gwm configuration change is needed for the
+   shim. A refused lease or an expired wait is a failed run.
 3. Run `pg-rescue --chain conflict -C <worktree> --context <text> --verify <check> --result-file F --
 git rebase origin/<base>`, with `PG_ROUTER_ITEM_ID=<item id>` exported. `-C` is mandatory because a
    command role sets no working directory. The verify command checks that no rebase is in progress and
@@ -146,15 +149,22 @@ git rebase origin/<base>`, with `PG_ROUTER_ITEM_ID=<item id>` exported. `-C` is 
 5. On exit 75 (the chain gave up and the marker is set): do not push; release the claim.
 6. On any other exit (the chain itself failed): count the failure (D9), release the claim and exit
    non-zero so the failed dispatch is visible.
-7. On every path, remove the worktree and release or close the claim (a claim is never left held).
+7. On every path, end the lease and release or close the claim (a claim is never left held). Ending
+   the lease: abort any rebase in progress, reset the worktree to the clone's own HEAD and clean it
+   (the rebase output is pushed or reproducible, and a rebase in progress makes pg-gwm refuse to
+   preserve), then `pg-gwm expire --name <lease name>`; `pg-gwm release` is not used because it
+   refuses a dirty worktree.
 
 Command-line contract of the shim (the role argv in the deployment repo is written against it; the
 metadata values render from the item through the role's argv template, 9.8):
 
 ```text
 pg-rescue-resolve-conflict --item-id ID --repo REPO --branch BRANCH --base BASE --head-sha SHA
-    --repo-dir-map NAME=DIR (repeatable) --worktree-root DIR --tracker-dir DIR
+    --repo-dir-map NAME=DIR (repeatable) --tracker-dir DIR [--worktree-root DIR]
 ```
+
+`--worktree-root` is deprecated and ignored (one stderr note when given): pg-gwm decides where worktrees
+live, and the push helper is given the parent directory of the leased path.
 
 `NAME` is the last path component of `REPO`; no map entry for it is a usage error. `--tracker-dir` is
 the directory that contains the tracker's `.beads` directory (D9); every `bd` call of the shim runs against it
@@ -361,15 +371,14 @@ the fetch on this remote, and its first live use is outside this design.
   the reason naming the run id and the outcome. A claim that fails because a peer holds the item, or
   because the item is already closed, is not an error: the shim changes nothing and exits `0`.
 - **Traps and sweep.** A shim installs `EXIT`, `INT` and `TERM` traps before its first `bd` call; the
-  `EXIT` trap removes the worktree, releases or leaves closed the claim, and writes the outcome
+  `EXIT` trap ends the lease (resolve-conflict only), releases or leaves closed the claim, and writes the outcome
   record. A `SIGKILL` runs no trap and a stranded claim has no other sweeper, so at the start of every
   run (after option validation, before the claim) a shim sweeps: it records each claim it takes in
   `<state-dir>/<run-id>.claim` (the item id and the actor), removes the file when the claim is
   released or closed, and at the start of a run releases every claim whose file is older than
   `SWEEP_AGE` (default 2 hours, longer than the shim's own step timeouts) and whose item still names
-  that actor as assignee, removes the worktree directory of that run id under the worktree root
-  (`resolve-conflict` only), runs `git worktree prune` in the mapped repository directory, and deletes
-  the file. A sweep failure is reported on stderr and never fails the run.
+  that actor as assignee, and deletes the file. A stranded pg-gwm lease needs no sweep: its TTL and the
+  pg-gwm reaper reclaim it. A sweep failure is reported on stderr and never fails the run.
 - **Failure cap.** After the claim, a shim reads the item's `script_failures` metadata (absent or
   unparsable is `0`). A run that ends in outcome `failed` after the claim adds `1` to it, written in
   the same call that releases the claim. When the value read is at least `SCRIPT_MAX_FAILURES`
@@ -391,7 +400,7 @@ the fetch on this remote, and its first live use is outside this design.
   including the repo-to-directory lookup) before it touches `bd`, and exits `2` on a usage error; any other failure exits `1`. The git rules
   apply to the `resolve-conflict` shim only (the `fix-ci` shim does no git work and takes no repository
   directory): every `git` call that needs a remote uses `origin`; the shim fetches the PR branch and
-  the base branch from it and creates `--worktree-root` if it does not exist.
+  the base branch from it.
 - **Peer-held or closed claim.** When `bd update ID --claim` fails, the shim re-reads the item with
   `bd show ID --json` (first element, after unwrapping a `data` envelope): a `status` of `closed`
   means the item is gone (a decider or a peer closed it; exit `0`, no change, outcome `gone`); an
@@ -403,7 +412,7 @@ the fetch on this remote, and its first live use is outside this design.
   deferred, anything else failed). One test per shim puts a stub `pg-rescue` that exits `9` and then
   `75` first on `PATH` to prove the exit mapping; every other test runs the real binary. Each shim's
   tests also cover the traps (`INT` and `TERM` leave no claim and no worktree), the sweep (a stale
-  `<run-id>.claim` file is released and its worktree removed), the failure cap, and a closed item at
+  `<run-id>.claim` file is released), the failure cap, and a closed item at
   claim time.
 
 ## Work breakdown

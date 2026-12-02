@@ -1,18 +1,23 @@
 # shellcheck shell=bash
 # pg-rescue-resolve-conflict - the argv of the pg-router resolve-conflict-script
 # command role (docket pg2-q6a96, design D4 and D9). For ONE resolve-conflict
-# item it claims the item, rebases the PR branch in its own linked worktree
-# under `pg-rescue --chain conflict`, pushes through pg-rescue-push-branch (the
-# only push this tool makes; operator ruling Phillip, 2026-10-22), closes the
-# item, and on every path removes the worktree and releases or closes the claim.
+# item it claims the item, rebases the PR branch in a detached worktree LEASED
+# from pg-gwm under `pg-rescue --chain conflict`, pushes through
+# pg-rescue-push-branch (the only push this tool makes; operator ruling
+# Phillip, 2026-10-22), closes the item, and on every path ends the lease and
+# releases or closes the claim.
 # Revision 2 (design D4, D5, D9): a stale head or a rejected push lease closes
 # the item, handlers cannot push, PUSH_AGENT_RESOLVED gates a push of an
-# agent-resolved rebase, stranded claims and worktrees are swept, repeated
-# failures are capped, and the shim keeps its own log.
+# agent-resolved rebase, stranded claims are swept, repeated failures are
+# capped, and the shim keeps its own log.
+# Revision 3: the worktree comes from `pg-gwm lease` (pg-gwm owns slot
+# accounting, the disk floor and the reaper), not from a hand-built git worktree. The
+# shim never removes, unlocks or prunes a worktree itself; a lease is ended
+# with `pg-gwm expire`, because `pg-gwm release` refuses a dirty worktree and
+# the detached HEAD of an unpushed rebase counts as dirty.
 #
 # Generic by design: names no employer and no tracker; every machine-specific
-# value (repo-to-directory map, worktree root, tracker directory) is an
-# argument. The role executor discards stdout and stderr, so the record of a run
+# value (repo-to-directory map, tracker directory) is an argument. The role executor discards stdout and stderr, so the record of a run
 # is <state-dir>/<run-id>.outcome plus pg-rescue's own --result-file.
 
 show_help() {
@@ -22,19 +27,21 @@ pg-rescue-resolve-conflict: Resolve one resolve-conflict item by rebasing its PR
 Usage: pg-rescue-resolve-conflict --item-id ID --repo REPO --branch BRANCH
                                   --base BASE --head-sha SHA
                                   --repo-dir-map NAME=DIR [--repo-dir-map ...]
-                                  --worktree-root DIR --tracker-dir DIR
+                                  --tracker-dir DIR [--worktree-root DIR]
 
 For the item ID the tool, in order:
 
-  1. sweeps claims stranded by a killed earlier run, claims the item (bd update
+  1. sweeps claims stranded by a killed earlier run (a stranded pg-gwm lease
+     needs no sweep: its TTL and the pg-gwm reaper reclaim it), claims the item (bd update
      ID --claim, actor pg-rescue/<run-id>), and, when the item already failed
      SCRIPT_MAX_FAILURES times, runs only `pg-rescue --chain give-up` (the
      marker is set, nothing else runs) and exits 0;
   2. fetches BRANCH and BASE from origin in the repository directory the map
      names for REPO; when origin/BRANCH is not SHA the item describes a head
      that no longer exists, so it is closed as stale (exit 0) and nothing else
-     happens; otherwise adds a detached linked worktree of origin/BRANCH under
-     the worktree root;
+     happens; otherwise leases a detached worktree of origin/BRANCH from pg-gwm
+     (pg-gwm lease --repo <clone> --detach --ttl ... --wait ... --print=path),
+     queueing behind the pool for at most WORKTREE_LEASE_WAIT seconds;
   3. runs  pg-rescue --chain conflict -C <worktree> ... -- git rebase origin/BASE
      with PG_ROUTER_ITEM_ID=ID, BEADS_DIR=<tracker-dir>/.beads and
      BEADS_ACTOR=pg-rescue/<run-id> exported, and with a git configuration
@@ -47,7 +54,12 @@ For the item ID the tool, in order:
      marker) pushes nothing and releases the claim;
   6. on any other pg-rescue exit counts a failure (script_failures on the
      item), releases the claim and exits 1;
-  7. on every path removes the worktree and releases or closes the claim.
+  7. on every path ends the lease and releases or closes the claim. Ending the
+     lease: any rebase in progress is aborted and the worktree is reset to the
+     clone's own HEAD and cleaned (the rebase output is either pushed or
+     reproducible, and a rebase in progress would make pg-gwm refuse to
+     preserve it), then `pg-gwm expire --name <lease name>` frees the slot.
+     `pg-gwm release` is not used: it refuses a dirty worktree.
 
 A claim that fails because a peer holds the item, or because the item is
 already closed, is not an error: nothing is changed and the exit is 0. The
@@ -62,9 +74,11 @@ Options (every option is required):
   --head-sha SHA         The PR branch head the item recorded (40 hex); the
                          stale-head comparison and the push lease value
   --repo-dir-map N=DIR   Maps a repository name to its local clone (repeatable)
-  --worktree-root DIR    Absolute directory under which worktrees are created
   --tracker-dir DIR      Absolute directory that contains the tracker's .beads
                          directory
+  --worktree-root DIR    DEPRECATED and ignored (one stderr note when given):
+                         pg-gwm decides where worktrees live. The push helper
+                         is given the parent directory of the leased path.
   -h, --help             Show this help message
   -v, --version          Show version information
 
@@ -76,14 +90,23 @@ Environment (each overrides the default of the same name in the script):
                          gave-up)
   SCRIPT_MAX_FAILURES    Failed runs after which an item goes straight to the
                          give-up chain (default 3)
-  WORKTREE_ADD_TIMEOUT   Seconds allowed for the fetch and for the worktree
-                         checkout (default 600). A full checkout of a large
-                         monorepo does not finish in a minute on a loaded host.
-                         The checkout runs with git hooks disabled (a
-                         post-checkout hook of the main clone is not meant for
-                         this throwaway worktree). On failure git's own error
-                         text and the exit status (124: timed out) are in the
-                         run log.
+  WORKTREE_LEASE_WAIT    Seconds the lease may queue for a free pg-gwm slot
+                         (default 600, passed as --wait)
+  WORKTREE_LEASE_TIMEOUT Seconds allowed for the whole `pg-gwm lease` call, the
+                         queue wait plus the creation of a worktree (default
+                         900). A first checkout of a large monorepo takes
+                         about 90 s on a loaded host. A refused lease or an
+                         expired wait fails the run (counted by the failure
+                         cap); pg-gwm's own refusal text and the exit status
+                         (124: timed out) are in the run log.
+  WORKTREE_LEASE_TTL     Seconds the lease lasts (default 10800, three hours:
+                         longer than the sum of the step timeouts of one run
+                         and than SWEEP_AGE)
+  Hooks (decision): the repository's post-checkout hook is ACCEPTED during a
+  lease. pg-gwm has no per-lease hook switch and always runs the hook on a
+  create (its reuse-hook-policy only governs reuse of a reclaimed worktree), so
+  no pg-gwm configuration change is made for this tool; WORKTREE_LEASE_TIMEOUT
+  covers the cost.
   SWEEP_AGE              Seconds after which a recorded claim of an earlier run
                          counts as stranded and is released (default 7200)
 
@@ -120,7 +143,12 @@ RESCUE_TIMEOUT=1800
 PUSH_AGENT_RESOLVED=${PUSH_AGENT_RESOLVED:-true}
 SCRIPT_MAX_FAILURES=${SCRIPT_MAX_FAILURES:-3}
 SWEEP_AGE=${SWEEP_AGE:-7200}
-WORKTREE_ADD_TIMEOUT=${WORKTREE_ADD_TIMEOUT:-600}
+# The pg-gwm lease: the queue wait, the bound on the whole call (the wait plus a
+# monorepo create of about 90 s on a loaded host) and the TTL (longer than the
+# sum of one run's step timeouts and than SWEEP_AGE, so the lease outlives the run).
+WORKTREE_LEASE_WAIT=${WORKTREE_LEASE_WAIT:-600}
+WORKTREE_LEASE_TIMEOUT=${WORKTREE_LEASE_TIMEOUT:-900}
+WORKTREE_LEASE_TTL=${WORKTREE_LEASE_TTL:-10800}
 
 # The push URL pg-rescue's processes see for origin (design D5): unusable, so a
 # handler that runs `git push origin` fails. Set through the environment of that
@@ -204,8 +232,7 @@ done
 [[ $branch != "$base" ]] || usage_error "--branch equals --base ($base); the base branch is never pushed"
 [[ -n $head_sha ]] || usage_error "--head-sha is required"
 [[ $head_sha =~ ^[0-9a-fA-F]{40}$ ]] || usage_error "--head-sha must be a full 40-character hexadecimal object name"
-[[ -n $worktree_root ]] || usage_error "--worktree-root is required"
-[[ $worktree_root == /* ]] || usage_error "--worktree-root must be an absolute path: $worktree_root"
+[[ -z $worktree_root || $worktree_root == /* ]] || usage_error "--worktree-root must be an absolute path: $worktree_root"
 [[ -n $tracker_dir ]] || usage_error "--tracker-dir is required"
 [[ $tracker_dir == /* ]] || usage_error "--tracker-dir must be an absolute path: $tracker_dir"
 [[ -d $tracker_dir/.beads ]] || usage_error "--tracker-dir has no .beads directory: $tracker_dir"
@@ -220,7 +247,15 @@ repo_dir=${repo_dirs[$repo_name]}
   usage_error "PUSH_AGENT_RESOLVED must be true or false, got: $PUSH_AGENT_RESOLVED"
 [[ $SCRIPT_MAX_FAILURES =~ ^[0-9]+$ ]] || usage_error "SCRIPT_MAX_FAILURES must be a whole number, got: $SCRIPT_MAX_FAILURES"
 [[ $SWEEP_AGE =~ ^[0-9]+$ ]] || usage_error "SWEEP_AGE must be a whole number of seconds, got: $SWEEP_AGE"
-[[ $WORKTREE_ADD_TIMEOUT =~ ^[1-9][0-9]*$ ]] || usage_error "WORKTREE_ADD_TIMEOUT must be a positive whole number of seconds, got: $WORKTREE_ADD_TIMEOUT"
+for v in WORKTREE_LEASE_WAIT WORKTREE_LEASE_TIMEOUT WORKTREE_LEASE_TTL; do
+  [[ ${!v} =~ ^[1-9][0-9]*$ ]] || usage_error "$v must be a positive whole number of seconds, got: ${!v}"
+done
+
+# --worktree-root no longer selects anything: pg-gwm decides where worktrees
+# live. It is still accepted so an existing argv stays valid.
+if [[ -n $worktree_root ]]; then
+  echo "pg-rescue-resolve-conflict: --worktree-root is deprecated and ignored; pg-gwm decides where worktrees live" >&2
+fi
 
 run_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 actor="pg-rescue/$run_id"
@@ -249,18 +284,32 @@ export PG_ROUTER_ITEM_ID="$item_id"
 export PG_RESCUE_RESOLVE_BASE="$base"
 
 claimed=0 closed=0 outcome="" wt="" child_pid="" failures_before=0
+lease_name="" lease_held=0
 
 # warn MSG: one diagnostic line on stderr (the run log); never fails the run.
 warn() { echo "pg-rescue-resolve-conflict: $1" >&2; }
 
-# remove_worktree: unlink the linked worktree, whatever state a failed rebase
-# left it in.
+# end_lease: give the leased worktree back to pg-gwm, whatever state a failed
+# rebase left it in. pg-gwm refuses to preserve a worktree with a rebase in
+# progress and `pg-gwm release` refuses a dirty one (a detached HEAD of an
+# unpushed rebase counts), so: abort any rebase, reset the worktree to the
+# clone's own HEAD (a commit reachable from a local branch, so nothing is
+# "unreachable" and no preserved branch is written; reset runs no hook) and
+# clean it, then `pg-gwm expire` frees the slot. The rebase output is either
+# pushed or reproducible, so discarding it is intended. Never touches git's
+# worktree registry; that is pg-gwm's.
 # shellcheck disable=SC2329  # called only from cleanup, which runs as the EXIT trap
-remove_worktree() {
-  if ! timeout "$GIT_LOCAL_TIMEOUT" git -C "$repo_dir" worktree remove --force "$wt" >/dev/null 2>&1; then
-    rm -rf "$wt"
-    timeout "$GIT_LOCAL_TIMEOUT" git -C "$repo_dir" worktree prune >/dev/null 2>&1 || true
+end_lease() {
+  local safe_head
+  if [[ -n $wt && -d $wt ]]; then
+    timeout "$GIT_LOCAL_TIMEOUT" git -C "$wt" rebase --abort >/dev/null 2>&1 || true
+    if safe_head=$(timeout "$GIT_LOCAL_TIMEOUT" git -C "$repo_dir" rev-parse --verify -q HEAD 2>/dev/null); then
+      timeout "$GIT_LOCAL_TIMEOUT" git -C "$wt" reset --hard -q "$safe_head" >/dev/null 2>&1 || true
+    fi
+    timeout "$GIT_LOCAL_TIMEOUT" git -C "$wt" clean -fdxq >/dev/null 2>&1 || true
   fi
+  timeout "$GIT_LOCAL_TIMEOUT" pg-gwm expire --repo "$repo_dir" --name "$lease_name" >/dev/null ||
+    warn "could not expire the pg-gwm lease $lease_name; its TTL will end it"
 }
 
 # release_claim: ONE call, so no window leaves a stranded claim. A failed run
@@ -274,7 +323,7 @@ release_claim() {
   timeout "$BD_TIMEOUT" bd update "$item_id" --status open --assignee "" --actor "$actor" "${counter[@]}" >/dev/null
 }
 
-# cleanup: runs on every exit path. The worktree is removed, a claim still held
+# cleanup: runs on every exit path. The lease is ended, a claim still held
 # is released (a claim is never left held), and the outcome record is written.
 # shellcheck disable=SC2329  # invoked through the EXIT trap
 cleanup() {
@@ -283,8 +332,8 @@ cleanup() {
   if [[ $rc -ne 0 && $outcome != failed ]]; then
     outcome=failed
   fi
-  if [[ -n $wt && -e $wt ]]; then
-    remove_worktree
+  if [[ $lease_held -eq 1 ]]; then
+    end_lease
   fi
   if [[ $claimed -eq 1 && $closed -eq 0 ]]; then
     if release_claim; then
@@ -302,7 +351,7 @@ cleanup() {
 
 # on_signal CODE: INT and TERM. Bash defers a trap until its foreground child
 # ends, so the long steps run through bg_run; here the running step is stopped
-# before the EXIT trap (cleanup) removes the worktree and releases the claim.
+# before the EXIT trap (cleanup) ends the lease and releases the claim.
 # shellcheck disable=SC2329  # invoked through the INT and TERM traps
 on_signal() {
   local code=$1 watchdog
@@ -354,11 +403,11 @@ file_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }
 
 # sweep_stale_claims: a SIGKILL runs no trap, so a claim an earlier run recorded
 # in <state-dir>/<run-id>.claim and never released is released here once its
-# file is older than SWEEP_AGE and the item still names that actor as assignee;
-# the worktree directory of that run id is removed too. A failure is reported
-# and never fails the run (design D9).
+# file is older than SWEEP_AGE and the item still names that actor as assignee.
+# A stranded pg-gwm lease needs no sweep: its TTL and the pg-gwm reaper end it.
+# A failure is reported and never fails the run (design D9).
 sweep_stale_claims() {
-  local f now mtime stale_item stale_actor stale_run assignee d
+  local f now mtime stale_item stale_actor assignee
   now=$(date +%s)
   for f in "$state_dir"/*.claim; do
     [[ -f $f ]] || continue
@@ -372,7 +421,6 @@ sweep_stale_claims() {
       IFS= read -r stale_item || true
       IFS= read -r stale_actor || true
     } <"$f"
-    stale_run=$(basename "$f" .claim)
     if [[ -n $stale_item && $stale_item != -* && -n $stale_actor ]]; then
       assignee=$(item_json "$stale_item" | jq -r '.assignee // ""' 2>/dev/null) || assignee=""
       if [[ $assignee == "$stale_actor" ]]; then
@@ -387,13 +435,6 @@ sweep_stale_claims() {
     else
       warn "sweep: $f is malformed; removing it"
     fi
-    if [[ $stale_run =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]]; then
-      for d in "$worktree_root"/*-"$stale_run"; do
-        [[ -d $d ]] || continue
-        rm -rf "$d" || warn "sweep: could not remove $d"
-      done
-    fi
-    timeout "$GIT_LOCAL_TIMEOUT" git -C "$repo_dir" worktree prune >/dev/null 2>&1 || true
     rm -f "$f"
   done
 }
@@ -477,7 +518,6 @@ fi
 # 2. Fetch, then compare origin/BRANCH with the item's head: a differing head
 # means the item describes a head that no longer exists (a new head is a new
 # item), so the item is closed as stale before any worktree or handler.
-mkdir -p "$worktree_root" || fail "cannot create --worktree-root $worktree_root"
 fetch_rc=0
 bg_run timeout "$GIT_REMOTE_TIMEOUT" git -C "$repo_dir" fetch --quiet origin \
   "+refs/heads/$branch:refs/remotes/origin/$branch" \
@@ -493,23 +533,31 @@ if [[ ${remote_sha,,} != "${head_sha,,}" ]]; then
   exit 0
 fi
 
-# Isolated worktree of the PR branch (detached checkout of origin/BRANCH). The
-# prune first drops the registration of any worktree an earlier run left behind.
-wt="$worktree_root/$repo_name-$run_id"
-timeout "$GIT_LOCAL_TIMEOUT" git -C "$repo_dir" worktree prune >/dev/null 2>&1 || true
-# The checkout of a large repository outlasts GIT_LOCAL_TIMEOUT, and the main
-# clone's post-checkout hook is not meant for this throwaway worktree, so the
-# call has its own bound and runs with hooks disabled (this one command only,
-# through the git configuration environment). git's stderr goes to the run log.
-wt_cfg_n=${GIT_CONFIG_COUNT:-0}
-[[ $wt_cfg_n =~ ^[0-9]+$ ]] || wt_cfg_n=0
-add_rc=0
-bg_run env "GIT_CONFIG_COUNT=$((wt_cfg_n + 1))" \
-  "GIT_CONFIG_KEY_$wt_cfg_n=core.hooksPath" \
-  "GIT_CONFIG_VALUE_$wt_cfg_n=/dev/null" \
-  timeout "$WORKTREE_ADD_TIMEOUT" git -C "$repo_dir" worktree add --quiet --detach "$wt" "refs/remotes/origin/$branch" || add_rc=$?
-((add_rc == 0)) ||
-  fail "cannot add a worktree for origin/$branch under $worktree_root (git exit $add_rc; 124 means timed out after ${WORKTREE_ADD_TIMEOUT}s; git's own message is above)"
+# Isolated worktree of the PR branch: a DETACHED lease of origin/BRANCH from
+# pg-gwm (the rebase is pushed as HEAD:refs/heads/BRANCH, so no local branch is
+# needed and git's one-worktree-per-branch refusal cannot apply). The name is
+# unique per run (run id first, so truncation to pg-gwm's 100 characters never
+# drops it). The repository's post-checkout hook runs on a create: accepted,
+# WORKTREE_LEASE_TIMEOUT covers it. pg-gwm's stderr (its refusal text) goes to
+# the run log; its stdout is the path.
+lease_name="resolve-conflict-$run_id-$item_id"
+lease_name=${lease_name:0:100}
+lease_out="$state_dir/$run_id.lease-path"
+lease_held=1
+lease_rc=0
+bg_run timeout "$WORKTREE_LEASE_TIMEOUT" pg-gwm lease --repo "$repo_dir" \
+  --name "$lease_name" --detach --ttl "${WORKTREE_LEASE_TTL}s" \
+  --wait "${WORKTREE_LEASE_WAIT}s" --print=path \
+  "refs/remotes/origin/$branch" >"$lease_out" || lease_rc=$?
+if ((lease_rc != 0)); then
+  # Only a timeout can leave a lease behind that this run did not see.
+  ((lease_rc == 124)) || lease_held=0
+  rm -f "$lease_out"
+  fail "cannot lease a worktree for origin/$branch from pg-gwm (exit $lease_rc; 124 means timed out after ${WORKTREE_LEASE_TIMEOUT}s; pg-gwm's own message is above)"
+fi
+wt=$(<"$lease_out")
+rm -f "$lease_out"
+[[ $wt == /* && -d $wt ]] || fail "pg-gwm printed no usable worktree path for $lease_name: '$wt'"
 
 # 3. Rebase under pg-rescue. -C is mandatory: a command role sets no working
 # directory. The default verify re-runs the (non-idempotent) rebase, so an
@@ -554,7 +602,7 @@ fi
 # then close. A rejected lease means the item's head is no longer the remote's:
 # no retry, no marker, the item is closed as stale.
 push_rc=0
-bg_run timeout "$PUSH_TIMEOUT" pg-rescue-push-branch --worktree "$wt" --worktree-root "$worktree_root" \
+bg_run timeout "$PUSH_TIMEOUT" pg-rescue-push-branch --worktree "$wt" --worktree-root "$(dirname "$wt")" \
   --branch "$branch" --base "$base" --expected-sha "$head_sha" >&2 || push_rc=$?
 
 case $push_rc in

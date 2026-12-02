@@ -57,6 +57,9 @@ setup() {
   HANDLERS="$GFH_WORK/handlers"
   HLOG="$GFH_WORK/handler-log"
   export XDG_STATE_HOME="$GFH_WORK/state"
+  # The REAL pg-gwm reads its configuration from here (write_gwm_config) and
+  # keeps its registry under XDG_STATE_HOME.
+  export XDG_CONFIG_HOME="$GFH_WORK/config"
   STATE_DIR="$XDG_STATE_HOME/pg-rescue-resolve-conflict"
   mkdir -p "$HANDLERS" "$HLOG" "$GFH_WORK/repos"
   export PG_RESCUE_CONFIG="$GFH_WORK/pg-rescue.toml"
@@ -83,9 +86,16 @@ printf '%s\n' "\${PG_RESCUE_ITEM_ID-unset}" >"$HLOG/resolve.old-item-var"
 printf '%s\n' "\$BEADS_DIR" >"$HLOG/resolve.beads-dir"
 printf '%s\n' "\$BEADS_ACTOR" >"$HLOG/resolve.actor"
 if [ -f .git ]; then echo linked >"$HLOG/resolve.linked"; fi
+if git symbolic-ref -q HEAD >/dev/null; then echo branch >"$HLOG/resolve.head-kind"; else echo detached >"$HLOG/resolve.head-kind"; fi
 printf 'one\nresolved\nthree\n' >f
 git add f
 GIT_EDITOR=true git rebase --continue >&2
+EOF
+  # Leaves an untracked file and declines: the tree is dirty when the run ends.
+  cat >"$HANDLERS/dirty.sh" <<EOF
+#!$BASH
+echo junk >untracked.txt
+exit 2
 EOF
   # Same resolution; the config tags one instance agent and one deterministic.
   cp "$HANDLERS/resolve.sh" "$HANDLERS/agent.sh"
@@ -171,6 +181,10 @@ timeout = "1m"
 command = ["$HANDLERS/decline.sh"]
 timeout = "1m"
 
+[handler.dirty]
+command = ["$HANDLERS/dirty.sh"]
+timeout = "1m"
+
 [handler.push]
 command = ["$HANDLERS/push.sh"]
 timeout = "1m"
@@ -225,7 +239,31 @@ make_pr() {
   git -C "$DEV" push -q origin main
   HEAD_SHA=$(git -C "$REMOTE" rev-parse refs/heads/pr)
   MAIN_SHA=$(git -C "$REMOTE" rev-parse refs/heads/main)
+  write_gwm_config "${GWM_MAX:-2}"
 }
+
+# write_gwm_config MAX: the temporary pg-gwm configuration of REPO (a throwaway
+# clone): worktrees under WTROOT, at most MAX slots, reuse of reclaimed
+# worktrees. The table key is the real path of the main checkout.
+write_gwm_config() {
+  local real
+  real=$(cd "$REPO" && pwd -P)
+  mkdir -p "$XDG_CONFIG_HOME/pg-gwm"
+  cat >"$XDG_CONFIG_HOME/pg-gwm/config.toml" <<EOF
+[repos."$real"]
+worktree-root = "$WTROOT"
+max = $1
+reuse-reclaimed-worktrees = true
+EOF
+}
+
+# gwm_leased: the number of worktrees pg-gwm reports as leased or being prepared.
+gwm_leased() {
+  pg-gwm list --repo "$REPO" --json | jq '[.[] | select(.status == "leased" or .status == "preparing")] | length'
+}
+
+# gwm_total: the number of worktrees pg-gwm manages for REPO.
+gwm_total() { pg-gwm list --repo "$REPO" --json | jq 'length'; }
 
 # new_item: create the work item in the throwaway database, print its id.
 new_item() {
@@ -239,7 +277,7 @@ run_shim() {
   run --separate-stderr "${SHIM[@]}" \
     --item-id "${SHIM_ITEM:-$ITEM}" --repo "${SHIM_REPO:-acme/widget}" \
     --branch "${SHIM_BRANCH:-pr}" --base main --head-sha "${SHIM_HEAD:-$HEAD_SHA}" \
-    --repo-dir-map "widget=$REPO" --worktree-root "$WTROOT" --tracker-dir "$TDIR"
+    --repo-dir-map "widget=$REPO" --tracker-dir "$TDIR"
 }
 
 item_field() { bd_fixture_show_json "$ITEM" | jq -r "$1"; }
@@ -251,11 +289,10 @@ outcome_file() {
   printf '%s\n' "${files[0]}"
 }
 
+# assert_no_worktree: the run holds no pg-gwm lease any more (an expired lease
+# is a reclaimable slot; the worktree directory itself stays with pg-gwm).
 assert_no_worktree() {
-  if [ -d "$WTROOT" ]; then
-    [ -z "$(ls -A "$WTROOT")" ]
-  fi
-  [ "$(git -C "$REPO" worktree list | wc -l | tr -d ' ')" -eq 1 ]
+  [ "$(gwm_leased)" = "0" ]
 }
 
 # assert_released: open, unassigned (the item is claimable again).
@@ -327,8 +364,10 @@ add_filtered_file() {
   [ "$(cat "$HLOG/resolve.item")" = "$ITEM" ]
   [ "$(cat "$HLOG/resolve.old-item-var")" = "unset" ]
   [ -f "$HLOG/resolve.linked" ]
+  # The worktree is a pg-gwm slot under the configured worktree root, detached.
   wtroot_real=$(cd "$WTROOT" && pwd -P)
-  [[ "$(cat "$HLOG/resolve.cwd")" == "$wtroot_real"/widget-* ]]
+  [[ "$(cat "$HLOG/resolve.cwd")" == "$wtroot_real"/* ]]
+  [ "$(cat "$HLOG/resolve.head-kind")" = "detached" ]
   [ "$(cat "$HLOG/resolve.beads-dir")" = "$TDIR/.beads" ]
   [[ "$(cat "$HLOG/resolve.actor")" == pg-rescue/* ]]
   # The pushed branch carries the handler's resolution on top of main.
@@ -456,7 +495,10 @@ EOF
   export PATH
   run_shim
   assert_resolved
-  [[ "$(cat "$GFH_WORK/helper.args")" == *"--worktree-root $WTROOT "* ]]
+  # --worktree-root is the parent directory of the leased path (a slot directly
+  # under pg-gwm's worktree root), not anything the shim was told.
+  wtroot_real=$(cd "$WTROOT" && pwd -P)
+  [[ "$(cat "$GFH_WORK/helper.args")" == *"--worktree-root $wtroot_real "* || "$(cat "$GFH_WORK/helper.args")" == *"--worktree-root $WTROOT "* ]]
   [[ "$(cat "$GFH_WORK/helper.args")" == *"--expected-sha $HEAD_SHA" ]]
   [ "$(cat "$GFH_WORK/helper.gitcfg")" = "unset" ]
 }
@@ -612,7 +654,7 @@ signal_running_shim() {
   write_chain slow give-up
   set -m
   "${SHIM[@]}" --item-id "$ITEM" --repo acme/widget --branch pr --base main \
-    --head-sha "$HEAD_SHA" --repo-dir-map "widget=$REPO" --worktree-root "$WTROOT" \
+    --head-sha "$HEAD_SHA" --repo-dir-map "widget=$REPO" \
     --tracker-dir "$TDIR" >/dev/null 2>&1 3>&- &
   pid=$!
   set +m
@@ -647,7 +689,7 @@ assert_run_left_nothing() {
   assert_run_left_nothing
 }
 
-@test "the sweep releases a stranded claim whose file is older than SWEEP_AGE, removes its worktree, and keeps a fresh claim" {
+@test "the sweep releases a stranded claim whose file is older than SWEEP_AGE and keeps a fresh claim" {
   make_pr clean
   ITEM=$(new_item)
   STALE=$(new_item)
@@ -658,22 +700,19 @@ assert_run_left_nothing() {
   bd -C "$TDIR" update "$STALE" --claim --actor "$stale_actor" >/dev/null 2>&1
   bd -C "$TDIR" update "$FRESH" --claim --actor "$fresh_actor" >/dev/null 2>&1
   [ "$(bd_fixture_show_json "$STALE" | jq -r .assignee)" = "$stale_actor" ]
-  mkdir -p "$STATE_DIR" "$WTROOT/widget-20000101T000000Z-1" "$WTROOT/widget-20990101T000000Z-2"
-  echo stranded >"$WTROOT/widget-20000101T000000Z-1/f"
+  mkdir -p "$STATE_DIR"
   printf '%s\n%s\n' "$STALE" "$stale_actor" >"$STATE_DIR/20000101T000000Z-1.claim"
   printf '%s\n%s\n' "$FRESH" "$fresh_actor" >"$STATE_DIR/20990101T000000Z-2.claim"
   touch -t 200001010000 "$STATE_DIR/20000101T000000Z-1.claim"
   run_shim
   [ "$status" -eq 0 ]
-  # The stale claim is released, its file and worktree directory are gone.
+  # The stale claim is released and its file is gone.
   [ "$(bd_fixture_show_json "$STALE" | jq -r '.status')" = "open" ]
   [ -z "$(bd_fixture_show_json "$STALE" | jq -r '.assignee // ""')" ]
   [ ! -e "$STATE_DIR/20000101T000000Z-1.claim" ]
-  [ ! -e "$WTROOT/widget-20000101T000000Z-1" ]
   # A claim newer than SWEEP_AGE is left alone (its run may still be live).
   [ "$(bd_fixture_show_json "$FRESH" | jq -r .assignee)" = "$fresh_actor" ]
   [ -e "$STATE_DIR/20990101T000000Z-2.claim" ]
-  [ -d "$WTROOT/widget-20990101T000000Z-2" ]
   # And the run itself resolved its own item.
   [ "$(item_field '.status')" = "closed" ]
   [ "$(remote_ref main)" = "$MAIN_SHA" ]
@@ -867,7 +906,7 @@ EOF
   run_shim
   [ "$status" -eq 0 ]
   args=$(cat "$STUB_LOG")
-  [[ $args == "--chain conflict -C $WTROOT/widget-"* ]]
+  [[ $args == "--chain conflict -C /"* ]]
   [[ $args == *"--context resolve-conflict repo=acme/widget branch=pr item=$ITEM"* ]]
   [[ $args == *"--verify "*"git merge-base --is-ancestor"* ]]
   [[ $args == *"--result-file $STATE_DIR/"*".result.json -- git rebase origin/main" ]]
@@ -947,41 +986,130 @@ EOF
   [[ $output == *"Usage: pg-rescue-resolve-conflict"* ]]
 }
 
-@test "the worktree checkout runs with git hooks disabled: a slow post-checkout hook of the main clone neither runs nor delays the run" {
+# ------------------------------------------------ pg-gwm lease (real pg-gwm)
+
+@test "the repository's post-checkout hook is accepted: it runs when pg-gwm creates the worktree (no hook policy change is made)" {
   make_pr clean
   ITEM=$(new_item)
   write_chain resolve
   cat >"$REPO/.git/hooks/post-checkout" <<HOOK
 #!/bin/sh
 touch "$HLOG/post-checkout.ran"
-sleep 30
 HOOK
   chmod +x "$REPO/.git/hooks/post-checkout"
-  SECONDS=0
+  # The fixture harness points core.hooksPath at /dev/null; this test is about
+  # the repository's own hooks, so aim it at the real hooks directory.
+  git -C "$REPO" config core.hooksPath "$REPO/.git/hooks"
   run_shim
   assert_resolved
-  [ ! -e "$HLOG/post-checkout.ran" ]
-  [ "$SECONDS" -lt 25 ]
+  [ -e "$HLOG/post-checkout.ran" ]
 }
 
-@test "a checkout that outlasts WORKTREE_ADD_TIMEOUT fails the run: exit 1, claim released, no worktree, the log says timed out" {
+@test "the worktree is a detached pg-gwm lease named with the run id and the item id, ended by expire (no lease held, the slot stays)" {
+  make_pr conflict
+  ITEM=$(new_item)
+  write_chain resolve give-up
+  run_shim
+  assert_resolved
+  [ "$(cat "$HLOG/resolve.head-kind")" = "detached" ]
+  [ "$(gwm_total)" = "1" ]
+  # The ended lease keeps its name in the record until reclaimed.
+  [[ "$(pg-gwm list --repo "$REPO" --json | jq -r '.[0].name // ""')" == resolve-conflict-*-"$ITEM" ]]
+  # No branch name was ever created in the clone for the leased worktree.
+  [ -z "$(git -C "$REPO" branch --list 'pg-gwm/*')" ]
+}
+
+@test "a reclaimed worktree is reused (one slot, detached HEAD, no branch name) after a failed run" {
+  GWM_MAX=1 make_pr conflict
+  ITEM=$(new_item)
+  write_chain decline
+  run_shim
+  [ "$status" -eq 1 ]
+  assert_no_worktree
+  [ "$(gwm_total)" = "1" ]
+  first_path=$(pg-gwm list --repo "$REPO" --json | jq -r '.[0].worktree_path')
+  # A second item on the same single slot: the expired lease is reclaimed and the
+  # same worktree directory is reused, detached.
+  ITEM=$(new_item)
+  write_chain resolve give-up
+  rm -f "$HLOG/resolve.cwd" "$STATE_DIR"/*.outcome
+  run_shim
+  assert_resolved
+  [ "$(gwm_total)" = "1" ]
+  [ "$(pg-gwm list --repo "$REPO" --json | jq -r '.[0].worktree_path')" = "$first_path" ]
+  [ "$(cat "$HLOG/resolve.head-kind")" = "detached" ]
+  [ "$(git -C "$first_path" branch --show-current)" = "" ]
+}
+
+@test "a run that ends with a dirty tree leaves no lease held and the slot is reclaimable; nothing is preserved" {
+  GWM_MAX=1 make_pr conflict
+  ITEM=$(new_item)
+  write_chain dirty
+  run_shim
+  [ "$status" -eq 1 ]
+  assert_no_worktree
+  # The trap cleaned the tree, so a new lease on the single slot succeeds at once.
+  probe=$(pg-gwm lease --repo "$REPO" --name probe --detach --wait 5s --print=path refs/remotes/origin/pr)
+  [ -d "$probe" ]
+  [ -z "$(git -C "$probe" status --porcelain)" ]
+  [ -z "$(git -C "$REPO" branch --list 'pg-gwm/dirty-reaped-*')" ]
+}
+
+@test "a run killed in the middle of a rebase aborts it: no lease held, the slot is reclaimable, nothing is preserved" {
+  GWM_MAX=1 signal_running_shim TERM
+  [ "$status" -eq 143 ]
+  assert_run_left_nothing
+  probe=$(pg-gwm lease --repo "$REPO" --name probe --detach --wait 5s --print=path refs/remotes/origin/pr)
+  [ -d "$probe" ]
+  [ ! -e "$(git -C "$probe" rev-parse --git-path rebase-merge)" ]
+  [ -z "$(git -C "$REPO" branch --list 'pg-gwm/dirty-reaped-*')" ]
+}
+
+@test "the shim runs no git worktree remove, unlock, prune or add: its source has none" {
+  if [ -f "$SCRIPTS_DIR/pg-rescue-resolve-conflict.sh" ]; then
+    [ "$(grep -cE 'worktree +(remove|unlock|prune|add)' "$SCRIPTS_DIR/pg-rescue-resolve-conflict.sh" || true)" = "0" ]
+  else
+    skip "shim source is not beside the tests"
+  fi
+}
+
+@test "a refused lease (no free slot within WORKTREE_LEASE_WAIT) fails the run: exit 1, claim released, failure counted, pg-gwm's refusal in the log" {
+  GWM_MAX=1 make_pr clean
+  ITEM=$(new_item)
+  write_chain give-up
+  blocker=$(pg-gwm lease --repo "$REPO" --name blocker --detach --print=path refs/remotes/origin/pr)
+  [ -d "$blocker" ]
+  WORKTREE_LEASE_WAIT=1 run_shim
+  [ "$status" -eq 1 ]
+  assert_released
+  assert_pushed_nothing
+  [ "$(item_field '.metadata.script_failures')" = "1" ]
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "failed" ]
+  log=$(printf '%s\n' "$STATE_DIR"/*.log | head -1)
+  grep -q "cannot lease a worktree for origin/pr from pg-gwm" "$log"
+  # pg-gwm's own text precedes the shim's line.
+  [ "$(wc -l <"$log")" -ge 2 ]
+  # The blocker's lease is untouched.
+  [ "$(gwm_leased)" = "1" ]
+}
+
+@test "a lease call that outlasts WORKTREE_LEASE_TIMEOUT fails the run: exit 1, claim released, the log says timed out" {
   make_pr clean
   ITEM=$(new_item)
   write_chain resolve
   add_filtered_file 'sleep 20; cat'
-  WORKTREE_ADD_TIMEOUT=2 run_shim
+  WORKTREE_LEASE_TIMEOUT=2 run_shim
   [ "$status" -eq 1 ]
   assert_released
-  assert_no_worktree
   [ "$(remote_ref pr)" = "$HEAD_SHA" ]
   [ "$(awk '{print $2}' "$(outcome_file)")" = "failed" ]
   log=$(printf '%s\n' "$STATE_DIR"/*.log | head -1)
-  grep -q "cannot add a worktree for origin/pr" "$log"
-  grep -q "git exit 124" "$log"
+  grep -q "cannot lease a worktree for origin/pr" "$log"
+  grep -q "exit 124" "$log"
   grep -q "timed out after 2s" "$log"
 }
 
-@test "the default worktree timeout is not the 60 s of the other git steps: a 3 s checkout succeeds" {
+@test "the default lease timeout is not the 60 s of the other git steps: a 3 s checkout succeeds" {
   make_pr clean
   ITEM=$(new_item)
   write_chain resolve
@@ -990,22 +1118,50 @@ HOOK
   assert_resolved
 }
 
-@test "a failed worktree add puts git's own error text in the run log" {
+@test "the lease is passed --detach, --ttl, --wait, --print=path, --repo and the commit-ish" {
   make_pr clean
   ITEM=$(new_item)
-  write_chain resolve
-  # A worktree root git cannot create a directory in: a real git failure.
-  mkdir -p "$WTROOT"
-  chmod 555 "$WTROOT"
+  write_chain give-up
+  real_gwm=$(command -v pg-gwm)
+  mkdir -p "$GFH_WORK/gwm-bin"
+  cat >"$GFH_WORK/gwm-bin/pg-gwm" <<EOF
+#!$BASH
+if [ "\$1" = lease ]; then printf '%s\n' "\$*" >"$GFH_WORK/gwm.lease.args"; fi
+exec "$real_gwm" "\$@"
+EOF
+  chmod +x "$GFH_WORK/gwm-bin/pg-gwm"
+  PATH="$GFH_WORK/gwm-bin:$PATH"
+  export PATH
+  WORKTREE_LEASE_WAIT=77 WORKTREE_LEASE_TTL=4321 run_shim
+  assert_resolved
+  args=$(cat "$GFH_WORK/gwm.lease.args")
+  [[ $args == "lease --repo $REPO --name resolve-conflict-"*"-$ITEM --detach --ttl 4321s --wait 77s --print=path refs/remotes/origin/pr" ]]
+}
+
+@test "--worktree-root is deprecated: accepted, ignored for placement, exactly one stderr note when given and none when not" {
+  make_pr clean
+  ITEM=$(new_item)
+  write_chain give-up
   run_shim
-  chmod 755 "$WTROOT"
-  [ "$status" -eq 1 ]
-  assert_released
-  assert_no_worktree
-  log=$(printf '%s\n' "$STATE_DIR"/*.log | head -1)
-  grep -q "cannot add a worktree for origin/pr" "$log"
-  grep -q "git exit 128" "$log"
-  grep -qi "fatal:.*Permission denied" "$log"
+  assert_resolved
+  [[ $stderr != *"--worktree-root"* ]]
+  ITEM=$(new_item)
+  run --separate-stderr "${SHIM[@]}" --item-id "$ITEM" --repo acme/widget --branch pr --base main \
+    --head-sha "$HEAD_SHA" --repo-dir-map "widget=$REPO" --tracker-dir "$TDIR" \
+    --worktree-root "$GFH_WORK/ignored-root"
+  [ "$(grep -c -- '--worktree-root is deprecated' <<<"$stderr" || true)" = "1" ]
+  # Nothing was placed under the ignored root.
+  [ ! -e "$GFH_WORK/ignored-root" ]
+}
+
+@test "a relative --worktree-root is still a usage error" {
+  make_pr clean
+  ITEM=$(new_item)
+  : >"$BD_CALL_LOG"
+  run --separate-stderr "${SHIM[@]}" --item-id "$ITEM" --repo acme/widget --branch pr --base main \
+    --head-sha "$HEAD_SHA" --repo-dir-map "widget=$REPO" --tracker-dir "$TDIR" --worktree-root relative/dir
+  [ "$status" -eq 2 ]
+  [ ! -s "$BD_CALL_LOG" ]
 }
 
 @test "a failed fetch puts git's own error text in the run log" {
@@ -1020,12 +1176,16 @@ HOOK
   grep -qi "couldn't find remote ref" "$log"
 }
 
-@test "WORKTREE_ADD_TIMEOUT must be a positive whole number: usage error before bd is touched" {
+@test "WORKTREE_LEASE_WAIT, WORKTREE_LEASE_TIMEOUT and WORKTREE_LEASE_TTL must be positive whole numbers: usage error before bd is touched" {
   make_pr clean
   ITEM=$(new_item)
-  WORKTREE_ADD_TIMEOUT=0 run_shim
+  : >"$BD_CALL_LOG"
+  WORKTREE_LEASE_WAIT=0 run_shim
   [ "$status" -eq 2 ]
-  [[ $stderr == *WORKTREE_ADD_TIMEOUT* ]]
-  WORKTREE_ADD_TIMEOUT=abc run_shim
+  [[ $stderr == *WORKTREE_LEASE_WAIT* ]]
+  WORKTREE_LEASE_TIMEOUT=abc run_shim
   [ "$status" -eq 2 ]
+  WORKTREE_LEASE_TTL=-5 run_shim
+  [ "$status" -eq 2 ]
+  [ ! -s "$BD_CALL_LOG" ]
 }
