@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -126,8 +127,47 @@ func seedRecords(t *testing.T, s *Store) {
 
 // A step that cannot finish inside the step budget is interrupted (releasing the
 // write lock), retried smaller, and finally skipped: the pass reports
-// ErrStatsSkipped and does not stamp the day gate, so the next check retries.
-func TestCollectStatsSkipsSlowStepWithoutStamping(t *testing.T) {
+// ErrStatsSkipped naming the skipped targets and records the skip time, so the
+// gate is not due again for StatsEvery (a pass that only skips must not re-run
+// every hourly check forever).
+func TestCollectStatsSkipsSlowStepAndDefersTheNextTry(t *testing.T) {
+	s, err := Open(t.TempDir(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	seedRecords(t, s)
+	old, oldPause := statsStepTimeout, statsPause
+	statsStepTimeout = time.Nanosecond
+	statsPause = time.Millisecond
+	defer func() { statsStepTimeout, statsPause = old, oldPause }()
+	now := time.Now()
+	_, err = s.CollectStats(context.Background(), 400, now)
+	if !errors.Is(err, ErrStatsSkipped) {
+		t.Fatalf("err=%v, want ErrStatsSkipped", err)
+	}
+	if !strings.Contains(err.Error(), "records") {
+		t.Fatalf("err=%q does not name a skipped target", err)
+	}
+	if s.CollectStatsDue(t.Context(), now.Add(StatsEvery-time.Minute), StatsEvery) {
+		t.Fatal("a pass that skipped steps is due again before StatsEvery")
+	}
+	if !s.CollectStatsDue(t.Context(), now.Add(StatsEvery), StatsEvery) {
+		t.Fatal("a skipped pass is never due again")
+	}
+	statsStepTimeout = old
+	later := now.Add(StatsEvery)
+	if _, err := s.CollectStats(context.Background(), 400, later); err != nil {
+		t.Fatalf("retry with a normal budget: %v", err)
+	}
+	if s.CollectStatsDue(t.Context(), later, StatsEvery) {
+		t.Fatal("completed retry did not stamp")
+	}
+}
+
+// A step that keeps timing out sleeps statsPause between its retries (limits
+// 400, 100, 50 is two retries), so a writer queued behind the lock can take it.
+func TestAnalyzeStepPausesBetweenRetries(t *testing.T) {
 	s, err := Open(t.TempDir(), Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -137,20 +177,19 @@ func TestCollectStatsSkipsSlowStepWithoutStamping(t *testing.T) {
 	old := statsStepTimeout
 	statsStepTimeout = time.Nanosecond
 	defer func() { statsStepTimeout = old }()
-	now := time.Now()
-	_, err = s.CollectStats(context.Background(), 400, now)
-	if !errors.Is(err, ErrStatsSkipped) {
-		t.Fatalf("err=%v, want ErrStatsSkipped", err)
+	conn, err := s.checkpointDB().Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !s.CollectStatsDue(t.Context(), now, StatsEvery) {
-		t.Fatal("a pass that skipped steps stamped the gate")
+	defer func() { _ = conn.Close() }()
+	const pause = 40 * time.Millisecond
+	t0 := time.Now()
+	ok, err := analyzeStep(context.Background(), conn, "records", 400, pause)
+	if err != nil || ok {
+		t.Fatalf("ok=%v err=%v, want a skipped step", ok, err)
 	}
-	statsStepTimeout = old
-	if _, err := s.CollectStats(context.Background(), 400, now); err != nil {
-		t.Fatalf("retry with a normal budget: %v", err)
-	}
-	if s.CollectStatsDue(t.Context(), now, StatsEvery) {
-		t.Fatal("completed retry did not stamp")
+	if d := time.Since(t0); d < 2*pause {
+		t.Fatalf("step took %v, want at least two pauses (%v)", d, 2*pause)
 	}
 }
 
@@ -159,7 +198,7 @@ func TestCollectStatsSkipsSlowStepWithoutStamping(t *testing.T) {
 // index on 2,000 rows record MinAnalysisLimit+1 rows per key (the sampled prefix
 // of the index), where a full ANALYZE records 2,000. This is the guard for the
 // sampled-PRAGMA half of analyzeStep (the per-step timeout half is guarded by
-// TestCollectStatsSkipsSlowStepWithoutStamping); it is deterministic and does not
+// TestCollectStatsSkipsSlowStepAndDefersTheNextTry); it is deterministic and does not
 // depend on how fast the host is.
 func TestCollectStatsSamplesIndexesInsteadOfScanningWhole(t *testing.T) {
 	const rows = 2000
@@ -192,7 +231,7 @@ func TestCollectStatsSamplesIndexesInsteadOfScanningWhole(t *testing.T) {
 // 1,000 rows (and of 30,000 or 1,000,000, measured) finishes inside the limit,
 // so it does NOT fail when the sampling or the per-step timeout in analyzeStep is
 // removed; those are guarded by TestCollectStatsSamplesIndexesInsteadOfScanningWhole
-// and TestCollectStatsSkipsSlowStepWithoutStamping. The scaled version is
+// and TestCollectStatsSkipsSlowStepAndDefersTheNextTry. The scaled version is
 // TestSoakFirstCollectionDoesNotBlockWriterNearBusyTimeout behind the soak tag.
 // The pause between the 18 steps (100 ms each, 1.8 s of deliberate waiting) is
 // shortened here: the smoke checks the writer, not the pacing; the soak keeps it.

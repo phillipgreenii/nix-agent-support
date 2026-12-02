@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,6 +33,9 @@ const (
 	MinAnalysisLimit = 50
 
 	metaStatsAtNS = "stats_collected_at_ns"
+	// metaStatsSkipAtNS records the last pass that skipped a target, so the next
+	// attempt is StatsEvery later and not at the next hourly check.
+	metaStatsSkipAtNS = "stats_skipped_at_ns"
 )
 
 // A single ANALYZE holds the write lock until it ends, and on a cold page cache
@@ -41,21 +45,30 @@ const (
 // writers: SQLite interrupts it, the transaction rolls back and releases the
 // lock, and the step is retried with a quarter of the sample (the pages it
 // already read stay cached, so the retry is faster). statsPause between steps
-// lets writers that queued behind the lock run before the next step takes it.
+// lets writers that queued behind the lock run before the next step takes it, and
+// the same pause separates the retries of one step: SQLite's busy handler polls
+// only about every 100 ms, so a retry that takes the lock straight back would
+// starve a queued writer for the whole 4 x statsStepTimeout of a target that
+// always times out (longer than the busy_timeout).
 // These are vars so a test can shorten them.
 var (
 	statsStepTimeout = 1500 * time.Millisecond
-	statsPause       = 100 * time.Millisecond
+	statsPause       = 250 * time.Millisecond
 )
 
 // ErrStatsSkipped means CollectStats finished its pass but skipped indexes it
 // could not analyse inside the step budget; the completion time is not stamped,
-// so the next check retries (the pages read meanwhile are cached).
+// so the next check retries (the pages read meanwhile are cached). The skip
+// time is stored, so that retry is StatsEvery later and not at every check.
+// The returned error wraps it and names the skipped targets.
 var ErrStatsSkipped = errors.New("stats collection skipped slow indexes")
 
 // CollectStatsDue reports whether the last collection is older than every (or
 // none was recorded).
 func (s *Store) CollectStatsDue(ctx context.Context, now time.Time, every time.Duration) bool {
+	if skip := s.metaInt(ctx, metaStatsSkipAtNS); skip != 0 && now.Sub(time.Unix(0, skip)) < every {
+		return false
+	}
 	last := s.metaInt(ctx, metaStatsAtNS)
 	return last == 0 || now.Sub(time.Unix(0, last)) >= every
 }
@@ -95,7 +108,7 @@ func (s *Store) collectStats(ctx context.Context, c *sql.DB, limit int, now time
 	}
 	// Reset the limit even when ctx is cancelled, so the pooled connection is left clean.
 	defer func() { _, _ = conn.ExecContext(context.WithoutCancel(ctx), `PRAGMA analysis_limit=0`) }()
-	skipped := 0
+	var skipped []string
 	targets, err := statsTargets(ctx, conn)
 	if err != nil {
 		return 0, err
@@ -104,14 +117,14 @@ func (s *Store) collectStats(ctx context.Context, c *sql.DB, limit int, now time
 		if err := ctx.Err(); err != nil {
 			return statements, err
 		}
-		ok, err := analyzeStep(ctx, conn, t, limit)
+		ok, err := analyzeStep(ctx, conn, t, limit, pause)
 		if err != nil {
 			return statements, err
 		}
 		if ok {
 			statements++
 		} else {
-			skipped++
+			skipped = append(skipped, t)
 		}
 		if pause > 0 {
 			select {
@@ -121,8 +134,12 @@ func (s *Store) collectStats(ctx context.Context, c *sql.DB, limit int, now time
 			}
 		}
 	}
-	if skipped > 0 {
-		return statements, ErrStatsSkipped
+	if len(skipped) > 0 {
+		if _, err := s.wdb.ExecContext(ctx, `INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+			metaStatsSkipAtNS, strconv.FormatInt(now.UnixNano(), 10)); err != nil {
+			return statements, err
+		}
+		return statements, fmt.Errorf("%w: %s", ErrStatsSkipped, strings.Join(skipped, ", "))
 	}
 	// Mark done on the writer: the stamp is a normal committed write.
 	if _, err := s.wdb.ExecContext(ctx, `INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
@@ -135,7 +152,7 @@ func (s *Store) collectStats(ctx context.Context, c *sql.DB, limit int, now time
 // analyzeStep runs one ANALYZE under statsStepTimeout, retrying with a smaller
 // sample each time the step is interrupted. It reports false (no error) when
 // even MinAnalysisLimit does not fit; an error from ctx or SQLite ends the pass.
-func analyzeStep(ctx context.Context, conn *sql.Conn, target string, limit int) (bool, error) {
+func analyzeStep(ctx context.Context, conn *sql.Conn, target string, limit int, pause time.Duration) (bool, error) {
 	for {
 		if _, err := conn.ExecContext(ctx, `PRAGMA analysis_limit=`+strconv.Itoa(limit)); err != nil {
 			return false, err
@@ -154,6 +171,14 @@ func analyzeStep(ctx context.Context, conn *sql.Conn, target string, limit int) 
 			return false, nil
 		}
 		limit = max(limit/4, MinAnalysisLimit)
+		// Give writers queued behind the lock a turn before taking it back.
+		if pause > 0 {
+			select {
+			case <-ctx.Done():
+				return false, ctx.Err()
+			case <-time.After(pause):
+			}
+		}
 	}
 }
 

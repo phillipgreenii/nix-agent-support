@@ -24,6 +24,7 @@
 #                                  nested inside settle_tick, not additive; copier_ingest is per-event and has only the
 #                                  duration histogram)
 #   where (file_id_collisions_total)   write replay (both registered at zero at start)
+#   where (copy_recopied_bytes_total)  live start (both registered at zero at start)
 #   outcome (loop_runs_total)      ok error
 #   result (ingest_results_total)  copied new_generation unchanged skipped snapshot link missing tombstone raced error
 #                                  (the copier.Result.Action strings, hyphens mapped to underscores, plus error for an
@@ -48,6 +49,7 @@
 #                                  ParseAll; other is added once per ParseAll call; the label is step because stage is taken)
 #   table (insert_table_seconds_total)  records fields texts fts sessions ext other (an estimate: one line in 16 is timed and scaled)
 pg_claude_code_recorder_dropped_bytes_total counter reason
+pg_claude_code_recorder_copy_recopied_bytes_total counter where
 pg_claude_code_recorder_copy_lag_bytes gauge -
 pg_claude_code_recorder_copy_lag_seconds gauge -
 pg_claude_code_recorder_copy_lag_seconds_histogram histogram -

@@ -843,8 +843,9 @@ func (c *Copier) appendStep(f store.File, src *os.File, size int64, path string)
 		if err := c.trimCopy(cp, g.CopyOffset); err != nil {
 			return step{}, err
 		}
-		c.cfg.Obs.Reg.Add(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}, float64(clen-g.CopyOffset))
-		c.cfg.Obs.Event(obs.EvCopyTrimmed, "file", fmt.Sprint(f.ID), "gen", fmt.Sprint(g.Gen), "trimmed", fmt.Sprint(clen-g.CopyOffset))
+		// The source is open here, so the cut bytes are copied again below: not a loss.
+		c.cfg.Obs.Reg.Add(obs.MRecopiedBytes, map[string]string{"where": "live"}, float64(clen-g.CopyOffset))
+		c.cfg.Obs.Event(obs.EvCopyRecopied, "file", fmt.Sprint(f.ID), "gen", fmt.Sprint(g.Gen), "trimmed", fmt.Sprint(clen-g.CopyOffset))
 	case clen < g.CopyOffset || (!exists && g.CopyOffset > 0):
 		// After a power loss a copy can be shorter than its committed offset.
 		c.cfg.Obs.Event(obs.EvCopyMismatch, "file", fmt.Sprint(f.ID), "gen", fmt.Sprint(g.Gen))
@@ -1355,7 +1356,13 @@ func (c *Copier) recoverLocked(retry *[]string) error {
 			if err := c.trimCopy(cp, g.CopyOffset); err != nil {
 				return err
 			}
-			c.cfg.Obs.Reg.Add(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}, float64(clen-g.CopyOffset))
+			// With the source present the cut bytes are copied again (not a loss);
+			// only a trim whose source is gone drops them for good.
+			if orig != "" {
+				c.cfg.Obs.Reg.Add(obs.MRecopiedBytes, map[string]string{"where": "start"}, float64(clen-g.CopyOffset))
+			} else {
+				c.cfg.Obs.Reg.Add(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}, float64(clen-g.CopyOffset))
+			}
 			c.cfg.Obs.Event(obs.EvCopyTrimmed, "file", fmt.Sprint(f.ID), "gen", fmt.Sprint(g.Gen), "trimmed", fmt.Sprint(clen-g.CopyOffset))
 			if orig != "" {
 				*retry = append(*retry, orig)

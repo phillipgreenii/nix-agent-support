@@ -22,10 +22,16 @@ const (
 	MCopiesPrivateFiles   = "copies_private_files"
 	MCopiesPrivateScanned = "copies_private_scan_timestamp_seconds"
 
-	MCopyLagBytes      = "copy_lag_bytes"
-	MCopyLagSeconds    = "copy_lag_seconds"
-	MCopyLagHistogram  = "copy_lag_seconds_histogram"
-	EvCopyTrimmed      = "copy_trimmed_on_start"
+	MCopyLagBytes     = "copy_lag_bytes"
+	MCopyLagSeconds   = "copy_lag_seconds"
+	MCopyLagHistogram = "copy_lag_seconds_histogram"
+	EvCopyTrimmed     = "copy_trimmed_on_start"
+	// EvCopyRecopied and MRecopiedBytes: uncommitted bytes past a copy's offset
+	// were cut off while the source is still there, so they are copied again
+	// (where=live: a failed commit seen by the next append; where=start: crash
+	// recovery). Not a loss, unlike dropped_bytes_total{reason="copy_trimmed"}.
+	EvCopyRecopied     = "copy_recopied"
+	MRecopiedBytes     = "copy_recopied_bytes_total"
 	EvGenerationStart  = "generation_started"
 	EvCopyMismatch     = "copy_mismatch"
 	EvFileVanished     = "file_vanished"
@@ -442,6 +448,8 @@ func (o *Obs) RegisterStandard() {
 	for _, r := range AllReasons {
 		o.Reg.Add(MDroppedBytes, map[string]string{"reason": r}, 0)
 	}
+	o.Reg.Add(MRecopiedBytes, map[string]string{"where": "live"}, 0)
+	o.Reg.Add(MRecopiedBytes, map[string]string{"where": "start"}, 0)
 	o.Reg.Add(MIndexRebuilds, nil, 0)
 	o.Reg.Add(MRebuildRefused, nil, 0)
 	o.Reg.Add(MFileIDCollisions, map[string]string{"where": "write"}, 0)

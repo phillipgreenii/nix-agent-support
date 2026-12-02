@@ -326,7 +326,7 @@ groups:
           severity: warning
         annotations:
           summary: "pg-claude-code-recorder dropped bytes in the last hour"
-          description: "dropped_bytes_total increased in the last hour for the reason label shown: a file vanished before it was copied, a generation restarted, a snapshot version was missed, a copy was trimmed on start, or a removal raced a writer. Bytes the recorder saw but could not keep are lost. Run pg-claude-code-recorder coverage, then read the recorder log for the matching event."
+          description: "dropped_bytes_total increased in the last hour for the reason label shown: a file vanished before it was copied, a generation restarted, a snapshot version was missed, uncommitted copy bytes were trimmed and their source was gone before they could be read again (copy_trimmed), or a removal raced a writer. Bytes the recorder saw but could not keep are lost. Run pg-claude-code-recorder coverage, then read the recorder log for the matching event."
         data:
           - refId: A
             relativeTimeRange:

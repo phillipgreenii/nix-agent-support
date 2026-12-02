@@ -215,7 +215,8 @@ parser, so parse lag is reported as 0 and `caught_up` means the first backfill i
   **Address and config key:** off by default; set `metrics.addr` in the config (a loopback
   `host:port`), or `--metrics-addr`, or `PG_CLAUDE_CODE_RECORDER_METRICS_ADDR`. The darwin module
   packet (7a) chooses the port and registers the scrape. Series: `dropped_bytes_total{reason}`
-  (every reason registered at zero), `copy_lag_bytes`, `copy_lag_seconds`,
+  (every reason registered at zero; `copy_trimmed` counts only trimmed bytes whose source was gone, and
+  re-readable trims go to `copy_recopied_bytes_total{where}`, `live` or `start`), `copy_lag_bytes`, `copy_lag_seconds`,
   `copy_lag_seconds_histogram`, `last_sweep_timestamp_seconds` (the heartbeat),
   `state_used_bytes` (database-derived with no directory walk: the copies the database lists plus
   `index.db`, its `-wal`/`-shm`, the journal and the watcher checkpoint, plus `quarantine_bytes`;

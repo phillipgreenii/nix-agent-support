@@ -732,8 +732,18 @@ func TestENOSPCMidCopyKeepsTheCommittedOffsetAndHeals(t *testing.T) {
 	ffs.armed = false
 	e.ingest(p)
 	e.mustEqual(r.File, "first\nsecond line that will hit a full disk\n")
-	if len(e.obs.EventsNamed(obs.EvCopyTrimmed)) != 1 {
-		t.Fatal("the partial bytes were not trimmed")
+	if len(e.obs.EventsNamed(obs.EvCopyRecopied)) != 1 || len(e.obs.EventsNamed(obs.EvCopyTrimmed)) != 0 {
+		t.Fatal("the partial bytes were not trimmed as a live re-copy")
+	}
+	// The trimmed partial copy is re-read from the source: no loss is recorded.
+	if v, _ := e.obs.Reg.Counter(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}); v != 0 {
+		t.Fatalf("copy_trimmed dropped bytes %v, want 0", v)
+	}
+	if v, _ := e.obs.Reg.Counter(obs.MRecopiedBytes, map[string]string{"where": "live"}); v <= 0 {
+		t.Fatalf("live re-copy counter %v, want the trimmed length", v)
+	}
+	if g := e.gen(r.File, 1); g.CopyOffset != int64(len("first\nsecond line that will hit a full disk\n")) {
+		t.Fatalf("copy offset %d, want the source size", g.CopyOffset)
 	}
 }
 
@@ -784,6 +794,9 @@ func TestCrashPointsRecoverOnReopen(t *testing.T) {
 			}
 			e.ingest(p)
 			e.mustEqual(r.File, "alpha\nbeta\ngamma\n")
+			if v, _ := e.obs.Reg.Counter(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}); v != 0 {
+				t.Fatalf("%s: copy_trimmed dropped bytes %v with the source present", point, v)
+			}
 			trimmed := len(e.obs.EventsNamed(obs.EvCopyTrimmed))
 			wantTrim := point == "copy.after-append" || point == "copy.after-fsync"
 			if (trimmed == 1) != wantTrim {
@@ -846,8 +859,33 @@ func TestRecoverTrimsACopyLongerThanItsOffset(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.mustEqual(r.File, "keep\n")
+	if v, _ := e.obs.Reg.Counter(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}); v != 0 {
+		t.Fatalf("trim counter %v, want 0 with the source present", v)
+	}
+	if v, _ := e.obs.Reg.Counter(obs.MRecopiedBytes, map[string]string{"where": "start"}); v != float64(len("junk past the committed offset")) {
+		t.Fatalf("re-copy counter %v", v)
+	}
+}
+
+func TestRecoverCountsDroppedBytesWhenTheSourceIsGone(t *testing.T) {
+	e := newEnv(t)
+	p := e.write(tx, "keep\n")
+	r := e.ingest(p)
+	cf, _ := os.OpenFile(e.st.CopyPath(r.File, 1), os.O_APPEND|os.O_WRONLY, 0)
+	_, _ = cf.WriteString("junk past the committed offset")
+	_ = cf.Close()
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	e.reopen()
+	if err := e.cp.Recover(); err != nil {
+		t.Fatal(err)
+	}
 	if v, _ := e.obs.Reg.Counter(obs.MDroppedBytes, map[string]string{"reason": obs.ReasonTrimmed}); v != float64(len("junk past the committed offset")) {
-		t.Fatalf("trim counter %v", v)
+		t.Fatalf("trim counter %v, want the trimmed length", v)
+	}
+	if v, _ := e.obs.Reg.Counter(obs.MRecopiedBytes, map[string]string{"where": "start"}); v != 0 {
+		t.Fatalf("re-copy counter %v, want 0", v)
 	}
 }
 

@@ -6,6 +6,7 @@ package obs
 // here fails TestEveryStandardMetricHasHelp.
 var helpTexts = map[string]string{
 	MDroppedBytes:             "Bytes the copier could not preserve, by reason.",
+	MRecopiedBytes:            "Uncommitted copy bytes cut off and copied again from a source that is still present, by where (live: next append after a failed commit; start: crash recovery).",
 	MClonePrivateMax:          "Largest private size in bytes of any clone file created since the daemon started.",
 	MClonePrivateTotal:        "Sum of the private sizes in bytes of the clone files created since the daemon started.",
 	MClonePrivateFiles:        "Private clone files created.",

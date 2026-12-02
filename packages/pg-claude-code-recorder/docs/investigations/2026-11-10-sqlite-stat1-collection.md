@@ -63,7 +63,8 @@ index, not the pass (the per-table figures above, 152 s for `records`, are what 
 Triggers:
 
 - a daemon loop (`stats`, internal/serve/statsloop.go): first check 5 minutes after start, then hourly, collecting
-  only when the stamp in `meta` (`stats_collected_at_ns`) is older than 24 hours; and
+  only when the stamp in `meta` (`stats_collected_at_ns`) is older than 24 hours and no pass skipped a target
+  inside the last 24 hours (`stats_skipped_at_ns`; the skip log line names the target); and
 - `Store.Close`, bounded to 2 s, when the stamp is due (a cut-short pass resumes; `PRAGMA optimize(-1)` omits
   tables that already have statistics).
 
