@@ -45,6 +45,9 @@ func renderBody(f finding, firstSeen time.Time, skippedNote, predecessorID strin
 	if f.Escalation == escalationHuman {
 		body += remediationSection(f)
 	}
+	if f.Remediation != nil {
+		body += "\n" + remediationSectionText(f.Remediation)
+	}
 	body += renderAlertContext(f)
 	if predecessorID != "" {
 		body += "\nPredecessor: " + predecessorID + " (closed; this alert fired again)\n"

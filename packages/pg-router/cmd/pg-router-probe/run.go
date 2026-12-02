@@ -92,6 +92,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -342,6 +343,13 @@ type runOptions struct {
 	// stillFiringInterval throttles still-firing comments on an open
 	// bead whose alert has not changed episode (dedup.go).
 	stillFiringInterval time.Duration
+
+	// remediate lists the rule uids opted in to the alert pre-step
+	// (--remediate, repeatable). Empty (the default) disables remediation.
+	remediate []string
+	// remediationRegistry is the table --remediate selects from; newRunCmd
+	// wires the package registry, a test injects its own rows.
+	remediationRegistry map[string]remediationSpec
 }
 
 // alertsConfigured reports whether the alerts sub-check has a source to read.
@@ -373,6 +381,12 @@ type runDeps struct {
 	// state history; nil or an empty --grafana-url disables it, and a
 	// failure never blocks filing the bead.
 	fetchHistory func(ctx context.Context, opts runOptions, ruleUID string) ([]stateEpisode, error)
+	// remediate runs one remediation argv (no shell) under a hard timeout;
+	// nil disables remediation. remediation holds the injected environment
+	// guards (job state, apply marker, wake time); an absent member reads as
+	// unknown and disables remediation for the attempt (remediation.go).
+	remediate   func(ctx context.Context, argv []string, timeout time.Duration) remediationRun
+	remediation remediationGuards
 }
 
 // defaultRunDeps wires the real implementations; backend is the pg-connector
@@ -414,6 +428,11 @@ func defaultRunDeps(backend string) runDeps {
 			defer cancel()
 			return newGrafanaClient(opts.grafanaURL, opts.grafanaToken, &http.Client{Timeout: opts.grafanaTimeout}).ruleHistory(hctx, ruleUID)
 		},
+		remediate: defaultRemediate,
+		// No apply-in-progress marker, wake time or job-state reader is
+		// wired yet: each reads as unknown, so a --remediate rule is skipped
+		// ("skipped: <guard>") until the row changes wire them.
+		remediation: remediationGuards{domain: fmt.Sprintf("gui/%d", os.Getuid())},
 	}
 }
 
@@ -459,6 +478,8 @@ func newRunCmd() *cobra.Command {
 		connectorBackend:   defaultPgConnectorBackend,
 
 		stillFiringInterval: 6 * time.Hour,
+
+		remediationRegistry: remediationRegistry,
 	}
 	cmd := &cobra.Command{
 		Use:   "run",
@@ -495,6 +516,7 @@ never closes beads; close one once its alert clears after remediation.`,
 	cmd.Flags().StringVar(&opts.dedupQuery, "dedup-query", opts.dedupQuery, "named pg-connector query listing every non-closed escalated bead (open, in_progress, blocked, deferred, human-labeled) for the dedup check; MUST NOT be the ready-only triager dispatch query")
 	cmd.Flags().StringVar(&opts.closedDedupQuery, "closed-dedup-query", opts.closedDedupQuery, "named pg-connector query listing recently CLOSED escalated beads; a new bead for a re-firing alert whose only match is closed references the newest one. Unset disables the lookup; a failing query degrades the run (exit 5) but the bead is still filed")
 	cmd.Flags().DurationVar(&opts.stillFiringInterval, "still-firing-interval", opts.stillFiringInterval, "minimum time between still-firing comments on an open bead for an alert that has not changed episode")
+	cmd.Flags().StringSliceVar(&opts.remediate, "remediate", nil, "rule UID opted in to the one-shot alert pre-step remediation (repeatable); disabled by default. A uid that is not in the remediation registry, or is in the deny set (credentials, disk, router, repo runner, integrity), is a startup error")
 	cmd.Flags().StringVar(&opts.connectorBackend, "connector-backend", opts.connectorBackend, "pg-connector backend instance name passed as --backend on every pg-connector call (a suffixed registration of the beads backend, e.g. pg-connector-issue-beads-zr, once the unsuffixed one is dropped)")
 	cmd.Flags().StringVar(&opts.snapshotPath, "snapshot-path", opts.snapshotPath, "path to this probe's own persisted last-run snapshot")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -512,6 +534,9 @@ never closes beads; close one once its alert clears after remediation.`,
 		}
 		if opts.alertSource == alertSourceAlertmanager && opts.alertmanagerURL == "" {
 			return usageErrorf("run: --alertmanager-url must not be empty with --alert-source alertmanager")
+		}
+		if err := validateRemediation(opts); err != nil {
+			return usageErrorf("run: %v", err)
 		}
 		opts.haveQueueDepth = cmd.Flags().Changed("queue-depth")
 		opts.haveBacklog = cmd.Flags().Changed("backlog")
@@ -557,6 +582,9 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 	}
 
 	var findings []finding
+	// alertsOK is set when this run read the alerts successfully: only then
+	// is "not firing" a fact (a settled remediation is resolved).
+	alertsOK := false
 	var skipped []string
 	// degraded holds failures that exit 5 immediately (snapshot persist,
 	// dedup query) plus, once counted below, sub-check failures that reached
@@ -582,6 +610,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			failures = append(failures, subcheckFailure{grafanaAlertsKey, msg})
 		} else {
 			ranAny = true
+			alertsOK = true
 			active, notes := splitSuppressed(alerts)
 			for _, n := range notes {
 				warn(n)
@@ -691,7 +720,26 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		nextDegraded = nil
 	}
 
-	next := snapshot{Degraded: nextDegraded, QueueDepth: prevSnap.QueueDepth, Backlog: prevSnap.Backlog, BinaryHash: prevSnap.BinaryHash, BinaryPath: prevSnap.BinaryPath, CheckedAt: deps.now().UTC().Format(time.RFC3339), Alerts: pruneAlertStates(prevSnap.Alerts, deps.now())}
+	// Settled remediation attempts whose alert is no longer firing are
+	// resolved (and counted toward the recurring-success rule) before the
+	// snapshot is rebuilt.
+	remSnap := snapshot{RemediationAttempts: cloneTimeMap(prevSnap.RemediationAttempts), RemediationSuccesses: cloneTimeMap(prevSnap.RemediationSuccesses)}
+	if alertsOK && len(prevSnap.Alerts) > 0 {
+		firingFP := map[string]bool{}
+		for _, f := range findings {
+			firingFP[f.Fingerprint] = true
+		}
+		resolveRemediations(prevSnap.Alerts, firingFP, &remSnap, deps.now(), func(rec *remediationRecord, fp string) {
+			b, _ := json.Marshal(map[string]any{"msg": "remediation", "event": "outcome", "rule_uid": rec.RuleUID, "fingerprint": fp, "starts_at": rec.StartsAt.UTC().Format(time.RFC3339), "outcome": rec.Outcome, "job": rec.Job})
+			warn(string(b))
+		})
+	}
+	pruneRemediationHistory(&remSnap, deps.now())
+
+	next := snapshot{
+		Degraded: nextDegraded, QueueDepth: prevSnap.QueueDepth, Backlog: prevSnap.Backlog, BinaryHash: prevSnap.BinaryHash, BinaryPath: prevSnap.BinaryPath, CheckedAt: deps.now().UTC().Format(time.RFC3339), Alerts: pruneAlertStates(prevSnap.Alerts, deps.now()),
+		RemediationAttempts: remSnap.RemediationAttempts, RemediationSuccesses: remSnap.RemediationSuccesses,
+	}
 	if opts.haveQueueDepth {
 		next.QueueDepth = opts.queueDepth
 	}
@@ -806,6 +854,16 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			alertStates[f.Fingerprint] = s
 			alertsChanged = true
 		}
+		// The alert pre-step (remediation.go): off unless --remediate names a
+		// registered rule, and off when the once-per-episode record cannot
+		// be persisted.
+		rem := newRemediator(opts, deps, now, findings, alertStates, &next, func() error {
+			next.Alerts = pruneAlertStates(alertStates, now)
+			return saveSnapshot(opts.snapshotPath, next)
+		}, warn)
+		if persistFailed {
+			rem.on = false
+		}
 		newBeads := 0
 		for _, f := range findings {
 			if f.Kind == kindGrafanaAlert && grouped[f.RuleUID] {
@@ -818,6 +876,16 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				f.GroupKey = burstFingerprint
 			}
 			action, match := decideAction(f, existing, dc)
+			if action == actionCreate && f.Kind == kindGrafanaAlert {
+				verdict, rec, changed := rem.handle(ctx, f)
+				if changed {
+					alertsChanged = true
+				}
+				if verdict == remediationDefer {
+					continue
+				}
+				f.Remediation = rec
+			}
 			if action == actionCreate && burstEligible && f.GroupKey != burstFingerprint && newBeads >= burstCap {
 				f.GroupKey = burstFingerprint
 				action, match = decideAction(f, existing, dc)
@@ -854,6 +922,11 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 						meta[metaEpisodeCount] = "1"
 					}
 					existing = append(existing, connectorIssue{ID: created.ID, Labels: escalationLabels(f), Metadata: meta})
+					if f.Remediation != nil {
+						// The body just filed carries the Remediation section.
+						f.Remediation.Reported = true
+						alertsChanged = true
+					}
 				}
 				if err == nil && f.Kind == kindGrafanaAlert {
 					noted(f)
@@ -936,6 +1009,29 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			case actionSkip:
 				// Nothing new -- no write [Binding decisions: "'Nothing
 				// new' rule"].
+			}
+
+			// An open bead that matches the fingerprint gets a settled
+			// remediation record as an episode comment plus the metadata
+			// keys, never an overwritten body.
+			if action != actionCreate && match != nil && f.Kind == kindGrafanaAlert {
+				if rec := alertStates[f.Fingerprint].Remediation; rec != nil && rec.Outcome != "" && rec.Outcome != outcomeResolved && !rec.Reported && rec.StartsAt.Equal(f.StartsAt) {
+					cctx, cancelC := withPgTimeout()
+					err := deps.comment(cctx, match.ID, remediationSectionText(rec), warn)
+					cancelC()
+					if err != nil {
+						writeFailed(f, fmt.Sprintf("failed to comment on bd issue %s for %s", match.ID, f.Fingerprint), err)
+					} else {
+						mctx, cancelM := withPgTimeout()
+						err = deps.updateMetadata(mctx, match.ID, remediationMetadata(rec), warn)
+						cancelM()
+						if err != nil {
+							writeFailed(f, fmt.Sprintf("failed to update bd issue %s for %s", match.ID, f.Fingerprint), err)
+						}
+						rec.Reported = true
+						alertsChanged = true
+					}
+				}
 			}
 		}
 

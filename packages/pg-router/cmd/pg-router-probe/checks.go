@@ -90,6 +90,9 @@ type finding struct {
 	// PredecessorReason is the close reason of the newest closed bead for
 	// the same fingerprint ("" when none or unrecorded); body-only.
 	PredecessorReason string
+	// Remediation is the pre-step record for this alert's episode, rendered
+	// as the body's Remediation section; nil when none ran or was skipped.
+	Remediation *remediationRecord
 }
 
 // checkGrafanaAlerts builds one finding per currently-firing alert already

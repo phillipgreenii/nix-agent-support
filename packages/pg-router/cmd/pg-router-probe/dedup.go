@@ -234,6 +234,11 @@ func trackedMetadata(f finding) map[string]string {
 		if f.RuleUID != "" {
 			m[metaRuleUID] = f.RuleUID
 		}
+		if f.Remediation != nil {
+			for k, v := range remediationMetadata(f.Remediation) {
+				m[k] = v
+			}
+		}
 	}
 	return m
 }

@@ -62,6 +62,13 @@ type snapshot struct {
 	// failure still surfaces. Additive and omitempty like Alerts:
 	// snapshotVersion is NOT bumped.
 	Degraded map[string]int `json:"degraded,omitempty"`
+	// RemediationAttempts maps a launchd job to the times the probe ran a
+	// remediation against it (24h kept): the per-job brake across episodes.
+	// RemediationSuccesses maps a rule uid to the times a remediation
+	// resolved its alert (7d kept): the recurring-success rule. Additive and
+	// omitempty like Alerts.
+	RemediationAttempts  map[string][]time.Time `json:"remediation_attempts,omitempty"`
+	RemediationSuccesses map[string][]time.Time `json:"remediation_successes,omitempty"`
 }
 
 // alertEpisodeWindow is how far back episode start times are kept and
@@ -89,6 +96,9 @@ type alertState struct {
 	// burst summary bead, so later ticks keep noting it there instead of
 	// filing a bead of its own.
 	Burst bool `json:"burst,omitempty"`
+	// Remediation is the pre-step record of the newest episode of this
+	// fingerprint (remediation.go); nil when none was attempted or skipped.
+	Remediation *remediationRecord `json:"remediation,omitempty"`
 }
 
 // pruneAlertStates returns a copy of states with episodes older than
@@ -112,7 +122,7 @@ func pruneAlertStates(states map[string]alertState, now time.Time) map[string]al
 				kept = append(kept, e)
 			}
 		}
-		if inWindow == 0 && st.LastNoted.Before(cutoff) {
+		if inWindow == 0 && st.LastNoted.Before(cutoff) && (st.Remediation == nil || st.Remediation.StartsAt.Before(cutoff)) {
 			continue
 		}
 		st.Episodes = kept
