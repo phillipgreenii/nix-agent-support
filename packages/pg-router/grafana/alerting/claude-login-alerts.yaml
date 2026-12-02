@@ -18,9 +18,9 @@
 # promtool cannot evaluate LogQL. Folder "Work" converges by title with the shared folder of
 # pg-router's other rules (never pin a folderUid). Annotations are STATIC text.
 #
-# The uid is NOT yet on pg-router-probe's list (that list lives in nix-ziprecruiter's
-# flake.nix next to pg-router-role-stalled); registering it there makes the probe file a bead
-# for this rule.
+# The uid is registered with pg-router-probe in nix-ziprecruiter (modules/zm/default.nix,
+# pgRouterProbeRuleUids next to pg-router-role-stalled), so the probe files a bead for this
+# rule.
 # Tested by packages/pg-router/grafana/check-claude-login-alert.sh (logcli over the fixtures
 # in loki-rule-tests/) from the flake check test-pg-router-claude-login-alert-rules.
 apiVersion: 1
