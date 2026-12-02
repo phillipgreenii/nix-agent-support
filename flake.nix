@@ -9948,7 +9948,10 @@
                 assert inertOk noDbs;
                 assert ua.label == "com.phillipg.beads-exporter";
                 assert ua.manageLogs.enable;
-                assert ua.serviceConfig.ProcessType == "Background";
+                # The exporter answers the pg-router sensor scrape, so it must not run in the
+                # Background band; only its bd children do (taskpolicy -b, checked below).
+                assert ua.serviceConfig.ProcessType != "Background";
+                assert ua.serviceConfig.ProcessType == "Standard";
                 # the 5 s HTTP drain plus 5 s pass-loop join, under launchd's 60 s clamp
                 assert ua.serviceConfig.ExitTimeOut == 15;
                 assert ua.keepAlive == true;
@@ -9983,7 +9986,7 @@
                   );
                 assert
                   pprofOff.phillipgreenii.system.launchdServices.userAgents.beads-exporter.serviceConfig.ProcessType
-                  == "Background";
+                  == "Standard";
                 # The wrapper references the rendered file, so a config-only change restarts
                 # the agent.
                 assert hasInfixNoCtx "-config ${bx.internal.configFile}" ua.script;
@@ -10019,9 +10022,17 @@
                     configFile = bx.internal.configFile;
                     queuesMirror = ./claude-marketplace/pb/queues.json;
                     inherit expectedChildPath;
+                    fakeBdPath = "${fakeBd}/bin/bd";
                   }
                   ''
                     fail() { echo "FAIL: $*" >&2; exit 1; }
+
+                    # bdPath is the taskpolicy wrapper, never the bd binary itself, so every
+                    # bd child runs in the Background band while the exporter does not.
+                    bdPath="$(jq -r '.bdPath' "$configFile")"
+                    [ "$bdPath" != "$fakeBdPath" ] || fail "bdPath is bd itself, not the taskpolicy wrapper"
+                    grep -qxF "exec /usr/sbin/taskpolicy -b $fakeBdPath \"\$@\"" "$bdPath" \
+                      || fail "bdPath wrapper does not exec bd through taskpolicy -b"
 
                     # The rendered file (already validated at build time) carries exactly the
                     # committed queue entries and the child PATH value.

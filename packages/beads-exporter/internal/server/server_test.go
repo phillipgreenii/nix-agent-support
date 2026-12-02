@@ -117,3 +117,77 @@ func TestRenderErrorIs500(t *testing.T) {
 		t.Fatalf("status = %d, want 500", resp.StatusCode)
 	}
 }
+
+// blockingAdapter lets a test hold a collection pass inside List.
+type blockingAdapter struct {
+	okAdapter
+	entered chan struct{}
+	release chan struct{}
+	armed   chan struct{}
+}
+
+func (b blockingAdapter) List(ctx context.Context, o bd.ListOpts) ([]bd.Bead, error) {
+	select {
+	case <-b.armed:
+		select {
+		case b.entered <- struct{}{}:
+		default:
+		}
+		<-b.release
+	default:
+	}
+	return b.okAdapter.List(ctx, o)
+}
+
+func TestScrapeDuringBlockedPassServesPreviousSnapshot(t *testing.T) {
+	ad := blockingAdapter{entered: make(chan struct{}, 1), release: make(chan struct{}), armed: make(chan struct{})}
+	mp := collect.NewMainPass(nil, 3)
+	c := collect.New(fixedClock{}, []collect.DB{{Name: "alpha", Adapter: ad}}, []collect.Pass{mp}, quiet())
+	c.RunPass(context.Background(), collect.PassMain)
+
+	srv := httptest.NewServer(Handler(c, metrics.Default(), quiet()))
+	defer srv.Close()
+	get := func() (int, string) {
+		resp, err := httpGet(t, nil, srv.URL+"/metrics")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(b)
+	}
+	_, before := get()
+
+	// Block the next pass inside the adapter's List.
+	close(ad.armed)
+	done := make(chan struct{})
+	go func() {
+		c.RunPass(context.Background(), collect.PassMain)
+		close(done)
+	}()
+	select {
+	case <-ad.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("pass never reached the adapter")
+	}
+
+	type result struct {
+		code int
+		body string
+	}
+	got := make(chan result, 1)
+	go func() {
+		code, body := get()
+		got <- result{code, body}
+	}()
+	select {
+	case r := <-got:
+		if r.code != http.StatusOK || r.body != before {
+			t.Fatalf("scrape during a blocked pass: status %d, body changed=%v", r.code, r.body != before)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("scrape blocked on a running pass")
+	}
+	close(ad.release)
+	<-done
+}

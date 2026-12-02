@@ -32,9 +32,19 @@ let
     pkgs.coreutils
   ];
 
+  # Every bd child runs in the Background scheduling band (priority 4) through
+  # taskpolicy, while the exporter itself runs at the standard priority: a
+  # Background HTTP handler is starved under host CPU saturation and misses the
+  # pg-router sensor's 5 s scrape timeout. The children inherit the band, so the
+  # deliberate low load posture for bd work is kept. /usr/sbin/taskpolicy ships
+  # with macOS.
+  bdWrapper = pkgs.writeShellScript "beads-exporter-bd" ''
+    exec /usr/sbin/taskpolicy -b ${cfg.bdPackage}/bin/bd "$@"
+  '';
+
   configJson = pkgs.writeText "beads-exporter-config-unchecked.json" (
     builtins.toJSON {
-      bdPath = "${cfg.bdPackage}/bin/bd";
+      bdPath = "${bdWrapper}";
       inherit childPath;
       beadsDirs = lib.mapAttrs (_: db: db.beadsDir) cfg.dbs;
       inherit (cfg)
@@ -214,7 +224,10 @@ in
           ];
         };
         serviceConfig = {
-          ProcessType = "Background";
+          # Standard, not Background: the exporter answers the pg-router
+          # sensor's scrape and must not be starved by host CPU load. Only its
+          # bd children are deprioritised (see bdWrapper).
+          ProcessType = "Standard";
           # serve bounds the HTTP drain at 5 s and the pass-loop join at 5 s
           # (cmd/beads-exporter/main.go), about 10 s in all, and launchd's
           # default ExitTimeOut is 5 s. Keep this above that, under the 60 s cap.
