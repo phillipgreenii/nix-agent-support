@@ -12,6 +12,9 @@ func (f *Feed) Prune(ctx context.Context) (rows, keys int64, err error) {
 	if rows, err = f.cfg.Store.PruneChangesBefore(ctx, now.Add(-f.cfg.Retention)); err != nil {
 		return 0, 0, err
 	}
+	if rows > 0 {
+		f.pruneGen.Add(1)
+	}
 	if keys, err = f.cfg.Store.DeleteConsumersSeenBefore(ctx, now.Add(-f.cfg.ConsumerStaleAfter)); err != nil {
 		return rows, 0, err
 	}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/connectord/governor"
@@ -97,6 +98,10 @@ type Feed struct {
 
 	mu     sync.Mutex
 	handed map[string]handed // by consumer
+
+	lagMu    sync.Mutex // serializes Positions and guards lagCache
+	lagCache map[lagKey]lagEntry
+	pruneGen atomic.Uint64 // bumped when a prune removed log rows
 }
 
 // New returns a Feed.
