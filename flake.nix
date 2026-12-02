@@ -1860,6 +1860,11 @@
                   config.allowUnfree = true;
                 };
               })
+              # pkgs.cmux (= unstable.cmux) and pkgs.cmux-cli, for pa-monitor's
+              # PATH. Must come after nix-overlay's default overlay and the
+              # unstable entry above. 2026-12-02: retry stable's cmux after the
+              # next channel upgrade (2026.11.*) and then drop this overlay.
+              phillipgreenii-nix-base.overlays.cmux
               overlay
             ];
           };
