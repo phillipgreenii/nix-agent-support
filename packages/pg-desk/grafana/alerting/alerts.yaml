@@ -1465,6 +1465,13 @@ groups:
       # and has no series on a store that cannot answer). A hidden PR that is still open
       # keeps its anchor by design and is not counted. Low severity: a prompt to look at
       # why the closure did not run, not a failure of the lane.
+      #
+      # The condition persists across host sleep, so the expression reads the gauge through
+      # last_over_time over 30m: a scrape gap of 7 minutes or more (each hourly Maintenance
+      # Sleep) is longer than the instant query's 5 minute lookback and would otherwise read
+      # NoData, which noDataState: OK resolves, re-firing after the 30m for. A gauge reading 0
+      # still resolves at once, and a pg-desk outage over 30m resolves this rule (the liveness
+      # alert covers that).
       - uid: pg-desk-pr-hidden-open-anchor
         title: pg-desk has hidden PRs with an open anchor
         condition: C
@@ -1486,7 +1493,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'max(pg_desk_pr_open_anchors_hidden_finished) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: 'max(last_over_time(pg_desk_pr_open_anchors_hidden_finished[30m])) unless on() (pg_router_resource_level{resource="router"} == 1)'
           - refId: B
             datasourceUid: __expr__
             model:

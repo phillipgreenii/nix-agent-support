@@ -86,3 +86,35 @@ tests:
       - eval_time: 60m
         alertname: pg-desk-pr-hidden-open-anchor
         exp_alerts: []
+
+  - name: a 7 minute scrape gap (host sleep) does not resolve a firing alert
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "21x40 _x7 21x30"
+    alert_rule_test:
+      - eval_time: 46m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_labels:
+              severity: info
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_labels:
+              severity: info
+
+  - name: a firing alert resolves once the gauge reads 0
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "21x40 0x40"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_labels:
+              severity: info
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
