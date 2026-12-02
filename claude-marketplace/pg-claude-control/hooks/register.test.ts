@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { register } from './register'
 
-type Piece = { stream: 'stdout' | 'stderr'; text: string } | { code: number }
+// The engine's real shape: output pieces are yielded; the exit ({ code, signal }) is the stream's
+// RETURN value (ProcessSpawnResult), never a yielded piece.
+type Out = { stream: 'stdout' | 'stderr'; text: string }
+type Exit = { code: number | null; signal?: string | null }
+type Piece = Out | Exit
 
 // run drives session.start with a fake engine whose listener child yields the given pieces per
 // spawn (a spawn past the script hangs forever), and returns once `settle` ms pass quietly.
@@ -33,7 +37,14 @@ async function run(scripts: Piece[][]) {
         const pieces = scripts[spawns++]
         return (async function* () {
           if (!pieces) await new Promise(() => {})
-          else yield* pieces
+          else {
+            let exit: Exit = { code: null, signal: null }
+            for (const p of pieces) {
+              if ('stream' in p) yield p
+              else exit = { signal: null, ...p }
+            }
+            return exit
+          }
         })()
       },
     },
@@ -87,4 +98,11 @@ test('listener exit and gave_up events carry the pid, exit code and a bounded st
   assert.ok(gave[0].stderrTail.length <= 1024)
   assert.ok(gave[0].stderrTail.endsWith('partial no newline'))
   assert.ok(gave[0].stderrTail.split('\n').length <= 5)
+})
+
+test('a listener ended by a signal records the signal and a null exit code', async () => {
+  const r = await run(Array.from({ length: 6 }, () => [{ code: null, signal: 'SIGTERM' }] as Piece[]))
+  const gave = r.events.filter(e => e.event === 'listener.gave_up')
+  assert.equal(gave[0].exit, null)
+  assert.equal(gave[0].signal, 'SIGTERM')
 })

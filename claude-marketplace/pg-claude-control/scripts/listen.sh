@@ -8,19 +8,28 @@
 # ~/.local/state/pg-claude-control. The inbox is <state>/inbox (mode 0700, user-owned, never a
 # symbolic link); the FIFO is mode 0600; payloads/ is mode 0700 (its files are 0600).
 #
+# Every exit prints "listener_exit: <reason> rc=<n>" on stderr (leave(), or the EXIT trap as
+# "unexpected" for a path that bypassed it).
 # Exit 20 (an app code, not a sysexits one): the inbox directory was refused (the mod does not respawn). File identity uses `test
 # -ef`, never BSD `stat -f`: the PATH here resolves stat to GNU coreutils.
 set -u
 umask 077
+exited=0 # 1 once leave() has named the exit
 
 parent=$PPID
 state=${PG_CLAUDE_CONTROL_STATE_DIR:-${XDG_STATE_HOME:-${HOME:-}/.local/state}/pg-claude-control}
 inbox=$state/inbox
 fifo=$inbox/$parent.fifo
 
+leave() { # <reason> <rc>: name the exit on stderr, then exit
+  exited=1
+  printf 'listener_exit: %s rc=%s\n' "$1" "$2" >&2
+  exit "$2"
+}
+
 refuse() {
   printf 'inbox_dir_refused: %s\n' "$1" >&2
-  exit 20
+  leave inbox_dir_refused 20
 }
 
 prepare_dir() { # <dir>
@@ -54,6 +63,9 @@ ours() {
 }
 
 cleanup() {
+  local rc=$?
+  # a path that bypassed leave() (a failed builtin, an unset variable) is still named
+  if [ "$exited" = 0 ]; then printf 'listener_exit: unexpected rc=%s\n' "$rc" >&2; fi
   # remove the FIFO only when it is still ours
   if ours; then rm -f "$fifo"; fi
 }
@@ -65,25 +77,27 @@ prepare_dir "$inbox/payloads"
 printf 'listener_started: %s\n' "$parent" >&2
 
 trap cleanup EXIT
-trap 'exit 0' TERM INT HUP
+trap 'leave signal_TERM 0' TERM
+trap 'leave signal_INT 0' INT
+trap 'leave signal_HUP 0' HUP
 
 make_fifo || {
   printf 'fifo_create_failed: %s\n' "$fifo" >&2
-  exit 1
+  leave fifo_create_failed 1
 }
 
 while :; do
   # the parent (the Claude) died, even by SIGKILL: leave, removing the FIFO
-  kill -0 "$parent" 2>/dev/null || exit 0
+  kill -0 "$parent" 2>/dev/null || leave parent_gone 0
   if IFS= read -r -t 1 line <&3; then
-    printf '%s\n' "$line" || exit 0
+    printf '%s\n' "$line" || leave stdout_closed 0
   else
     rc=$?
-    if [ "$rc" -le 128 ]; then exit 0; fi # EOF cannot happen on a read-write FIFO
+    if [ "$rc" -le 128 ]; then leave read_failed "$rc"; fi # EOF cannot happen on a read-write FIFO
     # one-second health check: the FIFO deleted or replaced by another file is recreated
     if ! ours; then
       exec 3<&-
-      make_fifo || exit 1
+      make_fifo || leave fifo_recreate_failed 1
     fi
   fi
 done

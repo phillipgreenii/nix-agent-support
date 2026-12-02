@@ -165,6 +165,46 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
 }
 
 # bats test_tags=fast
+@test "a refused inbox directory also prints a listener_exit line with rc=20" {
+  mkdir -p "$STATE/elsewhere"
+  ln -s "$STATE/elsewhere" "$STATE/inbox"
+  run bash "$LISTEN"
+  [ "$status" -eq 20 ]
+  [[ "$output" == *"listener_exit: inbox_dir_refused rc=20"* ]]
+}
+
+# bats test_tags=fast
+@test "a TERM names the exit as listener_exit: signal_TERM rc=0" {
+  start_listener
+  wait_for 3 grep -qx "listener_started: $PARENT" "$ERR"
+  kill -TERM "$(cat "$PIDF")"
+  wait_for 3 grep -qx "listener_exit: signal_TERM rc=0" "$ERR"
+}
+
+# bats test_tags=slow
+@test "a parent that dies names the exit as listener_exit: parent_gone rc=0" {
+  start_listener
+  kill -9 "$PARENT"
+  wait_for 4 grep -qx "listener_exit: parent_gone rc=0" "$ERR"
+  PARENT=""
+}
+
+# bats test_tags=slow
+@test "a closed stdout names the exit as listener_exit: stdout_closed rc=0" {
+  start_listener
+  # replace the listener's stdout with a closed pipe by starting one whose stdout is closed
+  rm -f "$ERR"
+  (exec bash -c 'bash "$1" >&- 2>"$2" & echo $! >"$3"; wait' _ "$LISTEN" "$ERR" "$PIDF") &
+  P2=$!
+  wait_for 3 test -s "$PIDF"
+  F2="$STATE/inbox/$P2.fifo"
+  wait_for 3 test -p "$F2"
+  printf 'ping x\n' >"$F2"
+  wait_for 4 grep -qx "listener_exit: stdout_closed rc=0" "$ERR"
+  kill -9 "$P2" 2>/dev/null || true
+}
+
+# bats test_tags=fast
 @test "the listener announces its parent's pid on stderr at start" {
   start_listener
   wait_for 3 grep -qx "listener_started: $PARENT" "$ERR"

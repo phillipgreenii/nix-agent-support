@@ -54,6 +54,7 @@ export const register: Register = on => {
       for (;;) {
         const t0 = await io.now()
         let code: number | null = null
+        let signal: string | null = null
         let refused = false
         let listenerPid: string | null = null
         const tail: string[] = []
@@ -63,8 +64,17 @@ export const register: Register = on => {
             argv: ['bash', `${$.plugin.root}/scripts/listen.sh`],
             env: { PG_CLAUDE_CONTROL_STATE_DIR: stateDir },
           })
-          for await (const piece of child) {
-            if ('stream' in piece) {
+          // The exit is the stream's RETURN value ({ code, signal }), which `for await` discards, so
+          // the loop pulls by hand and keeps the value of the final (done) step.
+          for (;;) {
+            const step = await child.next()
+            if (step.done) {
+              code = step.value?.code ?? null
+              signal = step.value?.signal ?? null
+              break
+            }
+            const piece = step.value
+            {
               if (piece.stream === 'stdout') {
                 for (const w of c.ingest(io, piece.text)) void w
               } else {
@@ -84,8 +94,6 @@ export const register: Register = on => {
                   err = err.slice(nl + 1)
                 }
               }
-            } else {
-              code = piece.code
             }
           }
         } catch (err2) {
@@ -98,6 +106,7 @@ export const register: Register = on => {
         const diag = {
           pid: listenerPid,
           exit: code,
+          signal,
           ranMs: (await io.now()) - t0,
           stderrTail: tail.join('\n').slice(-TAIL_BYTES),
         }
