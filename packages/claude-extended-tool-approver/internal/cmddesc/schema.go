@@ -246,24 +246,31 @@ type OperandRole struct {
 	// Set names the closed literal set a KindAllowedLiteral role is checked
 	// against (a key of allowedLiteralSets). Empty for every other kind.
 	Set string
+	// GCRoot marks a path role whose target is a Nix GC root (an out-link
+	// `nix build -o X` creates): the pinned closure stays alive until the link
+	// is deleted, so effectpolicy.GcRootPlacement judges where it lives. False
+	// for every other role.
+	GCRoot bool
 }
 
 // Schema-author shorthands for the common roles. Program(dialect) builds the
 // only role that needs a parameter.
 var (
-	Literal      = OperandRole{Kind: KindLiteral}
-	PathRead     = OperandRole{Kind: KindPathRead}
-	PathCreate   = OperandRole{Kind: KindPathCreate}
-	PathModify   = OperandRole{Kind: KindPathModify}
-	PathDelete   = OperandRole{Kind: KindPathDelete}
-	PathTruncate = OperandRole{Kind: KindPathTruncate}
-	Message      = OperandRole{Kind: KindMessage}
-	DataOrAtFile = OperandRole{Kind: KindDataOrAtFile}
-	EnvAssign    = OperandRole{Kind: KindEnvAssign}
-	Unmodeled    = OperandRole{Kind: KindUnmodeled}
-	Chdir        = OperandRole{Kind: KindChdir}
-	Exec         = OperandRole{Kind: KindExec}
-	KeyMaterial  = OperandRole{Kind: KindKeyMaterial}
+	Literal    = OperandRole{Kind: KindLiteral}
+	PathRead   = OperandRole{Kind: KindPathRead}
+	PathCreate = OperandRole{Kind: KindPathCreate}
+	// PathCreateGCRoot is PathCreate for a link that is a Nix GC root.
+	PathCreateGCRoot = OperandRole{Kind: KindPathCreate, GCRoot: true}
+	PathModify       = OperandRole{Kind: KindPathModify}
+	PathDelete       = OperandRole{Kind: KindPathDelete}
+	PathTruncate     = OperandRole{Kind: KindPathTruncate}
+	Message          = OperandRole{Kind: KindMessage}
+	DataOrAtFile     = OperandRole{Kind: KindDataOrAtFile}
+	EnvAssign        = OperandRole{Kind: KindEnvAssign}
+	Unmodeled        = OperandRole{Kind: KindUnmodeled}
+	Chdir            = OperandRole{Kind: KindChdir}
+	Exec             = OperandRole{Kind: KindExec}
+	KeyMaterial      = OperandRole{Kind: KindKeyMaterial}
 	// CommandDir is the per-command working-directory role (`git -C`,
 	// `bd -C`); see KindCommandDir.
 	CommandDir = OperandRole{Kind: KindCommandDir}
@@ -690,6 +697,10 @@ type ImplicitEffect struct {
 	WhenNoPositionals     bool
 	WhenNoRestPositionals bool
 	WhenFlags             []string
+	// UnlessFlags is WhenFlags' negation: emission is skipped when at least one
+	// of the named flag spellings was seen (`nix build --no-link` creates no
+	// result link). Empty means no such condition.
+	UnlessFlags []string
 	// RemoteFamily sets Effect.Family on a KindRemote implicit effect (slice
 	// 3y, tc-lc8f item 4f; tc-vn5z item 3): empty (the default) keeps every
 	// PRE-EXISTING KindRemote implicit effect (git's default-remote push, bd/

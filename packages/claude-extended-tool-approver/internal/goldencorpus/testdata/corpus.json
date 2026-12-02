@@ -150529,5 +150529,577 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "shape tool=Bash|prog=yq|sub=|seq=yq/>echo/>kubectl/apply>tail/|flags=--context=kinfra,--dry-run,-0,-2,-k|paths=project,system,word|env="
+  },
+  {
+    "case": "gcroot_nix_build_default_result",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_print_logs",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix -L build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_print_logs_impure",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix --print-build-logs --impure build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_o_outside",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x -o /tmp/gcroot-outside/rc14-pushbranch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_out_link_eq",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x --out-link=/tmp/gcroot-outside/rc14-pushbranch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_profile",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x --profile /tmp/gcroot-outside/p"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_develop_profile",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix develop --profile /tmp/gcroot-outside/p -c true"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_bundle",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix bundle .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_cd_repo_nix_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd /repo && nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_bgrun_nix_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bgrun n -- nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nice_nix_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nice -n 10 nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_timeout_nix_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "timeout 600 nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_wrapped_nix_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-nix-log-wrapped -- nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_develop_c_nix_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix develop -c nix build .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_classic",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix-build -A x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_darwin_rebuild_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "darwin-rebuild build --flake ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_darwin_rebuild_show_trace",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "darwin-rebuild --show-trace build"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nixos_rebuild_build_vm",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nixos-rebuild build-vm"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_home_manager_build",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "home-manager build"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_instantiate_add_root",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix-instantiate --add-root /tmp/gcroot-outside/d --indirect e.nix"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_o_depth1_in_swept_root",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x -o {{SWEPT_ROOT}}/gwm-result"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_o_depth3_in_swept_root",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x -o {{SWEPT_ROOT}}/claude-502/p/result"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_o_shared_exempt",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x -o {{SWEPT_ROOT}}/shared/a/b/r"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_o_parent_relative",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x -o ../result"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "L-6 out-link guard (effect engine parity): a GC-root link outside a swept unit, or a shape with no schema, must not approve."
+  },
+  {
+    "case": "gcroot_nix_build_no_link_approve",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build --no-link .#x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "approve",
+    "notes": "L-6 out-link guard: --no-link creates no GC root."
+  },
+  {
+    "case": "gcroot_nix_build_o_inside_unit_approve",
+    "tags": ["gcroot", "l6"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "nix build .#x -o {{SWEPT_ROOT}}/claude-1/p/s/result"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "swept_roots": ["3\t.swept-marker\tshared\t{{SWEPT_ROOT}}"]
+    },
+    "expected_verdict": "approve",
+    "notes": "L-6 out-link guard: an -o link strictly inside a swept unit is allowed."
   }
 ]

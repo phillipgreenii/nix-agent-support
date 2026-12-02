@@ -404,9 +404,11 @@
           },
           {
             "role": {
-              "kind": "path-create"
+              "kind": "path-create",
+              "gcRoot": true
             },
             "target": "result",
+            "unlessFlags": ["--dry-run"],
             "citation": {
               "source": "darwin-rebuild (nix-darwin script) for the build action: `nix ... build --json ... -- \"$flake#$flakeAttr.system\"` with no --no-link -- nix build links ./result in the working directory"
             }

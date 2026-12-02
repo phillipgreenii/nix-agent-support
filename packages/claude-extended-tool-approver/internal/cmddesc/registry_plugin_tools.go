@@ -1254,13 +1254,15 @@ var nixBuildSchema = CommandSchema{
 	Flags: mergeFlags(nixExecSettingFlags, map[string]FlagSpec{
 		"-L": inert, "--print-build-logs": inert, "--no-link": inert, "--print-out-paths": inert, "--show-trace": inert,
 		"--dry-run": inert, "--json": inert,
-		"-o": {Arity: ArityOne, Operand: PathCreate}, "--out-link": {Arity: ArityOne, Operand: PathCreate},
+		"-o": {Arity: ArityOne, Operand: PathCreateGCRoot}, "--out-link": {Arity: ArityOne, Operand: PathCreateGCRoot},
 		"--help": inert,
 	}),
 	Positionals: PositionalSpec{Rest: AllowedLiteral("local-flake-installable")},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: Exec, Target: "nix build"},
-		{Role: PathCreate, Target: "result"},
+		// The default `result` link is a GC root; none is made under --no-link,
+		// an explicit -o/--out-link (which names its own path) or --dry-run.
+		{Role: PathCreateGCRoot, Target: "result", UnlessFlags: []string{"--no-link", "-o", "--out-link", "--dry-run"}},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,

@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"os"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/goldencorpus"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
 )
 
 // This is docket tc-o14i5.3's Phase 2 packet "l" (tc-o14i5.3.14):
@@ -101,7 +104,10 @@ func loadBashCorpusRows(tb testing.TB) []benchCorpusRow {
 			expected: r.ExpectedVerdict,
 			marked:   len(r.CWDPathState.WorkspaceMarkers) > 0,
 			scope:    tree.Scope,
-			req:      evalcontract.Request{Command: cmd, CWD: cwd, ProjectRoot: root},
+			req: evalcontract.Request{
+				Command: cmd, CWD: cwd, ProjectRoot: root,
+				SweptRoots: sweptroots.Parse(tree.Expand(strings.Join(r.RulesConfig.SweptRoots, "\n")), patheval.Exists),
+			},
 		})
 	}
 	if len(out) == 0 {

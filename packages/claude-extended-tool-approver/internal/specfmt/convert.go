@@ -164,7 +164,7 @@ func unknownFlagFromString(v string) (cmddesc.UnknownFlagPolicy, error) {
 }
 
 func roleToV1(r cmddesc.OperandRole) OperandRoleV1 {
-	return OperandRoleV1{Kind: r.Kind.String(), Dialect: r.Dialect, Operation: r.Operation, Set: r.Set}
+	return OperandRoleV1{Kind: r.Kind.String(), Dialect: r.Dialect, Operation: r.Operation, Set: r.Set, GCRoot: r.GCRoot}
 }
 
 func roleFromV1(r OperandRoleV1) (cmddesc.OperandRole, error) {
@@ -172,7 +172,7 @@ func roleFromV1(r OperandRoleV1) (cmddesc.OperandRole, error) {
 	if !ok {
 		return cmddesc.OperandRole{}, fmt.Errorf("specfmt: unknown role kind %q", r.Kind)
 	}
-	return cmddesc.OperandRole{Kind: k, Dialect: r.Dialect, Operation: r.Operation, Set: r.Set}, nil
+	return cmddesc.OperandRole{Kind: k, Dialect: r.Dialect, Operation: r.Operation, Set: r.Set, GCRoot: r.GCRoot}, nil
 }
 
 func rolesToV1(rs []cmddesc.OperandRole) []OperandRoleV1 {
@@ -301,6 +301,7 @@ func implicitToV1(e cmddesc.ImplicitEffect, citation Citation) ImplicitEffectV1 
 		WhenNoPositionals:     e.WhenNoPositionals,
 		WhenNoRestPositionals: e.WhenNoRestPositionals,
 		WhenFlags:             e.WhenFlags,
+		UnlessFlags:           e.UnlessFlags,
 		RemoteFamily:          e.RemoteFamily,
 		RemotePersistent:      e.RemotePersistent,
 		Citation:              citation,
@@ -319,6 +320,7 @@ func implicitFromV1(e ImplicitEffectV1) (cmddesc.ImplicitEffect, error) {
 		WhenNoPositionals:     e.WhenNoPositionals,
 		WhenNoRestPositionals: e.WhenNoRestPositionals,
 		WhenFlags:             e.WhenFlags,
+		UnlessFlags:           e.UnlessFlags,
 		RemoteFamily:          e.RemoteFamily,
 		RemotePersistent:      e.RemotePersistent,
 	}, nil

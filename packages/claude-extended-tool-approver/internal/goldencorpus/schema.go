@@ -253,8 +253,14 @@ type RulesConfigFixture struct {
 	// EnvSnapshot is the hermetic environment the known-variable resolver may
 	// draw from (absent means empty, never the process environment);
 	// KnownEnvNames overrides the default allowlist (non-nil replaces it).
-	EnvSnapshot   map[string]string `json:"env_snapshot,omitempty"`
-	KnownEnvNames []string          `json:"known_env_names,omitempty"`
+	EnvSnapshot map[string]string `json:"env_snapshot,omitempty"`
+	// SweptRoots is the CETA_SWEPT_ROOTS wire form, one line per root
+	// (<depth>\t<marker>\t<exempt,comma>\t<path>). The path may use the
+	// {{SWEPT_ROOT}} token: a directory of the materialised tree (a row with
+	// workspace_markers) that holds the marker file ".swept-marker". Absent
+	// means no swept roots, so GcRootPlacement does not apply.
+	SweptRoots    []string `json:"swept_roots,omitempty"`
+	KnownEnvNames []string `json:"known_env_names,omitempty"`
 }
 
 // Row is one seeded corpus entry: exactly the corpus format fields named by

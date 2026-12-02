@@ -13,7 +13,10 @@
 // Redirection moved out of hookio into the zero-dependency internal/hooktypes.
 package evalcontract
 
-import "github.com/phillipgreenii/claude-extended-tool-approver/internal/effectgraph"
+import (
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectgraph"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
+)
 
 // Request is what the caller knows about the command. ProjectRoot may be left
 // empty; the evaluator then detects it from CWD. Dialect is the shell the
@@ -103,6 +106,10 @@ type Request struct {
 	KubeContextDefaultAllow []string
 	RemotePaths             map[string][]RemotePathRule
 	BuildToolVerbs          []VerbScopedApproval
+	// SweptRoots are the ACTIVE swept tmp roots (marker present), filled by the
+	// adapter from CETA_SWEPT_ROOTS; effectpolicy.GcRootPlacement is the reader.
+	// Empty means the policy does not apply.
+	SweptRoots []sweptroots.Root
 }
 
 // RemoteHostWildcard is the RemotePaths map key that names the

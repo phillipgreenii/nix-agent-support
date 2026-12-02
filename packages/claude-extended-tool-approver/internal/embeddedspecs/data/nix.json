@@ -284,7 +284,8 @@
           "--out-link": {
             "arity": "one",
             "operand": {
-              "kind": "path-create"
+              "kind": "path-create",
+              "gcRoot": true
             },
             "transform": {
               "kind": "none"
@@ -368,7 +369,8 @@
           "-o": {
             "arity": "one",
             "operand": {
-              "kind": "path-create"
+              "kind": "path-create",
+              "gcRoot": true
             },
             "transform": {
               "kind": "none"
@@ -404,9 +406,11 @@
           },
           {
             "role": {
-              "kind": "path-create"
+              "kind": "path-create",
+              "gcRoot": true
             },
             "target": "result",
+            "unlessFlags": ["--no-link", "-o", "--out-link", "--dry-run"],
             "citation": {
               "source": "nix build --help: \"│ Warning\" -- documents the command whose implicit effect (target \"result\", role \"path-create\") is derived from this synopsis"
             }

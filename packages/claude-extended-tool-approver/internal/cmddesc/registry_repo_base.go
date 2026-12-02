@@ -304,7 +304,8 @@ var nixFmtSchema = CommandSchema{
 // `--override-input`, `--impure`, `--option`, `-I`, `--refresh` and `--offline`
 // change what is evaluated or fetched and are unmodeled; the pn-workspace
 // "replicate --override-input by hand" workaround therefore still abstains.
-// The build writes the ./result symlink and runs the checkout's nix code.
+// The build writes the ./result symlink, a Nix GC root (declared PathCreateGCRoot,
+// suppressed by --dry-run; --add-root stays unmodeled), and runs the checkout's nix code.
 var darwinRebuildSchema = CommandSchema{
 	Name:         "darwin-rebuild",
 	Provenance:   "darwin-rebuild --help (nix-darwin), this host 2026-10-05",
@@ -331,7 +332,7 @@ var darwinRebuildSchema = CommandSchema{
 			},
 			ImplicitEffects: []ImplicitEffect{
 				{Role: Exec, Target: "darwin-rebuild build"},
-				{Role: PathCreate, Target: "result"},
+				{Role: PathCreateGCRoot, Target: "result", UnlessFlags: []string{"--dry-run"}},
 			},
 			Stdin:        StdinNever,
 			Stdout:       StdoutMetadata,

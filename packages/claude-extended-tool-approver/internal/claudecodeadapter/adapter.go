@@ -45,7 +45,23 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/knownenv"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
 )
+
+// activeSweptRoots parses the CETA_SWEPT_ROOTS wire form (cfg.SweptRoots, else
+// the snapshot or process variable) and keeps only roots whose marker file
+// exists. The marker check is I/O, so it lives here at the boundary.
+func activeSweptRoots(cfg RequestConfig) []sweptroots.Root {
+	raw := cfg.SweptRoots
+	if raw == "" {
+		raw = snapshotOrProcess(cfg.EnvSnapshot)[sweptroots.EnvName]
+	}
+	if raw == "" {
+		return nil
+	}
+	return sweptroots.Parse(raw, patheval.Exists)
+}
 
 // RequestConfig carries the OPERATOR-configured fields evalcontract.Request
 // holds that a bare hookio.HookInput has no way to express — VettedHosts,
@@ -63,6 +79,10 @@ type RequestConfig struct {
 	KubeContextDefaultAllow []string
 	RemotePaths             map[string][]evalcontract.RemotePathRule
 	BuildToolVerbs          []evalcontract.VerbScopedApproval
+	// SweptRoots is the CETA_SWEPT_ROOTS wire form (internal/sweptroots); empty
+	// falls back to the variable in the env snapshot (or process environment).
+	// Only roots whose marker file exists are kept.
+	SweptRoots string
 	// EnvSnapshot is the environment the known-variable resolver may draw
 	// from; nil means the process environment, read once here at the I/O
 	// boundary (an empty non-nil map means none). KnownEnvNames overrides
@@ -86,6 +106,7 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 		KubeContextDefaultAllow: cfg.KubeContextDefaultAllow,
 		RemotePaths:             cfg.RemotePaths,
 		BuildToolVerbs:          cfg.BuildToolVerbs,
+		SweptRoots:              activeSweptRoots(cfg),
 		KnownEnv:                knownenv.Filter(snapshotOrProcess(cfg.EnvSnapshot), knownenv.Names(cfg.KnownEnvNames)),
 	}
 }

@@ -11,7 +11,13 @@ import (
 const (
 	TokenWorkspaceSet  = "{{WORKSPACE_SET}}"
 	TokenWorkspaceBare = "{{WORKSPACE_BARE}}"
+	// TokenSweptRoot names a directory holding SweptMarker, usable in a swept_roots
+	// line and in the command text of a row with workspace_markers.
+	TokenSweptRoot = "{{SWEPT_ROOT}}"
 )
+
+// SweptMarker is the marker file name created in the {{SWEPT_ROOT}} directory.
+const SweptMarker = ".swept-marker"
 
 // MarkerTree is the throwaway directory tree a corpus row naming
 // WorkspaceMarkers is evaluated in: Root carries the marker files; Set is a
@@ -27,6 +33,8 @@ const (
 type MarkerTree struct {
 	CWD, ProjectRoot string
 	Set, Bare        string
+	// Swept is the swept-root directory ({{SWEPT_ROOT}}), carrying SweptMarker.
+	Swept string
 	// Home is the row's pinned HOME (synthetic; see Scope), "" for none.
 	Home    string
 	Cleanup func()
@@ -38,7 +46,7 @@ func (t MarkerTree) Expand(s string) string {
 	if t.Set == "" {
 		return s
 	}
-	return strings.NewReplacer(TokenWorkspaceSet, t.Set, TokenWorkspaceBare, t.Bare).Replace(s)
+	return strings.NewReplacer(TokenWorkspaceSet, t.Set, TokenWorkspaceBare, t.Bare, TokenSweptRoot, t.Swept).Replace(s)
 }
 
 // MaterializeTree returns the working directory and project root a corpus row
@@ -76,7 +84,8 @@ func (fx PathStateFixture) MaterializeTree() (MarkerTree, error) {
 	root := filepath.Join(base, "ws")
 	t.Set = filepath.Join(root, ".workforests", "set")
 	t.Bare = filepath.Join(base, "bare")
-	for _, dir := range []string{t.Set, t.Bare} {
+	t.Swept = filepath.Join(base, "swept")
+	for _, dir := range []string{t.Set, t.Bare, t.Swept} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Cleanup()
 			return none, fmt.Errorf("creating the marker workspace: %w", err)
@@ -87,6 +96,10 @@ func (fx PathStateFixture) MaterializeTree() (MarkerTree, error) {
 			t.Cleanup()
 			return none, fmt.Errorf("writing marker %q: %w", m, err)
 		}
+	}
+	if err := os.WriteFile(filepath.Join(t.Swept, SweptMarker), nil, 0o644); err != nil {
+		t.Cleanup()
+		return none, fmt.Errorf("writing the swept-root marker: %w", err)
 	}
 	t.CWD = t.Set
 	if fx.WorkspaceCWD == "bare" {

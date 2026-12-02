@@ -19,6 +19,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pathspec"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/secretpath"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 )
 
@@ -84,6 +85,9 @@ type PolicyContext struct {
 	// evalcontract.Request.BuildToolVerbs's and VerbScopedApproval's own
 	// doc comments. TrustedCheckoutExec is the only reader.
 	BuildToolVerbs []evalcontract.VerbScopedApproval
+	// SweptRoots are the active swept tmp roots (see evalcontract.Request.SweptRoots);
+	// GcRootPlacement is the only reader.
+	SweptRoots []sweptroots.Root
 	// TargetSpec is OPERATOR CONFIGURATION for P8 (docket tc-o14i5.3, packet
 	// tc-o14i5.3.4): the merged target-spec Lookup (internal/targetspec,
 	// itself built on internal/specfmt's Repository) naming which
@@ -206,6 +210,7 @@ func DefaultPolicies() []Policy {
 		TrustedCheckoutExec{},
 		GitConfigKeyPolicy{},
 		ConfigExecSourcePolicy{},
+		GcRootPlacement{},
 	}
 }
 

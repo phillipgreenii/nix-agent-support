@@ -666,6 +666,7 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 			BuildToolVerbs:  convertBuildToolVerbs(row.RulesConfig.BuildToolVerbs),
 			EnvSnapshot:     envSnapshotOrEmpty(row.RulesConfig.EnvSnapshot),
 			KnownEnvNames:   row.RulesConfig.KnownEnvNames,
+			SweptRoots:      tree.Expand(strings.Join(row.RulesConfig.SweptRoots, "\n")),
 		}
 
 		doneScope := tree.Scope()

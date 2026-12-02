@@ -335,6 +335,7 @@ func (st *interpState) operand(op pendingOp, role OperandRole) {
 			Dynamic:        live,
 			Source:         source,
 			FromPositional: op.positional,
+			GCRoot:         role.GCRoot,
 		})
 	case role.Kind == KindProgram:
 		st.program(role.Dialect, op, source)
@@ -944,6 +945,9 @@ func (st *interpState) implicit() {
 		if len(ie.WhenFlags) > 0 && !st.anyFlagSeen(ie.WhenFlags...) {
 			continue
 		}
+		if len(ie.UnlessFlags) > 0 && st.anyFlagSeen(ie.UnlessFlags...) {
+			continue
+		}
 		st.emitImplicit(ie)
 	}
 }
@@ -967,6 +971,7 @@ func (st *interpState) emitImplicit(ie ImplicitEffect) {
 			Access:  ie.Role.pathAccess(),
 			Dynamic: ie.Dynamic,
 			Source:  "implicit",
+			GCRoot:  ie.Role.GCRoot,
 		})
 		if ie.WhenNoRestPositionals && ie.Role.pathAccess() == AccessRead {
 			st.pathOps++

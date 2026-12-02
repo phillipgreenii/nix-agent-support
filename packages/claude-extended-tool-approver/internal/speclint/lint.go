@@ -234,7 +234,7 @@ func flagParticipatesElsewhere(flagName string, c specfmt.CommandSpecV1) bool {
 		return true
 	}
 	for _, e := range c.ImplicitEffects {
-		if contains(e.WhenFlags) {
+		if contains(e.WhenFlags) || contains(e.UnlessFlags) {
 			return true
 		}
 	}
