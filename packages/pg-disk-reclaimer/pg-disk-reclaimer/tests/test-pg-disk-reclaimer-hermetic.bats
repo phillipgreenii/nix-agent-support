@@ -135,3 +135,22 @@ canary_markers() {
   run bash "$SCRIPT" reclaim --aggressiveness 5 --apply </dev/null
   [ -z "$(canary_markers)" ]
 }
+
+@test "isolation: an unset or hostile PGDR_GCROOTS_AUTO_DIR and PGDR_NIX_STORE_DIR point under the test root, and the assertion fails when they do not" {
+  hostile_env
+  export PGDR_GCROOTS_AUTO_DIR=/nix/var/nix/gcroots/auto PGDR_NIX_STORE_DIR=/nix/store
+  pgdr_test_isolate "$ISO_ROOT"
+  [[ $PGDR_GCROOTS_AUTO_DIR == "$ISO_ROOT"/* ]]
+  [[ $PGDR_NIX_STORE_DIR == "$ISO_ROOT"/* ]]
+  pgdr_test_assert_hermetic "$ISO_ROOT"
+  unset PGDR_GCROOTS_AUTO_DIR PGDR_NIX_STORE_DIR
+  pgdr_test_isolate "$ISO_ROOT"
+  [[ $PGDR_GCROOTS_AUTO_DIR == "$ISO_ROOT"/* ]]
+
+  PGDR_GCROOTS_AUTO_DIR=/nix/var/nix/gcroots/auto run pgdr_test_assert_hermetic "$ISO_ROOT"
+  [ "$status" -ne 0 ]
+  [[ $output == *"PGDR_GCROOTS_AUTO_DIR"* ]]
+  PGDR_NIX_STORE_DIR=/nix/store run pgdr_test_assert_hermetic "$ISO_ROOT"
+  [ "$status" -ne 0 ]
+  [[ $output == *"PGDR_NIX_STORE_DIR"* ]]
+}

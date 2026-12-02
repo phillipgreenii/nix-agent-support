@@ -26,7 +26,7 @@
 # integration switch, the nix-injected sweep library path and tool paths.
 pgdr_test_is_harness_var() {
   case "$1" in
-  PGDR_REQUIRE_* | PGDR_TMP_SWEEP_LIB | PGDR_TOOL_* | PGDR_INTEGRATION) return 0 ;;
+  PGDR_REQUIRE_* | PGDR_TMP_SWEEP_LIB | PGDR_TOOL_* | PGDR_INTEGRATION | PGDR_GCROOTS_AUTO_DIR | PGDR_NIX_STORE_DIR) return 0 ;;
   *) return 1 ;;
   esac
 }
@@ -48,6 +48,10 @@ pgdr_test_isolate() {
   while IFS= read -r name; do
     pgdr_test_is_harness_var "$name" || unset "$name"
   done < <(compgen -e | grep '^PGDR_' || true)
+  # The stray-gcroots library reads these two. They point at the test root by
+  # default, so a suite that forgets to override them can never see the real roots.
+  export PGDR_GCROOTS_AUTO_DIR="$root/gcroots-auto"
+  export PGDR_NIX_STORE_DIR="$root/nix-store"
 }
 
 # pgdr_test_assert_hermetic <root>: returns 1 with a message, before any command
@@ -74,6 +78,16 @@ pgdr_test_assert_hermetic() {
     return 1
     ;;
   esac
+  for name in PGDR_GCROOTS_AUTO_DIR PGDR_NIX_STORE_DIR; do
+    value="${!name:-}"
+    case "$value" in
+    "$root"/*) ;;
+    *)
+      echo "not hermetic: $name='$value' is not under $root" >&2
+      return 1
+      ;;
+    esac
+  done
   while IFS= read -r name; do
     if ! pgdr_test_is_harness_var "$name"; then
       echo "not hermetic: $name is exported" >&2

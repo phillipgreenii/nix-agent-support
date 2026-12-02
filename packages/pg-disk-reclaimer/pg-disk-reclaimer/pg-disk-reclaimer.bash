@@ -1850,6 +1850,7 @@ PGDR_EXIT_SKIPPED=75
 : "${PGDR_TOOL_FIND:=find}"
 : "${PGDR_TOOL_RM:=rm}"
 : "${PGDR_TOOL_MV:=mv}"
+: "${PGDR_TOOL_READLINK:=readlink}"
 : "${PGDR_TOOL_MKDIR:=mkdir}"
 : "${PGDR_TOOL_JQ:=jq}"
 : "${PGDR_TOOL_GO:=go}"

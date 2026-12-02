@@ -55,13 +55,19 @@ let
             };
           };
         };
-        home.activation = lib.mkOption {
-          type = lib.types.attrsOf lib.types.anything;
-          default = { };
-        };
-        home.packages = lib.mkOption {
-          type = lib.types.listOf lib.types.package;
-          default = [ ];
+        home = {
+          activation = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+          packages = lib.mkOption {
+            type = lib.types.listOf lib.types.package;
+            default = [ ];
+          };
+          homeDirectory = lib.mkOption {
+            type = lib.types.str;
+            default = "/example/home";
+          };
         };
         xdg.configFile = lib.mkOption {
           type = lib.types.attrsOf (
@@ -94,6 +100,8 @@ let
             enable = true;
             # this check pins the items the tmp roots contribute, not the unrelated grower items
             growerEntries.enable = false;
+            # likewise the stray-nix-gcroots item (its own case below turns it on)
+            strayGcRoots.enable = false;
           };
         }
         cfg
@@ -233,6 +241,37 @@ let
         && (entry both "build-tmp").sizeKind == "upper_bound"
         && (entry both "build-tmp").sizeBasis != null
         && (entry both "claude-code-tmp").displayTimeoutSeconds == 600;
+    }
+    {
+      name = "both tmp roots contribute strayGcRoots.sweptRoots with their depth, marker and the default exemption";
+      ok =
+        let
+          swept = both.phillipgreenii.programs.pg-disk-reclaimer.strayGcRoots.sweptRoots;
+          find = p: lib.findFirst (r: r.path == p) null swept;
+        in
+        lib.length swept == 2
+        && (find buildPath).depth == 1
+        && (find buildPath).marker == ".build-tmp-root"
+        && (find claudePath).depth == 3
+        && (find claudePath).marker == ".claude-code-tmp-root"
+        && (find claudePath).exempt == [ "shared" ]
+        && none.phillipgreenii.programs.pg-disk-reclaimer.strayGcRoots.sweptRoots == [ ];
+    }
+    {
+      name = "the stray-nix-gcroots item defaults to level 4 (never reachable by auto), with an interim size of 0";
+      ok =
+        let
+          e = lib.findFirst (e: e.id == "stray-nix-gcroots") null (
+            entries (evalWith {
+              phillipgreenii.programs.pg-disk-reclaimer.strayGcRoots.enable = lib.mkForce true;
+            })
+          );
+        in
+        e != null
+        && map (v: v.aggressiveness) e.variants == [ 4 ]
+        && e.sizeCommand == "echo 0"
+        && e.sizeKind == "lower_bound"
+        && e.sizeMethod == "none-yet";
     }
     {
       name = "a path with a space (expanded unquoted by the CLI) fails an assertion";

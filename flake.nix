@@ -14230,7 +14230,8 @@
               # CLI's own is caught here.
               test-pg-disk-reclaimer-hm-registry =
                 let
-                  evaluated =
+                  evalWith =
+                    extra:
                     (lib.evalModules {
                       specialArgs = {
                         inherit pkgs;
@@ -14256,6 +14257,10 @@
                                 );
                                 default = { };
                               };
+                              home.homeDirectory = lib.mkOption {
+                                type = lib.types.str;
+                                default = "/example/home";
+                              };
                               programs.tldr = {
                                 enable = lib.mkOption {
                                   type = lib.types.bool;
@@ -14274,6 +14279,7 @@
                             enable = true;
                             # this check pins its own fixture entries, not the default grower items
                             growerEntries.enable = false;
+                            strayGcRoots.enable = false;
                             registryEntries = [
                               {
                                 id = "with-optionals";
@@ -14304,9 +14310,28 @@
                             ];
                           };
                         }
+                        extra
                       ];
                     }).config;
+                  evaluated = evalWith { };
                   registryFile = evaluated.xdg.configFile."pg-disk-reclaimer/registry.json".source;
+                  # stray-nix-gcroots alone, at the default level, at level 1 and with no removal
+                  strayReg =
+                    levelCfg:
+                    (evalWith {
+                      phillipgreenii.programs.pg-disk-reclaimer = {
+                        strayGcRoots = levelCfg;
+                      };
+                    }).xdg.configFile."pg-disk-reclaimer/registry.json".source;
+                  strayDefault = strayReg { enable = lib.mkForce true; };
+                  strayLevel1 = strayReg {
+                    enable = lib.mkForce true;
+                    removeAtLevel = 1;
+                  };
+                  strayNull = strayReg {
+                    enable = lib.mkForce true;
+                    removeAtLevel = null;
+                  };
                 in
                 pkgs.runCommand "test-pg-disk-reclaimer-hm-registry"
                   {
@@ -14314,7 +14339,12 @@
                       pkgs.jq
                       pkgs.pg-disk-reclaimer
                     ];
-                    inherit registryFile;
+                    inherit
+                      registryFile
+                      strayDefault
+                      strayLevel1
+                      strayNull
+                      ;
                   }
                   ''
                     set -euo pipefail
@@ -14332,6 +14362,18 @@
                     # no null anywhere in the rendered registry
                     [ "$(jq '[.. | nulls] | length' "$registryFile")" = 0 ]
                     pg-disk-reclaimer validate "$registryFile"
+                    # stray-nix-gcroots (removeAtLevel): default 4, 1 and null each render and validate
+                    [ "$(jq -r '[.[].id] | index("stray-nix-gcroots") != null' "$strayDefault")" = true ]
+                    [ "$(jq -c '[.[] | select(.id == "stray-nix-gcroots") | .variants[].aggressiveness]' "$strayDefault")" = "[4]" ]
+                    [ "$(jq -c '[.[] | select(.id == "stray-nix-gcroots") | .variants[].aggressiveness]' "$strayLevel1")" = "[1]" ]
+                    [ "$(jq -c '.[] | select(.id == "stray-nix-gcroots") | .variants' "$strayNull")" = "[]" ]
+                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeCommand' "$strayDefault")" = "echo 0" ]
+                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeKind' "$strayDefault")" = lower_bound ]
+                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeMethod' "$strayDefault")" = none-yet ]
+                    [ "$(jq '[.. | nulls] | length' "$strayNull")" = 0 ]
+                    pg-disk-reclaimer validate "$strayDefault"
+                    pg-disk-reclaimer validate "$strayLevel1"
+                    pg-disk-reclaimer validate "$strayNull"
                     touch $out
                   '';
 
@@ -14443,6 +14485,7 @@
                       ./home/programs/build-tmp
                       ./home/programs/claude-code-tmp
                       ./packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-tmp-sweep.bash
+                      ./packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-stray-gcroots.bash
                       ./packages/pg-disk-reclaimer/pg-disk-reclaimer/docs
                     ];
                   };

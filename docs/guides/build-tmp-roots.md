@@ -99,6 +99,27 @@ case the cases that need them skip; run both suites outside the sandbox on macOS
 GNU coreutils first on `PATH` and once with the BSD tools first
 (`PATH=/usr/bin:/bin:/usr/sbin:/sbin:...`).
 
+## Backstop: the `stray-nix-gcroots` item
+
+Nothing else looks for a stray GC root after the fact, so `pg-disk-reclaimer` carries the item
+`stray-nix-gcroots` (options `phillipgreenii.programs.pg-disk-reclaimer.strayGcRoots`). It reads
+only `/nix/var/nix/gcroots/auto` and lists (dry run) or removes (apply) a user-owned out-link when
+all of these hold: the link is older than `minAgeDays` (default 7), it still points into the
+store, it matches no canonical glob (`canonicalRoots` plus `extraCanonicalRoots`: profiles,
+home-manager roots, per-clone hook bundles, flox, devbox and direnv links), and it is not an
+allowed link of a swept root. A link inside a swept unit (at least depth + 1 components below the
+root, first component not `shared`) is left to the sweep; the two tmp-root modules contribute
+`strayGcRoots.sweptRoots` for that, with their own marker and depth, so `shared/` stays a
+candidate. The item never touches the root-owned auto entries, the store or any directory.
+
+`removeAtLevel` defaults to 4, behind the confirmation gate, so the scheduled job (levels 1 to 3)
+never removes anything by default; a consumer that judges these links finished-session scratch sets
+it lower and records the ruling beside the setting, and `null` lists only. To keep a root on
+purpose, register it as a direct root under `/nix/var/nix/gcroots/per-user/$USER` (the item does
+not read it) or add it to `extraCanonicalRoots`. The size is an interim 0 (a lower bound) until a
+real estimate exists. The library is `pgdr-stray-gcroots.bash`, tested by
+`test-pg-disk-reclaimer-stray-gcroots.bats` against a fixture auto directory.
+
 ## Facts the roots depend on (tested 2026-10-21)
 
 The volume that holds these roots is a different APFS volume from the one holding

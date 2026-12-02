@@ -287,6 +287,15 @@ let
         # an error. optionalAttrs for the same undeclared-option reason as below.
         (lib.optionalAttrs hasReclaimer {
           phillipgreenii.programs.pg-disk-reclaimer.registryEntries = lib.mkIf cfg.enable [ registryItem ];
+          # The stray-nix-gcroots backstop must not list a link the sweep removes with
+          # its unit: contribute this root, with the sweep's own depth and marker.
+          phillipgreenii.programs.pg-disk-reclaimer.strayGcRoots.sweptRoots = lib.mkIf cfg.enable [
+            {
+              path = rootPath;
+              inherit marker;
+              depth = sweepDepth;
+            }
+          ];
         })
 
         (lib.optionalAttrs hasCeta {

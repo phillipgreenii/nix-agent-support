@@ -31,6 +31,7 @@ mkBashScript {
     PGDR_TOOL_FIND = "${pkgs.findutils}/bin/find";
     PGDR_TOOL_RM = "${pkgs.coreutils}/bin/rm";
     PGDR_TOOL_MV = "${pkgs.coreutils}/bin/mv";
+    PGDR_TOOL_READLINK = "${pkgs.coreutils}/bin/readlink";
     PGDR_TOOL_MKDIR = "${pkgs.coreutils}/bin/mkdir";
     PGDR_TOOL_JQ = "${pkgs.jq}/bin/jq";
     PGDR_TOOL_GO = "${pkgs.go}/bin/go";

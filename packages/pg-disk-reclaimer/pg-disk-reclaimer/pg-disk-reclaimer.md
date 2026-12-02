@@ -70,3 +70,7 @@
 - A registry command that exits 75 is reported as skipped (a retry-later outcome in a dry run and under `--apply`), not as a failure, and its size is not added to the total. Telemetry goes to the collector file spool when `telemetry.toml` enables it or for one run with:
 
 `PGDR_OTEL_SPOOL_DIR={{path/to/otel-spool}} pg-disk-reclaimer reclaim --aggressiveness {{2}} --apply`
+
+- The `stray-nix-gcroots` item lists user-owned out-links older than 7 days in `/nix/var/nix/gcroots/auto` that point into the store and are neither canonical roots nor inside a swept tmp root (a stray `nix build` result in a working directory or `~/.cache`). Its dry run is the list; the removal is level 4 unless the consumer sets `strayGcRoots.removeAtLevel` lower, and its size is an interim 0 (lower bound):
+
+`pg-disk-reclaimer reclaim --aggressiveness {{4}} stray-nix-gcroots`

@@ -201,6 +201,51 @@ let
     }
   ];
 
+  # The stray-nix-gcroots item (see the strayGcRoots options). The library is
+  # sourced by ABSOLUTE store path inside a ( ) subshell, like the tmp sweep, and
+  # reads its roots from two environment variables that default to the real ones;
+  # a test harness overrides them to stay hermetic.
+  stray = cfg.strayGcRoots;
+  strayLib = "${../../../packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-stray-gcroots.bash}";
+  strayCanonicalFile = pkgs.writeText "pg-disk-reclaimer-stray-canonical-roots" (
+    lib.concatMapStrings (g: g + "\n") (stray.canonicalRoots ++ stray.extraCanonicalRoots)
+  );
+  straySweptFile = pkgs.writeText "pg-disk-reclaimer-stray-swept-roots" (
+    lib.concatMapStrings (
+      r: "${r.path}\t${r.marker}\t${toString r.depth}\t${lib.concatStringsSep "," r.exempt}\n"
+    ) stray.sweptRoots
+  );
+  strayCommand =
+    mode:
+    ": ; ( PGDR_GCROOTS_AUTO_DIR=\"\${PGDR_GCROOTS_AUTO_DIR:-/nix/var/nix/gcroots/auto}\"; PGDR_NIX_STORE_DIR=\"\${PGDR_NIX_STORE_DIR:-/nix/store}\"; . ${lib.escapeShellArg strayLib} && pgdr_stray_gcroots ${mode} ${
+      toString (stray.minAgeDays * 1440)
+    } ${lib.escapeShellArg strayCanonicalFile} ${lib.escapeShellArg straySweptFile} )";
+  strayEntry = {
+    id = "stray-nix-gcroots";
+    description = "stray-nix-gcroots: user-owned out-links in the auto GC-root directory older than ${toString stray.minAgeDays} days that are neither canonical roots nor inside a swept tmp root";
+    path = "/nix/var/nix/gcroots/auto";
+    displayCommand = strayCommand "dry";
+    displayTimeoutSeconds = 300;
+    # Interim size: the real estimate (the closure only these links keep alive)
+    # is not implemented yet, so the item reports 0 as a lower bound.
+    sizeCommand = "echo 0";
+    sizeKind = "lower_bound";
+    sizeMethod = "none-yet";
+    sizeBasis = "No size estimate exists yet: the command prints 0 as a lower bound, so the real reclaimable size (the closure kept alive only by these links) is at least this much and normally more.";
+    variants = lib.optional (stray.removeAtLevel != null) {
+      # Level 4 (costly or irreversible) is the default: removing a link lets the
+      # next nix GC delete its closure, and rebuilding or re-downloading that
+      # closure costs minutes and the network, and a link the operator wanted is
+      # not restorable. A consumer that has judged these links finished-session
+      # scratch (the same class as the claude-code-tmp level-1 variant) sets the
+      # level lower through strayGcRoots.removeAtLevel and records why beside it.
+      aggressiveness = stray.removeAtLevel;
+      variantDescription = "remove user-owned out-links older than ${toString stray.minAgeDays} days that point into the store and are not canonical or inside a swept tmp unit";
+      dryRunCommand = strayCommand "dry";
+      removeCommand = strayCommand "apply";
+    };
+  };
+
   # The CLI's schema validator rejects a present-but-null displayTimeoutSeconds,
   # sizeCommand, sizeKind, sizeMethod, sizeBasis or heldSizeCommand (absent
   # means "use the default"), so an unset optional
@@ -225,6 +270,98 @@ in
         both level 4, `~/.cache/pg2-*-scratch` and `~/Library/Caches`. Each has a size, a dry-run command and an age
         cutoff.
       '';
+    };
+
+    strayGcRoots = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Contribute the registry item `stray-nix-gcroots`: a scheduled backstop
+          that lists (dry run) and removes user-owned out-links older than
+          `minAgeDays` whose GC-root entry sits in `/nix/var/nix/gcroots/auto`,
+          that point into the store, and that are neither canonical roots
+          (`canonicalRoots`, `extraCanonicalRoots`) nor allowed links of a swept
+          tmp root (`sweptRoots`). It never touches the root-owned auto entries,
+          the store or any directory. To keep a root deliberately, register it as
+          a direct root under `/nix/var/nix/gcroots/per-user/$USER` (which the
+          item does not read) or add it to `extraCanonicalRoots`. The default
+          removal level is 4, behind the confirmation gate, so nothing is deleted
+          automatically unless a consumer lowers `removeAtLevel`.
+        '';
+      };
+      minAgeDays = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 7;
+        description = "Only links whose own modification time is older than this many days are candidates.";
+      };
+      removeAtLevel = lib.mkOption {
+        type = lib.types.nullOr (lib.types.ints.between 1 5);
+        default = 4;
+        description = ''
+          Aggressiveness level of the removal variant. The default 4 puts it
+          behind the confirmation gate (the scheduled `auto` job only reaches
+          levels 1 to 3, so it never removes anything). A consumer that has
+          decided the links are finished-session scratch MAY set 1 so the
+          scheduled job removes them; record that ruling beside the setting.
+          `null` registers the item for listing only (no removal variant).
+        '';
+      };
+      canonicalRoots = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "/nix/var/nix/profiles/*"
+          "${config.home.homeDirectory}/.local/state/nix/profiles/*"
+          "${config.home.homeDirectory}/.nix-profile*"
+          "${config.home.homeDirectory}/.local/state/home-manager/gcroots/*"
+          "*/pg-hooks/gen-*/bundle"
+          "*/.flox/run/*"
+          "*/.devbox/nix/profile/*"
+          "*/.direnv/*"
+        ];
+        defaultText = lib.literalMD "profiles, home-manager roots, per-clone hook bundles, flox, devbox and direnv links";
+        description = ''
+          Shell globs (`*` also matches `/`) of out-link paths that are kept on
+          purpose and never listed.
+        '';
+      };
+      extraCanonicalRoots = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Further canonical globs, added to `canonicalRoots` (for example a build result link kept on purpose).";
+      };
+      sweptRoots = lib.mkOption {
+        type = lib.types.listOf (
+          lib.types.submodule {
+            options = {
+              path = lib.mkOption {
+                type = lib.types.str;
+                description = "Absolute path of the swept tmp root.";
+              };
+              marker = lib.mkOption {
+                type = lib.types.str;
+                description = "Marker file name; the root counts only while `<path>/<marker>` exists.";
+              };
+              depth = lib.mkOption {
+                type = lib.types.ints.positive;
+                description = "Depth of the swept units below the root.";
+              };
+              exempt = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ "shared" ];
+                description = "Top-level names the sweep never removes; links below them are not inside a swept unit.";
+              };
+            };
+          }
+        );
+        default = [ ];
+        description = ''
+          Swept tmp roots, contributed by the tmp-root modules. A link strictly
+          inside a swept unit (at least depth + 1 components below the root, first
+          component not exempt) is removed with its unit by the sweep, so the
+          backstop leaves it alone.
+        '';
+      };
     };
 
     auto = {
@@ -523,6 +660,10 @@ in
         cfg.enable && cfg.growerEntries.enable
       ) (lib.filter (e: e.id != recorderStoreId || recorderRemoveEnabled) growerEntries);
     }
+
+    (lib.mkIf (cfg.enable && cfg.strayGcRoots.enable) {
+      phillipgreenii.programs.pg-disk-reclaimer.registryEntries = [ strayEntry ];
+    })
 
     (lib.mkIf (cfg.enable && cfg.auto.enable) {
       assertions = [

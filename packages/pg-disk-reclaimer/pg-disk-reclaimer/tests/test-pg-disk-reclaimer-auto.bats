@@ -264,3 +264,17 @@ stub_pmset() {
   [ "$(jq -r '[.items[]|select(.id=="good")|has("stderr_tail")][0]' <<<"$output")" = false ]
   [[ $stderr == *"line-1"$'\n'* ]]
 }
+
+@test "auto --max-level 3 never selects a level 4 stray-nix-gcroots item, even below the lowest threshold" {
+  # a row shaped like the module's default stray-nix-gcroots item: removal at level 4
+  jq -n --arg path "$TEST_DIR/area" --arg v "$TEST_DIR/area/victim" '[
+    {id: "stray-nix-gcroots", description: "stray roots", path: $path, displayCommand: "true",
+     sizeCommand: "echo 0", sizeKind: "lower_bound", sizeMethod: "none-yet", sizeBasis: "interim",
+     variants: [{aggressiveness: 4, variantDescription: "v",
+                 dryRunCommand: "echo dry", removeCommand: ("rm -f " + $v)}]}]' \
+    >"$HOME/.config/pg-disk-reclaimer/registry.json"
+  PGDR_AUTO_FREE_KB=$((10 * GB)) run --separate-stderr cmd_auto --apply --max-level 3
+  [ "$status" -eq 0 ]
+  [ -e "$TEST_DIR/area/victim" ]
+  [ "$(jq -r .level_chosen <<<"$output")" = 3 ]
+}
