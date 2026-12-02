@@ -79,7 +79,7 @@ fdescfs reports another device number), the health check uses `test -p` alone.
 
 ## Tests
 
-- `nix build .#checks.<system>.pg-claude-control-mod-node-tests` (core logic and the live listener,
+- `nix build --no-link .#checks.<system>.pg-claude-control-mod-node-tests` (core logic and the live listener,
   plain node, real file system)
-- `nix build .#checks.<system>.pg-claude-control-listener-bats` (the listener under the real bash)
+- `nix build --no-link .#checks.<system>.pg-claude-control-listener-bats` (the listener under the real bash)
 - by hand: `claude plugin validate claude-marketplace/pg-claude-control`

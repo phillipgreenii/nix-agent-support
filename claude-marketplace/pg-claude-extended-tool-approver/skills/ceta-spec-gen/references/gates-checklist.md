@@ -59,7 +59,7 @@ go run ./cmd/claude-extended-tool-approver spec-drift-check --embedded
 ```
 
 Hashes are only meaningful against the PINNED tool versions of the nix check's sandbox: run it
-there (`nix build .#checks.<system>.claude-extended-tool-approver-spec-help-drift`), and record
+there (`nix build --no-link .#checks.<system>.claude-extended-tool-approver-spec-help-drift`), and record
 new names with `spec-drift-check --embedded --record` in that same environment. A name with no
 on-PATH binary is exempt (`specdrift.IsExempt`: `specdrift.Exempt` — `cd`, `export`, `pwd`,
 `read`, `shift`, `exit`, `launchctl`, `man`; `specdrift.ExternalFlake` — commands whose binary

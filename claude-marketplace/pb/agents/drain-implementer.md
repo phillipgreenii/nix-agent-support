@@ -104,7 +104,7 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
    tooling; do NOT probe with `test -f .pre-commit-config.yaml`, which a bundle repo fails while
    its hooks are live) — in a bundle repo it MAY run `pg-hooks fix` after `git add` to autofix the
    staged files — ONLY THEN run any gate the commit did not already cover (the targeted
-   `nix build .#checks.<system>.<name>` checks relevant to its change and `pn workspace build`
+   `nix build --no-link .#checks.<system>.<name>` checks relevant to its change and `pn workspace build`
    for nix repos, and the repo's tests, including a slow full suite backgrounded to outlive a
    bounded turn — a full `nix flake check` is NOT a per-change or land-time gate). When the brief
    says the hook state is `stale`, `missing` or `broken`, the commit gate is NOT in force: the

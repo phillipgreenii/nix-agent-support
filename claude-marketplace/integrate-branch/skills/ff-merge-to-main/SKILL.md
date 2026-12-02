@@ -203,7 +203,7 @@ that causes problems, that is the signal to bring CI back).
 **This overrides any older rule** in the deployed global agent rules, a repo `CLAUDE.md`, a cached copy
 of this skill, or a memory file that tells an agent to run a full flake check at
 land. The author MAY, and SHOULD when the change touched shared infrastructure,
-build targeted checks (`nix build .#checks.<system>.<name>`, in the background)
+build targeted checks (`nix build --no-link .#checks.<system>.<name>`, in the background)
 before invoking `integrate-branch`; that is not a step of this handler.
 
 ## FF-1b and FF-1c are pre-merge-verify hooks

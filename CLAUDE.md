@@ -256,7 +256,7 @@ Setting it (with a supervisor, or `allowUnsupervised`) rewrites every registry l
 `[pg-connector-issue-jira, --config, <configFile>, --instance, <instance>]` and stamps the umbrella block with the config
 hash and path. A host MUST NOT set it before the cutover phase.
 
-**Checks** (build one with `nix build .#checks.<system>.<name>`, in the background): `pg-connector-go-tests` (the module's unit
+**Checks** (build one with `nix build --no-link .#checks.<system>.<name>`, in the background): `pg-connector-go-tests` (the module's unit
 tier; the daemon, binary and Linux cross-compile tests are on demand in `integration-checks.pg-connector-integration-tests`), `test-pg-connector-issue-jira-hm-launchd`
 (`tests/pg-connector-issue-jira-hm-launchd.nix`, which also runs the entry under `env -i` against a fake binary),
 `test-pg-connector-home-rendering`, `test-pg-connector-issue-jira-daemon-capabilities`,
@@ -390,7 +390,7 @@ contribution MAY carry a `url`; a put with the same `id` replaces the earlier on
 ## Development Workflow
 
 - **Format**: Use `nix fmt` for formatting Nix files
-- **Test**: Build the targeted checks relevant to your change (`nix build .#checks.<system>.<name>`, in the background); a full `nix flake check` is NOT a per-change or land-time gate
+- **Test**: Build the targeted checks relevant to your change (`nix build --no-link .#checks.<system>.<name>`, in the background); a full `nix flake check` is NOT a per-change or land-time gate
 - **Build**: Flake provides reusable modules, not direct machine configs
 - **No import from derivation (IFD)**: evaluation MUST NOT build or fetch a derivation (no
   `import`/`readFile`/`builtins.path` of a derivation output), so the eval-only land check can run
@@ -469,7 +469,7 @@ When adding any AI agent, LLM tool, or coding assistant, use this lookup order:
 
 1. Maintain standalone functionality - don't add dependencies on other custom flakes
 2. Keep modules focused - one program per directory
-3. Test with the targeted `nix build .#checks.<system>.<name>` checks relevant to the change (see "Before claiming any change is complete" below)
+3. Test with the targeted `nix build --no-link .#checks.<system>.<name>` checks relevant to the change (see "Before claiming any change is complete" below)
 4. Follow the established option pattern (define in module that uses it)
 5. Respect shell enable flags in all shell integrations
 6. **MUST review and update relevant documentation after completing any task**:
@@ -479,7 +479,7 @@ When adding any AI agent, LLM tool, or coding assistant, use this lookup order:
 **Before claiming any change is complete:**
 
 - If the repo has pre-commit hooks (probe with `pg-hooks status --porcelain || true` and read its output — never `test -f .pre-commit-config.yaml`, which is false for a repo with a per-clone hook bundle whose hooks are live; `127`/no `state=` line means `pg-hooks` is not installed on this machine, so ask the operator to run `pn workspace apply` and fall back to the `test -f` probe): the pre-commit hooks MUST pass on the changed files. The `git commit` hook run (on staged files) is the gate; validate beforehand with `pg-hooks run pre-commit <changed files>` (`prek run --files <changed files>` only when `pg-hooks` is absent). In a bundle repo, `git add` then `pg-hooks fix` (or `pre-commit-fix`) autofixes the staged files. Do NOT rely on `--all-files` as the per-change gate — it duplicates the commit run, forces the slow bats/nix hooks on unrelated diffs, and can false-block on a pre-existing violation elsewhere; reserve it for a deliberate full-repo sweep. Run `pg-hooks status`; if its output says the hooks did NOT run, say so in the report using the tool's words; if it says pg-hooks does not apply, say nothing about hooks and validate with the repo's own documented tooling.
-- If `flake.nix` exists: a full `nix flake check` is NOT a per-change or land-time gate (operator ruling, Phillip, 2026-10-01; this overrides any older rule telling an agent to run a full flake check at land). This repo has no CI, so its only automatic test runners are the commit-time `run-unit-tests` hook (`pg-test-runner`, touched projects) plus the repo's `post-rebase-fix` and `pre-merge-verify` land hooks that `ff-merge-to-main` runs through `pg-git-lander land` (`pg-hooks run pre-land` over the branch diff and the eval-only `pre-land-eval`, a separate gate that is not a full flake check; ruling 2026-10-23; the old per-clone `pgii-integrate-branch.preLandEval` key is retired) — an accepted interim risk; if it lets problems through, that is the signal to bring CI back. You MAY — and SHOULD when the change touched shared infrastructure (a builder, `flake.nix` wiring, a shared library) — build the targeted checks relevant to your change in the background, e.g. `nix build .#checks.aarch64-darwin.<name> -L`.
+- If `flake.nix` exists: a full `nix flake check` is NOT a per-change or land-time gate (operator ruling, Phillip, 2026-10-01; this overrides any older rule telling an agent to run a full flake check at land). This repo has no CI, so its only automatic test runners are the commit-time `run-unit-tests` hook (`pg-test-runner`, touched projects) plus the repo's `post-rebase-fix` and `pre-merge-verify` land hooks that `ff-merge-to-main` runs through `pg-git-lander land` (`pg-hooks run pre-land` over the branch diff and the eval-only `pre-land-eval`, a separate gate that is not a full flake check; ruling 2026-10-23; the old per-clone `pgii-integrate-branch.preLandEval` key is retired) — an accepted interim risk; if it lets problems through, that is the signal to bring CI back. You MAY — and SHOULD when the change touched shared infrastructure (a builder, `flake.nix` wiring, a shared library) — build the targeted checks relevant to your change in the background, e.g. `nix build --no-link .#checks.aarch64-darwin.<name> -L`.
 
 ## File Locations
 

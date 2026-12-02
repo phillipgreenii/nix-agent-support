@@ -16,7 +16,7 @@ them. This file is the HOW, not the WHETHER.
 
 ## Build-only validation
 
-For machine-config validation use the build-only `nix build .#darwinConfigurations.<host>.system`
+For machine-config validation use the build-only `nix build --no-link .#darwinConfigurations.<host>.system`
 (or `zn-self-build`) — `darwin-rebuild check` MUST NOT be used: on current nix-darwin it bails
 immediately with "system activation must now be run as root" and does NO build/eval (observed
 2026, nix-darwin 26.05).
@@ -136,7 +136,7 @@ committing. The gates are:
 
 Beyond those, an agent MAY — and SHOULD when it touched shared infrastructure (a builder, a flake
 module, a shared library) — build the targeted checks relevant to its change, in the background
-(`nix build .#checks.<system>.<name> -L`, with an explicit long timeout or `run_in_background`).
+(`nix build --no-link .#checks.<system>.<name> -L`, with an explicit long timeout or `run_in_background`).
 Why not the whole thing: many `flake.nix` repos wire `pre-commit-hooks.nix`'s hook set into a
 `checks.pre-commit` derivation, so a full `nix flake check` re-runs the hooks the commit already
 ran, and several concurrent sessions each running one saturated the machine.
