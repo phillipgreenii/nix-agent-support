@@ -375,14 +375,26 @@ fingerprint change except a title-only or label-only one (head, base, review cou
 draft, state, CI rollup, mergeability, or anything that queues conversation). A refetch is a
 `nodes(ids:)` batch booked at cost 1 per request (`detail/fetch.go`), so the cost is at most one
 point per queue and less when several ids share a batch. The measurable log is `events.jsonl` rows
-with `kind=origin`, `group=detail`, `batch_size` and `graphql_cost`. Arithmetic with stated
-assumptions (not a live measurement): 200 watched PRs, each changing its fingerprint 6 times an
-hour, gives 200 x 6 = 1,200 queues per hour, so at most 1,200 x 1 = 1,200 points per hour, which is
-30 percent of the 4,000 points per hour ceiling (1,200 / 4,000 = 0.30) before batching. With 20
-search strings the list spend is 20 x 2 x (60 + 12) = 2,880, and 2,880 + 1,200 = 4,080 would exceed
-the ceiling, so recompute with the real string count and the logged detail `graphql_cost` after
-deploy; if it does not fit, drop the update-time and comment-count triggers from `revalidate.Decide`
-and let a bare re-request stay bounded by the detail hard age.
+with `kind=origin`, `group=detail`, `batch_size` and `graphql_cost`. Measured 2026-12-02 on the
+operator's daemon (`events.jsonl.1` plus `events.jsonl`, 11 complete UTC hours from 2026-12-01
+22:00 to 2026-12-02 08:59; 2 search queries; 180 watched PRs of 191 tracked in `store.sqlite`):
+
+- All GraphQL origin calls: 9,465 requests, each logged at `graphql_cost` 1, so 9,465 / 11 = 860
+  points per hour, which is 21.5 percent of the 4,000 points per hour ceiling (860 / 4,000 = 0.215).
+- Detail refreshes: 458 requests (`group=detail`, `purpose=refresh`), so 458 / 11 = 41.6 per hour on
+  average and 67 in the busiest hour (2026-12-02 06:00), carrying 1,662 PR ids over 512 requests
+  (about 3 ids per request, so batching already helps). The busiest hour is 67 / 4,000 = 1.7 percent
+  of the ceiling.
+- List spend (`group=query`): 3,617 requests, so 3,617 / 11 = 329 per hour, near the 2 x 2 x (60 + 12) = 288 per hour the formula predicts for 2 strings at 2 points per page.
+
+The earlier assumption (200 PRs changing 6 times an hour for 1,200 queues per hour, with 20 search
+strings) does not describe this deployment: the detail group is queued about 42 times an hour, not
+1,200. The whole GraphQL spend fits with a wide margin, so the update-time and comment-count
+triggers in `revalidate.Decide` stay. The daemon binary changed at 2026-12-02 04:33 UTC, and the
+detail rate rose from about 22 to 64 to 67 per hour in the hours after it, which is consistent with
+the new triggers being live but not proven; recompute from the logged detail `graphql_cost` after
+the next deploy or when the string or watched-PR count grows. If a recount does not fit, drop the
+update-time and comment-count triggers and let a bare re-request stay bounded by the detail hard age.
 
 End-to-end latency from a detail refetch to the pg-desk panel (measured 2026-12-01 on two PRs, from
 `events.jsonl` of this daemon, the `change_log` and `consumer` tables of its `store.sqlite`, and the
