@@ -350,7 +350,7 @@ func Interpret(facts gather.Facts, clock Clock, cfg *config.Config) (Interpretat
 	for _, c := range commits {
 		commitAuthors = append(commitAuthors, c.Author)
 	}
-	ownership := classifyOwnership(selfLogin, pr.Author, commitAuthors)
+	ownership := classifyPROwnership(selfLogin, pr.Author, commitAuthors, teamMembers)
 
 	ci := computeCIRollup(facts.CI, checkInterpreters, pr.HeadSHA, reviewExempt, pr.ChecksRollup)
 

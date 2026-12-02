@@ -81,11 +81,14 @@ func TestDashboard200AfterFirstInterpretation(t *testing.T) {
 		t.Fatalf("MineAwaitingMe = %+v, want exactly 1 row", payload.MineAwaitingMe)
 	}
 	for name, got := range map[string][]Row{
-		"team_awaiting_owner": payload.TeamAwaitingOwner,
-		"team_awaiting_team":  payload.TeamAwaitingTeam,
-		"team_awaiting_me":    payload.TeamAwaitingMe,
-		"mine_awaiting_team":  payload.MineAwaitingTeam,
-		"hidden":              payload.Hidden,
+		"team_awaiting_owner":  payload.TeamAwaitingOwner,
+		"team_awaiting_team":   payload.TeamAwaitingTeam,
+		"team_awaiting_me":     payload.TeamAwaitingMe,
+		"mine_awaiting_team":   payload.MineAwaitingTeam,
+		"other_awaiting_owner": payload.OtherAwaitingOwner,
+		"other_awaiting_team":  payload.OtherAwaitingTeam,
+		"other_awaiting_me":    payload.OtherAwaitingMe,
+		"hidden":               payload.Hidden,
 	} {
 		if got == nil || len(got) != 0 {
 			t.Fatalf("%s = %#v, want a non-nil empty array", name, got)
@@ -288,10 +291,12 @@ func TestPayloadGoldenMatchesGrafanaSelectors(t *testing.T) {
 	wantPanelKeys := []string{
 		PanelTeamAwaitingOwner, PanelTeamAwaitingTeam, PanelTeamAwaitingMe,
 		PanelMineAwaitingMe, PanelMineAwaitingTeam, "hidden",
+		PanelOtherAwaitingOwner, PanelOtherAwaitingTeam, PanelOtherAwaitingMe,
 	}
 	for _, want := range []string{
 		"team_awaiting_owner", "team_awaiting_team", "team_awaiting_me",
 		"mine_awaiting_me", "mine_awaiting_team",
+		"other_awaiting_owner", "other_awaiting_team", "other_awaiting_me",
 	} {
 		found := false
 		for _, k := range wantPanelKeys {
@@ -324,6 +329,18 @@ func TestPayloadGoldenMatchesGrafanaSelectors(t *testing.T) {
 		MatchReasons: `["team-authored","label:urgent"]`,
 		Panel:        PanelTeamAwaitingOwner, ReadyToPromote: false, Degraded: true,
 		AsOf: "2026-09-16T11:55:00Z",
+	})
+	// An "other" PR (author outside the configured team) reached through a
+	// review request lands in the other_* panels, which read the same columns
+	// as the team panels.
+	mustUpsertInterpretation(t, s, store.Interpretation{
+		Repo: "acme/widgets", EntityType: "pull_request", EntityID: "404",
+		Ownership: "other", Category: "feature", GateState: "unsatisfied",
+		Enrichment:   `{"title":"fix(widgets): add flange","url":"https://example.invalid/acme/widgets/pull/404","author":"teammate-c"}`,
+		Approvals:    `{"human_approved":false,"self_approved":false,"human_changes_requested":false,"bot_verdict":"no-decision"}`,
+		MatchReasons: `["review-requested"]`,
+		Panel:        PanelOtherAwaitingOwner, ReadyToPromote: false, Degraded: false,
+		AsOf: "2026-09-16T11:50:00Z",
 	})
 	mustUpsertInterpretation(t, s, store.Interpretation{
 		Repo: "acme/widgets", EntityType: "pull_request", EntityID: "303",
@@ -367,6 +384,17 @@ func TestPayloadGoldenMatchesGrafanaSelectors(t *testing.T) {
 	// contract is the VALUE of "author" (pg2-cggq0).
 	if got := payload.TeamAwaitingOwner[0]["author"]; got != "alice-dev" {
 		t.Fatalf("team_awaiting_owner[0][\"author\"] = %v, want %q", got, "alice-dev")
+	}
+
+	if len(payload.OtherAwaitingOwner) != 1 {
+		t.Fatalf("OtherAwaitingOwner = %+v, want exactly 1 row", payload.OtherAwaitingOwner)
+	}
+	requireColumns(t, "other_awaiting_owner[0]", payload.OtherAwaitingOwner[0], teamColumns)
+	if got := payload.OtherAwaitingOwner[0]["match_team_authored"]; got != false {
+		t.Fatalf("other_awaiting_owner[0][\"match_team_authored\"] = %v, want false", got)
+	}
+	if len(payload.TeamAwaitingOwner) != 1 {
+		t.Fatalf("TeamAwaitingOwner = %+v, want only the team-authored row", payload.TeamAwaitingOwner)
 	}
 
 	if len(payload.Hidden) != 1 {

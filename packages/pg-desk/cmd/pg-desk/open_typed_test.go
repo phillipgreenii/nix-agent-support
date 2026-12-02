@@ -285,3 +285,24 @@ func TestAgeOf(t *testing.T) {
 		}
 	}
 }
+
+// An other PR (author outside the configured team) joins the non-mine half of
+// open: other_awaiting_me needs attention, the other two panels need --all.
+func TestTypedPROpenListIncludesOtherPanels(t *testing.T) {
+	f := newTypedOpenFixture(t)
+	f.pr(11, "Other waits on me", "other", panelOtherAwaitingMe, "2026-09-29T14:08:00Z", false)
+	f.pr(12, "Other waits on owner", "other", panelOtherAwaitingOwner, "2026-09-29T14:08:00Z", false)
+	f.pr(13, "Other waits on team", "other", panelOtherAwaitingTeam, "2026-09-29T14:08:00Z", false)
+
+	out, _, err := runTypedOpenCmd(t, "pr", "--print")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "#11") || strings.Contains(out, "#12") || strings.Contains(out, "#13") {
+		t.Errorf("default selection should hold only the other_awaiting_me PR:\n%s", out)
+	}
+	all, _, err := runTypedOpenCmd(t, "pr", "--print", "--all")
+	if err != nil || !strings.Contains(all, "#11") || !strings.Contains(all, "#12") || !strings.Contains(all, "#13") {
+		t.Errorf("--all should hold all three other panels: %v\n%s", err, all)
+	}
+}

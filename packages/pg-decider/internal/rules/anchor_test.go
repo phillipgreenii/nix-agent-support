@@ -405,3 +405,16 @@ func TestAnchorAllClosedRunsForAHiddenFinishedPR(t *testing.T) {
 		})
 	}
 }
+
+// A PR whose author is outside the team (relationship "other") is a team-like
+// anchor: it does not act as mine and it is a known relationship.
+func TestAnchorActsAsMineKnowsOther(t *testing.T) {
+	for _, rel := range []string{"team", "other"} {
+		if mine, ok := anchorActsAsMine(rel); mine || !ok {
+			t.Errorf("anchorActsAsMine(%q) = (%v, %v), want (false, true)", rel, mine, ok)
+		}
+	}
+	if !reviewQualifies("other", false) || reviewQualifies("other", true) {
+		t.Errorf("reviewQualifies(other): want true when not a draft, false when a draft")
+	}
+}

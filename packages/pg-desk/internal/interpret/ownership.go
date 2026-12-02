@@ -8,6 +8,10 @@ const (
 	OwnershipMine    Ownership = "mine"
 	OwnershipCoOwned Ownership = "co-owned"
 	OwnershipTeam    Ownership = "team"
+	// OwnershipOther is a PR the operator neither authored nor co-owns and
+	// whose author is not in the configured team (operator ruling 2026-12-02).
+	// It decides waiting-on like a team PR but lands in its own panels.
+	OwnershipOther Ownership = "other"
 )
 
 // ActsAsMine reports whether consumers should treat this PR like the
@@ -31,4 +35,15 @@ func classifyOwnership(self, prAuthor string, commitAuthors []string) Ownership 
 		}
 	}
 	return OwnershipTeam
+}
+
+// classifyPROwnership extends classifyOwnership for a pull request: a PR that
+// would be Team but whose author is not in teamMembers is Other. Issues keep
+// classifyOwnership, which has no team axis.
+func classifyPROwnership(self, prAuthor string, commitAuthors, teamMembers []string) Ownership {
+	own := classifyOwnership(self, prAuthor, commitAuthors)
+	if own == OwnershipTeam && !containsString(teamMembers, prAuthor) {
+		return OwnershipOther
+	}
+	return own
 }

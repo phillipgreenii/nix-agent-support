@@ -25,7 +25,12 @@ const (
 	PanelTeamAwaitingMe    = "team_awaiting_me"
 	PanelMineAwaitingMe    = "mine_awaiting_me"
 	PanelMineAwaitingTeam  = "mine_awaiting_team"
-	PanelNone              = ""
+	// The other_* panels hold PRs whose author is not in the configured team
+	// (OwnershipOther), decided by the same waiting-on table as team PRs.
+	PanelOtherAwaitingOwner = "other_awaiting_owner"
+	PanelOtherAwaitingTeam  = "other_awaiting_team"
+	PanelOtherAwaitingMe    = "other_awaiting_me"
+	PanelNone               = ""
 )
 
 // computeApprovals derives Approvals from the PR's current review set
@@ -464,7 +469,7 @@ func computeMatchReasons(pr prShow, teamMembers, watchLabels []string, self stri
 
 // --- panel placement -----------------------------------------------------
 
-// classifyPanel places one entity into exactly one of the five named panels,
+// classifyPanel places one entity into exactly one of the eight named panels,
 // or PanelNone when it is not currently in flight at all. It is a lookup over
 // (ownership, waiting-on): the single decision lives in decideWaitingOn
 // (waiting.go), and every predicate (and its operator rulings) is stated there

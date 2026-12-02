@@ -192,7 +192,7 @@ func reviewQualifies(relationship string, draft bool) bool {
 	switch relationship {
 	case "mine", "co-owned":
 		return true
-	case "team":
+	case "team", "other":
 		return !draft
 	}
 	return false

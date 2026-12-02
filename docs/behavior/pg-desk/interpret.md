@@ -56,9 +56,13 @@ gives the same row.
   reviewer-only cancelled-run and no-CI-data rules, so an own draft whose only run was cancelled
   or that has no CI data is never ready — no bot disapproval, no merge conflict). It is recorded,
   not acted on — see "Out of scope" below.
-- **Panel placement** — five named panels (`team_awaiting_owner`, `team_awaiting_team`,
-  `team_awaiting_me`, `mine_awaiting_me`, `mine_awaiting_team`), or no panel at all for a PR that
-  is not open, a draft team PR, or a team PR with zero match reasons. Operator ruling, 2026-09-25
+- **Panel placement** — eight named panels (`team_awaiting_owner`, `team_awaiting_team`,
+  `team_awaiting_me`, `other_awaiting_owner`, `other_awaiting_team`, `other_awaiting_me`,
+  `mine_awaiting_me`, `mine_awaiting_team`), or no panel at all for a PR that is not open, a draft
+  team or other PR, or a team or other PR with zero match reasons. The `other_*` panels exist
+  because the team-specific waiting-on rules do not describe a PR by someone outside the team: the
+  operator may be waiting on that author without the author knowing (operator ruling, Phillip,
+  2026-12-02). Operator ruling, 2026-09-25
   (superseding the earlier act-now/blocked taxonomy): "Act Now" conflated "nothing is stopping you
   from looking at this" with "this needs YOUR action."
 
@@ -252,10 +256,11 @@ PR's one cause.
 
 **Panel = lookup over `(ownership, waiting_on)`.**
 
-| Ownership        | `me`               | `author`              | `others`             | `none`   |
-| ---------------- | ------------------ | --------------------- | -------------------- | -------- |
-| mine or co-owned | `mine_awaiting_me` | (not reachable)       | `mine_awaiting_team` | no panel |
-| team             | `team_awaiting_me` | `team_awaiting_owner` | `team_awaiting_team` | no panel |
+| Ownership        | `me`                | `author`               | `others`              | `none`   |
+| ---------------- | ------------------- | ---------------------- | --------------------- | -------- |
+| mine or co-owned | `mine_awaiting_me`  | (not reachable)        | `mine_awaiting_team`  | no panel |
+| team             | `team_awaiting_me`  | `team_awaiting_owner`  | `team_awaiting_team`  | no panel |
+| other            | `other_awaiting_me` | `other_awaiting_owner` | `other_awaiting_team` | no panel |
 
 **Predicate order, own PR (mine or co-owned).**
 

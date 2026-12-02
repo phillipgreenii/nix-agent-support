@@ -71,6 +71,10 @@ const (
 	PanelTeamAwaitingMe    = "team_awaiting_me"
 	PanelMineAwaitingMe    = "mine_awaiting_me"
 	PanelMineAwaitingTeam  = "mine_awaiting_team"
+
+	PanelOtherAwaitingOwner = "other_awaiting_owner"
+	PanelOtherAwaitingTeam  = "other_awaiting_team"
+	PanelOtherAwaitingMe    = "other_awaiting_me"
 )
 
 // Match-reason vocabulary, ported verbatim from the retired PR tool's
@@ -214,6 +218,11 @@ type Payload struct {
 	MineAwaitingMe    []Row `json:"mine_awaiting_me"`
 	MineAwaitingTeam  []Row `json:"mine_awaiting_team"`
 
+	// The other_* panels hold PRs whose author is not in the configured team.
+	OtherAwaitingOwner []Row `json:"other_awaiting_owner"`
+	OtherAwaitingTeam  []Row `json:"other_awaiting_team"`
+	OtherAwaitingMe    []Row `json:"other_awaiting_me"`
+
 	// Hidden carries every row excluded from the five panels above because
 	// its PR-level annotation is hidden (annotation.hidden), per the Binding
 	// decisions section and design doc section 7.4's "Hidden and WIP are NOT
@@ -268,8 +277,12 @@ func buildPayload(ctx context.Context, st *store.Store, cfg *config.Config, now 
 		TeamAwaitingMe:    []Row{},
 		MineAwaitingMe:    []Row{},
 		MineAwaitingTeam:  []Row{},
-		Hidden:            []Row{},
-		Sources:           []freshness.Row{},
+
+		OtherAwaitingOwner: []Row{},
+		OtherAwaitingTeam:  []Row{},
+		OtherAwaitingMe:    []Row{},
+		Hidden:             []Row{},
+		Sources:            []freshness.Row{},
 	}
 
 	panels := map[string]*[]Row{
@@ -278,6 +291,10 @@ func buildPayload(ctx context.Context, st *store.Store, cfg *config.Config, now 
 		PanelTeamAwaitingMe:    &p.TeamAwaitingMe,
 		PanelMineAwaitingMe:    &p.MineAwaitingMe,
 		PanelMineAwaitingTeam:  &p.MineAwaitingTeam,
+
+		PanelOtherAwaitingOwner: &p.OtherAwaitingOwner,
+		PanelOtherAwaitingTeam:  &p.OtherAwaitingTeam,
+		PanelOtherAwaitingMe:    &p.OtherAwaitingMe,
 	}
 
 	// One batched read of every hidden/wip annotation, instead of two

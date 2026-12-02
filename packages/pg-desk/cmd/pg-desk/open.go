@@ -181,17 +181,21 @@ func buildOpenRows(ctx context.Context, st *store.Store, cfg *config.Config) (mi
 			}
 			actNowPanel = panelMineAwaitingMe
 		} else {
-			if interp.Panel != panelTeamAwaitingMe && interp.Panel != panelTeamAwaitingTeam && interp.Panel != panelTeamAwaitingOwner {
+			if !isTeamHalfPanel(interp.Panel) {
 				continue
 			}
-			actNowPanel = panelTeamAwaitingMe
+			actNowPanel = interp.Panel
 		}
 
 		row, rerr := openRowFrom(ctx, st, interp)
 		if rerr != nil {
 			return nil, nil, rerr
 		}
-		row.NeedsAttention = interp.Panel == actNowPanel
+		if mineHalf {
+			row.NeedsAttention = interp.Panel == actNowPanel
+		} else {
+			row.NeedsAttention = isNeedsAttentionPanel(interp.Panel)
+		}
 
 		if mineHalf {
 			row.Owner = ""

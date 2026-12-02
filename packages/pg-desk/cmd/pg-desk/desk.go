@@ -74,7 +74,28 @@ const (
 	panelTeamAwaitingMe    = "team_awaiting_me"
 	panelMineAwaitingMe    = "mine_awaiting_me"
 	panelMineAwaitingTeam  = "mine_awaiting_team"
+
+	panelOtherAwaitingOwner = "other_awaiting_owner"
+	panelOtherAwaitingTeam  = "other_awaiting_team"
+	panelOtherAwaitingMe    = "other_awaiting_me"
 )
+
+// isNeedsAttentionPanel reports whether a non-mine PR's panel means the
+// operator owes the next step: team_awaiting_me or other_awaiting_me.
+func isNeedsAttentionPanel(panel string) bool {
+	return panel == panelTeamAwaitingMe || panel == panelOtherAwaitingMe
+}
+
+// isTeamHalfPanel reports whether a panel belongs to the non-mine half of
+// `open`: the team panels and the other panels.
+func isTeamHalfPanel(panel string) bool {
+	switch panel {
+	case panelTeamAwaitingMe, panelTeamAwaitingTeam, panelTeamAwaitingOwner,
+		panelOtherAwaitingMe, panelOtherAwaitingTeam, panelOtherAwaitingOwner:
+		return true
+	}
+	return false
+}
 
 // ownershipMine and ownershipCoOwned mirror internal/interpret.Ownership's
 // "acts as mine" values (see that package's Ownership.ActsAsMine) — again

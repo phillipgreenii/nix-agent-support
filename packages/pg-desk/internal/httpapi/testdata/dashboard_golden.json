@@ -64,5 +64,31 @@
   "last_sweep_at": "2026-09-16T11:00:00Z",
   "attention": null,
   "attention_error": "no repository configured",
-  "sources": []
+  "sources": [],
+  "other_awaiting_owner": [
+    {
+      "title": "fix(widgets): add flange",
+      "url": "https://example.invalid/acme/widgets/pull/404",
+      "author": "teammate-c",
+      "human_approved": false,
+      "self_approved": false,
+      "human_changes_requested": false,
+      "bot_verdict": "no-decision",
+      "match_reasons": ["review-requested"],
+      "match_team_authored": false,
+      "match_review_requested": true,
+      "match_has_watch_label": false,
+      "repo": "acme/widgets",
+      "entity_type": "pull_request",
+      "entity_id": "404",
+      "ownership": "other",
+      "category": "feature",
+      "gate_state": "unsatisfied",
+      "as_of": "2026-09-16T11:50:00Z",
+      "ready_to_promote": false,
+      "degraded": false
+    }
+  ],
+  "other_awaiting_team": [],
+  "other_awaiting_me": []
 }

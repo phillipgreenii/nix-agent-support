@@ -109,7 +109,7 @@ func anchorActsAsMine(relationship string) (mine, ok bool) {
 	switch relationship {
 	case "mine", "co-owned":
 		return true, true
-	case "team":
+	case "team", "other":
 		return false, true
 	}
 	return false, false

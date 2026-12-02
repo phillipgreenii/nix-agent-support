@@ -94,6 +94,17 @@ func PanelFor(own Ownership, w WaitingOn) string {
 		}
 		return PanelNone
 	}
+	if own == OwnershipOther {
+		switch w {
+		case WaitingOnMe:
+			return PanelOtherAwaitingMe
+		case WaitingOnAuthor:
+			return PanelOtherAwaitingOwner
+		case WaitingOnOthers:
+			return PanelOtherAwaitingTeam
+		}
+		return PanelNone
+	}
 	switch w {
 	case WaitingOnMe:
 		return PanelTeamAwaitingMe

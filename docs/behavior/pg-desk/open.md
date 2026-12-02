@@ -17,9 +17,9 @@ Pinned by the ported `open_test.go`/`open_json_test.go` goldens: `--mine`, `--al
 - A PR that is not open (merged, closed unmerged/rejected, or any other non-`open` state) MUST
   always be excluded.
 - The per-side attention default: the team side defaults to needs-attention; `--mine` defaults to
-  all. On the team side, "needs attention" resolves to exactly the `team_awaiting_me` panel — a
+  all. On the team side (team and other PRs), "needs attention" resolves to exactly the `team_awaiting_me` and `other_awaiting_me` panels — a
   PR the operator is a requested reviewer on, or has a review in progress on (a pending or
-  comment-only review of their own), and hasn't approved yet — not every team PR. `team_awaiting_team` and `team_awaiting_owner` rows are still selectable with `--all`, just
+  comment-only review of their own), and hasn't approved yet — not every team PR. The `team_awaiting_team`, `team_awaiting_owner`, `other_awaiting_team` and `other_awaiting_owner` rows are still selectable with `--all`, just
   excluded from the default view.
 - The `PG_DESK_OUTPUT=json` environment variable overrides the default text rendering.
 

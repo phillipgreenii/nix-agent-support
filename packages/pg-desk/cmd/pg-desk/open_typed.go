@@ -157,12 +157,12 @@ func typedOpenOne(ctx context.Context, st *store.Store, entityType, repo, id str
 		if err != nil {
 			return openRow{}, fmt.Errorf("open: %w", err)
 		}
-		actNow := panelTeamAwaitingMe
 		if actsAsMine(interp.Ownership) {
 			row.Owner = ""
-			actNow = panelMineAwaitingMe
+			row.NeedsAttention = interp.Panel == panelMineAwaitingMe
+		} else {
+			row.NeedsAttention = isNeedsAttentionPanel(interp.Panel)
 		}
-		row.NeedsAttention = interp.Panel == actNow
 		return row, nil
 	}
 	ent, found, err := st.GetEntity(ctx, repo, entityType, id)

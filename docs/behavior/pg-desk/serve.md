@@ -14,9 +14,9 @@ the pipeline; it only ever reads committed rows.
 ## Behavior
 
 `serve` MUST return `503` until the store has at least one interpretation. Once it has one, it
-serves `GET /api/v1/dashboard` with today's payload contract — the five named selectors
-(`team_awaiting_owner`, `team_awaiting_team`, `team_awaiting_me`, `mine_awaiting_me`,
-`mine_awaiting_team`) and the root fields `generated_at`, `age_seconds`, `stale`, `stale_after_seconds`,
+serves `GET /api/v1/dashboard` with today's payload contract — the eight named selectors
+(`team_awaiting_owner`, `team_awaiting_team`, `team_awaiting_me`, `other_awaiting_owner`,
+`other_awaiting_team`, `other_awaiting_me`, `mine_awaiting_me`, `mine_awaiting_team`) and the root fields `generated_at`, `age_seconds`, `stale`, `stale_after_seconds`,
 `sync_interval_seconds`, `dropped_count` — plus the fields this phase adds: a `hidden` array,
 `last_run_at`, `last_sweep_at`, and per-row `degraded` and `ready_to_promote`. No row carries `sync_error` and the payload has no `errors[]` or
 `runs_failed_24h`: nothing writes a sync error any more. It also carries an additive `sources[]` — the per-source data age (see [`freshness.md`](freshness.md)): one row per

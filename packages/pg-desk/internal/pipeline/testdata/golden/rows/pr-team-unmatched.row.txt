@@ -1,7 +1,7 @@
 repo: acme/widgets
 entity_type: pr
 entity_id: acme/widgets#321
-ownership: team
+ownership: other
 enrichment: {"kind":"other","size":"S","title":"Corpus change","url":"https://example.invalid/acme/widgets/pull/321","author":"teammate-c"}
 urgency: {"level":"low","score":0}
 category:
