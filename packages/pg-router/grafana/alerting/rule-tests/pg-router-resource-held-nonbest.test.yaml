@@ -80,3 +80,15 @@ tests:
           - exp_labels:
               resource: disk
               severity: warning
+
+  - name: a git_auth resource held with an expiring reading defers to git-auth-expiring
+    interval: 1m
+    input_series:
+      - series: pg_router_resource_level{resource="git_auth_zr",job="pg-router"}
+        values: "2x500"
+      - series: pg_router_resource_reading{resource="git_auth_zr",unit="s_left",job="pg-router"}
+        values: "0x500"
+    alert_rule_test:
+      - eval_time: 7h
+        alertname: pg-router-resource-held-nonbest
+        exp_alerts: []

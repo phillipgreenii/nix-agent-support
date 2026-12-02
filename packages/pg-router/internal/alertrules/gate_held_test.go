@@ -7,11 +7,11 @@ import (
 
 // pg-router-gate-held: a resource below its best level AND a registration blocked on
 // it, for longer than the alert's `for:`. pg_router_resource_level (0 is best) says the
-// resource is below best; pg_router_requirement_blocked_total rising for the same
+// resource is below best; pg_router_requirement_blocked_seconds_total rising (it accrues every 5 s per unmet resource, so a sleep gap leaves samples either side) for the same
 // resource says a registration is held back by it. The hold duration is not a metric, so
-// it is expressed by the rule's `for:`. last_over_time and the 10m increase window bridge
+// it is expressed by the rule's `for:`. last_over_time and the 30m increase window bridge
 // the gap a daemon restart or a sleeping laptop leaves in the series.
-const wantGateHeldExpr = `max by (resource)(last_over_time(pg_router_resource_level[10m]) > 0) and on(resource) (sum by (resource)(increase(pg_router_requirement_blocked_total[10m])) > 0)`
+const wantGateHeldExpr = `max by (resource)(last_over_time(pg_router_resource_level[30m]) > 0) and on(resource) (sum by (resource)(increase(pg_router_requirement_blocked_seconds_total[30m])) > 0) unless on(resource) (max by (resource)(last_over_time(pg_router_resource_reading{resource=~"git_auth_.+",unit="s_left"}[30m])) < 7200)`
 
 func TestGateHeldRule(t *testing.T) {
 	r := ruleBlock(t, "pg-router-gate-held")
@@ -27,11 +27,23 @@ func TestGateHeldRule(t *testing.T) {
 		"params: [0]",
 		"type: gt",
 		"reducer: last",
-		"from: 600",
+		"from: 1800",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("gate-held rule lost %q", need)
 		}
+	}
+}
+
+// A git_auth hold with a reading under 7200 s belongs to pg-router-git-auth-expiring; the
+// unless clause defers it, and a 10m window is the flap this rule was fixed for.
+func TestGateHeldDefersGitAuthAndUses30mWindows(t *testing.T) {
+	e := unquoteExpr(ruleExpr(t, ruleBlock(t, "pg-router-gate-held")))
+	if !strings.Contains(e, `unless on(resource) (max by (resource)(last_over_time(pg_router_resource_reading{resource=~"git_auth_.+",unit="s_left"}[30m])) < 7200)`) {
+		t.Errorf("gate-held lost the git_auth defer clause: %q", e)
+	}
+	if strings.Contains(e, "[10m]") || strings.Contains(e, "blocked_total") {
+		t.Errorf("gate-held must use 30m windows and the seconds counter: %q", e)
 	}
 }
 
