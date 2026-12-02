@@ -329,6 +329,28 @@ code with fake Grafana and fake `remediate` collaborators (the probe already inj
 8. The filed bead body contains the `Remediation:` line when an attempt preceded it.
 9. Every registered uid has a grace row (the table-completeness test from section 3.2).
 
+## 7.1 Grouping, burst cap and the hold-down decision
+
+The 30-day review of the alert-to-bead loop (33 days, 181 beads, at least 95 percent of the closed ones
+closed with no action) led to two probe changes that ship ahead of grace:
+
+- **Grouping.** The five noisiest rules (`pg-router-source-persistent-failure`,
+  `pg-repo-runner-tips-stale`, `pg-router-role-paused-long`, `pg-gwm-reaper-stale`,
+  `pg-repo-runner-tip-unverified`) are in `defaultGroupRuleUIDs`, so each files one `group:<uid>` bead
+  and records further label values as episode comments.
+- **Burst cap.** After 3 new beads in one run, every further new fingerprint (not `escalation: human`)
+  is filed as an episode on one `group:burst` summary bead; fingerprints absorbed there stay there on
+  later ticks (`alertState.Burst`). The window is one probe run: the probe ticks every 30 minutes, so
+  the 10-minute window of the review is covered by it.
+
+**Hold-down decision: adopted, by the grace period of section 3, not as a separate 10-minute rule.**
+The review proposed filing only if the alert is still firing 10 minutes after it first fired. Section 3
+already does this per rule uid from `startsAt`, rounded up to the probe tick, with a flap guard, and
+a second, global 10-minute hold-down would duplicate it with a coarser, uid-blind value (it would
+also be shorter than the 30-minute tick, so it could never take effect). Grace is not yet implemented in
+the probe; until it lands, grouping and the burst cap are the mitigation, and the 2026-11-12 pattern
+(23 source labels in 50 seconds) is replayed by a probe test that asserts one bead.
+
 ## 8. Alternatives considered
 
 - **Raise the rule `for:` values** (option C): rejected as the mechanism (section 2); it affects every

@@ -66,12 +66,84 @@ func TestGroupedRuleBurstYieldsOneBeadAndSixEpisodes(t *testing.T) {
 func TestUngroupedRuleBurstStillOneBeadPerLabelSet(t *testing.T) {
 	opts := episodeOpts(t)
 	opts.groupRuleUIDs = []string{"pg-repo-runner-tips-stale"}
+	spy := groupSpy(burstAlerts("some-other-rule", "r1", "r2", "r3"))
+	if err := tick(t, opts, spy, t0); err != nil {
+		t.Fatal(err)
+	}
+	if len(spy.created) != 3 || len(spy.commented) != 0 {
+		t.Fatalf("want 3 beads, 0 comments; got %d, %d", len(spy.created), len(spy.commented))
+	}
+}
+
+// More than burstCap new ungrouped fingerprints in one run: the first three
+// get beads, the rest land as episodes on ONE group:burst summary bead.
+func TestBurstOverCapFilesOneSummaryBeadPlusEpisodes(t *testing.T) {
+	opts := episodeOpts(t)
+	opts.groupRuleUIDs = nil
 	spy := groupSpy(burstAlerts("some-other-rule", sixRepos...))
 	if err := tick(t, opts, spy, t0); err != nil {
 		t.Fatal(err)
 	}
-	if len(spy.created) != 6 || len(spy.commented) != 0 {
-		t.Fatalf("want 6 beads, 0 comments; got %d, %d", len(spy.created), len(spy.commented))
+	if len(spy.created) != 4 {
+		t.Fatalf("want 3 beads + 1 burst bead, got %d", len(spy.created))
+	}
+	if got := spy.created[3].metadata[metaFingerprint]; got != burstFingerprint {
+		t.Fatalf("4th bead fingerprint = %q, want %q", got, burstFingerprint)
+	}
+	// Three overflow label sets (r4..r6) are episodes on the burst bead.
+	n := 0
+	for _, c := range spy.commented {
+		if strings.Contains(c.body, "repo=r4") || strings.Contains(c.body, "repo=r5") || strings.Contains(c.body, "repo=r6") {
+			n++
+		}
+	}
+	if n != 3 {
+		t.Fatalf("want 3 burst episode comments, got %d: %+v", n, spy.commented)
+	}
+}
+
+// Replay of the 2026-11-12 pattern: 23 source labels of one rule firing
+// within 50 seconds, rule grouped by default, yields exactly one bead.
+func TestReplaySourcePersistentFailureBurstYieldsOneBead(t *testing.T) {
+	const uid = "pg-router-source-persistent-failure"
+	opts := episodeOpts(t)
+	opts.groupRuleUIDs = append([]string{}, defaultGroupRuleUIDs...)
+	var alerts []grafanaAlert
+	for i := 0; i < 23; i++ {
+		alerts = append(alerts, grafanaAlert{
+			RuleUID:  uid,
+			Labels:   map[string]string{"__alert_rule_uid__": uid, "source": "src-" + string(rune('a'+i))},
+			State:    "active",
+			StartsAt: started.Add(time.Duration(i*2) * time.Second),
+		})
+	}
+	spy := groupSpy(alerts)
+	if err := tick(t, opts, spy, t0); err != nil {
+		t.Fatal(err)
+	}
+	if len(spy.created) != 1 {
+		t.Fatalf("want 1 bead, got %d", len(spy.created))
+	}
+	if len(spy.commented) != 23 {
+		t.Fatalf("want 23 episode comments, got %d", len(spy.commented))
+	}
+}
+
+func TestDefaultGroupRuleUIDsCoverTopNoisyRules(t *testing.T) {
+	for _, uid := range []string{
+		"pg-router-source-persistent-failure",
+		"pg-repo-runner-tips-stale",
+		"pg-router-role-paused-long",
+		"pg-gwm-reaper-stale",
+		"pg-repo-runner-tip-unverified",
+	} {
+		found := false
+		for _, g := range defaultGroupRuleUIDs {
+			found = found || g == uid
+		}
+		if !found {
+			t.Errorf("defaultGroupRuleUIDs lacks %q", uid)
+		}
 	}
 }
 

@@ -85,6 +85,10 @@ type alertState struct {
 	// LastNoted is when this probe last wrote about the fingerprint
 	// (bead create, comment, or first-sight seed).
 	LastNoted time.Time `json:"last_noted,omitzero"`
+	// Burst records that this fingerprint was absorbed into the shared
+	// burst summary bead, so later ticks keep noting it there instead of
+	// filing a bead of its own.
+	Burst bool `json:"burst,omitempty"`
 }
 
 // pruneAlertStates returns a copy of states with episodes older than

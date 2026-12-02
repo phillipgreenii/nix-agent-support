@@ -261,7 +261,21 @@ var defaultGroupRuleUIDs = []string{
 	"pg-router-failure-rate",
 	"pg-router-role-stalled",
 	"beads-claims-no-live-owner",
+	"pg-router-source-persistent-failure",
+	"pg-router-role-paused-long",
+	"pg-gwm-reaper-stale",
+	"pg-repo-runner-tip-unverified",
 }
+
+// burstCap is how many NEW grafana beads one run files before every further
+// new fingerprint is absorbed into the single burstFingerprint summary bead
+// as an episode comment. A systemic event (a host-load stall) otherwise
+// files one bead per label value within seconds. The probe ticks far less
+// often than the 10-minute burst window, so one run is the window.
+const burstCap = 3
+
+// burstFingerprint is the fingerprint of the burst summary bead.
+const burstFingerprint = "group:burst"
 
 func defaultSnapshotPath() string {
 	home, err := os.UserHomeDir()
@@ -773,12 +787,39 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			}
 		}
 
+		// markBurst remembers that f lives on the burst bead.
+		markBurst := func(f finding) {
+			if f.GroupKey != burstFingerprint {
+				return
+			}
+			s := alertStates[f.Fingerprint]
+			s.Burst = true
+			alertStates[f.Fingerprint] = s
+			alertsChanged = true
+		}
+		newBeads := 0
 		for _, f := range findings {
 			if f.Kind == kindGrafanaAlert && grouped[f.RuleUID] {
 				f.GroupKey = groupFingerprint(f.RuleUID)
 			}
 			st, haveState := alertStates[f.Fingerprint]
-			action, match := decideAction(f, existing, dedupContext{state: st, haveState: haveState, now: now, stillFiringInterval: opts.stillFiringInterval})
+			dc := dedupContext{state: st, haveState: haveState, now: now, stillFiringInterval: opts.stillFiringInterval}
+			burstEligible := f.Kind == kindGrafanaAlert && f.Escalation != escalationHuman
+			if burstEligible && haveState && st.Burst {
+				f.GroupKey = burstFingerprint
+			}
+			action, match := decideAction(f, existing, dc)
+			if action == actionCreate && burstEligible && f.GroupKey != burstFingerprint && newBeads >= burstCap {
+				f.GroupKey = burstFingerprint
+				action, match = decideAction(f, existing, dc)
+			}
+			if action == actionCreate {
+				if f.GroupKey == burstFingerprint {
+					f.Summary = "alert burst: more than 3 new alerts fired in one probe run"
+				} else {
+					newBeads++
+				}
+			}
 			switch action {
 			case actionCreate:
 				predecessor := ""
@@ -806,6 +847,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				}
 				if err == nil && f.Kind == kindGrafanaAlert {
 					noted(f)
+					markBurst(f)
 					if f.GroupKey != "" {
 						// This label set is the group bead's first episode
 						// comment.
@@ -828,6 +870,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 					continue
 				}
 				noted(f)
+				markBurst(f)
 				joinMeta := recurrenceMetadata(f, match)
 				updateCtx, cancel2 := withPgTimeout()
 				err = deps.updateMetadata(updateCtx, match.ID, joinMeta, warn)
