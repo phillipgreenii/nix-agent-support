@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -18,7 +20,7 @@ import (
 var freshnessNow = time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 
 func TestLedgerRecordFetchSuccess_StampsRefreshedAt(t *testing.T) {
-	l := newEmptyLedger()
+	l := ledger.NewEmpty()
 	if l.RefreshedAt != nil || l.LastError != nil {
 		t.Fatalf("fresh ledger carries stamps: %+v / %+v", l.RefreshedAt, l.LastError)
 	}
@@ -29,7 +31,7 @@ func TestLedgerRecordFetchSuccess_StampsRefreshedAt(t *testing.T) {
 }
 
 func TestLedgerRecordFetchError_KeepsPriorSuccessAndRecordsError(t *testing.T) {
-	l := newEmptyLedger()
+	l := ledger.NewEmpty()
 	l.RecordFetchSuccess(freshnessNow)
 	later := freshnessNow.Add(time.Minute)
 	l.RecordFetchError(later, "unavailable")
@@ -42,13 +44,13 @@ func TestLedgerRecordFetchError_KeepsPriorSuccessAndRecordsError(t *testing.T) {
 }
 
 func TestLedgerRecordFetch_TruncatedIsNotASuccess(t *testing.T) {
-	l := newEmptyLedger()
+	l := ledger.NewEmpty()
 	l.RecordFetchOutcome(freshnessNow, true, nil)
 	if l.RefreshedAt != nil {
 		t.Fatalf("a truncated answer stamped RefreshedAt = %v (INV-LEDGER-FRESH-3)", l.RefreshedAt)
 	}
-	if l.LastError == nil || l.LastError.Code != ledgerErrorTruncated {
-		t.Fatalf("LastError = %+v, want code %q", l.LastError, ledgerErrorTruncated)
+	if l.LastError == nil || l.LastError.Code != ledger.ErrorTruncated {
+		t.Fatalf("LastError = %+v, want code %q", l.LastError, ledger.ErrorTruncated)
 	}
 }
 
@@ -61,7 +63,7 @@ func TestLedgerRecordFetchOutcome_Classification(t *testing.T) {
 		wantErrCode string // "" means no last_error written
 	}{
 		{"complete answer", false, nil, true, ""},
-		{"truncated answer", true, nil, false, ledgerErrorTruncated},
+		{"truncated answer", true, nil, false, ledger.ErrorTruncated},
 		{"unavailable", false, scriptout.WrapError(scriptout.ErrUnavailable, "down"), false, "unavailable"},
 		{"unauthenticated", false, scriptout.WrapError(scriptout.ErrUnauthenticated, "no"), false, "unauthenticated"},
 		{"unwrapped error falls back to unavailable", false, errors.New("boom"), false, "unavailable"},
@@ -70,7 +72,7 @@ func TestLedgerRecordFetchOutcome_Classification(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			l := newEmptyLedger()
+			l := ledger.NewEmpty()
 			l.RecordFetchOutcome(freshnessNow, tc.truncated, tc.err)
 			if got := l.RefreshedAt != nil; got != tc.wantStamp {
 				t.Fatalf("stamped = %v, want %v", got, tc.wantStamp)
@@ -88,14 +90,14 @@ func TestLedgerRecordFetchOutcome_Classification(t *testing.T) {
 
 func TestSaveLoadLedger_RoundTripsFreshnessStamps(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	key := LedgerKey{Type: "pr", Backend: "b", Query: "mine"}
-	l := newEmptyLedger()
+	key := ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}
+	l := ledger.NewEmpty()
 	l.RecordFetchSuccess(freshnessNow)
 	l.RecordFetchError(freshnessNow.Add(time.Minute), "unavailable")
-	if err := saveLedger(key, l); err != nil {
+	if err := ledger.Save(key, l); err != nil {
 		t.Fatalf("saveLedger: %v", err)
 	}
-	got, err := loadLedger(key)
+	got, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger: %v", err)
 	}
@@ -109,8 +111,8 @@ func TestSaveLoadLedger_RoundTripsFreshnessStamps(t *testing.T) {
 
 func TestLoadLedger_LegacyFileWithoutStampsHasNilStamps(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	key := LedgerKey{Type: "pr", Backend: "b", Query: "mine"}
-	path, err := ledgerPath(key)
+	key := ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}
+	path, err := ledger.Path(key)
 	if err != nil {
 		t.Fatalf("ledgerPath: %v", err)
 	}
@@ -120,7 +122,7 @@ func TestLoadLedger_LegacyFileWithoutStampsHasNilStamps(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"entries":{},"version":2,"consumers":{}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	l, err := loadLedger(key)
+	l, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger: %v", err)
 	}
@@ -130,9 +132,9 @@ func TestLoadLedger_LegacyFileWithoutStampsHasNilStamps(t *testing.T) {
 }
 
 // loadStamps reloads key's ledger and returns its freshness stamps.
-func loadStamps(t *testing.T, key LedgerKey) (*time.Time, *LedgerError) {
+func loadStamps(t *testing.T, key ledger.Ref) (*time.Time, *ledger.Error) {
 	t.Helper()
-	l, err := loadLedger(key)
+	l, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger %+v: %v", key, err)
 	}
@@ -145,7 +147,7 @@ func TestRun_PrChanges_CompleteFetch_StampsRefreshedAt(t *testing.T) {
 		"list": `{"protocolVersion":1,"schemaVersion":1,"result":{"entities":[],"present_ids":[],"cursor":null,"truncated":false}}`,
 	}, `{}`)
 	writeConfigFor(t, "backend-fresh-ok")
-	key := LedgerKey{Type: "pr", Backend: "backend-fresh-ok", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fresh-ok", Query: "mine"}
 
 	before := time.Now().Add(-time.Second)
 	if _, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1"}); code != 0 {
@@ -168,13 +170,13 @@ func TestRun_PrChanges_Cached_DoesNotStamp(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "invoked.log")
 	writeMarkerBackend(t, "backend-fresh-cached", marker)
 	writeConfigFor(t, "backend-fresh-cached")
-	key := LedgerKey{Type: "pr", Backend: "backend-fresh-cached", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fresh-cached", Query: "mine"}
 
 	old := freshnessNow.Add(-48 * time.Hour)
-	seedLedger(t, key, &Ledger{
-		Entries:     map[string]LedgerEntry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
+	seedLedger(t, key, &ledger.Ledger{
+		Entries:     map[string]ledger.Entry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
 		Version:     1,
-		Consumers:   map[string]ConsumerState{},
+		Consumers:   map[string]ledger.ConsumerState{},
 		RefreshedAt: &old,
 	})
 
@@ -195,8 +197,8 @@ func TestRun_PrChanges_CachedOnFreshLedger_LeavesRefreshedAtUnknown(t *testing.T
 	marker := filepath.Join(t.TempDir(), "invoked.log")
 	writeMarkerBackend(t, "backend-fresh-cached-new", marker)
 	writeConfigFor(t, "backend-fresh-cached-new")
-	key := LedgerKey{Type: "pr", Backend: "backend-fresh-cached-new", Query: "mine"}
-	seedLedger(t, key, &Ledger{Entries: map[string]LedgerEntry{}, Consumers: map[string]ConsumerState{}})
+	key := ledger.Ref{Type: "pr", Backend: "backend-fresh-cached-new", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Consumers: map[string]ledger.ConsumerState{}})
 
 	if _, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1", "--cached"}); code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
@@ -213,7 +215,7 @@ func TestRun_PrChanges_Truncated_DoesNotStamp(t *testing.T) {
 		"list": `{"protocolVersion":1,"schemaVersion":1,"result":{"entities":[],"present_ids":[],"cursor":null,"truncated":true}}`,
 	}, `{}`)
 	writeConfigFor(t, "backend-fresh-trunc")
-	key := LedgerKey{Type: "pr", Backend: "backend-fresh-trunc", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fresh-trunc", Query: "mine"}
 
 	if _, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1"}); code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
@@ -222,8 +224,8 @@ func TestRun_PrChanges_Truncated_DoesNotStamp(t *testing.T) {
 	if at != nil {
 		t.Fatalf("RefreshedAt = %v after a truncated answer, want nil (INV-LEDGER-FRESH-3)", at)
 	}
-	if lastErr == nil || lastErr.Code != ledgerErrorTruncated {
-		t.Fatalf("LastError = %+v, want code %q", lastErr, ledgerErrorTruncated)
+	if lastErr == nil || lastErr.Code != ledger.ErrorTruncated {
+		t.Fatalf("LastError = %+v, want code %q", lastErr, ledger.ErrorTruncated)
 	}
 }
 
@@ -233,13 +235,13 @@ func TestRun_PrChanges_BackendFailure_RecordsLastErrorAndKeepsPriorSuccess(t *te
 		"list": `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unavailable","message":"down"}}`,
 	}, `{}`)
 	writeConfigFor(t, "backend-fresh-down")
-	key := LedgerKey{Type: "pr", Backend: "backend-fresh-down", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fresh-down", Query: "mine"}
 
 	prior := freshnessNow.Add(-time.Hour)
-	seedLedger(t, key, &Ledger{
-		Entries:     map[string]LedgerEntry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
+	seedLedger(t, key, &ledger.Ledger{
+		Entries:     map[string]ledger.Entry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
 		Version:     1,
-		Consumers:   map[string]ConsumerState{},
+		Consumers:   map[string]ledger.ConsumerState{},
 		RefreshedAt: &prior,
 	})
 
@@ -255,7 +257,7 @@ func TestRun_PrChanges_BackendFailure_RecordsLastErrorAndKeepsPriorSuccess(t *te
 		t.Fatalf("LastError = %+v, want {code=unavailable, at>=%v}", lastErr, before)
 	}
 	// The failure must not disturb the index or version.
-	l, err := loadLedger(key)
+	l, err := ledger.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +272,7 @@ func TestRun_PrChanges_FirstFetchFails_RecordsLastErrorWithNoSuccess(t *testing.
 		"list": `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unauthenticated","message":"no token"}}`,
 	}, `{}`)
 	writeConfigFor(t, "backend-fresh-never")
-	key := LedgerKey{Type: "pr", Backend: "backend-fresh-never", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fresh-never", Query: "mine"}
 
 	if _, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1"}); code == 0 {
 		t.Fatalf("exit code = 0, want non-zero")
@@ -286,12 +288,12 @@ func TestRun_PrChanges_FirstFetchFails_RecordsLastErrorWithNoSuccess(t *testing.
 
 func TestRun_LedgerShow_ExposesRefreshedAtAndLastError(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	okKey := LedgerKey{Type: "pr", Backend: "b", Query: "mine"}
-	badKey := LedgerKey{Type: "pr", Backend: "b", Query: "team"}
+	okKey := ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}
+	badKey := ledger.Ref{Type: "pr", Backend: "b", Query: "team"}
 	okAt := freshnessNow
 	errAt := freshnessNow.Add(time.Minute)
-	seedLedger(t, okKey, &Ledger{Entries: map[string]LedgerEntry{}, Consumers: map[string]ConsumerState{}, RefreshedAt: &okAt})
-	seedLedger(t, badKey, &Ledger{Entries: map[string]LedgerEntry{}, Consumers: map[string]ConsumerState{}, LastError: &LedgerError{At: errAt, Code: "unavailable"}})
+	seedLedger(t, okKey, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Consumers: map[string]ledger.ConsumerState{}, RefreshedAt: &okAt})
+	seedLedger(t, badKey, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Consumers: map[string]ledger.ConsumerState{}, LastError: &ledger.Error{At: errAt, Code: "unavailable"}})
 
 	stdout, _, code := executePr(t, []string{"ledger", "show"})
 	if code != 0 {
@@ -318,9 +320,9 @@ func TestRun_LedgerShow_ExposesRefreshedAtAndLastError(t *testing.T) {
 func TestRun_LedgerShow_HumanOutput_ShowsFreshness(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	at := freshnessNow
-	seedLedger(t, LedgerKey{Type: "pr", Backend: "b", Query: "mine"}, &Ledger{
-		Entries: map[string]LedgerEntry{}, Consumers: map[string]ConsumerState{},
-		RefreshedAt: &at, LastError: &LedgerError{At: at.Add(time.Minute), Code: "unavailable"},
+	seedLedger(t, ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{}, Consumers: map[string]ledger.ConsumerState{},
+		RefreshedAt: &at, LastError: &ledger.Error{At: at.Add(time.Minute), Code: "unavailable"},
 	})
 	stdout, _, code := executePr(t, []string{"--output", "human", "ledger", "show"})
 	if code != 0 {

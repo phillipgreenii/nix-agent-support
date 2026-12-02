@@ -12,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	prprov "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/pr"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
@@ -543,13 +546,13 @@ func TestPrListCacheFallback_DegradedSourceServesStaleEntities(t *testing.T) {
 
 	// The fallback is scoped to the query's ledger index (INV-CACHE-3), so the
 	// ledger must name o/r#1 as a live member of "mine".
-	if err := saveLedger(LedgerKey{Type: "pr", Backend: "backend-pr-list-cache-fallback", Query: "mine"}, &Ledger{
-		Entries: map[string]LedgerEntry{"o/r#1": {Hash: "h", VersionLastChanged: 1}},
+	if err := ledger.Save(ledger.Ref{Type: "pr", Backend: "backend-pr-list-cache-fallback", Query: "mine"}, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{"o/r#1": {Hash: "h", VersionLastChanged: 1}},
 		Version: 1,
 	}); err != nil {
 		t.Fatalf("seed ledger: %v", err)
 	}
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-pr-list-cache-fallback"}, &Cache{Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-pr-list-cache-fallback"}, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {
 			Content:    json.RawMessage(`{"id":"o/r#1","repo":"o/r","number":1,"title":"t","state":"open","branch":"b","base":"main","author":"a","url":"u","draft":false,"merged":false,"as_of":"2026-01-01T00:00:00Z","stale":false}`),
 			AsOf:       time.Now(),
@@ -939,12 +942,12 @@ func TestRun_PrList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 	}, `{}`)
 	writeConfigFor(t, backend)
 
-	before := cacheSaves.Load()
+	before := cache.Saves.Load()
 	stdout, _, code := executePr(t, []string{"pr", "list", "--query", "mine"})
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0; stdout=%s", code, stdout)
 	}
-	if got := cacheSaves.Load() - before; got != 1 {
+	if got := cache.Saves.Load() - before; got != 1 {
 		t.Fatalf("a %d-entity listing made %d cache saves, want exactly 1 (one load/evict/save per listing, not per entity)", n, got)
 	}
 
@@ -956,7 +959,7 @@ func TestRun_PrList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 		t.Fatalf("listing returned %d entities, want %d", len(outcome.Entities), n)
 	}
 
-	got, err := loadCache(CacheKey{Type: "pr", Backend: backend})
+	got, err := cache.Load(cache.Ref{Type: "pr", Backend: backend})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}
@@ -974,7 +977,7 @@ func TestRun_PrList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 		}
 		putLiveEntity(context.Background(), &Registry{}, "pr", refBackend, raw)
 	}
-	want, err := loadCache(CacheKey{Type: "pr", Backend: refBackend})
+	want, err := cache.Load(cache.Ref{Type: "pr", Backend: refBackend})
 	if err != nil {
 		t.Fatalf("loadCache reference: %v", err)
 	}
@@ -986,8 +989,8 @@ func TestRun_PrList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 		if !ok {
 			t.Fatalf("batch cache is missing listed entity %s", id)
 		}
-		if string(g.Content) != string(w.Content) || !g.AsOf.Equal(w.AsOf) || g.level() != w.level() {
-			t.Fatalf("entity %s differs from the per-entity write: batch=%s/%s/%s want=%s/%s/%s", id, g.Content, g.AsOf, g.level(), w.Content, w.AsOf, w.level())
+		if string(g.Content) != string(w.Content) || !g.AsOf.Equal(w.AsOf) || g.EffectiveLevel() != w.EffectiveLevel() {
+			t.Fatalf("entity %s differs from the per-entity write: batch=%s/%s/%s want=%s/%s/%s", id, g.Content, g.AsOf, g.EffectiveLevel(), w.Content, w.AsOf, w.EffectiveLevel())
 		}
 	}
 }

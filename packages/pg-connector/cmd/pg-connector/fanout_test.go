@@ -14,6 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // fanOutTestReg parses a registry whose state: block is stateLine ("" for
@@ -515,7 +517,7 @@ func TestPrChanges_ParallelBackends_OwnLedgersAndRegistrationOrder(t *testing.T)
 		t.Fatalf("changes = %v, want every backend concurrent (ids #1..#3), in registration order", ids)
 	}
 	for _, b := range names {
-		p, perr := ledgerPath(LedgerKey{Type: "pr", Backend: b, Query: "mine"})
+		p, perr := ledger.Path(ledger.Ref{Type: "pr", Backend: b, Query: "mine"})
 		if perr != nil {
 			t.Fatalf("ledgerPath(%s): %v", b, perr)
 		}

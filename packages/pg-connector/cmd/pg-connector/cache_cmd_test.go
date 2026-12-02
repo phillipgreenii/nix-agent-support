@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
 )
 
 func decodeCacheShowRows(t *testing.T, stdout string) []cacheShowRow {
@@ -32,8 +34,8 @@ func TestCacheShow_PrintsLiveAndTombstonedEntryCountsSeparately(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", dir)
 
 	removedAt := time.Now().UTC()
-	key := CacheKey{Type: "pr", Backend: "pg-connector-pr-github"}
-	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
+	key := cache.Ref{Type: "pr", Backend: "pg-connector-pr-github"}
+	seedCache(t, key, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 		"o/r#2": {Content: []byte(`{"id":"o/r#2"}`), AsOf: time.Now().UTC()},
 		"o/r#3": {Content: []byte(`{"id":"o/r#3"}`), AsOf: time.Now().UTC(), RemovedAt: &removedAt},
@@ -92,10 +94,10 @@ func TestCacheShow_PartialFilterMatchesBothKeys(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-a"}, &Cache{Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-a"}, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 	}})
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-b"}, &Cache{Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-b"}, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#2": {Content: []byte(`{"id":"o/r#2"}`), AsOf: time.Now().UTC()},
 	}})
 
@@ -117,8 +119,8 @@ func TestCacheClear_RemovesFileAndShowAfterwardShowsNothing(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	key := CacheKey{Type: "pr", Backend: "pg-connector-pr-github"}
-	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
+	key := cache.Ref{Type: "pr", Backend: "pg-connector-pr-github"}
+	seedCache(t, key, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 	}})
 
@@ -140,7 +142,7 @@ func TestCacheClear_RemovesFileAndShowAfterwardShowsNothing(t *testing.T) {
 		t.Fatalf("rows after clear = %+v, want empty", rows)
 	}
 
-	keysAfter, err := ListCacheKeys()
+	keysAfter, err := cache.ListKeys()
 	if err != nil {
 		t.Fatalf("ListCacheKeys: %v", err)
 	}
@@ -157,8 +159,8 @@ func TestCacheClear_NeverDispatchesToABackend(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	key := CacheKey{Type: "pr", Backend: "unregistered-backend"}
-	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
+	key := cache.Ref{Type: "pr", Backend: "unregistered-backend"}
+	seedCache(t, key, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 	}})
 
@@ -177,8 +179,8 @@ func TestCacheClear_NeverDispatchesToABackend(t *testing.T) {
 func TestCacheShow_HumanOutput(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := CacheKey{Type: "pr", Backend: "b"}
-	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
+	key := cache.Ref{Type: "pr", Backend: "b"}
+	seedCache(t, key, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 	}})
 

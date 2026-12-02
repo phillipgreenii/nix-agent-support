@@ -135,6 +135,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/changesource"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
@@ -154,7 +158,7 @@ import (
 // packet's side of the seam rather than touching ledger.go's own
 // locking code (this docket's sibling packet's file).
 func ensureLedgerDirExists() error {
-	dir, err := ledgerDir()
+	dir, err := ledger.Dir()
 	if err != nil {
 		return err
 	}
@@ -221,8 +225,8 @@ type changesWire = client.ChangesOutcome
 // commit this backend's own consumer-cursor advance (commitAdvances).
 type changesBackendResult struct {
 	backend string
-	key     LedgerKey
-	ledger  *Ledger // nil when this backend's own ledger could not even be loaded
+	key     ledger.Ref
+	ledger  *ledger.Ledger // nil when this backend's own ledger could not even be loaded
 	status  SourceStatus
 	reason  string
 	// reasonCode is the wire error.reason of the failure behind reason, when the
@@ -375,7 +379,7 @@ func fanOutChanges(ctx context.Context, reg *Registry, entityType string, backen
 			// only this backend's row and leaves its ledger unadvanced.
 			results[i] = changesBackendResult{
 				backend:     backends[i],
-				key:         LedgerKey{Type: entityType, Backend: backends[i], Query: query},
+				key:         ledger.Ref{Type: entityType, Backend: backends[i], Query: query},
 				status:      SourceDegraded,
 				reason:      s.Err.Error(),
 				skipAdvance: true,
@@ -412,13 +416,13 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 		return ciNotOwningResult(entityType, b, query, ownsErr)
 	}
 
-	key := LedgerKey{Type: entityType, Backend: b, Query: query}
+	key := ledger.Ref{Type: entityType, Backend: b, Query: query}
 	res := changesBackendResult{backend: b, key: key}
 
 	// A non-cached poll writes the ledger, so it holds the key's cycle lock from
 	// load to save (ledger_lock.go). A --cached poll only reads and takes none.
 	if !cached {
-		release, lockErr := acquireLedgerCycle(ctx, key)
+		release, lockErr := ledger.AcquireCycle(ctx, key)
 		if lockErr != nil {
 			res.status = SourceDegraded
 			res.reason = lockErr.Error()
@@ -428,7 +432,7 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 		defer release()
 	}
 
-	l, err := loadLedgerAdopting(key, reg.PreviousNames(b))
+	l, err := ledger.LoadAdopting(key, reg.PreviousNames(b))
 	if err != nil {
 		res.status = SourceDegraded
 		res.reason = err.Error()
@@ -443,7 +447,7 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 	// those two cases identically, by design.
 	preCursor := l.Consumers[consumerID].Cursor
 
-	var refreshChanges []LedgerChange
+	var refreshChanges []ledger.Change
 	if cached {
 		res.status = SourceSucceeded
 	} else {
@@ -491,7 +495,7 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 		// complete its membership was (INV-CACHE-6).
 		partial := truncated || (res.pass != nil && res.pass.incomplete)
 		l.RecordFetchOutcome(time.Now(), partial, nil)
-		if err := saveLedger(key, l); err != nil {
+		if err := ledger.Save(key, l); err != nil {
 			res.status = SourceDegraded
 			res.reason = err.Error()
 			res.skipAdvance = true
@@ -519,15 +523,15 @@ func fanOutChangesOne(ctx context.Context, reg *Registry, entityType, b, query, 
 // fetch error already reported on the sources[] row. The caller holds key's
 // cycle lock, so this uses loadLedger and saveLedger directly (the lock is
 // not reentrant).
-func recordFailedFetch(key LedgerKey, fetchErr error) {
-	l, err := loadLedger(key)
+func recordFailedFetch(key ledger.Ref, fetchErr error) {
+	l, err := ledger.Load(key)
 	if err != nil {
 		return
 	}
 	if !l.RecordFetchOutcome(time.Now(), false, fetchErr) {
 		return
 	}
-	_ = saveLedger(key, l)
+	_ = ledger.Save(key, l)
 }
 
 // changesListFn builds a Ledger.Refresh listFn that invokes backend's own
@@ -592,13 +596,13 @@ func changesListFn(ctx context.Context, reg *Registry, backend, query string, la
 // by the ChangeRemoved branch below, to look up a removed id in that
 // backend's own entity cache — READ-ONLY, no cache write of any kind
 // happens in this function (see this file's own header comment for why).
-func mergeChanges(ctx context.Context, backend string, l *Ledger, consumerID string, preCursor int64, refreshChanges []LedgerChange, entityType string, reg *Registry, confirmed map[string]json.RawMessage) []changesEntry {
-	full := make(map[string]LedgerChange, len(refreshChanges))
+func mergeChanges(ctx context.Context, backend string, l *ledger.Ledger, consumerID string, preCursor int64, refreshChanges []ledger.Change, entityType string, reg *Registry, confirmed map[string]json.RawMessage) []changesEntry {
+	full := make(map[string]ledger.Change, len(refreshChanges))
 	for _, c := range refreshChanges {
-		if c.Change == ChangeRemoved {
+		if c.Change == ledger.ChangeRemoved {
 			continue // Refresh's own removed entries are already id-only; nothing extra to offer over ChangesSince's own removed rows.
 		}
-		if id, err := entityID(c.Entity); err == nil {
+		if id, err := ledger.EntityID(c.Entity); err == nil {
 			full[id] = c
 		}
 	}
@@ -606,7 +610,7 @@ func mergeChanges(ctx context.Context, backend string, l *Ledger, consumerID str
 	since := l.ChangesSince(consumerID)
 	out := make([]changesEntry, 0, len(since))
 	for _, c := range since {
-		id, err := entityID(c.Entity)
+		id, err := ledger.EntityID(c.Entity)
 		if err != nil {
 			continue
 		}
@@ -616,7 +620,7 @@ func mergeChanges(ctx context.Context, backend string, l *Ledger, consumerID str
 			out = append(out, changesEntry{Change: fc.Change, Source: backend, Entity: fc.Entity})
 			continue
 		}
-		if c.Change == ChangeRemoved {
+		if c.Change == ledger.ChangeRemoved {
 			if preCursor == 0 {
 				continue // never seen it; a removal is meaningless to report.
 			}
@@ -636,7 +640,7 @@ func mergeChanges(ctx context.Context, backend string, l *Ledger, consumerID str
 			// supplies the removed row's content.
 			entity := c.Entity
 			if !backendDeclaresCacheOptOut(ctx, reg, backend) {
-				if cache, err := loadCache(CacheKey{Type: entityType, Backend: backend}); err == nil {
+				if cache, err := cache.Load(cache.Ref{Type: entityType, Backend: backend}); err == nil {
 					if content, _, ok := cache.Get(id, resolveCacheMaxAge(reg), time.Now()); ok {
 						entity = content
 					}
@@ -648,12 +652,12 @@ func mergeChanges(ctx context.Context, backend string, l *Ledger, consumerID str
 			if content, ok := confirmed[id]; ok {
 				entity = content
 			}
-			out = append(out, changesEntry{Change: ChangeRemoved, Source: backend, Entity: entity})
+			out = append(out, changesEntry{Change: ledger.ChangeRemoved, Source: backend, Entity: entity})
 			continue
 		}
 		kind := c.Change // ChangeChanged, per ChangesSince's own contract.
 		if preCursor == 0 {
-			kind = ChangeAdded
+			kind = ledger.ChangeAdded
 		}
 		out = append(out, changesEntry{Change: kind, Source: backend, Entity: c.Entity})
 	}
@@ -666,21 +670,12 @@ func mergeChanges(ctx context.Context, backend string, l *Ledger, consumerID str
 // where advancing is meaningful (skipAdvance is false and this backend's
 // ledger was actually loaded).
 func commitAdvances(results []changesBackendResult, consumerID string) error {
-	now := time.Now()
 	for _, r := range results {
 		if r.skipAdvance || r.ledger == nil {
 			continue
 		}
-		r.ledger.AdvanceConsumer(consumerID, now)
-		// Re-read under the cycle lock and move only this consumer's cursor,
-		// forward: another poll of the key may have saved since r.ledger was
-		// loaded, and writing r.ledger back whole would undo it.
-		version := r.ledger.Version
-		err := updateLedger(context.Background(), r.key, nil, func(l *Ledger) bool {
-			l.advanceConsumerTo(consumerID, version, now)
-			return true
-		})
-		if err != nil {
+		var src changesource.ChangeSource = &changesource.LedgerSource{Key: r.key, Ledger: r.ledger}
+		if err := src.Commit(context.Background(), consumerID); err != nil {
 			return fmt.Errorf("changes: advance consumer %q for backend %q: %w", consumerID, r.backend, err)
 		}
 	}
@@ -716,10 +711,10 @@ func commitCacheTombstones(ctx context.Context, reg *Registry, entityType string
 		}
 		var removedIDs []string
 		for _, e := range r.entries {
-			if e.Change != ChangeRemoved {
+			if e.Change != ledger.ChangeRemoved {
 				continue
 			}
-			if id, err := entityID(e.Entity); err == nil {
+			if id, err := ledger.EntityID(e.Entity); err == nil {
 				removedIDs = append(removedIDs, id)
 			}
 		}
@@ -727,7 +722,7 @@ func commitCacheTombstones(ctx context.Context, reg *Registry, entityType string
 			continue
 		}
 
-		key := CacheKey{Type: entityType, Backend: r.backend}
+		key := cache.Ref{Type: entityType, Backend: r.backend}
 		ledger := r.ledger
 		consumersPassed := func(id string) bool {
 			entry, ok := ledger.Entries[id]
@@ -745,7 +740,7 @@ func commitCacheTombstones(ctx context.Context, reg *Registry, entityType string
 		// later save as separate steps let a concurrent Put or access bump
 		// overwrite these tombstones.
 		sizeCap := resolveCacheSizeCap(reg)
-		if err := updateCache(key, func(c *Cache) bool {
+		if err := cache.Update(key, func(c *cache.Cache) bool {
 			for _, id := range removedIDs {
 				c.Remove(id, now)
 			}
@@ -815,7 +810,7 @@ func changesWireFor(results []changesBackendResult) changesWire {
 // changeEntityLabel names a change's entity for the human-mode line: its id, or
 // for a ci entity (which carries no id) its pr_id, or "?".
 func changeEntityLabel(entity json.RawMessage) string {
-	if id, err := entityID(entity); err == nil {
+	if id, err := ledger.EntityID(entity); err == nil {
 		return id
 	}
 	var ci struct {

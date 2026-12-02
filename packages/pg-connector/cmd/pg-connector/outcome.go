@@ -19,6 +19,7 @@ import (
 	"github.com/phillipgreenii/x/exitcode"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/changesource"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -72,6 +73,8 @@ func TargetedExitCode(err error) int {
 		return exitcode.OK
 	case isConfigError(err):
 		return exitcode.Config
+	case errors.Is(err, changesource.ErrUnsupported):
+		return exitcode.Unsupported
 	case errors.Is(err, scriptout.ErrNotFound):
 		return exitcode.NotFound
 	case errors.Is(err, scriptout.ErrUnauthenticated):

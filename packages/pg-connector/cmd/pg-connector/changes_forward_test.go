@@ -11,6 +11,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // This file tests the forward-only mode of the changes verb
@@ -435,14 +438,14 @@ func TestForwardedChanges_RegistryNameStamps_AreOverwrittenWithRegisteredName(t 
 		t.Fatalf("the daemon's registry name leaked into the output: %s", stdout)
 	}
 	// The ledger key is the registered name too.
-	if l := mustLoadLedger(t, LedgerKey{Type: "pr", Backend: "backend-fwd-named", Query: "mine"}); l.RefreshedAt == nil {
+	if l := mustLoadLedger(t, ledger.Ref{Type: "pr", Backend: "backend-fwd-named", Query: "mine"}); l.RefreshedAt == nil {
 		t.Fatal("the registered-name ledger key was not stamped")
 	}
 }
 
-func mustLoadLedger(t *testing.T, key LedgerKey) *Ledger {
+func mustLoadLedger(t *testing.T, key ledger.Ref) *ledger.Ledger {
 	t.Helper()
-	l, err := loadLedger(key)
+	l, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger %+v: %v", key, err)
 	}
@@ -454,13 +457,13 @@ func TestForwardedChanges_StampsLedgerFromTheAnswer_NotTheClock_AndKeepsCursorAn
 	answer := fwdAnswer([]string{fwdRow("o/r#1", 1, "changed", `["title"]`, `[]`, 2)}, 8,
 		fmt.Sprintf(`[{"query":"mine","last_success_at":%q,"last_error":"origin rate limited"},{"query":"other","last_success_at":"2026-01-01T00:00:00Z"}]`, reported))
 	logPath := setupForwarding(t, "backend-fwd-stamp", map[string]string{"changes": answer})
-	key := LedgerKey{Type: "pr", Backend: "backend-fwd-stamp", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fwd-stamp", Query: "mine"}
 	seedAt := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	seedLedger(t, key, &Ledger{
-		Entries:   map[string]LedgerEntry{"o/r#1": {Hash: "h1", VersionLastChanged: 2}},
+	seedLedger(t, key, &ledger.Ledger{
+		Entries:   map[string]ledger.Entry{"o/r#1": {Hash: "h1", VersionLastChanged: 2}},
 		Version:   3,
 		Cursor:    json.RawMessage(`"opaque"`),
-		Consumers: map[string]ConsumerState{"c1": {Cursor: 2, LastSeen: seedAt}},
+		Consumers: map[string]ledger.ConsumerState{"c1": {Cursor: 2, LastSeen: seedAt}},
 	})
 
 	before := time.Now()
@@ -489,7 +492,7 @@ func TestForwardedChanges_StampsLedgerFromTheAnswer_NotTheClock_AndKeepsCursorAn
 	}
 	// Decision: only the polled query's key is stamped; no ledger file is
 	// created for a configured query nobody polled.
-	otherPath, err := ledgerPath(LedgerKey{Type: "pr", Backend: "backend-fwd-stamp", Query: "other"})
+	otherPath, err := ledger.Path(ledger.Ref{Type: "pr", Backend: "backend-fwd-stamp", Query: "other"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -502,7 +505,7 @@ func TestForwardedChanges_CachedCall_RefreshedAtIsWhatTheBackendReports_NotTheCa
 	reported := "2026-03-04T05:06:07Z"
 	answer := fwdAnswer(nil, 3, fmt.Sprintf(`[{"query":"mine","last_success_at":%q}]`, reported))
 	logPath := setupForwarding(t, "backend-fwd-cached", map[string]string{"changes": answer})
-	key := LedgerKey{Type: "pr", Backend: "backend-fwd-cached", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fwd-cached", Query: "mine"}
 
 	if _, _, code := runForwardedChanges(t, logPath, "--cached"); code != 0 {
 		t.Fatalf("exit code = %d", code)
@@ -517,7 +520,7 @@ func TestForwardedChanges_CachedCall_RefreshedAtIsWhatTheBackendReports_NotTheCa
 func TestForwardedChanges_NoRecordedSuccess_KeepsNoRefreshedAt_AndAbsentEntryStampsOnlyLastSeen(t *testing.T) {
 	answer := fwdAnswer(nil, 3, `[{"query":"mine"},{"query":"unrelated","last_success_at":"2026-01-01T00:00:00Z"}]`)
 	logPath := setupForwarding(t, "backend-fwd-nosuccess", map[string]string{"changes": answer})
-	key := LedgerKey{Type: "pr", Backend: "backend-fwd-nosuccess", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fwd-nosuccess", Query: "mine"}
 	if _, _, code := runForwardedChanges(t, logPath); code != 0 {
 		t.Fatalf("exit code = %d", code)
 	}
@@ -532,7 +535,7 @@ func TestForwardedChanges_NoRecordedSuccess_KeepsNoRefreshedAt_AndAbsentEntrySta
 	// An answer with no entry for the query stamps only last_seen.
 	answer2 := fwdAnswer(nil, 4, `[{"query":"unrelated","last_success_at":"2026-01-01T00:00:00Z"}]`)
 	logPath2 := setupForwarding(t, "backend-fwd-noentry", map[string]string{"changes": answer2})
-	key2 := LedgerKey{Type: "pr", Backend: "backend-fwd-noentry", Query: "mine"}
+	key2 := ledger.Ref{Type: "pr", Backend: "backend-fwd-noentry", Query: "mine"}
 	if _, _, code := runForwardedChanges(t, logPath2); code != 0 {
 		t.Fatalf("exit code = %d", code)
 	}
@@ -545,11 +548,11 @@ func TestForwardedChanges_NoRecordedSuccess_KeepsNoRefreshedAt_AndAbsentEntrySta
 func TestForwardedChanges_LastErrorKeepsItsAtWhileTheFailureIsCurrent(t *testing.T) {
 	answer := fwdAnswer(nil, 3, `[{"query":"mine","last_success_at":"2026-03-04T05:06:07Z","last_error":"origin down"}]`)
 	logPath := setupForwarding(t, "backend-fwd-since", map[string]string{"changes": answer})
-	key := LedgerKey{Type: "pr", Backend: "backend-fwd-since", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fwd-since", Query: "mine"}
 	since := time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC) // newer than the reported success
-	seedLedger(t, key, &Ledger{
-		Entries: map[string]LedgerEntry{}, Consumers: map[string]ConsumerState{},
-		LastError: &LedgerError{At: since, Code: "unavailable"},
+	seedLedger(t, key, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{}, Consumers: map[string]ledger.ConsumerState{},
+		LastError: &ledger.Error{At: since, Code: "unavailable"},
 	})
 	if _, _, code := runForwardedChanges(t, logPath); code != 0 {
 		t.Fatalf("exit code = %d", code)
@@ -565,11 +568,11 @@ func TestForwardedChanges_FailedCall_StampsLastSeenAndWireCode_ButNotForCallerSt
 	logPath := setupForwarding(t, "backend-fwd-failstamp", map[string]string{
 		"changes": fwdErrorEnvelope("unavailable", "daemon down"),
 	})
-	key := LedgerKey{Type: "pr", Backend: "backend-fwd-failstamp", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "backend-fwd-failstamp", Query: "mine"}
 	prior := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	seedLedger(t, key, &Ledger{
-		Entries: map[string]LedgerEntry{"o/r#9": {Hash: "h", VersionLastChanged: 1}}, Version: 1,
-		Consumers:   map[string]ConsumerState{"c1": {Cursor: 1}},
+	seedLedger(t, key, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{"o/r#9": {Hash: "h", VersionLastChanged: 1}}, Version: 1,
+		Consumers:   map[string]ledger.ConsumerState{"c1": {Cursor: 1}},
 		RefreshedAt: &prior,
 	})
 	before := time.Now()
@@ -594,7 +597,7 @@ func TestForwardedChanges_FailedCall_StampsLastSeenAndWireCode_ButNotForCallerSt
 	logPath2 := setupForwarding(t, "backend-fwd-failexpired", map[string]string{
 		"changes": fwdErrorEnvelope("invalid_argument", "cursor_expired: re-run with --reset"),
 	})
-	key2 := LedgerKey{Type: "pr", Backend: "backend-fwd-failexpired", Query: "mine"}
+	key2 := ledger.Ref{Type: "pr", Backend: "backend-fwd-failexpired", Query: "mine"}
 	if _, _, code := runForwardedChanges(t, logPath2); code == 0 {
 		t.Fatal("exit code = 0 for cursor_expired")
 	}
@@ -614,8 +617,8 @@ func TestForwardedChanges_WritesNoCacheEntryAndNoTombstone(t *testing.T) {
 	if _, _, code := runForwardedChanges(t, logPath); code != 0 {
 		t.Fatalf("exit code = %d", code)
 	}
-	for _, key := range []CacheKey{{Type: "pr", Backend: "backend-fwd-nocache"}} {
-		path, err := cachePath(key)
+	for _, key := range []cache.Ref{{Type: "pr", Backend: "backend-fwd-nocache"}} {
+		path, err := cache.Path(key)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -624,7 +627,7 @@ func TestForwardedChanges_WritesNoCacheEntryAndNoTombstone(t *testing.T) {
 		}
 	}
 	// And the ledger holds no entity index for the key.
-	if l := mustLoadLedger(t, LedgerKey{Type: "pr", Backend: "backend-fwd-nocache", Query: "mine"}); len(l.Entries) != 0 || l.Version != 0 {
+	if l := mustLoadLedger(t, ledger.Ref{Type: "pr", Backend: "backend-fwd-nocache", Query: "mine"}); len(l.Entries) != 0 || l.Version != 0 {
 		t.Fatalf("a forwarded call indexed entities in the ledger: %+v", l)
 	}
 }
@@ -734,7 +737,7 @@ func TestForwardedChanges_OneOwningOneNonOwning_EachTakesItsOwnPath(t *testing.T
 		t.Fatalf("non-owning backend requests = %v", opsOf(plainReqs))
 	}
 	// The non-owning backend's ledger path advanced its consumer as before.
-	if l := mustLoadLedger(t, LedgerKey{Type: "pr", Backend: "backend-fwd-mix-plain", Query: "mine"}); l.Consumers["c1"].Cursor != l.Version || len(l.Entries) != 1 {
+	if l := mustLoadLedger(t, ledger.Ref{Type: "pr", Backend: "backend-fwd-mix-plain", Query: "mine"}); l.Consumers["c1"].Cursor != l.Version || len(l.Entries) != 1 {
 		t.Fatalf("ledger path did not run for the non-owning backend: %+v", l)
 	}
 }

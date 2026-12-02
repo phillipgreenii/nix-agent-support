@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/spf13/cobra"
 )
 
@@ -33,8 +35,8 @@ import (
 // any value in that field. CacheKey has no Query field, so this filter
 // takes only typ/backend. Order is preserved from keys (ListCacheKeys'
 // own directory-scan order).
-func filterCacheKeys(keys []CacheKey, typ, backend string) []CacheKey {
-	out := make([]CacheKey, 0, len(keys))
+func filterCacheKeys(keys []cache.Ref, typ, backend string) []cache.Ref {
+	out := make([]cache.Ref, 0, len(keys))
 	for _, k := range keys {
 		if typ != "" && k.Type != typ {
 			continue
@@ -79,14 +81,14 @@ func newCacheShowCmd() *cobra.Command {
 	cmd.Flags().StringVar(&typ, "type", "", "filter to this entity type")
 	cmd.Flags().StringVar(&backend, "backend", "", "filter to this backend")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		keys, err := ListCacheKeys()
+		keys, err := cache.ListKeys()
 		if err != nil {
 			return err
 		}
 		matched := filterCacheKeys(keys, typ, backend)
 		rows := make([]cacheShowRow, 0, len(matched))
 		for _, k := range matched {
-			c, err := loadCache(k)
+			c, err := cache.Load(k)
 			if err != nil {
 				return err
 			}
@@ -100,7 +102,7 @@ func newCacheShowCmd() *cobra.Command {
 // buildCacheShowRow assembles k's own show row from c, counting live
 // (RemovedAt == nil) and tombstoned (RemovedAt != nil) entries
 // separately.
-func buildCacheShowRow(k CacheKey, c *Cache) cacheShowRow {
+func buildCacheShowRow(k cache.Ref, c *cache.Cache) cacheShowRow {
 	row := cacheShowRow{Type: k.Type, Backend: k.Backend}
 	for _, entry := range c.Entries {
 		if entry.RemovedAt != nil {
@@ -147,14 +149,14 @@ func newCacheClearCmd() *cobra.Command {
 	cmd.Flags().StringVar(&typ, "type", "", "filter to this entity type")
 	cmd.Flags().StringVar(&backend, "backend", "", "filter to this backend")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		keys, err := ListCacheKeys()
+		keys, err := cache.ListKeys()
 		if err != nil {
 			return err
 		}
 		matched := filterCacheKeys(keys, typ, backend)
 		result := cacheClearResult{Cleared: make([]cacheClearRow, 0, len(matched))}
 		for _, k := range matched {
-			if err := deleteCache(k); err != nil {
+			if err := cache.Delete(k); err != nil {
 				return err
 			}
 			result.Cleared = append(result.Cleared, cacheClearRow(k))

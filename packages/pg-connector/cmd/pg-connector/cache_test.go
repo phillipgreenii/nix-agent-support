@@ -9,12 +9,14 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
 )
 
 func TestCacheGet_AbsentTombstonedAndStale(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	tombstoned := now.Add(-time.Minute)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"tombstoned": {Content: json.RawMessage(`{"id":"tombstoned"}`), AsOf: now, RemovedAt: &tombstoned},
 		"stale":      {Content: json.RawMessage(`{"id":"stale"}`), AsOf: now.Add(-2 * time.Hour)},
 		"live":       {Content: json.RawMessage(`{"id":"live"}`), AsOf: now.Add(-time.Minute)},
@@ -44,7 +46,7 @@ func TestCacheGet_AbsentTombstonedAndStale(t *testing.T) {
 func TestCachePut_StoresAndClearsTombstone(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	removedAt := now.Add(-time.Hour)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"1": {Content: json.RawMessage(`{"old":true}`), AsOf: now.Add(-2 * time.Hour), RemovedAt: &removedAt},
 	}}
 
@@ -69,7 +71,7 @@ func TestCachePut_StoresAndClearsTombstone(t *testing.T) {
 func TestCacheRemove_SetsRemovedAtWithoutClearingContent(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	asOf := now.Add(-time.Minute)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"1": {Content: json.RawMessage(`{"id":"1"}`), AsOf: asOf, LastAccess: asOf},
 	}}
 
@@ -96,7 +98,7 @@ func TestCacheRemove_SetsRemovedAtWithoutClearingContent(t *testing.T) {
 func TestCacheRemove_Idempotent(t *testing.T) {
 	first := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	later := first.Add(time.Hour)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"1": {Content: json.RawMessage(`{"id":"1"}`)},
 	}}
 
@@ -111,7 +113,7 @@ func TestCacheRemove_Idempotent(t *testing.T) {
 
 func TestCacheMarkAccessed_UpdatesLastAccessOrNoopIfAbsent(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"1": {LastAccess: now.Add(-time.Hour)},
 	}}
 
@@ -129,7 +131,7 @@ func TestCacheMarkAccessed_UpdatesLastAccessOrNoopIfAbsent(t *testing.T) {
 func TestCacheEvict_LRUDropsOnlyLiveEntriesOverSizeCap(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	removedAt := now.Add(-time.Minute)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"oldest": {LastAccess: now.Add(-3 * time.Hour)},
 		"middle": {LastAccess: now.Add(-2 * time.Hour)},
 		"newest": {LastAccess: now.Add(-time.Hour)},
@@ -158,7 +160,7 @@ func TestCacheEvict_TombstoneRetentionEitherConditionDrops(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	expired := now.Add(-8 * 24 * time.Hour)
 	recentButPassed := now.Add(-time.Hour)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"expired-by-time":     {RemovedAt: &expired},
 		"passed-by-consumers": {RemovedAt: &recentButPassed},
 	}}
@@ -176,7 +178,7 @@ func TestCacheEvict_TombstoneRetentionEitherConditionDrops(t *testing.T) {
 func TestCacheEvict_TombstoneSurvivesWhenNeitherConditionHolds(t *testing.T) {
 	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	recent := now.Add(-time.Hour)
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"1": {RemovedAt: &recent},
 	}}
 
@@ -190,11 +192,11 @@ func TestCacheEvict_TombstoneSurvivesWhenNeitherConditionHolds(t *testing.T) {
 func TestCacheSaveLoad_RoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := CacheKey{Type: "pr", Backend: "pg-connector-fake-backend"}
+	key := cache.Ref{Type: "pr", Backend: "pg-connector-fake-backend"}
 
 	removedAt := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	c := &Cache{
-		Entries: map[string]CacheEntry{
+	c := &cache.Cache{
+		Entries: map[string]cache.Entry{
 			"1": {
 				Content:    json.RawMessage(`{"id":"1"}`),
 				AsOf:       time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC),
@@ -204,11 +206,11 @@ func TestCacheSaveLoad_RoundTrip(t *testing.T) {
 		},
 	}
 
-	if err := saveCache(key, c); err != nil {
+	if err := cache.Save(key, c); err != nil {
 		t.Fatalf("saveCache: %v", err)
 	}
 
-	loaded, err := loadCache(key)
+	loaded, err := cache.Load(key)
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}
@@ -244,9 +246,9 @@ func TestCacheSaveLoad_RoundTrip(t *testing.T) {
 func TestCacheSaveLoad_ConcurrentAccessDoesNotCorruptFile(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := CacheKey{Type: "pr", Backend: "pg-connector-fake-backend"}
+	key := cache.Ref{Type: "pr", Backend: "pg-connector-fake-backend"}
 
-	if err := saveCache(key, newEmptyCache()); err != nil {
+	if err := cache.Save(key, cache.NewEmpty()); err != nil {
 		t.Fatalf("seed saveCache: %v", err)
 	}
 
@@ -255,14 +257,14 @@ func TestCacheSaveLoad_ConcurrentAccessDoesNotCorruptFile(t *testing.T) {
 	worker := func(tag string) {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			c, err := loadCache(key)
+			c, err := cache.Load(key)
 			if err != nil {
 				t.Errorf("%s: loadCache: %v", tag, err)
 				return
 			}
 			id := fmt.Sprintf("%s-%d", tag, i)
 			c.Put(id, json.RawMessage(fmt.Sprintf(`{"id":%q}`, id)), time.Now(), time.Now())
-			if err := saveCache(key, c); err != nil {
+			if err := cache.Save(key, c); err != nil {
 				t.Errorf("%s: saveCache: %v", tag, err)
 				return
 			}
@@ -274,7 +276,7 @@ func TestCacheSaveLoad_ConcurrentAccessDoesNotCorruptFile(t *testing.T) {
 	go worker("goroutine-b")
 	wg.Wait()
 
-	path, err := cachePath(key)
+	path, err := cache.Path(key)
 	if err != nil {
 		t.Fatalf("cachePath: %v", err)
 	}
@@ -282,7 +284,7 @@ func TestCacheSaveLoad_ConcurrentAccessDoesNotCorruptFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read final cache file: %v", err)
 	}
-	var final Cache
+	var final cache.Cache
 	if err := json.Unmarshal(data, &final); err != nil {
 		t.Fatalf("final cache file is not valid JSON: %v\ncontent: %s", err, data)
 	}
@@ -292,21 +294,21 @@ func TestCacheListKeys_RoundTrips(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	keys := []CacheKey{
+	keys := []cache.Ref{
 		{Type: "pr", Backend: "pg-connector-pr-github"},
 		{Type: "issue", Backend: "pg-connector-issue-beads"},
 	}
 	for _, k := range keys {
-		if err := saveCache(k, newEmptyCache()); err != nil {
+		if err := cache.Save(k, cache.NewEmpty()); err != nil {
 			t.Fatalf("saveCache(%+v): %v", k, err)
 		}
 	}
 
-	got, err := ListCacheKeys()
+	got, err := cache.ListKeys()
 	if err != nil {
 		t.Fatalf("ListCacheKeys: %v", err)
 	}
-	gotSet := map[CacheKey]bool{}
+	gotSet := map[cache.Ref]bool{}
 	for _, k := range got {
 		gotSet[k] = true
 	}
@@ -316,10 +318,10 @@ func TestCacheListKeys_RoundTrips(t *testing.T) {
 		}
 	}
 
-	if err := deleteCache(keys[0]); err != nil {
+	if err := cache.Delete(keys[0]); err != nil {
 		t.Fatalf("deleteCache(%+v): %v", keys[0], err)
 	}
-	got, err = ListCacheKeys()
+	got, err = cache.ListKeys()
 	if err != nil {
 		t.Fatalf("ListCacheKeys after delete: %v", err)
 	}
@@ -333,19 +335,19 @@ func TestCacheListKeys_RoundTrips(t *testing.T) {
 func TestCacheDelete_RemovesFileEntirely(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := CacheKey{Type: "pr", Backend: "pg-connector-fake-backend"}
+	key := cache.Ref{Type: "pr", Backend: "pg-connector-fake-backend"}
 
-	c := newEmptyCache()
+	c := cache.NewEmpty()
 	c.Put("1", json.RawMessage(`{"id":"1"}`), time.Now(), time.Now())
-	if err := saveCache(key, c); err != nil {
+	if err := cache.Save(key, c); err != nil {
 		t.Fatalf("saveCache: %v", err)
 	}
 
-	if err := deleteCache(key); err != nil {
+	if err := cache.Delete(key); err != nil {
 		t.Fatalf("deleteCache: %v", err)
 	}
 
-	reloaded, err := loadCache(key)
+	reloaded, err := cache.Load(key)
 	if err != nil {
 		t.Fatalf("loadCache after delete: %v", err)
 	}

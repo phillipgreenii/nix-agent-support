@@ -21,6 +21,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/changesource"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
@@ -75,7 +76,8 @@ func newChangesAckCmd(entityType string) *cobra.Command {
 		if !owns {
 			return report(nil, scriptout.WrapError(scriptout.ErrInvalidArgument, fmt.Sprintf("%s instance %q does not own changes (its capabilities do not declare owns_changes): changes-ack exists only for a backend that owns its changes", entityType, backend)))
 		}
-		resp, callErr := invokeOne(cmd.Context(), reg, backend, "changes_ack", ackCallArgs(consumer, query, nextSeq))
+		var src changesource.ChangeSource = &feedSource{reg: reg, backend: backend, query: query}
+		resp, callErr := src.AckThrough(cmd.Context(), consumer, query, nextSeq)
 		return report(resp, callErr)
 	}
 	return cmd

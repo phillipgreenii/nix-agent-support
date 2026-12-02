@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 func corruptAsides(t *testing.T, path string) []string {
@@ -19,8 +22,8 @@ func corruptAsides(t *testing.T, path string) []string {
 
 func TestLoadLedgerQuarantinesUndecodableFile(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	key := LedgerKey{Type: "pr", Backend: "gh", Query: "q"}
-	path, err := ledgerPath(key)
+	key := ledger.Ref{Type: "pr", Backend: "gh", Query: "q"}
+	path, err := ledger.Path(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +35,7 @@ func TestLoadLedgerQuarantinesUndecodableFile(t *testing.T) {
 	}
 
 	for call := 1; call <= 2; call++ {
-		l, err := loadLedger(key)
+		l, err := ledger.Load(key)
 		if err != nil {
 			t.Fatalf("call %d: loadLedger error: %v", call, err)
 		}
@@ -50,8 +53,8 @@ func TestLoadLedgerQuarantinesUndecodableFile(t *testing.T) {
 
 func TestLoadCacheQuarantinesUndecodableFile(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	key := CacheKey{Type: "pr", Backend: "gh"}
-	path, err := cachePath(key)
+	key := cache.Ref{Type: "pr", Backend: "gh"}
+	path, err := cache.Path(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +64,7 @@ func TestLoadCacheQuarantinesUndecodableFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"entries`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c, err := loadCache(key)
+	c, err := cache.Load(key)
 	if err != nil {
 		t.Fatalf("loadCache error: %v", err)
 	}
@@ -83,13 +86,13 @@ func TestWriteFileAtomicRemovesOnlyStaleTemps(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	old := time.Now().Add(-2 * staleTempAge)
+	old := time.Now().Add(-2 * ledger.StaleTempAge)
 	for _, p := range []string{stale, other} {
 		if err := os.Chtimes(p, old, old); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := writeFileAtomic(filepath.Join(dir, "l.json"), []byte("{}")); err != nil {
+	if err := ledger.WriteFileAtomic(filepath.Join(dir, "l.json"), []byte("{}")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(stale); err == nil {
@@ -105,22 +108,22 @@ func TestWriteFileAtomicRemovesOnlyStaleTemps(t *testing.T) {
 
 func TestWriteFileAtomicSyncsBeforeRenameAndDirAfter(t *testing.T) {
 	var steps []string
-	orig := atomicFS
-	t.Cleanup(func() { atomicFS = orig })
-	atomicFS.Sync = func(f *os.File) error {
+	orig := ledger.AtomicFS
+	t.Cleanup(func() { ledger.AtomicFS = orig })
+	ledger.AtomicFS.Sync = func(f *os.File) error {
 		steps = append(steps, "sync")
 		return orig.Sync(f)
 	}
-	atomicFS.Rename = func(a, b string) error {
+	ledger.AtomicFS.Rename = func(a, b string) error {
 		steps = append(steps, "rename")
 		return orig.Rename(a, b)
 	}
-	atomicFS.SyncDir = func(d string) error {
+	ledger.AtomicFS.SyncDir = func(d string) error {
 		steps = append(steps, "syncdir")
 		return orig.SyncDir(d)
 	}
 	dir := t.TempDir()
-	if err := writeFileAtomic(filepath.Join(dir, "l.json"), []byte("{}")); err != nil {
+	if err := ledger.WriteFileAtomic(filepath.Join(dir, "l.json"), []byte("{}")); err != nil {
 		t.Fatal(err)
 	}
 	if got := strings.Join(steps, ","); got != "sync,rename,syncdir" {

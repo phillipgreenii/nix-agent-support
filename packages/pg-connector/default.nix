@@ -67,6 +67,7 @@ mkGoApp {
       ./cmd
       ./pkg
       ./client
+      ./internal
       ./default.nix
       ./pg-connector-github.nix
       ./pg-connector-issue-beads.nix

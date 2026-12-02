@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 )
 
@@ -179,7 +181,7 @@ func TestRun_PrList_Truncated_PropagatesFromBackend(t *testing.T) {
 
 func TestCanonicalHashExcluding_DottedPaths(t *testing.T) {
 	h := func(js string, excludes ...string) string {
-		s, err := canonicalHashExcluding(json.RawMessage(js), excludes)
+		s, err := ledger.CanonicalHashExcluding(json.RawMessage(js), excludes)
 		if err != nil {
 			t.Fatal(err)
 		}

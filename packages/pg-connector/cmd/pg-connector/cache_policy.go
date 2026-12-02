@@ -22,6 +22,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/gofrs/flock"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
@@ -61,7 +64,7 @@ func parseCacheDuration(v string) (time.Duration, bool) {
 	if strings.EqualFold(v, "off") {
 		return 0, true
 	}
-	d, ok := parseDayDuration(v)
+	d, ok := ledger.ParseDayDuration(v)
 	if !ok {
 		parsed, err := time.ParseDuration(v)
 		if err != nil {
@@ -108,7 +111,7 @@ func queryMembers(reg *Registry, entityType, backend, query string) (map[string]
 	if err := ensureLedgerDirExists(); err != nil {
 		return nil, false
 	}
-	l, err := loadLedgerAdopting(LedgerKey{Type: entityType, Backend: backend, Query: query}, reg.PreviousNames(backend))
+	l, err := ledger.LoadAdopting(ledger.Ref{Type: entityType, Backend: backend, Query: query}, reg.PreviousNames(backend))
 	if err != nil {
 		return nil, false
 	}
@@ -182,8 +185,8 @@ func lookupShowCache(ctx context.Context, reg *Registry, entityType string, back
 	}
 	now := time.Now()
 	for _, b := range backends {
-		key := CacheKey{Type: entityType, Backend: b}
-		c, err := loadCache(key)
+		key := cache.Ref{Type: entityType, Backend: b}
+		c, err := cache.Load(key)
 		if err != nil {
 			continue
 		}
@@ -197,7 +200,7 @@ func lookupShowCache(ctx context.Context, reg *Registry, entityType string, back
 		// Best-effort LRU bump on the CURRENT file (updateCache), so it cannot
 		// overwrite a tombstone written since c was read; the hit is served
 		// regardless.
-		_ = updateCache(key, func(cur *Cache) bool { cur.MarkAccessed(id, now); return true })
+		_ = cache.Update(key, func(cur *cache.Cache) bool { cur.MarkAccessed(id, now); return true })
 		return showCacheHit{backend: b, content: content, asOf: asOf}, true
 	}
 	return showCacheHit{}, false
@@ -210,7 +213,7 @@ func lookupShowCache(ctx context.Context, reg *Registry, entityType string, back
 // a lock fault can never turn a read into a failure.
 func acquireShowFlight(ctx context.Context, entityType, id string) (release func(), waited bool) {
 	noop := func() {}
-	dir, err := cacheDir()
+	dir, err := cache.Dir()
 	if err != nil {
 		return noop, false
 	}
@@ -219,7 +222,7 @@ func acquireShowFlight(ctx context.Context, entityType, id string) (release func
 		return noop, false
 	}
 	sum := sha256.Sum256([]byte(id))
-	fl := flock.New(filepath.Join(flightDir, entityType+ledgerKeySeparator+hex.EncodeToString(sum[:12])+".lock"))
+	fl := flock.New(filepath.Join(flightDir, entityType+ledger.KeySeparator+hex.EncodeToString(sum[:12])+".lock"))
 	if locked, err := fl.TryLock(); err == nil && locked {
 		return func() { _ = fl.Unlock() }, false
 	}
@@ -321,7 +324,7 @@ func dispatchShowWatch(ctx context.Context, reg *Registry, entityType, id, pinne
 		out.Result = annotateServed(resp.Result, servedFromCache, entityAgeSeconds(resp.Result, time.Now()))
 		return &out, nil
 	}
-	putLiveEntityLevel(ctx, reg, entityType, backend, resp.Result, CacheLevelDetail)
+	putLiveEntityLevel(ctx, reg, entityType, backend, resp.Result, cache.LevelDetail)
 	out := *resp
 	out.Result = annotateServed(resp.Result, servedFromOrigin, 0)
 	return &out, nil
@@ -353,8 +356,8 @@ func invalidateEntity(ctx context.Context, reg *Registry, entityType, id, pinned
 	release, _ := acquireShowFlight(context.WithoutCancel(ctx), entityType, id)
 	defer release()
 	for _, b := range backends {
-		key := CacheKey{Type: entityType, Backend: b}
-		_ = updateCache(key, func(c *Cache) bool { return c.Drop(id) })
+		key := cache.Ref{Type: entityType, Backend: b}
+		_ = cache.Update(key, func(c *cache.Cache) bool { return c.Drop(id) })
 	}
 }
 
@@ -392,7 +395,7 @@ type cacheWrite struct {
 	asOf    time.Time
 	// level, when set, overrides the level the batch is written at (the
 	// refresher writes detail and summary entities in one batch).
-	level CacheLevel
+	level cache.Level
 	// refreshed stamps the entry with the refresher's freshness stamp
 	// (Cache.PutRefreshed, INV-CACHE-6).
 	refreshed bool
@@ -402,7 +405,7 @@ type cacheWrite struct {
 // backend)'s cache at level with one load and one save, gated by cacheEnabled
 // exactly like putEntityCacheLevel and, like it, best-effort: nothing here
 // may turn a completed read into a reported failure.
-func putEntitiesCacheLevel(ctx context.Context, reg *Registry, entityType, backend string, writes []cacheWrite, level CacheLevel) {
+func putEntitiesCacheLevel(ctx context.Context, reg *Registry, entityType, backend string, writes []cacheWrite, level cache.Level) {
 	if len(writes) == 0 {
 		return
 	}
@@ -413,11 +416,11 @@ func putEntitiesCacheLevel(ctx context.Context, reg *Registry, entityType, backe
 	if err := ensureCacheDirExists(); err != nil {
 		return
 	}
-	key := CacheKey{Type: entityType, Backend: backend}
+	key := cache.Ref{Type: entityType, Backend: backend}
 	now := time.Now()
 	sort.SliceStable(writes, func(i, j int) bool { return writes[i].id < writes[j].id })
 	sizeCap := resolveCacheSizeCap(reg)
-	_ = updateCache(key, func(c *Cache) bool {
+	_ = cache.Update(key, func(c *cache.Cache) bool {
 		for _, w := range writes {
 			lv := level
 			if w.level != "" {
@@ -464,5 +467,5 @@ func putLiveEntities(ctx context.Context, reg *Registry, entityType, backend str
 			writes = append(writes, w)
 		}
 	}
-	putEntitiesCacheLevel(ctx, reg, entityType, backend, writes, CacheLevelSummary)
+	putEntitiesCacheLevel(ctx, reg, entityType, backend, writes, cache.LevelSummary)
 }

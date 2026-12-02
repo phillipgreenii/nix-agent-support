@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/spf13/pflag"
 )
 
@@ -63,7 +65,7 @@ func runCiChanges(t *testing.T, logPath string, extra ...string) (stdout, stderr
 // assertNoLedgerFiles fails if any ledger file exists under stateDir.
 func assertNoLedgerFiles(t *testing.T, stateDir string) {
 	t.Helper()
-	entries, err := os.ReadDir(filepath.Join(stateDir, ledgerSubdir, ledgerDirName))
+	entries, err := os.ReadDir(filepath.Join(stateDir, ledger.Subdir, ledger.DirName))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return
@@ -146,12 +148,12 @@ func TestCiChanges_OwningBackend_ForwardsCIShapedRows_AcksAfterFlush(t *testing.
 		t.Fatalf("changes_ack sent before the output was written: %v", opsOf(reqs))
 	}
 	// The ci key (and only it) is stamped from sources_freshness.
-	l := mustLoadLedger(t, LedgerKey{Type: "ci", Backend: "backend-ci-owning", Query: "mine"})
+	l := mustLoadLedger(t, ledger.Ref{Type: "ci", Backend: "backend-ci-owning", Query: "mine"})
 	if l.RefreshedAt == nil || l.RefreshedAt.UTC().Format("2006-01-02T15:04:05Z") != "2026-03-04T05:06:07Z" || l.Consumers["c1"].LastSeen.IsZero() {
 		t.Fatalf("ci ledger key not stamped: %+v", l)
 	}
 	var files []string
-	entries, _ := os.ReadDir(filepath.Join(stateDir, ledgerSubdir, ledgerDirName))
+	entries, _ := os.ReadDir(filepath.Join(stateDir, ledger.Subdir, ledger.DirName))
 	for _, e := range entries {
 		if strings.HasSuffix(e.Name(), ".json") {
 			files = append(files, e.Name())
@@ -258,7 +260,7 @@ func TestCiChanges_MixedRegistry_AnswersTheOwningOne_ReportsTheOther(t *testing.
 	if len(requestsFor(own, "changes")) != 1 || len(requestsFor(own, "changes_ack")) != 1 {
 		t.Fatalf("owning backend requests = %v", opsOf(own))
 	}
-	entries, _ := os.ReadDir(filepath.Join(stateDir, ledgerSubdir, ledgerDirName))
+	entries, _ := os.ReadDir(filepath.Join(stateDir, ledger.Subdir, ledger.DirName))
 	for _, e := range entries {
 		if strings.Contains(e.Name(), "backend-ci-mix-plain") {
 			t.Fatalf("a ledger file was written for the non-owning backend: %s", e.Name())

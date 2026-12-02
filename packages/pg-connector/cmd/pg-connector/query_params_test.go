@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
 )
 
 // Tests for "issue list --param" (bead pg2-eclw3j.3): the capability check, the
@@ -144,14 +146,14 @@ func TestIssueList_Param_WritesOnlyTheReturnedEntitiesToTheSharedCache(t *testin
 	writeRecordingBackend(t, backend, filepath.Join(t.TempDir(), "log"), map[string]string{"capabilities": qpCapsDeclared, "list": list})
 	writeIssueConfigFor(t, backend)
 
-	before := cacheSaves.Load()
+	before := cache.Saves.Load()
 	if stdout, _, code := executePr(t, []string{"issue", "list", "--query", "work-items-for-pr", "--param", "repo=a/b", "--param", "pr_number=1"}); code != 0 {
 		t.Fatalf("exit %d; stdout=%s", code, stdout)
 	}
-	if got := cacheSaves.Load() - before; got != 1 {
+	if got := cache.Saves.Load() - before; got != 1 {
 		t.Fatalf("cache saves = %d, want 1", got)
 	}
-	c, err := loadCache(CacheKey{Type: "issue", Backend: backend})
+	c, err := cache.Load(cache.Ref{Type: "issue", Backend: backend})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}

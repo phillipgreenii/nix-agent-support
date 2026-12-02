@@ -23,6 +23,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/spf13/cobra"
 )
 
@@ -32,8 +35,8 @@ import (
 // corresponding field; an omitted (empty) flag matches any value in that
 // field. Order is preserved from keys (ListLedgerKeys' own directory-scan
 // order); callers needing a stable display order sort afterward.
-func filterLedgerKeys(keys []LedgerKey, typ, backend, query string) []LedgerKey {
-	out := make([]LedgerKey, 0, len(keys))
+func filterLedgerKeys(keys []ledger.Ref, typ, backend, query string) []ledger.Ref {
+	out := make([]ledger.Ref, 0, len(keys))
 	for _, k := range keys {
 		if typ != "" && k.Type != typ {
 			continue
@@ -70,19 +73,19 @@ func newLedgerCmd() *cobra.Command {
 // print an identical type/backend/query line (one per tracker) stay
 // distinguishable.
 type ledgerShowRow struct {
-	Type      string                   `json:"type"`
-	Backend   string                   `json:"backend"`
-	Query     string                   `json:"query"`
-	Instance  string                   `json:"instance,omitempty"`
-	Cursor    json.RawMessage          `json:"cursor"`
-	IndexSize int                      `json:"index_size"`
-	Version   int64                    `json:"version"`
-	Consumers map[string]ConsumerState `json:"consumers"`
+	Type      string                          `json:"type"`
+	Backend   string                          `json:"backend"`
+	Query     string                          `json:"query"`
+	Instance  string                          `json:"instance,omitempty"`
+	Cursor    json.RawMessage                 `json:"cursor"`
+	IndexSize int                             `json:"index_size"`
+	Version   int64                           `json:"version"`
+	Consumers map[string]ledger.ConsumerState `json:"consumers"`
 	// RefreshedAt/LastError are the freshness stamps (bead pg2-ll4dw.1).
 	// Both are emitted unconditionally, as null when absent, so a reader
 	// can tell "never succeeded" (INV-LEDGER-FRESH-4) from "field missing".
-	RefreshedAt *time.Time   `json:"refreshed_at"`
-	LastError   *LedgerError `json:"last_error"`
+	RefreshedAt *time.Time    `json:"refreshed_at"`
+	LastError   *ledger.Error `json:"last_error"`
 }
 
 func newLedgerShowCmd() *cobra.Command {
@@ -97,14 +100,14 @@ func newLedgerShowCmd() *cobra.Command {
 	cmd.Flags().StringVar(&query, "query", "", "filter to this named query")
 	cmd.Flags().StringVar(&consumer, "consumer", "", "narrow the printed consumer-position line(s) to this one consumer id, without narrowing which ledgers match")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		keys, err := ListLedgerKeys()
+		keys, err := ledger.ListKeys()
 		if err != nil {
 			return err
 		}
 		matched := filterLedgerKeys(keys, typ, backend, query)
 		rows := make([]ledgerShowRow, 0, len(matched))
 		for _, k := range matched {
-			l, err := loadLedger(k)
+			l, err := ledger.Load(k)
 			if err != nil {
 				return err
 			}
@@ -121,7 +124,7 @@ func newLedgerShowCmd() *cobra.Command {
 // line(s) to that one consumer id within each matching ledger, without
 // narrowing which ledgers match"); "" means every consumer this ledger
 // tracks.
-func buildLedgerShowRow(k LedgerKey, l *Ledger, consumer string) ledgerShowRow {
+func buildLedgerShowRow(k ledger.Ref, l *ledger.Ledger, consumer string) ledgerShowRow {
 	row := ledgerShowRow{
 		Type:      k.Type,
 		Backend:   k.Backend,
@@ -130,7 +133,7 @@ func buildLedgerShowRow(k LedgerKey, l *Ledger, consumer string) ledgerShowRow {
 		Cursor:    l.Cursor,
 		IndexSize: len(l.Entries),
 		Version:   l.Version,
-		Consumers: make(map[string]ConsumerState),
+		Consumers: make(map[string]ledger.ConsumerState),
 
 		RefreshedAt: l.RefreshedAt,
 		LastError:   l.LastError,
@@ -180,7 +183,7 @@ func refreshedAtText(t *time.Time) string {
 	return t.Format(time.RFC3339)
 }
 
-func lastErrorText(e *LedgerError) string {
+func lastErrorText(e *ledger.Error) string {
 	if e == nil {
 		return "none"
 	}
@@ -231,14 +234,14 @@ func newLedgerClearCmd() *cobra.Command {
 	cmd.Flags().StringVar(&backend, "backend", "", "filter to this backend")
 	cmd.Flags().StringVar(&query, "query", "", "filter to this named query")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		keys, err := ListLedgerKeys()
+		keys, err := ledger.ListKeys()
 		if err != nil {
 			return err
 		}
 		matched := filterLedgerKeys(keys, typ, backend, query)
 		result := ledgerClearResult{Cleared: make([]ledgerClearRow, 0, len(matched))}
 		for _, k := range matched {
-			if err := deleteLedger(k); err != nil {
+			if err := ledger.Delete(k); err != nil {
 				return err
 			}
 			result.Cleared = append(result.Cleared, ledgerClearRow(k))
@@ -253,14 +256,14 @@ func newLedgerClearCmd() *cobra.Command {
 		// operator-issued reset regardless of whether caching is
 		// currently opted in for that type/backend [design: docket design
 		// field, "Binding decisions"].
-		cacheKeys, err := ListCacheKeys()
+		cacheKeys, err := cache.ListKeys()
 		if err != nil {
 			return err
 		}
 		matchedCache := filterCacheKeys(cacheKeys, typ, backend)
 		result.ClearedCache = make([]cacheClearRow, 0, len(matchedCache))
 		for _, k := range matchedCache {
-			if err := deleteCache(k); err != nil {
+			if err := cache.Delete(k); err != nil {
 				return err
 			}
 			result.ClearedCache = append(result.ClearedCache, cacheClearRow(k))

@@ -14,6 +14,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -127,7 +129,7 @@ func addListFingerprint(into map[string]string, id string, entity any, excludes 
 	if err != nil {
 		return
 	}
-	fp, err := canonicalHashExcluding(raw, excludes)
+	fp, err := ledger.CanonicalHashExcluding(raw, excludes)
 	if err != nil {
 		return
 	}

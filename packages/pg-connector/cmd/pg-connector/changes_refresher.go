@@ -34,6 +34,9 @@ import (
 	"sort"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -89,7 +92,7 @@ func showEntity(ctx context.Context, reg *Registry, backend, id string) (json.Ra
 // from the membership answer only: a pass that merely failed to fetch some
 // entity is flagged on pass.incomplete, not as a truncated membership, so it
 // does not suppress removals the membership itself supports.
-func refresherListFn(ctx context.Context, reg *Registry, entityType, backend, query string, l *Ledger, after time.Duration, pass *refreshPass, lastTruncated *bool) func(json.RawMessage) ([]json.RawMessage, []string, json.RawMessage, bool, error) {
+func refresherListFn(ctx context.Context, reg *Registry, entityType, backend, query string, l *ledger.Ledger, after time.Duration, pass *refreshPass, lastTruncated *bool) func(json.RawMessage) ([]json.RawMessage, []string, json.RawMessage, bool, error) {
 	return func(json.RawMessage) ([]json.RawMessage, []string, json.RawMessage, bool, error) {
 		resp, err := invokeOne(ctx, reg, backend, "list", map[string]any{"query": query, "cursor": nil, "ids_only": true})
 		if err != nil {
@@ -101,9 +104,9 @@ func refresherListFn(ctx context.Context, reg *Registry, entityType, backend, qu
 		}
 		*lastTruncated = membership.Truncated
 
-		cache, err := loadCache(CacheKey{Type: entityType, Backend: backend})
+		held, err := cache.Load(cache.Ref{Type: entityType, Backend: backend})
 		if err != nil {
-			cache = newEmptyCache() // a cache fault must not stop a refresh; everything reads as aged
+			held = cache.NewEmpty() // a cache fault must not stop a refresh; everything reads as aged
 		}
 		now := time.Now()
 		present := make(map[string]bool, len(membership.PresentIDs))
@@ -120,11 +123,11 @@ func refresherListFn(ctx context.Context, reg *Registry, entityType, backend, qu
 			present[id] = true
 			entry, inLedger := l.Entries[id]
 			tracked := inLedger && entry.RemovedAtVersion == nil
-			if tracked && cache.RefreshYoung(id, after, now) {
+			if tracked && held.RefreshYoung(id, after, now) {
 				continue // within refresh_after: nothing to ask the origin
 			}
 			if !tracked {
-				if content, _, young := cache.GetDetail(id, after, now); young {
+				if content, _, young := held.GetDetail(id, after, now); young {
 					entities = append(entities, content) // new to the ledger, already held
 					continue
 				}
@@ -206,7 +209,7 @@ func commitCacheWrites(ctx context.Context, reg *Registry, entityType string, re
 			continue
 		}
 		var writes []cacheWrite
-		add := func(raws []json.RawMessage, level CacheLevel) {
+		add := func(raws []json.RawMessage, level cache.Level) {
 			for _, raw := range raws {
 				if w, ok := cacheWriteFor(raw); ok {
 					w.level = level
@@ -214,10 +217,10 @@ func commitCacheWrites(ctx context.Context, reg *Registry, entityType string, re
 				}
 			}
 		}
-		level := CacheLevelSummary
+		level := cache.LevelSummary
 		if r.pass != nil {
-			level = CacheLevelDetail
-			add(r.pass.fetched, CacheLevelDetail)
+			level = cache.LevelDetail
+			add(r.pass.fetched, cache.LevelDetail)
 			ids := make([]string, 0, len(r.pass.confirmed))
 			for id := range r.pass.confirmed {
 				ids = append(ids, id)
@@ -227,9 +230,9 @@ func commitCacheWrites(ctx context.Context, reg *Registry, entityType string, re
 			for _, id := range ids {
 				confirmed = append(confirmed, r.pass.confirmed[id])
 			}
-			add(confirmed, CacheLevelDetail)
+			add(confirmed, cache.LevelDetail)
 		} else {
-			add(r.listed, CacheLevelSummary)
+			add(r.listed, cache.LevelSummary)
 		}
 		putEntitiesCacheLevel(ctx, reg, entityType, r.backend, writes, level)
 	}

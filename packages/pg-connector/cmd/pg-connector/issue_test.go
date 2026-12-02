@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
@@ -1016,17 +1018,17 @@ func TestRun_IssueList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 	}, `{}`)
 	writeIssueConfigFor(t, backend)
 
-	before := cacheSaves.Load()
+	before := cache.Saves.Load()
 	stdout, _, code := executePr(t, []string{"issue", "list", "--query", "mine"})
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0; stdout=%s", code, stdout)
 	}
-	if got := cacheSaves.Load() - before; got != 1 {
+	if got := cache.Saves.Load() - before; got != 1 {
 		t.Fatalf("a %d-entity listing made %d cache saves, want exactly 1 (one load/evict/save per listing, not per entity)", n, got)
 	}
 
 	// The batch must still cache every listed entity.
-	c, err := loadCache(CacheKey{Type: "issue", Backend: backend})
+	c, err := cache.Load(cache.Ref{Type: "issue", Backend: backend})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}

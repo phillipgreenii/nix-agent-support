@@ -41,6 +41,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/client"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/ci"
@@ -162,8 +164,8 @@ func ciCacheFallback(ctx context.Context, reg *Registry, backend, prID string) (
 	if err := ensureCacheDirExists(); err != nil {
 		return nil, false
 	}
-	key := CacheKey{Type: "ci", Backend: backend}
-	c, err := loadCache(key)
+	key := cache.Ref{Type: "ci", Backend: backend}
+	c, err := cache.Load(key)
 	if err != nil {
 		return nil, false
 	}
@@ -182,7 +184,7 @@ func ciCacheFallback(ctx context.Context, reg *Registry, backend, prID string) (
 		runs[i].AsOf = asOfStr
 	}
 	c.MarkAccessed(prID, now)
-	if saveErr := updateCache(key, func(cur *Cache) bool { cur.MarkAccessed(prID, now); return true }); saveErr != nil {
+	if saveErr := cache.Update(key, func(cur *cache.Cache) bool { cur.MarkAccessed(prID, now); return true }); saveErr != nil {
 		// Best-effort persistence of the MarkAccessed bump, mirroring
 		// tryCacheFallback's own tolerance — the runs already decoded
 		// above are served regardless.
@@ -217,11 +219,11 @@ func putCIListCache(ctx context.Context, reg *Registry, backend, prID string, ru
 	if err := ensureCacheDirExists(); err != nil {
 		return
 	}
-	key := CacheKey{Type: "ci", Backend: backend}
+	key := cache.Ref{Type: "ci", Backend: backend}
 	now := time.Now()
 	asOf := ciListAsOf(runs)
 	sizeCap := resolveCacheSizeCap(reg)
-	_ = updateCache(key, func(c *Cache) bool {
+	_ = cache.Update(key, func(c *cache.Cache) bool {
 		c.Put(prID, content, asOf, now)
 		c.Evict(sizeCap, cacheTombstoneRetention, noConsumersTracked, now)
 		return true

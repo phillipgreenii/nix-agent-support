@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // The registry entry shape (bead pg2-91y12, INV-REG-4): plain string or
@@ -334,8 +336,8 @@ func TestRegistryInstances_EmptyLaterCommandWordAndInteriorUnderscoreAccepted(t 
 	if got := reg.Command("a_b"); !reflect.DeepEqual(got, []string{"bin", "--flag", ""}) {
 		t.Errorf("Command = %q", got)
 	}
-	key := LedgerKey{Type: "issue", Backend: "a_b", Query: "q"}
-	if got, ok := ledgerKeyFromFileName(ledgerFileName(key)); !ok || got != key {
+	key := ledger.Ref{Type: "issue", Backend: "a_b", Query: "q"}
+	if got, ok := ledger.KeyFromFileName(ledger.FileName(key)); !ok || got != key {
 		t.Errorf("ledger round trip = %+v, %v; want %+v", got, ok, key)
 	}
 }

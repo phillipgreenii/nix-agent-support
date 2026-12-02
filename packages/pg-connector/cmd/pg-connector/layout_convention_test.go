@@ -52,7 +52,12 @@ var allowedSharedLayout = map[string]bool{
 // author needs to import them (conformance.Run and friends) to validate
 // their own implementation against the canonical wire shape, exactly the
 // gap the design doc's Appendix A "Wire protocol and testing" flagged.
-var allowedSharedLayoutPrefixes = []string{"pkg/provider/", "pkg/scriptout/", "pkg/connectord/"}
+//
+// internal/ is the umbrella's own module-internal tree (internal/ledger,
+// internal/cache, internal/changesource, and the registry, dispatch and cli
+// packages that follow): Go's internal rule keeps it importable only from
+// inside this module, and no backend imports it.
+var allowedSharedLayoutPrefixes = []string{"pkg/provider/", "pkg/scriptout/", "pkg/connectord/", "internal/"}
 
 // mainPackageClause matches a Go source file's package clause declaring
 // "package main" as the first non-blank statement on its own line. Go

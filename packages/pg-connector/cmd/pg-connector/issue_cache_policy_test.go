@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -67,11 +70,11 @@ func TestIssueShow_ReadThroughServesWithinTTLAndFreshAsksTheOrigin(t *testing.T)
 	if n := b.calls(t, "show"); n != 2 {
 		t.Fatalf("backend show calls = %d, want 2 (the middle read is a cache hit)", n)
 	}
-	c, err := loadCache(CacheKey{Type: "issue", Backend: b.name})
+	c, err := cache.Load(cache.Ref{Type: "issue", Backend: b.name})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}
-	if e := c.Entries["PROJ-1"]; e.level() != CacheLevelDetail {
+	if e := c.Entries["PROJ-1"]; e.EffectiveLevel() != cache.LevelDetail {
 		t.Fatalf("issue cache entry level = %q, want detail", e.Level)
 	}
 }
@@ -108,7 +111,7 @@ func TestIssueShow_TypeOptOutKeepsTheOriginOnly(t *testing.T) {
 	if n := b.calls(t, "show"); n != 2 {
 		t.Fatalf("backend show calls = %d, want 2 (an opted-out type is never read through)", n)
 	}
-	if dir, err := cacheDir(); err == nil {
+	if dir, err := cache.Dir(); err == nil {
 		if _, statErr := os.Stat(filepath.Join(dir, "issue__"+b.name+".json")); statErr == nil {
 			t.Fatal("an opted-out issue type was written to the cache")
 		}
@@ -130,12 +133,12 @@ func TestIssueChangesRefresher_MembershipThenOnlyNewOrAgedThenConfirmedRemoval(t
 	if n := b.calls(t, "show"); n != 2 {
 		t.Fatalf("first pass shows = %d, want 2", n)
 	}
-	c, err := loadCache(CacheKey{Type: "issue", Backend: b.name})
+	c, err := cache.Load(cache.Ref{Type: "issue", Backend: b.name})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}
 	for _, id := range []string{"PROJ-1", "PROJ-2"} {
-		if e := c.Entries[id]; e.level() != CacheLevelDetail {
+		if e := c.Entries[id]; e.EffectiveLevel() != cache.LevelDetail {
 			t.Fatalf("cache entry %s level = %q, want detail", id, e.Level)
 		}
 	}
@@ -152,7 +155,7 @@ func TestIssueChangesRefresher_MembershipThenOnlyNewOrAgedThenConfirmedRemoval(t
 	b.setMembership(t, "PROJ-1")
 	b.set(t, "show-PROJ-2.json", `{"protocolVersion":1,"schemaVersion":1,"result":{"id":"PROJ-2","title":"t","state":"Done","as_of":"`+now.UTC().Format(time.RFC3339)+`","stale":false}}`)
 	w = runIssueChanges(t)
-	if len(w.Changes) != 1 || w.Changes[0].Change != ChangeRemoved {
+	if len(w.Changes) != 1 || w.Changes[0].Change != ledger.ChangeRemoved {
 		t.Fatalf("third pass changes = %+v, want one removed", w.Changes)
 	}
 	var e struct{ State string }

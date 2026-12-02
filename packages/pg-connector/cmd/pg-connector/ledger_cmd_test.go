@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 func decodeLedgerShowRows(t *testing.T, stdout string) []ledgerShowRow {
@@ -33,13 +36,13 @@ func TestRun_LedgerShow_PrintsCursorIndexSizeVersionAndConsumerPosition(t *testi
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-pr-github", Query: "mine"}
+	key := ledger.Ref{Type: "pr", Backend: "pg-connector-pr-github", Query: "mine"}
 	lastSeen := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	seedLedger(t, key, &Ledger{
+	seedLedger(t, key, &ledger.Ledger{
 		Cursor:  json.RawMessage(`"cursor-1"`),
-		Entries: map[string]LedgerEntry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
+		Entries: map[string]ledger.Entry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
 		Version: 1,
-		Consumers: map[string]ConsumerState{
+		Consumers: map[string]ledger.ConsumerState{
 			"c1": {Cursor: 1, LastSeen: lastSeen},
 		},
 	})
@@ -76,11 +79,11 @@ func TestRun_LedgerShow_ConsumerFilterNarrowsPositionsNotWhichLedgersMatch(t *te
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	key := LedgerKey{Type: "pr", Backend: "b", Query: "mine"}
-	seedLedger(t, key, &Ledger{
-		Entries: map[string]LedgerEntry{},
+	key := ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{},
 		Version: 0,
-		Consumers: map[string]ConsumerState{
+		Consumers: map[string]ledger.ConsumerState{
 			"c1": {Cursor: 1, LastSeen: time.Now()},
 			"c2": {Cursor: 2, LastSeen: time.Now()},
 		},
@@ -115,11 +118,11 @@ func TestLedgerClear_RemovesFileAndShowAfterwardShowsNothing(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-pr-github", Query: "mine"}
-	seedLedger(t, key, &Ledger{Entries: map[string]LedgerEntry{}, Version: 1, Consumers: map[string]ConsumerState{}})
+	key := ledger.Ref{Type: "pr", Backend: "pg-connector-pr-github", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 1, Consumers: map[string]ledger.ConsumerState{}})
 
-	cacheKey := CacheKey{Type: "pr", Backend: "pg-connector-pr-github"}
-	seedCache(t, cacheKey, &Cache{Entries: map[string]CacheEntry{
+	cacheKey := cache.Ref{Type: "pr", Backend: "pg-connector-pr-github"}
+	seedCache(t, cacheKey, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 	}})
 
@@ -144,7 +147,7 @@ func TestLedgerClear_RemovesFileAndShowAfterwardShowsNothing(t *testing.T) {
 		t.Fatalf("rows after clear = %+v, want empty", rows)
 	}
 
-	cacheKeysAfter, err := ListCacheKeys()
+	cacheKeysAfter, err := cache.ListKeys()
 	if err != nil {
 		t.Fatalf("ListCacheKeys: %v", err)
 	}
@@ -162,11 +165,11 @@ func TestLedgerClear_UnconditionalEvenWhenTypeOptedOutOfCaching(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	key := LedgerKey{Type: "pr", Backend: "b", Query: "mine"}
-	seedLedger(t, key, &Ledger{Entries: map[string]LedgerEntry{}, Version: 1, Consumers: map[string]ConsumerState{}})
+	key := ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 1, Consumers: map[string]ledger.ConsumerState{}})
 
-	cacheKey := CacheKey{Type: "pr", Backend: "b"}
-	seedCache(t, cacheKey, &Cache{Entries: map[string]CacheEntry{
+	cacheKey := cache.Ref{Type: "pr", Backend: "b"}
+	seedCache(t, cacheKey, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: []byte(`{"id":"o/r#1"}`), AsOf: time.Now().UTC()},
 	}})
 
@@ -200,10 +203,10 @@ func TestRun_LedgerShowAndClear_PartialFilterMatchesBothLedgers(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	keyA := LedgerKey{Type: "pr", Backend: "backend-a", Query: "mine"}
-	keyB := LedgerKey{Type: "pr", Backend: "backend-b", Query: "team"}
-	seedLedger(t, keyA, &Ledger{Entries: map[string]LedgerEntry{}, Version: 1, Consumers: map[string]ConsumerState{}})
-	seedLedger(t, keyB, &Ledger{Entries: map[string]LedgerEntry{}, Version: 1, Consumers: map[string]ConsumerState{}})
+	keyA := ledger.Ref{Type: "pr", Backend: "backend-a", Query: "mine"}
+	keyB := ledger.Ref{Type: "pr", Backend: "backend-b", Query: "team"}
+	seedLedger(t, keyA, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 1, Consumers: map[string]ledger.ConsumerState{}})
+	seedLedger(t, keyB, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 1, Consumers: map[string]ledger.ConsumerState{}})
 
 	stdout, _, code := executePr(t, []string{"ledger", "show", "--type", "pr"})
 	if code != 0 {
@@ -223,7 +226,7 @@ func TestRun_LedgerShowAndClear_PartialFilterMatchesBothLedgers(t *testing.T) {
 		t.Fatalf("Cleared = %+v, want both ledgers cleared by the partial --type filter alone", cleared.Cleared)
 	}
 
-	keys, err := ListLedgerKeys()
+	keys, err := ledger.ListKeys()
 	if err != nil {
 		t.Fatalf("ListLedgerKeys: %v", err)
 	}
@@ -237,8 +240,8 @@ func TestRun_LedgerShowAndClear_PartialFilterMatchesBothLedgers(t *testing.T) {
 func TestRun_LedgerShow_HumanOutput(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := LedgerKey{Type: "pr", Backend: "b", Query: "mine"}
-	seedLedger(t, key, &Ledger{Entries: map[string]LedgerEntry{}, Version: 3, Consumers: map[string]ConsumerState{}})
+	key := ledger.Ref{Type: "pr", Backend: "b", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 3, Consumers: map[string]ledger.ConsumerState{}})
 
 	stdout, _, code := executePr(t, []string{"--output", "human", "ledger", "show"})
 	if code != 0 {

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 	"github.com/spf13/cobra"
 )
@@ -323,7 +325,7 @@ func TestPrList_Bounded_SkipsCacheFallback(t *testing.T) {
 		"list": `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unavailable","message":"backend down"}}`,
 	}, `{}`)
 	writeBackendsConfig(t, "pr", "be-pr-down", "")
-	seedCache(t, CacheKey{Type: "pr", Backend: "be-pr-down"}, &Cache{Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "pr", Backend: "be-pr-down"}, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {
 			Content:    json.RawMessage(`{"id":"o/r#1","repo":"o/r","number":1,"title":"t","state":"open","branch":"b","base":"main","author":"a","url":"u","draft":false,"merged":false,"as_of":"2026-01-01T00:00:00Z","stale":false}`),
 			AsOf:       time.Now(),

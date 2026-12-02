@@ -19,6 +19,8 @@ import (
 	"sort"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -34,7 +36,7 @@ import (
 // the seam rather than touching cache.go's own locking code (this
 // docket's sibling packet's file).
 func ensureCacheDirExists() error {
-	dir, err := cacheDir()
+	dir, err := cache.Dir()
 	if err != nil {
 		return err
 	}
@@ -166,8 +168,8 @@ func tryCacheFallback(ctx context.Context, reg *Registry, entityType, backend, i
 	if err := ensureCacheDirExists(); err != nil {
 		return nil, false
 	}
-	key := CacheKey{Type: entityType, Backend: backend}
-	c, err := loadCache(key)
+	key := cache.Ref{Type: entityType, Backend: backend}
+	c, err := cache.Load(key)
 	if err != nil {
 		return nil, false
 	}
@@ -178,7 +180,7 @@ func tryCacheFallback(ctx context.Context, reg *Registry, entityType, backend, i
 		return nil, false
 	}
 	c.MarkAccessed(id, now)
-	if saveErr := updateCache(key, func(cur *Cache) bool { cur.MarkAccessed(id, now); return true }); saveErr != nil {
+	if saveErr := cache.Update(key, func(cur *cache.Cache) bool { cur.MarkAccessed(id, now); return true }); saveErr != nil {
 		// Best-effort persistence of the MarkAccessed bump — the entity
 		// this call already has decoded in hand is served regardless,
 		// mirroring this docket's existing Evict/saveCache error
@@ -219,8 +221,8 @@ func cacheFallbackEntities(ctx context.Context, reg *Registry, entityType, backe
 	if !ok {
 		return nil, nil, false
 	}
-	key := CacheKey{Type: entityType, Backend: backend}
-	c, err := loadCache(key)
+	key := cache.Ref{Type: entityType, Backend: backend}
+	c, err := cache.Load(key)
 	if err != nil {
 		return nil, nil, false
 	}
@@ -258,7 +260,7 @@ func cacheFallbackEntities(ctx context.Context, reg *Registry, entityType, backe
 	if len(entries) == 0 {
 		return nil, nil, false
 	}
-	if saveErr := updateCache(key, func(cur *Cache) bool {
+	if saveErr := cache.Update(key, func(cur *cache.Cache) bool {
 		for _, id := range marked {
 			cur.MarkAccessed(id, now)
 		}
@@ -311,13 +313,13 @@ type liveEntityMeta struct {
 // path, never something that may turn a successful live read into a
 // reported failure [design: docket design field, "Binding decisions"].
 func putLiveEntity(ctx context.Context, reg *Registry, entityType, backend string, content json.RawMessage) {
-	putLiveEntityLevel(ctx, reg, entityType, backend, content, CacheLevelSummary)
+	putLiveEntityLevel(ctx, reg, entityType, backend, content, cache.LevelSummary)
 }
 
 // putLiveEntityLevel is putLiveEntity with an explicit level: a `show` answer
 // is written at CacheLevelDetail, a `list` entity at CacheLevelSummary
 // (INV-CACHE-2).
-func putLiveEntityLevel(ctx context.Context, reg *Registry, entityType, backend string, content json.RawMessage, level CacheLevel) {
+func putLiveEntityLevel(ctx context.Context, reg *Registry, entityType, backend string, content json.RawMessage, level cache.Level) {
 	if backend == "" {
 		return
 	}
@@ -348,7 +350,7 @@ func putLiveEntityLevel(ctx context.Context, reg *Registry, entityType, backend 
 // docket design field, "Binding decisions", "Put/Evict/saveCache on the
 // live-success path MUST happen only after the response has already been
 // computed for the caller"].
-func putEntityCacheLevel(ctx context.Context, reg *Registry, entityType, backend, id string, content json.RawMessage, asOf time.Time, level CacheLevel) {
+func putEntityCacheLevel(ctx context.Context, reg *Registry, entityType, backend, id string, content json.RawMessage, asOf time.Time, level cache.Level) {
 	enabled, err := cacheEnabled(ctx, reg, entityType, backend)
 	if err != nil || !enabled {
 		return
@@ -356,10 +358,10 @@ func putEntityCacheLevel(ctx context.Context, reg *Registry, entityType, backend
 	if err := ensureCacheDirExists(); err != nil {
 		return
 	}
-	key := CacheKey{Type: entityType, Backend: backend}
+	key := cache.Ref{Type: entityType, Backend: backend}
 	now := time.Now()
 	sizeCap := resolveCacheSizeCap(reg)
-	_ = updateCache(key, func(c *Cache) bool {
+	_ = cache.Update(key, func(c *cache.Cache) bool {
 		c.PutLevel(id, content, asOf, now, level)
 		c.Evict(sizeCap, cacheTombstoneRetention, noConsumersTracked, now)
 		return true

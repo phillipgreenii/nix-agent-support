@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // Legacy-name ledger adoption (bead pg2-ik9ew): renaming a backend changes
@@ -22,26 +24,26 @@ const (
 	adoptNewName = "pg-connector-issue-beads-zr"
 )
 
-func adoptKeys(instance string) (legacy, current LedgerKey) {
-	return LedgerKey{Type: "issue", Backend: adoptOldName, Query: "work-beads", Instance: instance},
-		LedgerKey{Type: "issue", Backend: adoptNewName, Query: "work-beads", Instance: instance}
+func adoptKeys(instance string) (legacy, current ledger.Ref) {
+	return ledger.Ref{Type: "issue", Backend: adoptOldName, Query: "work-beads", Instance: instance},
+		ledger.Ref{Type: "issue", Backend: adoptNewName, Query: "work-beads", Instance: instance}
 }
 
-func legacyFixtureLedger(version int64) *Ledger {
-	return &Ledger{
+func legacyFixtureLedger(version int64) *ledger.Ledger {
+	return &ledger.Ledger{
 		Cursor: json.RawMessage(`"cur"`),
-		Entries: map[string]LedgerEntry{
+		Entries: map[string]ledger.Entry{
 			"zr-1": {Hash: "h1", VersionLastChanged: 2},
 			"zr-2": {Hash: "h2", VersionLastChanged: version},
 		},
 		Version:   version,
-		Consumers: map[string]ConsumerState{"pg-router": {Cursor: version, LastSeen: time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)}},
+		Consumers: map[string]ledger.ConsumerState{"pg-router": {Cursor: version, LastSeen: time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)}},
 	}
 }
 
-func readLedgerBytes(t *testing.T, key LedgerKey) []byte {
+func readLedgerBytes(t *testing.T, key ledger.Ref) []byte {
 	t.Helper()
-	path, err := ledgerPath(key)
+	path, err := ledger.Path(key)
 	if err != nil {
 		t.Fatalf("ledgerPath: %v", err)
 	}
@@ -52,9 +54,9 @@ func readLedgerBytes(t *testing.T, key LedgerKey) []byte {
 	return data
 }
 
-func ledgerFileExists(t *testing.T, key LedgerKey) bool {
+func ledgerFileExists(t *testing.T, key ledger.Ref) bool {
 	t.Helper()
-	path, err := ledgerPath(key)
+	path, err := ledger.Path(key)
 	if err != nil {
 		t.Fatalf("ledgerPath: %v", err)
 	}
@@ -74,7 +76,7 @@ func TestLoadLedgerAdopting_SeedsMissingNewNameFromPreviousName(t *testing.T) {
 	legacy, current := adoptKeys("/zr-tracker")
 	seedLedger(t, legacy, legacyFixtureLedger(171))
 
-	got, err := loadLedgerAdopting(current, []string{adoptOldName})
+	got, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatalf("loadLedgerAdopting: %v", err)
 	}
@@ -100,7 +102,7 @@ func TestLoadLedgerAdopting_ExistingNewNameIsNeverOverwritten(t *testing.T) {
 	before := readLedgerBytes(t, current)
 	legacyBefore := readLedgerBytes(t, legacy)
 
-	got, err := loadLedgerAdopting(current, []string{adoptOldName})
+	got, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatalf("loadLedgerAdopting: %v", err)
 	}
@@ -123,7 +125,7 @@ func TestLoadLedgerAdopting_DifferentInstanceDiscriminatorIsNotAdopted(t *testin
 	seedLedger(t, legacyPg2, legacyFixtureLedger(171))
 	_, currentZr := adoptKeys("/zr-tracker")
 
-	got, err := loadLedgerAdopting(currentZr, []string{adoptOldName})
+	got, err := ledger.LoadAdopting(currentZr, []string{adoptOldName})
 	if err != nil {
 		t.Fatalf("loadLedgerAdopting: %v", err)
 	}
@@ -136,7 +138,7 @@ func TestLoadLedgerAdopting_DifferentInstanceDiscriminatorIsNotAdopted(t *testin
 
 	// And with the empty discriminator against a legacy file that has one.
 	_, currentNoInstance := adoptKeys("")
-	if got, err := loadLedgerAdopting(currentNoInstance, []string{adoptOldName}); err != nil || got.Version != 0 {
+	if got, err := ledger.LoadAdopting(currentNoInstance, []string{adoptOldName}); err != nil || got.Version != 0 {
 		t.Fatalf("empty-instance load = %+v, %v; want empty", got, err)
 	}
 }
@@ -151,7 +153,7 @@ func TestLoadLedgerAdopting_DifferentQueryOrTypeIsNotAdopted(t *testing.T) {
 	seedLedger(t, otherQuery, legacyFixtureLedger(9))
 	seedLedger(t, otherType, legacyFixtureLedger(9))
 
-	got, err := loadLedgerAdopting(current, []string{adoptOldName})
+	got, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatalf("loadLedgerAdopting: %v", err)
 	}
@@ -165,13 +167,13 @@ func TestLoadLedgerAdopting_IsIdempotentAndLaterWritesWin(t *testing.T) {
 	legacy, current := adoptKeys("/zr-tracker")
 	seedLedger(t, legacy, legacyFixtureLedger(171))
 
-	first, err := loadLedgerAdopting(current, []string{adoptOldName})
+	first, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatal(err)
 	}
 	adoptedBytes := readLedgerBytes(t, current)
 
-	second, err := loadLedgerAdopting(current, []string{adoptOldName})
+	second, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,10 +184,10 @@ func TestLoadLedgerAdopting_IsIdempotentAndLaterWritesWin(t *testing.T) {
 	// The first run after the rename advances the new-name ledger; a later
 	// load must see that, never re-adopt the legacy snapshot over it.
 	second.Version = 200
-	if err := saveLedger(current, second); err != nil {
+	if err := ledger.Save(current, second); err != nil {
 		t.Fatal(err)
 	}
-	third, err := loadLedgerAdopting(current, []string{adoptOldName})
+	third, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,12 +201,12 @@ func TestLoadLedgerAdopting_NoPreviousNamesBehavesLikeLoadLedger(t *testing.T) {
 	legacy, current := adoptKeys("/zr-tracker")
 	seedLedger(t, legacy, legacyFixtureLedger(171))
 	for _, previous := range [][]string{nil, {}} {
-		got, err := loadLedgerAdopting(current, previous)
+		got, err := ledger.LoadAdopting(current, previous)
 		if err != nil || got.Version != 0 || ledgerFileExists(t, current) {
 			t.Fatalf("previous=%v: ledger = %+v, %v; want empty and no file", previous, got, err)
 		}
 	}
-	if got, err := loadLedger(current); err != nil || got.Version != 0 {
+	if got, err := ledger.Load(current); err != nil || got.Version != 0 {
 		t.Fatalf("loadLedger = %+v, %v; want empty", got, err)
 	}
 }
@@ -212,13 +214,13 @@ func TestLoadLedgerAdopting_NoPreviousNamesBehavesLikeLoadLedger(t *testing.T) {
 func TestLoadLedgerAdopting_FirstExistingPreviousNameWins(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	_, current := adoptKeys("/zr-tracker")
-	older := LedgerKey{Type: "issue", Backend: "older-beads", Query: "work-beads", Instance: "/zr-tracker"}
-	old := LedgerKey{Type: "issue", Backend: "old-beads", Query: "work-beads", Instance: "/zr-tracker"}
+	older := ledger.Ref{Type: "issue", Backend: "older-beads", Query: "work-beads", Instance: "/zr-tracker"}
+	old := ledger.Ref{Type: "issue", Backend: "old-beads", Query: "work-beads", Instance: "/zr-tracker"}
 	seedLedger(t, older, legacyFixtureLedger(3))
 	seedLedger(t, old, legacyFixtureLedger(7))
 
 	// "missing-beads" has no file and is skipped; "old-beads" precedes "older-beads".
-	got, err := loadLedgerAdopting(current, []string{"missing-beads", "old-beads", "older-beads"})
+	got, err := ledger.LoadAdopting(current, []string{"missing-beads", "old-beads", "older-beads"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,14 +233,14 @@ func TestLoadLedgerAdopting_UndecodableLegacyFileIsSkipped(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	legacy, current := adoptKeys("/zr-tracker")
 	seedLedger(t, legacy, legacyFixtureLedger(171))
-	path, err := ledgerPath(legacy)
+	path, err := ledger.Path(legacy)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := loadLedgerAdopting(current, []string{adoptOldName})
+	got, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatalf("an undecodable legacy file must not fail the new name's load: %v", err)
 	}
@@ -268,7 +270,7 @@ func TestLoadLedgerAdopting_ConcurrentFirstLoadsAdoptOnceAndNeverClobberLaterWri
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			l, err := loadLedgerAdopting(current, []string{adoptOldName})
+			l, err := ledger.LoadAdopting(current, []string{adoptOldName})
 			if err != nil {
 				errs[i] = err
 				return
@@ -277,7 +279,7 @@ func TestLoadLedgerAdopting_ConcurrentFirstLoadsAdoptOnceAndNeverClobberLaterWri
 			if i == 0 {
 				// One of them is the first changes run after the rename.
 				l.Version = 999
-				errs[i] = saveLedger(current, l)
+				errs[i] = ledger.Save(current, l)
 			}
 		}(i)
 	}
@@ -294,7 +296,7 @@ func TestLoadLedgerAdopting_ConcurrentFirstLoadsAdoptOnceAndNeverClobberLaterWri
 			t.Errorf("loader %d saw version %d, want the legacy 171 or the advanced 999 (never empty or torn)", i, v)
 		}
 	}
-	final, err := loadLedgerAdopting(current, []string{adoptOldName})
+	final, err := ledger.LoadAdopting(current, []string{adoptOldName})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,9 +317,9 @@ func TestLoadLedgerAdopting_ConcurrentFirstLoadsAdoptOnceAndNeverClobberLaterWri
 	}
 }
 
-func mustLedgerPath(t *testing.T, key LedgerKey) string {
+func mustLedgerPath(t *testing.T, key ledger.Ref) string {
 	t.Helper()
-	path, err := ledgerPath(key)
+	path, err := ledger.Path(key)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -15,9 +17,9 @@ import (
 // a test can establish precise pre-call cache state without first driving
 // a real backend call to build it up — mirrors changes_test.go's own
 // seedLedger.
-func seedCache(t *testing.T, key CacheKey, c *Cache) {
+func seedCache(t *testing.T, key cache.Ref, c *cache.Cache) {
 	t.Helper()
-	if err := saveCache(key, c); err != nil {
+	if err := cache.Save(key, c); err != nil {
 		t.Fatalf("seed cache %+v: %v", key, err)
 	}
 }
@@ -57,7 +59,7 @@ func TestDispatchShowWithCache_LiveSuccessThenServedStaleOnUnavailable(t *testin
 	}
 	// Mirror what dispatchShow does on a live success: a show answer is
 	// written at detail level (INV-CACHE-2).
-	putLiveEntityLevel(ctx, reg, "pr", backend, resp.Result, CacheLevelDetail)
+	putLiveEntityLevel(ctx, reg, "pr", backend, resp.Result, cache.LevelDetail)
 
 	// Re-point the SAME registered backend name at a script now answering
 	// unavailable for "show" (a later writeOpAwareFakeBackend prepends a
@@ -113,8 +115,8 @@ func TestDispatchShowWithCache_OptedOutTypeFallsThroughToRawUnavailable(t *testi
 
 	// Pre-seed a cache entry that WOULD satisfy the fallback if caching
 	// were enabled for pr.
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-dsc-optout"}, &Cache{Entries: map[string]CacheEntry{
-		"pr-1": {Content: json.RawMessage(`{"id":"pr-1"}`), AsOf: time.Now(), LastAccess: time.Now(), Level: CacheLevelDetail},
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-dsc-optout"}, &cache.Cache{Entries: map[string]cache.Entry{
+		"pr-1": {Content: json.RawMessage(`{"id":"pr-1"}`), AsOf: time.Now(), LastAccess: time.Now(), Level: cache.LevelDetail},
 	}})
 
 	resp, _, fromCache, err := dispatchShowWithCache(context.Background(), reg, "pr", "pr-1", "")
@@ -178,8 +180,8 @@ func TestDispatchShowWithCache_ExpiredEntryFallsThroughToRawUnavailable(t *testi
 	}
 
 	// Default max-age is one hour; seed an entry well past it.
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-dsc-expired"}, &Cache{Entries: map[string]CacheEntry{
-		"pr-1": {Content: json.RawMessage(`{"id":"pr-1"}`), AsOf: time.Now().Add(-2 * time.Hour), LastAccess: time.Now(), Level: CacheLevelDetail},
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-dsc-expired"}, &cache.Cache{Entries: map[string]cache.Entry{
+		"pr-1": {Content: json.RawMessage(`{"id":"pr-1"}`), AsOf: time.Now().Add(-2 * time.Hour), LastAccess: time.Now(), Level: cache.LevelDetail},
 	}})
 
 	resp, _, fromCache, err := dispatchShowWithCache(context.Background(), reg, "pr", "pr-1", "")

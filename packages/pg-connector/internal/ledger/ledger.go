@@ -24,7 +24,7 @@
 // The ledger holds hashes, not entities — it is derived state; losing or
 // clearing it costs one re-emission of every entity as added, never data
 // loss [design: section 5.2].
-package main
+package ledger
 
 import (
 	"crypto/sha256"
@@ -67,7 +67,7 @@ import (
 // this is a zero-behavior-change addition for them — see
 // ledgerInstanceDiscriminator (changes.go) for where a non-empty value
 // comes from.
-type LedgerKey struct{ Type, Backend, Query, Instance string }
+type Ref struct{ Type, Backend, Query, Instance string }
 
 // ConsumerState is one consumer's position within a ledger.
 type ConsumerState struct {
@@ -76,7 +76,7 @@ type ConsumerState struct {
 }
 
 // LedgerEntry is one entity's tracked state within a ledger.
-type LedgerEntry struct {
+type Entry struct {
 	Hash               string `json:"hash"`                         // canonical hash, AsOf/Stale excluded
 	VersionLastChanged int64  `json:"version_last_changed"`         // version at which this entry last changed
 	RemovedAtVersion   *int64 `json:"removed_at_version,omitempty"` // nil unless tombstoned
@@ -85,7 +85,7 @@ type LedgerEntry struct {
 // Ledger is the full persisted state for one (type, backend, query).
 type Ledger struct {
 	Cursor    json.RawMessage          `json:"cursor,omitempty"` // opaque backend cursor blob; nil means "no cursor yet"
-	Entries   map[string]LedgerEntry   `json:"entries"`          // keyed by entity id
+	Entries   map[string]Entry         `json:"entries"`          // keyed by entity id
 	Version   int64                    `json:"version"`          // current version counter
 	Consumers map[string]ConsumerState `json:"consumers"`        // keyed by consumer id
 
@@ -99,7 +99,7 @@ type Ledger struct {
 	// alongside RefreshedAt rather than clearing it, so a reader can tell
 	// "failing since" from "recovered" by comparing At against RefreshedAt
 	// (INV-LEDGER-FRESH-3). nil when none has been recorded.
-	LastError *LedgerError `json:"last_error,omitempty"`
+	LastError *Error `json:"last_error,omitempty"`
 }
 
 // LedgerError is one recorded fetch failure: when it happened and a code
@@ -107,14 +107,14 @@ type Ledger struct {
 // answer). It deliberately carries no message: the code is the stable,
 // low-cardinality part, and the full cause is already on the failed call's
 // own sources[] row.
-type LedgerError struct {
+type Error struct {
 	At   time.Time `json:"at"`
 	Code string    `json:"code"`
 }
 
 // ledgerErrorTruncated is LedgerError.Code for an origin answer that
 // arrived without error but did not cover the whole query (INV-LEDGER-FRESH-3).
-const ledgerErrorTruncated = "truncated"
+const ErrorTruncated = "truncated"
 
 // RecordFetchSuccess stamps RefreshedAt = now. Callers MUST invoke it only
 // for a completed, whole-query origin answer; RecordFetchOutcome is the
@@ -127,7 +127,7 @@ func (l *Ledger) RecordFetchSuccess(now time.Time) {
 // RecordFetchError records a failed or partial fetch as LastError, leaving
 // RefreshedAt untouched (a failure never moves the last success).
 func (l *Ledger) RecordFetchError(now time.Time, code string) {
-	l.LastError = &LedgerError{At: now, Code: code}
+	l.LastError = &Error{At: now, Code: code}
 }
 
 // RecordFetchOutcome classifies one completed origin fetch attempt and
@@ -148,7 +148,7 @@ func (l *Ledger) RecordFetchOutcome(now time.Time, truncated bool, fetchErr erro
 	case fetchErr == nil && !truncated:
 		l.RecordFetchSuccess(now)
 	case fetchErr == nil:
-		l.RecordFetchError(now, ledgerErrorTruncated)
+		l.RecordFetchError(now, ErrorTruncated)
 	case errors.Is(fetchErr, scriptout.ErrUnknownOp), errors.Is(fetchErr, scriptout.ErrQueryNotRecognized):
 		return false // not a failure of a source; record nothing
 	default:
@@ -172,7 +172,7 @@ const (
 // reported by ChangesSince (see that method's own doc comment for why its
 // added/changed entries necessarily degrade to an id-only Entity too — the
 // ledger itself never retains entity bodies, only hashes).
-type LedgerChange struct {
+type Change struct {
 	Change ChangeKind
 	Entity json.RawMessage // full entity for added/changed; {"id": ...} only for removed
 }
@@ -181,23 +181,23 @@ type LedgerChange struct {
 // ledgerKeyFromFileName both depend on, kept in exactly one place so the
 // encode and decode directions cannot drift from each other.
 const (
-	ledgerSubdir       = "pg-connector"
-	ledgerDirName      = "ledger"
-	ledgerKeySeparator = "__"
+	Subdir       = "pg-connector"
+	DirName      = "ledger"
+	KeySeparator = "__"
 )
 
 // ledgerDir resolves the directory every ledger file lives under, honouring
 // XDG_STATE_HOME with the same fallback the retired PR tool's own store.DefaultPath uses
 // (the retired PR tool's internal/store/store.go): ~/.local/state/<name>.
-func ledgerDir() (string, error) {
+func Dir() (string, error) {
 	if xdg := os.Getenv("XDG_STATE_HOME"); xdg != "" {
-		return filepath.Join(xdg, ledgerSubdir, ledgerDirName), nil
+		return filepath.Join(xdg, Subdir, DirName), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("ledger: resolve home directory: %w", err)
 	}
-	return filepath.Join(home, ".local", "state", ledgerSubdir, ledgerDirName), nil
+	return filepath.Join(home, ".local", "state", Subdir, DirName), nil
 }
 
 // ledgerFileName is key's on-disk filename: "<type>__<backend>__<query>.json"
@@ -210,12 +210,12 @@ func ledgerDir() (string, error) {
 // single flat filename. See this file's header comment for why "__" is a
 // safe separator between the OTHER components, none of which can contain
 // it.
-func ledgerFileName(key LedgerKey) string {
+func FileName(key Ref) string {
 	parts := []string{key.Type, key.Backend, key.Query}
 	if key.Instance != "" {
 		parts = append(parts, hex.EncodeToString([]byte(key.Instance)))
 	}
-	return strings.Join(parts, ledgerKeySeparator) + ".json"
+	return strings.Join(parts, KeySeparator) + ".json"
 }
 
 // ledgerKeyFromFileName decodes a filename produced by ledgerFileName back
@@ -225,52 +225,52 @@ func ledgerFileName(key LedgerKey) string {
 // non-ledger file dropped into the same directory, or a 4th segment that
 // fails to decode as hex) — ListLedgerKeys skips those rather than
 // erroring.
-func ledgerKeyFromFileName(name string) (LedgerKey, bool) {
+func KeyFromFileName(name string) (Ref, bool) {
 	if !strings.HasSuffix(name, ".json") {
-		return LedgerKey{}, false
+		return Ref{}, false
 	}
 	trimmed := strings.TrimSuffix(name, ".json")
-	parts := strings.Split(trimmed, ledgerKeySeparator)
+	parts := strings.Split(trimmed, KeySeparator)
 	switch len(parts) {
 	case 3:
-		return LedgerKey{Type: parts[0], Backend: parts[1], Query: parts[2]}, true
+		return Ref{Type: parts[0], Backend: parts[1], Query: parts[2]}, true
 	case 4:
 		instance, err := hex.DecodeString(parts[3])
 		if err != nil {
-			return LedgerKey{}, false
+			return Ref{}, false
 		}
-		return LedgerKey{Type: parts[0], Backend: parts[1], Query: parts[2], Instance: string(instance)}, true
+		return Ref{Type: parts[0], Backend: parts[1], Query: parts[2], Instance: string(instance)}, true
 	default:
-		return LedgerKey{}, false
+		return Ref{}, false
 	}
 }
 
 // ledgerPath resolves the on-disk path for key under
 // $XDG_STATE_HOME/pg-connector/ledger/ (falling back per the same XDG
 // resolution this repo already uses elsewhere for state dirs).
-func ledgerPath(key LedgerKey) (string, error) {
-	dir, err := ledgerDir()
+func Path(key Ref) (string, error) {
+	dir, err := Dir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, ledgerFileName(key)), nil
+	return filepath.Join(dir, FileName(key)), nil
 }
 
 // lockPath is the sibling lock file saveLedger/loadLedger flock on, per
 // this file's own header comment's concurrency rule.
-func lockPath(path string) string { return path + ".lock" }
+func LockPath(path string) string { return path + ".lock" }
 
 // newEmptyLedger returns a zero-value *Ledger with its maps initialized
 // non-nil (so callers can index/assign into Entries/Consumers immediately),
 // used by loadLedger when no file exists yet.
-func newEmptyLedger() *Ledger {
-	return &Ledger{Entries: map[string]LedgerEntry{}, Consumers: map[string]ConsumerState{}}
+func NewEmpty() *Ledger {
+	return &Ledger{Entries: map[string]Entry{}, Consumers: map[string]ConsumerState{}}
 }
 
 // loadLedger reads key's ledger file, returning a zero-value *Ledger
 // (Entries/Consumers non-nil, empty) if the file does not exist yet.
-func loadLedger(key LedgerKey) (*Ledger, error) {
-	return loadLedgerAdopting(key, nil)
+func Load(key Ref) (*Ledger, error) {
+	return LoadAdopting(key, nil)
 }
 
 // loadLedgerAdopting is loadLedger plus legacy-name adoption (bead pg2-ik9ew):
@@ -285,13 +285,13 @@ func loadLedger(key LedgerKey) (*Ledger, error) {
 // most once per key. A legacy file that does not decode is skipped, never an
 // error: it must not wedge the renamed backend. With no previous names this is
 // exactly loadLedger.
-func loadLedgerAdopting(key LedgerKey, previousNames []string) (*Ledger, error) {
-	path, err := ledgerPath(key)
+func LoadAdopting(key Ref, previousNames []string) (*Ledger, error) {
+	path, err := Path(key)
 	if err != nil {
 		return nil, err
 	}
 
-	fl := flock.New(lockPath(path))
+	fl := flock.New(LockPath(path))
 	if err := fl.Lock(); err != nil {
 		return nil, fmt.Errorf("ledger: lock %s: %w", path, err)
 	}
@@ -307,13 +307,13 @@ func loadLedgerAdopting(key LedgerKey, previousNames []string) (*Ledger, error) 
 
 	var l Ledger
 	if err := json.Unmarshal(data, &l); err != nil {
-		if qerr := quarantineCorrupt(path, err); qerr != nil {
+		if qerr := QuarantineCorrupt(path, err); qerr != nil {
 			return nil, fmt.Errorf("ledger: decode %s: %w (quarantine failed: %v)", path, err, qerr)
 		}
-		return newEmptyLedger(), nil
+		return NewEmpty(), nil
 	}
 	if l.Entries == nil {
-		l.Entries = map[string]LedgerEntry{}
+		l.Entries = map[string]Entry{}
 	}
 	if l.Consumers == nil {
 		l.Consumers = map[string]ConsumerState{}
@@ -324,11 +324,11 @@ func loadLedgerAdopting(key LedgerKey, previousNames []string) (*Ledger, error) 
 // adoptLegacyLedger is loadLedgerAdopting's absent-file path; the caller
 // holds key's flock. It returns the adopted ledger, or an empty one when no
 // previous name has a usable file.
-func adoptLegacyLedger(key LedgerKey, path string, previousNames []string) (*Ledger, error) {
+func adoptLegacyLedger(key Ref, path string, previousNames []string) (*Ledger, error) {
 	for _, previous := range previousNames {
 		legacyKey := key
 		legacyKey.Backend = previous
-		legacyPath, err := ledgerPath(legacyKey)
+		legacyPath, err := Path(legacyKey)
 		if err != nil {
 			return nil, err
 		}
@@ -343,24 +343,24 @@ func adoptLegacyLedger(key LedgerKey, path string, previousNames []string) (*Led
 		if json.Unmarshal(data, &l) != nil {
 			continue
 		}
-		if err := writeFileAtomic(path, data); err != nil {
+		if err := WriteFileAtomic(path, data); err != nil {
 			return nil, fmt.Errorf("ledger: adopt %s as %s: %w", legacyPath, path, err)
 		}
 		if l.Entries == nil {
-			l.Entries = map[string]LedgerEntry{}
+			l.Entries = map[string]Entry{}
 		}
 		if l.Consumers == nil {
 			l.Consumers = map[string]ConsumerState{}
 		}
 		return &l, nil
 	}
-	return newEmptyLedger(), nil
+	return NewEmpty(), nil
 }
 
 // atomicFS is the seam writeFileAtomicTemp performs its durability steps
 // through, so a test can assert the order (Sync before Rename, directory sync
 // after) without simulating power loss.
-var atomicFS = struct {
+var AtomicFS = struct {
 	Sync    func(*os.File) error
 	Rename  func(oldPath, newPath string) error
 	SyncDir func(dir string) error
@@ -379,23 +379,23 @@ var atomicFS = struct {
 
 // staleTempAge is how old a leftover temp file (from a killed writer) must be
 // before a save removes it; a younger one may belong to a live writer.
-const staleTempAge = time.Hour
+const StaleTempAge = time.Hour
 
 // writeFileAtomic writes data to path via a temp file in the same directory
 // and a rename, creating the directory if needed. The caller holds the flock.
-func writeFileAtomic(path string, data []byte) error {
-	return writeFileAtomicTemp(path, data, ".ledger-*.tmp")
+func WriteFileAtomic(path string, data []byte) error {
+	return WriteFileAtomicTemp(path, data, ".ledger-*.tmp")
 }
 
 // writeFileAtomicTemp is writeFileAtomic with the temp-file pattern named: it
 // removes stale temp files matching pattern, writes and fsyncs the temp file,
 // renames it onto path, then fsyncs the directory so the rename is durable.
-func writeFileAtomicTemp(path string, data []byte, pattern string) error {
+func WriteFileAtomicTemp(path string, data []byte, pattern string) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	removeStaleTemps(dir, pattern, staleTempAge)
+	removeStaleTemps(dir, pattern, StaleTempAge)
 	tmp, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return err
@@ -406,7 +406,7 @@ func writeFileAtomicTemp(path string, data []byte, pattern string) error {
 		_ = os.Remove(tmpPath)
 		return err
 	}
-	if err := atomicFS.Sync(tmp); err != nil {
+	if err := AtomicFS.Sync(tmp); err != nil {
 		_ = tmp.Close()
 		_ = os.Remove(tmpPath)
 		return err
@@ -415,11 +415,11 @@ func writeFileAtomicTemp(path string, data []byte, pattern string) error {
 		_ = os.Remove(tmpPath)
 		return err
 	}
-	if err := atomicFS.Rename(tmpPath, path); err != nil {
+	if err := AtomicFS.Rename(tmpPath, path); err != nil {
 		_ = os.Remove(tmpPath)
 		return err
 	}
-	return atomicFS.SyncDir(dir)
+	return AtomicFS.SyncDir(dir)
 }
 
 // removeStaleTemps deletes files in dir matching pattern whose modification
@@ -441,7 +441,7 @@ func removeStaleTemps(dir, pattern string, age time.Duration) {
 // timestamped ".corrupt-" name and logs it, so the next load starts empty
 // rather than failing on every call. The caller holds the flock. A failed
 // rename is returned so the caller can report it.
-func quarantineCorrupt(path string, decodeErr error) error {
+func QuarantineCorrupt(path string, decodeErr error) error {
 	aside := path + ".corrupt-" + time.Now().UTC().Format("20060102T150405.000000000Z")
 	if err := os.Rename(path, aside); err != nil {
 		return err
@@ -452,8 +452,8 @@ func quarantineCorrupt(path string, decodeErr error) error {
 
 // saveLedger writes l for key via flock-on-sibling-lock-file plus
 // temp-file-and-rename (design: section 5.2's concurrency rule).
-func saveLedger(key LedgerKey, l *Ledger) error {
-	path, err := ledgerPath(key)
+func Save(key Ref, l *Ledger) error {
+	path, err := Path(key)
 	if err != nil {
 		return err
 	}
@@ -462,7 +462,7 @@ func saveLedger(key LedgerKey, l *Ledger) error {
 		return fmt.Errorf("ledger: create ledger dir %s: %w", dir, err)
 	}
 
-	fl := flock.New(lockPath(path))
+	fl := flock.New(LockPath(path))
 	if err := fl.Lock(); err != nil {
 		return fmt.Errorf("ledger: lock %s: %w", path, err)
 	}
@@ -473,7 +473,7 @@ func saveLedger(key LedgerKey, l *Ledger) error {
 		return fmt.Errorf("ledger: encode %s: %w", path, err)
 	}
 
-	if err := writeFileAtomic(path, data); err != nil {
+	if err := WriteFileAtomic(path, data); err != nil {
 		return fmt.Errorf("ledger: write %s: %w", path, err)
 	}
 	return nil
@@ -484,15 +484,15 @@ func saveLedger(key LedgerKey, l *Ledger) error {
 // whole ledger... for this key"), and by this docket's sibling
 // "changes verbs" packet's `ledger clear` command (design: section 5.1,
 // "ledger clear... drops ledger entries... matching the filters").
-func deleteLedger(key LedgerKey) error {
-	path, err := ledgerPath(key)
+func Delete(key Ref) error {
+	path, err := Path(key)
 	if err != nil {
 		return err
 	}
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("ledger: remove %s: %w", path, err)
 	}
-	if err := os.Remove(lockPath(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := os.Remove(LockPath(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("ledger: remove lock file for %s: %w", path, err)
 	}
 	return nil
@@ -510,8 +510,8 @@ func deleteLedger(key LedgerKey) error {
 // field. (Example: `--type pr` alone matches every stored key whose Type is
 // "pr", regardless of Backend or Query.) An absent ledger directory (no
 // ledger has ever been written) returns (nil, nil), not an error.
-func ListLedgerKeys() ([]LedgerKey, error) {
-	dir, err := ledgerDir()
+func ListKeys() ([]Ref, error) {
+	dir, err := Dir()
 	if err != nil {
 		return nil, err
 	}
@@ -522,7 +522,7 @@ func ListLedgerKeys() ([]LedgerKey, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ledger: list %s: %w", dir, err)
 	}
-	var out []LedgerKey
+	var out []Ref
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
@@ -530,7 +530,7 @@ func ListLedgerKeys() ([]LedgerKey, error) {
 		if strings.HasSuffix(e.Name(), ".lock") {
 			continue
 		}
-		key, ok := ledgerKeyFromFileName(e.Name())
+		key, ok := KeyFromFileName(e.Name())
 		if !ok {
 			continue
 		}
@@ -551,8 +551,8 @@ func ListLedgerKeys() ([]LedgerKey, error) {
 // encoding/json sorts map[string]... keys alphabetically when marshaling, so
 // two structurally-equal entities always hash identically regardless of how
 // their source JSON was formatted.
-func canonicalHash(entity json.RawMessage) (string, error) {
-	return canonicalHashExcluding(entity, nil)
+func CanonicalHash(entity json.RawMessage) (string, error) {
+	return CanonicalHashExcluding(entity, nil)
 }
 
 // canonicalHashExcluding is canonicalHash with per-backend volatile-field
@@ -564,7 +564,7 @@ func canonicalHash(entity json.RawMessage) (string, error) {
 // that is absent from the entity is a no-op, and a parent object emptied by
 // an exclusion is dropped too, so an entity whose only metadata key was
 // excluded hashes the same as one that never carried metadata.
-func canonicalHashExcluding(entity json.RawMessage, excludes []string) (string, error) {
+func CanonicalHashExcluding(entity json.RawMessage, excludes []string) (string, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(entity, &fields); err != nil {
 		return "", fmt.Errorf("ledger: decode entity for hashing: %w", err)
@@ -643,7 +643,7 @@ func normalizeMergeableForHash(fields map[string]json.RawMessage) {
 // carries one (e.g. schema.PR.ID's own doc comment: "carried over as-is
 // from the retired PR tool's existing api.Comment.ID string convention") — used to index
 // Ledger.Entries.
-func entityID(entity json.RawMessage) (string, error) {
+func EntityID(entity json.RawMessage) (string, error) {
 	var fields struct {
 		ID string `json:"id"`
 	}
@@ -659,7 +659,7 @@ func entityID(entity json.RawMessage) (string, error) {
 // idOnlyEntity builds the {"id": ...} envelope LedgerChange.Entity carries
 // for a removed change (this file's own LedgerChange doc comment: "{"id":
 // ...} only for removed").
-func idOnlyEntity(id string) json.RawMessage {
+func IDOnlyEntity(id string) json.RawMessage {
 	data, err := json.Marshal(struct {
 		ID string `json:"id"`
 	}{ID: id})
@@ -701,14 +701,14 @@ func idOnlyEntity(id string) json.RawMessage {
 // file untouched for that refresh." (Refresh itself never touches disk; the
 // guarantee holds because it returns before mutating l at all in the error
 // path below, so a caller following the contract has nothing to save.)
-func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.RawMessage, presentIDs []string, cursorOut json.RawMessage, truncated bool, err error)) ([]LedgerChange, error) {
+func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.RawMessage, presentIDs []string, cursorOut json.RawMessage, truncated bool, err error)) ([]Change, error) {
 	entities, presentIDs, cursorOut, truncated, err := listFn(l.Cursor)
 	if err != nil {
 		return nil, err
 	}
 
 	if l.Entries == nil {
-		l.Entries = map[string]LedgerEntry{}
+		l.Entries = map[string]Entry{}
 	}
 
 	type hashedEntity struct {
@@ -718,11 +718,11 @@ func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.Ra
 	}
 	hashed := make([]hashedEntity, 0, len(entities))
 	for _, e := range entities {
-		id, err := entityID(e)
+		id, err := EntityID(e)
 		if err != nil {
 			return nil, err
 		}
-		hash, err := canonicalHash(e)
+		hash, err := CanonicalHash(e)
 		if err != nil {
 			return nil, err
 		}
@@ -736,15 +736,15 @@ func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.Ra
 
 	changed := false
 	nextVersion := l.Version + 1
-	var changes []LedgerChange
+	var changes []Change
 
 	for _, h := range hashed {
 		existing, ok := l.Entries[h.id]
 		switch {
 		case !ok:
 			changed = true
-			l.Entries[h.id] = LedgerEntry{Hash: h.hash, VersionLastChanged: nextVersion}
-			changes = append(changes, LedgerChange{Change: ChangeAdded, Entity: h.entity})
+			l.Entries[h.id] = Entry{Hash: h.hash, VersionLastChanged: nextVersion}
+			changes = append(changes, Change{Change: ChangeAdded, Entity: h.entity})
 		case existing.RemovedAtVersion != nil:
 			// A tombstoned entry that is present again has re-entered the
 			// query: clear the tombstone and report it as added with the
@@ -756,13 +756,13 @@ func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.Ra
 			existing.Hash = h.hash
 			existing.VersionLastChanged = nextVersion
 			l.Entries[h.id] = existing
-			changes = append(changes, LedgerChange{Change: ChangeAdded, Entity: h.entity})
+			changes = append(changes, Change{Change: ChangeAdded, Entity: h.entity})
 		case existing.Hash != h.hash:
 			changed = true
 			existing.Hash = h.hash
 			existing.VersionLastChanged = nextVersion
 			l.Entries[h.id] = existing
-			changes = append(changes, LedgerChange{Change: ChangeChanged, Entity: h.entity})
+			changes = append(changes, Change{Change: ChangeChanged, Entity: h.entity})
 		default:
 			// Unchanged content (possibly under a bumped AsOf/Stale, which
 			// canonicalHash already excludes) — nothing to do.
@@ -789,7 +789,7 @@ func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.Ra
 			v := nextVersion
 			entry.RemovedAtVersion = &v
 			l.Entries[id] = entry
-			changes = append(changes, LedgerChange{Change: ChangeRemoved, Entity: idOnlyEntity(id)})
+			changes = append(changes, Change{Change: ChangeRemoved, Entity: IDOnlyEntity(id)})
 		}
 	}
 
@@ -819,7 +819,7 @@ func (l *Ledger) Refresh(listFn func(cursor json.RawMessage) (entities []json.Ra
 // consumer-specific catch-up entries are owed (by id and kind) when a
 // consumer's cursor lags behind the ledger's current version across
 // multiple refreshes, not to reconstruct their historical content.
-func (l *Ledger) ChangesSince(consumerID string) []LedgerChange {
+func (l *Ledger) ChangesSince(consumerID string) []Change {
 	cursor := l.Consumers[consumerID].Cursor
 
 	ids := make([]string, 0, len(l.Entries))
@@ -828,14 +828,14 @@ func (l *Ledger) ChangesSince(consumerID string) []LedgerChange {
 	}
 	sort.Strings(ids)
 
-	var out []LedgerChange
+	var out []Change
 	for _, id := range ids {
 		entry := l.Entries[id]
 		switch {
 		case entry.RemovedAtVersion != nil && *entry.RemovedAtVersion > cursor:
-			out = append(out, LedgerChange{Change: ChangeRemoved, Entity: idOnlyEntity(id)})
+			out = append(out, Change{Change: ChangeRemoved, Entity: IDOnlyEntity(id)})
 		case entry.RemovedAtVersion == nil && entry.VersionLastChanged > cursor:
-			out = append(out, LedgerChange{Change: ChangeChanged, Entity: idOnlyEntity(id)})
+			out = append(out, Change{Change: ChangeChanged, Entity: IDOnlyEntity(id)})
 		}
 	}
 	return out
@@ -887,13 +887,13 @@ func (l *Ledger) ResetConsumer(consumerID string) {
 // protect. Rule 1's "every consumer" is vacuously true when zero consumers
 // remain (after rule 2, or if none were ever registered), so a removed
 // entry with no tracking consumer at all is dropped immediately.
-func (l *Ledger) Evict(key LedgerKey, now time.Time, consumerPruneAfter time.Duration, queryNotRecognized bool) {
+func (l *Ledger) Evict(key Ref, now time.Time, consumerPruneAfter time.Duration, queryNotRecognized bool) {
 	if queryNotRecognized {
-		l.Entries = map[string]LedgerEntry{}
+		l.Entries = map[string]Entry{}
 		l.Consumers = map[string]ConsumerState{}
 		l.Cursor = nil
 		l.Version = 0
-		_ = deleteLedger(key)
+		_ = Delete(key)
 		return
 	}
 
@@ -923,40 +923,10 @@ func (l *Ledger) Evict(key LedgerKey, now time.Time, consumerPruneAfter time.Dur
 	}
 }
 
-// resolveConsumerPruneAfter reads state.consumer_prune_after from the
-// parsed config (extending registry.go's Registry/parseRegistry — see
-// Registry.StateValue there). CONFIRMED on-disk value (ZR machine config,
-// phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix,
-// "state.consumer_prune_after = "30d";"): the rendered string uses a bare
-// integer-plus-"d" (days) suffix, e.g. "30d" — NOT Go's native
-// time.ParseDuration format, which has no "d" unit at all (only
-// ns/us/ms/s/m/h) and would ERROR on this exact string. The "<N>d" form is
-// parsed as the PRIMARY accepted form (parseDayDuration below); a plain Go
-// duration string (e.g. "720h") is additionally accepted as a
-// forward-compatibility fallback via time.ParseDuration. Defaults to 30
-// days when the key or file is absent, or when the value is neither a
-// valid "<N>d" string nor a valid Go duration string.
-func resolveConsumerPruneAfter(reg *Registry) time.Duration {
-	const def = 30 * 24 * time.Hour
-
-	v, ok := reg.StateValue("consumer_prune_after")
-	if !ok {
-		return def
-	}
-	if d, ok := parseDayDuration(v); ok {
-		return d
-	}
-	if d, err := time.ParseDuration(v); err == nil {
-		return d
-	}
-	return def
-}
-
-// parseDayDuration parses the "<N>d" day-suffix form
-// resolveConsumerPruneAfter's own doc comment describes (e.g. "30d" ->
+// ParseDayDuration parses the "<N>d" day-suffix form (e.g. "30d" ->
 // 30*24h). Returns (_, false) for anything else, including a negative or
 // non-integer N.
-func parseDayDuration(s string) (time.Duration, bool) {
+func ParseDayDuration(s string) (time.Duration, bool) {
 	if !strings.HasSuffix(s, "d") {
 		return 0, false
 	}

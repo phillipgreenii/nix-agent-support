@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // This file tests manual acknowledgement through the real cobra commands, in
@@ -115,8 +117,8 @@ func TestAckChanges_NoAck_LedgerSource_IsDisabled_AndItsLedgerIsUntouched(t *tes
 	if _, _, code := runAck(t, "pr", "changes", "--consumer", "c1", "--query", "mine", "--backend", "backend-ack-mix-plain"); code != 0 {
 		t.Fatalf("ordinary ledger poll exit code = %d", code)
 	}
-	key := LedgerKey{Type: "pr", Backend: "backend-ack-mix-plain", Query: "mine"}
-	path, err := ledgerPath(key)
+	key := ledger.Ref{Type: "pr", Backend: "backend-ack-mix-plain", Query: "mine"}
+	path, err := ledger.Path(key)
 	if err != nil {
 		t.Fatal(err)
 	}

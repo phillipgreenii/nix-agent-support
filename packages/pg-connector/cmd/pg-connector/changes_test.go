@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // writeMarkerBackend creates an executable shell script named name that,
@@ -34,9 +37,9 @@ func writeMarkerBackend(t *testing.T, name, markerPath string) {
 // establish precise pre-call ledger state (an existing entry, a
 // tombstone, a stale consumer, an already-advanced cursor) without first
 // driving a real backend call to build it up.
-func seedLedger(t *testing.T, key LedgerKey, l *Ledger) {
+func seedLedger(t *testing.T, key ledger.Ref, l *ledger.Ledger) {
 	t.Helper()
-	if err := saveLedger(key, l); err != nil {
+	if err := ledger.Save(key, l); err != nil {
 		t.Fatalf("seed ledger %+v: %v", key, err)
 	}
 }
@@ -114,11 +117,11 @@ func TestRun_PrChanges_Cached_NeverCallsBackend(t *testing.T) {
 	writeMarkerBackend(t, "backend-changes-cached", marker)
 	writeConfigFor(t, "backend-changes-cached")
 
-	key := LedgerKey{Type: "pr", Backend: "backend-changes-cached", Query: "mine"}
-	seedLedger(t, key, &Ledger{
-		Entries:   map[string]LedgerEntry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
+	key := ledger.Ref{Type: "pr", Backend: "backend-changes-cached", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{
+		Entries:   map[string]ledger.Entry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
 		Version:   1,
-		Consumers: map[string]ConsumerState{},
+		Consumers: map[string]ledger.ConsumerState{},
 	})
 
 	stdout, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1", "--cached"})
@@ -136,7 +139,7 @@ func TestRun_PrChanges_Cached_NeverCallsBackend(t *testing.T) {
 	// The consumer's cursor still advances on a cached call (design:
 	// section 5.3's advance-after-flush rule is not itself --cached-
 	// conditional — only Evict is excluded for --cached).
-	loaded, err := loadLedger(key)
+	loaded, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("reload ledger: %v", err)
 	}
@@ -157,14 +160,14 @@ func TestRun_PrChanges_Reset_ReplaysLiveAsAddedWithNoRemovedTombstone(t *testing
 	writeConfigFor(t, "backend-changes-reset")
 
 	removedAt := int64(2)
-	key := LedgerKey{Type: "pr", Backend: "backend-changes-reset", Query: "mine"}
-	seedLedger(t, key, &Ledger{
-		Entries: map[string]LedgerEntry{
+	key := ledger.Ref{Type: "pr", Backend: "backend-changes-reset", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{
 			"o/r#1": {Hash: "h1", VersionLastChanged: 1},
 			"o/r#2": {Hash: "h2", VersionLastChanged: 2, RemovedAtVersion: &removedAt},
 		},
 		Version:   2,
-		Consumers: map[string]ConsumerState{"c1": {Cursor: 2, LastSeen: time.Now()}}, // already fully caught up
+		Consumers: map[string]ledger.ConsumerState{"c1": {Cursor: 2, LastSeen: time.Now()}}, // already fully caught up
 	})
 
 	stdout, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1", "--reset", "--cached"})
@@ -176,7 +179,7 @@ func TestRun_PrChanges_Reset_ReplaysLiveAsAddedWithNoRemovedTombstone(t *testing
 		t.Fatalf("Changes = %+v, want exactly 1 entry (the live o/r#1, replayed as added; the removed o/r#2 must not appear)", w.Changes)
 	}
 	c := w.Changes[0]
-	id, err := entityID(c.Entity)
+	id, err := ledger.EntityID(c.Entity)
 	if err != nil || id != "o/r#1" {
 		t.Fatalf("Changes[0] = %+v, want o/r#1", c)
 	}
@@ -222,7 +225,7 @@ func TestFanOutChanges_CrashBetweenFlushAndAdvance_ReproducesDuplicateDelivery(t
 	if len(real) != 1 || len(real[0].entries) != 1 {
 		t.Fatalf("real call results = %+v, want exactly one entry (the duplicate)", real)
 	}
-	if id, _ := entityID(real[0].entries[0].Entity); id != "o/r#1" {
+	if id, _ := ledger.EntityID(real[0].entries[0].Entity); id != "o/r#1" {
 		t.Fatalf("real call reported %+v, want a duplicate of o/r#1", real[0].entries[0])
 	}
 	if string(real[0].entries[0].Change) != "added" {
@@ -365,7 +368,7 @@ func TestRun_PrChanges_QueryNotRecognized_ExcludedFromDegradedAccounting(t *test
 
 	// Rule 3 also wipes/deletes the ledger file for that backend's key —
 	// confirm it's gone.
-	keys, err := ListLedgerKeys()
+	keys, err := ledger.ListKeys()
 	if err != nil {
 		t.Fatalf("ListLedgerKeys: %v", err)
 	}
@@ -395,18 +398,18 @@ func TestRun_PrChanges_EvictRunsAfterNonCachedRefresh_NotAfterCached(t *testing.
 	}
 	t.Setenv("PG_PR_CONFIG", cfg)
 
-	key := LedgerKey{Type: "pr", Backend: "backend-changes-evict", Query: "mine"}
-	staleConsumer := func() map[string]ConsumerState {
-		return map[string]ConsumerState{"stale": {Cursor: 0, LastSeen: time.Now().Add(-2 * 24 * time.Hour)}}
+	key := ledger.Ref{Type: "pr", Backend: "backend-changes-evict", Query: "mine"}
+	staleConsumer := func() map[string]ledger.ConsumerState {
+		return map[string]ledger.ConsumerState{"stale": {Cursor: 0, LastSeen: time.Now().Add(-2 * 24 * time.Hour)}}
 	}
 
 	// --cached: Evict must NOT run, so the stale consumer survives.
-	seedLedger(t, key, &Ledger{Entries: map[string]LedgerEntry{}, Version: 0, Consumers: staleConsumer()})
+	seedLedger(t, key, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 0, Consumers: staleConsumer()})
 	stdout, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "other", "--cached"})
 	if code != 0 {
 		t.Fatalf("cached call: exit code = %d, want 0; stdout=%s", code, stdout)
 	}
-	afterCached, err := loadLedger(key)
+	afterCached, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("reload after cached call: %v", err)
 	}
@@ -415,12 +418,12 @@ func TestRun_PrChanges_EvictRunsAfterNonCachedRefresh_NotAfterCached(t *testing.
 	}
 
 	// Non-cached: Evict must run and prune the stale consumer.
-	seedLedger(t, key, &Ledger{Entries: map[string]LedgerEntry{}, Version: 0, Consumers: staleConsumer()})
+	seedLedger(t, key, &ledger.Ledger{Entries: map[string]ledger.Entry{}, Version: 0, Consumers: staleConsumer()})
 	stdout2, _, code2 := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "other"})
 	if code2 != 0 {
 		t.Fatalf("non-cached call: exit code = %d, want 0; stdout=%s", code2, stdout2)
 	}
-	afterRefresh, err := loadLedger(key)
+	afterRefresh, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("reload after non-cached call: %v", err)
 	}
@@ -497,7 +500,7 @@ func TestRun_IssueChanges_IgnoresBeadsDirEnvironment(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0; stdout=%s", code, stdout)
 	}
-	l, err := loadLedger(LedgerKey{Type: "issue", Backend: backend, Query: "escalated-work"})
+	l, err := ledger.Load(ledger.Ref{Type: "issue", Backend: backend, Query: "escalated-work"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -553,16 +556,16 @@ func TestChangesRemovedCarriesLastCachedContent(t *testing.T) {
 	// removal (version 2, computed below by Refresh) is new to it and
 	// preCursor != 0, the precondition mergeChanges' own ChangeRemoved
 	// branch requires before reporting anything at all.
-	key := LedgerKey{Type: "pr", Backend: "backend-changes-removed", Query: "mine"}
-	seedLedger(t, key, &Ledger{
-		Entries: map[string]LedgerEntry{
+	key := ledger.Ref{Type: "pr", Backend: "backend-changes-removed", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{
 			"o/r#1": {Hash: "h1", VersionLastChanged: 1},
 		},
 		Version:   1,
-		Consumers: map[string]ConsumerState{"c1": {Cursor: 1, LastSeen: time.Now()}},
+		Consumers: map[string]ledger.ConsumerState{"c1": {Cursor: 1, LastSeen: time.Now()}},
 	})
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-changes-removed"}, &Cache{
-		Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-changes-removed"}, &cache.Cache{
+		Entries: map[string]cache.Entry{
 			"o/r#1": {
 				Content:    json.RawMessage(`{"id":"o/r#1","title":"cached before removal"}`),
 				AsOf:       time.Now(),
@@ -598,7 +601,7 @@ func TestChangesRemovedCarriesLastCachedContent(t *testing.T) {
 	// consumer still needs it"). Either outcome (absent, or present but
 	// tombstoned) is correct; what must NOT happen is the entry surviving
 	// as still-live.
-	c2, err := loadCache(CacheKey{Type: "pr", Backend: "backend-changes-removed"})
+	c2, err := cache.Load(cache.Ref{Type: "pr", Backend: "backend-changes-removed"})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}
@@ -619,13 +622,13 @@ func TestChangesRemovedFallsBackToIDOnlyWhenNoCacheEntry(t *testing.T) {
 	}, `{}`)
 	writeConfigFor(t, "backend-changes-removed-nocache")
 
-	key := LedgerKey{Type: "pr", Backend: "backend-changes-removed-nocache", Query: "mine"}
-	seedLedger(t, key, &Ledger{
-		Entries: map[string]LedgerEntry{
+	key := ledger.Ref{Type: "pr", Backend: "backend-changes-removed-nocache", Query: "mine"}
+	seedLedger(t, key, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{
 			"o/r#1": {Hash: "h1", VersionLastChanged: 1},
 		},
 		Version:   1,
-		Consumers: map[string]ConsumerState{"c1": {Cursor: 1, LastSeen: time.Now()}},
+		Consumers: map[string]ledger.ConsumerState{"c1": {Cursor: 1, LastSeen: time.Now()}},
 	})
 
 	stdout, _, code := executePr(t, []string{"pr", "changes", "--query", "mine", "--consumer", "c1"})
@@ -690,7 +693,7 @@ func TestRun_PrChanges_ReEntryAfterRemovalIsReportedAddedOnce(t *testing.T) {
 		if len(w.Changes) != 1 || string(w.Changes[0].Change) != kind {
 			t.Fatalf("Changes = %+v, want exactly one %s for %s", w.Changes, kind, id)
 		}
-		if got, err := entityID(w.Changes[0].Entity); err != nil || got != id {
+		if got, err := ledger.EntityID(w.Changes[0].Entity); err != nil || got != id {
 			t.Fatalf("Changes[0] id = %q (%v), want %q", got, err, id)
 		}
 	}

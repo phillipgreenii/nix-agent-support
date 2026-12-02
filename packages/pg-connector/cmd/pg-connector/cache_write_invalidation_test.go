@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -138,16 +140,16 @@ func TestWriteVerbs_FailedWriteLeavesTheCacheAlone(t *testing.T) {
 func TestInvalidateEntity_DropsOnlyThatIdAtAnyLevel(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	reg := registryFor(t, "backend-inv-unit", "")
-	key := CacheKey{Type: "issue", Backend: "backend-inv-unit"}
+	key := cache.Ref{Type: "issue", Backend: "backend-inv-unit"}
 	if err := ensureCacheDirExists(); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	c := newEmptyCache()
-	c.PutLevel("A", json.RawMessage(`{"id":"A"}`), now, now, CacheLevelDetail)
-	c.PutLevel("B", json.RawMessage(`{"id":"B"}`), now, now, CacheLevelSummary)
-	c.PutLevel("C", json.RawMessage(`{"id":"C"}`), now, now, CacheLevelDetail)
-	if err := saveCache(key, c); err != nil {
+	c := cache.NewEmpty()
+	c.PutLevel("A", json.RawMessage(`{"id":"A"}`), now, now, cache.LevelDetail)
+	c.PutLevel("B", json.RawMessage(`{"id":"B"}`), now, now, cache.LevelSummary)
+	c.PutLevel("C", json.RawMessage(`{"id":"C"}`), now, now, cache.LevelDetail)
+	if err := cache.Save(key, c); err != nil {
 		t.Fatal(err)
 	}
 
@@ -155,7 +157,7 @@ func TestInvalidateEntity_DropsOnlyThatIdAtAnyLevel(t *testing.T) {
 	invalidateEntity(t.Context(), reg, "issue", "B", "")
 	invalidateEntity(t.Context(), reg, "issue", "never-cached", "")
 
-	got, err := loadCache(key)
+	got, err := cache.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,9 +181,9 @@ func TestInvalidateEntity_DropsOnlyThatIdAtAnyLevel(t *testing.T) {
 func TestInvalidateEntity_NothingCachedWritesNothing(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	reg := registryFor(t, "backend-inv-empty", "")
-	before := cacheSaves.Load()
+	before := cache.Saves.Load()
 	invalidateEntity(t.Context(), reg, "pr", "pr-9", "")
-	if got := cacheSaves.Load(); got != before {
+	if got := cache.Saves.Load(); got != before {
 		t.Fatalf("saveCache calls = %d, want %d (no entry was held)", got, before)
 	}
 }

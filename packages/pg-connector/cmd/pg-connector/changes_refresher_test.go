@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // The changes refresher (INV-CACHE-6, INV-CACHE-7): membership plus a fetch of
@@ -43,9 +46,9 @@ func runChanges(t *testing.T, args ...string) changesWire {
 	return decodeChangesWire(t, stdout)
 }
 
-func loadTestCache(t *testing.T, backend string) *Cache {
+func loadTestCache(t *testing.T, backend string) *cache.Cache {
 	t.Helper()
-	c, err := loadCache(CacheKey{Type: "issue", Backend: backend})
+	c, err := cache.Load(cache.Ref{Type: "issue", Backend: backend})
 	if err != nil {
 		t.Fatalf("loadCache: %v", err)
 	}
@@ -70,7 +73,7 @@ func TestChangesRefresher_FetchesOnlyNewOrAgedMembers(t *testing.T) {
 	}
 	c := loadTestCache(t, b.name)
 	for _, id := range []string{"pr-1", "pr-2"} {
-		if e := c.Entries[id]; e.level() != CacheLevelDetail {
+		if e := c.Entries[id]; e.EffectiveLevel() != cache.LevelDetail {
 			t.Fatalf("cache entry %s level = %q, want detail (written after the flush)", id, e.Level)
 		}
 	}
@@ -91,7 +94,7 @@ func TestChangesRefresher_FetchesOnlyNewOrAgedMembers(t *testing.T) {
 	e := c.Entries["pr-2"]
 	e.AsOf = now.Add(-10 * time.Minute)
 	c.Entries["pr-2"] = e
-	seedCache(t, CacheKey{Type: "issue", Backend: b.name}, c)
+	seedCache(t, cache.Ref{Type: "issue", Backend: b.name}, c)
 	w = runChanges(t)
 	if kinds := changeKindsFor(w.Changes); kinds["changed"] != 1 || len(w.Changes) != 1 {
 		t.Fatalf("third pass = %+v, want exactly one changed", w.Changes)
@@ -113,7 +116,7 @@ func TestChangesRefresher_OffByDefaultUsesTheFullList(t *testing.T) {
 		t.Fatalf("shows = %d, want 0 (refresher is opt-in)", n)
 	}
 	// The ordinary path writes the listed entity at summary level, post-flush.
-	if e := loadTestCache(t, b.name).Entries["pr-1"]; e.level() != CacheLevelSummary || len(e.Content) == 0 {
+	if e := loadTestCache(t, b.name).Entries["pr-1"]; e.EffectiveLevel() != cache.LevelSummary || len(e.Content) == 0 {
 		t.Fatalf("cache entry = %+v, want a summary-level entry", e)
 	}
 }
@@ -130,7 +133,7 @@ func TestChangesRefresher_RemovalIsConfirmedByAReadAndCarriesTheConfirmedContent
 	b.setMembership(t, "pr-1")
 	b.set(t, "show-pr-2.json", fmt.Sprintf(`{"protocolVersion":1,"schemaVersion":1,"result":{"id":"pr-2","title":"open","state":"merged","as_of":%q,"stale":false}}`, now.UTC().Format(time.RFC3339)))
 	w := runChanges(t)
-	if len(w.Changes) != 1 || w.Changes[0].Change != ChangeRemoved {
+	if len(w.Changes) != 1 || w.Changes[0].Change != ledger.ChangeRemoved {
 		t.Fatalf("changes = %+v, want one removed", w.Changes)
 	}
 	var e struct{ State string }
@@ -151,7 +154,7 @@ func TestChangesRefresher_NotFoundConfirmsTheRemovalWithLastContent(t *testing.T
 		t.Fatalf("remove entity: %v", err)
 	}
 	w := runChanges(t)
-	if len(w.Changes) != 1 || w.Changes[0].Change != ChangeRemoved {
+	if len(w.Changes) != 1 || w.Changes[0].Change != ledger.ChangeRemoved {
 		t.Fatalf("changes = %+v, want one removed", w.Changes)
 	}
 	var e struct{ Title string }
@@ -178,12 +181,12 @@ func TestChangesRefresher_AFailedConfirmationWithholdsTheRemoval(t *testing.T) {
 	}
 	// The failed pass must not stamp refreshed_at (INV-CACHE-6); the earlier
 	// whole-query pass did.
-	key := LedgerKey{Type: "issue", Backend: b.name, Query: "mine"}
-	l, err := loadLedger(key)
+	key := ledger.Ref{Type: "issue", Backend: b.name, Query: "mine"}
+	l, err := ledger.Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger: %v", err)
 	}
-	if l.LastError == nil || l.LastError.Code != ledgerErrorTruncated {
+	if l.LastError == nil || l.LastError.Code != ledger.ErrorTruncated {
 		t.Fatalf("LastError = %+v, want code truncated", l.LastError)
 	}
 	if l.Entries["pr-1"].RemovedAtVersion != nil {
@@ -198,7 +201,7 @@ func TestChangesRefresher_AFailedConfirmationWithholdsTheRemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = runChanges(t)
-	if len(w.Changes) != 1 || w.Changes[0].Change != ChangeRemoved {
+	if len(w.Changes) != 1 || w.Changes[0].Change != ledger.ChangeRemoved {
 		t.Fatalf("retry changes = %+v, want one removed", w.Changes)
 	}
 }
@@ -212,14 +215,14 @@ func TestChangesRefresher_APartialPassRecordsNoRefreshedAt(t *testing.T) {
 	if len(w.Changes) != 0 {
 		t.Fatalf("changes = %+v, want none", w.Changes)
 	}
-	l, err := loadLedger(LedgerKey{Type: "issue", Backend: b.name, Query: "mine"})
+	l, err := ledger.Load(ledger.Ref{Type: "issue", Backend: b.name, Query: "mine"})
 	if err != nil {
 		t.Fatalf("loadLedger: %v", err)
 	}
 	if l.RefreshedAt != nil {
 		t.Fatalf("RefreshedAt = %v, want nil for a pass that failed to fetch a member", l.RefreshedAt)
 	}
-	if l.LastError == nil || l.LastError.Code != ledgerErrorTruncated {
+	if l.LastError == nil || l.LastError.Code != ledger.ErrorTruncated {
 		t.Fatalf("LastError = %+v, want truncated", l.LastError)
 	}
 }
@@ -229,8 +232,8 @@ func TestChangesRefresher_AWholePassStampsRefreshedAtAndCachedReadDoesNot(t *tes
 	b.setEntity(t, "pr-1", "t", time.Now())
 	b.setMembership(t, "pr-1")
 	runChanges(t)
-	key := LedgerKey{Type: "issue", Backend: b.name, Query: "mine"}
-	l, _ := loadLedger(key)
+	key := ledger.Ref{Type: "issue", Backend: b.name, Query: "mine"}
+	l, _ := ledger.Load(key)
 	if l.RefreshedAt == nil || l.LastError != nil {
 		t.Fatalf("after a whole pass RefreshedAt=%v LastError=%+v, want stamped and no error", l.RefreshedAt, l.LastError)
 	}
@@ -241,7 +244,7 @@ func TestChangesRefresher_AWholePassStampsRefreshedAtAndCachedReadDoesNot(t *tes
 	if b.calls(t, "list") != before {
 		t.Fatal("--cached called the backend")
 	}
-	l, _ = loadLedger(key)
+	l, _ = ledger.Load(key)
 	if !l.RefreshedAt.Equal(first) {
 		t.Fatalf("a --cached read moved RefreshedAt from %v to %v", first, *l.RefreshedAt)
 	}
@@ -295,27 +298,27 @@ func TestCacheRefreshYoung_StampSemantics(t *testing.T) {
 	old, fresh := now.Add(-time.Hour), now.Add(-time.Second)
 	cases := []struct {
 		name  string
-		entry CacheEntry
+		entry cache.Entry
 		want  bool
 	}{
-		{"detail within after", CacheEntry{Level: CacheLevelDetail, AsOf: fresh}, true},
-		{"detail aged", CacheEntry{Level: CacheLevelDetail, AsOf: old}, false},
-		{"detail aged but stamped fresh", CacheEntry{Level: CacheLevelDetail, AsOf: old, RefreshedAt: &fresh}, true},
-		{"summary fresh as_of but never stamped", CacheEntry{Level: CacheLevelSummary, AsOf: fresh}, false},
-		{"summary stamped fresh", CacheEntry{Level: CacheLevelSummary, AsOf: old, RefreshedAt: &fresh}, true},
-		{"summary stamp aged", CacheEntry{Level: CacheLevelSummary, AsOf: fresh, RefreshedAt: &old}, false},
-		{"legacy entry (no level, no stamp)", CacheEntry{AsOf: fresh}, false},
-		{"tombstoned", CacheEntry{Level: CacheLevelDetail, AsOf: fresh, RemovedAt: &fresh}, false},
+		{"detail within after", cache.Entry{Level: cache.LevelDetail, AsOf: fresh}, true},
+		{"detail aged", cache.Entry{Level: cache.LevelDetail, AsOf: old}, false},
+		{"detail aged but stamped fresh", cache.Entry{Level: cache.LevelDetail, AsOf: old, RefreshedAt: &fresh}, true},
+		{"summary fresh as_of but never stamped", cache.Entry{Level: cache.LevelSummary, AsOf: fresh}, false},
+		{"summary stamped fresh", cache.Entry{Level: cache.LevelSummary, AsOf: old, RefreshedAt: &fresh}, true},
+		{"summary stamp aged", cache.Entry{Level: cache.LevelSummary, AsOf: fresh, RefreshedAt: &old}, false},
+		{"legacy entry (no level, no stamp)", cache.Entry{AsOf: fresh}, false},
+		{"tombstoned", cache.Entry{Level: cache.LevelDetail, AsOf: fresh, RemovedAt: &fresh}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			c := &Cache{Entries: map[string]CacheEntry{"a": tc.entry}}
+			c := &cache.Cache{Entries: map[string]cache.Entry{"a": tc.entry}}
 			if got := c.RefreshYoung("a", after, now); got != tc.want {
 				t.Fatalf("RefreshYoung = %v, want %v", got, tc.want)
 			}
 		})
 	}
-	if newEmptyCache().RefreshYoung("absent", after, now) {
+	if cache.NewEmpty().RefreshYoung("absent", after, now) {
 		t.Fatal("an absent entry is never young")
 	}
 }
@@ -324,34 +327,34 @@ func TestCacheRefreshYoung_StampSemantics(t *testing.T) {
 // stamp backwards, and the stamp survives a later content replacement and a JSON
 // round trip.
 func TestCachePutRefreshed(t *testing.T) {
-	c := newEmptyCache()
+	c := cache.NewEmpty()
 	t0 := time.Now().Add(-time.Hour).Truncate(time.Second)
 	t1 := t0.Add(30 * time.Minute)
 
-	c.PutLevel("a", json.RawMessage(`{"id":"a","detail":true}`), t0, t0, CacheLevelDetail)
-	c.PutRefreshed("a", json.RawMessage(`{"id":"a","summary":true}`), t1, t1, CacheLevelSummary)
+	c.PutLevel("a", json.RawMessage(`{"id":"a","detail":true}`), t0, t0, cache.LevelDetail)
+	c.PutRefreshed("a", json.RawMessage(`{"id":"a","summary":true}`), t1, t1, cache.LevelSummary)
 	e := c.Entries["a"]
-	if e.level() != CacheLevelDetail || !strings.Contains(string(e.Content), `"detail":true`) || !e.AsOf.Equal(t0) {
+	if e.EffectiveLevel() != cache.LevelDetail || !strings.Contains(string(e.Content), `"detail":true`) || !e.AsOf.Equal(t0) {
 		t.Fatalf("a refreshed summary changed a live detail entry: %+v", e)
 	}
 	if e.RefreshedAt == nil || !e.RefreshedAt.Equal(t1) {
 		t.Fatalf("RefreshedAt = %v, want %v", e.RefreshedAt, t1)
 	}
 
-	c.PutRefreshed("a", json.RawMessage(`{"id":"a","summary":true}`), t0, t1, CacheLevelSummary)
+	c.PutRefreshed("a", json.RawMessage(`{"id":"a","summary":true}`), t0, t1, cache.LevelSummary)
 	if !c.Entries["a"].RefreshedAt.Equal(t1) {
 		t.Fatalf("an older write moved the stamp backwards to %v", c.Entries["a"].RefreshedAt)
 	}
 
 	// A plain list write replaces a summary entry's content and keeps the stamp.
-	c.PutRefreshed("s", json.RawMessage(`{"id":"s","v":1}`), t1, t1, CacheLevelSummary)
-	c.PutLevel("s", json.RawMessage(`{"id":"s","v":2}`), t1.Add(time.Minute), t1.Add(time.Minute), CacheLevelSummary)
+	c.PutRefreshed("s", json.RawMessage(`{"id":"s","v":1}`), t1, t1, cache.LevelSummary)
+	c.PutLevel("s", json.RawMessage(`{"id":"s","v":2}`), t1.Add(time.Minute), t1.Add(time.Minute), cache.LevelSummary)
 	if e := c.Entries["s"]; !strings.Contains(string(e.Content), `"v":2`) || e.RefreshedAt == nil || !e.RefreshedAt.Equal(t1) {
 		t.Fatalf("entry = %+v, want new content and the old stamp kept", e)
 	}
 	// A tombstone does not carry its stamp into the entity's next life.
 	c.Remove("s", t1)
-	c.PutLevel("s", json.RawMessage(`{"id":"s","v":3}`), t1, t1, CacheLevelSummary)
+	c.PutLevel("s", json.RawMessage(`{"id":"s","v":3}`), t1, t1, cache.LevelSummary)
 	if c.Entries["s"].RefreshedAt != nil {
 		t.Fatalf("a re-added entity carried the stamp of its tombstoned life: %+v", c.Entries["s"])
 	}
@@ -360,7 +363,7 @@ func TestCachePutRefreshed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var back Cache
+	var back cache.Cache
 	if err := json.Unmarshal(raw, &back); err != nil {
 		t.Fatal(err)
 	}
@@ -368,7 +371,7 @@ func TestCachePutRefreshed(t *testing.T) {
 		t.Fatalf("stamp lost across a round trip: %v", got)
 	}
 	// An entry with no stamp omits the key, so existing cache files are unchanged.
-	if strings.Contains(string(mustMarshal(t, CacheEntry{AsOf: t0})), "refreshed_at") {
+	if strings.Contains(string(mustMarshal(t, cache.Entry{AsOf: t0})), "refreshed_at") {
 		t.Fatal("an unstamped entry must omit refreshed_at")
 	}
 }

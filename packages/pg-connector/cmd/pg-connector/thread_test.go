@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 	"github.com/phillipgreenii/x/exitcode"
@@ -492,14 +494,14 @@ func TestRun_ThreadChanges_WholeQueryListStampsLedgerRefreshedAt(t *testing.T) {
 			if stdout, _, code := executePr(t, []string{"thread", "changes", "--query", "involving-me", "--consumer", "pg-router"}); code != 0 {
 				t.Fatalf("thread changes: exit %d; stdout=%s", code, stdout)
 			}
-			l := mustLoadLedger(t, LedgerKey{Type: "thread", Backend: backend, Query: "involving-me"})
+			l := mustLoadLedger(t, ledger.Ref{Type: "thread", Backend: backend, Query: "involving-me"})
 			if tc.wantStamp {
 				if l.RefreshedAt == nil || l.LastError != nil {
 					t.Fatalf("refreshed_at=%v last_error=%+v, want stamped and no error", l.RefreshedAt, l.LastError)
 				}
 				return
 			}
-			if l.RefreshedAt != nil || l.LastError == nil || l.LastError.Code != ledgerErrorTruncated {
+			if l.RefreshedAt != nil || l.LastError == nil || l.LastError.Code != ledger.ErrorTruncated {
 				t.Fatalf("refreshed_at=%v last_error=%+v, want no stamp and truncated", l.RefreshedAt, l.LastError)
 			}
 		})

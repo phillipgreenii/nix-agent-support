@@ -1,4 +1,4 @@
-package main
+package ledger
 
 import (
 	"bytes"
@@ -35,7 +35,7 @@ func listFnReturning(entities []json.RawMessage, presentIDs []string, cursorOut 
 	}
 }
 
-func changeKinds(changes []LedgerChange) map[string]int {
+func changeKinds(changes []Change) map[string]int {
 	out := map[string]int{}
 	for _, c := range changes {
 		out[string(c.Change)]++
@@ -43,7 +43,7 @@ func changeKinds(changes []LedgerChange) map[string]int {
 	return out
 }
 
-func hasChangeForID(t *testing.T, changes []LedgerChange, id string, kind ChangeKind) bool {
+func hasChangeForID(t *testing.T, changes []Change, id string, kind ChangeKind) bool {
 	t.Helper()
 	for _, c := range changes {
 		var fields struct {
@@ -60,7 +60,7 @@ func hasChangeForID(t *testing.T, changes []LedgerChange, id string, kind Change
 }
 
 func TestLedgerRefresh_ClassifiesAddedThenChangedThenUnchanged(t *testing.T) {
-	l := newEmptyLedger()
+	l := NewEmpty()
 
 	first := []json.RawMessage{
 		fakeEntity("1", "a", "2026-01-01T00:00:00Z", false),
@@ -113,7 +113,7 @@ func TestLedgerRefresh_ClassifiesAddedThenChangedThenUnchanged(t *testing.T) {
 }
 
 func TestLedgerRefresh_RemovalDerivedFromPresentIDsNotEntities(t *testing.T) {
-	l := newEmptyLedger()
+	l := NewEmpty()
 
 	seed := []json.RawMessage{
 		fakeEntity("1", "a", "2026-01-01T00:00:00Z", false),
@@ -143,7 +143,7 @@ func TestLedgerRefresh_RemovalDerivedFromPresentIDsNotEntities(t *testing.T) {
 
 func TestLedgerRefresh_TruncatedSuppressesRemoval(t *testing.T) {
 	seeded := func() *Ledger {
-		l := newEmptyLedger()
+		l := NewEmpty()
 		seed := []json.RawMessage{
 			fakeEntity("1", "a", "2026-01-01T00:00:00Z", false),
 			fakeEntity("2", "b", "2026-01-01T00:00:00Z", false),
@@ -197,18 +197,18 @@ func TestLedgerRefresh_TruncatedSuppressesRemoval(t *testing.T) {
 func TestLedgerRefresh_LeavesFileUntouchedOnError(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
+	key := Ref{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
 
-	l := newEmptyLedger()
+	l := NewEmpty()
 	seed := []json.RawMessage{fakeEntity("1", "a", "2026-01-01T00:00:00Z", false)}
 	if _, err := l.Refresh(listFnReturning(seed, []string{"1"}, json.RawMessage(`"c1"`), false, nil)); err != nil {
 		t.Fatalf("seed Refresh: %v", err)
 	}
-	if err := saveLedger(key, l); err != nil {
+	if err := Save(key, l); err != nil {
 		t.Fatalf("saveLedger: %v", err)
 	}
 
-	path, err := ledgerPath(key)
+	path, err := Path(key)
 	if err != nil {
 		t.Fatalf("ledgerPath: %v", err)
 	}
@@ -217,7 +217,7 @@ func TestLedgerRefresh_LeavesFileUntouchedOnError(t *testing.T) {
 		t.Fatalf("read ledger file before failed refresh: %v", err)
 	}
 
-	reloaded, err := loadLedger(key)
+	reloaded, err := Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger: %v", err)
 	}
@@ -250,12 +250,12 @@ func TestLedgerRefresh_LeavesFileUntouchedOnError(t *testing.T) {
 func TestSaveLoadLedger_RoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
+	key := Ref{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
 
 	removedAt := int64(3)
 	l := &Ledger{
 		Cursor: json.RawMessage(`"abc"`),
-		Entries: map[string]LedgerEntry{
+		Entries: map[string]Entry{
 			"1": {Hash: "h1", VersionLastChanged: 2},
 			"2": {Hash: "h2", VersionLastChanged: 3, RemovedAtVersion: &removedAt},
 		},
@@ -265,11 +265,11 @@ func TestSaveLoadLedger_RoundTrip(t *testing.T) {
 		},
 	}
 
-	if err := saveLedger(key, l); err != nil {
+	if err := Save(key, l); err != nil {
 		t.Fatalf("saveLedger: %v", err)
 	}
 
-	loaded, err := loadLedger(key)
+	loaded, err := Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger: %v", err)
 	}
@@ -311,9 +311,9 @@ func TestSaveLoadLedger_RoundTrip(t *testing.T) {
 func TestSaveLoadLedger_ConcurrentRefreshesDoNotCorruptFile(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
+	key := Ref{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
 
-	if err := saveLedger(key, newEmptyLedger()); err != nil {
+	if err := Save(key, NewEmpty()); err != nil {
 		t.Fatalf("seed saveLedger: %v", err)
 	}
 
@@ -322,7 +322,7 @@ func TestSaveLoadLedger_ConcurrentRefreshesDoNotCorruptFile(t *testing.T) {
 	worker := func(tag string) {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			l, err := loadLedger(key)
+			l, err := Load(key)
 			if err != nil {
 				t.Errorf("%s: loadLedger: %v", tag, err)
 				return
@@ -332,7 +332,7 @@ func TestSaveLoadLedger_ConcurrentRefreshesDoNotCorruptFile(t *testing.T) {
 				t.Errorf("%s: Refresh: %v", tag, err)
 				return
 			}
-			if err := saveLedger(key, l); err != nil {
+			if err := Save(key, l); err != nil {
 				t.Errorf("%s: saveLedger: %v", tag, err)
 				return
 			}
@@ -344,7 +344,7 @@ func TestSaveLoadLedger_ConcurrentRefreshesDoNotCorruptFile(t *testing.T) {
 	go worker("goroutine-b")
 	wg.Wait()
 
-	path, err := ledgerPath(key)
+	path, err := Path(key)
 	if err != nil {
 		t.Fatalf("ledgerPath: %v", err)
 	}
@@ -361,20 +361,20 @@ func TestSaveLoadLedger_ConcurrentRefreshesDoNotCorruptFile(t *testing.T) {
 func TestDeleteLedger_RemovesFileEntirely(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
+	key := Ref{Type: "pr", Backend: "pg-connector-fake-backend", Query: "q"}
 
-	l := newEmptyLedger()
-	l.Entries["1"] = LedgerEntry{Hash: "h1", VersionLastChanged: 1}
+	l := NewEmpty()
+	l.Entries["1"] = Entry{Hash: "h1", VersionLastChanged: 1}
 	l.Version = 1
-	if err := saveLedger(key, l); err != nil {
+	if err := Save(key, l); err != nil {
 		t.Fatalf("saveLedger: %v", err)
 	}
 
-	if err := deleteLedger(key); err != nil {
+	if err := Delete(key); err != nil {
 		t.Fatalf("deleteLedger: %v", err)
 	}
 
-	reloaded, err := loadLedger(key)
+	reloaded, err := Load(key)
 	if err != nil {
 		t.Fatalf("loadLedger after delete: %v", err)
 	}
@@ -383,8 +383,8 @@ func TestDeleteLedger_RemovesFileEntirely(t *testing.T) {
 	}
 }
 
-func keySet(keys []LedgerKey) map[LedgerKey]bool {
-	out := make(map[LedgerKey]bool, len(keys))
+func keySet(keys []Ref) map[Ref]bool {
+	out := make(map[Ref]bool, len(keys))
 	for _, k := range keys {
 		out[k] = true
 	}
@@ -395,18 +395,18 @@ func TestListLedgerKeys_RoundTrips(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	keys := []LedgerKey{
+	keys := []Ref{
 		{Type: "pr", Backend: "pg-connector-pr-github", Query: "pr-mine"},
 		{Type: "pr", Backend: "pg-connector-pr-github", Query: "pr-team"},
 		{Type: "issue", Backend: "pg-connector-issue-beads", Query: "default"},
 	}
 	for _, k := range keys {
-		if err := saveLedger(k, newEmptyLedger()); err != nil {
+		if err := Save(k, NewEmpty()); err != nil {
 			t.Fatalf("saveLedger(%+v): %v", k, err)
 		}
 	}
 
-	got, err := ListLedgerKeys()
+	got, err := ListKeys()
 	if err != nil {
 		t.Fatalf("ListLedgerKeys: %v", err)
 	}
@@ -420,10 +420,10 @@ func TestListLedgerKeys_RoundTrips(t *testing.T) {
 		}
 	}
 
-	if err := deleteLedger(keys[0]); err != nil {
+	if err := Delete(keys[0]); err != nil {
 		t.Fatalf("deleteLedger(%+v): %v", keys[0], err)
 	}
-	got, err = ListLedgerKeys()
+	got, err = ListKeys()
 	if err != nil {
 		t.Fatalf("ListLedgerKeys after delete: %v", err)
 	}
@@ -441,7 +441,7 @@ func TestListLedgerKeys_RoundTrips(t *testing.T) {
 func TestLedgerEvict_Rule1_RequiresEveryConsumerPastRemoval(t *testing.T) {
 	removedAt := int64(5)
 	l := &Ledger{
-		Entries: map[string]LedgerEntry{
+		Entries: map[string]Entry{
 			"x": {Hash: "h", VersionLastChanged: 5, RemovedAtVersion: &removedAt},
 		},
 		Consumers: map[string]ConsumerState{
@@ -450,13 +450,13 @@ func TestLedgerEvict_Rule1_RequiresEveryConsumerPastRemoval(t *testing.T) {
 		},
 	}
 
-	l.Evict(LedgerKey{}, time.Now(), 30*24*time.Hour, false)
+	l.Evict(Ref{}, time.Now(), 30*24*time.Hour, false)
 	if _, ok := l.Entries["x"]; !ok {
 		t.Fatal("removed entry dropped before every consumer's cursor passed RemovedAtVersion")
 	}
 
 	l.Consumers["b"] = ConsumerState{Cursor: 5, LastSeen: time.Now()}
-	l.Evict(LedgerKey{}, time.Now(), 30*24*time.Hour, false)
+	l.Evict(Ref{}, time.Now(), 30*24*time.Hour, false)
 	if _, ok := l.Entries["x"]; ok {
 		t.Fatal("removed entry survived after every consumer's cursor passed RemovedAtVersion")
 	}
@@ -465,14 +465,14 @@ func TestLedgerEvict_Rule1_RequiresEveryConsumerPastRemoval(t *testing.T) {
 func TestLedgerEvict_Rule2_DropsStaleConsumer(t *testing.T) {
 	now := time.Now()
 	l := &Ledger{
-		Entries: map[string]LedgerEntry{},
+		Entries: map[string]Entry{},
 		Consumers: map[string]ConsumerState{
 			"fresh": {Cursor: 1, LastSeen: now.Add(-time.Hour)},
 			"stale": {Cursor: 1, LastSeen: now.Add(-31 * 24 * time.Hour)},
 		},
 	}
 
-	l.Evict(LedgerKey{}, now, 30*24*time.Hour, false)
+	l.Evict(Ref{}, now, 30*24*time.Hour, false)
 
 	if _, ok := l.Consumers["stale"]; ok {
 		t.Fatal("stale consumer was not pruned")
@@ -485,14 +485,14 @@ func TestLedgerEvict_Rule2_DropsStaleConsumer(t *testing.T) {
 func TestLedgerEvict_Rule3_DropsWholeLedgerOnQueryNotRecognized(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	key := LedgerKey{Type: "pr", Backend: "pg-connector-fake-backend", Query: "gone"}
+	key := Ref{Type: "pr", Backend: "pg-connector-fake-backend", Query: "gone"}
 
-	l := newEmptyLedger()
-	l.Entries["1"] = LedgerEntry{Hash: "h", VersionLastChanged: 1}
+	l := NewEmpty()
+	l.Entries["1"] = Entry{Hash: "h", VersionLastChanged: 1}
 	l.Consumers["c"] = ConsumerState{Cursor: 1, LastSeen: time.Now()}
 	l.Version = 1
 	l.Cursor = json.RawMessage(`"c1"`)
-	if err := saveLedger(key, l); err != nil {
+	if err := Save(key, l); err != nil {
 		t.Fatalf("saveLedger: %v", err)
 	}
 
@@ -502,7 +502,7 @@ func TestLedgerEvict_Rule3_DropsWholeLedgerOnQueryNotRecognized(t *testing.T) {
 		t.Fatalf("Evict rule 3 did not clear the in-memory ledger: %+v", l)
 	}
 
-	keys, err := ListLedgerKeys()
+	keys, err := ListKeys()
 	if err != nil {
 		t.Fatalf("ListLedgerKeys: %v", err)
 	}
@@ -510,66 +510,6 @@ func TestLedgerEvict_Rule3_DropsWholeLedgerOnQueryNotRecognized(t *testing.T) {
 		if k == key {
 			t.Fatalf("Evict rule 3 did not delete the on-disk ledger file for %+v; ListLedgerKeys still returns it: %+v", key, keys)
 		}
-	}
-}
-
-func TestResolveConsumerPruneAfter_DefaultsWhenAbsentOrUnparsable(t *testing.T) {
-	if got := resolveConsumerPruneAfter(nil); got != 30*24*time.Hour {
-		t.Fatalf("nil registry: got %v, want 30d", got)
-	}
-
-	absent, err := parseRegistry([]byte(`connector: {}`), "test.yaml")
-	if err != nil {
-		t.Fatalf("parseRegistry(absent state): %v", err)
-	}
-	if got := resolveConsumerPruneAfter(absent); got != 30*24*time.Hour {
-		t.Fatalf("absent state key: got %v, want 30d", got)
-	}
-
-	unparsable, err := parseRegistry([]byte(`
-connector: {}
-state:
-  consumer_prune_after: "not-a-duration"
-`), "test.yaml")
-	if err != nil {
-		t.Fatalf("parseRegistry(unparsable): %v", err)
-	}
-	if got := resolveConsumerPruneAfter(unparsable); got != 30*24*time.Hour {
-		t.Fatalf("unparsable state value: got %v, want 30d", got)
-	}
-}
-
-func TestResolveConsumerPruneAfter_ParsesDeployedDayForm(t *testing.T) {
-	// The literal string currently deployed in
-	// phillipg-nix-ziprecruiter's machine config.
-	reg, err := parseRegistry([]byte(`
-connector: {}
-state:
-  consumer_prune_after: "30d"
-`), "test.yaml")
-	if err != nil {
-		t.Fatalf("parseRegistry: %v", err)
-	}
-	got := resolveConsumerPruneAfter(reg)
-	want := 30 * 24 * time.Hour
-	if got != want {
-		t.Fatalf("got %v, want %v", got, want)
-	}
-}
-
-func TestResolveConsumerPruneAfter_AcceptsGoDurationFallback(t *testing.T) {
-	reg, err := parseRegistry([]byte(`
-connector: {}
-state:
-  consumer_prune_after: "720h"
-`), "test.yaml")
-	if err != nil {
-		t.Fatalf("parseRegistry: %v", err)
-	}
-	got := resolveConsumerPruneAfter(reg)
-	want := 720 * time.Hour
-	if got != want {
-		t.Fatalf("got %v, want %v", got, want)
 	}
 }
 
@@ -586,7 +526,7 @@ func TestCanonicalHash_MergeableUnknownDoesNotFlap(t *testing.T) {
 		return data
 	}
 	h := func(m string) string {
-		s, err := canonicalHash(mk(m))
+		s, err := CanonicalHash(mk(m))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -608,9 +548,9 @@ func TestCanonicalHash_MergeableUnknownDoesNotFlap(t *testing.T) {
 // or different hash), the tombstone is cleared, and a later real removal is
 // reported removed again.
 func TestLedgerRefresh_ReEntryAfterRemovalIsAddedEveryTime(t *testing.T) {
-	l := newEmptyLedger()
+	l := NewEmpty()
 	cur := json.RawMessage(`"c"`)
-	refresh := func(entities []json.RawMessage, present []string) []LedgerChange {
+	refresh := func(entities []json.RawMessage, present []string) []Change {
 		t.Helper()
 		changes, err := l.Refresh(listFnReturning(entities, present, cur, false, nil))
 		if err != nil {

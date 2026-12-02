@@ -37,6 +37,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
@@ -342,7 +344,7 @@ func TestThreadSlackE2E_ConfiguredClaudeThroughRealBinaries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read ledger: %v", err)
 	}
-	var ledger Ledger
+	var ledger ledger.Ledger
 	if err := json.Unmarshal(raw, &ledger); err != nil {
 		t.Fatalf("decode ledger: %v (raw=%s)", err, raw)
 	}

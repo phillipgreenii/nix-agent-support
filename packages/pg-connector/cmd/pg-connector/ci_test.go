@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -248,7 +250,7 @@ func TestRun_CiListCacheFallback_OptedOutTypeUnaffected(t *testing.T) {
 	// Seed a cache entry that WOULD be served if caching were enabled, to
 	// prove the opt-out is actually checked rather than there simply being
 	// nothing cached to serve.
-	seedCache(t, CacheKey{Type: "ci", Backend: "backend-ci-cache-optout"}, &Cache{Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "ci", Backend: "backend-ci-cache-optout"}, &cache.Cache{Entries: map[string]cache.Entry{
 		"pr-1": {
 			Content:    json.RawMessage(`[{"id":"run-1","pr_id":"pr-1","as_of":"2026-01-01T00:00:00Z","stale":false}]`),
 			AsOf:       time.Now(),

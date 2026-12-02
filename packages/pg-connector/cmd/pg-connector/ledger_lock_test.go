@@ -7,11 +7,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/gofrs/flock"
 )
 
-func lockTestKey() LedgerKey {
-	return LedgerKey{Type: "pr", Backend: "gh", Query: "mine"}
+func lockTestKey() ledger.Ref {
+	return ledger.Ref{Type: "pr", Backend: "gh", Query: "mine"}
 }
 
 // A poll that read the ledger before another poll saved must not, when it
@@ -22,28 +25,28 @@ func TestCommitAdvances_StaleSnapshotKeepsNewerStateAndNeverMovesCursorBack(t *t
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	key := lockTestKey()
 
-	seed := newEmptyLedger()
+	seed := ledger.NewEmpty()
 	seed.Version = 1
-	seed.Entries["a"] = LedgerEntry{}
-	if err := saveLedger(key, seed); err != nil {
+	seed.Entries["a"] = ledger.Entry{}
+	if err := ledger.Save(key, seed); err != nil {
 		t.Fatal(err)
 	}
 
 	// Poll A loaded version 1 and is still holding its response.
-	stale, err := loadLedger(key)
+	stale, err := ledger.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Poll B ran a whole cycle meanwhile: version 5, a new entry, cursor 5.
-	cur, err := loadLedger(key)
+	cur, err := ledger.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	cur.Version = 5
-	cur.Entries["b"] = LedgerEntry{}
+	cur.Entries["b"] = ledger.Entry{}
 	cur.AdvanceConsumer("c", time.Now())
-	if err := saveLedger(key, cur); err != nil {
+	if err := ledger.Save(key, cur); err != nil {
 		t.Fatal(err)
 	}
 
@@ -51,7 +54,7 @@ func TestCommitAdvances_StaleSnapshotKeepsNewerStateAndNeverMovesCursorBack(t *t
 		t.Fatal(err)
 	}
 
-	got, err := loadLedger(key)
+	got, err := ledger.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,20 +77,20 @@ func TestLedgerWriters_SerializePerKey_ResetNotLost(t *testing.T) {
 	key := lockTestKey()
 	ctx := context.Background()
 
-	seed := newEmptyLedger()
+	seed := ledger.NewEmpty()
 	seed.Version = 3
 	seed.AdvanceConsumer("c", time.Now())
-	if err := saveLedger(key, seed); err != nil {
+	if err := ledger.Save(key, seed); err != nil {
 		t.Fatal(err)
 	}
 
 	// Poll A holds the cycle lock (its backend call is "in flight").
-	releaseA, err := acquireLedgerCycle(ctx, key)
+	releaseA, err := ledger.AcquireCycle(ctx, key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	path, _ := ledgerPath(key)
-	probe := flock.New(ledgerCyclePath(path))
+	path, _ := ledger.Path(key)
+	probe := flock.New(ledger.CyclePath(path))
 	if locked, _ := probe.TryLock(); locked {
 		t.Fatal("cycle lock was free while poll A held it")
 	}
@@ -97,7 +100,7 @@ func TestLedgerWriters_SerializePerKey_ResetNotLost(t *testing.T) {
 	bDone := make(chan error, 1)
 	go func() {
 		// Poll B: a --reset.
-		bDone <- updateLedger(ctx, key, nil, func(l *Ledger) bool {
+		bDone <- ledger.Update(ctx, key, nil, func(l *ledger.Ledger) bool {
 			bSawAReleased.Store(aReleased.Load())
 			l.ResetConsumer("c")
 			return true
@@ -105,13 +108,13 @@ func TestLedgerWriters_SerializePerKey_ResetNotLost(t *testing.T) {
 	}()
 
 	// Poll A finishes its cycle: saves a newer version, then releases.
-	l, err := loadLedger(key)
+	l, err := ledger.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	l.Version = 4
-	l.Entries["x"] = LedgerEntry{}
-	if err := saveLedger(key, l); err != nil {
+	l.Entries["x"] = ledger.Entry{}
+	if err := ledger.Save(key, l); err != nil {
 		t.Fatal(err)
 	}
 	aReleased.Store(true)
@@ -123,7 +126,7 @@ func TestLedgerWriters_SerializePerKey_ResetNotLost(t *testing.T) {
 	if !bSawAReleased.Load() {
 		t.Error("poll B ran before poll A released the key's cycle lock")
 	}
-	got, err := loadLedger(key)
+	got, err := ledger.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,14 +144,14 @@ func TestLedgerWriters_SerializePerKey_ResetNotLost(t *testing.T) {
 func TestAcquireLedgerCycle_HonorsContext(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	key := lockTestKey()
-	release, err := acquireLedgerCycle(context.Background(), key)
+	release, err := ledger.AcquireCycle(context.Background(), key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer release()
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := acquireLedgerCycle(ctx, key); err == nil {
+	if _, err := ledger.AcquireCycle(ctx, key); err == nil {
 		t.Fatal("second acquire succeeded while the lock was held")
 	}
 }
@@ -157,29 +160,29 @@ func TestAcquireLedgerCycle_HonorsContext(t *testing.T) {
 // that another caller read before the tombstone was written.
 func TestUpdateCache_TombstoneSurvivesStaleReader(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	key := CacheKey{Type: "pr", Backend: "gh"}
+	key := cache.Ref{Type: "pr", Backend: "gh"}
 	now := time.Now()
 
-	seed := newEmptyCache()
+	seed := cache.NewEmpty()
 	seed.Put("1", json.RawMessage(`{"id":"1"}`), now, now)
 	seed.Put("2", json.RawMessage(`{"id":"2"}`), now, now)
-	if err := saveCache(key, seed); err != nil {
+	if err := cache.Save(key, seed); err != nil {
 		t.Fatal(err)
 	}
 
 	// A reader loads the cache, then a poll tombstones entity 1.
-	if _, err := loadCache(key); err != nil {
+	if _, err := cache.Load(key); err != nil {
 		t.Fatal(err)
 	}
-	if err := updateCache(key, func(c *Cache) bool { c.Remove("1", now); return true }); err != nil {
+	if err := cache.Update(key, func(c *cache.Cache) bool { c.Remove("1", now); return true }); err != nil {
 		t.Fatal(err)
 	}
 	// The reader's bump goes through updateCache, on the current file.
-	if err := updateCache(key, func(c *Cache) bool { c.MarkAccessed("2", now); return true }); err != nil {
+	if err := cache.Update(key, func(c *cache.Cache) bool { c.MarkAccessed("2", now); return true }); err != nil {
 		t.Fatal(err)
 	}
 
-	got, err := loadCache(key)
+	got, err := cache.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +194,7 @@ func TestUpdateCache_TombstoneSurvivesStaleReader(t *testing.T) {
 // Two cache writers take turns: the second reads what the first wrote.
 func TestUpdateCache_WritersSerialize(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	key := CacheKey{Type: "pr", Backend: "gh"}
+	key := cache.Ref{Type: "pr", Backend: "gh"}
 	now := time.Now()
 
 	var firstDone atomic.Bool
@@ -200,11 +203,11 @@ func TestUpdateCache_WritersSerialize(t *testing.T) {
 	secondDone := make(chan error, 1)
 	firstErr := make(chan error, 1)
 	go func() {
-		firstErr <- updateCache(key, func(c *Cache) bool {
+		firstErr <- cache.Update(key, func(c *cache.Cache) bool {
 			close(started)
 			// While this fn runs, a second writer is released and must wait.
 			go func() {
-				secondDone <- updateCache(key, func(c2 *Cache) bool {
+				secondDone <- cache.Update(key, func(c2 *cache.Cache) bool {
 					secondSawFirst.Store(firstDone.Load())
 					c2.Remove("1", now)
 					return true
@@ -225,7 +228,7 @@ func TestUpdateCache_WritersSerialize(t *testing.T) {
 	if !secondSawFirst.Load() {
 		t.Error("second writer ran before the first finished")
 	}
-	got, err := loadCache(key)
+	got, err := cache.Load(key)
 	if err != nil {
 		t.Fatal(err)
 	}

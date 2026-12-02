@@ -13,6 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -112,37 +115,37 @@ func servedFields(t *testing.T, resp *scriptout.Response) (servedFrom string, ag
 }
 
 func TestCachePutLevel_SummaryNeverDowngradesDetail(t *testing.T) {
-	c := newEmptyCache()
+	c := cache.NewEmpty()
 	now := time.Now()
-	c.PutLevel("a", json.RawMessage(`{"id":"a","detail":true}`), now, now, CacheLevelDetail)
-	c.PutLevel("a", json.RawMessage(`{"id":"a","summary":true}`), now.Add(time.Minute), now.Add(time.Minute), CacheLevelSummary)
+	c.PutLevel("a", json.RawMessage(`{"id":"a","detail":true}`), now, now, cache.LevelDetail)
+	c.PutLevel("a", json.RawMessage(`{"id":"a","summary":true}`), now.Add(time.Minute), now.Add(time.Minute), cache.LevelSummary)
 
 	got := c.Entries["a"]
-	if got.level() != CacheLevelDetail || !strings.Contains(string(got.Content), `"detail":true`) {
+	if got.EffectiveLevel() != cache.LevelDetail || !strings.Contains(string(got.Content), `"detail":true`) {
 		t.Fatalf("a summary write replaced the detail entry: %+v", got)
 	}
 	if !got.AsOf.Equal(now) {
 		t.Fatalf("a summary write moved the detail entry's as_of to %v, want %v", got.AsOf, now)
 	}
 	// A detail write replaces a summary, and a summary over a tombstone replaces it.
-	c.PutLevel("b", json.RawMessage(`{"id":"b","s":1}`), now, now, CacheLevelSummary)
-	c.PutLevel("b", json.RawMessage(`{"id":"b","d":1}`), now, now, CacheLevelDetail)
-	if c.Entries["b"].level() != CacheLevelDetail {
+	c.PutLevel("b", json.RawMessage(`{"id":"b","s":1}`), now, now, cache.LevelSummary)
+	c.PutLevel("b", json.RawMessage(`{"id":"b","d":1}`), now, now, cache.LevelDetail)
+	if c.Entries["b"].EffectiveLevel() != cache.LevelDetail {
 		t.Fatalf("detail write did not replace summary: %+v", c.Entries["b"])
 	}
 	c.Remove("a", now)
-	c.PutLevel("a", json.RawMessage(`{"id":"a","summary":true}`), now, now, CacheLevelSummary)
-	if e := c.Entries["a"]; e.level() != CacheLevelSummary || e.RemovedAt != nil {
+	c.PutLevel("a", json.RawMessage(`{"id":"a","summary":true}`), now, now, cache.LevelSummary)
+	if e := c.Entries["a"]; e.EffectiveLevel() != cache.LevelSummary || e.RemovedAt != nil {
 		t.Fatalf("summary over a tombstoned detail = %+v, want a live summary", e)
 	}
 }
 
 func TestCacheGetDetail_RejectsSummaryAndLegacyEntries(t *testing.T) {
 	now := time.Now()
-	c := &Cache{Entries: map[string]CacheEntry{
+	c := &cache.Cache{Entries: map[string]cache.Entry{
 		"legacy":  {Content: json.RawMessage(`{"id":"legacy"}`), AsOf: now}, // no level: reads as summary
-		"summary": {Content: json.RawMessage(`{"id":"summary"}`), AsOf: now, Level: CacheLevelSummary},
-		"detail":  {Content: json.RawMessage(`{"id":"detail"}`), AsOf: now, Level: CacheLevelDetail},
+		"summary": {Content: json.RawMessage(`{"id":"summary"}`), AsOf: now, Level: cache.LevelSummary},
+		"detail":  {Content: json.RawMessage(`{"id":"detail"}`), AsOf: now, Level: cache.LevelDetail},
 	}}
 	for _, id := range []string{"legacy", "summary"} {
 		if _, _, ok := c.GetDetail(id, time.Hour, now); ok {
@@ -227,9 +230,9 @@ func TestShowReadThrough_PastTTLAndSummaryEntriesGoToTheOrigin(t *testing.T) {
 	b.setEntity(t, "sum", "t", time.Now())
 	reg := registryFor(t, b.name, "  cache_read_ttl: 60s\n")
 	now := time.Now()
-	seedCache(t, CacheKey{Type: "pr", Backend: b.name}, &Cache{Entries: map[string]CacheEntry{
-		"old": {Content: json.RawMessage(`{"id":"old","as_of":"2020-01-01T00:00:00Z"}`), AsOf: now.Add(-10 * time.Minute), LastAccess: now, Level: CacheLevelDetail},
-		"sum": {Content: json.RawMessage(`{"id":"sum","as_of":"2020-01-01T00:00:00Z"}`), AsOf: now, LastAccess: now, Level: CacheLevelSummary},
+	seedCache(t, cache.Ref{Type: "pr", Backend: b.name}, &cache.Cache{Entries: map[string]cache.Entry{
+		"old": {Content: json.RawMessage(`{"id":"old","as_of":"2020-01-01T00:00:00Z"}`), AsOf: now.Add(-10 * time.Minute), LastAccess: now, Level: cache.LevelDetail},
+		"sum": {Content: json.RawMessage(`{"id":"sum","as_of":"2020-01-01T00:00:00Z"}`), AsOf: now, LastAccess: now, Level: cache.LevelSummary},
 	}})
 
 	for _, id := range []string{"old", "sum"} {
@@ -253,9 +256,9 @@ func TestShowReadThrough_UnavailableFallsBackToStaleDetailOnly(t *testing.T) {
 	reg := registryFor(t, b.name, "")
 	now := time.Now()
 	asOf := now.Add(-30 * time.Minute)
-	seedCache(t, CacheKey{Type: "pr", Backend: b.name}, &Cache{Entries: map[string]CacheEntry{
-		"det": {Content: json.RawMessage(fmt.Sprintf(`{"id":"det","as_of":%q,"stale":false}`, asOf.UTC().Format(time.RFC3339))), AsOf: asOf, LastAccess: now, Level: CacheLevelDetail},
-		"sum": {Content: json.RawMessage(`{"id":"sum","as_of":"2020-01-01T00:00:00Z"}`), AsOf: asOf, LastAccess: now, Level: CacheLevelSummary},
+	seedCache(t, cache.Ref{Type: "pr", Backend: b.name}, &cache.Cache{Entries: map[string]cache.Entry{
+		"det": {Content: json.RawMessage(fmt.Sprintf(`{"id":"det","as_of":%q,"stale":false}`, asOf.UTC().Format(time.RFC3339))), AsOf: asOf, LastAccess: now, Level: cache.LevelDetail},
+		"sum": {Content: json.RawMessage(`{"id":"sum","as_of":"2020-01-01T00:00:00Z"}`), AsOf: asOf, LastAccess: now, Level: cache.LevelSummary},
 	}})
 
 	// read_ttl (120s) has passed, so the origin is asked, answers unavailable,
@@ -377,13 +380,13 @@ func TestListFallback_ScopedToTheQueryMembership(t *testing.T) {
 	}, `{"protocolVersion":1,"schemaVersions":{"pr":1},"ops":["capabilities","list"]}`)
 	reg := registryFor(t, "backend-scope", "")
 	now := time.Now()
-	entry := func(id string) CacheEntry {
-		return CacheEntry{Content: json.RawMessage(fmt.Sprintf(`{"id":%q,"as_of":"2026-01-01T00:00:00Z"}`, id)), AsOf: now, LastAccess: now, Level: CacheLevelSummary}
+	entry := func(id string) cache.Entry {
+		return cache.Entry{Content: json.RawMessage(fmt.Sprintf(`{"id":%q,"as_of":"2026-01-01T00:00:00Z"}`, id)), AsOf: now, LastAccess: now, Level: cache.LevelSummary}
 	}
-	seedCache(t, CacheKey{Type: "pr", Backend: "backend-scope"}, &Cache{Entries: map[string]CacheEntry{"a": entry("a"), "b": entry("b"), "c": entry("c")}})
-	seedLedger(t, LedgerKey{Type: "pr", Backend: "backend-scope", Query: "mine"}, &Ledger{
+	seedCache(t, cache.Ref{Type: "pr", Backend: "backend-scope"}, &cache.Cache{Entries: map[string]cache.Entry{"a": entry("a"), "b": entry("b"), "c": entry("c")}})
+	seedLedger(t, ledger.Ref{Type: "pr", Backend: "backend-scope", Query: "mine"}, &ledger.Ledger{
 		Version: 2,
-		Entries: map[string]LedgerEntry{
+		Entries: map[string]ledger.Entry{
 			"a": {Hash: "h", VersionLastChanged: 1},
 			"c": {Hash: "h", VersionLastChanged: 1, RemovedAtVersion: ptrInt64(2)}, // tombstoned: not a live member
 		},
@@ -429,7 +432,7 @@ func TestAcquireShowFlight_LocksAndReleases(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("second acquire never obtained the lock after release")
 	}
-	dir, _ := cacheDir()
+	dir, _ := cache.Dir()
 	if matches, _ := filepath.Glob(filepath.Join(dir, "flight", "pr__*.lock")); len(matches) == 0 {
 		t.Fatalf("no flight lock file under %s", dir)
 	}

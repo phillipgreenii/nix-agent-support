@@ -1,4 +1,4 @@
-package main
+package ledger
 
 import (
 	"context"
@@ -40,19 +40,19 @@ const ledgerCycleWait = 2 * time.Minute
 // Lock order is cycle lock then data lock, never the reverse, and the cycle
 // lock is not reentrant: code that already holds it MUST call loadLedger and
 // saveLedger directly, not updateLedger.
-func ledgerCyclePath(path string) string { return path + ".cycle.lock" }
+func CyclePath(path string) string { return path + ".cycle.lock" }
 
 // acquireLedgerCycle takes key's cycle lock, waiting until ctx ends or
 // ledgerCycleWait passes, and returns its release func.
-func acquireLedgerCycle(ctx context.Context, key LedgerKey) (func(), error) {
-	path, err := ledgerPath(key)
+func AcquireCycle(ctx context.Context, key Ref) (func(), error) {
+	path, err := Path(key)
 	if err != nil {
 		return nil, err
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, fmt.Errorf("ledger: create ledger dir: %w", err)
 	}
-	fl := flock.New(ledgerCyclePath(path))
+	fl := flock.New(CyclePath(path))
 	wctx, cancel := context.WithTimeout(ctx, ledgerCycleWait)
 	defer cancel()
 	locked, err := fl.TryLockContext(wctx, 10*time.Millisecond)
@@ -69,27 +69,27 @@ func acquireLedgerCycle(ctx context.Context, key LedgerKey) (func(), error) {
 // lock: it loads the CURRENT file (adopting a legacy one), applies fn, and
 // saves when fn reports a change. Use it for a write that happens outside a
 // polling cycle (the post-flush cursor advance, the forwarded-call stamp).
-func updateLedger(ctx context.Context, key LedgerKey, previousNames []string, fn func(*Ledger) bool) error {
-	release, err := acquireLedgerCycle(ctx, key)
+func Update(ctx context.Context, key Ref, previousNames []string, fn func(*Ledger) bool) error {
+	release, err := AcquireCycle(ctx, key)
 	if err != nil {
 		return err
 	}
 	defer release()
-	l, err := loadLedgerAdopting(key, previousNames)
+	l, err := LoadAdopting(key, previousNames)
 	if err != nil {
 		return err
 	}
 	if !fn(l) {
 		return nil
 	}
-	return saveLedger(key, l)
+	return Save(key, l)
 }
 
 // advanceConsumerTo moves consumerID's cursor forward to version, never
 // backward, and stamps LastSeen. A poll reports changes up to the version it
 // saw; a later poll of the same key may already have advanced the cursor
 // past it, and moving it back would replay changes the consumer has seen.
-func (l *Ledger) advanceConsumerTo(consumerID string, version int64, now time.Time) {
+func (l *Ledger) AdvanceConsumerTo(consumerID string, version int64, now time.Time) {
 	if l.Consumers == nil {
 		l.Consumers = map[string]ConsumerState{}
 	}

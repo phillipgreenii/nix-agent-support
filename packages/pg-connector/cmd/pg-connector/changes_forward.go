@@ -71,6 +71,9 @@ import (
 	"io"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/changesource"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
@@ -147,7 +150,7 @@ func ackCallArgs(consumerID, query string, nextSeq int64) map[string]any {
 // entity cache, and never touches the ledger's entity index, version or
 // cursor. See this file's header comment.
 func forwardChangesOne(ctx context.Context, reg *Registry, entityType, backend, query, consumerID string, cached, reset bool) changesBackendResult {
-	key := LedgerKey{Type: entityType, Backend: backend, Query: query}
+	key := ledger.Ref{Type: entityType, Backend: backend, Query: query}
 	// skipAdvance and a nil ledger keep every ledger-path commit step
 	// (commitAdvances, commitCacheWrites, commitCacheTombstones) away from it.
 	res := changesBackendResult{backend: backend, key: key, forwarded: true, skipAdvance: true}
@@ -196,7 +199,7 @@ func forwardChangesOne(ctx context.Context, reg *Registry, entityType, backend, 
 		seq := c.Seq
 		kinds, _ := json.Marshal(nonNilStrings(c.Kinds))
 		res.entries = append(res.entries, changesEntry{
-			Change: ChangeKind(c.Change),
+			Change: ledger.ChangeKind(c.Change),
 			Source: backend, // registered name, see this file's header comment
 			Entity: c.Entity,
 			Seq:    &seq,
@@ -217,7 +220,7 @@ func forwardChangesOne(ctx context.Context, reg *Registry, entityType, backend, 
 			if q == "" {
 				continue
 			}
-			k := LedgerKey{Type: entityType, Backend: backend, Query: q, Instance: key.Instance}
+			k := ledger.Ref{Type: entityType, Backend: backend, Query: q, Instance: key.Instance}
 			if serr := stampForwarded(ctx, reg, k, consumerID, time.Now(), &ans.SourcesFreshness[i], nil); serr != nil {
 				res.notes = append(res.notes, serr.Error())
 			}
@@ -267,8 +270,8 @@ func nonNullArray(raw json.RawMessage) json.RawMessage {
 // saved even when the key had no file before, so the (type, backend, query) key
 // is never a ghost row of the consumer's freshness view. A failure to stamp is
 // returned for the caller to report; it never invalidates the answer.
-func stampForwarded(ctx context.Context, reg *Registry, key LedgerKey, consumerID string, now time.Time, fresh *schema.SourceFreshness, callErr error) error {
-	err := updateLedger(ctx, key, reg.PreviousNames(key.Backend), func(l *Ledger) bool {
+func stampForwarded(ctx context.Context, reg *Registry, key ledger.Ref, consumerID string, now time.Time, fresh *schema.SourceFreshness, callErr error) error {
+	err := ledger.Update(ctx, key, reg.PreviousNames(key.Backend), func(l *ledger.Ledger) bool {
 		cs := l.Consumers[consumerID]
 		cs.LastSeen = now
 		l.Consumers[consumerID] = cs
@@ -308,7 +311,7 @@ func forwardedFailureRecorded(err error) bool {
 // still current (same code, newer than refreshed_at) keeps its earlier at, so a
 // reader still tells "failing since" from "recovered" by comparing at with
 // refreshed_at.
-func recordForwardedError(l *Ledger, now time.Time, code string) {
+func recordForwardedError(l *ledger.Ledger, now time.Time, code string) {
 	if cur := l.LastError; cur != nil && cur.Code == code && (l.RefreshedAt == nil || cur.At.After(*l.RefreshedAt)) {
 		return
 	}
@@ -337,8 +340,8 @@ func commitForwardedAcks(ctx context.Context, reg *Registry, results []changesBa
 		if !r.forwarded || !r.answered || r.nextSeq == nil {
 			continue
 		}
-		_, err := invokeOne(ctx, reg, r.backend, "changes_ack", ackCallArgs(consumerID, query, *r.nextSeq))
-		if err != nil {
+		var src changesource.ChangeSource = &feedSource{reg: reg, backend: r.backend, query: query, nextSeq: r.nextSeq}
+		if err := src.Commit(ctx, consumerID); err != nil {
 			fmt.Fprintf(errOut, "pg-connector: changes: acknowledging position %d of consumer %q query %q on backend %q failed (the changes were delivered; the next poll redelivers them): %v\n",
 				*r.nextSeq, consumerID, query, r.backend, err)
 		}

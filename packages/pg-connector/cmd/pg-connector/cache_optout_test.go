@@ -12,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/cache"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -43,7 +46,7 @@ func cacheFilesFor(t *testing.T, backend string) []string {
 		if err != nil {
 			return err
 		}
-		if !d.IsDir() && strings.Contains(path, backend) && strings.Contains(path, string(filepath.Separator)+cacheDirName+string(filepath.Separator)) {
+		if !d.IsDir() && strings.Contains(path, backend) && strings.Contains(path, string(filepath.Separator)+cache.DirName+string(filepath.Separator)) {
 			found = append(found, path)
 		}
 		return nil
@@ -133,8 +136,8 @@ func TestOptOutShow_UnavailableStaysUnavailableEvenWithAnOldCacheFileOnDisk(t *t
 	reg := registryFor(t, b.name, "")
 	now := time.Now()
 	asOf := now.Add(-5 * time.Minute)
-	seedCache(t, CacheKey{Type: "pr", Backend: b.name}, &Cache{Entries: map[string]CacheEntry{
-		"pr-1": {Content: json.RawMessage(`{"id":"pr-1","as_of":"` + asOf.UTC().Format(time.RFC3339) + `"}`), AsOf: asOf, LastAccess: now, Level: CacheLevelDetail},
+	seedCache(t, cache.Ref{Type: "pr", Backend: b.name}, &cache.Cache{Entries: map[string]cache.Entry{
+		"pr-1": {Content: json.RawMessage(`{"id":"pr-1","as_of":"` + asOf.UTC().Format(time.RFC3339) + `"}`), AsOf: asOf, LastAccess: now, Level: cache.LevelDetail},
 	}})
 
 	resp, err := dispatchShow(context.Background(), reg, "pr", "pr-1", "", false)
@@ -195,13 +198,13 @@ func TestOptOutList_PrListUnavailableServesNoCachedContentEvenWithAnOldCacheFile
 		"list": `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unavailable","message":"backend down"}}`,
 	}, capsCacheOptOutPR)
 	writeConfigFor(t, "backend-optout-prlist-down")
-	key := CacheKey{Type: "pr", Backend: "backend-optout-prlist-down"}
+	key := cache.Ref{Type: "pr", Backend: "backend-optout-prlist-down"}
 	now := time.Now()
-	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
-		"o/r#1": {Content: json.RawMessage(`{"id":"o/r#1","as_of":"2026-01-01T00:00:00Z"}`), AsOf: now, LastAccess: now, Level: CacheLevelSummary},
+	seedCache(t, key, &cache.Cache{Entries: map[string]cache.Entry{
+		"o/r#1": {Content: json.RawMessage(`{"id":"o/r#1","as_of":"2026-01-01T00:00:00Z"}`), AsOf: now, LastAccess: now, Level: cache.LevelSummary},
 	}})
-	seedLedger(t, LedgerKey{Type: "pr", Backend: key.Backend, Query: "mine"}, &Ledger{
-		Entries: map[string]LedgerEntry{"o/r#1": {Hash: "h", VersionLastChanged: 1}},
+	seedLedger(t, ledger.Ref{Type: "pr", Backend: key.Backend, Query: "mine"}, &ledger.Ledger{
+		Entries: map[string]ledger.Entry{"o/r#1": {Hash: "h", VersionLastChanged: 1}},
 		Version: 1,
 	})
 
@@ -247,7 +250,7 @@ func TestOptOutList_CiListUnavailableServesNoCachedContentEvenWithAnOldCacheFile
 		"list_runs": `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unavailable","message":"backend down"}}`,
 	}, capsCacheOptOutCI)
 	writeCiConfigFor(t, "backend-optout-cilist-down")
-	seedCache(t, CacheKey{Type: "ci", Backend: "backend-optout-cilist-down"}, &Cache{Entries: map[string]CacheEntry{
+	seedCache(t, cache.Ref{Type: "ci", Backend: "backend-optout-cilist-down"}, &cache.Cache{Entries: map[string]cache.Entry{
 		"pr-1": {Content: json.RawMessage(`[{"id":"run-1","pr_id":"pr-1","as_of":"2026-01-01T00:00:00Z","stale":false}]`), AsOf: time.Now(), LastAccess: time.Now()},
 	}})
 
@@ -332,16 +335,16 @@ func changesRemovedFor(t *testing.T, backend, caps string) (changesEntry, []byte
 		"list": `{"protocolVersion":1,"schemaVersion":1,"result":{"entities":[],"present_ids":[],"cursor":null,"truncated":false}}`,
 	}, caps)
 	writeConfigFor(t, backend)
-	seedLedger(t, LedgerKey{Type: "pr", Backend: backend, Query: "mine"}, &Ledger{
-		Entries:   map[string]LedgerEntry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
+	seedLedger(t, ledger.Ref{Type: "pr", Backend: backend, Query: "mine"}, &ledger.Ledger{
+		Entries:   map[string]ledger.Entry{"o/r#1": {Hash: "h1", VersionLastChanged: 1}},
 		Version:   1,
-		Consumers: map[string]ConsumerState{"c1": {Cursor: 1, LastSeen: time.Now()}},
+		Consumers: map[string]ledger.ConsumerState{"c1": {Cursor: 1, LastSeen: time.Now()}},
 	})
-	key := CacheKey{Type: "pr", Backend: backend}
-	seedCache(t, key, &Cache{Entries: map[string]CacheEntry{
+	key := cache.Ref{Type: "pr", Backend: backend}
+	seedCache(t, key, &cache.Cache{Entries: map[string]cache.Entry{
 		"o/r#1": {Content: json.RawMessage(`{"id":"o/r#1","title":"cached before removal"}`), AsOf: time.Now(), LastAccess: time.Now()},
 	}})
-	path, err := cachePath(key)
+	path, err := cache.Path(key)
 	if err != nil {
 		t.Fatalf("cachePath: %v", err)
 	}
@@ -380,7 +383,7 @@ func TestOptOutChanges_BackendDeclaringNeitherStillTombstonesAsToday(t *testing.
 	if !strings.Contains(string(entry.Entity), "cached before removal") {
 		t.Fatalf("removed entity = %s, want the cached content", entry.Entity)
 	}
-	var c Cache
+	var c cache.Cache
 	if err := json.Unmarshal(after, &c); err != nil {
 		t.Fatalf("decode cache: %v", err)
 	}

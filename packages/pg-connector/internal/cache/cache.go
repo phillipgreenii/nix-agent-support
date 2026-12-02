@@ -25,10 +25,9 @@
 // 5.6]. The umbrella caching its own copy of what a stateless backend
 // already returned does not weaken D3 (statelessness) — the backend
 // itself gains no store; only the umbrella does.
-package main
+package cache
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -36,44 +35,45 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
 
 	"github.com/gofrs/flock"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/ledger"
 )
 
 // CacheKey identifies one persisted cache file: one per (type, backend) —
 // no query, unlike LedgerKey (design: section 5.6, "one file per type and
 // backend").
-type CacheKey struct{ Type, Backend string }
+type Ref struct{ Type, Backend string }
 
 // CacheLevel says how much of an entity a cache entry holds (INV-CACHE-2):
 // a summary is what a backend's list returns, a detail is what its show
 // returns. The two share one id key space, so the level is what keeps a
 // list summary from being served to a caller that asked for the full entity.
-type CacheLevel string
+type Level string
 
 const (
 	// CacheLevelSummary is list-level content. It is also how an entry
 	// persisted before levels existed reads: the conservative choice, since
 	// such an entry could have been written by either path.
-	CacheLevelSummary CacheLevel = "summary"
+	LevelSummary Level = "summary"
 	// CacheLevelDetail is show-level content, the only level that satisfies
 	// a show read-through or the show stale fallback.
-	CacheLevelDetail CacheLevel = "detail"
+	LevelDetail Level = "detail"
 )
 
 // CacheEntry is one entity's cached state.
-type CacheEntry struct {
+type Entry struct {
 	Content    json.RawMessage `json:"content"`
 	AsOf       time.Time       `json:"as_of"`
 	LastAccess time.Time       `json:"last_access"`
 	RemovedAt  *time.Time      `json:"removed_at,omitempty"` // nil unless tombstoned
 	// Level is the level of Content; empty (an entry written before levels
 	// existed) reads as CacheLevelSummary.
-	Level CacheLevel `json:"level,omitempty"`
+	Level Level `json:"level,omitempty"`
 	// RefreshedAt is the refresher's own freshness stamp (INV-CACHE-6): when
 	// the changes refresher last confirmed this entity at the origin, at any
 	// level. It exists because a summary fetched by the batched show_many op
@@ -89,11 +89,11 @@ type CacheEntry struct {
 
 // level reports e's effective level, mapping the legacy empty value to
 // CacheLevelSummary.
-func (e CacheEntry) level() CacheLevel {
-	if e.Level == CacheLevelDetail {
-		return CacheLevelDetail
+func (e Entry) EffectiveLevel() Level {
+	if e.Level == LevelDetail {
+		return LevelDetail
 	}
-	return CacheLevelSummary
+	return LevelSummary
 }
 
 // Cache is the full persisted state for one (type, backend). Entries is a
@@ -101,32 +101,32 @@ func (e CacheEntry) level() CacheLevel {
 // split into a per-entity-kind map field (no PRs/Issues/etc. map fields
 // here).
 type Cache struct {
-	Entries map[string]CacheEntry `json:"entries"`
+	Entries map[string]Entry `json:"entries"`
 }
 
 // cacheDirName is the sibling directory to ledgerDirName ("ledger") under
 // the same ledgerSubdir root; cacheFileName reuses ledgerKeySeparator
 // directly (same "__" convention, no reason to redefine it).
-const cacheDirName = "cache"
+const DirName = "cache"
 
 // cacheDir resolves the directory every cache file lives under, mirroring
 // ledgerDir's own XDG_STATE_HOME resolution (falling back to
 // ~/.local/state/pg-connector/cache).
-func cacheDir() (string, error) {
+func Dir() (string, error) {
 	if xdg := os.Getenv("XDG_STATE_HOME"); xdg != "" {
-		return filepath.Join(xdg, ledgerSubdir, cacheDirName), nil
+		return filepath.Join(xdg, ledger.Subdir, DirName), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("cache: resolve home directory: %w", err)
 	}
-	return filepath.Join(home, ".local", "state", ledgerSubdir, cacheDirName), nil
+	return filepath.Join(home, ".local", "state", ledger.Subdir, DirName), nil
 }
 
 // cacheFileName is key's on-disk filename: "<type>__<backend>.json",
 // reusing ledgerFileName's own separator constant.
-func cacheFileName(key CacheKey) string {
-	return strings.Join([]string{key.Type, key.Backend}, ledgerKeySeparator) + ".json"
+func cacheFileName(key Ref) string {
+	return strings.Join([]string{key.Type, key.Backend}, ledger.KeySeparator) + ".json"
 }
 
 // cacheKeyFromFileName decodes a filename produced by cacheFileName back
@@ -134,21 +134,21 @@ func cacheFileName(key CacheKey) string {
 // exact "<type>__<backend>.json" shape (e.g. a stray non-cache file
 // dropped into the same directory) — ListCacheKeys skips those rather
 // than erroring, mirroring ledgerKeyFromFileName's own convention.
-func cacheKeyFromFileName(name string) (CacheKey, bool) {
+func cacheKeyFromFileName(name string) (Ref, bool) {
 	if !strings.HasSuffix(name, ".json") {
-		return CacheKey{}, false
+		return Ref{}, false
 	}
 	trimmed := strings.TrimSuffix(name, ".json")
-	parts := strings.Split(trimmed, ledgerKeySeparator)
+	parts := strings.Split(trimmed, ledger.KeySeparator)
 	if len(parts) != 2 {
-		return CacheKey{}, false
+		return Ref{}, false
 	}
-	return CacheKey{Type: parts[0], Backend: parts[1]}, true
+	return Ref{Type: parts[0], Backend: parts[1]}, true
 }
 
 // cachePath resolves the on-disk path for key.
-func cachePath(key CacheKey) (string, error) {
-	dir, err := cacheDir()
+func Path(key Ref) (string, error) {
+	dir, err := Dir()
 	if err != nil {
 		return "", err
 	}
@@ -157,20 +157,20 @@ func cachePath(key CacheKey) (string, error) {
 
 // newEmptyCache returns a zero-value *Cache with Entries initialized
 // non-nil, used by loadCache when no file exists yet.
-func newEmptyCache() *Cache {
-	return &Cache{Entries: map[string]CacheEntry{}}
+func NewEmpty() *Cache {
+	return &Cache{Entries: map[string]Entry{}}
 }
 
 // loadCache reads key's cache file, returning a zero-value *Cache
 // (Entries non-nil, empty) if the file does not exist yet. lockPath is
 // ledger.go's own helper (path + ".lock"), reused unchanged.
-func loadCache(key CacheKey) (*Cache, error) {
-	path, err := cachePath(key)
+func Load(key Ref) (*Cache, error) {
+	path, err := Path(key)
 	if err != nil {
 		return nil, err
 	}
 
-	fl := flock.New(lockPath(path))
+	fl := flock.New(ledger.LockPath(path))
 	if err := fl.Lock(); err != nil {
 		return nil, fmt.Errorf("cache: lock %s: %w", path, err)
 	}
@@ -183,7 +183,7 @@ func loadCache(key CacheKey) (*Cache, error) {
 func readCacheLocked(path string) (*Cache, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return newEmptyCache(), nil
+		return NewEmpty(), nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("cache: read %s: %w", path, err)
@@ -191,13 +191,13 @@ func readCacheLocked(path string) (*Cache, error) {
 
 	var c Cache
 	if err := json.Unmarshal(data, &c); err != nil {
-		if qerr := quarantineCorrupt(path, err); qerr != nil {
+		if qerr := ledger.QuarantineCorrupt(path, err); qerr != nil {
 			return nil, fmt.Errorf("cache: decode %s: %w (quarantine failed: %v)", path, err, qerr)
 		}
-		return newEmptyCache(), nil
+		return NewEmpty(), nil
 	}
 	if c.Entries == nil {
-		c.Entries = map[string]CacheEntry{}
+		c.Entries = map[string]Entry{}
 	}
 	return &c, nil
 }
@@ -205,12 +205,12 @@ func readCacheLocked(path string) (*Cache, error) {
 // cacheSaves counts saveCache calls in this process. It exists so a test can
 // pin that a listing is written back with ONE save rather than one per entity
 // (bead pg2-z0qfu); nothing in production reads it.
-var cacheSaves atomic.Int64
+var Saves atomic.Int64
 
 // saveCache writes c for key via flock-on-sibling-lock-file plus
 // temp-file-and-rename, mirroring saveLedger exactly.
-func saveCache(key CacheKey, c *Cache) error {
-	path, err := cachePath(key)
+func Save(key Ref, c *Cache) error {
+	path, err := Path(key)
 	if err != nil {
 		return err
 	}
@@ -219,7 +219,7 @@ func saveCache(key CacheKey, c *Cache) error {
 		return fmt.Errorf("cache: create cache dir %s: %w", dir, err)
 	}
 
-	fl := flock.New(lockPath(path))
+	fl := flock.New(ledger.LockPath(path))
 	if err := fl.Lock(); err != nil {
 		return fmt.Errorf("cache: lock %s: %w", path, err)
 	}
@@ -229,13 +229,13 @@ func saveCache(key CacheKey, c *Cache) error {
 
 // writeCacheLocked encodes c and writes it to path; the caller holds the flock.
 func writeCacheLocked(path string, c *Cache) error {
-	cacheSaves.Add(1)
+	Saves.Add(1)
 	data, err := json.MarshalIndent(c, "", "  ")
 	if err != nil {
 		return fmt.Errorf("cache: encode %s: %w", path, err)
 	}
 
-	if err := writeFileAtomicTemp(path, data, ".cache-*.tmp"); err != nil {
+	if err := ledger.WriteFileAtomicTemp(path, data, ".cache-*.tmp"); err != nil {
 		return fmt.Errorf("cache: write %s: %w", path, err)
 	}
 	return nil
@@ -248,8 +248,8 @@ func writeCacheLocked(path string, c *Cache) error {
 // overwrite the first (a lost tombstone, a lost entry), so every cache
 // writer uses this. Unlike the ledger cycle there is no backend call inside
 // fn, so holding the lock for it costs only the file read and write.
-func updateCache(key CacheKey, fn func(*Cache) bool) error {
-	path, err := cachePath(key)
+func Update(key Ref, fn func(*Cache) bool) error {
+	path, err := Path(key)
 	if err != nil {
 		return err
 	}
@@ -257,7 +257,7 @@ func updateCache(key CacheKey, fn func(*Cache) bool) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("cache: create cache dir %s: %w", dir, err)
 	}
-	fl := flock.New(lockPath(path))
+	fl := flock.New(ledger.LockPath(path))
 	if err := fl.Lock(); err != nil {
 		return fmt.Errorf("cache: lock %s: %w", path, err)
 	}
@@ -274,15 +274,15 @@ func updateCache(key CacheKey, fn func(*Cache) bool) error {
 
 // deleteCache removes key's on-disk cache file (and its lock file)
 // entirely.
-func deleteCache(key CacheKey) error {
-	path, err := cachePath(key)
+func Delete(key Ref) error {
+	path, err := Path(key)
 	if err != nil {
 		return err
 	}
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("cache: remove %s: %w", path, err)
 	}
-	if err := os.Remove(lockPath(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := os.Remove(ledger.LockPath(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("cache: remove lock file for %s: %w", path, err)
 	}
 	return nil
@@ -293,8 +293,8 @@ func deleteCache(key CacheKey) error {
 // ListLedgerKeys' own scan-and-decode convention. An absent cache
 // directory (no cache has ever been written) returns (nil, nil), not an
 // error.
-func ListCacheKeys() ([]CacheKey, error) {
-	dir, err := cacheDir()
+func ListKeys() ([]Ref, error) {
+	dir, err := Dir()
 	if err != nil {
 		return nil, err
 	}
@@ -305,7 +305,7 @@ func ListCacheKeys() ([]CacheKey, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cache: list %s: %w", dir, err)
 	}
-	var out []CacheKey
+	var out []Ref
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
@@ -345,7 +345,7 @@ func (c *Cache) Get(id string, maxAge time.Duration, now time.Time) (content jso
 // summary must never be served to a caller that asked for the full entity.
 func (c *Cache) GetDetail(id string, maxAge time.Duration, now time.Time) (content json.RawMessage, asOf time.Time, ok bool) {
 	entry, exists := c.Entries[id]
-	if !exists || entry.RemovedAt != nil || entry.level() != CacheLevelDetail {
+	if !exists || entry.RemovedAt != nil || entry.EffectiveLevel() != LevelDetail {
 		return nil, time.Time{}, false
 	}
 	if now.Sub(entry.AsOf) > maxAge {
@@ -373,7 +373,7 @@ func (c *Cache) RefreshYoung(id string, maxAge time.Duration, now time.Time) boo
 		return false
 	}
 	var basis time.Time
-	if entry.level() == CacheLevelDetail {
+	if entry.EffectiveLevel() == LevelDetail {
 		basis = entry.AsOf
 	}
 	if entry.RefreshedAt != nil && entry.RefreshedAt.After(basis) {
@@ -386,7 +386,7 @@ func (c *Cache) RefreshYoung(id string, maxAge time.Duration, now time.Time) boo
 // writes the content exactly as PutLevel does (a summary never replaces a live
 // detail entry's content) and then stamps the entry's RefreshedAt with asOf,
 // the time the origin was read, never moving an existing stamp backwards.
-func (c *Cache) PutRefreshed(id string, content json.RawMessage, asOf, now time.Time, level CacheLevel) {
+func (c *Cache) PutRefreshed(id string, content json.RawMessage, asOf, now time.Time, level Level) {
 	c.PutLevel(id, content, asOf, now, level)
 	entry := c.Entries[id]
 	if entry.RefreshedAt == nil || asOf.After(*entry.RefreshedAt) {
@@ -414,7 +414,7 @@ func (c *Cache) MarkAccessed(id string, now time.Time) {
 //
 // Put stores summary-level content; PutLevel names the level explicitly.
 func (c *Cache) Put(id string, content json.RawMessage, asOf, now time.Time) {
-	c.PutLevel(id, content, asOf, now, CacheLevelSummary)
+	c.PutLevel(id, content, asOf, now, LevelSummary)
 }
 
 // PutLevel is Put with an explicit level (INV-CACHE-2). A detail write
@@ -423,21 +423,21 @@ func (c *Cache) Put(id string, content json.RawMessage, asOf, now time.Time) {
 // would let a later show serve a summary): it only counts as an access. A
 // summary written over a tombstoned detail entry replaces it, because the
 // tombstoned content describes an entity that had left the query.
-func (c *Cache) PutLevel(id string, content json.RawMessage, asOf, now time.Time, level CacheLevel) {
+func (c *Cache) PutLevel(id string, content json.RawMessage, asOf, now time.Time, level Level) {
 	if c.Entries == nil {
-		c.Entries = map[string]CacheEntry{}
+		c.Entries = map[string]Entry{}
 	}
 	existing, hadLive := c.Entries[id]
 	hadLive = hadLive && existing.RemovedAt == nil
-	if hadLive && level != CacheLevelDetail && existing.level() == CacheLevelDetail {
+	if hadLive && level != LevelDetail && existing.EffectiveLevel() == LevelDetail {
 		existing.LastAccess = now
 		c.Entries[id] = existing
 		return
 	}
-	if level != CacheLevelDetail {
-		level = CacheLevelSummary
+	if level != LevelDetail {
+		level = LevelSummary
 	}
-	entry := CacheEntry{Content: content, AsOf: asOf, LastAccess: now, Level: level}
+	entry := Entry{Content: content, AsOf: asOf, LastAccess: now, Level: level}
 	if hadLive {
 		// The refresher's stamp survives a content replacement: it records when
 		// the refresher confirmed the entity, which a later list write does not
@@ -531,176 +531,4 @@ func (c *Cache) Evict(sizeCap int, tombstoneRetention time.Duration, consumersPa
 			delete(c.Entries, id)
 		}
 	}
-}
-
-// Cache opt-out key names (binding decision -- documented here, in this
-// packet's closeout comment, and in docs/behavior/invariants.md, per the
-// packet's own instruction to name and document a chosen key):
-//   - cacheStateOptOutTypesKey: a state: key (Registry.StateValue) holding
-//     a comma-separated list of opted-out type names, mirroring
-//     resolveConsumerPruneAfter's existing single-scalar-string
-//     convention (ledger.go) rather than inventing a new state: value
-//     shape.
-//   - cacheVocabularyOptOutKey: a capabilities.vocabulary key a backend
-//     sets to signal it opts its own (type, backend) pairs out of
-//     caching. Presence of the key, with a bool value of true (or any
-//     non-bool value at all -- a backend that bothered to set the key
-//     is read as opting out), signals opt-out; ABSENCE of the key, or of
-//     the whole Vocabulary map, means enabled.
-//   - cacheStateMaxAgeKey / cacheStateSizeCapKey: state: keys for
-//     resolveCacheMaxAge/resolveCacheSizeCap below.
-const (
-	cacheStateOptOutTypesKey = "cache_disabled_types"
-	cacheVocabularyOptOutKey = "cache_opt_out"
-	cacheStateMaxAgeKey      = "cache_max_age"
-	cacheStateSizeCapKey     = "cache_size_cap"
-)
-
-// cacheEnabled reports whether caching applies to entityType/backend,
-// checking BOTH opt-outs the design names -- "default-on per type with an
-// explicit opt-out per type in `state:` and per backend through a
-// capabilities flag" (design of record section 5.6).
-//
-// Per-backend check: this packet's own Contract named invokeOne(ctx, reg,
-// backend, "capabilities", nil) decoded via scriptout.Decode/
-// CapabilitiesResponse as the mechanism. That combination cannot actually
-// work: scriptout.Invoke (which invokeOne wraps) always reports "protocol
-// violation: response has neither result nor error" for a capabilities
-// call, because the capabilities op's wire response is a bespoke
-// top-level shape with no nested "result" key at all -- see
-// pkg/scriptout/exec.go's own CapabilitiesResponse/InvokeCapabilities doc
-// comments ("the one op whose response Invoke's normal Response envelope
-// cannot decode") and serve.go's serveLoop, which writes the handler's
-// CapabilitiesResponse directly rather than wrapping it in Response{}.
-// Every existing caller of the capabilities op in this module
-// (config_validate.go, search.go) already calls
-// Registry.InvokeCapabilities(ctx, name) -- which runs the registered
-// argv, never the bare binary -- for exactly this reason, so
-// this function reuses that same, already-correct helper instead of the
-// named-but-nonfunctional invokeOne route. AddCapabilities (capabilities.go)
-// builds each backend's CapabilitiesResponse once, at dispatch-table
-// construction time, from a value that never reads the per-request config
-// context -- so InvokeCapabilities' lack of a config parameter loses
-// nothing InvokeOne's config-threading would have provided here.
-//
-// The error return is never non-nil today: a capabilities-call failure is
-// swallowed and reported as (true, nil) -- FAIL OPEN -- rather than
-// (true, err), so a caller cannot accidentally defeat fail-open by
-// checking err first and treating it as a reason to skip/deny caching.
-// The signature stays (bool, error), matching this packet's own Produces
-// contract, for a future error path (e.g. a malformed Registry) that does
-// not exist yet.
-func cacheEnabled(ctx context.Context, reg *Registry, entityType, backend string) (bool, error) {
-	if typeOptedOut(reg, entityType) {
-		return false, nil
-	}
-
-	resp, err := reg.InvokeCapabilities(ctx, backend)
-	if err != nil {
-		// FAIL OPEN: an inability to ask a backend whether it opts out
-		// MUST NOT itself disable fallback for that backend -- the
-		// backend is already unavailable for its OWN op in exactly the
-		// scenario this whole phase exists to soften, so a second failed
-		// call must not compound it.
-		return true, nil
-	}
-	if resp.Vocabulary.CacheOptOut {
-		return false, nil
-	}
-	return true, nil
-}
-
-// backendDeclaresCacheOptOut reports whether backend's capabilities declare
-// the cache_opt_out vocabulary flag (backendOptedOut's reading). It is the
-// per-BACKEND half of cacheEnabled on its own, without the type opt-out: a
-// backend that declares it holds its own cache and freshness, so the umbrella
-// passes its answer annotations through unchanged and keeps no cache entry or
-// tombstone for it (INV-CACHE-9). It fails open like cacheEnabled: a
-// capabilities call that fails reads as "not declared", so a daemon outage
-// never mistakes the backend for an opt-out.
-func backendDeclaresCacheOptOut(ctx context.Context, reg *Registry, backend string) bool {
-	resp, err := reg.InvokeCapabilities(ctx, backend)
-	if err != nil {
-		return false
-	}
-	return resp.Vocabulary.CacheOptOut
-}
-
-// typeOptedOut reports whether entityType is named in the
-// cacheStateOptOutTypesKey state: value's comma-separated list.
-func typeOptedOut(reg *Registry, entityType string) bool {
-	v, ok := reg.StateValue(cacheStateOptOutTypesKey)
-	if !ok {
-		return false
-	}
-	for _, t := range strings.Split(v, ",") {
-		if strings.TrimSpace(t) == entityType {
-			return true
-		}
-	}
-	return false
-}
-
-// backendOptedOut reports whether vocabulary declares the
-// cacheVocabularyOptOutKey opt-out flag (see this file's cache opt-out
-// key names doc comment above for what counts).
-func backendOptedOut(vocabulary map[string]any) bool {
-	v, ok := vocabulary[cacheVocabularyOptOutKey]
-	if !ok {
-		return false
-	}
-	if b, isBool := v.(bool); isBool {
-		return b
-	}
-	return true
-}
-
-// resolveCacheMaxAge reads the per-cache-entry max-age from state: via
-// cacheStateMaxAgeKey, mirroring resolveConsumerPruneAfter's own
-// "<N>d, fall back to time.ParseDuration, else default" pattern (reusing
-// its exact parseDayDuration helper). Default: one hour (design:
-// "max-age (default one hour)").
-func resolveCacheMaxAge(reg *Registry) time.Duration {
-	const def = time.Hour
-
-	v, ok := reg.StateValue(cacheStateMaxAgeKey)
-	if !ok {
-		return def
-	}
-	if d, ok := parseDayDuration(v); ok {
-		return d
-	}
-	if d, err := time.ParseDuration(v); err == nil {
-		return d
-	}
-	return def
-}
-
-// resolveCacheSizeCap reads the per-backend LRU size cap from state: via
-// cacheStateSizeCapKey. The design states the MECHANISM (a per-backend
-// size cap with LRU eviction) but gives NO numeric default -- unlike
-// max-age's stated "default one hour" or this same packet's own
-// tombstone-retention default of seven days (Evict's own doc comment,
-// above -- both are design-cited numbers), there is no design-cited
-// number here. Default chosen here: 500 entries per (type, backend) pair
-// -- a round, generously sized cap intended to bound state-directory
-// growth without meaningfully limiting ordinary interactive use (an
-// operator or query set touching hundreds of entities per backend in one
-// session is already an unusual workload); documented here and in
-// docs/behavior/invariants.md as a curation default, not a design
-// citation, and freely revisable once telemetry (bead pg2-7kizi) shows
-// real-world cache sizes. Falls back to this default when the state: key
-// is absent, non-numeric, or negative.
-func resolveCacheSizeCap(reg *Registry) int {
-	const def = 500
-
-	v, ok := reg.StateValue(cacheStateSizeCapKey)
-	if !ok {
-		return def
-	}
-	n, err := strconv.Atoi(strings.TrimSpace(v))
-	if err != nil || n < 0 {
-		return def
-	}
-	return n
 }
