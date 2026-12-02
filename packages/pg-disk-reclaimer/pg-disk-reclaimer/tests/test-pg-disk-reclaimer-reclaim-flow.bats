@@ -147,11 +147,20 @@ line_no() {
   [[ $output == *"b: size: 2.0M"* ]]
 }
 
-@test "--apply sizes every item before the first removeCommand runs" {
+@test "--apply with no gated item sizes lazily: the first removal runs before the second item is sized (mutant: eager sizing)" {
   install_registry \
     "$(item a 1 'echo 1' 'echo dry-a' 'touch "$TEST_DIR/a-removed"')" \
-    "$(item b 1 'if [ -e "$TEST_DIR/a-removed" ]; then echo 1; else echo 2048; fi' 'echo dry-b' 'echo rm-b')"
+    "$(item b 1 'if [ -e "$TEST_DIR/a-removed" ]; then echo 1024; else echo 2048; fi' 'echo dry-b' 'echo rm-b')"
   run cmd_reclaim --aggressiveness 1 --apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"b: size: 1.0M"* ]]
+}
+
+@test "--apply with a gated item still sizes every item before the first removeCommand runs (the prompt names sizes)" {
+  install_registry \
+    "$(item a 1 'echo 1' 'echo dry-a' 'touch "$TEST_DIR/a-removed"')" \
+    "$(item b 4 'if [ -e "$TEST_DIR/a-removed" ]; then echo 1; else echo 2048; fi' 'echo dry-b' 'echo rm-b')"
+  run cmd_reclaim --aggressiveness 4 --apply --yes
   [ "$status" -eq 0 ]
   [[ $output == *"b: size: 2.0M"* ]]
 }

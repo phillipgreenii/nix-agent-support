@@ -1363,7 +1363,22 @@ cmd_reclaim() {
   # Under --apply the plan (each item's size) is printed first, then the ONE
   # confirmation covers the whole run. Dry-run output stays interleaved with
   # each item's own dry-run command in pass 2.
+  # Sizing every item up front exists only for the confirmation prompt, which
+  # names each gated item's size. A run with no gated item (every scheduled
+  # `auto` run, levels 1 to 3) has no prompt, so it sizes each item lazily in
+  # pass 2 right before that item runs: its first reclaim starts at once
+  # instead of after the sizing of every registered item (which took longer
+  # than the whole run interval).
+  local eager_sizing=0
   if [[ $apply -eq 1 ]]; then
+    for ((i = 0; i < n_items; i++)); do
+      if [[ ${r_level[i]} -ge $PGDR_CONFIRM_GATE_LEVEL ]]; then
+        eager_sizing=1
+        break
+      fi
+    done
+  fi
+  if [[ $eager_sizing -eq 1 ]]; then
     local -a gated_ids=() gated_sized=()
     for ((i = 0; i < n_items; i++)); do
       pgdr_reclaim_size_item "$i"
@@ -1473,6 +1488,11 @@ cmd_reclaim() {
       continue
     fi
 
+    if [[ $eager_sizing -eq 0 ]]; then
+      pgdr_reclaim_size_item "$i"
+      printf '%s: size: %s\n' "$id" "${r_size_label[i]}"
+      [[ -n ${r_held_label[i]} ]] && printf '%s: held, not removable: %s\n' "$id" "${r_held_label[i]}"
+    fi
     size_kb="${r_size_kb[i]}"
     held_kb="${r_held_kb[i]}"
     # Run in a subshell so a registry command's own variables (a `for i in ...`
