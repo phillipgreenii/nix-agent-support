@@ -14393,9 +14393,9 @@
                     [ "$(jq -c '[.[] | select(.id == "stray-nix-gcroots") | .variants[].aggressiveness]' "$strayDefault")" = "[4]" ]
                     [ "$(jq -c '[.[] | select(.id == "stray-nix-gcroots") | .variants[].aggressiveness]' "$strayLevel1")" = "[1]" ]
                     [ "$(jq -c '.[] | select(.id == "stray-nix-gcroots") | .variants' "$strayNull")" = "[]" ]
-                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeCommand' "$strayDefault")" = "echo 0" ]
-                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeKind' "$strayDefault")" = lower_bound ]
-                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeMethod' "$strayDefault")" = none-yet ]
+                    jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeCommand' "$strayDefault" | grep -q pgdr_stray_size
+                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeKind' "$strayDefault")" = estimate ]
+                    [ "$(jq -r '.[] | select(.id == "stray-nix-gcroots") | .sizeMethod' "$strayDefault")" = gcroot-closure-delta ]
                     [ "$(jq '[.. | nulls] | length' "$strayNull")" = 0 ]
                     pg-disk-reclaimer validate "$strayDefault"
                     pg-disk-reclaimer validate "$strayLevel1"
