@@ -167,6 +167,10 @@ let
       lib.hasPrefix "/" env.CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND
       && env.CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND == hcfg.claudePath;
     writeSafeRoot = env.HERMES_WRITE_SAFE_ROOT == env.HERMES_HOME;
+    kanbanDispatcherOffInGatewayEnv = env.HERMES_KANBAN_DISPATCH_IN_GATEWAY == "0";
+    kanbanDispatcherOffInDashboardEnv =
+      (dashboardEntry dashboardOn).serviceConfig.EnvironmentVariables.HERMES_KANBAN_DISPATCH_IN_GATEWAY
+      == "0";
     pathProfileFirst = lib.hasPrefix "/etc/profiles/per-user/example-user/bin:" env.PATH;
     noLoginSelectorByDefault = !(env ? CLAUDE_CONFIG_DIR);
     extraEnvironmentReachesAgent =
@@ -225,7 +229,8 @@ let
       in
       !(lib.hasInfix "password_hash" text) && !(lib.hasInfix "secret" text);
     dashboardKeepsMemoryWikiEnabled = lib.elem "memory-wiki" dashboardManaged.plugins.enabled;
-    dashboardAbsentFromManagedByDefault = !(managed ? dashboard);
+    dashboardLoginAbsentFromManagedByDefault =
+      !(managed.dashboard ? public_url) && !(managed.dashboard ? basic_auth);
     dashboardNeedsPublicUrl = lib.any (m: lib.hasInfix "dashboard needs publicUrl" m) (
       failed dashboardNoUrl
     );

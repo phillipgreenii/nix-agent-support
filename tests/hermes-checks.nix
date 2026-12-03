@@ -128,6 +128,8 @@ let
     plugins = {
       auto_update_check_hours = 24;
       enabled = [ ];
+      # a user who empties the disable list to bring the bundled plugins back
+      disabled = [ ];
       entries.${policy.directSdkPluginId} = {
         extra_usage = "allow";
         claude_code_telemetry = true;
@@ -144,6 +146,15 @@ let
     hooks.post_tool_call = [ { command = "/user/chosen/hook"; } ];
     delegation.max_concurrent_children = 10;
     hooks_auto_accept = false;
+    kanban = {
+      dispatch_in_gateway = true;
+      notify_in_gateway = true;
+      review_dispatch = true;
+    };
+    dashboard.hidden_plugins = [ ];
+    mcp_servers.example-server = {
+      command = "/example/bin/mcp-server";
+    };
     platform_toolsets = {
       cli = [
         "web"
@@ -167,6 +178,9 @@ let
         export HERMES_HOME="$TMPDIR/hermes-home"
         export HERMES_MANAGED_DIR=${hermes.managedDir}
         export HERMES_SITE=${site}
+        # the packaged runtime's plugin tree (the wrapper exports the same): the copy under the
+        # site-packages has no dashboard manifests or assets
+        export HERMES_BUNDLED_PLUGINS=${unwrapped}/share/hermes/plugins
         export PYTHONDONTWRITEBYTECODE=1
         mkdir -p "$HOME" "$HERMES_HOME"
         cp "$userConfigPath" "$HERMES_HOME/config.yaml"
@@ -390,6 +404,20 @@ let
         && !(lib.elem "web" policy.onToolsets);
     }
     {
+      name = "the kanban dispatcher is off and the unplanned dashboard plugins are disabled and hidden";
+      ok =
+        baseCfg.kanban == {
+          dispatch_in_gateway = false;
+          notify_in_gateway = false;
+          review_dispatch = false;
+        }
+        && lib.all (n: lib.elem n baseCfg.plugins.disabled && lib.elem n baseCfg.dashboard.hidden_plugins) [
+          "kanban"
+          "hermes-achievements"
+        ]
+        && !(lib.any (n: lib.elem n baseCfg.plugins.disabled) baseCfg.plugins.enabled);
+    }
+    {
       name = "the managed .env carries only the SearXNG URL";
       ok = builtins.readFile "${hermes.managedDir}/.env" == "SEARXNG_URL=http://127.0.0.1:18889\n";
     }
@@ -478,6 +506,9 @@ in
     runHermes "test-hermes-managed-scope" ./hermes/managed_scope_test.py
       "${lib.escapeShellArg "http://127.0.0.1:18889"} example-install-id ${lib.escapeShellArg hermes.observability.otlpEndpoint} ${hermes.observability.commands.toolCallHook}/bin/hermes-tool-call-log";
   toolsets = runHermes "test-hermes-toolsets" ./hermes/toolsets_test.py "";
+  plugins =
+    runHermes "test-hermes-plugins" ./hermes/plugins_test.py
+      "${pkgs.writeText "hermes-plugin-expectations.json" (builtins.toJSON policy.pluginExpectations)}";
   denyCorpus = runHermes "test-hermes-deny-corpus" ./hermes/deny_corpus_test.py "";
 
   # The 7.4 enforcement check, with a negative fixture of each kind.
@@ -515,6 +546,19 @@ in
         must_fail "lazy installs on" "$(mutate lazy '.security.allow_lazy_installs = true')"
         must_fail "vendor key in config" "$(mutate keycfg '.web.exa_api_key = "example"')"
         must_fail "model vendor key in config" "$(mutate modelkey '.model.anthropic_api_key = "example"')"
+
+        must_fail "kanban dispatch key deleted" "$(mutate kdel 'del(.kanban.dispatch_in_gateway)')"
+        must_fail "kanban dispatch on" "$(mutate kon '.kanban.dispatch_in_gateway = true')"
+        must_fail "kanban notify key deleted" "$(mutate kndel 'del(.kanban.notify_in_gateway)')"
+        must_fail "kanban notify on" "$(mutate knon '.kanban.notify_in_gateway = true')"
+        must_fail "kanban review key deleted" "$(mutate krdel 'del(.kanban.review_dispatch)')"
+        must_fail "kanban review on" "$(mutate kron '.kanban.review_dispatch = true')"
+        must_fail "plugins.disabled deleted" "$(mutate pdel 'del(.plugins.disabled)')"
+        must_fail "plugins.disabled lacks kanban" "$(mutate pnk '.plugins.disabled -= ["kanban"]')"
+        must_fail "plugins.disabled lacks achievements" "$(mutate pna '.plugins.disabled -= ["hermes-achievements"]')"
+        must_fail "hidden_plugins deleted" "$(mutate hdel 'del(.dashboard.hidden_plugins)')"
+        must_fail "hidden_plugins lacks kanban" "$(mutate hnk '.dashboard.hidden_plugins -= ["kanban"]')"
+        must_fail "hidden_plugins lacks achievements" "$(mutate hna '.dashboard.hidden_plugins -= ["hermes-achievements"]')"
 
         d="$(mutate envkey '.')"; echo "EXA_API_KEY=example" >> "$d/.env"
         must_fail "web vendor key in env" "$d"

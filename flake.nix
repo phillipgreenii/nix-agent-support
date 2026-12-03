@@ -14241,6 +14241,7 @@
               test-hermes-policy-eval = hermesChecks.evalCheck;
               test-hermes-managed-scope = hermesChecks.managedScope;
               test-hermes-toolsets = hermesChecks.toolsets;
+              test-hermes-plugins = hermesChecks.plugins;
               test-hermes-deny-corpus = hermesChecks.denyCorpus;
               test-hermes-enforce-policy = hermesChecks.enforce;
               # Observability (design 7.10): the system-scope companion's gates and registrations,

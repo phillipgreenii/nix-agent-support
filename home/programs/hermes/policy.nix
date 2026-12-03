@@ -86,6 +86,40 @@ rec {
 
   platformToolsets = lib.genAttrs surfaces (_: onToolsets);
 
+  # ---- bundled plugins that are not planned -----------------------------------------------
+  # Hermes loads bundled plugins unless they are named in plugins.disabled. The two dashboard
+  # plugins below mount their API and tabs by their DASHBOARD manifest names.
+  dashboardPluginsOff = [
+    "kanban"
+    "hermes-achievements"
+  ];
+  hiddenDashboardPlugins = dashboardPluginsOff;
+  disabledPlugins = dashboardPluginsOff;
+
+  # Names (or `<dir>/` prefixes) the managed scope MUST NOT disable: a disable of one breaks the
+  # gateway or the dashboard start, or a planned feature. The loader test asserts none is in
+  # plugins.disabled and none is in both plugins.enabled and plugins.disabled.
+  protectedPlugins = [
+    "web/searxng"
+    "delegation/default"
+    "dashboard_auth"
+    "memory"
+    "cron_providers"
+    "config_backends"
+    "context_engine"
+    "platforms"
+    "memory-wiki"
+    directSdkPluginId
+  ];
+
+  # What the loader tests read (a JSON file); everything here is derived from the lists above.
+  pluginExpectations = {
+    disabled = disabledPlugins;
+    hiddenDashboard = hiddenDashboardPlugins;
+    dashboardOff = dashboardPluginsOff;
+    protected = protectedPlugins;
+  };
+
   # ---- deny list (7.3) ------------------------------------------------------------
   # Hermes matches case-insensitive fnmatch globs against several normalized forms of a
   # command; a flag BEFORE the verb defeats `<cmd> <verb>*`, so every entry comes in both
@@ -231,12 +265,6 @@ rec {
     // lib.optionalAttrs (externalSkillDirs != [ ]) {
       skills.external_dirs = externalSkillDirs;
     }
-    // lib.optionalAttrs (dashboard != null) {
-      dashboard = {
-        public_url = dashboard.publicUrl;
-        basic_auth.username = dashboard.username;
-      };
-    }
     // {
       model = {
         provider = directSdkPluginId;
@@ -248,8 +276,25 @@ rec {
           claude_code_telemetry = false;
         };
         auto_update_check_hours = 0;
-        # directory plugins are opt-in; memory-wiki is the dashboard tab the spec wants on
+        # memory-wiki is the dashboard tab the spec wants on. A user plugin is opt-in; a
+        # bundled backend, platform or model provider is NOT (see disabledPlugins).
         enabled = [ "memory-wiki" ];
+        disabled = disabledPlugins;
+      };
+      # The dashboard tabs removed from the sidebar (the plugin itself is in plugins.disabled).
+      dashboard = {
+        hidden_plugins = hiddenDashboardPlugins;
+      }
+      // lib.optionalAttrs (dashboard != null) {
+        public_url = dashboard.publicUrl;
+        basic_auth.username = dashboard.username;
+      };
+      # The kanban dispatcher runs inside the gateway by default and spawns a worker with the
+      # terminal on the subscription, whatever the toolsets say.
+      kanban = {
+        dispatch_in_gateway = false;
+        notify_in_gateway = false;
+        review_dispatch = false;
       };
       platform_toolsets = platformToolsets;
       delegation.max_concurrent_children = 2;

@@ -3,7 +3,8 @@
 Reads a rendered managed-scope directory (config.yaml as JSON, optional .env) and exits 2 with
 one line per violation when:
 
-  - a web, telemetry, update or lazy-install value differs from its pinned value, or
+  - a web, telemetry, update, lazy-install or kanban value differs from its pinned value,
+  - a list that must name the unplanned plugins (plugins.disabled, dashboard.hidden_plugins) lacks one, or
   - a vendor API key (web, search or model vendor) appears, as a config key or as an
     environment variable name in the managed .env.
 
@@ -25,6 +26,16 @@ PINNED = {
     ("updates", "check"): False,
     ("plugins", "auto_update_check_hours"): 0,
     ("security", "allow_lazy_installs"): False,
+    # the kanban dispatcher stays out of the gateway
+    ("kanban", "dispatch_in_gateway"): False,
+    ("kanban", "notify_in_gateway"): False,
+    ("kanban", "review_dispatch"): False,
+}
+
+# Lists that MUST contain every listed name (the managed list may carry more).
+CONTAINS = {
+    ("plugins", "disabled"): ["kanban", "hermes-achievements"],
+    ("dashboard", "hidden_plugins"): ["kanban", "hermes-achievements"],
 }
 
 # A key NAME that carries a credential: *_api_key, *_token, *_secret, *_password and the
@@ -58,6 +69,20 @@ def main(managed_dir):
             node = "<missing>"
         if node != want:
             problems.append("%s: want %r got %r" % (".".join(path), want, node))
+
+    for path, names in CONTAINS.items():
+        node = cfg
+        try:
+            for part in path:
+                node = node[part]
+        except (KeyError, TypeError):
+            node = None
+        if not isinstance(node, list):
+            problems.append("%s: want a list, got %r" % (".".join(path), node))
+            continue
+        for name in names:
+            if name not in node:
+                problems.append("%s: lacks %r" % (".".join(path), name))
 
     for path in leaf_keys(cfg):
         name = path[-1]

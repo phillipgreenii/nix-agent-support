@@ -139,6 +139,8 @@ let
     CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND = cfg.claudePath;
     # A path-separated list of roots outside which the file tools may not write.
     HERMES_WRITE_SAFE_ROOT = cfg.hermesHome;
+    # Second layer beside the managed kanban.* keys: the gateway never runs the kanban dispatcher.
+    HERMES_KANBAN_DISPATCH_IN_GATEWAY = "0";
     PATH = lib.concatStringsSep ":" (
       [ "/etc/profiles/per-user/${config.home.username}/bin" ] ++ cfg.extraPath
     );
