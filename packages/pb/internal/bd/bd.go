@@ -7,6 +7,7 @@ package bd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -446,6 +447,11 @@ type FullBead struct {
 	AcceptanceCriteria string        `json:"acceptance_criteria"`
 	Notes              string        `json:"notes"`
 	Comments           []BeadComment `json:"comments"`
+	Assignee           string        `json:"assignee"`
+	Parent             string        `json:"parent"`
+	// Metadata holds each value as bd stored it (a number or a string), so a
+	// reader decides how to interpret it.
+	Metadata map[string]json.RawMessage `json:"metadata"`
 }
 
 // ShowFull reads bead id with its comments (plain --json omits them).
@@ -494,4 +500,58 @@ func (c Client) Children(ctx context.Context, dir, parent string) ([]ChildRef, e
 		return nil, fmt.Errorf("parse bd list json: %w", err)
 	}
 	return rows, nil
+}
+
+// ErrPrecondition is returned by Update when bd refused an --if-assignee guard
+// (exit 13): nothing was written.
+var ErrPrecondition = errors.New("bd update precondition failed (--if-assignee mismatch)")
+
+// bdExitPrecondition is bd's exit code for a failed --if-assignee guard.
+const bdExitPrecondition = 13
+
+// UpdateOpts selects the fields of one `bd update` call. Empty string fields
+// are omitted; ClearAssignee writes `--assignee ""`; IfAssigneeSet adds
+// `--if-assignee <IfAssignee>` (an empty IfAssignee requires an unassigned bead).
+type UpdateOpts struct {
+	Status        string
+	Assignee      string
+	ClearAssignee bool
+	Priority      string // bd's own spelling: "0".."4" or "P0".."P4"
+	IfAssignee    string
+	IfAssigneeSet bool
+	Actor         string
+}
+
+// Update runs one `bd update` on id with the options of o, in one call so a
+// crash cannot leave a half-applied change. A guard mismatch (exit 13) is
+// ErrPrecondition.
+func (c Client) Update(ctx context.Context, dir, id string, o UpdateOpts) error {
+	args := append(dirArgs(dir), "update", id)
+	if o.Priority != "" {
+		args = append(args, "--priority", o.Priority)
+	}
+	if o.Status != "" {
+		args = append(args, "--status", o.Status)
+	}
+	switch {
+	case o.ClearAssignee:
+		args = append(args, "--assignee", "")
+	case o.Assignee != "":
+		args = append(args, "--assignee", o.Assignee)
+	}
+	if o.IfAssigneeSet {
+		args = append(args, "--if-assignee", o.IfAssignee)
+	}
+	if o.Actor != "" {
+		args = append(args, "--actor", o.Actor)
+	}
+	args = append(args, "--json")
+	res, err := c.R.Run(ctx, "bd", args, run.Options{Env: bdEnv()})
+	if err != nil {
+		if res.ExitCode == bdExitPrecondition {
+			return fmt.Errorf("bd update %s: %w", id, ErrPrecondition)
+		}
+		return wrapErr("bd update "+id, res, err)
+	}
+	return nil
 }

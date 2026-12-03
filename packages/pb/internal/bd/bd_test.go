@@ -444,3 +444,78 @@ func TestReady_bdFailureWrapped(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestShowFull_parsesAssigneeMetadataParent(t *testing.T) {
+	f := run.NewFakeRunner()
+	f.AddResponse("bd", []string{"-C", "/db", "show", "example-1", "--json", "--include-comments"},
+		run.Result{Stdout: `{"data":[{"id":"example-1","issue_type":"task","status":"in_progress","priority":2,"assignee":"a-drain","parent":"example-0","metadata":{"pd_curated_rev":3,"x":"y"}}]}`}, nil)
+	b, err := Client{R: f}.ShowFull(context.Background(), "/db", "example-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Assignee != "a-drain" || b.Parent != "example-0" {
+		t.Errorf("bead = %+v", b)
+	}
+	if string(b.Metadata["pd_curated_rev"]) != "3" || string(b.Metadata["x"]) != `"y"` {
+		t.Errorf("metadata = %v", b.Metadata)
+	}
+}
+
+func TestUpdate_argvPerOption(t *testing.T) {
+	cases := []struct {
+		name string
+		o    UpdateOpts
+		want []string
+	}{
+		{
+			"release",
+			UpdateOpts{Status: "open", ClearAssignee: true, IfAssigneeSet: true, IfAssignee: "a-drain", Actor: "a-drain"},
+			[]string{"-C", "/db", "update", "example-1", "--status", "open", "--assignee", "", "--if-assignee", "a-drain", "--actor", "a-drain", "--json"},
+		},
+		{
+			"demote",
+			UpdateOpts{Priority: "3", Status: "open", ClearAssignee: true, IfAssigneeSet: true, IfAssignee: "a", Actor: "a"},
+			[]string{"-C", "/db", "update", "example-1", "--priority", "3", "--status", "open", "--assignee", "", "--if-assignee", "a", "--actor", "a", "--json"},
+		},
+		{
+			"assign",
+			UpdateOpts{Assignee: "z", Actor: "a"},
+			[]string{"-C", "/db", "update", "example-1", "--assignee", "z", "--actor", "a", "--json"},
+		},
+		{
+			"if-unassigned",
+			UpdateOpts{Status: "deferred", IfAssigneeSet: true, Actor: "a"},
+			[]string{"-C", "/db", "update", "example-1", "--status", "deferred", "--if-assignee", "", "--actor", "a", "--json"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := run.NewFakeRunner()
+			f.AddResponse("bd", tc.want, run.Result{Stdout: "{}"}, nil)
+			if err := (Client{R: f}).Update(context.Background(), "/db", "example-1", tc.o); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestUpdate_exit13IsErrPrecondition(t *testing.T) {
+	f := run.NewFakeRunner()
+	f.AddResponse("bd", []string{"update", "example-1", "--status", "open", "--if-assignee", "a", "--actor", "a", "--json"},
+		run.Result{ExitCode: 13, Stderr: "assignee mismatch"}, errors.New("exit 13: assignee mismatch"))
+	err := Client{R: f}.Update(context.Background(), "", "example-1",
+		UpdateOpts{Status: "open", IfAssigneeSet: true, IfAssignee: "a", Actor: "a"})
+	if !errors.Is(err, ErrPrecondition) {
+		t.Fatalf("err = %v, want ErrPrecondition", err)
+	}
+}
+
+func TestUpdate_otherFailureIsNotPrecondition(t *testing.T) {
+	f := run.NewFakeRunner()
+	f.AddResponse("bd", []string{"update", "example-1", "--status", "open", "--actor", "a", "--json"},
+		run.Result{ExitCode: 1}, errors.New("exit 1"))
+	err := Client{R: f}.Update(context.Background(), "", "example-1", UpdateOpts{Status: "open", Actor: "a"})
+	if err == nil || errors.Is(err, ErrPrecondition) {
+		t.Fatalf("err = %v", err)
+	}
+}
