@@ -51,7 +51,7 @@ func TestServer_PingReturnsTimestamp(t *testing.T) {
 
 	cancel()
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not return after cancel")
 	}

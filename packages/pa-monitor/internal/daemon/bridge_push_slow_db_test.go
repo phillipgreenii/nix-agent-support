@@ -51,7 +51,7 @@ func TestBridgePushesNotStarvedBySlowRead(t *testing.T) {
 		t.Fatalf("pushes starved by slow read: got %d snapshots", fake.sentSnapshotCount())
 	}
 	cancel()
-	<-errCh
+	<-errCh //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 }
 
 // TestRefreshSnapshotKeepsLastGoodOnFailure: a failed refresh must not wipe the

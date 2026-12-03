@@ -157,7 +157,7 @@ func statusReplyOf(t *testing.T, svc *core.Service) tui.StatusReply {
 	ctx, cancel := context.WithCancel(context.Background())
 	accepted := make(chan error, 1)
 	go func() { accepted <- svc.Accept(ctx) }()
-	t.Cleanup(func() { cancel(); <-accepted })
+	t.Cleanup(func() { cancel(); <-accepted }) //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	deadline := time.Now().Add(2 * time.Second)
 	for svc.State() != participant.Started && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
@@ -254,7 +254,7 @@ func TestStatus_ListenerProgressComesFromTheGaugeState(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	accepted := make(chan error, 1)
 	go func() { accepted <- f.svc.Accept(ctx) }()
-	t.Cleanup(func() { cancel(); <-accepted })
+	t.Cleanup(func() { cancel(); <-accepted }) //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	deadline := time.Now().Add(2 * time.Second)
 	for f.svc.State() != participant.Started && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)

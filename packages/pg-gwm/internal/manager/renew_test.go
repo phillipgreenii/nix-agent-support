@@ -379,7 +379,7 @@ func TestRenewDuringSlowCreation(t *testing.T) {
 	_, err = e.m.Expire(t.Context(), LeaseKey{Name: "slow"})
 	_ = wantErr(t, err, "busy", 9)
 	cancel()
-	<-done
+	<-done //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 
 	// A lock held past lock-wait is busy.
 	short := e.manager(func(c *config.RepoConfig) { c.LockWait = dur(t, "1s") })

@@ -232,7 +232,7 @@ func checkSchemaVersions(resp *scriptout.CapabilitiesResponse) error {
 // activity-source backend declares the activity kinds it can record under
 // (a JSON array of strings), the same extension seam as
 // searchAttributesVocabularyKey.
-const activityKindsVocabularyKey = "activity_kinds"
+const activityKindsVocabularyKey = "activity_kinds" //nolint:unused // names the vocabulary key for readers and the comments that cite it
 
 // configValidateOutcome is "config validate"'s response envelope: the
 // shared fan-out outcome plus an additive, informational activity_kinds

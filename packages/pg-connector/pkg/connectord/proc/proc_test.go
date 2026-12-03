@@ -374,7 +374,7 @@ func TestDrainLetsInFlightHandlersFinishThenRunsHooksInOrderThenReleasesTheLock(
 	// While the handler is in flight the drain must not finish, and a new
 	// connection must not be accepted.
 	select {
-	case <-stopped:
+	case <-stopped: //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 		t.Fatal("drain finished while a handler was in flight")
 	case <-time.After(300 * time.Millisecond):
 	}

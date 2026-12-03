@@ -241,7 +241,7 @@ func TestBootCore_DescriptionRoundTripsToWireAndTUI(t *testing.T) {
 	go func() { accepted <- svc.Accept(ctx) }()
 	t.Cleanup(func() {
 		cancel()
-		<-accepted
+		<-accepted //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	})
 	deadline := time.Now().Add(2 * time.Second)
 	for svc.State() != participant.Started && time.Now().Before(deadline) {

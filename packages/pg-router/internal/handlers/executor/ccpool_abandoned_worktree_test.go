@@ -84,10 +84,6 @@ func (h *abandonedHarness) dispatch(ctx context.Context) error {
 	return err
 }
 
-func (h *abandonedHarness) reclaimed() bool {
-	return hasRemoveCall(h.opener, h.wt, false) && hasDeleteBranchCall(h.opener, "pg-router/zr-w", true)
-}
-
 // A failed purge that leaves the abandoned session live (it may still reach
 // ready) must keep its working directory.
 func TestRun_sessionEnsureFails_sessionStillLive_keepsWorktree(t *testing.T) {

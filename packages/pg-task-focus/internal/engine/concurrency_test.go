@@ -186,8 +186,8 @@ func TestDoChecksTheContextBeforeWaitingForTheWritePath(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Error("Do with a cancelled context waited for the write path")
 		close(release)
-		<-done
-		<-writer
+		<-done   //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
+		<-writer //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 		return
 	}
 	close(release)

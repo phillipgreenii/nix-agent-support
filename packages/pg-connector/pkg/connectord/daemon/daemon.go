@@ -161,7 +161,7 @@ func Serve(ctx context.Context, spec Spec) int {
 	if asm.Start != nil {
 		if err := asm.Start(ctx); err != nil {
 			stopServe()
-			<-served
+			<-served //nolint:errcheck // startup already failed; the serve error is superseded by the startup error or shutdown
 			if ctx.Err() != nil {
 				// The shutdown signal arrived during startup: whatever startup was
 				// doing failed because of it, and the drain above is the answer.

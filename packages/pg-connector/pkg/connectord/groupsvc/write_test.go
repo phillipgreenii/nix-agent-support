@@ -123,7 +123,7 @@ func TestSerializeWriteKeysAnUnknownReferenceBySpecFoldRef(t *testing.T) {
 		t.Errorf("err = %v, want the two spellings to share one lock", err)
 	}
 	close(release)
-	<-done
+	<-done //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 }
 
 func TestSerializeWriteKeysAnUnknownReferenceWithTheIdentityWhenTheSpecHasNoFold(t *testing.T) {
@@ -146,7 +146,7 @@ func TestSerializeWriteKeysAnUnknownReferenceWithTheIdentityWhenTheSpecHasNoFold
 		t.Errorf("another spelling waited or failed: %v", err)
 	}
 	close(release)
-	<-done
+	<-done //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 }
 
 func TestSerializeWriteGivesUpWhenItsContextEndsWhileWaiting(t *testing.T) {

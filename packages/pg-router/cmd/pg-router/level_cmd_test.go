@@ -96,7 +96,7 @@ func levelCore(t *testing.T, fr core.LevelRefresher) (core.Ref, *time.Time) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- svc.Accept(ctx) }()
-	t.Cleanup(func() { cancel(); <-done })
+	t.Cleanup(func() { cancel(); <-done }) //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	return svc.Ref(), clk
 }
 

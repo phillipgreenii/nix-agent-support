@@ -45,7 +45,7 @@ func TestSweepAbortsOnClose(t *testing.T) {
 	time.Sleep(20 * time.Millisecond) // Close has cancelled and now waits on the sweep
 	close(release)
 	select {
-	case <-closed:
+	case <-closed: //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 	case <-time.After(5 * time.Second):
 		t.Fatal("Close did not return")
 	}

@@ -143,7 +143,7 @@ func TestBridgeChannelRegisterPushesSnapshot(t *testing.T) {
 		t.Fatalf("bridge not deregistered after ctx cancel")
 	}
 	select {
-	case <-errCh:
+	case <-errCh: //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 	case <-time.After(2 * time.Second):
 		t.Fatalf("BridgeChannel did not return after ctx cancel")
 	}
@@ -201,7 +201,7 @@ func TestBridgeChannelCtxCancelDeregisters(t *testing.T) {
 		t.Fatalf("bridge not deregistered after ctx cancel")
 	}
 	select {
-	case <-errCh:
+	case <-errCh: //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 	case <-time.After(2 * time.Second):
 		t.Fatalf("BridgeChannel did not return after ctx cancel")
 	}

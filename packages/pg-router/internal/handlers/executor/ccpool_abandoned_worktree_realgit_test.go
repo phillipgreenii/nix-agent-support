@@ -3,13 +3,9 @@ package executor
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
-
-	"github.com/phillipgreenii/x/jsonllogger/jsonlloggertest"
 
 	"github.com/phillipgreenii/pg-router/internal/handlers/ccpool"
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
@@ -206,16 +202,6 @@ func (h *realGitHarness) launchHook(act func(cwd string)) func(cwd string) {
 	}
 }
 
-// wantLaunchedIntoRealWorktree fails unless the dispatch really had a worktree
-// and its anchor branch in place when it was abandoned. Without it a "kept"
-// verdict could pass for a dispatch that never got that far.
-func (h *realGitHarness) wantLaunchedIntoRealWorktree() {
-	h.t.Helper()
-	if l := h.atLaunch; !l.called || l.cwd != h.wt || !l.dirExisted || !l.branchExisted {
-		h.t.Fatalf("the dispatch must reach the session launch inside a real worktree at %s on branch %s; saw %+v", h.wt, realGitBranch, l)
-	}
-}
-
 func (h *realGitHarness) dirPresent() bool {
 	_, err := os.Stat(h.wt)
 	return err == nil
@@ -228,76 +214,4 @@ func (h *realGitHarness) branchPresent() bool {
 		h.t.Fatalf("git rev-parse refs/heads/%s: %v", realGitBranch, err)
 	}
 	return ok
-}
-
-func (h *realGitHarness) branchTip() string {
-	h.t.Helper()
-	out, err := h.repo.Client.Run(h.t.Context(), "rev-parse", "--verify", "refs/heads/"+realGitBranch)
-	if err != nil {
-		h.t.Fatalf("git rev-parse %s: %v", realGitBranch, err)
-	}
-	return strings.TrimSpace(string(out))
-}
-
-// registered reports whether git itself still lists the worktree, which a bare
-// directory check cannot tell from a leftover directory.
-func (h *realGitHarness) registered() bool {
-	h.t.Helper()
-	out, err := h.repo.Client.Run(h.t.Context(), "worktree", "list", "--porcelain")
-	if err != nil {
-		h.t.Fatalf("git worktree list: %v", err)
-	}
-	for _, line := range strings.Split(string(out), "\n") {
-		if line == "worktree "+h.wt {
-			return true
-		}
-	}
-	return false
-}
-
-func (h *realGitHarness) wantReclaimed() {
-	h.t.Helper()
-	if h.dirPresent() {
-		h.t.Errorf("worktree directory %s must be removed", h.wt)
-	}
-	if h.registered() {
-		h.t.Errorf("git must no longer list the worktree %s", h.wt)
-	}
-	if h.branchPresent() {
-		h.t.Errorf("branch %s must be deleted", realGitBranch)
-	}
-}
-
-func (h *realGitHarness) wantKept() {
-	h.t.Helper()
-	if !h.dirPresent() {
-		h.t.Errorf("worktree directory %s must be kept", h.wt)
-	}
-	if !h.registered() {
-		h.t.Errorf("git must still list the worktree %s", h.wt)
-	}
-	if !h.branchPresent() {
-		h.t.Errorf("branch %s must be kept", realGitBranch)
-	}
-}
-
-// captureRealGitLog redirects slog's default logger into the returned buffer
-// until the test ends (the technique the other executor tests use).
-func captureRealGitLog(t *testing.T) *jsonlloggertest.Buffer {
-	t.Helper()
-	lg, buf := jsonlloggertest.New(t)
-	old := slog.Default()
-	slog.SetDefault(lg)
-	t.Cleanup(func() { slog.SetDefault(old) })
-	return buf
-}
-
-func wantLogged(t *testing.T, logs *jsonlloggertest.Buffer, wants ...string) {
-	t.Helper()
-	out := logs.String()
-	for _, w := range wants {
-		if !strings.Contains(out, w) {
-			t.Errorf("log must contain %q; got:\n%s", w, out)
-		}
-	}
 }

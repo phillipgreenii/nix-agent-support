@@ -66,7 +66,7 @@ func TestBusy_ReachesScrapeAndStatusFromTheDeclineKindAlone(t *testing.T) {
 	acceptCtx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
 	go func() { done <- svc.Accept(acceptCtx) }()
-	defer func() { cancel(); <-done }()
+	defer func() { cancel(); <-done }() //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 
 	for i, typ := range []string{"t1", "t2", "t3"} {
 		if _, err := q.Enqueue(eventqueue.Event{ID: fmt.Sprintf("e%d", i), Type: typ, ExpiresAt: time.Now().Add(time.Hour)}); err != nil {

@@ -301,7 +301,7 @@ func TestStreamingPoller_CloseStopsLoopIdempotently(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- p.Close() }()
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // test waits only for the goroutine to stop; its result is not under test here
 	case <-time.After(2 * time.Second):
 		t.Fatal("Close did not return; receiver goroutine not joined")
 	}

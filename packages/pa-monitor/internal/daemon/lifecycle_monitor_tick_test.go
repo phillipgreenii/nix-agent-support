@@ -85,7 +85,7 @@ func TestTick_MonitorProjectionsRoutedAndCadence(t *testing.T) {
 	}
 	cancel()
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	case <-time.After(2 * time.Second):
 		t.Fatal("RunWith did not return")
 	}

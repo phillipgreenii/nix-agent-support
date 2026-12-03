@@ -99,7 +99,7 @@ func TestGetState_SizeIndependentOfStaleSessions(t *testing.T) {
 	t.Cleanup(func() {
 		cancel()
 		select {
-		case <-done:
+		case <-done: //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 		case <-time.After(loadBound):
 			t.Errorf("RunWith did not return within %v after cancel", loadBound)
 		}

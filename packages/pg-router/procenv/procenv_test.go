@@ -87,7 +87,7 @@ func cancelTest(t *testing.T, script string, grace time.Duration) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	case <-time.After(10 * time.Second):
 		t.Fatal("Wait did not return after cancel")
 	}

@@ -154,7 +154,7 @@ func groupSearchResults(perSource map[string][]schema.SearchResult, sourceOrder 
 // specific key name to this packet's own implementer to choose and
 // document — this is that choice (this packet's own Binding decisions), not
 // re-derivable from anything else in this module.
-const searchAttributesVocabularyKey = "search_attributes"
+const searchAttributesVocabularyKey = "search_attributes" //nolint:unused // names the vocabulary key for readers and the comments that cite it
 
 // coreSearchFieldNames is the fixed set of JSON keys schema.SearchResult
 // itself always carries — the first member of the field-validation union

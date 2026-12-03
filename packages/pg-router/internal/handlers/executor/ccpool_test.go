@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"text/template"
@@ -2100,19 +2099,6 @@ func TestRun_poolCapacityErrorDeclinesBusy(t *testing.T) {
 	}
 }
 
-// --- isolation low-disk (bead pg2-8vn8t) ---
-
-// lowDiskWTM is a gitclient.WorktreeManager whose CreateWorktree always fails
-// with the disk-full *gitclient.GitError shape observed in the 2026-09-23
-// incident: exit 128, stderr naming the OS's out-of-space wording.
-type lowDiskWTM struct{}
-
-func (lowDiskWTM) CreateWorktree(context.Context, string, string, gitclient.CreateWorktreeOptions) (*gitclient.Handle, error) {
-	return nil, &gitclient.GitError{ExitCode: 128, Stderr: "fatal: Unable to create '/repo/.git/worktrees/zr-w/index.lock': No space left on device"}
-}
-func (lowDiskWTM) RemoveWorktree(context.Context, string, bool) error { return nil }
-func (lowDiskWTM) PruneWorktrees(context.Context) error               { return nil }
-
 // TestRun_notIngestedClosesSession proves a never-ingested session is closed
 // (reason handler, via the CLI runner) before the bead is unclaimed, so a
 // ready-but-empty row does not hold a counted slot until idle_ttl.
@@ -2319,34 +2305,10 @@ func TestDispatch_needsInputTimeout_doesNotRemoveWorktree(t *testing.T) {
 	}
 }
 
-// hasRemoveCall reports whether opener's WTM recorded a "remove" call for
-// path with exactly the given force value.
-func hasRemoveCall(opener *dtest.NoopGitOpener, path string, force bool) bool {
-	want := strconv.FormatBool(force)
-	for _, c := range opener.WTM.Calls {
-		if len(c) == 3 && c[0] == "remove" && c[1] == path && c[2] == want {
-			return true
-		}
-	}
-	return false
-}
-
 // anyRemoveCall reports whether opener's WTM recorded any "remove" call at all.
 func anyRemoveCall(opener *dtest.NoopGitOpener) bool {
 	for _, c := range opener.WTM.Calls {
 		if len(c) > 0 && c[0] == "remove" {
-			return true
-		}
-	}
-	return false
-}
-
-// hasDeleteBranchCall reports whether opener's WTM recorded a "branch-delete"
-// call for branch with exactly the given force value (bead pg2-ci75j).
-func hasDeleteBranchCall(opener *dtest.NoopGitOpener, branch string, force bool) bool {
-	want := strconv.FormatBool(force)
-	for _, c := range opener.WTM.Calls {
-		if len(c) == 3 && c[0] == "branch-delete" && c[1] == branch && c[2] == want {
 			return true
 		}
 	}

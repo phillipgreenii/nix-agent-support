@@ -54,7 +54,7 @@ func TestRun_ShutsDownPromptlyWithOpenWatchStream(t *testing.T) {
 	cancel()
 
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // test waits only for the goroutine to finish; its result is not under test here
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run did not return within 2s with a WatchState stream held open: " +
 			"GracefulStop is blocking on the live stream (bead pg2-fcjpr)")

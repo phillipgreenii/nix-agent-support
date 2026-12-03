@@ -84,7 +84,7 @@ import (
 
 // vocabularyOwnsChangesKey is the capabilities.vocabulary key a backend sets
 // to declare that it owns its change log (ADR 0090).
-const vocabularyOwnsChangesKey = "owns_changes"
+const vocabularyOwnsChangesKey = "owns_changes" //nolint:unused // names the vocabulary key for readers; backends set it, this CLI does not read it
 
 // ledgerErrorForwarded is the LedgerError.Code recorded for a non-empty
 // sources_freshness[].last_error: that field is free text, so the ledger keeps
