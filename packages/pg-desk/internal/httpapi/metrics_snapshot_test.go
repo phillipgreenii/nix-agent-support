@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
+
+	"github.com/phillipgreenii/x/scrapesnap/scrapetest"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
@@ -124,23 +127,44 @@ func TestSnapshotGatherer_FailingRefreshKeepsSnapshotAndShowsAge(t *testing.T) {
 	})
 }
 
+// gatedSource is a Gatherer whose second and later builds are held by a
+// scrapetest gate. The first build publishes pg_desk_test_gen; a build that
+// got past the gate adds pg_desk_test_after_hold, so the gated dependency is
+// seen to feed the scrape.
+type gatedSource struct {
+	gate  *scrapetest.Gate
+	calls atomic.Int32
+}
+
+func (f *gatedSource) Gather() ([]*dto.MetricFamily, error) {
+	n := f.calls.Add(1)
+	if err := f.gate.Hold(context.Background()); err != nil {
+		return nil, err
+	}
+	reg := prometheus.NewRegistry()
+	reg.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "pg_desk_test_gen", Help: "h"}, func() float64 { return 1 }))
+	if n > 1 {
+		reg.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "pg_desk_test_after_hold", Help: "h"}, func() float64 { return 1 }))
+	}
+	return reg.Gather()
+}
+
+// The scrape answers from the last snapshot while a rebuild is held open. This
+// runs in real time: the scrapetest helper must not run inside a synctest bubble.
 func TestSnapshotGatherer_SlowRefreshDoesNotBlockScrape(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		src := &fakeSource{}
-		g := newSnapshotGatherer(src, 15*time.Second, 5*time.Second)
-		ctx, cancel := context.WithCancel(context.Background())
-		g.Start(ctx)
-		synctest.Wait()
-		src.delay.Store(int64(time.Hour))
-		time.Sleep(16 * time.Second) // refresh now stuck
-		start := time.Now()
-		if _, ok := gaugeVal(t, g, "pg_desk_test_gen"); !ok || time.Since(start) != 0 {
-			t.Fatalf("scrape blocked or lost snapshot (%v)", time.Since(start))
-		}
-		cancel()
-		time.Sleep(2 * time.Hour)
-		synctest.Wait()
-	})
+	gate := scrapetest.NewGate(t, scrapetest.HoldFrom(2))
+	g := newSnapshotGatherer(&gatedSource{gate: gate}, 20*time.Millisecond, time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	g.Start(ctx)
+
+	scrapetest.ScrapeNotBlocked(
+		t, scrapeHandler(g, time.Second), "/metrics", gate,
+		scrapetest.WithHangGuard(5*time.Second),
+		scrapetest.WithRequest(func(r *http.Request) { r.Header.Set("X-Prometheus-Scrape-Timeout-Seconds", "0.5") }),
+		scrapetest.WantSeries("pg_desk_test_gen", "pg_desk_metrics_snapshot_age_seconds"),
+		scrapetest.WantAfterRelease("pg_desk_test_after_hold"),
+	)
 }
 
 func TestNewHandler_WithMetricsSnapshotServesCachedCatalog(t *testing.T) {

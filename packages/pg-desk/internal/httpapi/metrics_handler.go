@@ -83,8 +83,9 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 	}
 
 	// snapshotFn re-derives the same three freshness/counter fields
-	// BuildPayload computes for the JSON payload, read fresh from the
-	// store on every scrape (never cached) — so the Prometheus gauges and
+	// BuildPayload computes for the JSON payload, read from the
+	// store on each background snapshot build (a scrape serves the last
+	// snapshot) — so the Prometheus gauges and
 	// the /api/v1/dashboard payload can never disagree about what "now"
 	// means (design section 8).
 	snapshotFn := func() (metrics.Snapshot, error) {
@@ -105,8 +106,8 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 		return nil, fmt.Errorf("httpapi: new metrics emitter: %w", err)
 	}
 
-	// The change-flow families (design: observability) are computed fresh on
-	// every scrape from the store and the persisted hydration totals. On a
+	// The change-flow families (design: observability) are computed on each
+	// background snapshot build from the store and the persisted hydration totals. On a
 	// store that is not on the new schema Observe returns a zero Flow, so
 	// serve keeps working there and simply omits these series.
 	flowFn := func() (changes.Flow, error) {
@@ -127,7 +128,7 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 	if err := metrics.RegisterChangeFlow(mp, newBounded("changeflow", flowFn), metrics.WithSweepBound(sweepBound),
 		metrics.WithIngestFailed(newBounded("ingest_failed", metrics.IngestFailedFromStore(ctx, st, cfg.OwningInstances(changes.EntityTypeIssue),
 			func() time.Time { return nowUTC() }))),
-		metrics.WithIngestAttemptsMax(func() (int64, error) { return st.MaxIngestAttempts(ctx) }),
+		metrics.WithIngestAttemptsMax(newBounded("ingest_attempts_max", func() (int64, error) { return st.MaxIngestAttempts(ctx) })),
 		metrics.WithWatchedSourceObserved(newBounded("watched_source", metrics.WatchedSourceObservedForConfig(ctx, st, cfg,
 			func() time.Time { return nowUTC() }))),
 		metrics.WithUnflaggedMembers(newBounded("unflagged", metrics.UnflaggedMembersForConfig(ctx, st, cfg))),
@@ -154,7 +155,7 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 	}
 
 	// The PR lane families (PR lane refactor, P0b): the configured lane mode
-	// and the never-hydrated set, both read at scrape time. The set needs the
+	// and the never-hydrated set, both read on each background snapshot build. The set needs the
 	// schema-2 columns, so a store that is not migrated has NO series for it
 	// (not 0), and a failed read has none either.
 	unhydratedFn := func() (metrics.PRUnhydratedSnapshot, bool, error) {
@@ -177,7 +178,7 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 
 	// The persisted PR lane families (P3b1a): the composed command writes the
 	// lane state through `pg-desk pr lane-record`, and serve aggregates it here
-	// at scrape time, zero-filled. Like the never-hydrated set it needs a
+	// on each background snapshot build, zero-filled. Like the never-hydrated set it needs a
 	// schema-2 store; an older one or a failed read has no series for it.
 	laneStateFn := func() (lanestate.Snapshot, bool, error) {
 		v, err := st.SchemaVersion(ctx)
@@ -197,7 +198,7 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 		return nil, fmt.Errorf("httpapi: register pr lane state metrics: %w", err)
 	}
 
-	// The open-anchor families (P8a): derived at scrape time from the store's
+	// The open-anchor families (P8a): derived on each background snapshot build from the store's
 	// links and PR rows, not the sync ledger P9 deletes. Same rule as the
 	// never-hydrated set: a store that is not migrated, or a failed read, has
 	// NO series for them (never 0).

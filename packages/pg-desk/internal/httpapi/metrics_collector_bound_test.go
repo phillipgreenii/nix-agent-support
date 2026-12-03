@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,29 +14,61 @@ import (
 
 	dto "github.com/prometheus/client_model/go"
 
+	"github.com/phillipgreenii/x/scrapesnap/scrapetest"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
 
+// A hung collector times out and serves the last good value. Real time: the
+// scrapetest helper must not run inside a synctest bubble.
 func TestBoundedCollector_HungCollectorTimesOutAndServesLastGood(t *testing.T) {
+	old := collectorTimeout
+	collectorTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { collectorTimeout = old })
+
+	gate := scrapetest.NewGate(t, scrapetest.HoldFrom(2))
+	var calls atomic.Int32
+	b := newBounded("hang_gate", func() (int, error) {
+		n := calls.Add(1)
+		_ = gate.Hold(context.Background())
+		return min(int(n), 2), nil
+	})
+	if v, err := b(); err != nil || v != 1 {
+		t.Fatalf("first: %v %v", v, err)
+	}
+	collect := func(context.Context) ([]string, error) {
+		v, err := b()
+		if err != nil {
+			return nil, err
+		}
+		return []string{fmt.Sprintf("pg_desk_hang_value_%d", v)}, nil
+	}
+	go func() { _, _ = b() }() // starts the held call
+	scrapetest.CollectNotBlocked(
+		t, collect, gate,
+		scrapetest.WithHangGuard(5*time.Second),
+		scrapetest.WantSeries("pg_desk_hang_value_1"),
+		scrapetest.WantAfterRelease("pg_desk_hang_value_2"),
+	)
+}
+
+// A later call joins the in-flight hung call rather than starting another.
+func TestBoundedCollector_JoinsInFlightHungCall(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		hang := make(chan struct{})
 		var calls atomic.Int32
-		b := newBounded("hang", func() (int, error) {
+		b := newBounded("join", func() (int, error) {
 			n := calls.Add(1)
 			if n == 2 {
 				<-hang
 			}
 			return int(n), nil
 		})
-		if v, err := b(); err != nil || v != 1 {
-			t.Fatalf("first: %v %v", v, err)
-		}
+		_, _ = b()
 		start := time.Now()
-		v, err := b() // call 2 hangs
-		if err != nil || v != 1 || time.Since(start) != collectorTimeout {
+		if v, err := b(); err != nil || v != 1 || time.Since(start) != collectorTimeout {
 			t.Fatalf("hung: v=%v err=%v waited=%v", v, err, time.Since(start))
 		}
-		// A later call joins the in-flight one rather than starting another.
 		if v, _ := b(); v != 1 || calls.Load() != 2 {
 			t.Fatalf("joined: v=%v calls=%d", v, calls.Load())
 		}
