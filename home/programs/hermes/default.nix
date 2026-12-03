@@ -388,7 +388,10 @@ in
         description = ''
           Base URL of the OTLP/HTTP endpoint Hermes exports its traces and gateway-health gauges to
           (`monitoring.export.otlp` and `monitoring.gateway_health_export` in the managed scope);
-          Hermes appends the signal path. The default is the local collector's loopback address.
+          The managed scope renders `monitoring.export.otlp.endpoint` as this URL (trailing slash
+          dropped) plus `/v1/traces`, because Hermes passes the endpoint to the OTel exporter
+          unchanged and the exporter adds no signal path to an explicit endpoint (a bare base URL
+          would 404 on every signal); Hermes derives `/v1/metrics` and `/v1/logs` from it. The default is the local collector's loopback address.
           Null turns the export off.
         '';
       };

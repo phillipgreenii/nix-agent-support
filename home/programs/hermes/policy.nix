@@ -289,6 +289,11 @@ rec {
       dashboard ? null,
       # Base URL of the OTLP/HTTP endpoint Hermes exports its traces and its gateway-health gauges
       # to (monitoring.export.otlp and monitoring.gateway_health_export), or null for no export.
+      # Hermes hands monitoring.export.otlp.endpoint to the OTel exporter unchanged, and the
+      # exporter does not append a signal path to an explicit endpoint, so the rendered endpoint is
+      # this base (trailing slash dropped) plus /v1/traces; Hermes derives /v1/metrics and
+      # /v1/logs from an endpoint that ends in /v1/traces. A bare base URL makes every signal POST
+      # to / and the collector answer 404.
       otlpEndpoint ? null,
       # The post_tool_call shell hook's command line (the tool-call log writer), or null for none.
       toolCallHookCommand ? null,
@@ -376,7 +381,7 @@ rec {
       // lib.optionalAttrs (otlpEndpoint != null) {
         export.otlp = {
           enabled = true;
-          endpoint = otlpEndpoint;
+          endpoint = "${lib.removeSuffix "/" otlpEndpoint}/v1/traces";
         };
         gateway_health_export.enabled = true;
       };

@@ -519,7 +519,47 @@ in
 
   managedScope =
     runHermes "test-hermes-managed-scope" ./hermes/managed_scope_test.py
-      "${lib.escapeShellArg "http://127.0.0.1:18889"} example-install-id ${lib.escapeShellArg hermes.observability.otlpEndpoint} ${hermes.observability.commands.toolCallHook}/bin/hermes-tool-call-log";
+      "${lib.escapeShellArg "http://127.0.0.1:18889"} example-install-id ${lib.escapeShellArg "${lib.removeSuffix "/" hermes.observability.otlpEndpoint}/v1/traces"} ${hermes.observability.commands.toolCallHook}/bin/hermes-tool-call-log";
+
+  # The rendered OTLP endpoint carries the traces signal path (Hermes hands it to the OTel
+  # exporter unchanged); judged with Hermes's own _signal_endpoint and the real OTLPSpanExporter,
+  # which POSTs to a loopback server. Variants: default base, trailing slash, loopback port, null.
+  otlpEndpoint =
+    let
+      renderedWith =
+        endpoint:
+        builtins.toJSON (
+          cfgOf (evalHermes {
+            phillipgreenii.programs.hermes = {
+              enable = true;
+              installId = "example-install-id";
+              observability.otlpEndpoint = endpoint;
+            };
+          })
+        );
+    in
+    runHermes "test-hermes-otlp-endpoint" ./hermes/otlp_endpoint_test.py (
+      lib.concatMapStringsSep " "
+        (v: "${pkgs.writeText "hermes-managed-${v.name}.json" (renderedWith v.endpoint)}")
+        [
+          {
+            name = "base";
+            endpoint = "http://127.0.0.1:4318";
+          }
+          {
+            name = "slash";
+            endpoint = "http://127.0.0.1:4318/";
+          }
+          {
+            name = "loopback";
+            endpoint = "http://127.0.0.1:18893";
+          }
+          {
+            name = "null";
+            endpoint = null;
+          }
+        ]
+    );
   toolsets = runHermes "test-hermes-toolsets" ./hermes/toolsets_test.py "";
   plugins =
     runHermes "test-hermes-plugins" ./hermes/plugins_test.py

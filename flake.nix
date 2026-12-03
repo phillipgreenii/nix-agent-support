@@ -14254,6 +14254,7 @@
               test-hermes-otlp-import = hermesChecks.otlpImport;
               test-hermes-policy-eval = hermesChecks.evalCheck;
               test-hermes-managed-scope = hermesChecks.managedScope;
+              test-hermes-otlp-endpoint = hermesChecks.otlpEndpoint;
               test-hermes-toolsets = hermesChecks.toolsets;
               test-hermes-plugins = hermesChecks.plugins;
               test-hermes-deny-corpus = hermesChecks.denyCorpus;
