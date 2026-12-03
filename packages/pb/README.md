@@ -294,6 +294,192 @@ flowchart TD
 pb drain reclaim --bead pg2-1qcro.7 --repo "$PN_WORKSPACE_ROOT/nix-repo-base" --actor "$CLAUDE_SESSION_ID-drain"
 ```
 
+### `pb drain reclaim --reason` and `--comment-only`
+
+```
+pb drain reclaim ... [--reason <halt|pinned|max-reached|persistent-bd|off-primary>] [--comment-only] [--dir <path>]
+```
+
+- `--reason` takes a closed vocabulary (the sentence is composed in Go, so the value is a plain token
+  a tool approver accepts). It writes ONE bead comment on every outcome: `released by <actor>:
+<reason>; branch <b> holds <n> commits ahead of <primary>; tree <clean|dirty>; worktree
+<path|none>`. On `removed` the reason is prepended to the clean-up note, never a second comment.
+- `--comment-only` (requires `--reason`) never removes, releases or expires anything. It only
+  writes that comment and reports `outcome=commented`, for halt and pinned-release sites that want
+  the worktree kept.
+- The output line gains `tree=<clean|dirty|none> commits=<n|unknown>`. Every `bd` call carries
+  `-C <--dir>`, which defaults to `--repo`.
+- A pg-gwm-managed worktree is never removed by pb: a clean zero-commit one is given back with
+  `pg-gwm release`; a dirty one, or one with commits, keeps its place and its lease is ended with
+  `pg-gwm expire` so the reaper preserves unsaved work.
+
+## `pb drain start`
+
+The drain startup in one call.
+
+```
+pb drain start --scratchpad <abs-dir> [--detail <token>] [--prime] [--dir <path>] [--json]
+```
+
+1. `--scratchpad` MUST be an existing real directory (not a symlink) whose path carries the session
+   id as a whole component, shaped like `$CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain`.
+   Otherwise exit `2`.
+2. The actor is derived as `pb actor --role drain` does: the session id from `$CLAUDE_SESSION_ID`
+   (else `$CLAUDE_CODE_SESSION_ID`), else the UUID in the scratchpad path, plus `-drain`. It is
+   re-derived every time, so it survives compaction.
+3. Best effort: `session-mode start drain-beads --force [--detail <token>]`. `mode=skipped`
+   (session-mode absent) and `mode=failed` never fail the verb. `--detail` is one plain token
+   (letters, digits and `. , : = + -`, at most 24).
+4. With `--prime`, `bd prime` runs and its output is printed after the first line.
+5. The actor's `in_progress` beads are listed. An epic that has an in-progress descendant of this
+   actor is a container and is never implemented: it is released (`--if-assignee` guarded) and
+   reported as `released_epic=<id>`.
+
+First line: `actor=<id> source=<env|scratchpad> mode=<set|skipped|failed> resume=<id|none>
+[released_epic=<E>]`, then (after a blank line) one `resume-bead <id> <type> P<n> <title>` line per
+remaining bead.
+
+| Exit | Meaning                                           |
+| ---- | ------------------------------------------------- |
+| `0`  | Started (including `mode=failed`).                |
+| `1`  | Other failure.                                    |
+| `2`  | Usage: a bad scratchpad or `--detail`.            |
+| `3`  | `bd` unavailable (the resume query failed twice). |
+
+## `pb drain show`
+
+Read-only. Prints the same understand projection `claim-next` prints, for a bead this session already
+holds (a resume), so no separate `bd show` is needed.
+
+```
+pb drain show --bead <id> [--actor <actor>] [--probe] [--design] [--dir <path>] [--json]
+```
+
+`--actor` defaults to `$BEADS_ACTOR`. `--probe` runs the container probe (note check, then the
+children check for a non-epic). `--design` also prints the design field.
+
+First line: `outcome=<claimed|container-hit|not-mine> id=<id> type=<t> priority=<n> status=<s>
+assignee=<a> [check=note|children|never-decomposed] [next=drill-down] curated=<yes|no>`.
+`curated` reads `metadata.pd_curated_rev`. An epic is never plainly `claimed`: one with children
+prints `next=drill-down` and a `child <id> <status> P<n>` line each; one without children prints
+`check=never-decomposed` and no `next=` (implement it directly).
+
+| Exit | Meaning                                                               |
+| ---- | --------------------------------------------------------------------- |
+| `0`  | `claimed` or `container-hit`.                                         |
+| `2`  | Usage.                                                                |
+| `3`  | `bd` unavailable.                                                     |
+| `4`  | Bead not found.                                                       |
+| `11` | `not-mine`: status is not `in_progress` or assignee is not `--actor`. |
+
+## `pb drain renew`
+
+Renews the bead's pg-gwm lease at a step boundary (`pg-gwm renew --name drain/<bead>`). Safe to
+call unconditionally; on the legacy (non-pg-gwm) path it is a no-op.
+
+```
+pb drain renew --bead <id> --repo <abs-path> [--isolation <pg-gwm|legacy>] [--json]
+```
+
+`--isolation` is the `isolation=` value `pb drain isolate` printed. First line:
+`outcome=<renewed|none|lease-lost|busy|unavailable> lease=<name> isolation=<pg-gwm|legacy> [ttl=<v>]
+[next=<isolate|retry>]`.
+
+| Condition                              | Result                                                                                                                                                                           | Exit      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| renewed                                | `outcome=renewed`                                                                                                                                                                | `0`       |
+| pg-gwm `not-found` or `lease-released` | `outcome=none isolation=legacy`                                                                                                                                                  | `0`       |
+| lease lost                             | `outcome=lease-lost next=isolate`                                                                                                                                                | `25`      |
+| busy                                   | `outcome=busy next=retry`                                                                                                                                                        | `9`       |
+| broken                                 | the message                                                                                                                                                                      | `1`       |
+| pg-gwm not on `PATH`                   | `outcome=none isolation=legacy` when `--isolation` is absent or `legacy`; `outcome=unavailable` with `--isolation pg-gwm`, because a lease exists and the renewal did not happen | `0` / `3` |
+
+## `pb drain container-hit`
+
+The whole container-guard response for a claimed container bead: a budgeted release, then a
+demotion. Run it when `claim-next` or `show --probe` reported `outcome=container-hit`.
+
+```
+pb drain container-hit --bead <id> [--actor <actor>] --scratchpad <abs-dir> [--dir <path>] [--json]
+```
+
+Consecutive hits are counted per actor in `<scratchpad>/container-hits.<actor>.json` (the
+scratchpad is validated as in `pb drain start`; `claim-next --scratchpad` clears the actor's file on
+any other outcome).
+
+| Hit       | Action                                                                                                                                  | Output                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1 to 3    | Release the claim in one `bd update` (`--if-assignee` guarded).                                                                         | `outcome=reclaim reason=budget`                                |
+| 4         | Demote the container below its live (non-closed) children, never raising its priority, and release it in the same update; then comment. | `outcome=reclaim reason=demoted`                               |
+| otherwise | Claim HELD; evidence lines follow.                                                                                                      | `outcome=stuck reason=post-demotion` or `no-demotion-possible` |
+
+A failed comment adds `comment=failed` and blocks nothing. An `--if-assignee` mismatch re-reads the
+bead: unassigned and open reads `outcome=reclaim reason=already-released` (a crashed earlier run);
+anything else is `outcome=not-mine`. First line: `outcome=<reclaim|stuck|not-mine> id=<id>
+hits=<k> reason=<r> priority=<P> child_priority=<n|none> claim=<released|held> [comment=failed]`.
+
+| Exit | Meaning                                     |
+| ---- | ------------------------------------------- |
+| `0`  | `reclaim`.                                  |
+| `2`  | Usage (including a bad scratchpad).         |
+| `3`  | `bd` unavailable.                           |
+| `4`  | Bead not found.                             |
+| `11` | `not-mine`.                                 |
+| `26` | `stuck`: route to STUCK, the claim is HELD. |
+
+## `pb drain claim-next`
+
+Selects, claims and probes the next ready bead, then prints the compact understand projection.
+
+```
+pb drain claim-next --actor <actor> [--descendant-of <epic>] [--label <l>]... [--priority <0-4>] [--parent <id>] [--type <t>] [--scratchpad <abs-dir>] [--ready-arg <flag>]... [--skip <id>]... [--retries <n>] [--dir <path>] [--json]
+```
+
+First line `outcome=<claimed|container-hit|empty|claimed-unprobed>`; on `claimed` the projection follows. On
+`container-hit` the claim is still held and the caller owns the release (use `pb drain container-hit`).
+New in this change:
+
+- `--descendant-of <epic>` claims a descendant of an epic `--actor` holds, probes it, then releases
+  the epic (`--if-assignee` guarded). Outcomes: `claimed` or `container-hit` with `id=<d> epic=<E>
+epic_released=yes`; `outcome=none epic=<E> epic_released=yes` when no candidate remains (do not
+  re-claim the epic this pass); `outcome=never-decomposed id=<E>` when the epic has no children
+  (still held; implement it directly); `outcome=not-mine` (exit `11`) when the epic is not held by
+  `--actor`; `outcome=error epic_released=no id=<E>` before an exit-1 failure. It cannot be combined
+  with `--parent`.
+- Typed narrowing filters: `--label` (repeatable, AND), `--priority` (0 to 4), `--parent` and
+  `--type`. `--type epic` is a usage error, because epics are always excluded.
+- `--scratchpad` names the session's own directory; the actor's container-hit state there is
+  cleared on any outcome other than `container-hit`.
+
+## `next=` hints on `isolate` and `release` refusals
+
+A refused `pb drain isolate` or `pb drain release` prints one line to stdout BEFORE exiting
+non-zero: `outcome=refused reason=<r> next=<n>` (one JSON object with the same fields under
+`--json`). Exit codes are unchanged. Success output never carries it.
+
+| Cause                                   | `reason`      | `next`         |
+| --------------------------------------- | ------------- | -------------- |
+| conflicting isolation state             | `conflict`    | `stuck`        |
+| pg-gwm has no free slot                 | `max-reached` | `release-open` |
+| lease lost, not recoverable             | `lease-lost`  | `reisolate`    |
+| git call timed out                      | `git-timeout` | `retry`        |
+| release of a worktree with unsaved work | `dirty`       | `save-work`    |
+| anything else                           | `other`       | `none`         |
+
+## `pb drain release`
+
+Gives the bead's pg-gwm lease back after a landing, in place of `wtdone`.
+
+```
+pb drain release --bead <id> --repo <abs-path> --landed <ff-merge|pull-request> [--json]
+```
+
+Runs `pg-gwm release --name drain/<bead>` and KEEPS the branch. No lease for the bead is not an
+error: `outcome=none isolation=legacy` (the caller uses its legacy cleanup). A worktree holding
+unsaved work is refused (exit `1`, `reason=dirty next=save-work`): save it, or run
+`pb drain reclaim`, which expires the lease. Success output: `outcome=<o> branch=<b>
+isolation=<i>`.
+
 ## `pb actor`
 
 Prints the actor id a session passes as `--actor` on every `bd` claim, unclaim, comment, gate and
