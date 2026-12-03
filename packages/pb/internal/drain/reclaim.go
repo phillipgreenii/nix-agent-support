@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/pb/internal/bd"
+
 	"github.com/phillipgreenii/pb/internal/run"
 )
 
@@ -25,11 +27,33 @@ const (
 	OutcomeKeptDirty = "kept-dirty"
 	// OutcomeKeptCommits: the branch has commits of its own; left untouched.
 	OutcomeKeptCommits = "kept-commits"
+	// OutcomeCommented: --comment-only wrote the reason comment and changed
+	// nothing else (the worktree and any lease are exactly as found).
+	OutcomeCommented = "commented"
 )
+
+// Tree values (ReclaimResult.Tree).
+const (
+	TreeClean = "clean"
+	TreeDirty = "dirty"
+	TreeNone  = "none" // no worktree has the branch checked out
+)
+
+// ReclaimReasons are the words --reason accepts; the sentence is composed here,
+// never taken from the caller.
+var ReclaimReasons = []string{"halt", "pinned", "max-reached", "persistent-bd", "off-primary"}
+
+var reasonWords = map[string]string{
+	"halt":          "drain halted",
+	"pinned":        "pinned release, work kept",
+	"max-reached":   "isolation limit reached",
+	"persistent-bd": "bd kept failing",
+	"off-primary":   "canonical clone is off its primary branch",
+}
 
 // ErrNoteFailed: the worktree WAS removed but the bead note could not be
 // written. The caller posts the note itself (Result.Note is the exact text).
-var ErrNoteFailed = errors.New("worktree removed but the bead note failed")
+var ErrNoteFailed = errors.New("the bead comment could not be written")
 
 // ReclaimParams selects the isolation to reclaim for ONE bead that a drain
 // session is ending WITHOUT landing (park, defer, dependency wiring, release).
@@ -41,8 +65,18 @@ type ReclaimParams struct {
 	// tracker section's own layout works too.
 	Branch string
 	// Actor is passed as --actor on the `bd comment` that records the note.
-	Actor      string
-	GitTimeout time.Duration // bounds EACH git call (0 = DefaultGitTimeout)
+	Actor string
+	// Dir is the beads tracker root passed as `bd -C` on every bd call (default
+	// RepoPath).
+	Dir string
+	// Reason, when set (one of ReclaimReasons), makes every outcome write ONE
+	// comment: the composed reason sentence (prepended to the clean-up note on
+	// removed).
+	Reason string
+	// CommentOnly writes only the reason comment: nothing is removed, released
+	// or expired. Requires Reason.
+	CommentOnly bool
+	GitTimeout  time.Duration // bounds EACH git call (0 = DefaultGitTimeout)
 }
 
 // ReclaimResult reports what Reclaim saw and did.
@@ -53,7 +87,7 @@ type ReclaimResult struct {
 	// Reason names the decisive fact for a kept outcome (the porcelain line
 	// count, or the commit count ahead of the primary branch).
 	Reason string `json:"reason,omitempty"`
-	// Note is the text written to the bead; set only for OutcomeRemoved.
+	// Note is the text written to the bead (removed, or any outcome under --reason).
 	Note string `json:"note,omitempty"`
 	// Isolation is "pg-gwm" when pg-gwm manages the worktree, else "legacy".
 	Isolation string `json:"isolation"`
@@ -61,6 +95,12 @@ type ReclaimResult struct {
 	// worktree reclaimed by pg-gwm), expired (a kept outcome: the reaper frees
 	// the slot and preserves unsaved work on a pg-gwm/dirty-reaped-* branch).
 	Lease string `json:"lease,omitempty"`
+	// Ahead is `git rev-list --count <primary>..<branch>`, taken on every
+	// outcome whenever the branch exists; -1 when it does not exist (or the
+	// count could not be read on a kept outcome).
+	Ahead int `json:"ahead"`
+	// Tree is clean, dirty, or none (no worktree).
+	Tree string `json:"tree"`
 }
 
 // Reclaim removes the bead's isolation worktree when it holds nothing worth
@@ -92,11 +132,20 @@ func Reclaim(ctx context.Context, inner run.Runner, p ReclaimParams) (ReclaimRes
 	if err != nil {
 		return ReclaimResult{}, fmt.Errorf("%s is not a git repo: %w", p.RepoPath, err)
 	}
+	if p.CommentOnly && p.Reason == "" {
+		return ReclaimResult{}, errors.New("--comment-only needs --reason: it only writes the reason comment")
+	}
+	if p.Reason != "" {
+		if _, ok := reasonWords[p.Reason]; !ok {
+			return ReclaimResult{}, fmt.Errorf("unknown reason %q: want one of %s", p.Reason, strings.Join(ReclaimReasons, ", "))
+		}
+	}
 	branch := p.Branch
 	if branch == "" {
 		branch = "drain/" + p.BeadID
 	}
-	res := ReclaimResult{Branch: branch, Isolation: IsolationLegacy}
+	res := ReclaimResult{Branch: branch, Isolation: IsolationLegacy, Ahead: -1}
+	primary := primaryBranch(ctx, r, repo)
 
 	checkouts, err := worktreeBranches(ctx, r, repo)
 	if err != nil {
@@ -108,9 +157,18 @@ func Reclaim(ctx context.Context, inner run.Runner, p ReclaimParams) (ReclaimRes
 			break
 		}
 	}
+
+	// The commit count is taken on EVERY outcome whenever the branch exists, so
+	// a caller never reads "none" or "kept-dirty" as "no commits".
+	var countErr error
+	if res.Worktree != "" || branchExists(ctx, r, repo, "refs/heads/"+branch) {
+		res.Ahead, countErr = aheadCount(ctx, r, repo, primary, branch)
+	}
+
 	if res.Worktree == "" {
 		res.Outcome = OutcomeNone
-		return res, nil
+		res.Tree = TreeNone
+		return p.finishKept(ctx, r, res, primary)
 	}
 	if filepath.Clean(res.Worktree) == filepath.Clean(repo) {
 		return res, fmt.Errorf("%s is the canonical clone itself, not an isolation worktree; refusing to remove it", repo)
@@ -126,24 +184,26 @@ func Reclaim(ctx context.Context, inner run.Runner, p ReclaimParams) (ReclaimRes
 		return res, fmt.Errorf("cannot read the worktree state, leaving it in place: %w", err)
 	}
 	if dirty := strings.TrimSpace(status.Stdout); dirty != "" {
+		res.Tree = TreeDirty
 		res.Outcome = OutcomeKeptDirty
 		res.Reason = fmt.Sprintf("%d changed path(s) in the worktree", len(strings.Split(dirty, "\n")))
-		return expireIfGwm(ctx, r, repo, leaseName, gwm, timeout, res)
+		return p.keep(ctx, r, repo, leaseName, gwm, timeout, res, primary)
+	}
+	res.Tree = TreeClean
+
+	if countErr != nil {
+		return res, fmt.Errorf("cannot count %s commits ahead of %s, leaving the worktree in place: %w", branch, primary, countErr)
+	}
+	if res.Ahead != 0 {
+		res.Outcome = OutcomeKeptCommits
+		res.Reason = fmt.Sprintf("%s has %d commit(s) not in %s", branch, res.Ahead, primary)
+		return p.keep(ctx, r, repo, leaseName, gwm, timeout, res, primary)
 	}
 
-	primary := primaryBranch(ctx, r, repo)
-	count, err := r.Run(ctx, "git", []string{"-C", repo, "rev-list", "--count", "refs/heads/" + primary + ".." + "refs/heads/" + branch}, run.Options{})
-	if err != nil {
-		return res, fmt.Errorf("cannot count %s commits ahead of %s, leaving the worktree in place: %w", branch, primary, err)
-	}
-	ahead, err := strconv.Atoi(strings.TrimSpace(count.Stdout))
-	if err != nil {
-		return res, fmt.Errorf("unparsable rev-list count %q, leaving the worktree in place: %w", count.Stdout, err)
-	}
-	if ahead != 0 {
-		res.Outcome = OutcomeKeptCommits
-		res.Reason = fmt.Sprintf("%s has %d commit(s) not in %s", branch, ahead, primary)
-		return expireIfGwm(ctx, r, repo, leaseName, gwm, timeout, res)
+	if p.CommentOnly {
+		// Clean tree, zero commits, but the caller wants the worktree KEPT.
+		res.Outcome = OutcomeCommented
+		return p.finishKept(ctx, r, res, primary)
 	}
 
 	if gwm {
@@ -155,11 +215,8 @@ func Reclaim(ctx context.Context, inner run.Runner, p ReclaimParams) (ReclaimRes
 		}
 		res.Lease = "released"
 		res.Outcome = OutcomeRemoved
-		res.Note = reclaimNote(res.Worktree, branch, primary, true)
-		if _, err := r.Run(ctx, "bd", []string{"comment", p.BeadID, res.Note, "--actor", p.Actor}, run.Options{}); err != nil {
-			return res, fmt.Errorf("%w: %v", ErrNoteFailed, err)
-		}
-		return res, nil
+		res.Note = p.removedNote(res, reclaimNote(res.Worktree, branch, primary, true), primary)
+		return res, p.comment(ctx, r, res.Note)
 	}
 
 	// wtdone, run from the canonical clone: its liveness guard cannot see the
@@ -170,11 +227,81 @@ func Reclaim(ctx context.Context, inner run.Runner, p ReclaimParams) (ReclaimRes
 	}
 
 	res.Outcome = OutcomeRemoved
-	res.Note = reclaimNote(res.Worktree, branch, primary, branchExists(ctx, r, repo, "refs/heads/"+branch))
-	if _, err := r.Run(ctx, "bd", []string{"comment", p.BeadID, res.Note, "--actor", p.Actor}, run.Options{}); err != nil {
-		return res, fmt.Errorf("%w: %v", ErrNoteFailed, err)
+	res.Note = p.removedNote(res, reclaimNote(res.Worktree, branch, primary, branchExists(ctx, r, repo, "refs/heads/"+branch)), primary)
+	return res, p.comment(ctx, r, res.Note)
+}
+
+// aheadCount is `git rev-list --count <primary>..<branch>`.
+func aheadCount(ctx context.Context, r run.Runner, repo, primary, branch string) (int, error) {
+	count, err := r.Run(ctx, "git", []string{"-C", repo, "rev-list", "--count", "refs/heads/" + primary + ".." + "refs/heads/" + branch}, run.Options{})
+	if err != nil {
+		return -1, err
 	}
-	return res, nil
+	n, err := strconv.Atoi(strings.TrimSpace(count.Stdout))
+	if err != nil {
+		return -1, fmt.Errorf("unparsable rev-list count %q: %w", count.Stdout, err)
+	}
+	return n, nil
+}
+
+// keep finishes a kept outcome: end a pg-gwm lease (never in comment-only
+// mode, which changes nothing), then write the reason comment when asked.
+func (p ReclaimParams) keep(ctx context.Context, r run.Runner, repo, leaseName string, gwm bool, timeout time.Duration, res ReclaimResult, primary string) (ReclaimResult, error) {
+	if !p.CommentOnly {
+		var err error
+		if res, err = expireIfGwm(ctx, r, repo, leaseName, gwm, timeout, res); err != nil {
+			return res, err
+		}
+	} else {
+		res.Outcome = OutcomeCommented
+	}
+	return p.finishKept(ctx, r, res, primary)
+}
+
+// finishKept writes the single reason comment for an outcome that removed
+// nothing (none, kept-*, commented). Without --reason nothing is written.
+func (p ReclaimParams) finishKept(ctx context.Context, r run.Runner, res ReclaimResult, primary string) (ReclaimResult, error) {
+	if p.Reason == "" {
+		return res, nil
+	}
+	res.Note = p.reasonSentence(res, primary)
+	return res, p.comment(ctx, r, res.Note)
+}
+
+// reasonSentence composes the --reason comment text.
+func (p ReclaimParams) reasonSentence(res ReclaimResult, primary string) string {
+	commits := "an unknown number of"
+	if res.Ahead >= 0 {
+		commits = strconv.Itoa(res.Ahead)
+	}
+	wt := res.Worktree
+	if wt == "" {
+		wt = "none"
+	}
+	return fmt.Sprintf("released by %s: %s; branch %s holds %s commits ahead of %s; tree %s; worktree %s",
+		p.Actor, reasonWords[p.Reason], res.Branch, commits, primary, res.Tree, wt)
+}
+
+// removedNote is the one comment written on `removed`: the clean-up note, with
+// the reason sentence prepended when --reason was given.
+func (p ReclaimParams) removedNote(res ReclaimResult, note, primary string) string {
+	if p.Reason == "" {
+		return note
+	}
+	return p.reasonSentence(res, primary) + ". " + note
+}
+
+// comment writes the bead comment (bd -C <tracker> comment ...). A failure is
+// ErrNoteFailed: the caller posts the text itself.
+func (p ReclaimParams) comment(ctx context.Context, r run.Runner, text string) error {
+	dir := p.Dir
+	if dir == "" {
+		dir = p.RepoPath
+	}
+	if err := (bd.Client{R: r}).Comment(ctx, dir, p.BeadID, text, p.Actor); err != nil {
+		return fmt.Errorf("%w: %v", ErrNoteFailed, err)
+	}
+	return nil
 }
 
 // reclaimNote is the bead comment recording the clean-up (operator ruling,

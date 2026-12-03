@@ -17,6 +17,7 @@ func TestPbInterpretation(t *testing.T) {
 		"pb drain reclaim --bead pg2-abc12 --repo /ws/repo --actor sess-drain",
 		"pb drain reclaim --bead pg2-abc12 --repo /ws/repo --actor sess-drain --json",
 		"pb drain reclaim --bead pg2-abc12 --repo /ws/repo --actor sess-drain --branch drain/pg2-abc12 --git-timeout 2m",
+		"pb drain reclaim --bead example-1 --repo /ws/repo --actor sess-drain --dir /ws/repo --reason halt --comment-only --json",
 		"pb drain reclaim --help",
 		// pg2-28vjm: the session actor id the pb commands and skills instruct.
 		"pb actor --role drain",

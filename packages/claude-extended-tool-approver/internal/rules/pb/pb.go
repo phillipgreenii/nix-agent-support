@@ -22,6 +22,7 @@
 //	actor                       --role V --scratchpad V
 //	drain isolate               --bead V --repo V --json --actor V --isolation V --session V --git-timeout V
 //	drain reclaim               --bead V --repo V --actor V --branch V --git-timeout V --json
+//	                            --dir V --reason V --comment-only
 //	drain claim-next            --actor V --dir V --ready-arg V --skip V --retries V --json
 //	                            --descendant-of V --label V --priority V --parent V --type V
 //	                            --scratchpad V
@@ -36,7 +37,7 @@
 //	                            --body-file V --acceptance V
 //	unstick prepare|batch|marker|report  (flags as in the schema)
 //
-// The values of drain start, show and renew are single tokens: whitespace in a
+// The values of drain start, show, renew and reclaim are single tokens: whitespace in a
 // value (a quoted sentence, which the parser delivers unquoted) abstains.
 //
 // plus -h/--help on any of them and a bare pb -h/--help/-v/--version.
@@ -108,6 +109,7 @@ var leaves = map[string]spec{
 	"drain reclaim": {
 		"--bead": true, "--repo": true, "--actor": true, "--branch": true,
 		"--git-timeout": true, "--json": false,
+		"--dir": true, "--reason": true, "--comment-only": false,
 	},
 	"drain release": {
 		"--bead": true, "--repo": true, "--landed": true, "--json": false,
@@ -159,7 +161,7 @@ var leaves = map[string]spec{
 // only, so a value with whitespace is free text and abstains.
 var tokenOnly = map[string]bool{
 	"drain start": true, "drain show": true, "drain renew": true,
-	"drain container-hit": true, "drain claim-next": true,
+	"drain container-hit": true, "drain claim-next": true, "drain reclaim": true,
 }
 
 // readyArgGlued matches the glued narrowing form --ready-arg=--label=x: only

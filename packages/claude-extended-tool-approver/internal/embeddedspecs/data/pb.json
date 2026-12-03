@@ -758,6 +758,30 @@
                   "source": "pb drain reclaim --help: \"--branch string   work branch (default drain/<bead>)\""
                 }
               },
+              "--comment-only": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain reclaim --help: \"--comment-only[=true|false]   only write the --reason comment; remove, release and expire nothing\""
+                }
+              },
+              "--dir": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain reclaim --help: \"--dir string   beads tracker root for bd -C (default --repo)\""
+                }
+              },
               "--git-timeout": {
                 "arity": "one",
                 "operand": {
@@ -792,6 +816,18 @@
                 },
                 "citation": {
                   "source": "pb drain reclaim --help: \"--json   JSON output\""
+                }
+              },
+              "--reason": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "pb drain reclaim --help: \"--reason string   write ONE bead comment on every outcome: halt|pinned|max-reached|persistent-bd|off-primary\""
                 }
               },
               "--repo": {

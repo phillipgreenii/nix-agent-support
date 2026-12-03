@@ -102,6 +102,7 @@ func pbDrainReclaim() CommandSchema {
 	s := pbLeaf("drain reclaim", map[string]FlagSpec{
 		"--bead": literal1, "--repo": literal1, "--actor": literal1,
 		"--branch": literal1, "--git-timeout": literal1, "--json": inert,
+		"--dir": literal1, "--reason": literal1, "--comment-only": inert,
 	})
 	s.Provenance = "pb drain reclaim --help (pb built from packages/pb at pg2-v3hsj 9c84d17a3, 2026-10-22)"
 	return s

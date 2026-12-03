@@ -94,15 +94,15 @@ func TestReclaim_cleanZeroCommitWorktreeIsRemovedAndNoted(t *testing.T) {
 		t.Fatalf("bd calls = %v, want exactly one comment", r.calls)
 	}
 	call := r.calls[0]
-	if len(call) != 5 || call[0] != "comment" || call[1] != "pg2-r1" || call[3] != "--actor" || call[4] != "sess-drain" {
-		t.Fatalf("bd call = %q, want: comment pg2-r1 <note> --actor sess-drain", call)
+	if len(call) != 7 || call[0] != "-C" || call[1] != repo || call[2] != "comment" || call[3] != "pg2-r1" || call[5] != "--actor" || call[6] != "sess-drain" {
+		t.Fatalf("bd call = %q, want: -C repo comment pg2-r1 <note> --actor sess-drain", call)
 	}
 	for _, want := range []string{"clean-up pass", "no changes", "was removed", wt, "zero commits"} {
-		if !strings.Contains(call[2], want) {
-			t.Errorf("note %q lacks %q", call[2], want)
+		if !strings.Contains(call[4], want) {
+			t.Errorf("note %q lacks %q", call[4], want)
 		}
 	}
-	if call[2] != res.Note {
+	if call[4] != res.Note {
 		t.Errorf("Result.Note differs from the note written to the bead")
 	}
 }

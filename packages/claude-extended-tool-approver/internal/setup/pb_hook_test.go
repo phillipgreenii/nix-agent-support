@@ -20,6 +20,8 @@ func TestLiveHook_Pb(t *testing.T) {
 		{"pb actor --role drain --scratchpad /tmp/x", hookio.Approve},
 		{"pb drain isolate --bead X --repo /abs/repo --actor A", hookio.Approve},
 		{"pb drain reclaim --bead X --repo /abs/repo --actor A", hookio.Approve},
+		{"pb drain reclaim --bead X --repo /abs/repo --actor A --reason halt --comment-only", hookio.Approve},
+		{"pb drain reclaim --bead X --repo /abs/repo --actor A --reason 'two words'", hookio.NoOpinion},
 		{"pb drain claim-next --actor X", hookio.Approve},
 		{"pb drain claim-next --actor X --skip B --retries 2 --json", hookio.Approve},
 		{"pb drain start --scratchpad /tmp/s/11111111-2222-4333-8444-555555555555/drain --detail P1,db --prime --json", hookio.Approve},

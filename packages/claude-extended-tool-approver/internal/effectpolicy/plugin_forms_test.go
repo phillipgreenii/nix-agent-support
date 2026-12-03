@@ -403,6 +403,8 @@ var pluginForms = []pluginForm{
 	{"pb", "pb drain container-hit --bead example-1 --actor sess-1-drain --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain --dir /ws/repo --json", evalcontract.Approve, ""},
 	{"pb", "pb drain container-hit --bead example-1 --actor sess-1-drain --bogus", evalcontract.Abstain, "an unmodeled flag stays insufficient (UnknownFlagInsufficient)"},
 	{"pb", "pb drain claim-next --actor sess-1-drain --descendant-of example-e --label a --priority 2 --parent p --type task --scratchpad /tmp/s", evalcontract.Approve, ""},
+	{"pb", "pb drain reclaim --bead example-1 --repo /ws/repo --actor sess-drain --dir /ws/repo --reason halt --comment-only --json", evalcontract.Approve, ""},
+	{"pb", "pb drain reclaim --bead example-1 --repo /ws/repo --actor sess-drain --bogus", evalcontract.Abstain, "an unmodeled flag stays insufficient (UnknownFlagInsufficient)"},
 	{"pb", "pb drain start --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain --detail P1,db --prime --dir /ws/repo --json", evalcontract.Approve, ""},
 	{"pb", "pb drain start --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain --bogus", evalcontract.Abstain, "an unmodeled flag stays insufficient (UnknownFlagInsufficient)"},
 	{"pb", "pb drain show --bead example-1 --actor sess-1-drain --probe --design --dir /ws/repo --json", evalcontract.Approve, ""},

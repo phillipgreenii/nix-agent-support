@@ -239,7 +239,7 @@ func TestGwm_reclaimCleanReleasesWithoutWtdone(t *testing.T) {
 	}
 	noted := false
 	for _, c := range rr.calls {
-		noted = noted || strings.HasPrefix(c, "bd comment pg2-g4")
+		noted = noted || strings.Contains(c, " comment pg2-g4")
 	}
 	if !noted {
 		t.Error("bead not noted")

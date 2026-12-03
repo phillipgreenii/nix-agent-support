@@ -8860,6 +8860,44 @@
     "notes": "Instructed by claude-marketplace/pb (drain-beads.md ISOLATE)."
   },
   {
+    "case": "pb_plugin_pb_drain_reclaim_reason_comment_only",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain reclaim --bead example-1 --repo /tmp/ceta-corpus-ws/phillipgreenii-nix-agent-support --actor sess-1-drain --dir /tmp/ceta-corpus-ws/phillipgreenii-nix-agent-support --reason halt --comment-only"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Halt and pinned-release sites record why the claim was released without touching the worktree: --reason takes a closed word, --comment-only changes nothing else."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_reclaim_free_text_reason",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain reclaim --bead example-1 --repo /abs/repo --actor sess-1-drain --reason \"two words\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: free text as a --reason value cannot pass the live rule; the sentence is composed by pb from a closed word."
+  },
+  {
     "case": "pb_plugin_pb_drain_reclaim",
     "tags": ["pb-plugin-instructed", "pg2-qeod7"],
     "tool_input": {
