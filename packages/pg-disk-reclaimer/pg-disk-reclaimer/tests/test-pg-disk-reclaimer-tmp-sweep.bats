@@ -1165,3 +1165,86 @@ jobpath() {
   refute listed "$ROOT/claude-1/proj/u2"
   refute listed "$ROOT/claude-1/proj/u3"
 }
+
+# tsweep MODE: the claude-code-tmp sweep (depth 3) with the time box forced to run
+# out at the OVER-th check (the library's pgdr_tmp_over_budget is a seam, so no
+# test depends on the clock), and the resume cursor kept in $FX/state.
+tsweep() {
+  run env PATH="${SWEEP_PATH:-$PATH}" PGDR_TMP_SWEEP_STATE_DIR="$FX/state" OVER="${OVER:-0}" \
+    "$BASH" -c '
+      set -euo pipefail
+      . "$1"; shift
+      if [ "${OVER:-0}" -gt 0 ]; then
+        n=0
+        pgdr_tmp_over_budget() { n=$((n + 1)); [ "$n" -ge "$OVER" ]; }
+      fi
+      pgdr_tmp_sweep "$@"' _ "$LIB" "$1" "$ROOT" .claude-code-tmp-root claude_code_tmp 60 3 claude-session
+}
+
+mkunits() { # three top-level dirs, each holding two idle depth-3 units
+  local a b
+  for a in a1 a2 a3; do
+    mkdir -p "$ROOT/$a/proj"
+    for b in u1 u2; do
+      mkdir "$ROOT/$a/proj/$b"
+      : >"$ROOT/$a/proj/$b/f"
+    done
+    age "$ROOT/$a" 100000
+  done
+}
+
+@test "claude-code-tmp: a spent time box stops the pass cleanly after removing what it judged, and the next run resumes at the cursor" {
+  need_ps
+  mkclaude
+  mkunits
+  OVER=3 tsweep apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"partial=1"* ]]
+  [[ $output == *"time box"* ]]
+  # something was removed before the box ran out, something was left
+  local left cur
+  left="$(find "$ROOT" -mindepth 3 -maxdepth 3 -type d -name 'u*' | wc -l)"
+  [ "$left" -ge 1 ]
+  [ "$left" -le 5 ]
+  [ -f "$FX/state/tmp-sweep-claude_code_tmp.cursor" ]
+  cur="$(cat "$FX/state/tmp-sweep-claude_code_tmp.cursor")"
+  [ -d "$ROOT/$cur" ]
+  # the resumed run starts at the cursor's entry, finishes, and deletes the cursor
+  OVER=0 tsweep apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"partial=0"* ]]
+  [[ $output == *"removed: $ROOT/$cur/"* ]]
+  [ "$(grep -m1 '^removed: ' <<<"$output")" != "" ]
+  [[ "$(grep -m1 '^removed: ' <<<"$output")" == "removed: $ROOT/$cur/"* ]]
+  [ ! -e "$FX/state/tmp-sweep-claude_code_tmp.cursor" ]
+  [ "$(find "$ROOT" -mindepth 3 -maxdepth 3 -type d -name 'u*' | wc -l)" -eq 0 ]
+}
+
+@test "claude-code-tmp: a partial dry run reads the cursor but never writes it, and a garbled cursor is ignored" {
+  need_ps
+  mkclaude
+  mkunits
+  OVER=3 tsweep dry
+  [ "$status" -eq 0 ]
+  [[ $output == *"partial=1"* ]]
+  [ ! -e "$FX/state" ]
+  mkdir -p "$FX/state"
+  printf 'no-such-entry\n' >"$FX/state/tmp-sweep-claude_code_tmp.cursor"
+  OVER=0 tsweep apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"removed=6 "* ]]
+  [[ $output == *"partial=0"* ]]
+}
+
+@test "claude-code-tmp: a partial pass changes no deletion rule, fresh units and live units stay" {
+  need_ps
+  mkclaude
+  mkunits
+  touch "$ROOT/a2/proj/u1/f"
+  OVER=0 tsweep apply
+  [ "$status" -eq 0 ]
+  [ -d "$ROOT/a2/proj/u1" ]
+  [ ! -e "$ROOT/a2/proj/u2" ]
+  [ ! -e "$ROOT/a1/proj/u1" ]
+  [[ $output == *"removed=5 "* ]]
+}

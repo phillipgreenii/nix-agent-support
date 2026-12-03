@@ -62,6 +62,21 @@
 #   are removed with rmdir (never rm -rf). Judged before the sweep because
 #   removing the last unit refreshes the directory's own mtime.
 #
+#   TIME BOX (depth 3 only). The walk of a root with ~300k scratch files (go
+#   build caches) can outlast the scheduled run's item limit, and a killed run
+#   leaves most of the root unjudged. The sweep therefore stops cleanly once it
+#   has run PGDR_TMP_SWEEP_BUDGET_SECONDS (default 1200, 0 = no limit), checked
+#   between depth-2 directories. Everything judged before that point has already
+#   been removed (units are removed as they are judged), the summary says
+#   `partial=1`, and the status stays 0. The next run RESUMES: apply mode records
+#   the depth-1 entry to start from in a cursor file OUTSIDE the root
+#   (PGDR_TMP_SWEEP_STATE_DIR, else $XDG_STATE_HOME or ~/.local/state, under
+#   pg-disk-reclaimer/tmp-sweep-<basename>.cursor); a run that finishes the walk
+#   deletes it. The cursor only orders the walk (the depth-1 entries are visited
+#   starting there, wrapping round), so a missing, stale or garbled cursor costs
+#   nothing and no deletion rule depends on it. dry mode reads the cursor but never
+#   writes it.
+#
 #   OUTPUT. dry prints "would remove: <path>" lines and removes nothing, the
 #   list being exactly what apply would remove; apply prints "removed: <path>".
 #   Diagnostics go to stderr. The last line is a summary. Status: 0 ok, 3 a
@@ -478,6 +493,21 @@ pgdr_tmp_fresh_own() {
   [ -n "$out" ]
 }
 
+# pgdr_tmp_cursor_file BASENAME: the resume cursor's path (outside the root).
+pgdr_tmp_cursor_file() {
+  local d="${PGDR_TMP_SWEEP_STATE_DIR:-}"
+  if [ -z "$d" ]; then
+    d="${XDG_STATE_HOME:-${HOME:-/nonexistent}/.local/state}/pg-disk-reclaimer"
+  fi
+  printf '%s/tmp-sweep-%s.cursor' "$d" "${1:-}"
+}
+
+# pgdr_tmp_over_budget: true when the time box is set and spent. Reads _PGDR_T0 and
+# _PGDR_BUDGET (bash dynamic scope of pgdr_tmp_sweep).
+pgdr_tmp_over_budget() {
+  [ "${_PGDR_BUDGET:-0}" -gt 0 ] && [ $((SECONDS - _PGDR_T0)) -ge "$_PGDR_BUDGET" ]
+}
+
 # pgdr_tmp_sweep MODE ROOT MARKER BASENAME IDLE-MINUTES DEPTH LIVENESS
 pgdr_tmp_sweep() {
   local LC_ALL=C
@@ -488,6 +518,10 @@ pgdr_tmp_sweep() {
   local -a _PGDR_K0=() _PGDR_K1=() _PGDR_K2=() _PGDR_K3=()
   local n_removed=0 n_kept=0 n_skipped=0 n_failed=0 n_dirs=0 n_seq=0 rc
   local k0 k1 k2 k3 kept1 kept2 pre1 pre2
+  local _PGDR_T0="$SECONDS" _PGDR_BUDGET="${PGDR_TMP_SWEEP_BUDGET_SECONDS:-1200}"
+  local partial=0 cursor_file="" cursor="" ci=0 start=0 total=0 order_i k1_next
+  local -a order=()
+  case "$_PGDR_BUDGET" in '' | *[!0-9]*) _PGDR_BUDGET=1200 ;; esac
 
   case "$_PGDR_MODE" in dry | apply) ;; *)
     pgdr_tmp_log "usage: pgdr_tmp_sweep <dry|apply> <root> <marker> <basename> <idle-minutes> <1|3> <none|claude-session>"
@@ -544,7 +578,33 @@ pgdr_tmp_sweep() {
   done
 
   pgdr_tmp_children "$_PGDR_TMP_ROOT" 1
-  for k1 in ${_PGDR_K1[@]+"${_PGDR_K1[@]}"}; do
+  # Resume order (depth 3): start at the cursor's entry, wrap round. Depth 1 is
+  # cheap per entry and never time-boxed.
+  order=(${_PGDR_K1[@]+"${_PGDR_K1[@]}"})
+  total=${#order[@]}
+  if [ "$depth" = 3 ] && [ "$total" -gt 0 ]; then
+    cursor_file="$(pgdr_tmp_cursor_file "$base")"
+    if [ -f "$cursor_file" ] && IFS= read -r cursor <"$cursor_file" && [ -n "$cursor" ]; then
+      for ((ci = 0; ci < total; ci++)); do
+        if [ "${order[ci]##*/}" = "$cursor" ]; then
+          start=$ci
+          break
+        fi
+      done
+    fi
+  fi
+  for ((order_i = 0; order_i < total; order_i++)); do
+    k1="${order[(start + order_i) % total]}"
+    k1_next=""
+    if [ "$depth" = 3 ]; then
+      if [ "$partial" -eq 0 ] && [ "$order_i" -gt 0 ] && pgdr_tmp_over_budget; then
+        partial=1
+      fi
+      if [ "$partial" -eq 1 ]; then
+        k1_next="${k1##*/}"
+        break
+      fi
+    fi
     # Exempt at every depth: the root's marker and the quarantine names.
     case "${k1##*/}" in .sweeping.*) continue ;; esac
     [ "${k1##*/}" != "$marker" ] || continue
@@ -576,6 +636,15 @@ pgdr_tmp_sweep() {
         continue
         ;;
       esac
+      # Time box: once spent, stop judging; the rest of this directory and the
+      # entries after it are left for the resumed run (it starts after this one).
+      if [ "$partial" -eq 0 ] && pgdr_tmp_over_budget; then
+        partial=2
+      fi
+      if [ "$partial" -ge 1 ]; then
+        kept1=$((kept1 + 1))
+        continue
+      fi
       if [ -L "$k2" ]; then
         kept1=$((kept1 + 1))
       elif [ -f "$k2" ]; then
@@ -606,11 +675,32 @@ pgdr_tmp_sweep() {
       fi
     done
     pgdr_tmp_dir_done "$k1" "$pre1" "$kept1" || true
+    if [ "$partial" -eq 2 ]; then
+      # Stopped inside this directory: resume at the entry after it.
+      partial=1
+      k1_next="${order[(start + order_i + 1) % total]##*/}"
+      break
+    fi
   done
+
+  if [ "$depth" = 3 ] && [ "$_PGDR_MODE" = apply ] && [ -n "$cursor_file" ]; then
+    if [ "$partial" -eq 1 ] && [ -n "$k1_next" ]; then
+      if mkdir -p -- "${cursor_file%/*}" 2>/dev/null && printf '%s\n' "$k1_next" >"$cursor_file" 2>/dev/null; then
+        :
+      else
+        pgdr_tmp_log "cannot write the resume cursor $(pgdr_tmp_flat "$cursor_file") (the next run starts from the beginning)"
+      fi
+    else
+      rm -f -- "$cursor_file" 2>/dev/null || true
+    fi
+  fi
+  if [ "$partial" -eq 1 ]; then
+    pgdr_tmp_log "time box of ${_PGDR_BUDGET}s spent: partial pass, the rest is left for the next run"
+  fi
 
   rc=0
   [ "$n_failed" -eq 0 ] || rc=3
-  printf 'pgdr-tmp-sweep: %s %s: removed=%s empty-dirs=%s kept=%s not-owned=%s failed=%s\n' \
-    "$_PGDR_MODE" "$(pgdr_tmp_flat "$_PGDR_TMP_ROOT")" "$n_removed" "$n_dirs" "$n_kept" "$n_skipped" "$n_failed"
+  printf 'pgdr-tmp-sweep: %s %s: removed=%s empty-dirs=%s kept=%s not-owned=%s failed=%s partial=%s\n' \
+    "$_PGDR_MODE" "$(pgdr_tmp_flat "$_PGDR_TMP_ROOT")" "$n_removed" "$n_dirs" "$n_kept" "$n_skipped" "$n_failed" "$((partial > 0 ? 1 : 0))"
   return "$rc"
 }
