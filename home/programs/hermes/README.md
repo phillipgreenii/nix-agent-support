@@ -190,3 +190,68 @@ Checks: `test-hermes-notify-eval` (options, the digest job, the log source, the 
 statement) and `test-hermes-notify` (the installed command against a `pg-osx-notify` stub that records
 its argv: flags, refusal without a key, dedupe, owner skip, rate cap, records, digest counts from
 fixture records).
+
+## Skills (`externalSkillDirs`)
+
+`externalSkillDirs` lists directories of external skills (each `<name>/SKILL.md`, the same format
+Claude uses) Hermes loads beside its own. It is empty by default; the deployment supplies the
+curated set (for example the workspace's beads lifecycle, beads and bead-grooming skills).
+
+- Every entry MUST be a nix store path (an assertion fails evaluation otherwise), so the skills
+  are read-only to Hermes: it refuses to edit, delete or curate a skill that lives in an external
+  directory.
+- The list is rendered into the managed scope as `skills.external_dirs`. Hermes's skill search
+  (`agent.skill_utils.get_external_skills_dirs`) reads the USER `config.yaml` only and never the
+  managed overlay, so the same list is also written into the seeded user config
+  (`seedConfig`). The seed is written once, when the user config is missing: an existing
+  `HERMES_HOME/config.yaml` MUST carry `skills.external_dirs` itself (the deployment's
+  hermes-home repository owns that file). `test-hermes-skills-path` pins this behavior and
+  fails when a Hermes upgrade starts honoring the managed key, at which point the seed can go.
+- The resolved search path is `HERMES_HOME/skills` first, then each external directory. Hermes's own
+  skills (the agent's `skill_manage`, the weekly `self-review` job) are written under
+  `HERMES_HOME/skills`, never into an external directory.
+
+Checks: `test-hermes-skills-eval` (option, assertion, rendering) and `test-hermes-skills-path` (the
+real package's resolved search path and write target). Opt-in, outside `checks`:
+`nix build --no-link .#integration-checks.hermes-skills-external` starts the real gateway with a
+fixture skill in an external directory and a scripted local OpenAI-compatible model; the gateway
+lists the skill and the scripted model follows it end to end (reads it with `skill_view` and runs
+the command it prescribes, shown by a marker file). The real-model run belongs to the deployment's
+own verification.
+
+## The `SOUL.md` contract
+
+`SOUL.md` lives in the deployment's hermes-home repository, which this module never creates or
+overwrites. The hermes-home's `SOUL.md` MUST state each of the following (the wording is the
+deployment's):
+
+1. **Front-desk role.** Hermes is the operator's front desk: it watches, triages and routes.
+2. **Nudge, do not fix.** It acts only through beads and the tools' own workflows, and MUST NOT fix
+   a problem directly.
+3. **Involve the operator only when necessary.** Only a genuine person-blocker reaches the operator,
+   through the beads lifecycle's hand-off path plus a notification.
+4. **Use the terminal only when necessary, and prefer a skill.** A skill that prescribes the command
+   comes before an improvised one.
+5. **Never `hermes -z`.** A one-shot prompt is not how the agent runs itself.
+6. **Actor ids.** Every bead claim and write passes `--actor hermes-<session id>[-<role>]`: never the
+   operator's name, never a bare constant, so liveness checks and dead-claim sweeps can attribute it.
+7. **Search before filing.** Before filing a bead it searches for an existing bead on the same
+   finding, whoever filed it, and updates that one instead.
+8. **Groomed beads for agent work.** Work an agent can do is filed with acceptance criteria and the
+   `has-acceptance-criteria` label, so the drains pick it up without the operator.
+9. **Escalate undefined problems.** A problem an agent cannot yet define is filed `escalated` for the
+   triager, not `human`.
+10. **Review human-labelled beads first.** Before notifying, it reviews beads carrying any human
+    label (`human`, `attention`, `human-focus`, `human-focus-required`) and moves forward what the
+    lifecycle allows (convert a `human` bead whose blockers are other beads into dependencies, add
+    missing context, file the agent work it needs).
+11. **Keep output short.**
+12. **The known traps**, recorded where it reads them:
+    - `bd ready` changes state (it un-defers beads), so it is not a read-only listing.
+    - `pg-desk` without `--json` opens a browser.
+    - `pg-desk`'s `safe-verbs.txt` is not a read-only list.
+13. **It writes `bd -C <tracker-root>`** as the lifecycle requires (the managed deny list's two-form
+    globs cover that form).
+
+The beads knowledge itself (lifecycle, grooming, the per-repo label table) reaches Hermes as the
+external skills above, not as text in `SOUL.md`.

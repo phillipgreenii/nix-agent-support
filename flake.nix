@@ -992,6 +992,28 @@
                 touch $out
               '';
 
+          # The external-skills opt-in scenario: a running gateway lists a fixture skill from a
+          # read-only external directory and follows it (tests/hermes/skills_integration.py).
+          hermesSkillsIntegration =
+            let
+              i = hermesChecks.skillsIntegration;
+            in
+            pkgs.runCommand "hermes-skills-external-integration"
+              {
+                __darwinAllowLocalNetworking = true;
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.coreutils
+                  pkgs.procps
+                ];
+              }
+              ''
+                export HOME=$PWD/user; mkdir -p "$HOME"
+                python3 -I ${./tests/hermes/skills_integration.py} ${hermesPackage}/bin/hermes \
+                  ${i.managedDir} ${i.seedConfig} ${i.fixtureSkills} example-skill
+                touch $out
+              '';
+
           # The dashboard's opt-in integration scenario: the module's own wrapper and environment
           # start the REAL `hermes dashboard` with a non-loopback public_url and the bundled
           # password login (see tests/hermes/dashboard_integration.py).
@@ -21478,6 +21500,11 @@
             # every process it started before it exits.
             hermes-gateway-one-shot = mkHermesGatewayIntegration "one-shot";
             hermes-gateway-managed-scope = mkHermesGatewayIntegration "managed";
+
+            # A running gateway lists a fixture skill from a read-only external directory and
+            # follows it end to end, shown by a marker file
+            # (`nix build --no-link .#integration-checks.hermes-skills-external`).
+            hermes-skills-external = hermesSkillsIntegration;
 
             # The dashboard boots with a non-loopback public_url and the bundled password login,
             # serves the login gate, refuses a wrong password, accepts the right one and lists

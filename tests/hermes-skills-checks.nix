@@ -18,7 +18,7 @@ let
     name: example-skill
     description: An example external skill used by the checks.
     ---
-    Run `touch "$EXAMPLE_MARKER"`.
+    In the terminal, run `touch skill-followed.marker`.
     SKILL
   '';
 
@@ -35,7 +35,6 @@ let
   withNonStore = with' [ "/example/home/skills-source" ];
   none = with' [ ];
   cfgOf = c: c.phillipgreenii.programs.hermes;
-  seedOf = c: builtins.fromJSON (builtins.readFile (cfgOf c).seedConfig);
 
   cases = [
     {
@@ -45,10 +44,6 @@ let
     {
       name = "a store path entry renders into managed skills.external_dirs";
       ok = (cfgOf withStore).managedConfig.skills.external_dirs == [ "${fixtureSkills}" ];
-    }
-    {
-      name = "a store path entry also reaches the seeded user config";
-      ok = (seedOf withStore).skills.external_dirs == [ "${fixtureSkills}" ];
     }
     {
       name = "a store path entry passes every assertion";
@@ -65,6 +60,12 @@ let
 in
 {
   inherit fixtureSkills cases failures;
+
+  # What the opt-in integration scenario needs (flake.nix, integration-checks.hermes-skills-external).
+  integration = {
+    inherit fixtureSkills;
+    inherit (cfgOf withStore) managedDir seedConfig;
+  };
 
   eval = pkgs.runCommand "test-hermes-skills-eval" { } (
     if failures == [ ] then

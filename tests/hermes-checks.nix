@@ -443,6 +443,7 @@ in
 {
   skillsEval = skillsChecks.eval;
   skillsPath = skillsChecks.searchPath;
+  skillsIntegration = skillsChecks.integration;
   inherit (observabilityChecks) darwinModule observability alertRules;
   notifyEval = notifyChecks.eval;
   notifyScript = notifyChecks.script;
