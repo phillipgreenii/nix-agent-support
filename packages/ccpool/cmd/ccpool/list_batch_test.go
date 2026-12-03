@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -223,7 +224,11 @@ func TestListPanes_equalsPerRowCalls(t *testing.T) {
 	}
 }
 
-// A socket with no server is an empty answer, not an error.
+// A socket whose server has exited ("no server running") is an empty answer,
+// not an error. A socket that was never created ("error connecting ... No such
+// file or directory") is NOT this case: x/tmux returns an error for it so the
+// caller falls back per row. The test leaves a stale socket file behind, which
+// is what a server that exited looks like to tmux.
 func TestListPanes_noServerIsEmpty(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
 		t.Skip("tmux not installed")
@@ -234,6 +239,18 @@ func TestListPanes_noServerIsEmpty(t *testing.T) {
 		t.Fatal(err)
 	}
 	registerTmuxCleanup(t, cfg.Tmux.Socket)
+	sockDir := filepath.Join(os.Getenv("TMUX_TMPDIR"), fmt.Sprintf("tmux-%d", os.Getuid()))
+	if err := os.MkdirAll(sockDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", filepath.Join(sockDir, cfg.Tmux.Socket))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln.(*net.UnixListener).SetUnlinkOnClose(false)
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
 	panes, err := tmux.NewClient(cfg.Tmux.Socket).ListPanes()
 	if err != nil || len(panes) != 0 {
 		t.Errorf("ListPanes with no server = (%v, %v), want an empty map and no error", panes, err)

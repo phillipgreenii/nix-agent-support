@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	github.com/phillipgreenii/x v0.0.0-20261117200038-33c4146bc31f
+	github.com/phillipgreenii/x v0.0.0-20261202200524-ad890dd75e82
 	go.uber.org/goleak v1.3.0
 )
 
