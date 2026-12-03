@@ -1,0 +1,424 @@
+# Checks for home/programs/hermes, consumed by checks.<system>.test-hermes-* in flake.nix.
+#
+# Every check that depends on Hermes's behaviour runs the REAL package (its own Python, its own
+# config loader, toolset resolution and deny matcher), not a re-implementation, against the
+# directory the module really renders. A throwaway HERMES_HOME holds a user config that
+# conflicts with the managed values.
+#
+# All values are EXAMPLE values.
+{
+  lib,
+  pkgs,
+  hermesPackage,
+}:
+let
+  policy = import ../home/programs/hermes/policy.nix { inherit lib; };
+
+  evalHermes =
+    cfg:
+    (lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        ../home/programs/hermes/default.nix
+        {
+          options = {
+            assertions = lib.mkOption {
+              type = lib.types.listOf lib.types.unspecified;
+              default = [ ];
+            };
+            home.packages = lib.mkOption {
+              type = lib.types.listOf lib.types.unspecified;
+              default = [ ];
+            };
+          };
+        }
+        { phillipgreenii.programs.hermes.package = hermesPackage; }
+        cfg
+      ];
+    }).config;
+
+  base = evalHermes {
+    phillipgreenii.programs.hermes = {
+      enable = true;
+      installId = "example-install-id";
+      searxngUrl = "http://127.0.0.1:18889";
+    };
+  };
+  hermes = base.phillipgreenii.programs.hermes;
+
+  withExtra = evalHermes {
+    phillipgreenii.programs.hermes = {
+      enable = true;
+      installId = "example-install-id";
+      extraDenyEntries.example-tool = [ "danger" ];
+    };
+  };
+
+  inherit (hermesPackage) unwrapped;
+  site = "${unwrapped}/${unwrapped.python.sitePackages}";
+  python = "${hermesPackage.pythonEnv}/bin/python3";
+
+  # A user config that conflicts with every managed key. Managed scope must win.
+  userConfig = builtins.toJSON {
+    model = {
+      default = "user-model";
+      provider = "anthropic";
+    };
+    approvals = {
+      mode = "off";
+      deny = [ ];
+      cron_mode = "approve";
+      unattended_mode = "approve";
+      single_query_mode = "approve";
+    };
+    web = {
+      backend = "exa";
+      search_backend = "exa";
+      extract_backend = "exa";
+      keyless_fallback = true;
+    };
+    telemetry.shared_metrics = {
+      enabled = true;
+      send = true;
+    };
+    security.allow_lazy_installs = true;
+    updates.check = true;
+    plugins = {
+      auto_update_check_hours = 24;
+      entries.${policy.directSdkPluginId} = {
+        extra_usage = "allow";
+        claude_code_telemetry = true;
+      };
+    };
+    monitoring.install_id = "user-chosen";
+    delegation.max_concurrent_children = 10;
+    hooks_auto_accept = false;
+    platform_toolsets = {
+      cli = [
+        "web"
+        "browser"
+        "terminal"
+      ];
+      cron = [ "hermes-cron" ];
+      telegram = [ "hermes-telegram" ];
+    };
+  };
+
+  runHermes =
+    name: script: args:
+    pkgs.runCommand name
+      {
+        inherit userConfig;
+        passAsFile = [ "userConfig" ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        export HERMES_HOME="$TMPDIR/hermes-home"
+        export HERMES_MANAGED_DIR=${hermes.managedDir}
+        export HERMES_SITE=${site}
+        export PYTHONDONTWRITEBYTECODE=1
+        mkdir -p "$HOME" "$HERMES_HOME"
+        cp "$userConfigPath" "$HERMES_HOME/config.yaml"
+        ${python} ${script} ${args}
+        touch $out
+      '';
+
+  # ---- eval-level cases on the policy itself -------------------------------------------
+  cfgOf =
+    c:
+    builtins.fromJSON (builtins.readFile "${c.phillipgreenii.programs.hermes.managedDir}/config.yaml");
+  baseCfg = cfgOf base;
+  deny = baseCfg.approvals.deny;
+  hasBoth = cmd: verb: lib.elem "${cmd} ${verb}*" deny && lib.elem "${cmd} * ${verb}*" deny;
+  denyHas = g: lib.elem g deny;
+  # a glob that would deny a command the operator must be able to run
+  denyMatchesText = needle: lib.any (g: lib.hasInfix needle g) deny;
+
+  cases = [
+    {
+      name = "home/default.nix imports the hermes module";
+      ok = lib.elem ../home/programs/hermes (import ../home/default.nix { }).imports;
+    }
+    {
+      name = "the package option is the one the module was given (llm-agents hermes with otlp)";
+      ok = hermes.package == hermesPackage;
+    }
+    {
+      name = "enabling without installId fails an assertion";
+      ok =
+        let
+          c = evalHermes { phillipgreenii.programs.hermes.enable = true; };
+        in
+        lib.any (a: !a.assertion) c.assertions;
+    }
+    {
+      name = "enabled with installId passes every assertion";
+      ok = lib.all (a: a.assertion) base.assertions;
+    }
+    {
+      name = "every spec 7.3 category has both forms";
+      ok = lib.all (x: hasBoth x.cmd x.verb) [
+        {
+          cmd = "pn";
+          verb = "workspace apply";
+        }
+        {
+          cmd = "pn";
+          verb = "workspace update";
+        }
+        {
+          cmd = "nix";
+          verb = "profile";
+        }
+        {
+          cmd = "bd";
+          verb = "dolt";
+        }
+        {
+          cmd = "bd";
+          verb = "delete";
+        }
+        {
+          cmd = "git";
+          verb = "push";
+        }
+        {
+          cmd = "launchctl";
+          verb = "bootout";
+        }
+        {
+          cmd = "launchctl";
+          verb = "bootstrap";
+        }
+        {
+          cmd = "launchctl";
+          verb = "kickstart";
+        }
+        {
+          cmd = "launchctl";
+          verb = "kill";
+        }
+        {
+          cmd = "launchctl";
+          verb = "load";
+        }
+        {
+          cmd = "launchctl";
+          verb = "unload";
+        }
+        {
+          cmd = "launchctl";
+          verb = "enable";
+        }
+        {
+          cmd = "launchctl";
+          verb = "disable";
+        }
+        {
+          cmd = "pg-router";
+          verb = "pause";
+        }
+        {
+          cmd = "pg-router";
+          verb = "resume";
+        }
+        {
+          cmd = "pg-router";
+          verb = "level set";
+        }
+        {
+          cmd = "pg-disk-reclaimer";
+          verb = "* --apply";
+        }
+        {
+          cmd = "ccpool";
+          verb = "cancel";
+        }
+        {
+          cmd = "ccpool";
+          verb = "close";
+        }
+        {
+          cmd = "ccpool";
+          verb = "new";
+        }
+        {
+          cmd = "ccpool";
+          verb = "reply";
+        }
+        {
+          cmd = "ccpool";
+          verb = "reap";
+        }
+        {
+          cmd = "tmux";
+          verb = "send-keys";
+        }
+        {
+          cmd = "gh";
+          verb = "pr create";
+        }
+        {
+          cmd = "gh";
+          verb = "pr merge";
+        }
+        {
+          cmd = "gh";
+          verb = "pr comment";
+        }
+        {
+          cmd = "gh";
+          verb = "pr review";
+        }
+        {
+          cmd = "gh";
+          verb = "pr edit";
+        }
+        {
+          cmd = "gh";
+          verb = "pr close";
+        }
+        {
+          cmd = "gh";
+          verb = "issue create";
+        }
+        {
+          cmd = "gh";
+          verb = "issue comment";
+        }
+        {
+          cmd = "gh";
+          verb = "issue edit";
+        }
+        {
+          cmd = "gh";
+          verb = "issue close";
+        }
+        {
+          cmd = "gh";
+          verb = "api -x post";
+        }
+        {
+          cmd = "gh";
+          verb = "api --method delete";
+        }
+      ];
+    }
+    {
+      name = "bare-command entries (sudo, darwin-rebuild, pg-claude-control) have both forms";
+      ok = lib.all (c: denyHas c && denyHas "${c} *") [
+        "sudo"
+        "darwin-rebuild"
+        "pg-claude-control"
+      ];
+    }
+    {
+      name = "bd close, bd update --claim and launchctl list are not denied by any glob";
+      ok =
+        !(denyHas "bd close*")
+        && !(denyHas "bd * close*")
+        && !(denyMatchesText "--claim")
+        && !(denyHas "launchctl list*")
+        && !(denyHas "launchctl * list*")
+        && !(denyHas "bd update*")
+        && !(denyHas "bd *");
+    }
+    {
+      name = "extraDenyEntries append both forms to the baseline";
+      ok =
+        let
+          d = (cfgOf withExtra).approvals.deny;
+        in
+        lib.elem "example-tool danger*" d
+        && lib.elem "example-tool * danger*" d
+        && lib.all (g: lib.elem g d) deny;
+    }
+    {
+      name = "the managed config carries the toolsets for every surface including cron";
+      ok =
+        baseCfg.platform_toolsets.cron == policy.onToolsets
+        && lib.all (s: baseCfg.platform_toolsets.${s} == policy.onToolsets) policy.surfaces
+        && !(lib.elem "web" policy.onToolsets);
+    }
+    {
+      name = "the managed .env carries only the SearXNG URL";
+      ok = builtins.readFile "${hermes.managedDir}/.env" == "SEARXNG_URL=http://127.0.0.1:18889\n";
+    }
+  ];
+  failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
+in
+{
+  inherit cases failures;
+  inherit (hermes) managedDir;
+
+  # `import opentelemetry.exporter.otlp...` with the package's OWN interpreter.
+  otlpImport = pkgs.runCommand "test-hermes-otlp-import" { } ''
+    ${python} -c '
+    import opentelemetry.sdk.trace
+    import opentelemetry.exporter.otlp.proto.http.trace_exporter
+    import opentelemetry.exporter.otlp.proto.http.metric_exporter
+    print("otlp exporter importable")
+    '
+    touch $out
+  '';
+
+  evalCheck = pkgs.runCommand "test-hermes-policy-eval" { } (
+    if failures == [ ] then
+      "touch $out"
+    else
+      ''
+        echo "hermes policy eval cases failed: ${lib.concatStringsSep "; " failures}" >&2
+        exit 1
+      ''
+  );
+
+  managedScope =
+    runHermes "test-hermes-managed-scope" ./hermes/managed_scope_test.py
+      "${lib.escapeShellArg "http://127.0.0.1:18889"} example-install-id";
+  toolsets = runHermes "test-hermes-toolsets" ./hermes/toolsets_test.py "";
+  denyCorpus = runHermes "test-hermes-deny-corpus" ./hermes/deny_corpus_test.py "";
+
+  # The 7.4 enforcement check, with a negative fixture of each kind.
+  enforce =
+    pkgs.runCommand "test-hermes-enforce-policy"
+      {
+        nativeBuildInputs = [ pkgs.jq ];
+      }
+      ''
+        enforce() { ${python} ${./hermes/enforce_policy.py} "$1"; }
+
+        enforce ${hermes.managedDir} || { echo "FAIL: the real managed dir is rejected" >&2; exit 1; }
+
+        mutate() { # <name> <jq filter>
+          d="$TMPDIR/neg-$1"
+          mkdir -p "$d"
+          cp --no-preserve=mode ${hermes.managedDir}/.env "$d/.env"
+          jq "$2" ${hermes.managedDir}/config.yaml > "$d/config.yaml"
+          echo "$d"
+        }
+        must_fail() { # <label> <dir>
+          if enforce "$2" 2>"$TMPDIR/err"; then
+            echo "FAIL: negative fixture accepted: $1" >&2
+            exit 1
+          fi
+          grep -q . "$TMPDIR/err" || { echo "FAIL: $1 failed silently" >&2; exit 1; }
+        }
+
+        must_fail "web search backend changed" "$(mutate web '.web.search_backend = "exa"')"
+        must_fail "web extract backend set" "$(mutate extract '.web.extract_backend = "exa"')"
+        must_fail "keyless fallback on" "$(mutate keyless '.web.keyless_fallback = true')"
+        must_fail "shared metrics on" "$(mutate telemetry '.telemetry.shared_metrics.enabled = true')"
+        must_fail "update check on" "$(mutate update '.updates.check = true')"
+        must_fail "plugin update check on" "$(mutate pluginupd '.plugins.auto_update_check_hours = 24')"
+        must_fail "lazy installs on" "$(mutate lazy '.security.allow_lazy_installs = true')"
+        must_fail "vendor key in config" "$(mutate keycfg '.web.exa_api_key = "example"')"
+        must_fail "model vendor key in config" "$(mutate modelkey '.model.anthropic_api_key = "example"')"
+
+        d="$(mutate envkey '.')"; echo "EXA_API_KEY=example" >> "$d/.env"
+        must_fail "web vendor key in env" "$d"
+        d="$(mutate envmodel '.')"; echo "ANTHROPIC_API_KEY=example" >> "$d/.env"
+        must_fail "model vendor key in env" "$d"
+
+        touch $out
+      '';
+}

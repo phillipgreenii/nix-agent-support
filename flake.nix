@@ -1885,6 +1885,16 @@
           # that import the launchd registry stub so the stub mirrors its bandType.
           launchdBackgroundBand = phillipgreenii-nix-base.lib.launchdBackgroundBand { inherit lib; };
 
+          # hermes-agent from llm-agents with the `otlp` extra (SDK and HTTP exporter), as the
+          # home module's package option defaults it, and the checks over its managed scope.
+          hermesChecks = import ./tests/hermes-checks.nix {
+            inherit lib pkgs;
+            hermesPackage = llm-agents.packages.${system}.hermes-agent.withPythonPackages (ps: [
+              ps.opentelemetry-sdk
+              ps.opentelemetry-exporter-otlp-proto-http
+            ]);
+          };
+
           # This repo's Claude Code marketplace derivation, hoisted so every
           # consumer in this flake references the SAME build (no second builder eval).
           agentSupportMarketplace =
@@ -14809,6 +14819,17 @@
                       exit 1
                     ''
                 );
+
+              # home/programs/hermes: the package with the OTLP extra and the managed-scope
+              # policy. Every check but the eval cases runs the REAL hermes-agent (its own
+              # Python, config loader, toolset resolution and deny matcher) against the
+              # directory the module renders (tests/hermes-checks.nix, tests/hermes/).
+              test-hermes-otlp-import = hermesChecks.otlpImport;
+              test-hermes-policy-eval = hermesChecks.evalCheck;
+              test-hermes-managed-scope = hermesChecks.managedScope;
+              test-hermes-toolsets = hermesChecks.toolsets;
+              test-hermes-deny-corpus = hermesChecks.denyCorpus;
+              test-hermes-enforce-policy = hermesChecks.enforce;
 
               # test-pg-wi-flow-module (bead tc-9ddu3.1.5, extended by
               # tc-9ddu3.1.17): proves home/programs/pg-wi-flow/default.nix's

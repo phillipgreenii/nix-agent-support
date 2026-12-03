@@ -39,6 +39,7 @@
     ./programs/pg-gwm
     ./programs/pg-keep-awake
     ./programs/pg-assistants
+    ./programs/hermes
     ./programs/pg-git-lander
     ./programs/pg-review
     ./programs/pg-claude-code-recorder

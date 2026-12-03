@@ -1,0 +1,86 @@
+"""Managed-scope values, read through Hermes's own config loader.
+
+Run by checks.<system>.test-hermes-managed-scope with the package's own Python and
+HERMES_SITE pointing at its site-packages. HERMES_MANAGED_DIR is the rendered directory;
+HERMES_HOME is a throwaway home whose user config.yaml sets values that conflict with every
+managed key, so a value that survives from the user file is a managed-scope failure.
+
+argv: <searxng-url> <install-id>
+"""
+
+import json
+import os
+import site
+import sys
+
+site.addsitedir(os.environ["HERMES_SITE"])
+
+searxng_url, install_id = sys.argv[1], sys.argv[2]
+
+from hermes_cli.config import load_config  # noqa: E402
+from hermes_cli.managed_scope import load_managed_env, get_managed_dir  # noqa: E402
+
+# The user file the test planted must really be loaded (otherwise "managed wins" is vacuous).
+home = os.environ["HERMES_HOME"]
+user_cfg = json.load(open(os.path.join(home, "config.yaml")))
+assert user_cfg["model"]["default"] == "user-model", "fixture user config missing"
+
+assert str(get_managed_dir()) == os.environ["HERMES_MANAGED_DIR"], get_managed_dir()
+cfg = load_config()
+
+DIRECTSDK = "claude-subscription-directsdk-experimental"
+expected = {
+    "model.provider": DIRECTSDK,
+    "model.default": "sonnet",
+    "plugins.entries.%s.extra_usage" % DIRECTSDK: "stop",
+    "plugins.entries.%s.claude_code_telemetry" % DIRECTSDK: False,
+    "plugins.auto_update_check_hours": 0,
+    "delegation.max_concurrent_children": 2,
+    "approvals.mode": "manual",
+    "approvals.cron_mode": "deny",
+    "approvals.unattended_mode": "deny",
+    "approvals.single_query_mode": "deny",
+    "web.search_backend": "searxng",
+    "web.backend": "",
+    "web.extract_backend": "",
+    "web.keyless_fallback": False,
+    "telemetry.shared_metrics.enabled": False,
+    "telemetry.shared_metrics.send": False,
+    "security.allow_lazy_installs": False,
+    "updates.check": False,
+    "monitoring.install_id": install_id,
+    "hooks_auto_accept": True,
+}
+
+
+def dig(d, dotted):
+    node = d
+    # plugin ids contain dashes but no dots, so a plain split is safe
+    for part in dotted.split("."):
+        node = node[part]
+    return node
+
+
+failures = []
+for key, want in expected.items():
+    try:
+        got = dig(cfg, key)
+    except (KeyError, TypeError):
+        got = "<missing>"
+    if got != want:
+        failures.append("%s: want %r got %r" % (key, want, got))
+
+deny = cfg["approvals"].get("deny")
+managed_deny = json.load(open(os.path.join(os.environ["HERMES_MANAGED_DIR"], "config.yaml")))["approvals"]["deny"]
+if not deny or deny != managed_deny:
+    failures.append("approvals.deny: user list replaced the managed list (%r)" % (deny,))
+if deny and "git push*" not in deny:
+    failures.append("approvals.deny lacks the git push entry")
+
+if load_managed_env().get("SEARXNG_URL") != searxng_url:
+    failures.append("managed .env SEARXNG_URL: %r" % (load_managed_env(),))
+
+if failures:
+    print("managed scope not honoured:\n  " + "\n  ".join(failures), file=sys.stderr)
+    sys.exit(1)
+print("managed scope: %d keys honoured over a conflicting user config" % len(expected))

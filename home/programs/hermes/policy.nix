@@ -1,0 +1,249 @@
+# Pure policy data for the Hermes managed scope (no pkgs, no module system), so the
+# home module and the flake checks share ONE definition.
+#
+# Everything here is GENERIC: this repository is public, so every deployment-specific
+# value (extra deny entries, the monitoring install id, the SearXNG URL) arrives as a
+# module option and is passed in.
+{ lib }:
+rec {
+  # The DirectSDK model-provider plugin id (a `kind: model-provider` plugin installed
+  # separately); its settings live under plugins.entries.<id> in Hermes's config.
+  directSdkPluginId = "claude-subscription-directsdk-experimental";
+
+  # ---- toolsets (7.2) -------------------------------------------------------------
+  # `search` is exactly web_search: selecting it INSTEAD of `web` keeps web_search and
+  # drops web_extract (Hermes has no per-tool switch, and disabled_toolsets = [ web ]
+  # would remove web_search as well).
+  onToolsets = [
+    "terminal"
+    "file"
+    "code_execution"
+    "memory"
+    "skills"
+    "todo"
+    "clarify"
+    "cronjob"
+    "session_search"
+    "delegation"
+    "vision"
+    "search"
+  ];
+
+  # Named for the test, which asserts none of their tools reach any surface.
+  offToolsets = [
+    "web"
+    "browser"
+    "image_gen"
+    "video_gen"
+    "video"
+    "tts"
+    "x_search"
+    "desktop_ui"
+    "computer_use"
+    "kanban"
+  ];
+
+  # Every surface Hermes resolves a tool list for (hermes_cli/platforms.py, plus the
+  # editor integration, which resolves "acp"). Cron resolves its own list, so the
+  # selection MUST be set on each; the toolset check compares this list with Hermes's
+  # own platform registry, so a platform added by an upgrade fails it.
+  surfaces = [
+    "cli"
+    "acp"
+    "telegram"
+    "discord"
+    "slack"
+    "whatsapp"
+    "whatsapp_cloud"
+    "signal"
+    "bluebubbles"
+    "email"
+    "mattermost"
+    "matrix"
+    "dingtalk"
+    "feishu"
+    "wecom"
+    "wecom_callback"
+    "weixin"
+    "qqbot"
+    "yuanbao"
+    "webhook"
+    "api_server"
+    "cron"
+    # platforms registered by bundled plugins (hermes_cli.platforms.get_all_platforms)
+    "a2a"
+    "buzz"
+    "google_chat"
+    "irc"
+    "line"
+    "ntfy"
+    "photon"
+    "raft"
+    "simplex"
+    "sms"
+    "teams"
+  ];
+
+  platformToolsets = lib.genAttrs surfaces (_: onToolsets);
+
+  # ---- deny list (7.3) ------------------------------------------------------------
+  # Hermes matches case-insensitive fnmatch globs against several normalized forms of a
+  # command; a flag BEFORE the verb defeats `<cmd> <verb>*`, so every entry comes in both
+  # `<cmd> <verb>*` and `<cmd> * <verb>*`. A command with no verb (the whole command is
+  # forbidden) is the pair `<cmd>` and `<cmd> *`.
+  denyForms =
+    cmd: verb:
+    if verb == "" then
+      [
+        cmd
+        "${cmd} *"
+      ]
+    else
+      [
+        "${cmd} ${verb}*"
+        "${cmd} * ${verb}*"
+      ];
+
+  # expand { cmd = [ verbs ]; } into the glob list; "" means the bare command.
+  expandDeny =
+    entries:
+    lib.unique (
+      lib.concatLists (lib.mapAttrsToList (cmd: verbs: lib.concatMap (denyForms cmd) verbs) entries)
+    );
+
+  # gh api with an explicit method other than GET. A bare `gh api -f x=y` is an implicit
+  # POST this cannot see; the corpus records that as a known bypass.
+  ghApiWriteVerbs =
+    lib.concatMap
+      (
+        m:
+        lib.concatMap
+          (flag: [
+            "api ${flag}${m}"
+            "api * ${flag}${m}"
+          ])
+          [
+            "-x "
+            "-x"
+            "--method "
+            "--method="
+          ]
+      )
+      [
+        "post"
+        "put"
+        "patch"
+        "delete"
+      ];
+
+  baselineDenyEntries = {
+    # system and workspace mutation
+    sudo = [ "" ];
+    # as a command, so a search for the word still runs
+    darwin-rebuild = [ "" ];
+    pn = [
+      "workspace apply"
+      "workspace update"
+    ];
+    nix = [ "profile" ];
+    bd = [
+      "dolt"
+      "delete"
+    ];
+    git = [ "push" ];
+    # service control (launchctl list stays allowed)
+    launchctl = [
+      "bootout"
+      "bootstrap"
+      "kickstart"
+      "kill"
+      "load"
+      "unload"
+      "enable"
+      "disable"
+    ];
+    pg-router = [
+      "pause"
+      "resume"
+      "level set"
+    ];
+    pg-disk-reclaimer = [
+      "--apply"
+      "* --apply"
+    ];
+    # fleet control and acting as the operator
+    ccpool = [
+      "cancel"
+      "close"
+      "new"
+      "reply"
+      "reap"
+    ];
+    pg-claude-control = [ "" ];
+    tmux = [ "send-keys" ];
+    gh = [
+      "pr create"
+      "pr merge"
+      "pr comment"
+      "pr review"
+      "pr edit"
+      "pr close"
+      "issue create"
+      "issue comment"
+      "issue edit"
+      "issue close"
+    ]
+    ++ ghApiWriteVerbs;
+  };
+
+  baselineDeny = expandDeny baselineDenyEntries;
+
+  # ---- the managed-scope documents -----------------------------------------------
+  mkManagedConfig =
+    {
+      installId,
+      extraDeny ? { },
+      hooksAutoAccept ? true,
+    }:
+    {
+      model = {
+        provider = directSdkPluginId;
+        default = "sonnet";
+      };
+      plugins = {
+        entries.${directSdkPluginId} = {
+          extra_usage = "stop";
+          claude_code_telemetry = false;
+        };
+        auto_update_check_hours = 0;
+      };
+      platform_toolsets = platformToolsets;
+      delegation.max_concurrent_children = 2;
+      approvals = {
+        mode = "manual";
+        cron_mode = "deny";
+        unattended_mode = "deny";
+        single_query_mode = "deny";
+        deny = lib.unique (baselineDeny ++ expandDeny extraDeny);
+      };
+      web = {
+        backend = "";
+        search_backend = "searxng";
+        extract_backend = "";
+        keyless_fallback = false;
+        keyless_rescue = false;
+      };
+      telemetry.shared_metrics = {
+        enabled = false;
+        send = false;
+      };
+      security.allow_lazy_installs = false;
+      updates.check = false;
+      monitoring.install_id = installId;
+      hooks_auto_accept = hooksAutoAccept;
+    };
+
+  # The managed .env: SEARXNG_URL is an environment value in Hermes, not a config key.
+  # It is a loopback address, not a secret; no vendor key ever belongs here.
+  mkManagedEnv = { searxngUrl }: "SEARXNG_URL=${searxngUrl}\n";
+}
