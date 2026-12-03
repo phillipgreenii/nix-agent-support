@@ -26,6 +26,11 @@ var (
 		ControlStateDir: "/example/control",
 		ClaudeConfigDir: "/example/claude",
 		ConfigProblems:  []string{"tick: \"0s\" must be positive; using the default 1m0s"},
+
+		SuperviseIntervalS: 60,
+		LoopsTotal:         240,
+		OverrunsTotal:      1,
+		LastOverrunAt:      statusT0.Add(-30 * time.Minute),
 	}
 )
 
@@ -52,8 +57,26 @@ func fullStatus(id string) AssistantStatus {
 		Hint:            "did not exit after the nudge (a permission prompt?)",
 		LastError:       "pg-claude-control usage: no control mod",
 		ConfigError:     "config error: assistant[" + id + "].tick: bad",
-		LastExit:        &LastExit{Status: 3, Signal: 15, UptimeS: 42.5},
-		LastTick:        statusT0,
+		LastExit: &LastExit{
+			Status: 3, Signal: 15, UptimeS: 42.5, At: statusT0.Add(-time.Hour), EndedBy: "context",
+			Reason: "context at 101% (202000 of 200000 tokens)", SkippedRungs: []string{"nudge"},
+		},
+		LastTick: statusT0,
+
+		Ready:              true,
+		ContextLimit:       200000,
+		MeterReadMS:        120,
+		MeterFailures:      2,
+		MeterError:         "busy",
+		MeterReadsTotal:    30,
+		MeterFailuresTotal: 4,
+		MeterReadMSMax1h:   900,
+		RungAt:             statusT0.Add(-2 * time.Minute),
+		ExitRequestedAt:    statusT0.Add(-time.Minute),
+		SkippedRungs:       []string{"nudge"},
+		SuperviseIntervalS: 60,
+		TickCount:          12,
+		LastTickDurationMS: 340,
 	}
 }
 
@@ -68,6 +91,24 @@ func zeroFields(v any) []string {
 		}
 	}
 	return out
+}
+
+// skipped_rungs is a slice the loop keeps appending to, so the board copies it:
+// mutating the source after Set must not change what is published.
+func TestStatusSnapshotIsACopy(t *testing.T) {
+	b := NewStatusBoard(filepath.Join(t.TempDir(), "status.json"), exDaemon)
+	skipped := []string{"nudge"}
+	exitSkipped := []string{"nudge"}
+	st := AssistantStatus{ID: "example-a", SkippedRungs: skipped, LastExit: &LastExit{SkippedRungs: exitSkipped}}
+	b.Set(st)
+	skipped[0], exitSkipped[0] = "changed", "changed"
+	b.mu.Lock()
+	snap := b.snapshot()
+	b.mu.Unlock()
+	got := snap.Assistants[0]
+	if got.SkippedRungs[0] != "nudge" || got.LastExit.SkippedRungs[0] != "nudge" {
+		t.Errorf("published skipped rungs = %v and %v, want the values at Set", got.SkippedRungs, got.LastExit.SkippedRungs)
+	}
 }
 
 func TestStatusBoardFlush(t *testing.T) {

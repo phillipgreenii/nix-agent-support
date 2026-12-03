@@ -176,6 +176,7 @@ func (c *cli) daemon(ctx context.Context, args []string) int {
 		Go:         g.Go,
 		NewID:      c.newID,
 		Stat:       os.Stat,
+		Location:   time.Local,
 	}
 	// Neither error below happens today (Run and every loop return nil); they
 	// go to launchd's stderr log and fail the exit status.

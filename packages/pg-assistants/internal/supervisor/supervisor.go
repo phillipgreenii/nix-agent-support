@@ -7,8 +7,10 @@ import (
 	"log/slog"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-assistants/internal/blocks"
@@ -64,9 +66,14 @@ type Deps struct {
 	Go    func(name string, fn func(ctx context.Context) error)
 	NewID func() string                          // a fresh UUID v4, the new session's id
 	Stat  func(path string) (os.FileInfo, error) // os.Stat in production
+	// Location is the zone a message prints its deadline in: the process's
+	// local zone in production (set only by the daemon's command). The package
+	// never reads the process zone itself, so a test passes a fixed zone; nil
+	// means UTC.
+	Location *time.Location
 }
 
-// Call budgets (ADR 0128): every tmux call tmuxTimeout; usage, submit,
+// Call budgets (ADR 0134): every tmux call tmuxTimeout; usage, submit,
 // interrupt and stop --signal control.CallTimeout; a graceful stop
 // grace.kill plus control.StopMargin. Each call gets its own context with
 // that deadline, and the clients put the same value on their cmdrun.Call.
@@ -74,23 +81,59 @@ const (
 	tmuxTimeout = 10 * time.Second
 	// quotaTimeout bounds one recorder read for a quota meter.
 	quotaTimeout = 20 * time.Second
-	// tickMargin is added to a loop's tick and grace.kill to bound one whole
-	// tick, which may hold a graceful stop.
+	// tickMargin is added to a loop's supervision interval and grace.kill to
+	// bound one whole pass, which may hold a graceful stop.
 	tickMargin = 30 * time.Second
 	// heartbeatEvery is how often the status file is written whatever the
 	// loops do, so a loop blocked in a graceful stop does not make it stale.
 	heartbeatEvery = 15 * time.Second
 	// deadTailLines is how much of a dead pane's output is kept.
 	deadTailLines = 40
-	// noControlTicks consecutive usage failures saying the mod is not there
-	// (no control mod, no such process, mod not accepting) set the hint.
-	noControlTicks = 3
-	// noContextTicks consecutive answered usage calls without a context token
-	// count mean the session never completed a model turn: claude accepts a
-	// model id it cannot use, shows its prompt and answers the first message
-	// with an error, so it stays idle and no process exit reports it.
-	noContextTicks = 2
+	// slowReadAfter is the duration over which a successful usage read is
+	// logged once as usage_slow.
+	slowReadAfter = 5 * time.Second
+	// stalledMargin is the margin the loop_silent event adds to a row's
+	// supervision interval and grace.kill: a healthy pass is published at its
+	// end, and the file is written up to one heartbeat later.
+	stalledMargin = 60 * time.Second
+	// sampleEvery is how often context_sample repeats while a session's
+	// context is at or above its nudge point.
+	sampleEvery = 15 * time.Minute
 )
+
+// usageFailingAt are the durations of continuous usage failure at which
+// usage_failing is logged again.
+var usageFailingAt = []time.Duration{5 * time.Minute, 30 * time.Minute, 2 * time.Hour}
+
+// passBudget bounds one supervision pass: the interval, the longest graceful
+// stop (grace.kill) and tickMargin. The orphan loop uses the global interval.
+func passBudget(interval, graceKill time.Duration) time.Duration {
+	return interval + graceKill + tickMargin
+}
+
+// The usage failure classes (status meter_error, usage_failed's class).
+const (
+	classNoControl = "no_control"
+	classNoProcess = "no_process"
+	classBusy      = "busy"
+	classTimeout   = "timeout"
+	classOther     = "other"
+)
+
+// usageClass is the failure class of a usage error.
+func usageClass(err error) string {
+	switch {
+	case errors.Is(err, control.ErrNoControl):
+		return classNoControl
+	case errors.Is(err, control.ErrNoProcess):
+		return classNoProcess
+	case errors.Is(err, control.ErrBusy):
+		return classBusy
+	case errors.Is(err, context.DeadlineExceeded):
+		return classTimeout
+	}
+	return classOther
+}
 
 // The status hints.
 const permissionPromptHint = "did not exit after the nudge (a permission prompt?)"
@@ -104,8 +147,10 @@ func controlModHint(id string) string {
 }
 
 // The status wait reasons: why a not-running, enabled assistant was not
-// started on its last tick.
+// started on its last pass. waitScheduled: no start tick was due (the status
+// wait_until is the next one).
 const (
+	waitScheduled  = "scheduled"
 	waitBackoff    = "backoff"
 	waitBlockHold  = "block_hold"
 	waitMissingCwd = "missing_cwd"
@@ -128,6 +173,14 @@ const (
 	evOrphan            = "orphan"
 	evLoopPanic         = "loop_panic"
 	evStatusWriteFailed = "status_write_failed"
+	evHintRaised        = "hint_raised"
+	evUsageFailing      = "usage_failing"
+	evUsageRecovered    = "usage_recovered"
+	evUsageSlow         = "usage_slow"
+	evContextSample     = "context_sample"
+	evSuperviseOverrun  = "supervise_overrun"
+	evLoopSilent        = "loop_silent"
+	evForceKill         = "force_kill"
 )
 
 // EventLogOptions are the jsonllogger options for the events log: each line
@@ -153,24 +206,35 @@ type supervisor struct {
 	// starts and only read after.
 	valid, problem map[string]bool
 
+	// every is each valid assistant's supervision interval; written before any
+	// loop starts and only read after.
+	every   map[string]time.Duration
+	started time.Time // when Run began: a silent row with no pass yet counts from it
+
+	loopsTotal    atomic.Int64 // supervision passes completed by every loop
+	overrunsTotal atomic.Int64
+	lastOverrun   atomic.Int64 // unix nanoseconds of the latest overrun; 0 for none
+
 	mu      sync.Mutex
 	orphans map[string]bool // sessions with an orphan loop running
 
-	listErr string // the session list error last logged; owned by the sweep loop
+	listErr string          // the session list error last logged; owned by the sweep loop
+	silent  map[string]bool // rows reported as loop_silent; owned by the heartbeat
 }
 
 // Run supervises cfg's assistants. It starts, through d.Go, one loop per
-// assistant without Problems ("assistant:<id>"; its first tick at once, then
-// every a.Tick), the orphan sweep ("orphans", every cfg.Tick; each session no
-// valid assistant supervises gets "orphan:<name>") and the heartbeat
-// ("heartbeat", which writes the status file every 15 s and at the end of
-// every tick). An assistant with Problems gets no loop: its status shows the
-// config error, and a session of it is handled as an orphan. Run returns nil
-// once ctx is done; the caller's run group waits for the loops. Nothing here
-// touches a tmux session on shutdown: every in-flight call is cancelled and
-// the sessions keep running.
+// assistant without Problems ("assistant:<id>"; its first pass at once, then
+// every supervision interval, min(supervision.interval, a.Tick); a start is
+// attempted only on the assistant's own tick), the orphan sweep ("orphans",
+// every supervision interval; each session no valid assistant supervises gets
+// "orphan:<name>") and the heartbeat ("heartbeat", which writes the status
+// file every 15 s and at the end of every pass). An assistant with Problems
+// gets no loop: its status shows the config error, and a session of it is
+// handled as an orphan. Run returns nil once ctx is done; the caller's run
+// group waits for the loops. Nothing here touches a tmux session on
+// shutdown: every in-flight call is cancelled and the sessions keep running.
 //
-// The loops are isolated from each other (ADR 0128): each makes its own
+// The loops are isolated from each other (ADR 0134): each makes its own
 // assistant's tmux and pg-claude-control calls, each call bounded by its own
 // timeout, and no loop waits on another.
 func Run(ctx context.Context, cfg config.Config, d Deps) error {
@@ -182,7 +246,11 @@ func Run(ctx context.Context, cfg config.Config, d Deps) error {
 		valid:   map[string]bool{},
 		problem: map[string]bool{},
 		orphans: map[string]bool{},
+		every:   map[string]time.Duration{},
+		silent:  map[string]bool{},
+		started: time.Now(),
 	}
+	s.d.Status.UpdateDaemon(func(ds *DaemonStatus) { ds.SuperviseIntervalS = s.superviseInterval().Seconds() })
 	var loops []*assistantLoop
 	for _, a := range cfg.Assistants {
 		if len(a.Problems) > 0 {
@@ -191,7 +259,8 @@ func Run(ctx context.Context, cfg config.Config, d Deps) error {
 			continue
 		}
 		s.valid[a.ID] = true
-		loops = append(loops, &assistantLoop{s: s, a: a})
+		s.every[a.ID] = a.SuperviseEvery(cfg.Supervision)
+		loops = append(loops, &assistantLoop{s: s, a: a, interval: s.every[a.ID]})
 	}
 	for _, l := range loops {
 		name := "assistant:" + l.a.ID
@@ -216,6 +285,23 @@ func (s *supervisor) configError(ctx context.Context, a config.Assistant) {
 
 func (s *supervisor) event(ctx context.Context, level slog.Level, name string, args ...any) {
 	s.d.Events.Log(ctx, level, name, args...)
+}
+
+// superviseInterval is the global [supervision] interval (the orphan loops'
+// cadence), the default when the config does not hold one.
+func (s *supervisor) superviseInterval() time.Duration {
+	if s.cfg.Supervision.Interval > 0 {
+		return s.cfg.Supervision.Interval
+	}
+	return config.DefaultSuperviseInterval
+}
+
+// quotaInterval is the [supervision] quota_interval, the default when unset.
+func (s *supervisor) quotaInterval() time.Duration {
+	if s.cfg.Supervision.QuotaInterval > 0 {
+		return s.cfg.Supervision.QuotaInterval
+	}
+	return config.DefaultQuotaInterval
 }
 
 // guard turns body into a named loop for Deps.Go. A panic in body is
@@ -306,6 +392,34 @@ func (s *supervisor) heartbeat(ctx context.Context) {
 		case err.Error() != failing:
 			failing = err.Error()
 			s.event(ctx, slog.LevelError, evStatusWriteFailed, "error", failing)
+		}
+		s.checkSilent(ctx, time.Now())
+	}
+}
+
+// checkSilent logs loop_silent once per episode for each assistant row whose
+// last pass began more than B ago, B being its supervision interval plus
+// grace.kill plus stalledMargin (a row with no pass yet counts from the
+// daemon's start). The row recovering ends the episode. Only the heartbeat
+// calls it, which is why a loop that is stuck can still be reported.
+func (s *supervisor) checkSilent(ctx context.Context, now time.Time) {
+	for id, every := range s.every {
+		st, ok := s.d.Status.Get(id)
+		if !ok {
+			continue
+		}
+		last := st.LastTick
+		if last.IsZero() {
+			last = s.started
+		}
+		bound := every + s.grace.Kill + stalledMargin
+		age := now.Sub(last)
+		switch {
+		case age <= bound:
+			delete(s.silent, id)
+		case !s.silent[id]:
+			s.silent[id] = true
+			s.event(ctx, slog.LevelWarn, evLoopSilent, "assistant", id, "silent_for_s", age.Seconds(), "bound_s", bound.Seconds())
 		}
 	}
 }
@@ -398,15 +512,16 @@ var errNoPID = errors.New("the pane pid is not known")
 // when it worked, as action_failed naming it when it did not. Either way the
 // ladder has moved on. A stop or signal for a process that no longer exists
 // worked (the session is already going). During shutdown nothing is logged.
-func (s *supervisor) act(ctx context.Context, t target, act ladder.Action, reason string) error {
+func (s *supervisor) act(ctx context.Context, t target, act ladder.Action, reason string, x actCtx) error {
 	if act == ladder.ActNone {
 		return nil
 	}
-	gone, err := s.perform(ctx, t, act, reason)
+	gone, err := s.perform(ctx, t, act, reason, x)
 	if ending(ctx) {
 		return err
 	}
 	args := append(t.attrs(), "reason", reason)
+	args = append(args, x.attrs(act, err == nil)...)
 	if err != nil {
 		s.event(ctx, slog.LevelWarn, evActionFailed, append(args, "action", act.String(), "error", err.Error())...)
 		return err
@@ -418,9 +533,62 @@ func (s *supervisor) act(ctx context.Context, t target, act ladder.Action, reaso
 	return nil
 }
 
+// actCtx is what an action's event and message carry beyond the target: the
+// ladder state before and after the step that chose it, and the extra
+// attributes the caller computed (the meter's figures, over_limit_for_s, the
+// force-kill repeat count).
+type actCtx struct {
+	prev, next ladder.State
+	extra      []any
+}
+
+// messageKind is the kind of message an action hands the session.
+func messageKind(a ladder.Action) string {
+	switch a {
+	case ladder.ActNudge:
+		return "nudge"
+	case ladder.ActInterrupt:
+		return "stop"
+	}
+	return "none"
+}
+
+// skippedNames is the rungs a meter climb skipped, by name: never nil, so the
+// event always carries the array. Only a climb on the meter ladder skips; the
+// exit ladder, a stalled start and the disabled ladder never do.
+func skippedNames(prev, next ladder.State, a ladder.Action) []string {
+	out := []string{}
+	if next.Kind != ladder.KindMeter {
+		return out
+	}
+	switch a {
+	case ladder.ActNudge, ladder.ActInterrupt, ladder.ActKill:
+		for _, r := range ladder.Skipped(prev.Rung, next.Rung) {
+			out = append(out, r.String())
+		}
+	}
+	return out
+}
+
+// attrs are the event keys every action event carries: the rungs it moved
+// between, the skipped rungs, whether its message went out, the message's
+// kind and the ladder.
+func (x actCtx) attrs(a ladder.Action, ok bool) []any {
+	kind := messageKind(a)
+	args := []any{
+		"from_rung", x.prev.Rung.String(), "to_rung", x.next.Rung.String(),
+		"skipped_rungs", skippedNames(x.prev, x.next, a),
+		"message_sent", ok && kind != "none", "message_kind", kind,
+		"ladder_kind", x.next.Kind.String(),
+	}
+	return append(args, x.extra...)
+}
+
 // perform makes the calls of one ladder action. gone reports a stop or
-// signal that found the process already gone.
-func (s *supervisor) perform(ctx context.Context, t target, act ladder.Action, reason string) (gone bool, err error) {
+// signal that found the process already gone. The nudge's message promises the
+// stop by the rung's At plus grace.interrupt, the interrupt's by its At plus
+// grace.kill.
+func (s *supervisor) perform(ctx context.Context, t target, act ladder.Action, reason string, x actCtx) (gone bool, err error) {
 	if act == ladder.ActForceKill {
 		return false, s.kill(ctx, t.name)
 	}
@@ -430,15 +598,17 @@ func (s *supervisor) perform(ctx context.Context, t target, act ladder.Action, r
 	c := s.d.Control
 	switch act {
 	case ladder.ActNudge:
-		return false, bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Submit(ctx, t.pid, NudgeText(reason)) })
+		text := NudgeText(reason, x.next.At.Add(s.grace.Interrupt), s.d.Location)
+		return false, bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Submit(ctx, t.pid, text) })
 	case ladder.ActInterrupt:
+		text := StopText(reason, x.next.At.Add(s.grace.Kill), s.d.Location)
 		// interrupt --reply returns once the turn is aborted, so the submit
 		// cannot reach the mod while the abort is still in progress; after a
 		// failed interrupt it is not sent.
 		if err := bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Interrupt(ctx, t.pid) }); err != nil {
 			return false, fmt.Errorf("interrupt: %w", err)
 		}
-		if err := bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Submit(ctx, t.pid, StopText(reason)) }); err != nil {
+		if err := bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Submit(ctx, t.pid, text) }); err != nil {
 			return false, fmt.Errorf("submit after the interrupt: %w", err)
 		}
 		return false, nil
@@ -486,8 +656,9 @@ func (s *supervisor) dead(ctx context.Context, name string) (d tmux.DeadInfo, er
 
 // assistantLoop supervises one assistant. Only its own goroutine touches it.
 type assistantLoop struct {
-	s *supervisor
-	a config.Assistant
+	s        *supervisor
+	a        config.Assistant
+	interval time.Duration // S: this assistant's supervision interval
 
 	sess      *session      // nil while no session is known
 	backoff   time.Duration // the last crash backoff; 0 once reset
@@ -498,10 +669,26 @@ type assistantLoop struct {
 	cwdErr    string // the cwd error last logged, so it is logged once until it changes
 	lastTick  time.Time
 
-	// Per tick.
+	// Start ticks are the grid startGrid + n * a.Tick, startGrid being the
+	// first pass. A due one is consumed on every pass (nextStart moves to the
+	// first grid point after now), whether or not a session runs; the start
+	// check runs only on a pass that also finds no session.
+	startGrid, nextStart time.Time
+
+	// The quota meter is read every quota_interval after a pass's step, and the
+	// last reading is reused until twice that has passed since a success.
+	quotaMeter             *ladder.Meter
+	lastQuotaAt, quotaOKAt time.Time
+	quotaErr               string // the quota error last logged
+
+	tickCount   int64
+	lastTickDur time.Duration
+	overrunning bool // the last pass overran its interval (supervise_overrun is once per episode)
+
+	// Per pass.
 	wait      string
 	waitUntil time.Time
-	failed    bool // a failure was recorded this tick
+	failed    bool // a failure was recorded this pass
 }
 
 // session is one known session of the assistant.
@@ -511,27 +698,72 @@ type session struct {
 	aliveAt   time.Time // when it was last seen alive; zero: never
 	ladder    ladder.State
 
-	answered     bool      // a usage call has succeeded
-	usageErr     string    // the latest usage error
-	loggedErr    string    // the usage error last logged
-	noControl    int       // consecutive usage failures saying the mod is not there
-	noContext    int       // consecutive answered usage calls without a context token count
-	idleSince    time.Time // when the transcript last changed, while the session is idle; else zero
-	windowWarned bool
-	stalled      bool // the start stalled: its end counts as a crash
-	exitSeen     bool // an exit request was seen while it ran
+	// adoptPending is true from the adoption of a session this daemon did not
+	// start until its pane pid has been read.
+	adoptPending bool
+	pidErr       string // the latest pane pid error
+
+	answered    bool      // a usage call has succeeded
+	usageErr    string    // the latest usage error
+	errClass    string    // the latest usage error's class, while failing
+	loggedClass string    // the class last logged as usage_failed
+	failures    int       // consecutive usage failures
+	failSince   time.Time // the first failure of the streak
+	failingNext int       // how many usageFailingAt thresholds have been logged
+	slowLogged  bool      // usage_slow was logged for the current episode
+	readDur     time.Duration
+	readsTotal  int64
+	failsTotal  int64
+	readMax     maxWindow
+
+	noControlSince time.Time // first of the consecutive failures saying the mod is not there; zero for none
+	noContextSince time.Time // first of the consecutive answers without a context token count; zero for none
+	idleSince      time.Time // when the transcript last changed, while the session is idle; else zero
+	windowWarned   bool
+	stalled        bool // the start stalled: its end counts as a crash
+	exitSeen       bool // an exit request was seen while it ran
+	exitAt         time.Time
+
+	rungAt      time.Time // when the current rung's action fired
+	skipped     []string  // the rungs the session's climbs skipped
+	cause       string    // what moved the ladder last: the end's ended_by when no one asked for it
+	forceRepeat int
+	hintsRaised map[string]bool
+	prevID      string // the session id before the latest usage answer changed it
 
 	contextTokens   int64
 	contextFraction float64
 	contextAt       time.Time
+	overSince       time.Time // when the context first sat at or over the limit; zero while under it
+	sampleBand      int       // the highest tenth of context_sample already logged
+	lastSampleAt    time.Time
+}
 
-	quotaErr      string // the quota error last logged
-	quotaFraction float64
-	quotaDetail   string
+// maxWindow keeps the largest value of each of the last 60 minutes.
+type maxWindow struct{ minute, ms [60]int64 }
+
+func (m *maxWindow) add(now time.Time, ms int64) {
+	cur := now.Unix() / 60
+	i := int(cur % 60)
+	if m.minute[i] != cur {
+		m.minute[i], m.ms[i] = cur, 0
+	}
+	m.ms[i] = max(m.ms[i], ms)
+}
+
+func (m *maxWindow) largest(now time.Time) int64 {
+	cur := now.Unix() / 60
+	var out int64
+	for i := range m.minute {
+		if m.minute[i] > cur-60 && m.minute[i] <= cur {
+			out = max(out, m.ms[i])
+		}
+	}
+	return out
 }
 
 func (l *assistantLoop) run(ctx context.Context) {
-	ticker(ctx, l.a.Tick, func(now time.Time) bool {
+	ticker(ctx, l.interval, func(now time.Time) bool {
 		l.tick(ctx, now)
 		return false
 	})
@@ -549,17 +781,57 @@ func (l *assistantLoop) fail(what string, err error) {
 	l.failed = true
 }
 
-// tick is one reconcile pass (ADR 0128), under a deadline that leaves room
+// tick is one supervision pass (ADR 0134), under a deadline that leaves room
 // for a graceful stop. The status is updated at its end.
 func (l *assistantLoop) tick(loopCtx context.Context, now time.Time) {
-	ctx, cancel := context.WithTimeout(loopCtx, l.a.Tick+l.s.cfg.Grace.Kill+tickMargin)
+	began := time.Now()
+	ctx, cancel := context.WithTimeout(loopCtx, passBudget(l.interval, l.s.cfg.Grace.Kill))
 	defer cancel()
 	l.wait, l.waitUntil, l.failed = "", time.Time{}, false
-	l.reconcile(ctx, now)
+	startDue := l.consumeStartTick(now)
+	l.reconcile(ctx, now, startDue)
+	l.raiseHints(ctx, now)
+	l.endPass(loopCtx, time.Since(began))
 	l.publish(now)
 }
 
-func (l *assistantLoop) reconcile(ctx context.Context, now time.Time) {
+// consumeStartTick reports whether a start tick is due at now and, when it
+// is, moves nextStart to the first grid point strictly after now, so missed
+// ticks coalesce into this one check and nextStart is never in the past.
+func (l *assistantLoop) consumeStartTick(now time.Time) bool {
+	tick := l.a.Tick
+	if tick <= 0 {
+		tick = config.DefaultTick
+	}
+	if l.startGrid.IsZero() {
+		l.startGrid = now
+	}
+	if now.Before(l.nextStart) {
+		return false
+	}
+	n := max(now.Sub(l.startGrid)/tick+1, 1)
+	l.nextStart = l.startGrid.Add(n * tick)
+	return true
+}
+
+// endPass counts the pass and reports an overrun (a pass longer than the
+// interval) once per episode.
+func (l *assistantLoop) endPass(loopCtx context.Context, took time.Duration) {
+	l.tickCount++
+	l.lastTickDur = took
+	l.s.loopsTotal.Add(1)
+	switch {
+	case took <= l.interval:
+		l.overrunning = false
+	case !l.overrunning && !ending(loopCtx):
+		l.overrunning = true
+		l.s.overrunsTotal.Add(1)
+		l.s.lastOverrun.Store(time.Now().UnixNano())
+		l.s.event(loopCtx, slog.LevelWarn, evSuperviseOverrun, "assistant", l.a.ID, "took_s", took.Seconds(), "interval_s", l.interval.Seconds())
+	}
+}
+
+func (l *assistantLoop) reconcile(ctx context.Context, now time.Time, startDue bool) {
 	st, err := l.s.state(ctx, l.a.ID)
 	if err != nil {
 		if !ending(ctx) {
@@ -579,62 +851,223 @@ func (l *assistantLoop) reconcile(ctx context.Context, now time.Time) {
 		l.ended(ctx, now, nil) // gone without a dead pane: killed
 	}
 	if !ending(ctx) {
-		l.notRunning(ctx, now)
+		l.notRunning(ctx, now, startDue)
 	}
 }
 
-// running supervises a live session: adopt it if it is not known, read the
-// exit request and the usage report, and take the ladder's next step.
+// running supervises a live session (4.5 of the plan): adopt it if it is not
+// known, read the exit request, apply the exit settle gate, and take the
+// ladder's ONE step of the pass, with the meters only when no exit is asked,
+// the assistant is enabled and the rung is below the kill.
 func (l *assistantLoop) running(ctx context.Context, now time.Time) {
-	adopted := l.sess == nil
-	if adopted {
-		l.sess = &session{target: target{name: l.a.ID}, startedAt: now}
+	if l.sess == nil {
+		l.sess = &session{target: target{name: l.a.ID}, startedAt: now, adoptPending: true}
 		l.reason = ""
-		l.readPID(ctx)
-		l.s.event(ctx, slog.LevelInfo, evAdopt, l.sess.attrs()...)
 	}
 	s := l.sess
 	s.aliveAt = now
-	if s.pid == 0 && !adopted { // an adoption just asked: a failed ask is not repeated in the same tick
+	if s.pid == 0 {
 		l.readPID(ctx)
 	}
-	req := l.exitRequested()
-	var meters []ladder.Meter
-	// The exit ladder ignores the meters, and a session at the kill rung is
-	// only killed again, so neither waits on a usage call.
-	if !req && s.ladder.Kind != ladder.KindExit && s.ladder.Rung < ladder.RungKill {
-		meters = l.usage(ctx, now)
-		if ending(ctx) || l.stalled(ctx, now) {
+	if ending(ctx) {
+		return
+	}
+	req := l.exitRequested(now)
+	if s.adoptPending {
+		if s.pid == 0 {
+			l.pidless(ctx, now, req)
 			return
 		}
+		s.adoptPending = false
+		l.s.event(ctx, slog.LevelInfo, evAdopt, s.attrs()...)
 	}
-	if !req && s.ladder.Kind != ladder.KindExit && s.ladder.Rung < ladder.RungKill {
-		meters = append(meters, l.quota(ctx, now)...)
+	// The exit ladder ignores the meters, a disabled assistant's ladder never
+	// reads them and a session at the kill rung is only killed again, so none
+	// of these waits on a usage call.
+	if req || s.ladder.Kind == ladder.KindExit || !l.a.Enabled || s.ladder.Rung >= ladder.RungKill {
+		if req && s.ladder.Kind != ladder.KindExit && l.settleHolds(now) {
+			return
+		}
+		acted := l.step(ctx, now, req, nil, 0)
+		if !acted && s.ladder.Rung < ladder.RungKill && !ending(ctx) {
+			l.usage(ctx, now) // observation read: it feeds the block tracker and the displayed reading
+		}
+		return
+	}
+	meters := l.usage(ctx, now)
+	if ending(ctx) || l.stalled(ctx, now) {
+		return
+	}
+	var idle time.Duration
+	s.idleSince = time.Time{}
+	if s.answered {
+		idle = l.idle(now)
+	}
+	if m := l.cachedQuota(now); m != nil {
+		meters = append(meters, *m)
 	}
 	meters = append(meters, l.s.d.Blocks.Meters(now)...)
-	in := ladder.Input{Now: now, Enabled: l.a.Enabled, ExitRequested: req, Meters: meters, Idle: l.idle(now)}
-	next, act, reason := ladder.Step(s.ladder, in, l.s.grace)
+	l.step(ctx, now, false, meters, idle)
+	if !ending(ctx) {
+		l.refreshQuota(ctx, now)
+	}
+}
+
+// step takes the ladder's one step of the pass and performs its action. It
+// reports whether there was one.
+func (l *assistantLoop) step(ctx context.Context, now time.Time, req bool, meters []ladder.Meter, idle time.Duration) bool {
+	s := l.sess
+	prev := s.ladder
+	in := ladder.Input{Now: now, Enabled: l.a.Enabled, ExitRequested: req, Meters: meters, Idle: idle}
+	next, act, reason := ladder.Step(prev, in, l.s.grace)
 	s.ladder = next
 	if reason != "" {
 		l.reason = reason
 	}
+	if next.Rung != prev.Rung {
+		s.rungAt = next.At
+	}
+	if act == ladder.ActNone {
+		return false
+	}
+	x := actCtx{prev: prev, next: next, extra: l.actionExtras(now, act, prev, reason)}
+	s.skipped = append(s.skipped, skippedNames(prev, next, act)...)
+	if c := endCause(next, reason); c != "" {
+		s.cause = c
+	}
 	if act == ladder.ActGracefulStop {
 		l.publish(now) // the stop may block for grace.kill: show its rung meanwhile
 	}
-	if err := l.s.act(ctx, s.target, act, reason); err != nil && !ending(ctx) {
+	if err := l.s.act(ctx, s.target, act, reason, x); err != nil && !ending(ctx) {
 		l.fail(act.String(), err)
+	}
+	return true
+}
+
+// actionExtras are the attributes an action event carries beyond the rungs:
+// how long the context has sat over its limit, the context figures when a
+// context reading set the target, and the count of a repeated force kill.
+func (l *assistantLoop) actionExtras(now time.Time, act ladder.Action, prev ladder.State, reason string) []any {
+	s := l.sess
+	args := []any{"over_limit_for_s", l.overLimitFor(now).Seconds()}
+	if strings.HasPrefix(reason, "context at") && !s.contextAt.IsZero() {
+		args = append(args, "fraction", s.contextFraction, "context_tokens", s.contextTokens, "limit_tokens", l.a.Context.Limit)
+	}
+	if act == ladder.ActForceKill && prev.Rung == ladder.RungForceKill {
+		s.forceRepeat++
+		args = append(args, "repeat", s.forceRepeat)
+	}
+	return args
+}
+
+// overLimitFor is how long the session's context has sat at or over its limit.
+func (l *assistantLoop) overLimitFor(now time.Time) time.Duration {
+	if l.sess == nil || l.sess.overSince.IsZero() {
+		return 0
+	}
+	return now.Sub(l.sess.overSince)
+}
+
+// endCause is what a ladder step that acted says about why the session is
+// going, for the end's ended_by; "" for a time step, which keeps the cause of
+// the step before it.
+func endCause(next ladder.State, reason string) string {
+	switch {
+	case next.Kind == ladder.KindExit:
+		return "exit_requested"
+	case next.Kind == ladder.KindDisabled:
+		return "disabled"
+	case strings.HasPrefix(reason, "context at"):
+		return "context"
+	case strings.HasPrefix(reason, "quota at"):
+		return "quota"
+	case strings.HasPrefix(reason, "idle for"):
+		return "idle"
+	case strings.HasPrefix(reason, "five_hour at"), strings.HasPrefix(reason, "seven_day at"):
+		return "block"
+	}
+	return ""
+}
+
+// pidless is the pass of an adopted session whose pane pid cannot be read:
+// only the exit-request check runs (no remote call, no ladder step). An exit
+// request on it is acted on with tmux kill-session once the settle gate's time
+// rule has passed (no session id means no transcript), and the wait is bounded
+// by restart.start_timeout, after which the stall path kills it the same way.
+func (l *assistantLoop) pidless(ctx context.Context, now time.Time, req bool) {
+	s := l.sess
+	switch {
+	case req && now.Sub(s.exitAt) >= l.interval:
+		l.forceKillTmux(ctx, now, "exit requested: pane pid unreadable")
+	case now.Sub(s.startedAt) >= l.s.cfg.Restart.StartTimeout:
+		l.stallWithoutPID(ctx, now)
 	}
 }
 
-// idleAfterTicks is how many ticks a session's transcript may stay quiet with
-// its turn ended before the session counts as idle.
-const idleAfterTicks = 2
+// forceKillTmux ends the session through tmux kill-session, which needs no pid.
+func (l *assistantLoop) forceKillTmux(ctx context.Context, now time.Time, reason string) {
+	s := l.sess
+	from := s.ladder.Rung
+	s.ladder = ladder.State{Kind: ladder.KindExit, Rung: ladder.RungKill, At: now}
+	err := l.s.kill(ctx, l.a.ID)
+	if ending(ctx) {
+		return
+	}
+	args := append(s.attrs(), "reason", reason, "from_rung", from.String(), "to_rung", ladder.RungForceKill.String(),
+		"skipped_rungs", []string{}, "message_sent", false, "message_kind", "none", "ladder_kind", ladder.KindExit.String())
+	if err != nil {
+		l.s.event(ctx, slog.LevelWarn, evActionFailed, append(args, "action", evForceKill, "error", err.Error())...)
+		l.fail("tmux kill", err)
+		return
+	}
+	l.s.event(ctx, slog.LevelInfo, evForceKill, args...)
+}
+
+// stallWithoutPID is the stall path of an adopted session whose pane pid never
+// became readable: start_stalled once, and tmux kill-session each pass until
+// the session is gone. Its end counts as a crash.
+func (l *assistantLoop) stallWithoutPID(ctx context.Context, now time.Time) {
+	s, timeout := l.sess, l.s.cfg.Restart.StartTimeout
+	if !s.stalled {
+		s.stalled = true
+		s.ladder = ladder.ToKill(s.ladder, now)
+		l.reason = "start stalled"
+		l.s.event(ctx, slog.LevelWarn, evStartStalled, append(s.attrs(), "error", s.pidErr, "start_timeout_s", timeout.Seconds())...)
+	}
+	if err := l.s.kill(ctx, l.a.ID); err != nil && !ending(ctx) {
+		l.fail("tmux kill", err)
+	}
+	l.fail("start stalled", fmt.Errorf("the pane pid was not readable within %s of the adoption (last error: %s)", timeout, s.pidErr))
+}
+
+// settleHolds is the exit settle gate (4.8): an exit request is held while the
+// transcript says the turn is still running and the request has been on file
+// under one supervision interval, counted from the time the file records. With
+// no transcript reader the interval alone decides.
+func (l *assistantLoop) settleHolds(now time.Time) bool {
+	s := l.sess
+	if now.Sub(s.exitAt) >= l.interval {
+		return false
+	}
+	return !l.turnEnded()
+}
+
+// turnEnded reports whether the session's transcript says its turn has ended.
+func (l *assistantLoop) turnEnded() bool {
+	s := l.sess
+	if l.s.d.Transcript == nil || s.sessionID == "" {
+		return false
+	}
+	ts, err := l.s.d.Transcript.State(l.a.Cwd, s.sessionID)
+	return err == nil && ts.TurnEnded
+}
 
 // idle reads the session's transcript and returns how long it has sat idle: its
-// turn has ended and the transcript has had no write for 2 ticks. Zero means
-// not idle, including when the transcript cannot be read (a new session has
-// none yet). A tool call or subagent still running leaves the last message a
-// tool call, so it is never idle however long it takes.
+// turn has ended and the transcript has had no write for idle_after (by
+// default the larger of twice the assistant's tick and the supervision
+// interval). Zero means not idle, including when the transcript cannot be read
+// (a new session has none yet). A tool call or subagent still running leaves
+// the last message a tool call, so it is never idle however long it takes.
 func (l *assistantLoop) idle(now time.Time) time.Duration {
 	s := l.sess
 	s.idleSince = time.Time{}
@@ -646,7 +1079,7 @@ func (l *assistantLoop) idle(now time.Time) time.Duration {
 		return 0
 	}
 	d := now.Sub(ts.ModTime)
-	if d < idleAfterTicks*l.a.Tick {
+	if d < l.a.IdleAfterOrDefault(l.s.cfg.Supervision) {
 		return 0
 	}
 	s.idleSince = ts.ModTime
@@ -657,62 +1090,85 @@ func (l *assistantLoop) readPID(ctx context.Context) {
 	pid, err := l.s.panePID(ctx, l.a.ID)
 	if err != nil {
 		if !ending(ctx) {
+			l.sess.pidErr = err.Error()
 			l.fail("tmux pane pid", err)
 		}
 		return
 	}
-	l.sess.pid = pid
+	l.sess.pid, l.sess.pidErr = pid, ""
 }
 
-// exitRequested reads the assistant's exit request, which stays on file
-// until the session is seen gone.
-func (l *assistantLoop) exitRequested() bool {
+// exitRequested reads the assistant's exit request, which stays on file until
+// the session is seen gone. On the first sighting it records exitAt: the time
+// the file holds, clamped to the sighting, or the sighting when the content
+// does not parse; the settle gate counts from it, so a daemon restart does not
+// restart the wait.
+func (l *assistantLoop) exitRequested(now time.Time) bool {
+	s := l.sess
 	ok, err := HasExitRequest(l.s.cfg.Paths.StateDir, l.a.ID)
 	if err != nil {
 		l.fail("exit request", err)
 		return false
 	}
-	if ok {
-		l.sess.exitSeen = true
+	if !ok {
+		return false
 	}
-	return ok
+	s.exitSeen = true
+	if s.exitAt.IsZero() {
+		s.exitAt = now
+		if at, have, _ := ExitRequestTime(l.s.cfg.Paths.StateDir, l.a.ID); have && at.Before(now) {
+			s.exitAt = at
+		}
+	}
+	return true
 }
 
 // usage reads the session's usage report, feeds the account blocks to the
 // tracker and returns the context meter (none when the call failed: the
-// ladder then runs on the block meters and the time steps alone).
+// ladder then runs on the block meters and the time steps alone). It records
+// the read's duration, its failure class and streak, and logs usage_failed
+// once per class change, usage_failing at 5 m, 30 m and 2 h of continuous
+// failure, usage_recovered and usage_slow once per episode.
 func (l *assistantLoop) usage(ctx context.Context, now time.Time) []ladder.Meter {
 	s := l.sess
 	if s.pid == 0 {
 		return nil
 	}
 	var u control.Usage
+	began := time.Now()
 	err := bounded(ctx, control.CallTimeout, func(ctx context.Context) (err error) {
 		u, err = l.s.d.Control.Usage(ctx, s.pid, now)
 		return err
 	})
+	took := time.Since(began)
 	if err != nil {
 		if ending(ctx) {
 			return nil
 		}
-		s.usageErr = err.Error()
-		if notAnswering(err) {
-			s.noControl++
-		} else {
-			s.noControl = 0
-		}
-		if s.usageErr != s.loggedErr {
-			s.loggedErr = s.usageErr
-			l.s.event(ctx, slog.LevelWarn, evUsageFailed, append(s.attrs(), "error", s.usageErr)...)
-		}
-		l.fail("usage", err)
+		l.usageFailed(ctx, now, err)
 		return nil
 	}
-	s.answered, s.noControl, s.loggedErr = true, 0, ""
+	s.readsTotal++
+	s.readDur = took
+	s.readMax.add(now, took.Milliseconds())
+	if took > slowReadAfter {
+		if !s.slowLogged {
+			s.slowLogged = true
+			l.s.event(ctx, slog.LevelWarn, evUsageSlow, append(s.attrs(), "took_ms", took.Milliseconds())...)
+		}
+	} else {
+		s.slowLogged = false
+	}
+	if s.failures > 0 {
+		l.s.event(ctx, slog.LevelInfo, evUsageRecovered, append(s.attrs(), "failed_for_s", now.Sub(s.failSince).Seconds(), "failures", s.failures)...)
+	}
+	s.answered, s.noControlSince = true, time.Time{}
+	s.usageErr, s.errClass, s.loggedClass, s.failures, s.failSince, s.failingNext = "", "", "", 0, time.Time{}, 0
 	if !l.failed {
 		l.lastError = ""
 	}
 	if u.SessionID != "" {
+		s.prevID = s.sessionID
 		s.sessionID = u.SessionID // current even after /clear changed it
 	}
 	l.s.d.Blocks.Observe(u.Limits)
@@ -722,44 +1178,117 @@ func (l *assistantLoop) usage(ctx context.Context, now time.Time) []ladder.Meter
 			append(s.attrs(), "window", u.Window, "configured_window", l.a.Context.Window)...)
 	}
 	if !u.HaveContext {
-		s.noContext++
+		if s.noContextSince.IsZero() {
+			s.noContextSince = now
+		}
 		return nil
 	}
-	s.noContext = 0
+	s.noContextSince = time.Time{}
 	if l.a.Context.Limit <= 0 {
 		return nil
 	}
 	s.contextTokens, s.contextAt = u.ContextTokens, now
 	s.contextFraction = float64(u.ContextTokens) / float64(l.a.Context.Limit)
+	switch {
+	case u.ContextTokens >= l.a.Context.Limit && s.overSince.IsZero():
+		s.overSince = now
+	case u.ContextTokens < l.a.Context.Limit:
+		s.overSince = time.Time{}
+	}
+	l.sampleContext(ctx, now)
 	return []ladder.Meter{{
 		Name: "context", Fraction: s.contextFraction, Points: l.a.Context.Points,
 		Detail: fmt.Sprintf("%d of %d tokens", u.ContextTokens, l.a.Context.Limit),
 	}}
 }
 
-// quota reads the assistant's quota consumption from the recorder and returns
-// its meter. A failed read skips the meter for this tick (the ladder still runs
-// on the other meters and the time steps) and is logged once until it changes.
-func (l *assistantLoop) quota(ctx context.Context, now time.Time) []ladder.Meter {
-	q, s := l.a.Quota, l.sess
-	if q == nil || l.s.d.Quota == nil {
-		return nil
+// usageFailed records one failed usage read.
+func (l *assistantLoop) usageFailed(ctx context.Context, now time.Time, err error) {
+	s := l.sess
+	class := usageClass(err)
+	s.usageErr, s.errClass = err.Error(), class
+	s.failures++
+	s.failsTotal++
+	if s.failSince.IsZero() {
+		s.failSince = now
 	}
+	if notAnswering(err) {
+		if s.noControlSince.IsZero() {
+			s.noControlSince = now
+		}
+	} else {
+		s.noControlSince = time.Time{}
+	}
+	failedFor := now.Sub(s.failSince).Seconds()
+	if class != s.loggedClass {
+		s.loggedClass = class
+		l.s.event(ctx, slog.LevelWarn, evUsageFailed,
+			append(s.attrs(), "error", s.usageErr, "class", class, "failures", s.failures, "failed_for_s", failedFor)...)
+	}
+	for s.failingNext < len(usageFailingAt) && now.Sub(s.failSince) >= usageFailingAt[s.failingNext] {
+		s.failingNext++
+		l.s.event(ctx, slog.LevelWarn, evUsageFailing,
+			append(s.attrs(), "class", class, "failures", s.failures, "failed_for_s", failedFor)...)
+	}
+	l.fail("usage", err)
+}
+
+// sampleContext logs context_sample when the fraction enters a new tenth
+// upward, and every sampleEvery while it is at or above the nudge point.
+func (l *assistantLoop) sampleContext(ctx context.Context, now time.Time) {
+	s := l.sess
+	band := int(s.contextFraction * 10)
+	switch {
+	case band > s.sampleBand:
+		s.sampleBand = band
+	case s.contextFraction >= l.a.Context.Nudge && now.Sub(s.lastSampleAt) >= sampleEvery:
+	default:
+		return
+	}
+	s.lastSampleAt = now
+	l.s.event(ctx, slog.LevelInfo, evContextSample, append(s.attrs(),
+		"context_tokens", s.contextTokens, "limit_tokens", l.a.Context.Limit, "fraction", s.contextFraction,
+		"rung", s.ladder.Rung.String(), "age_s", now.Sub(s.startedAt).Seconds())...)
+}
+
+// cachedQuota is the last quota meter, unless twice quota_interval has passed
+// since the last successful read: a figure that old is dropped, so a hung
+// recorder does not leave a stale fraction on display.
+func (l *assistantLoop) cachedQuota(now time.Time) *ladder.Meter {
+	if l.quotaMeter != nil && now.Sub(l.quotaOKAt) >= 2*l.s.quotaInterval() {
+		l.quotaMeter = nil
+	}
+	return l.quotaMeter
+}
+
+// refreshQuota reads the assistant's quota consumption from the recorder when
+// quota_interval has passed since the last attempt, bounded at quotaTimeout,
+// so a hung recorder costs its time at most once per interval. A failed read
+// leaves the cached meter and is logged once until its message changes.
+func (l *assistantLoop) refreshQuota(ctx context.Context, now time.Time) {
+	q := l.a.Quota
+	if q == nil || l.s.d.Quota == nil {
+		return
+	}
+	if !l.lastQuotaAt.IsZero() && now.Sub(l.lastQuotaAt) < l.s.quotaInterval() {
+		return
+	}
+	l.lastQuotaAt = now
 	var r quota.Reading
 	err := bounded(ctx, quotaTimeout, func(ctx context.Context) (err error) {
 		r, err = quota.Read(ctx, l.s.d.Quota, l.a.Cwd, *q, now)
 		return err
 	})
 	if err != nil {
-		if !ending(ctx) && err.Error() != s.quotaErr {
-			s.quotaErr = err.Error()
-			l.s.event(ctx, slog.LevelWarn, evQuotaFailed, append(s.attrs(), "error", s.quotaErr)...)
+		if !ending(ctx) && err.Error() != l.quotaErr {
+			l.quotaErr = err.Error()
+			l.s.event(ctx, slog.LevelWarn, evQuotaFailed, append(l.sess.attrs(), "error", l.quotaErr)...)
 		}
-		return nil
+		return
 	}
-	s.quotaErr = ""
-	s.quotaFraction, s.quotaDetail = r.Meter.Fraction, r.Meter.Detail
-	return []ladder.Meter{r.Meter}
+	l.quotaErr = ""
+	m := r.Meter
+	l.quotaMeter, l.quotaOKAt = &m, now
 }
 
 // notAnswering reports a usage failure that says the control mod is not
@@ -771,14 +1300,16 @@ func notAnswering(err error) bool {
 // stalled handles a start that never came up: an enabled session that has
 // not answered a usage call within restart.start_timeout of its start (or
 // adoption) gets start_stalled and the kill path (a signal now, tmux
-// kill-session on the next tick, as the kill rung does), and its end counts
-// as a crash. It reports whether it fired.
+// kill-session on the next pass, as the kill rung does), and its end counts
+// as a crash. It reports whether it fired; a fired stall ends the pass
+// without a ladder step.
 func (l *assistantLoop) stalled(ctx context.Context, now time.Time) bool {
 	s, timeout := l.sess, l.s.cfg.Restart.StartTimeout
 	if !l.a.Enabled || s.answered || s.stalled || now.Sub(s.startedAt) < timeout {
 		return false
 	}
 	s.stalled = true
+	prev := s.ladder
 	s.ladder = ladder.ToKill(s.ladder, now)
 	last := s.usageErr
 	if last == "" {
@@ -787,7 +1318,7 @@ func (l *assistantLoop) stalled(ctx context.Context, now time.Time) bool {
 	l.s.event(ctx, slog.LevelWarn, evStartStalled, append(s.attrs(), "error", last, "start_timeout_s", timeout.Seconds())...)
 	reason := "start stalled"
 	l.reason = reason
-	err := l.s.act(ctx, s.target, ladder.ActKill, reason)
+	err := l.s.act(ctx, s.target, ladder.ActKill, reason, actCtx{prev: prev, next: s.ladder})
 	if ending(ctx) {
 		return true
 	}
@@ -796,6 +1327,46 @@ func (l *assistantLoop) stalled(ctx context.Context, now time.Time) bool {
 	}
 	l.fail("start stalled", fmt.Errorf("no answer from the control mod within %s of the start (last usage error: %s)", timeout, last))
 	return true
+}
+
+// hints are the status hints of the session at now. The control-mod and
+// no-context hints appear once their condition has held for restart.start_timeout
+// (a shorter bound would flap `status --check` on a slow start).
+func (l *assistantLoop) hints(now time.Time) []string {
+	s := l.sess
+	if s == nil {
+		return nil
+	}
+	timeout := l.s.cfg.Restart.StartTimeout
+	var hints []string
+	if !s.noControlSince.IsZero() && now.Sub(s.noControlSince) >= timeout {
+		hints = append(hints, controlModHint(l.a.ID))
+	}
+	if !s.noContextSince.IsZero() && now.Sub(s.noContextSince) >= timeout {
+		hints = append(hints, noContextHint(l.a.ID))
+	}
+	if s.ladder.NudgeIgnored {
+		hints = append(hints, permissionPromptHint)
+	}
+	return hints
+}
+
+// raiseHints logs hint_raised once per hint per session.
+func (l *assistantLoop) raiseHints(ctx context.Context, now time.Time) {
+	if ending(ctx) {
+		return
+	}
+	for _, h := range l.hints(now) {
+		s := l.sess
+		if s.hintsRaised[h] {
+			continue
+		}
+		if s.hintsRaised == nil {
+			s.hintsRaised = map[string]bool{}
+		}
+		s.hintsRaised[h] = true
+		l.s.event(ctx, slog.LevelWarn, evHintRaised, append(s.attrs(), "text", h)...)
+	}
 }
 
 // reap handles a dead pane: record how it ended, then kill the session so the
@@ -854,10 +1425,25 @@ func (l *assistantLoop) ended(ctx context.Context, now time.Time, d *tmux.DeadIn
 	if s != nil {
 		t = s.target
 	}
-	args := append(t.attrs(), "uptime_s", up.Seconds(), "exit_requested", requested)
-	if d != nil {
+	by := endedBy(s, d, requested)
+	args := append(t.attrs(), "uptime_s", up.Seconds(), "exit_requested", requested, "ended_by", by)
+	var skipped []string
+	if s != nil {
+		skipped = slices.Clone(s.skipped)
+		args = append(args, "last_ladder_kind", s.ladder.Kind.String(), "last_rung", s.ladder.Rung.String(),
+			"last_context_fraction", s.contextFraction, "last_context_tokens", s.contextTokens,
+			"over_limit_for_s", now.Sub(coalesce(s.overSince, now)).Seconds())
+	}
+	if skipped == nil {
+		skipped = []string{}
+	}
+	args = append(args, "skipped_rungs", skipped)
+	switch {
+	case d != nil:
 		args = append(args, "status", d.Status, "signal", d.Signal)
-		l.lastExit = &LastExit{Status: d.Status, Signal: d.Signal, UptimeS: up.Seconds()}
+		l.lastExit = &LastExit{Status: d.Status, Signal: d.Signal, UptimeS: up.Seconds(), At: now, EndedBy: by, Reason: l.reason, SkippedRungs: skipped}
+	case s != nil: // the pane vanished: no status to report, but how it ended is known
+		l.lastExit = &LastExit{UptimeS: up.Seconds(), At: now, EndedBy: by, Reason: l.reason, SkippedRungs: skipped}
 	}
 	l.s.event(ctx, slog.LevelInfo, evExited, args...)
 	switch {
@@ -876,10 +1462,42 @@ func (l *assistantLoop) ended(ctx context.Context, now time.Time, d *tmux.DeadIn
 	}
 }
 
-// notRunning starts an enabled assistant unless it is in its crash backoff,
-// a block holds starts, or its directory is missing; the status says which.
-func (l *assistantLoop) notRunning(ctx context.Context, now time.Time) {
+// endedBy is why a session ended, for the exited event and the last exit: the
+// exit request when there was one, a stalled start, the ladder's cause when a
+// ladder step had acted, else a dead pane (crashed) or a pane that vanished
+// (killed).
+func endedBy(s *session, d *tmux.DeadInfo, requested bool) string {
+	switch {
+	case requested:
+		return "exit_requested"
+	case s != nil && s.stalled:
+		return "stalled"
+	case s != nil && s.cause != "" && s.ladder.Rung > ladder.RungNone:
+		return s.cause
+	case d != nil:
+		return "crashed"
+	}
+	return "killed"
+}
+
+// coalesce is t, or def when t is the zero time.
+func coalesce(t, def time.Time) time.Time {
+	if t.IsZero() {
+		return def
+	}
+	return t
+}
+
+// notRunning starts an enabled assistant when this pass is a start tick,
+// unless it is in its crash backoff, a block holds starts, or its directory is
+// missing; the status says which. On any other pass it only says when the next
+// start tick is (wait reason scheduled) and touches nothing else.
+func (l *assistantLoop) notRunning(ctx context.Context, now time.Time, startDue bool) {
 	if !l.a.Enabled {
+		return
+	}
+	if !startDue {
+		l.wait, l.waitUntil = waitScheduled, l.nextStart
 		return
 	}
 	if now.Before(l.notBefore) {
@@ -967,6 +1585,12 @@ func (l *assistantLoop) publish(now time.Time) {
 	l.lastTick = now
 	l.s.d.Status.Set(l.status(now))
 	l.s.d.Status.SetBlocks(l.s.d.Blocks.Snapshot(now))
+	l.s.d.Status.UpdateDaemon(func(d *DaemonStatus) {
+		d.LoopsTotal, d.OverrunsTotal = l.s.loopsTotal.Load(), l.s.overrunsTotal.Load()
+		if ns := l.s.lastOverrun.Load(); ns != 0 {
+			d.LastOverrunAt = time.Unix(0, ns)
+		}
+	})
 	l.s.requestFlush()
 }
 
@@ -975,27 +1599,30 @@ func (l *assistantLoop) status(now time.Time) AssistantStatus {
 		ID: l.a.ID, Enabled: l.a.Enabled, Reason: l.reason,
 		WaitUntil: l.waitUntil, WaitReason: l.wait,
 		LastError: l.lastError, LastExit: l.lastExit, LastTick: now,
+		ContextLimit: l.a.Context.Limit, SuperviseIntervalS: l.interval.Seconds(),
+		TickCount: l.tickCount, LastTickDurationMS: l.lastTickDur.Milliseconds(),
 	}
 	s := l.sess
 	if s == nil {
 		return st
 	}
 	st.Running, st.PID, st.SessionID, st.StartedAt = true, s.pid, s.sessionID, s.startedAt
+	st.Ready = s.answered
 	st.ContextTokens, st.ContextFraction, st.ContextAt = s.contextTokens, s.contextFraction, s.contextAt
-	st.QuotaFraction, st.QuotaDetail = s.quotaFraction, s.quotaDetail
+	if m := l.quotaMeter; m != nil {
+		st.QuotaFraction, st.QuotaDetail = m.Fraction, m.Detail
+	}
 	st.IdleSince = s.idleSince
 	st.Ladder, st.Rung = kindName(s.ladder.Kind), rungName(s.ladder.Rung)
-	var hints []string
-	if s.noControl >= noControlTicks {
-		hints = append(hints, controlModHint(l.a.ID))
+	st.RungAt, st.ExitRequestedAt = s.rungAt, s.exitAt
+	st.SkippedRungs = s.skipped // copied by the board
+	st.MeterReadMS, st.MeterFailures = s.readDur.Milliseconds(), s.failures
+	if s.failures > 0 {
+		st.MeterError = s.errClass
 	}
-	if s.noContext >= noContextTicks {
-		hints = append(hints, noContextHint(l.a.ID))
-	}
-	if s.ladder.NudgeIgnored {
-		hints = append(hints, permissionPromptHint)
-	}
-	st.Hint = strings.Join(hints, "; ")
+	st.MeterReadsTotal, st.MeterFailuresTotal = s.readsTotal, s.failsTotal
+	st.MeterReadMSMax1h = s.readMax.largest(now)
+	st.Hint = strings.Join(l.hints(now), "; ")
 	return st
 }
 

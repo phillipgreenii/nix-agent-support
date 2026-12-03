@@ -5,10 +5,77 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/phillipgreenii/x/tmux"
 )
+
+func TestExitRequestTimeReadsTheFile(t *testing.T) {
+	stateDir := filepath.Join(t.TempDir(), "state")
+	at := time.Date(2026, 11, 17, 10, 0, 0, 123, time.UTC)
+	if _, ok, err := ExitRequestTime(stateDir, "example-a"); ok || err != nil {
+		t.Fatalf("no request: ok %v err %v, want false and nil", ok, err)
+	}
+	if err := WriteExitRequest(stateDir, "example-a", at); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := ExitRequestTime(stateDir, "example-a"); !ok || err != nil || !got.Equal(at) {
+		t.Errorf("ExitRequestTime = %v, %v, %v; want %v, true, nil", got, ok, err, at)
+	}
+	if err := os.WriteFile(filepath.Join(stateDir, "exit-requests", "example-a"), []byte("not a time\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := ExitRequestTime(stateDir, "example-a"); ok || err != nil {
+		t.Errorf("unparseable: ok %v err %v, want false and nil (the request exists, its time is unknown)", ok, err)
+	}
+	if has, err := HasExitRequest(stateDir, "example-a"); !has || err != nil {
+		t.Errorf("unparseable: HasExitRequest = %v, %v, want true", has, err)
+	}
+	if _, _, err := ExitRequestTime("relative", "example-a"); err == nil {
+		t.Error("a relative state dir was accepted")
+	}
+}
+
+// The exit settle gate counts from the time the request file holds (clamped to
+// the first sighting), so a request that has waited out one supervision
+// interval is acted on at the pass that first sees it, and the turn ending
+// short-circuits the wait.
+func TestExitRequestAgeComesFromTheFile(t *testing.T) {
+	cases := []struct {
+		name  string
+		write func(h *harness) // runs at 90 s; the first sighting is the pass at 2m
+		ended bool             // the transcript says the turn ended
+		want  time.Duration    // when the graceful stop is issued
+	}{
+		{"dated 70 s before the sighting", func(h *harness) { h.requestExitAged(exampleA, 40*time.Second) }, false, 2 * time.Minute},
+		{"dated 50 s before the sighting", func(h *harness) { h.requestExitAged(exampleA, 20*time.Second) }, false, 3 * time.Minute},
+		{"written just before the sighting", func(h *harness) { h.requestExit(exampleA) }, false, 3 * time.Minute},
+		{"dated in the future (clamped to the sighting)", func(h *harness) { h.requestExitAged(exampleA, -10*time.Minute) }, false, 3 * time.Minute},
+		{"unparseable (counts from the sighting)", func(h *harness) {
+			h.requestExit(exampleA)
+			path := filepath.Join(h.cfg.Paths.StateDir, "exit-requests", exampleA)
+			if err := os.WriteFile(path, []byte("garbage\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}, false, 3 * time.Minute},
+		{"turn ended (no wait)", func(h *harness) { h.requestExit(exampleA) }, true, 2 * time.Minute},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h := newHarness(t, exampleA)
+				h.transcript = &fakeTranscript{st: TranscriptState{TurnEnded: c.ended}}
+				h.start()
+				defer h.stop()
+				h.until(90 * time.Second)
+				c.write(h)
+				h.until(4 * time.Minute)
+				wantTimes(t, "stop", h.w.times("stop", exampleA), []time.Duration{c.want})
+			})
+		})
+	}
+}
 
 func TestExitRequestRoundTrip(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")

@@ -40,13 +40,15 @@ func TestQuotaMeterNudgesAtItsPoint(t *testing.T) {
 		h.quota = fq
 		h.start()
 		defer h.stop()
-		h.until(90 * time.Second)
+		// The quota is read after the step of the first pass that sees the
+		// session (1m), so its meter first drives the step of the next (2m).
+		h.until(150 * time.Second)
 
 		st := h.statusOf(exampleA)
 		if st.Rung != "nudge" || st.QuotaFraction != 0.85 || st.QuotaDetail != "850 of 1000 tokens in 1h0m0s" {
 			t.Errorf("rung %q quota %v %q, want nudge at 0.85 with its detail", st.Rung, st.QuotaFraction, st.QuotaDetail)
 		}
-		wantReason := NudgeText("quota at 85% (850 of 1000 tokens in 1h0m0s)")
+		wantReason := NudgeText("quota at 85% (850 of 1000 tokens in 1h0m0s)", h.t0.Add(2*time.Minute+5*time.Minute), h.loc)
 		if subs := h.w.callsOf("submit", exampleA); len(subs) != 1 || subs[0].text != wantReason {
 			t.Errorf("submits = %+v, want one nudge %q", subs, wantReason)
 		}
@@ -74,6 +76,41 @@ func TestQuotaFailureSkipsTheMeterAndLogsOnce(t *testing.T) {
 		}
 		if n := len(h.eventsFor("quota_failed", exampleA)); n != 1 {
 			t.Errorf("quota_failed events = %d, want 1 (logged once while the error stays the same)", n)
+		}
+	})
+}
+
+// The quota is read every quota_interval and the last reading stands in between;
+// a failed attempt still counts as an attempt, so a hung recorder is asked once
+// per interval; the cached figure is dropped once twice the interval has passed
+// since the last SUCCESSFUL read.
+func TestCachedQuotaDroppedTwoIntervalsAfterLastSuccess(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		h.a(exampleA).Quota = tokensQuota(1000)
+		h.w.usage = usageTokens(1000)
+		fq := &fakeQuota{fn: func(n int) (map[string]quota.Tokens, error) {
+			if n == 1 {
+				return map[string]quota.Tokens{"claude-sonnet-5-5": {Input: 500}}, nil // 0.5: below the nudge
+			}
+			return nil, errors.New("recorder: down")
+		}}
+		h.quota = fq
+		h.start()
+		defer h.stop()
+
+		// The first read is after the step of the pass at 1m; then one attempt per
+		// 5m: 6m, 11m. The reading of 1m is dropped at 1m + 2 x 5m = 11m.
+		h.until(10 * time.Minute)
+		if st := h.statusOf(exampleA); st.QuotaFraction != 0.5 {
+			t.Errorf("quota fraction at 10m = %v, want the cached 0.5 (one pass before the drop)", st.QuotaFraction)
+		}
+		h.until(11 * time.Minute)
+		if st := h.statusOf(exampleA); st.QuotaFraction != 0 {
+			t.Errorf("quota fraction at 11m = %v, want it dropped two intervals after the last success", st.QuotaFraction)
+		}
+		if fq.n != 3 {
+			t.Errorf("quota reads by 11m = %d, want 3 (1m, 6m, 11m: a failed attempt counts)", fq.n)
 		}
 	})
 }

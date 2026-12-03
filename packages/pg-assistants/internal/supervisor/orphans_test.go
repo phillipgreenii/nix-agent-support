@@ -88,6 +88,42 @@ func TestOrphanHonoursExitRequest(t *testing.T) {
 	})
 }
 
+// An orphan has no cwd and no transcript, so its exit request is acted on at the
+// first pass that sees it, even while a transcript reader would say the turn is
+// still running.
+func TestOrphanExitRequestHasNoSettleGate(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		h.transcript = &fakeTranscript{st: TranscriptState{TurnEnded: false}}
+		const orphan = "example-gone"
+		h.w.addSession(orphan)
+		h.requestExit(orphan)
+		h.start()
+		defer h.stop()
+		h.until(time.Minute)
+		wantTimes(t, "stop", h.w.times("stop", orphan), []time.Duration{0})
+	})
+}
+
+// An orphan loop runs on the supervision interval, reads no meters and makes
+// no usage call.
+func TestOrphanLoopRunsOnTheSupervisionInterval(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		h.cfg.Supervision.Interval = 30 * time.Second
+		h.a(exampleA).Tick = 30 * time.Second
+		const orphan = "example-gone"
+		h.w.addSession(orphan)
+		h.start()
+		defer h.stop()
+		h.until(2 * time.Minute)
+		wantTimes(t, "orphan state", h.w.times("state", orphan), []time.Duration{0, 30 * time.Second, time.Minute, 90 * time.Second, 2 * time.Minute})
+		if n := len(h.w.callsOf("usage", orphan)); n != 0 {
+			t.Errorf("usage calls for the orphan = %d, want none", n)
+		}
+	})
+}
+
 func TestLoopsAreNamed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, exampleA)

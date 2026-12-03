@@ -131,10 +131,10 @@ func TestContextLadderSequence(t *testing.T) {
 			"new-session@0s", "submit@1m0s", "interrupt@2m0s", "submit@2m0s", "signal@3m0s", "kill@4m0s", "kill@5m0s")
 		submits := h.w.callsOf("submit", exampleA)
 		if len(submits) == 2 {
-			if want := NudgeText("context at 80% (160000 of 200000 tokens)"); submits[0].text != want {
+			if want := NudgeText("context at 80% (160000 of 200000 tokens)", h.t0.Add(time.Minute+5*time.Minute), h.loc); submits[0].text != want {
 				t.Errorf("nudge text = %q, want %q", submits[0].text, want)
 			}
-			if want := StopText("context at 97% (195000 of 200000 tokens)"); submits[1].text != want {
+			if want := StopText("context at 97% (195000 of 200000 tokens)", h.t0.Add(2*time.Minute+2*time.Minute), h.loc); submits[1].text != want {
 				t.Errorf("stop text = %q, want %q", submits[1].text, want)
 			}
 		}
@@ -291,7 +291,7 @@ func TestDisabledLadderWithoutControlMod(t *testing.T) {
 		h.start()
 		defer h.stop()
 
-		h.until(5 * time.Minute)
+		h.until(6 * time.Minute) // the control-mod hint needs restart.start_timeout (5m) of failures, counted from 1m
 		if st := h.statusOf(exampleA); !strings.Contains(st.Hint, permissionHint) || !strings.Contains(st.Hint, controlHint(exampleA)) {
 			t.Errorf("hint = %q, want both the permission-prompt and the control-mod hints", st.Hint)
 		}
@@ -321,23 +321,30 @@ func TestHintOnNoControlProcessOrBusy(t *testing.T) {
 		t.Run(sentinel.Error(), func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				h := newHarness(t, exampleA)
+				// The first read answers (a session that never answers is stalled at
+				// start_timeout instead); reads 2 to 7 fail.
 				h.w.usage = func(_ context.Context, name string, n int, _ time.Time) (control.Usage, error) {
-					if n <= 3 {
+					if n >= 2 && n <= 7 {
 						return control.Usage{}, fmt.Errorf("pg-claude-control usage: %w: x", sentinel)
 					}
 					return control.Usage{SessionID: "sess-" + name, HaveContext: true, ContextTokens: 1000}, nil
 				}
 				h.start()
 				defer h.stop()
-				h.until(2 * time.Minute)
+				// The failures began at 2m; the hint appears once they have lasted
+				// restart.start_timeout (5m): at 7m, exactly, and not at 6m.
+				h.until(6 * time.Minute)
 				if st := h.statusOf(exampleA); st.Hint != "" {
-					t.Errorf("hint after two failures = %q, want none", st.Hint)
+					t.Errorf("hint after four minutes of failures = %q, want none", st.Hint)
 				}
-				h.until(3 * time.Minute)
+				h.until(7 * time.Minute)
 				if st := h.statusOf(exampleA); st.Hint != controlHint(exampleA) {
-					t.Errorf("hint after three failures = %q, want %q", st.Hint, controlHint(exampleA))
+					t.Errorf("hint at exactly start_timeout of failures = %q, want %q", st.Hint, controlHint(exampleA))
 				}
-				h.until(4 * time.Minute)
+				if n := len(h.eventsNamed("hint_raised")); n != 1 {
+					t.Errorf("hint_raised events = %d, want 1", n)
+				}
+				h.until(8 * time.Minute)
 				if st := h.statusOf(exampleA); st.Hint != "" || st.LastError != "" {
 					t.Errorf("after an answer: hint %q, last error %q; want both cleared", st.Hint, st.LastError)
 				}
@@ -353,22 +360,22 @@ func TestHintOnNoContextReading(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, exampleA)
 		h.w.usage = func(_ context.Context, name string, n int, _ time.Time) (control.Usage, error) {
-			if n <= 3 {
+			if n <= 6 {
 				return control.Usage{SessionID: "sess-" + name, Window: 200000}, nil
 			}
 			return control.Usage{SessionID: "sess-" + name, HaveContext: true, ContextTokens: 1000}, nil
 		}
 		h.start()
 		defer h.stop()
-		h.until(time.Minute)
+		h.until(5 * time.Minute)
 		if st := h.statusOf(exampleA); st.Hint != "" {
-			t.Errorf("hint after one reading = %q, want none", st.Hint)
+			t.Errorf("hint after four minutes without a context count = %q, want none", st.Hint)
 		}
-		h.until(2 * time.Minute)
+		h.until(6 * time.Minute) // restart.start_timeout (5m) after the first answer at 1m
 		if st := h.statusOf(exampleA); st.Hint != noContextHintText(exampleA) {
-			t.Errorf("hint after two ticks = %q, want %q", st.Hint, noContextHintText(exampleA))
+			t.Errorf("hint after start_timeout = %q, want %q", st.Hint, noContextHintText(exampleA))
 		}
-		h.until(4 * time.Minute)
+		h.until(7 * time.Minute)
 		if st := h.statusOf(exampleA); st.Hint != "" {
 			t.Errorf("hint after a context reading = %q, want none", st.Hint)
 		}
@@ -420,7 +427,14 @@ func TestExitRequestStopsGracefully(t *testing.T) {
 
 		h.until(15 * time.Second)
 		h.requestExit(exampleA)
+		// The settle gate: no transcript says the turn ended, so the request is
+		// held for one supervision interval (30 s) counted from the file's time
+		// (15 s): the pass at 30 s holds, the pass at 60 s stops.
 		h.until(30 * time.Second)
+		if n := len(h.w.callsOf("stop", exampleA)); n != 0 {
+			t.Fatalf("stop calls at 30s = %d, want 0 (settle gate)", n)
+		}
+		h.until(time.Minute)
 		stops := h.w.callsOf("stop", exampleA)
 		if len(stops) != 1 || stops[0].pid != firstPID || stops[0].escalate != 2*time.Minute {
 			t.Fatalf("stop calls = %+v, want one for pid %d escalating after 2m", stops, firstPID)
@@ -432,16 +446,16 @@ func TestExitRequestStopsGracefully(t *testing.T) {
 			t.Errorf("graceful_stop events = %d, want 1", n)
 		}
 
-		h.until(time.Minute)
+		h.until(90 * time.Second)
 		if h.exitRequested(exampleA) {
 			t.Error("the exit request is still on file after the session ended")
 		}
-		// Seen gone after 30 s, under min_uptime, yet it restarts at once:
+		// Seen gone at 90 s, under min_uptime, yet it restarts on that start tick:
 		// a requested exit never counts as a crash.
-		wantTimes(t, "new-session", h.w.times("new-session", exampleA), []time.Duration{0, time.Minute})
+		wantTimes(t, "new-session", h.w.times("new-session", exampleA), []time.Duration{0, 90 * time.Second})
 		st := h.statusOf(exampleA)
-		if st.LastExit == nil || st.LastExit.UptimeS != 30 || st.WaitReason != "" {
-			t.Errorf("status last exit %+v wait %q, want uptime 30 s and no wait", st.LastExit, st.WaitReason)
+		if st.LastExit == nil || st.LastExit.UptimeS != 60 || st.LastExit.EndedBy != "exit_requested" || st.WaitReason != "" {
+			t.Errorf("status last exit %+v wait %q, want uptime 60 s ended by exit_requested and no wait", st.LastExit, st.WaitReason)
 		}
 		ev := h.eventsFor("exited", exampleA)
 		if len(ev) != 1 || ev[0]["exit_requested"] != true {
@@ -455,7 +469,7 @@ func TestExitRequestSurvivesCancelledStop(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, exampleA)
 		h.w.addSession(exampleA)
-		h.requestExit(exampleA)
+		h.requestExitAged(exampleA, 2*time.Minute) // past the settle gate
 		var stopErr error
 		h.w.stop = func(ctx context.Context, _ string) error {
 			<-ctx.Done()
@@ -480,7 +494,7 @@ func TestAdoptedSessionWithPendingExitRequestIsStopped(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, exampleA)
 		pid := h.w.addSession(exampleA)
-		h.requestExit(exampleA)
+		h.requestExitAged(exampleA, 2*time.Minute) // on file since before the daemon started
 		h.start()
 		defer h.stop()
 		stops := h.w.callsOf("stop", exampleA)
@@ -497,7 +511,7 @@ func TestExitRequestWithoutModForceKills(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, exampleA)
 		h.w.addSession(exampleA)
-		h.requestExit(exampleA)
+		h.requestExitAged(exampleA, 2*time.Minute)
 		h.w.stop = func(context.Context, string) error {
 			return fmt.Errorf("pg-claude-control stop: %w: no inbox", control.ErrNoControl)
 		}
@@ -797,7 +811,7 @@ func TestHeartbeatFlushesWhileLoopBlockedInStop(t *testing.T) {
 		h.start()
 		defer h.stop()
 		h.until(30 * time.Second)
-		h.requestExit(exampleA)
+		h.requestExitAged(exampleA, 5*time.Minute)
 		h.until(time.Minute)
 		if n := len(h.w.callsOf("stop", exampleA)); n != 1 {
 			t.Fatalf("stop calls = %d, want 1 in flight", n)
@@ -884,7 +898,7 @@ func TestCancelStopsInFlightCalls(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, exampleA, exampleB)
 		h.w.addSession(exampleA)
-		h.requestExit(exampleA)
+		h.requestExitAged(exampleA, 2*time.Minute)
 		var stopErr error
 		h.w.stop = func(ctx context.Context, _ string) error {
 			<-ctx.Done()
@@ -1010,13 +1024,13 @@ func TestEventShape(t *testing.T) {
 
 func TestNudgeTextNamesExitAndReason(t *testing.T) {
 	reason := "context at 81% (162000 of 200000 tokens)"
-	n := NudgeText(reason)
+	n := NudgeText(reason, msgDeadline, time.UTC)
 	for _, want := range []string{reason, "finish your current step", "notes", "`pg-assistants exit`", "on its own", "not chained", "end your turn", "Never wait for input"} {
 		if !strings.Contains(n, want) {
 			t.Errorf("NudgeText = %q, want it to contain %q", n, want)
 		}
 	}
-	s := StopText(reason)
+	s := StopText(reason, msgDeadline, time.UTC)
 	for _, want := range []string{reason, "Stop now", "notes", "`pg-assistants exit`", "on its own", "end your turn", "Never wait for input"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("StopText = %q, want it to contain %q", s, want)
@@ -1026,7 +1040,7 @@ func TestNudgeTextNamesExitAndReason(t *testing.T) {
 
 func TestMessagesNeverStartWithSlash(t *testing.T) {
 	for _, reason := range []string{"", "/exit", "context at 100%", " /clear"} {
-		for _, text := range []string{NudgeText(reason), StopText(reason)} {
+		for _, text := range []string{NudgeText(reason, msgDeadline, time.UTC), StopText(reason, msgDeadline, time.UTC)} {
 			if strings.HasPrefix(strings.TrimSpace(text), "/") || text == "" {
 				t.Errorf("message %q starts with a slash or is empty", text)
 			}

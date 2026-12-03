@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-assistants/internal/config"
@@ -13,7 +14,7 @@ import (
 
 // An exit request is the file <state dir>/exit-requests/<id>. An assistant
 // writes it by running `pg-assistants exit`; the daemon checks for it on each
-// tick and stops the session gracefully. The daemon deletes it only once the
+// supervision pass and stops the session gracefully. The daemon deletes it only once the
 // session is gone (and before each start), never when it reads it, so a
 // daemon restarted during the graceful stop still finds the request.
 
@@ -72,6 +73,31 @@ func HasExitRequest(stateDir, id string) (bool, error) {
 	default:
 		return false, fmt.Errorf("exit request: %w", err)
 	}
+}
+
+// ExitRequestTime reads the time an exit request for id was written (the
+// RFC 3339 time the file holds). ok is false when there is no request or its
+// content does not parse as a time; err reports only a file that cannot be
+// read for another reason. The supervisor uses it, with HasExitRequest for
+// the request's existence, to count the exit settle gate from the request's
+// creation rather than from the daemon's first sighting of it.
+func ExitRequestTime(stateDir, id string) (at time.Time, ok bool, err error) {
+	path, err := exitRequestPath(stateDir, id)
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	data, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return time.Time{}, false, nil
+	case err != nil:
+		return time.Time{}, false, fmt.Errorf("exit request: %w", err)
+	}
+	at, perr := time.Parse(time.RFC3339Nano, strings.TrimSpace(string(data)))
+	if perr != nil {
+		return time.Time{}, false, nil
+	}
+	return at, true, nil
 }
 
 // ClearExitRequest deletes the exit request for id; nil when there is none.

@@ -12,9 +12,11 @@ import (
 // An orphan is a session on the assistants' tmux server that no valid
 // assistant supervises: one removed from the config, renamed (which would
 // otherwise put a second Claude in the same directory), or with a config
-// error. The sweep lists the sessions at start and every global tick, and
-// gives each orphan its own loop, which runs the disabled ladder on it (an
-// exit request still comes first) until the session is gone.
+// error. The sweep lists the sessions at start and every supervision interval,
+// and gives each orphan its own loop, which runs the disabled ladder on it (an
+// exit request still comes first, and is acted on at the first pass that sees
+// it: an orphan has no cwd or transcript, so no exit settle gate) until the
+// session is gone. An orphan loop reads no meters.
 
 // The orphan notes, in the orphan event.
 const (
@@ -22,10 +24,10 @@ const (
 	noteConfigError = "config error"
 )
 
-// sweep lists the server's sessions every global tick, starts an orphan loop
+// sweep lists the server's sessions every supervision interval, starts an orphan loop
 // for each orphan without one, and records the orphans in the status board.
 func (s *supervisor) sweep(ctx context.Context) {
-	ticker(ctx, s.cfg.Tick, func(time.Time) bool {
+	ticker(ctx, s.superviseInterval(), func(time.Time) bool {
 		s.sweepOnce(ctx)
 		return false
 	})
@@ -86,8 +88,8 @@ func (s *supervisor) watchOrphan(ctx context.Context, name string) {
 	})
 }
 
-// orphanLoop runs the disabled ladder on one orphan session, on the global
-// tick, until the session is gone. Only its own goroutine touches it.
+// orphanLoop runs the disabled ladder on one orphan session, on the
+// supervision interval, until the session is gone. Only its own goroutine touches it.
 type orphanLoop struct {
 	s        *supervisor
 	t        target
@@ -96,13 +98,13 @@ type orphanLoop struct {
 }
 
 func (o *orphanLoop) run(ctx context.Context) {
-	ticker(ctx, o.s.cfg.Tick, func(now time.Time) bool { return o.tick(ctx, now) })
+	ticker(ctx, o.s.superviseInterval(), func(now time.Time) bool { return o.tick(ctx, now) })
 }
 
 // tick takes the ladder's next step and reports whether the session is gone.
 func (o *orphanLoop) tick(loopCtx context.Context, now time.Time) (gone bool) {
 	s := o.s
-	ctx, cancel := context.WithTimeout(loopCtx, s.cfg.Tick+s.cfg.Grace.Kill+tickMargin)
+	ctx, cancel := context.WithTimeout(loopCtx, passBudget(s.superviseInterval(), s.cfg.Grace.Kill))
 	defer cancel()
 	st, err := s.state(ctx, o.t.name)
 	switch {
@@ -129,9 +131,10 @@ func (o *orphanLoop) tick(loopCtx context.Context, now time.Time) (gone bool) {
 		}
 	}
 	in := ladder.Input{Now: now, Enabled: false, Orphan: true, ExitRequested: o.exitRequested()}
-	next, act, reason := ladder.Step(o.ladder, in, s.grace)
+	prev := o.ladder
+	next, act, reason := ladder.Step(prev, in, s.grace)
 	o.ladder = next
-	_ = s.act(ctx, o.t, act, reason) // logged by act; the ladder moves on either way
+	_ = s.act(ctx, o.t, act, reason, actCtx{prev: prev, next: next}) // logged by act; the ladder moves on either way
 	return false
 }
 

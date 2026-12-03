@@ -328,7 +328,7 @@ The module owns the shutdown deadline (8 s): it passes `--shutdown-deadline` to 
 
 ### pg-assistants supervisor (`phillipgreenii.programs.pg-assistants`)
 
-An HM-scoped launchd agent (ADR 0128; read `packages/pg-assistants/README.md` first):
+An HM-scoped launchd agent (ADR 0134, which supersedes ADR 0128; read `packages/pg-assistants/README.md` first):
 `home/programs/pg-assistants` renders `config.toml` (only keys the loader knows, null options
 omitted, assistants as `[[assistant]]` tables ordered by id, every `[paths]` entry a literal
 absolute path with a `$HOME` in `CLAUDE_CONFIG_DIR` expanded at evaluation), checks it at build
@@ -354,6 +354,15 @@ and runs the entry under `env -i` through a fake login shell.
 (`Read(//<path>)` each), which the daemon appends to the session's `--allowed-tools`: nobody is
 attached to answer a Read prompt outside the operator's own allowed roots, so a declined prompt
 stalls the session.
+
+The daemon supervises on two cadences (ADR 0134): a loop wakes every supervision interval
+(`[supervision] interval`, default 1m, or the assistant's `tick` when that is shorter) and takes one
+ladder step per pass, while an assistant is only started or restarted on its own `tick` (a due start
+tick is consumed on every pass, whether or not a session runs, so `wait_until` is always in the
+future). An exit request is held by the exit settle gate until the turn has ended or one supervision
+interval has passed since the time the request file records. The nudge and stop messages carry an
+absolute deadline printed in the zone the daemon's command injects (`Deps.Location`); the supervisor
+package never reads the process zone.
 
 ### Hermes gateway (`phillipgreenii.programs.hermes`)
 

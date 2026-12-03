@@ -39,6 +39,10 @@ const (
 
 var contextPoints = config.Points{Nudge: 0.8, Interrupt: 0.95, Kill: 1.0}
 
+// msgDeadline is a fixed deadline for the message-text tests that do not run a
+// supervisor.
+var msgDeadline = time.Date(2026, 1, 2, 14, 6, 0, 0, time.UTC)
+
 // call is one recorded call to a fake.
 type call struct {
 	at       time.Duration // since the bubble started
@@ -80,7 +84,14 @@ type world struct {
 	state func(name string)
 	// usage answers Usage; n counts this session's usage calls from 1. The
 	// default reports a small context and no blocks.
-	usage     func(ctx context.Context, name string, n int, now time.Time) (control.Usage, error)
+	usage func(ctx context.Context, name string, n int, now time.Time) (control.Usage, error)
+	// sessionID is the session id the default usage answer and usageTokens
+	// report for name on its n-th call; nil means "sess-" + name. A test that
+	// changes it mid-session makes the id change between reads.
+	sessionID func(name string, n int) string
+	// panePID, when set, answers PanePID instead of the session's pid (an
+	// error makes the pane pid unreadable); the session must still exist.
+	panePID   func(name string) (int, error)
 	submit    func(name, text string) error
 	interrupt func(name string) error
 	// stop replaces the default (the pane dies with status 0 and Stop returns nil).
@@ -245,6 +256,9 @@ func (f fakeTmux) PanePID(ctx context.Context, name string) (int, error) {
 	if !ok {
 		return 0, errNoSession
 	}
+	if f.w.panePID != nil {
+		return f.w.panePID(name)
+	}
 	return s.pid, nil
 }
 
@@ -286,7 +300,15 @@ func (f fakeControl) Usage(ctx context.Context, pid int, now time.Time) (control
 	if f.w.usage != nil {
 		return f.w.usage(ctx, name, n, now)
 	}
-	return control.Usage{SessionID: "sess-" + name, HaveContext: true, ContextTokens: 1000}, nil
+	return control.Usage{SessionID: f.w.sessionIDFor(name, n), HaveContext: true, ContextTokens: 1000}, nil
+}
+
+// sessionIDFor is the session id reported for name's n-th usage call.
+func (w *world) sessionIDFor(name string, n int) string {
+	if w.sessionID != nil {
+		return w.sessionID(name, n)
+	}
+	return "sess-" + name
 }
 
 func (f fakeControl) Submit(ctx context.Context, pid int, text string) error {
@@ -397,6 +419,9 @@ type harness struct {
 	// transcript answers the idle check; nil means no idle detection.
 	transcript Transcript
 	stat       func(string) (os.FileInfo, error)
+	// loc is the zone messages print their deadlines in; a fixed zone, never
+	// the process's local one.
+	loc *time.Location
 
 	group  *group
 	status *StatusBoard
@@ -409,7 +434,7 @@ type harness struct {
 func newHarness(t *testing.T, ids ...string) *harness {
 	t.Helper()
 	root := t.TempDir()
-	h := &harness{t: t, t0: time.Now(), root: root, stat: os.Stat}
+	h := &harness{t: t, t0: time.Now(), root: root, stat: os.Stat, loc: time.UTC}
 	h.w = newWorld(h.t0)
 	stateDir := filepath.Join(root, "state")
 	h.cfg = config.Defaults()
@@ -464,7 +489,7 @@ func (h *harness) startWith(board func(*StatusBoard)) {
 	d := Deps{
 		Tmux: fakeTmux{h.w}, Control: fakeControl{h.w}, Trust: fakeTrust{h.w},
 		Blocks: h.blocks, Quota: h.quota, Transcript: h.transcript, Status: h.status, Events: logger,
-		Go: h.group.Go, NewID: h.w.newID, Stat: h.stat,
+		Go: h.group.Go, NewID: h.w.newID, Stat: h.stat, Location: h.loc,
 	}
 	go func() { h.runErr <- Run(ctx, h.cfg, d) }()
 	synctest.Wait()
@@ -554,10 +579,58 @@ func (h *harness) requestExit(id string) {
 	}
 }
 
+// requestExitAged writes an exit request dated age before now, as one that has
+// been on file for age: the settle gate counts from the file's time, so such a
+// request is acted on at the first pass that sees it.
+func (h *harness) requestExitAged(id string, age time.Duration) {
+	h.t.Helper()
+	if err := WriteExitRequest(h.cfg.Paths.StateDir, id, time.Now().Add(-age)); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
 // usageTokens answers every usage call with the given context tokens.
 func usageTokens(tokens int64) func(context.Context, string, int, time.Time) (control.Usage, error) {
 	return func(_ context.Context, name string, _ int, _ time.Time) (control.Usage, error) {
 		return control.Usage{SessionID: "sess-" + name, HaveContext: true, ContextTokens: tokens}, nil
+	}
+}
+
+// usageFailure is the error a usage call returns for a failure class
+// (no_control, no_process, busy, timeout, other), as the control client would.
+func usageFailure(class string) error {
+	switch class {
+	case classNoControl:
+		return fmt.Errorf("pg-claude-control usage: %w: no inbox", control.ErrNoControl)
+	case classNoProcess:
+		return fmt.Errorf("pg-claude-control usage: %w: x", control.ErrNoProcess)
+	case classBusy:
+		return fmt.Errorf("pg-claude-control usage: %w: x", control.ErrBusy)
+	case classTimeout:
+		return fmt.Errorf("pg-claude-control usage: %w", context.DeadlineExceeded)
+	}
+	return errors.New("pg-claude-control usage: exploded")
+}
+
+// addPidlessSession puts an alive session on the server whose pane pid cannot
+// be read until readable is called, and returns that function (the pid is
+// firstPID-based like any session's).
+func (w *world) addPidlessSession(name string) (readable func()) {
+	pid := w.addSession(name)
+	var mu sync.Mutex
+	ok := false
+	w.panePID = func(string) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if !ok {
+			return 0, errors.New("tmux: no pane pid")
+		}
+		return pid, nil
+	}
+	return func() {
+		mu.Lock()
+		defer mu.Unlock()
+		ok = true
 	}
 }
 

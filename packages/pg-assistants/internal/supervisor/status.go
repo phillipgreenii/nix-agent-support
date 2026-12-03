@@ -22,6 +22,11 @@ type LastExit struct {
 	Status  int     `json:"status"`           // #{pane_dead_status}
 	Signal  int     `json:"signal,omitempty"` // #{pane_dead_signal}; 0 for none
 	UptimeS float64 `json:"uptime_s"`
+	// The fields below are additive (schema_version stays 1).
+	At           time.Time `json:"at,omitzero"`        // when the end was accounted for
+	EndedBy      string    `json:"ended_by,omitempty"` // exit_requested | context | quota | block | idle | disabled | stalled | crashed | killed
+	Reason       string    `json:"reason,omitempty"`   // the ladder's last reason
+	SkippedRungs []string  `json:"skipped_rungs,omitempty"`
 }
 
 // AssistantStatus is one assistant's entry in the status file.
@@ -42,12 +47,29 @@ type AssistantStatus struct {
 	Rung            string    `json:"rung,omitempty"`   // nudge | interrupt | kill | force-kill
 	Reason          string    `json:"reason,omitempty"`
 	WaitUntil       time.Time `json:"wait_until,omitzero"`
-	WaitReason      string    `json:"wait_reason,omitempty"` // backoff | block_hold | missing_cwd
+	WaitReason      string    `json:"wait_reason,omitempty"` // scheduled | backoff | block_hold | missing_cwd; scheduled: WaitUntil is the next start
 	Hint            string    `json:"hint,omitempty"`
 	LastError       string    `json:"last_error,omitempty"`
 	ConfigError     string    `json:"config_error,omitempty"`
 	LastExit        *LastExit `json:"last_exit,omitempty"`
 	LastTick        time.Time `json:"last_tick,omitzero"`
+
+	// Additive fields (schema_version stays 1), each present only when set.
+	// The per-session ones clear when the session ends.
+	Ready              bool      `json:"ready,omitempty"` // the session has answered a usage call
+	ContextLimit       int64     `json:"context_limit,omitempty"`
+	MeterReadMS        int64     `json:"meter_read_ms,omitempty"`  // the last usage call's duration
+	MeterFailures      int       `json:"meter_failures,omitempty"` // consecutive usage failures
+	MeterError         string    `json:"meter_error,omitempty"`    // the failure's class
+	MeterReadsTotal    int64     `json:"meter_reads_total,omitempty"`
+	MeterFailuresTotal int64     `json:"meter_failures_total,omitempty"`
+	MeterReadMSMax1h   int64     `json:"meter_read_ms_max_1h,omitempty"` // the largest read in the last 60 one-minute buckets
+	RungAt             time.Time `json:"rung_at,omitzero"`               // when the current rung's action fired
+	ExitRequestedAt    time.Time `json:"exit_requested_at,omitzero"`
+	SkippedRungs       []string  `json:"skipped_rungs,omitempty"` // copied on publish
+	SuperviseIntervalS float64   `json:"supervise_interval_s,omitempty"`
+	TickCount          int64     `json:"tick_count,omitempty"`
+	LastTickDurationMS int64     `json:"last_tick_duration_ms,omitempty"`
 }
 
 // DaemonStatus is the daemon's entry in the status file. ControlStateDir and
@@ -63,6 +85,12 @@ type DaemonStatus struct {
 	ControlStateDir string    `json:"pg_claude_control_state_dir,omitempty"`
 	ClaudeConfigDir string    `json:"claude_config_dir,omitempty"`
 	ConfigProblems  []string  `json:"config_problems,omitempty"`
+
+	// Additive fields (schema_version stays 1).
+	SuperviseIntervalS float64   `json:"supervise_interval_s,omitempty"` // the global [supervision] interval
+	LoopsTotal         int64     `json:"loops_total,omitempty"`          // supervision passes completed by every loop; it advances while the loops live
+	OverrunsTotal      int64     `json:"overruns_total,omitempty"`       // supervision_overrun episodes
+	LastOverrunAt      time.Time `json:"last_overrun_at,omitzero"`
 }
 
 // Status is the whole status file, <state dir>/status.json. Assistants are
@@ -126,9 +154,28 @@ func (b *StatusBoard) Set(s AssistantStatus) {
 		le := *s.LastExit
 		s.LastExit = &le
 	}
+	s.SkippedRungs = slices.Clone(s.SkippedRungs) // a slice the loop keeps appending to
+	if s.LastExit != nil {
+		s.LastExit.SkippedRungs = slices.Clone(s.LastExit.SkippedRungs)
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.assistants[s.ID] = s
+}
+
+// Get returns the entry recorded for id.
+func (b *StatusBoard) Get(id string) (AssistantStatus, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	s, ok := b.assistants[id]
+	return s, ok
+}
+
+// UpdateDaemon applies f to the daemon's entry.
+func (b *StatusBoard) UpdateDaemon(f func(*DaemonStatus)) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	f(&b.daemon)
 }
 
 // SetOrphans records the sessions no valid assistant supervises.
