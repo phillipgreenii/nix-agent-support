@@ -235,11 +235,13 @@ func (h *reofferHarness) startRouter() *router {
 	go func() { r.done <- cmd.Wait() }()
 	h.t.Cleanup(func() {
 		select {
-		case <-r.done:
+		case doneErr := <-r.done:
+			_ = doneErr
 			r.done <- nil // keep the channel readable for any later waiter
 		default:
 			_ = cmd.Process.Kill()
-			<-r.done
+			doneErr := <-r.done
+			_ = doneErr
 		}
 	})
 	return r

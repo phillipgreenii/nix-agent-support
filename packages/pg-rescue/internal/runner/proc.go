@@ -126,7 +126,8 @@ func (r *run) runProc(s procSpec) procResult {
 	exited := false
 	for !exited {
 		select {
-		case <-waitCh:
+		case waitChErr := <-waitCh:
+			_ = waitChErr
 			exited = true
 		case <-timer:
 			res.timedOut = true
@@ -188,12 +189,14 @@ func (r *run) terminate(cmd *exec.Cmd, group bool, waitCh <-chan error) {
 	grace := time.NewTimer(r.p.KillGrace)
 	defer grace.Stop()
 	select {
-	case <-waitCh:
+	case waitChErr := <-waitCh:
+		_ = waitChErr
 		return
 	case <-grace.C:
 	}
 	r.signalChild(cmd, group, syscall.SIGKILL)
-	<-waitCh
+	waitChErr := <-waitCh
+	_ = waitChErr
 }
 
 func (r *run) signalChild(cmd *exec.Cmd, group bool, sig syscall.Signal) {

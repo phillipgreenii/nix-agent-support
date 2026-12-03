@@ -308,7 +308,8 @@ func cancelTest(t *testing.T, script string, grace time.Duration) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(10 * time.Second):
 		t.Fatal("Wait did not return after cancel")
 	}

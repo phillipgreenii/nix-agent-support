@@ -162,7 +162,8 @@ func startServe(t *testing.T, cfgPath string, env ...string) (cmd *exec.Cmd, std
 			done <- err
 		default:
 			_ = cmd.Process.Kill()
-			<-done
+			doneErr := <-done
+			_ = doneErr
 		}
 	})
 	return cmd, stderr, done

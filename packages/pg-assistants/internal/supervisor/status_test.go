@@ -337,8 +337,10 @@ func TestFlushNeverWaitsOnAnotherWrite(t *testing.T) {
 		close(release)
 	case <-time.After(10 * time.Second):
 		close(release) // unblock the writer so every goroutine can finish
-		<-secondDone
-		<-firstDone
+		secondDoneErr := <-secondDone
+		_ = secondDoneErr
+		firstDoneErr := <-firstDone
+		_ = firstDoneErr
 		t.Fatal("Set or Flush waited for another Flush's write")
 	}
 	if err := <-firstDone; err != nil {

@@ -79,7 +79,8 @@ func waitExit(t *testing.T, cmd *exec.Cmd, within time.Duration) int {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 		return cmd.ProcessState.ExitCode()
 	case <-time.After(within):
 		t.Fatalf("process %d did not exit within %v", cmd.Process.Pid, within)

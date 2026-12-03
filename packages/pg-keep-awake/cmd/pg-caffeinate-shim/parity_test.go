@@ -253,7 +253,8 @@ func runForever(t *testing.T, r row, cmd *exec.Cmd) outcome {
 	go func() { done <- cmd.Wait() }()
 	t.Cleanup(func() {
 		select {
-		case <-done:
+		case doneErr := <-done:
+			_ = doneErr
 		default:
 			_ = cmd.Process.Kill()
 		}

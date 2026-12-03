@@ -138,7 +138,8 @@ func TestTickIntegration_SamplesAndPersistsLimits(t *testing.T) {
 
 	cancel()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(2 * time.Second):
 		t.Fatal("RunWith did not return")
 	}

@@ -55,7 +55,8 @@ func (f *verbFixture) runDaemon(verb string, args []string) verbResult {
 			return res
 		case <-deadline:
 			_ = cmd.Process.Kill()
-			<-done
+			doneErr := <-done
+			_ = doneErr
 			return verbResult{stdout: out.String(), stderr: errb.String(), err: fmt.Errorf("daemon did not listen within 20s")}
 		case <-time.After(50 * time.Millisecond):
 			if b, err := os.ReadFile(f.serveLog); err == nil && strings.Contains(string(b), "listening") {

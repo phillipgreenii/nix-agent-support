@@ -224,7 +224,8 @@ func TestRunWith_IntegratesPollerTrackersAndState(t *testing.T) {
 
 	cancel()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(2 * time.Second):
 		t.Fatal("RunWith did not return")
 	}
@@ -364,7 +365,8 @@ func TestCaffeinate_TogglePersistsAcrossTicks(t *testing.T) {
 
 	cancel()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(2 * time.Second):
 		t.Fatal("RunWith did not return after cancel")
 	}
@@ -520,7 +522,8 @@ func TestTickIntegration_WritesBlocksAndContributions(t *testing.T) {
 
 	cancel()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(2 * time.Second):
 		t.Fatal("RunWith did not return")
 	}

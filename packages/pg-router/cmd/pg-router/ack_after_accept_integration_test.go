@@ -282,11 +282,13 @@ func (h *ackHarness) startAckRouter() *router {
 	go func() { r.done <- cmd.Wait() }()
 	h.t.Cleanup(func() {
 		select {
-		case <-r.done:
+		case doneErr := <-r.done:
+			_ = doneErr
 			r.done <- nil
 		default:
 			_ = cmd.Process.Kill()
-			<-r.done
+			doneErr := <-r.done
+			_ = doneErr
 		}
 	})
 	return r

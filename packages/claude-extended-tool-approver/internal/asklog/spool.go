@@ -98,7 +98,8 @@ func RunWithinCtx(budget time.Duration, fn func(ctx context.Context) error) erro
 		g := time.NewTimer(ctxGrace)
 		defer g.Stop()
 		select {
-		case <-ch:
+		case chErr := <-ch:
+			_ = chErr
 		case <-g.C:
 		}
 		return ErrBudgetExceeded

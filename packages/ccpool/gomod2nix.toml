@@ -209,8 +209,8 @@ cachePackages = [
     hash = 'sha256-67f5PY1iAwKwnX7EeNkNoLlh01FAqXILXwxeScsCvNc='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261117212335-9e30e30fb07e'
-    hash = 'sha256-NKh6PqyK0TRGVM5FrJ+4759j4KwYv08oh802H6asFeE='
+    version = 'v0.0.0-20261202200524-ad890dd75e82'
+    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
 
   [mod.'github.com/remyoudompheng/bigfft']
     version = 'v0.0.0-20230129092748-24d4a6f8daec'

@@ -29,7 +29,7 @@
 //     fenced block (a worked example's `$ ls` followed by a literal
 //     directory listing) — those still misclassify as unparseable noise.
 //   - Skips a handful of mechanically-identifiable NON-command lines before
-//     evaluating them at all (see isNonCommandLine): a bare doc-convention
+//     evaluating them at all (see extractCandidates): a bare doc-convention
 //     placeholder token like `<id>`/`<repo>`/`<worktree-path>` (this repo's
 //     established fill-in-the-blank convention — distinguished from a real
 //     `< file` redirect, which never has a matching close-bracket glued to
@@ -180,16 +180,6 @@ func isCompoundHeader(text string) bool {
 	return ok && fields[len(fields)-1] == closer
 }
 
-// isNonCommandLine reports whether text (a fully-joined candidate, after any
-// quote/bracket/heredoc continuation) is a mechanically-identifiable
-// non-command: a doc placeholder, a markdown bullet, a bare structural
-// keyword/brace, a function-definition opener, a compound-statement header,
-// or a case-arm (anything ending in `;;`, which is only ever valid inside a
-// `case` block).
-func isNonCommandLine(text string) bool {
-	return isStructuralNonCommand(text) || placeholderRe.MatchString(text)
-}
-
 // placeholderRoot is the fixed fake root path-shaped placeholders map under.
 const placeholderRoot = "/tmp/pcc-fake-root"
 
@@ -212,8 +202,9 @@ func substitutePlaceholders(text string) string {
 	})
 }
 
-// isStructuralNonCommand is isNonCommandLine without the placeholder test. It
-// is what extractCandidates skips BEFORE accumulation starts. A placeholder
+// isStructuralNonCommand reports a mechanically-identifiable non-command (any
+// non-command except a placeholder). It is what extractCandidates skips
+// BEFORE accumulation starts. A placeholder
 // line is NOT skipped there: it may open a quote, bracket or heredoc whose
 // continuation lines must be absorbed into it, or each continuation line
 // surfaces as a bogus candidate of its own. The placeholder test runs on the
@@ -336,7 +327,7 @@ func endsInImplicitContinuation(s string) bool {
 // through its terminator line) all keep accumulating onto the same
 // candidate rather than fragmenting into separate, unparseable lines. Blank
 // lines, `#`-comments, and the mechanically-identifiable non-commands
-// isNonCommandLine names are dropped entirely (never evaluated, never
+// isStructuralNonCommand and the placeholder test name are dropped entirely (never evaluated, never
 // counted).
 func extractCandidates(file, content string) []candidate {
 	var out []candidate

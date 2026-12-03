@@ -94,7 +94,8 @@ func TestWC5_SignalsReachPayload(t *testing.T) {
 					t.Fatal(err)
 				}
 				select {
-				case <-done:
+				case doneErr := <-done:
+					_ = doneErr
 				case <-time.After(10 * time.Second):
 					t.Fatalf("chain did not exit after SIG%s", s.name)
 				}
@@ -138,7 +139,8 @@ func TestWC5_GroupCancelThroughNonExecTimeoutLeavesNoOrphan(t *testing.T) {
 			}
 			c.cancel()
 			select {
-			case <-done:
+			case doneErr := <-done:
+				_ = doneErr
 			case <-time.After(15 * time.Second):
 				t.Fatal("Wait did not return after cancel")
 			}
@@ -167,7 +169,8 @@ func TestWC5_ControlPlainCancelOrphansThePayload(t *testing.T) {
 	rep := readReport(t, c.prefix)
 	c.cancel() // the default Cancel: SIGKILL to the direct child only
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(15 * time.Second):
 		t.Fatal("Wait did not return after cancel")
 	}

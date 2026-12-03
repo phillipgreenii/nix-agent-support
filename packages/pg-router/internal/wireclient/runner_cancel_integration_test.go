@@ -85,7 +85,8 @@ func TestOSRunner_cancelStopsTheCommandAdaptersPayload(t *testing.T) {
 
 	cancel()
 	select {
-	case <-done:
+	case doneErr := <-done:
+		_ = doneErr
 	case <-time.After(30 * time.Second):
 		t.Fatal("Run did not return after cancel")
 	}

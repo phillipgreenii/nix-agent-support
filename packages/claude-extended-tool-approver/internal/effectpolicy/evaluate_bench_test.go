@@ -37,22 +37,6 @@ import (
 // deadline math cares about.
 const corpusPath = "../goldencorpus/testdata/corpus.json"
 
-// loadBashCorpusCommands reads the golden corpus and returns every Bash
-// row's (command, cwd, projectRoot) triple, in corpus file order. Declared
-// locally (not reusing goldencorpus's own unexported loadCorpus helper,
-// which lives in a different package's _test.go and is not importable) —
-// this is the smallest reader this file needs, not a general-purpose corpus
-// loader.
-func loadBashCorpusCommands(tb testing.TB) []evalcontract.Request {
-	tb.Helper()
-	rows := loadBashCorpusRows(tb)
-	reqs := make([]evalcontract.Request, len(rows))
-	for i, r := range rows {
-		reqs[i] = r.req
-	}
-	return reqs
-}
-
 // benchCorpusRow is one Bash corpus row prepared for evaluation: the request
 // to run, the row's own expected verdict, and whether it names
 // workspace_markers, so a test can grade the very requests the benchmark
@@ -66,7 +50,7 @@ type benchCorpusRow struct {
 	req   evalcontract.Request
 }
 
-// loadBashCorpusRows is loadBashCorpusCommands' row-level form. A row naming
+// loadBashCorpusRows reads the golden corpus and returns every Bash row prepared for evaluation. A row naming
 // workspace_markers (its verdict depends on the cwd being a trusted exec
 // location) is given a real marker directory (goldencorpus
 // PathStateFixture.Materialize), removed when tb finishes, so the benchmark
