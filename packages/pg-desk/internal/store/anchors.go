@@ -166,11 +166,12 @@ func (s *Store) loadAnchorPRs(ctx context.Context) (map[string]anchorPR, error) 
 // SweepPRAnchors returns up to limit ids of the PRs the age sweep should
 // re-hydrate at now: the PRs CountPRAnchors counts in OldestHydrationAgeSeconds
 // (an open anchor, not hidden, a stored row that still says open) plus the
-// PRs it counts in OpenHiddenFinished (an open anchor, hidden, a stored row
-// that says merged or closed), whose last hydration is older than maxAge,
-// oldest first (ties by id). The hidden finished ones are re-read so the
-// decider runs its closure rule for them, which no change event does for a PR
-// stored as finished before that rule existed. A PR whose
+// PRs whose stored row says merged or closed while the anchor is still open
+// (hidden ones, counted in OpenHiddenFinished, and visible ones, counted in
+// Stale), whose last hydration is older than maxAge, oldest first (ties by
+// id). The finished ones are announced so the decider runs its closure rule
+// for them again, which no change event does for a PR stored as finished
+// before that rule existed or whose close the anchor refused earlier. A PR whose
 // read_attempt_at is newer than retryAfter ago is skipped, so a PR that keeps
 // failing to hydrate does not hold the front of the queue; the caller writes
 // the attempt time.
@@ -186,12 +187,12 @@ func (s *Store) SweepPRAnchors(ctx context.Context, now time.Time, maxAge, retry
 	return ids, nil
 }
 
-// SweptPR is one PR the age sweep selected. HiddenFinished is true for a
-// hidden PR whose stored row says merged or closed: re-hydrating it sends no
+// SweptPR is one PR the age sweep selected. Finished is true for a PR (hidden
+// or visible) whose stored row says merged or closed: re-hydrating it sends no
 // change event to the decider, so the sweep has to announce it instead.
 type SweptPR struct {
-	ID             string
-	HiddenFinished bool
+	ID       string
+	Finished bool
 }
 
 // SweepPRAnchorsDetailed is SweepPRAnchors with each selected PR's kind.
@@ -201,19 +202,21 @@ func (s *Store) SweepPRAnchorsDetailed(ctx context.Context, now time.Time, maxAg
 		return nil, err
 	}
 	type cand struct {
-		id     string
-		since  time.Time
-		hidden bool
+		id       string
+		since    time.Time
+		finished bool
 	}
 	var due []cand
 	for id, p := range prs {
 		if !p.present {
 			continue
 		}
-		// A visible PR is due while its row still says open; a hidden one
-		// while its row says merged or closed (a hidden open PR keeps its
-		// anchor, so it is never due).
-		if p.hidden != p.closed {
+		// A PR whose row says merged or closed is due whether it is hidden
+		// or visible: its anchor is still open, so the decider has to run its
+		// closure rule again (a refused close, e.g. an open child that has
+		// since cleared, is otherwise never re-driven). An open PR is due
+		// only while visible: a hidden open PR keeps its anchor.
+		if p.hidden && !p.closed {
 			continue
 		}
 		since, perr := time.Parse(time.RFC3339, p.since)
@@ -225,7 +228,7 @@ func (s *Store) SweepPRAnchorsDetailed(ctx context.Context, now time.Time, maxAg
 				continue
 			}
 		}
-		due = append(due, cand{id, since, p.hidden})
+		due = append(due, cand{id, since, p.closed})
 	}
 	sort.Slice(due, func(i, j int) bool {
 		if !due[i].since.Equal(due[j].since) {
@@ -238,7 +241,7 @@ func (s *Store) SweepPRAnchorsDetailed(ctx context.Context, now time.Time, maxAg
 	}
 	out := make([]SweptPR, len(due))
 	for i, c := range due {
-		out[i] = SweptPR{ID: c.id, HiddenFinished: c.hidden}
+		out[i] = SweptPR{ID: c.id, Finished: c.finished}
 	}
 	return out, nil
 }

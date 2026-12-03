@@ -144,7 +144,8 @@ func TestSweepPRAnchors(t *testing.T) {
 	anchor("b2", "open", pr(5, open, "2026-10-01T00:00:00Z", "2026-10-10T23:50:00Z"))
 	// Due by age, attempted 2 hours ago (past the retry window): selected.
 	anchor("b3", "open", pr(6, open, "2026-10-02T00:00:00Z", "2026-10-10T22:00:00Z"))
-	// Closed in the store (stale, not this sweep's concern), hidden, closed
+	// Closed in the store with an open anchor (stale): due like a hidden
+	// finished PR, so the decider's closure rule runs again. Then hidden, closed
 	// anchor, absent row.
 	anchor("c1", "open", pr(7, `{"pr_show":{"state":"closed"}}`, "2026-09-01T00:00:00Z", ""))
 	anchor("c2", "open", pr(8, open, "2026-09-01T00:00:00Z", ""))
@@ -152,6 +153,8 @@ func TestSweepPRAnchors(t *testing.T) {
 	          VALUES ('o/r','pr','o/r#8','hidden','{"value":true,"reason":"x"}','pg-desk','t','2026-10-01T00:00:00Z')`)
 	anchor("c3", "closed", pr(9, open, "2026-09-01T00:00:00Z", ""))
 	anchor("c4", "open", "o/r#99")
+	// Visible finished, attempted 10 minutes ago: steps aside until retryAfter.
+	anchor("c5", "open", pr(13, `{"pr_show":{"state":"merged"}}`, "2026-09-01T00:00:00Z", "2026-10-10T23:50:00Z"))
 	// Hidden: a finished one is due (oldest among the due, hydrated
 	// 2026-09-15), a hidden one still open and a recently hydrated finished
 	// one are not.
@@ -172,7 +175,7 @@ func TestSweepPRAnchors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"o/r#3", "o/r#10", "o/r#2", "o/r#6", "o/r#1"}
+	want := []string{"o/r#3", "o/r#7", "o/r#10", "o/r#2", "o/r#6", "o/r#1"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("sweep = %v, want %v (oldest first)", got, want)
 	}
@@ -181,8 +184,8 @@ func TestSweepPRAnchors(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range detailed {
-		if d.HiddenFinished != (d.ID == "o/r#10") {
-			t.Errorf("%s HiddenFinished = %v", d.ID, d.HiddenFinished)
+		if d.Finished != (d.ID == "o/r#10" || d.ID == "o/r#7") {
+			t.Errorf("%s Finished = %v", d.ID, d.Finished)
 		}
 	}
 	capped, err := s.SweepPRAnchors(context.Background(), now, day, time.Hour, 2)
@@ -201,5 +204,43 @@ func TestSweepPRAnchors(t *testing.T) {
 	none, err := s.SweepPRAnchors(context.Background(), now, time.Duration(snap.OldestHydrationAgeSeconds)*time.Second, 0, 10)
 	if err != nil || len(none) != 0 {
 		t.Errorf("sweep at the gauge's age = %v, %v; want none", none, err)
+	}
+}
+
+// TestSweepPRAnchorsVisibleFinishedAfterRetryAfter pins the re-drive of a
+// visible PR whose row says merged while its anchor is still open: it is not
+// selected before retryAfter has passed since the last attempt, and is
+// selected after it.
+func TestSweepPRAnchorsVisibleFinishedAfterRetryAfter(t *testing.T) {
+	s := OpenNewSchemaForTest(t)
+	now := time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC)
+	for _, q := range []string{
+		`INSERT INTO entity (repo, entity_type, entity_id, facts, as_of, content_hash, first_seen_at, hydrated_at, read_attempt_at)
+		 VALUES ('o/r', 'pr', 'o/r#1', '{"pr_show":{"state":"merged"}}', '2026-10-10T00:00:00Z', 'h', '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', '2026-10-10T23:30:00Z')`,
+		`INSERT INTO entity (repo, entity_type, entity_id, facts, as_of, content_hash, active)
+		 VALUES ('o/r', 'issue', 'a1', '{"issue_show":{"issue_type":"` + AnchorIssueType + `","state":"open"}}', '2026-10-10T00:00:00Z', 'h', 1)`,
+		`INSERT INTO xref (repo, from_type, from_id, to_type, to_id, origin, relation, first_seen, last_confirmed)
+		 VALUES ('o/r', 'issue', 'a1', 'pr', 'o/r#1', 'derived:work-item', 'work', 't', 't')`,
+	} {
+		if _, err := s.sql.ExecContext(context.Background(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	day := 24 * time.Hour
+	for _, tc := range []struct {
+		name       string
+		retryAfter time.Duration
+		want       int
+	}{
+		{"before retryAfter", time.Hour, 0},
+		{"after retryAfter", 20 * time.Minute, 1},
+	} {
+		got, err := s.SweepPRAnchorsDetailed(context.Background(), now, day, tc.retryAfter, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != tc.want || (tc.want == 1 && (got[0].ID != "o/r#1" || !got[0].Finished)) {
+			t.Errorf("%s: got %+v, want %d finished PR", tc.name, got, tc.want)
+		}
 	}
 }

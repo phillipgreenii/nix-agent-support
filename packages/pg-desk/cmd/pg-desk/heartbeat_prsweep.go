@@ -262,7 +262,7 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 		if err := st.SetEntityReadTimes(ctx, repo, entityTypePR, id, &attempt, nil); err != nil && !errors.Is(err, store.ErrNoEntity) {
 			return out, err
 		}
-		if d.HiddenFinished {
+		if d.Finished {
 			// A re-hydration of a stored-finished PR writes no change, so no event
 			// reaches the pr-change role and the decider never runs its closure
 			// rule. Announce the PR to the router instead: the role hydrates and
