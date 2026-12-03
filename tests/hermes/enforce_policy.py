@@ -4,6 +4,7 @@ Reads a rendered managed-scope directory (config.yaml as JSON, optional .env) an
 one line per violation when:
 
   - a web, telemetry, update, lazy-install or kanban value differs from its pinned value,
+  - a platform_toolsets list lacks the no_mcp sentinel,
   - a list that must name the unplanned plugins (plugins.disabled, dashboard.hidden_plugins) lacks one, or
   - a vendor API key (web, search or model vendor) appears, as a config key or as an
     environment variable name in the managed .env.
@@ -30,7 +31,13 @@ PINNED = {
     ("kanban", "dispatch_in_gateway"): False,
     ("kanban", "notify_in_gateway"): False,
     ("kanban", "review_dispatch"): False,
+    # subagents stay on the DirectSDK provider and no fallback provider exists
+    ("delegation", "provider"): "claude-subscription-directsdk-experimental",
+    ("fallback_providers",): [],
 }
+
+# Surfaces that must exist; every platform_toolsets list must carry the no_mcp sentinel.
+REQUIRED_SURFACES = ("cli", "cron", "telegram", "api_server")
 
 # Lists that MUST contain every listed name (the managed list may carry more).
 CONTAINS = {
@@ -83,6 +90,17 @@ def main(managed_dir):
         for name in names:
             if name not in node:
                 problems.append("%s: lacks %r" % (".".join(path), name))
+
+    toolsets = cfg.get("platform_toolsets")
+    if not isinstance(toolsets, dict):
+        problems.append("platform_toolsets: want a mapping, got %r" % (toolsets,))
+        toolsets = {}
+    for surface in REQUIRED_SURFACES:
+        if surface not in toolsets:
+            problems.append("platform_toolsets.%s: missing" % surface)
+    for surface, names in toolsets.items():
+        if not isinstance(names, list) or "no_mcp" not in names:
+            problems.append("platform_toolsets.%s: lacks the no_mcp sentinel" % surface)
 
     for path in leaf_keys(cfg):
         name = path[-1]

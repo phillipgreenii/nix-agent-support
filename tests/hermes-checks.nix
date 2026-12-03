@@ -144,7 +144,17 @@ let
       gateway_health_export.enabled = false;
     };
     hooks.post_tool_call = [ { command = "/user/chosen/hook"; } ];
-    delegation.max_concurrent_children = 10;
+    delegation = {
+      max_concurrent_children = 10;
+      provider = "openrouter";
+    };
+    # a user who adds a fallback provider (and with it a second credential path)
+    fallback_providers = [
+      {
+        provider = "openrouter";
+        model = "example/model";
+      }
+    ];
     hooks_auto_accept = false;
     kanban = {
       dispatch_in_gateway = true;
@@ -399,8 +409,8 @@ let
     {
       name = "the managed config carries the toolsets for every surface including cron";
       ok =
-        baseCfg.platform_toolsets.cron == policy.onToolsets
-        && lib.all (s: baseCfg.platform_toolsets.${s} == policy.onToolsets) policy.surfaces
+        baseCfg.platform_toolsets.cron == policy.onToolsets ++ [ "no_mcp" ]
+        && lib.all (s: baseCfg.platform_toolsets.${s} == policy.onToolsets ++ [ "no_mcp" ]) policy.surfaces
         && !(lib.elem "web" policy.onToolsets);
     }
     {
@@ -478,7 +488,12 @@ in
   cronEval = cronChecks.eval;
   cronScripts = cronChecks.scripts;
   cronReconcile = cronChecks.reconcile;
-  inherit cases failures;
+  inherit
+    cases
+    failures
+    site
+    python
+    ;
   inherit (hermes) managedDir;
 
   # `import opentelemetry.exporter.otlp...` with the package's OWN interpreter.
@@ -547,6 +562,15 @@ in
         must_fail "vendor key in config" "$(mutate keycfg '.web.exa_api_key = "example"')"
         must_fail "model vendor key in config" "$(mutate modelkey '.model.anthropic_api_key = "example"')"
 
+        must_fail "delegation provider changed" "$(mutate dprov '.delegation.provider = "openrouter"')"
+        must_fail "delegation provider deleted" "$(mutate dprovdel 'del(.delegation.provider)')"
+        must_fail "fallback providers added" "$(mutate fbadd '.fallback_providers = [{provider: "openrouter"}]')"
+        must_fail "fallback providers deleted" "$(mutate fbdel 'del(.fallback_providers)')"
+        must_fail "platform_toolsets deleted" "$(mutate ptdel 'del(.platform_toolsets)')"
+        must_fail "no_mcp dropped from cli" "$(mutate nomcpcli '.platform_toolsets.cli -= ["no_mcp"]')"
+        must_fail "no_mcp dropped from cron" "$(mutate nomcpcron '.platform_toolsets.cron -= ["no_mcp"]')"
+        must_fail "no_mcp dropped from one platform" "$(mutate nomcpsms '.platform_toolsets.sms -= ["no_mcp"]')"
+        must_fail "cron surface deleted" "$(mutate nocron 'del(.platform_toolsets.cron)')"
         must_fail "kanban dispatch key deleted" "$(mutate kdel 'del(.kanban.dispatch_in_gateway)')"
         must_fail "kanban dispatch on" "$(mutate kon '.kanban.dispatch_in_gateway = true')"
         must_fail "kanban notify key deleted" "$(mutate kndel 'del(.kanban.notify_in_gateway)')"

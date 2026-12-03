@@ -1034,6 +1034,20 @@
                 touch $out
               '';
 
+          # The MCP residual probe: the rendered managed scope keeps a user-scope MCP server's tools
+          # off every surface, and the discovery the gateway start and cron tick call still spawns
+          # the server process (tests/hermes/mcp_probe.py; the README records the residual).
+          hermesMcpProbe =
+            pkgs.runCommand "hermes-mcp-probe"
+              {
+                nativeBuildInputs = [ pkgs.coreutils ];
+              }
+              ''
+                export HERMES_SITE=${hermesChecks.site}
+                ${hermesChecks.python} -I ${./tests/hermes/mcp_probe.py} ${hermesChecks.managedDir}
+                touch $out
+              '';
+
           # The dashboard's opt-in integration scenario: the module's own wrapper and environment
           # start the REAL `hermes dashboard` with a non-loopback public_url and the bundled
           # password login (see tests/hermes/dashboard_integration.py).
@@ -21540,6 +21554,8 @@
             # follows it end to end, shown by a marker file
             # (`nix build --no-link .#integration-checks.hermes-skills-external`).
             hermes-skills-external = hermesSkillsIntegration;
+            # A user-scope MCP server's tools reach no surface; its process is still started.
+            hermes-mcp-probe = hermesMcpProbe;
 
             # The dashboard boots with a non-loopback public_url and the bundled password login,
             # serves the login gate, refuses a wrong password, accepts the right one and lists

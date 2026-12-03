@@ -36,12 +36,13 @@ expected = {
     "plugins.entries.%s.claude_code_telemetry" % DIRECTSDK: False,
     "plugins.auto_update_check_hours": 0,
     "plugins.enabled": ["memory-wiki"],
-    "plugins.disabled": ["kanban", "hermes-achievements"],
     "dashboard.hidden_plugins": ["kanban", "hermes-achievements"],
     "kanban.dispatch_in_gateway": False,
     "kanban.notify_in_gateway": False,
     "kanban.review_dispatch": False,
     "delegation.max_concurrent_children": 2,
+    "delegation.provider": DIRECTSDK,
+    "fallback_providers": [],
     "approvals.mode": "manual",
     "approvals.cron_mode": "deny",
     "approvals.unattended_mode": "deny",
@@ -78,6 +79,29 @@ for key, want in expected.items():
         got = "<missing>"
     if got != want:
         failures.append("%s: want %r got %r" % (key, want, got))
+
+# every surface carries the no_mcp sentinel, over the user's own lists
+from hermes_cli.platforms import get_all_platforms  # noqa: E402
+
+for surface in list(get_all_platforms()) + ["acp"]:
+    got = cfg["platform_toolsets"].get(surface)
+    if not isinstance(got, list) or "no_mcp" not in got:
+        failures.append("platform_toolsets.%s: lacks no_mcp (%r)" % (surface, got))
+# mcp_servers itself is user-controlled: the config merge recurses into mappings
+if "example-server" not in (cfg.get("mcp_servers") or {}):
+    failures.append("mcp_servers: the fixture's user entry vanished (the merge is expected to keep it)")
+
+# With the main provider pinned, "auto" auxiliary routes refuse to guess another logged-in provider
+from agent.auxiliary_client import _discovery_chain_allowed  # noqa: E402
+
+if _discovery_chain_allowed(cfg["model"]["provider"], "compression"):
+    failures.append("auxiliary discovery chain is allowed with the main provider pinned")
+
+# the disable list is the full set test-hermes-plugins judges; here it must at least hold the two
+# dashboard plugins whatever the user config says
+for name in ("kanban", "hermes-achievements"):
+    if name not in (cfg["plugins"].get("disabled") or []):
+        failures.append("plugins.disabled lacks %s" % name)
 
 deny = cfg["approvals"].get("deny")
 managed_deny = json.load(open(os.path.join(os.environ["HERMES_MANAGED_DIR"], "config.yaml")))["approvals"]["deny"]

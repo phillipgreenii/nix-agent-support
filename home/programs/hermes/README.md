@@ -89,6 +89,26 @@ compares the full set of bundled plugin directories (and the 39 model-provider d
 a bundled plugin fails until its key is reviewed. `tests/hermes/dump_plugin_keys.py` prints the
 loader's keys for that review; the disabled list is generated from its output, never typed.
 
+MCP. `mcp_servers` cannot be pinned empty: the config merge recurses into mappings, so an empty
+managed mapping leaves a user-scope server intact. Every `platform_toolsets.<surface>` list instead
+ends in Hermes's own `no_mcp` sentinel (lists replace the user's, so it is immutable), and no MCP
+server's tools reach any surface (`test-hermes-toolsets`, with a control that shows the server
+would reach `cli` without the sentinel). Residual, shown by the opt-in probe
+`nix build --no-link .#integration-checks.hermes-mcp-probe`: discovery ignores the sentinel, so a
+user-scope server's PROCESS is still started at gateway start (`gateway.run._discover_gateway_mcp_tools`)
+and at every cron tick (`cron.scheduler._init_cron_mcp_tools`), without its tools reaching the
+model. A user can still add such a server through the dashboard MCP tab (`POST /api/mcp/servers`
+writes the user-scope `config.yaml`; `POST /api/mcp/servers/<name>/test` starts it at once). The
+managed scope does not prevent that; the login in front of the dashboard is the control.
+
+Model providers. The managed scope pins `model.provider`, `delegation.provider` and an empty
+`fallback_providers` to the DirectSDK provider. The `auxiliary.<task>.provider` keys stay at their
+default `auto`, which resolves to the main provider and, with a main provider selected, refuses to
+guess another logged-in provider (`_discovery_chain_allowed`, asserted in `test-hermes-managed-scope`);
+they are not pinned because an explicit plugin id would take the generic registry route instead of
+the main-provider route, which cannot be exercised here without the (separately installed) plugin.
+Hermes has no global provider allowlist.
+
 Residual risk, stated plainly: `plugins.disabled` does NOT reach model-provider plugins (the
 providers package has no disabled handling, and `gate_manifest` returns a placeholder for them);
 Hermes has no global provider allowlist (only per-plugin `allowed_providers` settings). Provider

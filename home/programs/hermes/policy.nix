@@ -84,7 +84,12 @@ rec {
     "teams"
   ];
 
-  platformToolsets = lib.genAttrs surfaces (_: onToolsets);
+  # `no_mcp` is Hermes's own sentinel: with it in a platform's list no MCP server reaches that
+  # surface, whatever mcp_servers the user scope holds. Lists replace the user's, so the user
+  # cannot drop it; mcp_servers itself cannot be pinned (the config merge recurses into mappings).
+  mcpSentinel = "no_mcp";
+
+  platformToolsets = lib.genAttrs surfaces (_: onToolsets ++ [ mcpSentinel ]);
 
   # ---- bundled plugins that are not planned -----------------------------------------------
   # Hermes loads bundled plugins unless they are named in plugins.disabled. The two dashboard
@@ -334,7 +339,17 @@ rec {
         review_dispatch = false;
       };
       platform_toolsets = platformToolsets;
-      delegation.max_concurrent_children = 2;
+      # Subagents run on the DirectSDK provider like the main agent, and no fallback provider can
+      # be added (lists replace the user's): with the main provider selected, "auto" auxiliary
+      # routes refuse to guess another logged-in provider (agent.auxiliary_client
+      # `_discovery_chain_allowed`). The auxiliary.<task>.provider keys are deliberately NOT pinned:
+      # they default to "auto" (the main provider) and an explicit plugin id would send those calls
+      # through the generic registry branch instead of the main-provider route.
+      delegation = {
+        max_concurrent_children = 2;
+        provider = directSdkPluginId;
+      };
+      fallback_providers = [ ];
       approvals = {
         mode = "manual";
         cron_mode = "deny";

@@ -6,9 +6,11 @@ the one the runtime uses: _get_platform_tools (gateway, cron, CLI, ACP all call 
 model_tools._select_tool_names.
 
 HERMES_MANAGED_DIR is the rendered directory; HERMES_HOME a throwaway home whose user config
-tries to re-enable the web toolset and browser on cli, to prove managed scope wins.
+tries to re-enable the web toolset and browser on cli, to prove managed scope wins, and holds an
+mcp_servers entry that must reach no surface (the no_mcp sentinel in every platform list).
 """
 
+import copy
 import os
 import site
 import sys
@@ -59,6 +61,24 @@ for surface in surfaces:
 
 for required in ("cli", "cron", "telegram", "api_server"):
     assert required in surfaces, required
+
+# A user-scope MCP server adds no tool to any surface. The control first: the fixture's server
+# really is configured, and without the sentinel the same resolution would hand it to the surface.
+servers = cfg.get("mcp_servers") or {}
+assert "example-server" in servers, "fixture user mcp_servers missing: %r" % (servers,)
+control = copy.deepcopy(cfg)
+for name, toolsets in control["platform_toolsets"].items():
+    control["platform_toolsets"][name] = [t for t in toolsets if t != "no_mcp"]
+assert "example-server" in _get_platform_tools(control, "cli"), "control: sentinel-free config lacks the server"
+for surface in surfaces:
+    toolsets = (cfg.get("platform_toolsets") or {}).get(surface) or []
+    if "no_mcp" not in toolsets:
+        failures.append("%s: platform_toolsets lacks the no_mcp sentinel (%s)" % (surface, toolsets))
+    enabled = _get_platform_tools(cfg, surface)
+    if enabled & set(servers):
+        failures.append("%s: MCP server toolset enabled: %s" % (surface, sorted(enabled & set(servers))))
+    if any(name.startswith("mcp-") or name == "no_mcp" for name in enabled):
+        failures.append("%s: MCP toolset enabled: %s" % (surface, sorted(enabled)))
 
 if failures:
     print("tool list per surface:\n  " + "\n  ".join(failures), file=sys.stderr)
