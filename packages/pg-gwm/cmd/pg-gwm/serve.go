@@ -47,9 +47,11 @@ func (a *app) serve(args []string, ready func(addr string)) int {
 	if err != nil {
 		return a.fail(err)
 	}
-	srv := &http.Server{Handler: a.metricsHandler(), ReadHeaderTimeout: 10 * time.Second}
+	poller := a.snapshotPoller(pollInterval, pollTimeout, gitBudget)
+	srv := &http.Server{Handler: a.metricsHandler(poller), ReadHeaderTimeout: 10 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go poller.Run(ctx)
 	// Opt-in profiling endpoint (PG_GWM_PPROF_ADDR; serve only).
 	defer startPprofFromEnv(os.Getenv, a.stderr)()
 	done := make(chan error, 1)

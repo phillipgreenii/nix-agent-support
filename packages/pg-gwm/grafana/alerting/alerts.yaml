@@ -5,10 +5,16 @@
 #   pg-gwm-broken-persisting  a worktree stays broken for 1h
 #   pg-gwm-max-reached-rate   more than 5 max-reached refusals in an hour; the rate is a literal
 #                             here (the rule file is the configuration; changing it is a one-line edit)
+#   pg-gwm-collector-stale    the background collector has not published a snapshot for over 10 minutes
 #
 # pg-gwm-reaper-stale lives in alerts-reaper.yaml: a reaper that never
 # ran is the failure and its expression reports that absence (noDataState OK), so it is registered only together with the reaper. This file is registered
 # by the deployment already.
+#
+# The exporter collects every series in a background loop (scrapesnap.Poller, one pass a minute) and
+# a scrape only renders the last snapshot, so a scrape never misses on a loaded host but every gauge,
+# the reaper ages included, is as old as the last pass. pg-gwm-collector-stale watches the loop's own
+# last-success timestamp, so a wedged or failing collector still alerts while the snapshot is frozen.
 #
 # The exporter-down rule is the exporter's working signal (nix-support-apps ADR 0041, option a): it
 # is the only rule that fires when the exporter dies. A missing `up` series is written into the
@@ -195,3 +201,43 @@ groups:
                 - evaluator:
                     type: gt
                     params: [0]
+      - uid: pg-gwm-collector-stale
+        title: pg-gwm collector has not published
+        condition: C
+        for: 0m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          sleep_class: "staleness"
+          summary: "The pg-gwm exporter has not collected a fresh snapshot for over 10 minutes"
+          description: "time() minus pg_gwm_collector_last_success_timestamp_seconds is above 600 seconds (ten poll intervals) while the host is awake: the exporter's background collection loop is wedged or every pass fails or times out, so every pg_gwm_ gauge served is a frozen snapshot, the reaper ages included. Read the launchd log under ~/.local/state/pg-gwm-exporter/ and restart the agent (com.phillipg.pg-gwm-exporter). pg_gwm_collector_collect_errors_total and pg_gwm_collector_collect_duration_seconds show how the passes end."
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              expr: '((time() - max(last_over_time(pg_gwm_collector_last_success_timestamp_seconds[5m]))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)) or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [600]

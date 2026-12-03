@@ -43,7 +43,7 @@ func TestExporterNeverTakesLockAndCountsBusy(t *testing.T) {
 		t.Fatalf("lease against a held lock exit %d, want 9", code)
 	}
 
-	srv := httptest.NewServer(c.a.metricsHandler())
+	srv := httptest.NewServer(c.a.metricsHandler(runPoller(t, c, time.Hour)))
 	defer srv.Close()
 	done := make(chan struct{})
 	var code int

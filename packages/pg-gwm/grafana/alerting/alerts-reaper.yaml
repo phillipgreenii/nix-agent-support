@@ -22,8 +22,9 @@
 # query, do not fire the rule while the last recorded age is under 1800 seconds. The rule still
 # fires when an age is over 1800 seconds, and through the constant 1801 branch when no sample exists in
 # the whole window (the reaper never ran, or the exporter has been unreadable for over 5 minutes;
-# the exporter-down rule names the second case). The exporter also bounds its git work to 60 percent
-# of the scrape timeout, so a scrape under host load still carries these ages.
+# the exporter-down rule names the second case). The exporter collects in a background loop and a
+# scrape serves the last snapshot, so a scrape under host load still carries these ages; they are
+# as old as the last pass, and pg-gwm-collector-stale (alerts.yaml) fires when the loop stops publishing.
 #
 # Host sleep gate (the self-scrape gate family of pg-router-liveness-down and pg-router-sensor-stale
 # in the pg-router alerts). The reaper is a launchd agent and does not run while the host sleeps, so
