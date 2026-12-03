@@ -578,7 +578,7 @@ Six more sources are compiled in: `claude-subagent-meta` (`subagents/agent-*.met
 `tool_use_id`), `claude-tool-result-body` (`tool-results/*`, linked to its `tool_result` by
 `tool_use_id` for `toolu_*` names and by the saved-to path otherwise), `session-registry`
 (`sessions/<pid>.json`, one record per version keyed by `registry_key` = pid, `procStart` and content
-hash, plus a `registry_deleted` record when the file vanishes; the indexed fields include `job_id`), `claude-status` (append),
+hash, plus a `registry_deleted` record when the file vanishes; the indexed fields include `job_id` and `former_names`, the raw JSON array Claude Code writes on a rename: `{name, until, sessionId}` entries, which keep only the first former name across several renames, can name an older `sessionId` after `/clear`, and also record a resume; parser version 4), `claude-status` (append),
 `session-mode` and `session-compaction`. A snapshot source writes one record per stored version
 (generation = version); the default query shows the newest version, `old_generations` all of them.
 `query` follows `parent`, `result`, `call`, `body`, `subagents`, `status`, `mode`, `registry` and

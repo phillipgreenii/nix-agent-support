@@ -18,7 +18,7 @@ import (
 const Name = "session-registry"
 
 // ParserVersion is stamped on every record.
-const ParserVersion = 3
+const ParserVersion = 4
 
 // Entry is one registry file.
 type Entry struct {
@@ -33,6 +33,7 @@ type Entry struct {
 	PidDomain       string          `json:"pidDomain"       ingest:"keyword"`
 	Name            string          `json:"name"            ingest:"keyword"`
 	JobID           string          `json:"jobId"           ingest:"keyword"`
+	FormerNames     json.RawMessage `json:"formerNames"     ingest:"opaque"`
 	NameSource      string          `json:"nameSource"      ingest:"keyword"`
 	NameSince       *float64        `json:"nameSince"       ingest:"time"`
 	Status          string          `json:"status"          ingest:"keyword"`

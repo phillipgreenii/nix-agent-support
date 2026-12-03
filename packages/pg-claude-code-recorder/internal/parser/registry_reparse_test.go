@@ -9,7 +9,7 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/testkit"
 )
 
-// A registry version stored by parser v2 is reparsed from its retained bytes,
+// A registry version v2 is reparsed from its retained bytes,
 // replacing (not duplicating) its records and gaining job_id.
 func TestRegistryVersionStoredByV2IsReparsed(t *testing.T) {
 	raw, err := os.ReadFile("../source/sessionregistry/testdata/with-jobid.json")
@@ -45,7 +45,7 @@ func TestRegistryVersionStoredByV2IsReparsed(t *testing.T) {
 	if got := k.Count(`SELECT COUNT(*) FROM records`); got != records {
 		t.Fatalf("records %d, want %d", got, records)
 	}
-	if k.Count(`SELECT COUNT(*) FROM parse_state WHERE version=3`) == 0 {
-		t.Fatal("parse_state not advanced to 3")
+	if k.Count(`SELECT COUNT(*) FROM parse_state WHERE version=4`) == 0 {
+		t.Fatal("parse_state not advanced to 4")
 	}
 }

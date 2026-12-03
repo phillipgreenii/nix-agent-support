@@ -1,0 +1,33 @@
+{
+  "pid": 76977,
+  "sessionId": "bab858fa-e77e-4e0d-b998-0542d1f1729c",
+  "cwd": "/scratch/work",
+  "startedAt": 1796278693614,
+  "procStart": "Thu Dec  3 06:18:03 2026",
+  "version": "2.1.333",
+  "peerProtocol": 1,
+  "peerFeatures": [
+    "notify_idle",
+    "reply_across_default_dirs",
+    "artifact_yield"
+  ],
+  "kind": "interactive",
+  "entrypoint": "cli",
+  "pidDomain": "darwin",
+  "asksForConvertedSkills": false,
+  "tmux": "a:@0.%0",
+  "messagingSocketPath": "/tmp/cc-socks-502/76977.sock",
+  "name": "pgd-live-renamed-2",
+  "nameSource": "user",
+  "nameSince": 1796278718469,
+  "status": "idle",
+  "updatedAt": 1796278807568,
+  "statusUpdatedAt": 1796278807568,
+  "formerNames": [
+    {
+      "name": "pgd-live-a",
+      "until": 1796278711211,
+      "sessionId": "ebccfac5-31f6-4c51-87ed-e2b64cf24db6"
+    }
+  ]
+}
