@@ -262,7 +262,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max without (role) ((delta(pg_router_queue_depth[1h]) >= 25 and delta(pg_router_queue_depth[30m]) >= 10 and delta(pg_router_queue_depth[15m]) >= 5 and delta(pg_router_queue_depth[15m] offset 15m) >= 5 and delta(pg_router_queue_depth[30m]) > 0.25 * avg_over_time(pg_router_queue_depth[30m]) and count_over_time(pg_router_queue_depth[30m]) >= 54) * on(type) group_left(role) pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10))
+              expr: max without (role) ((delta(pg_router_queue_depth[1h]) >= 25 and delta(pg_router_queue_depth[30m]) >= 10 and delta(pg_router_queue_depth[15m]) >= 5 and delta(pg_router_queue_depth[15m] offset 15m) >= 5 and delta(pg_router_queue_depth[30m]) > 0.25 * avg_over_time(pg_router_queue_depth[30m]) and count_over_time(pg_router_queue_depth[30m]) >= 54) * on(type) group_left(role) pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10)) unless on(type) (group by (type) (pg_router_queue_depth{type="pr.changed"}) and on() (max(pg_connector_issue_jira_auth_degraded) > 0))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1021,7 +1021,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3
+              expr: sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3 unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1801,7 +1801,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 1800) and on(role) (max by (role) (pg_router_role_unsuccessful_since_progress) >= 5) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0) unless on() (max(count_over_time(pg_router_role_last_progress_age_seconds[1h])) < 50)
+              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 1800) and on(role) (max by (role) (pg_router_role_unsuccessful_since_progress) >= 5) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0) unless on() (max(count_over_time(pg_router_role_last_progress_age_seconds[1h])) < 50) unless on(role) (group by (role) (pg_router_role_last_progress_age_seconds{role="pr-change"}) and on() (max(pg_connector_issue_jira_auth_degraded) > 0))
           - refId: B
             datasourceUid: __expr__
             model:

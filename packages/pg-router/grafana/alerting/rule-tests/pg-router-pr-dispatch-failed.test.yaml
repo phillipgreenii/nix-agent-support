@@ -63,3 +63,31 @@ tests:
       - eval_time: 30m
         alertname: pg-router-pr-dispatch-failed
         exp_alerts: []
+
+  - name: a Jira credential-guard outage owns the failures, auth_degraded at 1 keeps the rule quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 3x280"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+
+  - name: the same failures fire when auth_degraded is 0
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 3x280"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "0x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts:
+          - exp_labels:
+              type: pr.changed
+              role: pr-role
+              severity: warning

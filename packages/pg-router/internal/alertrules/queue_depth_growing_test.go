@@ -34,7 +34,7 @@ const (
 // consuming role through pg_router_binding_info, and required to have had at
 // least 10 events pending on every scrape of 30 minutes (owed events, not retained ones).
 func wantExpr() string {
-	return "max without (role) ((" + growthCore + ")" + stalledJoin + `pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10))`
+	return "max without (role) ((" + growthCore + ")" + stalledJoin + `pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10)) unless on(type) (group by (type) (pg_router_queue_depth{type="pr.changed"}) and on() (max(pg_connector_issue_jira_auth_degraded) > 0))`
 }
 
 type sample struct {

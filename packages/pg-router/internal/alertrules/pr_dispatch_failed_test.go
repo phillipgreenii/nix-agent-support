@@ -12,7 +12,7 @@ import (
 // (rule-tests/pg-router-pr-dispatch-failed.test.yaml). The rule is deliberately NOT in
 // the router probe's registeredRuleUIDs at first.
 
-const wantPRDispatchFailedExpr = `sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3`
+const wantPRDispatchFailedExpr = `sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3 unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)`
 
 func TestPRDispatchFailedRule(t *testing.T) {
 	r := ruleBlock(t, "pg-router-pr-dispatch-failed")

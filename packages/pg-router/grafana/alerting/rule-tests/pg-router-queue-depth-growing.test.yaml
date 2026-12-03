@@ -196,3 +196,50 @@ tests:
               job: pg-router
               type: pr.changed
               severity: warning
+
+  - name: pr.changed growth during a Jira credential-guard outage is owned by auth_degraded, quiet at 1 and firing at 0
+    interval: 30s
+    input_series:
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "12x1440"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "1x1440"
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12x1440"
+    alert_rule_test:
+      # issue.changed still fires while auth_degraded is 1; pr.changed is silent.
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: issue.changed
+              severity: warning
+
+  - name: pr.changed growth fires when auth_degraded is 0
+    interval: 30s
+    input_series:
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "12x1440"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "0x1440"
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: pr.changed
+              severity: warning

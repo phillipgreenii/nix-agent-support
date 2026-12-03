@@ -220,3 +220,47 @@ tests:
           - exp_labels:
               role: worker
               severity: critical
+
+  - name: a Jira credential-guard outage owns the pr-change stall, auth_degraded at 1 silences only that role
+    interval: 1m
+    input_series:
+      - series: pg_router_role_last_progress_age_seconds{role="pr-change",job="pg-router"}
+        values: "0x49 0+60x300"
+      - series: pg_router_role_unsuccessful_since_progress{role="pr-change",job="pg-router"}
+        values: "5x49 5x300"
+      - series: pg_router_failures_total{class="handler-error",role="pr-change",job="pg-router"}
+        values: "0x49 0+1x300"
+      - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
+        values: "0x49 0+60x300"
+      - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
+        values: "5x49 5x300"
+      - series: pg_router_failures_total{class="handler-error",role="worker",job="pg-router"}
+        values: "0x49 0+1x300"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "1x400"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-router-role-stalled
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: critical
+
+  - name: the pr-change stall fires when auth_degraded is 0
+    interval: 1m
+    input_series:
+      - series: pg_router_role_last_progress_age_seconds{role="pr-change",job="pg-router"}
+        values: "0x49 0+60x300"
+      - series: pg_router_role_unsuccessful_since_progress{role="pr-change",job="pg-router"}
+        values: "5x49 5x300"
+      - series: pg_router_failures_total{class="handler-error",role="pr-change",job="pg-router"}
+        values: "0x49 0+1x300"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "0x400"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-router-role-stalled
+        exp_alerts:
+          - exp_labels:
+              role: pr-change
+              severity: critical
