@@ -702,6 +702,10 @@ in
             # Not a service that stays running: the activation health check would
             # misread the gap between runs as a failure.
             healthCheck = false;
+            backgroundBand = {
+              serves = false;
+              reason = "A timer-driven reclaim pass that nothing waits on for an answer; it frees disk and exits.";
+            };
             serviceConfig = {
               StartInterval = cfg.auto.intervalSeconds;
               ProcessType = "Background";

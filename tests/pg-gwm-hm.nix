@@ -8,7 +8,11 @@
 # Returns { failures; caseCount; script; config; }: `script` is the reaper's
 # rendered command and `config` the rendered, build-time-checked config.toml, which
 # the check runs and reads with the real CLI.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   withPlatform =
     isDarwin:
@@ -113,7 +117,9 @@ let
         }
         cfg
       ]
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      );
     }).config;
 
   defaultC = evalWith { };

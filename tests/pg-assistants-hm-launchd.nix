@@ -15,7 +15,11 @@
 # pg-assistants.
 #
 # All values are EXAMPLE values.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   # The flake's check pkgs has no llm-agents overlay: the module's default
   # claudePath reads pkgs.llm-agentsPkgs.claude-code, so a stand-in is supplied.
@@ -187,7 +191,9 @@ let
           // cfg;
         }
       ]
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      )
       ++ lib.optional (control != null) (controlStub control)
       ++ lib.optional (overrides != null) (marketplaceStub overrides);
     };

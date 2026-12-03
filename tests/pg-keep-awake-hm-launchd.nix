@@ -23,7 +23,11 @@
 # packages/pg-keep-awake/tests/test-pg-keep-awake-shim-wiring.bats.
 #
 # All values are EXAMPLE values.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   # The module registers the entry only for a darwin host (and a Linux builder
   # also runs this check), so the platform is presented explicitly.
@@ -125,7 +129,9 @@ let
       ]
       # personal's HM launchdServices option, stubbed (this flake has no input
       # on personal; see tests/launchd-registry-stub.nix).
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      );
     };
 
   case =

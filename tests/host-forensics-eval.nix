@@ -6,7 +6,11 @@
 # personal's launchd registry) is stubbed.
 #
 # Returns { failures; caseCount; }.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   darwinPkgs = pkgs // {
     stdenv = pkgs.stdenv // {
@@ -42,7 +46,7 @@ let
       modules = [
         ../home/programs/host-forensics/default.nix
         stubs
-        ./launchd-registry-stub.nix
+        (import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; })
         cfg
       ];
     }).config;

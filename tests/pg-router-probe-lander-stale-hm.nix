@@ -3,7 +3,11 @@
 # registry (tests/launchd-registry-stub.nix cannot render a plist), its
 # threshold default of 2h and its options. Consumed by
 # checks.<system>.test-pg-router-probe-lander-stale-hm.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   withPlatform =
     isDarwin:
@@ -83,7 +87,9 @@ let
         }
         { phillipgreenii.programs.pg-router-probe.landerStale = ls; }
       ]
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      );
     }).config;
 
   defaultC = evalWith { };

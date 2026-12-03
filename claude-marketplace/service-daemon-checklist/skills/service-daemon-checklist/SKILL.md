@@ -4,7 +4,7 @@ description: >-
   Use before registering ANY new background service in this workspace's nix-darwin/NixOS/
   home-manager configuration: a `launchd.daemons`/`launchd.user.agents` entry, a
   `phillipgreenii.system.launchdServices.{daemons,userAgents}` registration, or a
-  `systemd.services` entry. Walks through the seven-question authoring checklist before the
+  `systemd.services` entry. Walks through the eight-question authoring checklist before the
   registration is written — process identity (does it show its own name, not `bash`), log
   collection (otel `logSources`), log rotation (`manageLogs`), metrics/alerts, liveness
   alerting (`launchdHealthCheck`, `checkMode` for periodic jobs), restart-on-change, and
@@ -22,7 +22,7 @@ description: >-
 
 Before writing any new `launchd.daemons`/`launchd.user.agents` entry, a
 `phillipgreenii.system.launchdServices.{daemons,userAgents}` registration, or (once it exists) a
-`systemd.services` entry, work through the seven questions below in order. Each one either names
+`systemd.services` entry, work through the eight questions below in order. Each one either names
 the mechanism that already answers it, or states plainly that no mechanism exists yet for it —
 skipping a question on the assumption that "the default is probably fine" is exactly the failure
 mode this checklist exists to catch: the 2026-09-24 disk-full incident (`pg2-jw8ji`) traced back to
@@ -35,7 +35,7 @@ paths, and worked reference examples (`ollama-probe`, `zr-local-proxy-probe`, `c
 skill is a trigger + summary, not a fork of that content. If the underlying mechanisms change,
 update the canonical doc, not this skill's body.
 
-## The seven questions
+## The eight questions
 
 1. **Does the process show its own name, not `bash`?** Register through
    `phillipgreenii.system.launchdServices.{daemons,userAgents}`
@@ -120,6 +120,16 @@ update the canonical doc, not this skill's body.
    `systemd.services`-backed implementation of the same option API), not something to build ad
    hoc for one service. Ask first whether that work already exists on the operator's other
    (Linux) machine before starting it.
+
+8. **Which scheduling band does it run in?** Personal ADR 0063. A job _serves_ when another
+   process waits on it for an answer (a scrape, an RPC or HTTP call, a webhook, an OTLP push, a
+   reverse-proxied port, a launchd `Sockets` or `MachServices` endpoint). A serving job MUST NOT
+   run at `ProcessType = "Background"` (unset equals Standard) unless the operator decision is
+   recorded in `backgroundBand.decision` (CR-2 form, no bead id). Push heavy work to
+   `/usr/sbin/taskpolicy -b` children or a separate Background client job. Every Background job
+   MUST declare `backgroundBand = { serves; reason; }` (registry entry) or
+   `phillipgreenii.system.launchdServices.rawBackgroundBands.<label>` (raw job), with a one-line
+   reason.
 
 ## When this doesn't fully apply
 

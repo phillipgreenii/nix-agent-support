@@ -12,7 +12,11 @@
 # coupling is exercised with a STUB option set declared here.
 #
 # All values are EXAMPLE values.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   withPlatform = isDarwin: {
     pkgs' = pkgs // {
@@ -102,7 +106,9 @@ let
           // cfg;
         }
       ]
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      )
       ++ lib.optional (control != null) (
         { lib, ... }:
         {

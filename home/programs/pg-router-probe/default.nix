@@ -126,6 +126,10 @@ in
             runAtLoad = false;
             keepAlive = false;
             healthCheck = false;
+            backgroundBand = {
+              serves = false;
+              reason = "A periodic stale-lander probe that nothing waits on for an answer; it files its result and exits.";
+            };
             serviceConfig = {
               StartInterval = ls.intervalSeconds;
               Nice = 10;

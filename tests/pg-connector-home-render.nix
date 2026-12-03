@@ -9,7 +9,11 @@
 #
 # All values below are EXAMPLE values for fixtures only. The real machine
 # registration (base_url, real queries) lives in the consuming machine flake.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   # evaluateWith: the whole evaluated module set, for a scenario's cfg and an
   # osConfig (null models a standalone home-manager activation). `pkgs'` lets a
@@ -72,7 +76,9 @@ let
       ]
       # personal's HM launchdServices option, stubbed (this flake has no input
       # on personal; see tests/launchd-registry-stub.nix).
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      );
     };
   evaluate = evaluateWith { };
 

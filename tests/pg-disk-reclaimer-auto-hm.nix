@@ -7,7 +7,11 @@
 #
 # Returns { failures; caseCount; registry; }: `registry` is the rendered registry.json
 # of the default configuration, which the check validates with the real CLI.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   withPlatform =
     isDarwin:
@@ -105,7 +109,9 @@ let
         }
         cfg
       ]
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      );
     }).config;
 
   autoOn.phillipgreenii.programs.pg-disk-reclaimer.auto.enable = true;

@@ -1881,6 +1881,10 @@
           };
           inherit (pkgs) lib;
 
+          # The shared Background-band rule (nix-repo-base lib), handed to the tests
+          # that import the launchd registry stub so the stub mirrors its bandType.
+          launchdBackgroundBand = phillipgreenii-nix-base.lib.launchdBackgroundBand { inherit lib; };
+
           # This repo's Claude Code marketplace derivation, hoisted so every
           # consumer in this flake references the SAME build (no second builder eval).
           agentSupportMarketplace =
@@ -10210,6 +10214,7 @@
                 assert ua.serviceConfig.ExitTimeOut == 15;
                 assert enabled.phillipgreenii.observability.metricsTargets.pg-gwm.port == 9148;
                 assert enabled.phillipgreenii.observability.metricsTargets.pg-gwm.scrapeInterval == "60s";
+                assert enabled.phillipgreenii.observability.metricsTargets.pg-gwm.servedBy == "pg-gwm-exporter";
                 assert hasInfixNoCtx "pg-gwm serve" ua.script;
                 assert lib.hasInfix "--addr 127.0.0.1:9148" ua.script;
                 # serve reads the user config and registry: no --root.
@@ -14584,7 +14589,7 @@
               # check then validates the rendered registry with the real CLI.
               test-pg-disk-reclaimer-auto-hm =
                 let
-                  r = import ./tests/pg-disk-reclaimer-auto-hm.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-disk-reclaimer-auto-hm.nix { inherit lib pkgs launchdBackgroundBand; };
                 in
                 pkgs.runCommand "test-pg-disk-reclaimer-auto-hm"
                   {
@@ -14630,7 +14635,7 @@
               # whose outcomes contain no error, and re-checks the rendered file.
               test-pg-gwm-hm =
                 let
-                  r = import ./tests/pg-gwm-hm.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-gwm-hm.nix { inherit lib pkgs launchdBackgroundBand; };
                   reaperScript = pkgs.writeText "pg-gwm-reaper-script" r.script;
                 in
                 pkgs.runCommand "test-pg-gwm-hm"
@@ -14670,7 +14675,7 @@
               # tests/pg-router-probe-lander-stale-hm.nix, real module, stubbed registry).
               test-pg-router-probe-lander-stale-hm =
                 let
-                  r = import ./tests/pg-router-probe-lander-stale-hm.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-router-probe-lander-stale-hm.nix { inherit lib pkgs launchdBackgroundBand; };
                 in
                 pkgs.runCommand "test-pg-router-probe-lander-stale-hm" { } ''
                   ${lib.optionalString (r.failures != [ ]) ''
@@ -14695,7 +14700,7 @@
               # `pg-disk-reclaimer-tmp-sweep-test` hook.
               test-tmp-sweep =
                 let
-                  r = import ./tests/tmp-sweep.nix { inherit lib pkgs; };
+                  r = import ./tests/tmp-sweep.nix { inherit lib pkgs launchdBackgroundBand; };
                   hostPathFree = lib.fileset.toSource {
                     root = ./.;
                     fileset = ./home/programs/tmp-sweep;
@@ -14771,7 +14776,7 @@
               # (tests/host-forensics-eval.nix). Fails when the import is missing.
               test-host-forensics-eval =
                 let
-                  r = import ./tests/host-forensics-eval.nix { inherit lib pkgs; };
+                  r = import ./tests/host-forensics-eval.nix { inherit lib pkgs launchdBackgroundBand; };
                 in
                 pkgs.runCommand "test-host-forensics-eval" { } (
                   if r.failures == [ ] then
@@ -19769,7 +19774,7 @@
               # test file's header); nothing is applied (no launchctl).
               test-pg-keep-awake-hm-launchd =
                 let
-                  r = import ./tests/pg-keep-awake-hm-launchd.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-keep-awake-hm-launchd.nix { inherit lib pkgs launchdBackgroundBand; };
                 in
                 pkgs.runCommand "pg-keep-awake-hm-launchd"
                   {
@@ -19864,7 +19869,7 @@
               # its argv and environment. Nothing is applied (no launchctl).
               test-pg-assistants-hm-launchd =
                 let
-                  r = import ./tests/pg-assistants-hm-launchd.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-assistants-hm-launchd.nix { inherit lib pkgs launchdBackgroundBand; };
                 in
                 pkgs.runCommand "pg-assistants-hm-launchd"
                   {
@@ -20043,7 +20048,9 @@
               # reports the control state directory's ends/ root. Nothing is applied.
               test-pg-claude-code-recorder-hm-launchd =
                 let
-                  r = import ./tests/pg-claude-code-recorder-hm-launchd.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-claude-code-recorder-hm-launchd.nix {
+                    inherit lib pkgs launchdBackgroundBand;
+                  };
                   bin = "${r.live.package}/bin/pg-claude-code-recorder";
                 in
                 pkgs.runCommand "pg-claude-code-recorder-hm-launchd"
@@ -20758,7 +20765,7 @@
               # generate -- no package build.
               test-pg-connector-home-rendering =
                 let
-                  rendered = import ./tests/pg-connector-home-render.nix { inherit lib pkgs; };
+                  rendered = import ./tests/pg-connector-home-render.nix { inherit lib pkgs launchdBackgroundBand; };
                   fixtures = ./tests/fixtures/pg-connector-home;
                   goGithubInstances = ./packages/pg-connector/internal/registry/testdata/registry-github-instances.yaml;
                 in

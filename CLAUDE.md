@@ -88,6 +88,12 @@ consumer; `darwin/modules/pa-monitor` keeps only the system-scope Grafana wiring
 - Platform-gate the definition with `lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin`, never
   `mkIf`: a definition of an undeclared option errors even under `mkIf false`, and a linux host may
   not import personal's home module. Gate the ENTRY on `daemon.enable` with `mkIf`.
+- The stub also mirrors the registry's `backgroundBand` option (`{ serves; reason; decision; }`,
+  personal ADR 0063). Its type comes from the base rule
+  (`phillipgreenii-nix-base.lib.launchdBackgroundBand`), which the stub takes as a
+  `launchdBackgroundBand` argument: a test that imports the stub is a function of
+  `{ lib, pkgs, launchdBackgroundBand }` and the flake passes the rule in. A non-serving
+  Background job declares `backgroundBand = { serves = false; reason = "..."; }`.
 - `execPath` is unsupported in the HM scope (asserted by the option). `manageLogs.enable` IS supported there,
   hourly-only (`phillipgreenii-nix-personal` ADR 0056): the shared rotator covers the PRIMARY user's
   HM entries; there is no startup-rotation preamble in an HM wrapper. `manageLogs.enable` now DEFAULTS

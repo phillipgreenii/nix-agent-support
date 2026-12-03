@@ -165,6 +165,10 @@ in
             # Not a service that stays running: the activation health check would
             # misread the gap between runs as a failure.
             healthCheck = false;
+            backgroundBand = {
+              serves = false;
+              reason = "A timer-driven batch reap that nothing waits on for an answer; it runs to its deadline and exits.";
+            };
             serviceConfig = {
               StartInterval = cfg.reaper.intervalSeconds;
               Nice = 10;
@@ -205,6 +209,10 @@ in
             runAtLoad = false;
             keepAlive = false;
             healthCheck = false;
+            backgroundBand = {
+              serves = false;
+              reason = "A weekly audit that writes a metrics file for a scraper to read later; no caller waits on it.";
+            };
             serviceConfig = {
               StartCalendarInterval = {
                 Weekday = cfg.unmanagedAudit.weekday;

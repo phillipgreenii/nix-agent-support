@@ -113,6 +113,7 @@ in
       observability.metricsTargets.pg-gwm = {
         inherit (cfg) port;
         scrapeInterval = "60s";
+        servedBy = "pg-gwm-exporter";
       };
     };
   };

@@ -5,8 +5,11 @@
 # personal's lib/launchd-service-submodule.nix (personal ADR 0055); the real
 # composition is exercised at the terminal flake. Defaults are personal's too,
 # including manageLogs (enabled, its files defaulting to the entry's own
-# StandardOutPath and StandardErrorPath) and logCollection.
-{ lib, ... }:
+# StandardOutPath and StandardErrorPath) and logCollection. backgroundBand takes its
+# type from the shared base rule (phillipgreenii-nix-base.lib.launchdBackgroundBand,
+# personal ADR 0063), which importers pass in as `launchdBackgroundBand`.
+{ lib, launchdBackgroundBand }:
+_:
 let
   userAgentSubmodule = lib.types.submodule (
     { name, config, ... }:
@@ -83,6 +86,10 @@ let
             };
           };
           default = { };
+        };
+        backgroundBand = lib.mkOption {
+          type = launchdBackgroundBand.bandType;
+          default = null;
         };
         checkMode = lib.mkOption {
           type = lib.types.enum [

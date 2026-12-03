@@ -18,7 +18,11 @@
 # scripts (both roots, build-tmp only, claude-code-tmp only) and the matching
 # registry.json files, with the roots spelled /ROOT_PLACEHOLDER/<basename>, for the
 # bats suite to point at throwaway fixture roots.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
   hmLib = lib // {
     hm = (lib.hm or { }) // {
@@ -138,7 +142,9 @@ let
         { phillipgreenii.programs.pg-disk-reclaimer.enable = reclaimer; }
         cfg
       ]
-      ++ lib.optional declareLaunchd ./launchd-registry-stub.nix;
+      ++ lib.optional declareLaunchd (
+        import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+      );
     }).config;
 
   buildOn.phillipgreenii.programs.build-tmp = {
