@@ -164,6 +164,7 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 	if gitErr != nil {
 		reason := gitErr.Error()
 		cur.Status, cur.Reason, cur.Lease, cur.StatusSince = state.Broken, reason, nil, m.now()
+		cur.RemovalStarted = cur.RemovalStarted || removalStarted(gitErr)
 		_ = lk.Commit()
 		m.event(state.Event{
 			Kind: "broken", WorktreeID: id, LeaseID: leaseID, Name: name, Owner: owner,
@@ -192,6 +193,9 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 
 // removeWorktree unlocks, stops the file-system monitor of, and removes the
 // worktree at path.
+//
+// An error after the unlock is a removalStarted error: the worktree may be
+// half deleted.
 func (m *Manager) removeWorktree(ctx context.Context, path string) error {
 	// A retry after a failed removal meets a worktree already unlocked.
 	var ge *gitrun.GitError
@@ -199,9 +203,30 @@ func (m *Manager) removeWorktree(ctx context.Context, path string) error {
 		return err
 	}
 	if err := m.Prov.StopFSMonitor(ctx, path); err != nil {
-		return err
+		return markRemovalStarted(err)
 	}
-	return m.Prov.Remove(ctx, path)
+	return markRemovalStarted(m.Prov.Remove(ctx, path))
+}
+
+// removalStartedError marks a failure of a removal that had already unlocked
+// the worktree, which a killed git may have left half deleted.
+type removalStartedError struct{ err error }
+
+func (e *removalStartedError) Error() string { return e.err.Error() }
+func (e *removalStartedError) Unwrap() error { return e.err }
+
+// markRemovalStarted wraps a non-nil err as a removalStartedError.
+func markRemovalStarted(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &removalStartedError{err}
+}
+
+// removalStarted reports whether err came from a removal past its unlock.
+func removalStarted(err error) bool {
+	var r *removalStartedError
+	return errors.As(err, &r)
 }
 
 // registered reports whether path is a worktree git still knows: it holds a

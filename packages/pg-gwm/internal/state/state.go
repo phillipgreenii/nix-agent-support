@@ -102,6 +102,11 @@ type Worktree struct {
 	// A record that lacks it (written by an older build) is treated as
 	// possibly leased.
 	NeverLeased bool `json:"never_leased,omitempty"`
+	// RemovalStarted is true once a removal of this worktree got as far as
+	// unlocking it. Whatever a half-finished removal left (deleted tracked
+	// files) is not work, so a retry skips preservation. Any unsaved work
+	// was already preserved before that removal began.
+	RemovalStarted bool `json:"removal_started,omitempty"`
 }
 
 // Effective is the status a reader reports: a Leased worktree whose expiry has

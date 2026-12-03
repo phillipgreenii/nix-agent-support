@@ -472,11 +472,16 @@ func (r *reaper) removeWithin(w state.Worktree) error {
 	item.ctx = ictx
 	err := item.preserveAndRemove(w)
 	if err != nil && ictx.Err() != nil && r.ctx.Err() == nil {
+		started := removalStarted(err)
 		if deadlineHit() {
 			r.late = true
-			return fmt.Errorf("removing %s outlasted the reap deadline: %w", w.ID, gitrun.ErrTimedOut)
+			err = fmt.Errorf("removing %s outlasted the reap deadline: %w", w.ID, gitrun.ErrTimedOut)
+		} else {
+			err = fmt.Errorf("removing %s outlasted reap-item-timeout %s: %w", w.ID, limit.D, gitrun.ErrTimedOut)
 		}
-		return fmt.Errorf("removing %s outlasted reap-item-timeout %s: %w", w.ID, limit.D, gitrun.ErrTimedOut)
+		if started {
+			err = markRemovalStarted(err)
+		}
 	}
 	return err
 }
@@ -507,7 +512,10 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 		_ = m.Prov.Unlock(r.ctx, w.Path) // a locked leftover registration blocks the prune
 		return m.Prov.Prune(r.ctx)
 	}
-	if !m.neverLeased(w) {
+	// A removal that already unlocked the worktree may have been killed
+	// partway: what it deleted is not work, and any work was preserved
+	// before it began, so the retry goes straight to removal.
+	if !m.neverLeased(w) && !w.RemovalStarted {
 		if _, err := m.preserveIfNeeded(r.ctx, w); err != nil {
 			return err
 		}
@@ -533,6 +541,12 @@ func (r *reaper) settleRetry(w state.Worktree, gitErr error) {
 			continue
 		}
 		if gitErr != nil {
+			if removalStarted(gitErr) && !st.Worktrees[i].RemovalStarted {
+				// Recorded even for slow git: the next retry must not
+				// preserve what this removal deleted.
+				st.Worktrees[i].RemovalStarted = true
+				_ = lk.Commit()
+			}
 			if transient(gitErr) {
 				// Slow git is not damage: keep the record as it is (broken, its
 				// directory intact) for the next reap to retry, and say so once.

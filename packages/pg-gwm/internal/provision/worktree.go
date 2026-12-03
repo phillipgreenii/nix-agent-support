@@ -311,9 +311,32 @@ func (w *Worktree) Preserve(ctx context.Context, dir, branch, message string) er
 	if u.Blocker != "" {
 		return fmt.Errorf("%w: %s", ErrPreserveBlocked, u.Blocker)
 	}
-	if _, err := w.git(ctx, dir, "switch", "-c", branch); err != nil {
+	head, err := w.gitTrimNoIndex(ctx, dir, "rev-parse", "HEAD")
+	if err != nil {
 		return err
 	}
+	// The switch runs no hooks: a repository's post-checkout hook may fail on
+	// a tree that is already damaged, and its exit status is the switch's.
+	switchArgs := append(append([]string{}, skipHooks...), "switch", "-c", branch)
+	if _, err := w.git(ctx, dir, switchArgs...); err != nil {
+		return err
+	}
+	if err := w.commitPreserved(ctx, dir, message); err != nil {
+		// Nothing was committed, so the new branch holds nothing: put the
+		// worktree back on the commit it started from and delete the branch,
+		// so a failed attempt leaves no empty preserved branch behind.
+		undo := context.WithoutCancel(ctx)
+		back := append(append([]string{}, skipHooks...), "switch", "--detach", head)
+		if _, uerr := w.git(undo, dir, back...); uerr == nil {
+			_, _ = w.git(undo, w.repo, "branch", "-D", branch)
+		}
+		return err
+	}
+	return nil
+}
+
+// commitPreserved adds every change and commits it, hooks and signing off.
+func (w *Worktree) commitPreserved(ctx context.Context, dir, message string) error {
 	if _, err := w.git(ctx, dir, "add", "-A"); err != nil {
 		return err
 	}

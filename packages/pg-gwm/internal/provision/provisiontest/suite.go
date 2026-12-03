@@ -174,6 +174,8 @@ func Run(t *testing.T, newProv func(t *testing.T, repo *gitfixture.Repo) provisi
 		{"preserve", testPreserve},
 		{"preserve without identity or with gpgsign and a failing hook", testPreserveHostile},
 		{"preserve blocked", testPreserveBlocked},
+		{"preserve runs no hooks", testPreserveNoHooks},
+		{"preserve failure leaves no branch", testPreserveFailureLeavesNoBranch},
 		{"remove", testRemove},
 		{"prune", testPrune},
 		{"stop fsmonitor", testStopFSMonitor},
@@ -436,6 +438,43 @@ func testPreserveBlocked(t *testing.T, e *env) {
 	}
 	if out := e.git(e.repo.Dir, "branch", "--list", "pg-gwm/kept"); out != "" {
 		t.Errorf("blocked preserve created a branch: %q", out)
+	}
+}
+
+func testPreserveNoHooks(t *testing.T, e *env) {
+	dir := e.create("wt1")
+	ran := filepath.Join(e.path("scratch-hook-ran"))
+	e.hook("post-checkout", "echo ran > "+ran+"\nexit 1\n")
+	e.write(dir, "a.txt", "dirty\n")
+	if err := e.p.Preserve(t.Context(), dir, "pg-gwm/kept", "body"); err != nil {
+		t.Fatalf("preserve with a failing post-checkout hook: %v", err)
+	}
+	if got := e.git(dir, "branch", "--show-current"); got != "pg-gwm/kept" {
+		t.Errorf("branch = %q", got)
+	}
+	if e.exists(ran) {
+		t.Error("the post-checkout hook ran")
+	}
+}
+
+func testPreserveFailureLeavesNoBranch(t *testing.T, e *env) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads a file with no permissions")
+	}
+	dir := e.create("wt1")
+	old := e.git(dir, "rev-parse", "HEAD")
+	e.write(dir, "secret.txt", "x")
+	if err := os.Chmod(filepath.Join(dir, "secret.txt"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.p.Preserve(t.Context(), dir, "pg-gwm/kept", "body"); err == nil {
+		t.Fatal("Preserve of an unreadable file succeeded")
+	}
+	if out := e.git(e.repo.Dir, "branch", "--list", "pg-gwm/kept"); out != "" {
+		t.Errorf("failed preserve left a branch: %q", out)
+	}
+	if got := e.git(dir, "rev-parse", "HEAD"); got != old {
+		t.Errorf("head = %s, want %s", got, old)
 	}
 }
 

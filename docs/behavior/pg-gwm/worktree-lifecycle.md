@@ -190,7 +190,11 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   so the correct commit can be made: `pg-gwm lease -b <your-branch> <this branch>` (a branch of the
   requester's own, not the `pg-gwm/` branch, which `lease` refuses to create and `preserved prune` will not
   delete from under a requester), then `git reset --soft HEAD~1`. The
-  lease's own branch MUST NOT move. If the work cannot be preserved (a merge or rebase in progress,
+  lease's own branch MUST NOT move. Preservation MUST run no git hooks at all: the switch that creates the
+  branch skips them as the commit does, because a repository hook (post-checkout) can fail on a tree
+  that is already damaged, and its exit status is the switch's. If preservation fails after the branch
+  was created and before anything was committed, the worktree MUST be put back on the commit it started
+  from and the new branch deleted, so failed attempts leave no empty `dirty-reaped-` branch. If the work cannot be preserved (a merge or rebase in progress,
   changes inside a submodule), the worktree MUST be marked `broken` and nothing about it removed,
   switched or handed out. A worktree reap created to meet `min` that no lease has taken yet MUST NOT be
   preserved: nothing was written into it on anyone's behalf, and a tree left half-deleted by an

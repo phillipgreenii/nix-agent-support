@@ -93,7 +93,11 @@ Extensions:
   holds no `.git` link, or the repository does not list it as a worktree), nothing is left for git to
   preserve and every git command inside it fails, so the retry MUST delete the leftover directory,
   prune the registration and drop the record, without running git inside it; the directory's untracked
-  files are not preserved. A missing directory
+  files are not preserved. A removal that got as far as unlocking the worktree may be killed partway (the
+  reap deadline) and leave it unlocked with tracked files deleted; the manager MUST record that the
+  removal started, even when the failure was a git timeout, and the next retry MUST NOT preserve such a
+  worktree (any unsaved work was preserved before that removal began) but go straight to removal, so the
+  deleted files are never saved as a branch of deletions and no preserved branch appears. A missing directory
   MUST be handled by unlocking, pruning its registration and dropping its record, never by deleting a
   branch. When `worktree-root` itself is missing, reap MUST change nothing in that repository and warn.
 - **`INV-GWM-31`** <!-- uuid: 890a6355-fead-4a95-9821-dbaf85814f3b --> — Every repository operation

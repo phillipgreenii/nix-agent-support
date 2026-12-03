@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -893,5 +894,52 @@ func TestReapAllSlowCreateDoesNotDelayOtherRecords(t *testing.T) {
 	}
 	if got, ok := rec.Repos[e.m.Repo.Label]; !ok || got.Outcome != ReapDeadline {
 		t.Errorf("slow repository entry = %+v (ok %v)", got, ok)
+	}
+}
+
+// killedRemove deletes the tracked files of the worktree and then fails with
+// slow git, as a git worktree remove killed by the reap deadline leaves it.
+type killedRemove struct {
+	provision.Provisioner
+	on atomic.Bool
+}
+
+func (k *killedRemove) Remove(ctx context.Context, dir string) error {
+	if k.on.Load() {
+		_ = os.Remove(filepath.Join(dir, "tracked.txt"))
+		return fmt.Errorf("git worktree remove: %w", gitrun.ErrTimedOut)
+	}
+	return k.Provisioner.Remove(ctx, dir)
+}
+
+// A worktree whose removal was killed partway (unlocked, tracked files
+// deleted, nothing else) is removed by the next retry; the deleted files are
+// not saved as work, so no preserved branch appears.
+func TestReapBrokenRetryOfHalfRemovedWorktreeRemovesWithoutPreserving(t *testing.T) {
+	e := newFakeEnv(t)
+	e.commitFile("tracked.txt", "one\n")
+	kr := &killedRemove{Provisioner: e.m.Prov}
+	e.m.Prov = kr
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	w, _ := e.worktreeOf(rec.ID)
+	e.seed(func(st *state.State) { st.Worktrees[0].Status, st.Worktrees[0].Lease = state.Broken, nil })
+
+	kr.on.Store(true)
+	e.mustReap(ReapOptions{})
+	got, ok := e.worktreeOf(rec.ID)
+	if !ok || got.Status != state.Broken || !got.RemovalStarted {
+		t.Fatalf("after the killed removal: ok=%v %+v", ok, got)
+	}
+	if exists(filepath.Join(w.Path, "tracked.txt")) {
+		t.Fatal("the fake removal did not delete the tracked file")
+	}
+
+	kr.on.Store(false)
+	res := e.mustReap(ReapOptions{})
+	if _, ok := e.worktreeOf(rec.ID); ok || exists(w.Path) || len(res.Removed) != 1 {
+		t.Errorf("retry: res=%+v present=%v", res, ok)
+	}
+	if b := e.fake.branchesWithPrefix("pg-gwm/dirty-reaped-"); len(b) != 0 {
+		t.Errorf("preserved branches: %v", b)
 	}
 }
