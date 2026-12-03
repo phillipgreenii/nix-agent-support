@@ -10,7 +10,6 @@ pb/commands/unblock-human-beads.md | docs/guides/bead-label-vocabulary.md | foll
 pb/commands/unblock-human-beads.md | nix-agent-support | follow-up | 2026-12-03 | same sentences name the repository
 pb/commands/unstick-beads.md | docs/guides/bead-label-vocabulary.md | follow-up | 2026-12-03 | vocabulary page path; outside the phases of this plan
 pb/commands/unstick-beads.md | nix-agent-support | follow-up | 2026-12-03 | same sentence names the repository
-pb/skills/drain-one/references/rules.md | docs/guides/bead-label-vocabulary.md | P5 | 2026-12-03 | vocabulary page path in the per-bead rules
 pb/skills/drain-stuck/SKILL.md | docs/guides/bead-label-vocabulary.md | P4 | 2026-12-03 | vocabulary page path; P4 drops the path and keeps the rule text
 pb/skills/drain-stuck/SKILL.md | nix-agent-support | P4 | 2026-12-03 | same sentence names the repository
 pb/skills/pb-gate-lifecycle/SKILL.md | nix-agent-support | follow-up | 2026-12-03 | an instruction that builds inside the repository; outside the phases of this plan

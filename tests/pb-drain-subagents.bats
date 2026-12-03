@@ -117,8 +117,8 @@ check_sites() {
 }
 
 @test "CURATED PATH unchanged" {
-  grep -qF 'plan-decompose:packet-implementer' "$work/skills/drain-one/references/delegate.md"
-  sed -i.bak 's/plan-decompose:packet-implementer/x/g' "$work/skills/drain-one/references/delegate.md"
-  run grep -qF 'plan-decompose:packet-implementer' "$work/skills/drain-one/references/delegate.md"
+  grep -qF 'plan-decompose:packet-implementer' "$work/skills/drain-one/references/delegate-curated.md"
+  sed -i.bak 's/plan-decompose:packet-implementer/x/g' "$work/skills/drain-one/references/delegate-curated.md"
+  run grep -qF 'plan-decompose:packet-implementer' "$work/skills/drain-one/references/delegate-curated.md"
   [ "$status" -ne 0 ]
 }

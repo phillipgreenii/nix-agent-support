@@ -1,6 +1,6 @@
 # drain-one reference: LAND (step 6)
 
-Read in full when step 6 of `SKILL.md` applies. Moved verbatim from /drain-beads step 6; `ID`, `<work-branch>`, the release policy and the tracker section are defined in `SKILL.md`.
+Read in full when step 6 of `SKILL.md` applies. It holds the lander dispatch, the verification of its verdict, what LANDED means per strategy, the push authority and the race and stopped-land handling; `ID`, `<work-branch>`, the release policy and the tracker section are defined in `SKILL.md`.
 
 6. **LAND via a dedicated LANDER SUBAGENT** (the agent named by the rule "Which agent receives a drain dispatch" in `references/rules.md`: `pb:drain-lander`, no `model` or `effort`) — dispatched synchronously, ONE at a
    time, never in parallel with another land and never fanned out. Landing must
@@ -85,6 +85,13 @@ state,isDraft` must show OPEN and draft (cwd cannot be assumed); record
      push UPDATES it and a second PR MUST NOT be opened. The PR MUST be a
      DRAFT (`gh pr create --draft`); if it came back non-draft, convert it
      immediately with `gh pr ready --undo <number>`.
+
+   **Landing goes through the dispatcher, locally or by PR.** Landing MUST go through
+   `integrate-branch:integrate-branch` with NO handler named, so every repo lands by the strategy IT
+   declares in `pgii-integrate-branch.strategy`. Where that resolves to `ff-merge-to-main`, do NOT
+   push to origin and do NOT open PRs: landing is local only. Where it resolves to `pull-request`,
+   the worktree and branch MUST be KEPT rather than retired (PR-4), and merging the PR MUST NOT be
+   done (the handler's PR-3).
 
    **Autonomy — push and draft-PR are PRE-AUTHORIZED; merging is not.** When
    the resolved strategy is `pull-request`, you MAY push `<work-branch>` and

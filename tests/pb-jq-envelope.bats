@@ -204,8 +204,8 @@ mutant_dir() {
   [ "$output" = "null" ]
 }
 
-@test "delegate.md stamp-refusal metadata read agrees in both shapes" {
-  cmd="$(grab skills/drain-one/references/delegate.md "{parent, metadata}")"
+@test "delegate-curated.md stamp-refusal metadata read agrees in both shapes" {
+  cmd="$(grab skills/drain-one/references/delegate-curated.md "{parent, metadata}")"
   both_shapes "$cmd" id=tst-cur
   [ "$(jq -r '.metadata.pd_curated_rev' <<<"$output")" = "3" ]
 }

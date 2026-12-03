@@ -23,8 +23,16 @@ P1 | - | pb/skills/drain-one/SKILL.md | ESCALATES it through
 P1 | - | pb/skills/drain-one/references/land.md | stopped:eval-failed
 P1 | - | pb/skills/drain-one/references/delegate.md | Report statuses (both paths)
 P1 | - | pb/skills/drain-one/references/delegate-curated.md | STAMP REFUSAL
-P1 | P5 | pb/skills/drain-one/references/rules-more.md | NEEDS: SCOPE:
 P5 | - | pb/skills/drain-one/references/hazards.md | NEEDS: SCOPE:
+P5 | - | pb/skills/drain-one/references/hazards.md | is ADVISORY for drain and pool claims
+P5 | - | pb/skills/drain-one/references/hazards.md | MAY enable `bd reclaim`, or any reaper keyed on lease expiry
+P5 | - | pb/skills/drain-one/references/hazards.md | worker heartbeats or pg-router heartbeats have first been chosen
+P5 | - | pb/skills/drain-one/references/hazards.md | MUST NOT halt the land
+P5 | - | pb/skills/drain-one/references/finish.md | --force-unlanded-branch-removal
+P5 | - | pb/skills/drain-one/references/finish.md | Landing locally leaves commits unpushed
+P5 | - | pb/skills/drain-one/references/rules.md | references/hazards.md
+P5 | - | pb/skills/drain-one/references/rules-more.md | references/hazards.md
+P5 | - | pb/commands/drain-beads.md | `references/hazards.md`
 P1 | P4 | beads-lifecycle/skills/beads-lifecycle/SKILL.md | NEVER a defer reason
 P4 | - | beads-lifecycle/skills/beads-lifecycle/references/blocker-modeling.md | NEVER a defer reason
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-1**

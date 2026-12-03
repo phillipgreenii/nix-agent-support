@@ -266,11 +266,13 @@ check_split() {
   }
   has_all "$(cat "$d/delegate.md")" 'references/delegate-curated.md' 'Stall-phrase check' \
     '**Report statuses (both paths).**' || return 1
-  has_all "$(cat "$d/rules.md")" 'references/rules-more.md' 'Which agent receives a drain dispatch' || return 1
+  has_all "$(cat "$d/rules.md")" 'references/hazards.md' 'references/finish.md' 'Which agent receives a drain dispatch' || return 1
   has_all "$(cat "$d/land.md")" 'references/land-pinned.md' 'OBSERVED' || return 1
   has_all "$(cat "$d/delegate-curated.md")" '**CURATED PATH.**' '**STAMP REFUSAL' 'pb drain reclaim' || return 1
   has_all "$(cat "$d/land-pinned.md")" 'Self-pinned recovery' 'PINNED' || return 1
-  has_all "$(cat "$d/rules-more.md")" 'is ADVISORY for drain and pool claims' 'OVERSIZE' || return 1
+  has_all "$(cat "$d/hazards.md")" 'is ADVISORY for drain and pool claims' 'OVERSIZE' 'MUST NOT halt the land' || return 1
+  has_all "$(cat "$d/finish.md")" '--force-unlanded-branch-removal' 'Landing locally leaves commits unpushed' || return 1
+  has_all "$(cat "$d/rules-more.md")" 'references/hazards.md' 'references/finish.md' || return 1
 }
 
 @test "core files stay small and each moved section is reachable by a Read instruction" {
@@ -291,4 +293,31 @@ check_split() {
   run check_split "$work"
   [ "$status" -ne 0 ]
   [ "$output" = "missing: references/land-pinned.md" ]
+}
+
+@test "split mutant: dropping the hazards Read pointer from rules.md is caught" {
+  strip "$work/skills/drain-one/references/rules.md" 'references/hazards.md'
+  run check_split "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: references/hazards.md" ]
+}
+
+@test "split mutant: dropping the lease-advisory phrase from hazards.md is caught" {
+  strip "$work/skills/drain-one/references/hazards.md" 'is ADVISORY for drain and pool claims'
+  run check_split "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: is ADVISORY for drain and pool claims" ]
+}
+
+@test "split mutant: dropping the unpushed-commits rule from finish.md is caught" {
+  strip "$work/skills/drain-one/references/finish.md" 'Landing locally leaves commits unpushed'
+  run check_split "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: Landing locally leaves commits unpushed" ]
+}
+
+@test "the topic-map stub carries none of the moved rules' pinned phrases" {
+  stub="$work/skills/drain-one/references/rules-more.md"
+  run grep -F -e 'is ADVISORY for drain and pool claims' -e 'NEEDS: SCOPE:' -e 'MAY enable `bd reclaim`' "$stub"
+  [ "$status" -eq 1 ]
 }

@@ -20,7 +20,7 @@ worktree/set path from ISOLATE. Layer these two overrides on top of its own stoc
   for claiming.
 - It MUST NOT close or re-`defer` the bead at closeout (its step-2 stamp-refusal release is
   not closeout and stands — see STAMP REFUSAL below). CLAIM/LAND/CLEANUP/CLOSE stay in
-  THIS session (see "Rules" → "Orchestrator vs subagent"). Instead it MUST end its turn with
+  THIS session (see `references/rules.md`, first bullet). Instead it MUST end its turn with
   a report classified into the four statuses of **Report statuses (both paths)** in `delegate.md`
   (`done` / `done-pending-apply-verification` / `stuck` / `needs-more-repos`), carrying the
   gate-evidence and repos-touched requirements stated there.

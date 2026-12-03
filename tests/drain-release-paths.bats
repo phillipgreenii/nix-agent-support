@@ -17,13 +17,13 @@ setup() {
   chmod -R u+w "$MUT"
 }
 
-@test "the real tree: all thirteen release sites carry a valid marker" {
+@test "the real tree: all twelve release sites carry a valid marker" {
   DRP_ROOT="$REPO" run bash "$SCRIPT"
   [ "$status" -eq 0 ]
-  [[ "$output" == "ok: 13 release sites"* ]]
+  [[ "$output" == "ok: 12 release sites"* ]]
 }
 
-@test "the markers number exactly thirteen and exist only in the three drain paths" {
+@test "the markers number exactly twelve and exist only in the three drain paths" {
   run grep -rc 'release-site:' "$REPO/claude-marketplace" --include='*.md'
   total=0
   while IFS=: read -r f c; do
@@ -33,7 +33,7 @@ setup() {
       *) echo "unexpected marker in $f" >&2; return 1 ;;
     esac
   done <<<"$output"
-  [ "$total" -eq 13 ]
+  [ "$total" -eq 12 ]
 }
 
 @test "mutant: a marker removed from a stuck-exit site fails naming the file" {

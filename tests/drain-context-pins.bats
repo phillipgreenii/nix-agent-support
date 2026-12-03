@@ -58,9 +58,9 @@ trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; printf '%s' "${s%"${s##*[
   done < <(rows)
 }
 
-@test "the dated NEEDS: SCOPE: row targets rules-more.md until P5 and hazards.md since P5" {
+@test "the NEEDS: SCOPE: row targets hazards.md since P5 and no row still targets rules-more.md for it" {
   run grep -E '^P1 \| P5 \| pb/skills/drain-one/references/rules-more.md \| NEEDS: SCOPE:' "$TABLE"
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   run grep -E '^P5 \| - \| pb/skills/drain-one/references/hazards.md \| NEEDS: SCOPE:' "$TABLE"
   [ "$status" -eq 0 ]
 }

@@ -1,6 +1,6 @@
 # drain-one reference: per-bead rules
 
-Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. These are the per-bead rules moved verbatim from /drain-beads; the loop-only rules (claim sourcing, epic drill-down, the freshness SELF-CHECK, `--monitor-if-empty`) stay in that command. `ID`, `<work-branch>`, the release policy, session mode and tracker section are defined in `SKILL.md`.
+Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. This file holds the per-bead rules every drain applies; the loop-only rules (claim sourcing, epic drill-down, the freshness SELF-CHECK, `--monitor-if-empty`) stay in that command. `ID`, `<work-branch>`, the release policy, session mode and tracker section are defined in `SKILL.md`.
 
 - Orchestrator vs subagent: CLAIM, GATE, CLEANUP, CLOSE stay in THIS session;
   each bead's IMPLEMENTATION goes to one subagent and its LANDING to another
@@ -23,7 +23,7 @@ Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. These are the per-bead rule
 - A bead an agent cannot finish is ESCALATED (`escalated` plus a findings comment, claim
   released in the same update), never labeled `human` by the agent: the escalation-triager
   decides, and only a bead it cannot resolve reaches the operator as `human` + `attention`
-  (`beads-lifecycle` LV-1..LV-4, `docs/guides/bead-label-vocabulary.md`). `human` means A
+  (`beads-lifecycle` LV-1..LV-4). `human` means A
   PERSON IS THE BLOCKER, never "not workable right now". All escalating, mooting, and
   dependency conversion goes through the
   `pb:drain-stuck` skill, which enforces the freshness probes (F-1..F-10), the
@@ -49,17 +49,18 @@ Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. These are the per-bead rule
   repeatable failure routes to STUCK.
 - Never use `--no-verify`; fix hook violations instead.
 
-### Situational rules (Read `references/rules-more.md` in full when any of these applies)
+### Situational rules (Read the named file in full when its topic applies)
 
-- ordering of teardown for a workforest set, or any wish to force its removal;
-- a curated packet's stamp refusal (also `references/delegate-curated.md`);
-- an OVERSIZE or UNDER-SCOPED packet, or a leftover-isolation follow-up;
-- your own session possibly pinned, or the canonical clone off its primary branch or dirty;
-- a persistent `bd` failure (schema-migration refusal, a `DOWN` router resource), or a question
-  about the `bd` claim lease and `bd reclaim`;
-- a brief or bead that mentions mutation testing;
-- the landing strategy's push, draft-PR and local-only limits; `pn:applied` gating scope for a
-  `done-pending-apply-verification` outcome; unpushed commits after a local land.
+- teardown ordering for a workforest set, or any wish to force its removal: `references/finish.md`;
+- a curated packet's stamp refusal: `references/delegate-curated.md`;
+- an OVERSIZE or UNDER-SCOPED packet, or a leftover-isolation follow-up: `references/hazards.md`;
+- your own session possibly pinned: `references/land-pinned.md`;
+- the canonical clone off its primary branch or dirty, a persistent `bd` failure (schema-migration
+  refusal, a `DOWN` router resource), the `bd` claim lease or `bd reclaim`, or a brief or bead that
+  mentions mutation testing: `references/hazards.md`;
+- the landing strategy's push, draft-PR and local-only limits: `references/land.md`;
+- `pn:applied` gating scope for a `done-pending-apply-verification` outcome: `references/post-deploy-gate.md`;
+- unpushed commits after a local land: `references/finish.md`.
 
 ### Which agent receives a drain dispatch
 

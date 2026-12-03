@@ -1,6 +1,6 @@
 # drain-one reference: POST-DEPLOY VERIFICATION GATE
 
-Read in full when FINISH (step 7) routes a `done-pending-apply-verification` bead here. Moved verbatim from /drain-beads.
+Read in full when FINISH (step 7) routes a `done-pending-apply-verification` bead here. It holds the `pn:applied` gate procedure, its SCOPE note and the `human`-child fallback.
 
 ## POST-DEPLOY VERIFICATION GATE (use INSTEAD of `human` for deploy-only tails)
 
@@ -101,6 +101,15 @@ take the FALLBACK below even though the repo/strategy conditions are met.
 (Discovered live: `tc-satmb` and `tc-vpaki`, two homelab k8s-manifest-only
 drain beads whose `pn:applied` gates had to be manually caught and converted to
 `human` follow-ups after this was noticed.)
+
+**Scope in one rule.** Post-deploy `pn:applied` gating applies ONLY to a pn-workspace member repo
+landed via `ff-merge-to-main` WHOSE CHANGED FILES are actually applied by the terminal host's own
+`pn workspace apply`; repo and strategy alone are necessary but NOT sufficient (the SCOPE note
+above). Outside that, including a same-repo change deployed by a k8s `just deploy <cluster>` or a
+`just deploy-remote` to a non-terminal machine, a `done-pending-apply-verification` outcome MUST
+take the `human`-child FALLBACK below. It MUST NOT create an unresolvable gate (or, worse, one that
+resolves on an unrelated apply and proves nothing about the real deployment), and MUST NOT route to
+STUCK.
 
 **FALLBACK when the gate path does NOT apply** (repo outside a pn-workspace, or
 resolved strategy `pull-request`): file the verification child as a `human`

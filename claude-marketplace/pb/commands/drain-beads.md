@@ -118,7 +118,7 @@ only things that end it are the stop reasons in DL-2.
   - (c) a persistent `bd` failure (see below), five consecutive failed claim or list
     attempts each after a back-off, an unattended stale-command halt (see CLAIM step 1), or
     a canonical clone found off its primary branch or dirty (the HALT in `pb:drain-one`'s
-    `references/rules.md`) forces it. Before stopping on (c), a held claim MUST be released <!-- release-site: commented -->
+    `references/hazards.md`) forces it. Before stopping on (c), a held claim MUST be released <!-- release-site: commented -->
     per B-1/B-2 (`bd update <id> --status open --assignee "" --actor "ID"`) with its
     worktree and branch kept, except where the stale-command halt says to leave it parked.
 - **DL-3 (per-bead summary, nice to have).** After each bead's outcome the session SHOULD
@@ -159,8 +159,8 @@ commits when you STOP") — UNLESS this session was invoked with `--monitor-if-e
 "--monitor-if-empty" below), in which case an empty result writes the DL-4 summary and then
 ARMS a recurring check instead of stopping. If it ERRORS (a bd/dolt blip), that is NOT "empty" →
 back off briefly and retry; never exit on an error — EXCEPT a persistent condition that
-is not a blip (see "Persistent bd failure is not a blip" under "Transient infra failures"
-in `pb:drain-one`'s `references/rules.md`), which MUST stop the loop. `bd ready` already excludes
+is not a blip (see "Persistent bd failure is not a blip"
+in `pb:drain-one`'s `references/hazards.md`), which MUST stop the loop. `bd ready` already excludes
 `in_progress`/`blocked`/`deferred`, so in-flight work is excluded automatically;
 `human`-labeled parked beads are excluded here too. Beads awaiting post-deploy
 verification are GATED (blocked), so they are absent from `bd ready` as well —

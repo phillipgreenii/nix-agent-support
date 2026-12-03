@@ -25,6 +25,8 @@ CONSUMERS=(
   pb/skills/drain-one/SKILL.md
   pb/skills/drain-one/references/rules.md
   pb/skills/drain-one/references/rules-more.md
+  pb/skills/drain-one/references/hazards.md
+  pb/skills/drain-one/references/finish.md
   pb/skills/drain-one/references/land.md
   pb/skills/drain-one/references/post-deploy-gate.md
   pb/skills/drain-one/references/delegate.md
@@ -228,7 +230,7 @@ plan-decompose/agents/phase-plan-verifier.md:1"
   s="$(stuck)"
   grep -qF 'NEEDS: SCOPE:' "$s"
   grep -qF 'NEEDS: DECISION:' "$s"
-  grep -qF 'NEEDS: SCOPE:' "$work/mp/pb/skills/drain-one/references/rules-more.md"
+  grep -qF 'NEEDS: SCOPE:' "$work/mp/pb/skills/drain-one/references/hazards.md"
   grep -qF 'NEEDS: SCOPE:' "$work/mp/plan-decompose/agents/packet-implementer.md"
   grep -qF 'NEEDS: SCOPE:' "$work/mp/plan-decompose/skills/plan-decompose/references/reconcile.md"
 }

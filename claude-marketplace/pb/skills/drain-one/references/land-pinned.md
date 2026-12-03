@@ -61,6 +61,5 @@ Check the resolved strategy the same cheap way the lander itself would —
   leave it `in_progress` under an actor id that can never come back to
   finish it (B-1). Do NOT add the `human` label either — no PERSON needs to decide
   anything about this bead; it only needs a session that is not pinned to
-  this worktree, same reasoning as the CLAIM-step SELF-CHECK's unattended
-  halt above being NOT a `human` park. Leave the worktree/branch exactly
+  this worktree. Leave the worktree/branch exactly
   as committed — nothing here is discarded. Then return to the caller with outcome `released`. Under release policy `park` (see `SKILL.md`), do NOT release to `open` as described above: ESCALATE the bead through `pb:drain-stuck` instead (a comment with the evidence plus `escalated`, released in the same update), because an open, unclaimed bead is re-offered within a minute, and return `released`.
