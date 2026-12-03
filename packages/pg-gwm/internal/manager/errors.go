@@ -101,6 +101,18 @@ func ErrCreatesInFlight(limit, inFlight int) *Error {
 	}
 }
 
+// ErrGitSlow is a lease that stopped because git timed out before it had
+// changed the worktree. It uses the busy code, so a requester retries; the
+// worktree is back in the pool.
+func ErrGitSlow(id, reason string) *Error {
+	return &Error{
+		Name: "busy", Code: exitcode.Busy,
+		Message: fmt.Sprintf("git was too slow to check worktree %s (%s); nothing was changed", id, reason),
+		Hint:    "retry in a moment: the host is loaded, and the worktree is back in the pool",
+		Details: map[string]any{"holder": "slow git", "id": id, "reason": reason},
+	}
+}
+
 // ErrMaxReached is a repository at max with nothing to reclaim.
 func ErrMaxReached(max int, counts map[state.Status]int, brokenIDs []string) *Error {
 	by := map[string]any{}

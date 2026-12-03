@@ -205,7 +205,7 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   leased and stays protected. If the unsaved-work check of an `available` worktree (or the switch to a
   detached head that follows it) times out, that shows only that git was slow: reap MUST leave the
   worktree `available`, MUST NOT record it as `broken`, and MUST report a warning; the next reap checks
-  again. A failure that is not a timeout still marks it `broken`. _(Operator rulings, Phillip, 2026-11-14: hooks skipped, "yes; the comment
+  again. A failure that is not a timeout still marks it `broken`. The same holds when a lease finds the check timing out on the `available` or `released` worktree it chose: before git has changed anything in it, the lease MUST put the worktree back to the status it had, MUST NOT record it as `broken`, and MUST fail with `busy` so the requester retries. _(Operator rulings, Phillip, 2026-11-14: hooks skipped, "yes; the comment
   should mention that", and "instruction on how to take the WIP commit and remove it but leave the WIP
   changes on the index".)_
 - **`INV-GWM-25`** <!-- uuid: c1d962b8-756a-42d6-ae3a-9d12bf5623e4 --> — When a reused worktree is

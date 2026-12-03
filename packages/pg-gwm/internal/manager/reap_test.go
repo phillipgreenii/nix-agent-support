@@ -943,3 +943,40 @@ func TestReapBrokenRetryOfHalfRemovedWorktreeRemovesWithoutPreserving(t *testing
 		t.Errorf("preserved branches: %v", b)
 	}
 }
+
+// A lease that reuses an available worktree whose git status times out under
+// host load shows only that git was slow: nothing was changed, so the worktree
+// goes back to the pool as it was (not broken) and the requester gets a
+// retry-later busy refusal; once git answers, the same worktree is leased.
+func TestLeaseStatusTimeoutDoesNotBreakWorktree(t *testing.T) {
+	tune := func(c *config.RepoConfig) { c.Reuse = true }
+	e := newFakeEnv(t, tune)
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+		t.Fatal(err)
+	}
+	before := e.state().Worktrees[0]
+	calls := e.timeoutStatus()
+
+	_, err := e.lease(LeaseRequest{Name: "b", Detach: true})
+	if calls.Load() == 0 {
+		t.Fatal("the unsaved-work check never ran")
+	}
+	var ce *Error
+	if !errors.As(err, &ce) || ce.Name != "busy" {
+		t.Fatalf("err = %v, want a busy refusal", err)
+	}
+	got := e.state().Worktrees
+	if len(got) != 1 || got[0].Status != before.Status || got[0].Lease != nil || got[0].Status == state.Broken {
+		t.Fatalf("worktree = %+v, want status %s with no lease", got, before.Status)
+	}
+	if strings.Contains(e.events(), `"kind":"broken"`) {
+		t.Errorf("a broken event was written: %s", e.events())
+	}
+
+	e.fake.timeoutStatus.Store(false)
+	rec2 := e.mustLease(LeaseRequest{Name: "b", Detach: true})
+	if rec2.ID != rec.ID {
+		t.Errorf("retry leased %s, want the same worktree %s", rec2.ID, rec.ID)
+	}
+}

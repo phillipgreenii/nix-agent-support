@@ -42,7 +42,11 @@ type plan struct {
 	w          state.Worktree
 	spec       provision.BranchSpec
 	switchOnly bool // an available worktree is switched, not created
-	opHold     func()
+	// priorStatus and priorSince are what a switched worktree was before the
+	// lease took it, to put back when the lease is declined untouched.
+	priorStatus state.Status
+	priorSince  time.Time
+	opHold      func()
 }
 
 // Lease follows the lease algorithm: validate, select or create under the
@@ -238,6 +242,7 @@ func (m *Manager) reserve(ctx context.Context, r LeaseRequest, mayReclaim bool) 
 		if err != nil {
 			continue // another command is working on it
 		}
+		p.priorStatus, p.priorSince = c.Status, c.StatusSince
 		c.Lease, c.Status, c.StatusSince = lease, state.Preparing, now
 		p.w, p.switchOnly, p.opHold = *c, true, rel
 		break
@@ -483,6 +488,9 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 		prior := p.w
 		prior.Lease = nil
 		if _, err := m.preserveIfNeeded(ctx, prior); err != nil {
+			if errors.Is(err, errUntouched) && transient(err) && ctx.Err() == nil {
+				return m.decline(ctx, p, err)
+			}
 			return m.fail(ctx, p, err)
 		}
 		if _, err := m.Prov.RemoveStaleIndexLock(p.w.Path, m.Cfg.IndexLockStaleAfter.D); err != nil {
@@ -579,6 +587,29 @@ func (m *Manager) lockDetached(ctx context.Context) (*state.Locked, context.Canc
 		return nil, nil, err
 	}
 	return lk, cancel, nil
+}
+
+// decline puts a worktree the lease took back to the status it had, because
+// the lease stopped before git changed anything in it and only because git was
+// slow: the worktree is no worse for it, so it is not marked broken. The
+// requester gets a retry-later busy refusal.
+func (m *Manager) decline(ctx context.Context, p *plan, cause error) (Record, error) {
+	if lk, cancel, err := m.lockDetached(ctx); err == nil {
+		for i := range lk.State().Worktrees {
+			w := &lk.State().Worktrees[i]
+			if w.ID == p.w.ID {
+				w.Status, w.StatusSince, w.Lease = p.priorStatus, p.priorSince, nil
+			}
+		}
+		_ = lk.Commit()
+		lk.Unlock()
+		cancel()
+	}
+	m.event(state.Event{
+		Kind: "lease-declined", WorktreeID: p.w.ID, LeaseID: p.w.Lease.ID, Name: p.w.Lease.Name,
+		Owner: p.w.Lease.Owner, Outcome: "retry", Details: map[string]any{"reason": cause.Error()},
+	})
+	return Record{}, ErrGitSlow(p.w.ID, cause.Error())
 }
 
 // fail records the prepared worktree as broken (its name is free again) and

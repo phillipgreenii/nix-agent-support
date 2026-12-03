@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -73,6 +74,16 @@ To take the commit back off and keep its changes staged, make a branch of your o
 `, name, leaseID, branch, preservedBranch)
 }
 
+// errUntouched matches an error from a step that ran before git changed
+// anything in the worktree (the read-only unsaved-work check).
+var errUntouched = errors.New("nothing in the worktree was changed")
+
+// untouched marks err as having left the worktree as it was.
+type untouched struct{ err error }
+
+func (u untouched) Error() string   { return u.err.Error() }
+func (u untouched) Unwrap() []error { return []error{u.err, errUntouched} }
+
 // preserveIfNeeded saves w's unsaved work on a preserved branch before the
 // worktree is reclaimed or handed out. It holds no lock while git runs and
 // takes the repository lock only to record the result. It returns the branch
@@ -82,7 +93,7 @@ To take the commit back off and keep its changes staged, make a branch of your o
 func (m *Manager) preserveIfNeeded(ctx context.Context, w state.Worktree) (branch string, err error) {
 	un, err := m.Prov.Unsaved(ctx, w.Path)
 	if err != nil {
-		return "", err
+		return "", untouched{err}
 	}
 	if !un.Any() {
 		return "", nil
