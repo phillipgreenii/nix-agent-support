@@ -76,6 +76,7 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
+	"github.com/phillipgreenii/pg-router/api/participant"
 	"github.com/phillipgreenii/pg-router/internal/eventqueue"
 	"github.com/phillipgreenii/pg-router/internal/transient"
 )
@@ -127,6 +128,13 @@ const (
 	// by the next router by construction and the queue records no attempt history
 	// to detect it later, so the hand-back is counted where it happens.
 	MetricReofferedAfterShutdown = "pg_router_events_reoffered_after_shutdown"
+	// MetricRoleSideEffectCalls counts the side-effect calls a command role's payload
+	// reports in its last-line "calls" trailer, per role, site, callee and reason,
+	// incremented by each entry's n (DEC-OBS-16; exposed as
+	// pg_router_role_side_effect_calls_total). MetricRoleSideEffectRejects counts the
+	// reported entries dropped as malformed, per role.
+	MetricRoleSideEffectCalls   = "pg_router_role_side_effect_calls"
+	MetricRoleSideEffectRejects = "pg_router_role_side_effect_rejects"
 	// MetricSupervisorsPerSession is, per (role, session), the supervisor count the
 	// latest ended dispatch reported for the ccpool session (last write wins, never
 	// removed while the router runs). Above 1 means a session was taken over while
@@ -530,6 +538,8 @@ type Emitter struct {
 	skipped          metric.Int64Counter
 	enqueued         metric.Int64Counter
 	reoffered        metric.Int64Counter
+	sideEffectCalls  metric.Int64Counter
+	sideEffectReject metric.Int64Counter
 	supervisors      metric.Int64Gauge
 	sourceFailures   metric.Int64Counter
 	sourceBackoff    metric.Int64Counter
@@ -610,6 +620,10 @@ type Emitter struct {
 	// skipReasonSeen is the bounded set of reason label values minted for the
 	// skipped counter (also guarded by mu).
 	skipReasonSeen map[string]struct{}
+	// callPairs is, per role, the set of (site, callee) pairs the side-effect
+	// counter has minted own label values for (also guarded by mu); a new pair past
+	// participant.MaxCallPairs reports as overflow.
+	callPairs map[string]map[[2]string]struct{}
 }
 
 // skippedMarksCap bounds skippedMarks.
@@ -888,6 +902,22 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 		MetricReofferedAfterShutdown,
 		metric.WithUnit("{event}"),
 		metric.WithDescription("offers handed back because the run context was cancelled (the shutdown decline), per role; the next router re-offers each, so a burst is a restart loop"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	sideEffectCalls, err := m.Int64Counter(
+		MetricRoleSideEffectCalls,
+		metric.WithUnit("{call}"),
+		metric.WithDescription("side-effect calls a command role's payload reported in its calls trailer, per role, site, callee and reason, incremented by each entry's n (DEC-OBS-16)"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	sideEffectReject, err := m.Int64Counter(
+		MetricRoleSideEffectRejects,
+		metric.WithUnit("{entry}"),
+		metric.WithDescription("calls-trailer entries dropped as malformed, per role (DEC-OBS-16)"),
 	)
 	if err != nil {
 		return nil, err
@@ -1265,6 +1295,8 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 	e.skipped = skipped
 	e.enqueued = enqueued
 	e.reoffered = reoffered
+	e.sideEffectCalls = sideEffectCalls
+	e.sideEffectReject = sideEffectReject
 	e.supervisors = supervisors
 	e.sourceFailures = sourceFailures
 	e.sourceBackoff = sourceBackoff
@@ -1309,6 +1341,7 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 	e.pending = map[string]pendingDispatch{}
 	e.skippedMarks = map[string]string{}
 	e.skipReasonSeen = map[string]struct{}{}
+	e.callPairs = map[string]map[[2]string]struct{}{}
 	if err := e.registerLevels(m, cfg); err != nil {
 		return nil, err
 	}
@@ -1478,6 +1511,47 @@ func (e *Emitter) OnSupervision(listenerID, session string, supervisors int) {
 		attribute.String("role", listenerID),
 		attribute.String("session", session),
 	))
+}
+
+// OnSideEffectCalls implements orchestrator.SideEffectCallsObserver
+// (structurally): it adds each reported call's n to
+// pg_router_role_side_effect_calls_total{role,site,callee,reason} and the
+// dropped-entry count to the rejects counter (DEC-OBS-16). The reason is folded
+// to the closed set, and a (site, callee) pair beyond participant.MaxCallPairs
+// distinct pairs for the role reports as overflow, so the label set stays
+// bounded whatever a payload prints. An entry with n below 1 is skipped.
+func (e *Emitter) OnSideEffectCalls(listenerID string, calls []participant.Call, rejects int) {
+	ctx := context.Background()
+	if rejects > 0 {
+		e.sideEffectReject.Add(ctx, int64(rejects), metric.WithAttributes(attribute.String("role", listenerID)))
+	}
+	for _, c := range calls {
+		if c.N < 1 {
+			continue
+		}
+		site, callee := c.Site, c.Callee
+		e.mu.Lock()
+		seen := e.callPairs[listenerID]
+		if seen == nil {
+			seen = map[[2]string]struct{}{}
+			e.callPairs[listenerID] = seen
+		}
+		pair := [2]string{site, callee}
+		if _, ok := seen[pair]; !ok {
+			if len(seen) >= participant.MaxCallPairs {
+				site, callee = participant.CallOverflow, participant.CallOverflow
+			} else {
+				seen[pair] = struct{}{}
+			}
+		}
+		e.mu.Unlock()
+		e.sideEffectCalls.Add(ctx, c.N, metric.WithAttributes(
+			attribute.String("role", listenerID),
+			attribute.String("site", site),
+			attribute.String("callee", callee),
+			attribute.String("reason", participant.CallReasonLabel(c.Reason)),
+		))
+	}
 }
 
 // skipReasonLabel bounds the skipped counter's reason label like eventTypeLabel

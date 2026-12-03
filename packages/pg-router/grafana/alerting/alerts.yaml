@@ -2892,3 +2892,51 @@ groups:
                 - evaluator:
                     type: gt
                     params: [0]
+
+      # DEC-OBS-16: a command role's payload reports its side-effect calls in the
+      # last-line "calls" trailer, and the core counts them on
+      # pg_router_role_side_effect_calls_total{role,site,callee,reason}. This fires for a
+      # (role, site, callee) that had three or more failed calls (any reason but ok) in the
+      # last hour and not one ok call, for 30 minutes, unless the router is paused
+      # (pg_router_resource_level{resource="router"} is 1 on the RUNNING, PAUSED scale).
+      # Every site that reports is covered by this one rule. noDataState is OK: a site that
+      # prints no trailer, or a quiet hour, stays silent. Annotations are STATIC.
+      - uid: pg-router-role-side-effect-failing
+        title: pg-router role side-effect call failing with no success (by role, site and callee)
+        condition: C
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "a command role's side-effect call has failed repeatedly with no success"
+          description: "pg_router_role_side_effect_calls_total shows three or more calls with a reason other than ok in the last hour, and none with reason ok, for the role, site and callee named by this alert's labels, for 30 minutes. The role's payload reported them in its calls trailer: look at the reason label to see why the call failed (not_found means the callee binary could not be found on the payload's PATH), then at the role's recent dispatch rows in the router's events.jsonl. The alert does not fire while the router is paused."
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              expr: 'sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason!="ok"}[1h])) >= 3 unless on (role,site,callee) (sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason="ok"}[1h])) > 0) unless on () (pg_router_resource_level{resource="router"} == 1)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]

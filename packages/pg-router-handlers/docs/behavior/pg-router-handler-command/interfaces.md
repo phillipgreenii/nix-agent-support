@@ -22,7 +22,9 @@ do and answer with an acknowledgement. Its busy decline carries the optional kin
   retry of its own. What crosses: the rendered argv, the base environment and the item context
   (`INV-ROLE-4`, `INV-CMA-8`), a process group of its own, and back an exit status and standard
   error.
-  The coarse exit status carries the outcome (`INV-CMA-3`, `INV-CMA-4`).
+  The coarse exit status carries the outcome (`INV-CMA-3`, `INV-CMA-4`). On a successful run the last
+  non-empty line of standard output **MAY** be one JSON object carrying an `actions` array, a `calls`
+  array of side-effect calls (`site`, `callee`, `reason`, `n`), or both (`INV-CMA-3`).
 - **`INTF-CMA-CONFIG`** <!-- uuid: 47a2709e-8c4f-4f99-bbf3-d9fa32e72c57 --> — the role's own configuration table, which arrives in the
   role object, plus a build-time check of it. **Counterparty:** `ACTOR-CMA-OP`, through the
   deployment's build. **Initiator:** the operator. The table's one field is `argv`, the list of

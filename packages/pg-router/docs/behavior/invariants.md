@@ -598,6 +598,17 @@ that realize them are `DEC-ROLE-1`; the wire shape of the role object is `DEC-WI
   `level_grace_expired`, `level_override_set`, `level_override_expired`, `level_event_rejected`,
   `role_paused`, `role_resumed` (per transition, not per tick) and `legacy_gate_dropped` by the compaction pass, once per dropped active legacy gate.
 
+  **Side-effect call metrics (amends the catalog).** The catalog also carries two counters fed by the
+  `calls` a handler's reply outcome reports (`INTF-HANDLER`; `DEC-OBS-16`):
+
+  | Metric                               | Labels                                                                                                                                             |
+  | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `pg_router_role_side_effect_calls`   | role, site, callee, reason (ok, not_found, start_failed, timeout, cancelled, signal, exit_nonzero, refused, other); increments by each entry's `n` |
+  | `pg_router_role_side_effect_rejects` | role: reported entries a handler dropped as malformed                                                                                              |
+
+  `role` is config-bounded, and `site`/`callee` are bounded to 16 distinct pairs per role with the rest as
+  `overflow`. One alert, `pg-router-role-side-effect-failing`, reads the calls counter.
+
 - **`INV-OBS-2`** <!-- uuid: 83a98350-7344-4e10-a911-8f1bcccb340c --> — **Per-participant inspection.**
   Beyond the aggregate metric catalog (`INV-OBS-1`), the core's inspection surface (`INTF-CLI`) **MUST**
   let `ACTOR-OP` see, for **each** configured event source and **each** configured event handler

@@ -475,6 +475,16 @@ completion (the **skipped** counter, never **throughput**) and **MUST NOT** trea
 progress. The reason is the handler's own vocabulary and the core never reads it beyond bounding it
 as a label (`GOAL-MIN-1`).
 
+**A reply's outcome MAY report side-effect calls.** A handler whose payload made side-effect calls
+(a command role's payload printing a `calls` array on its last output line) **MAY** carry them in the
+inline outcome next to, or without, the actions: each entry is `site`, `callee`, `reason` and `n`, the
+number of such calls. The handler **MUST** have validated them (a malformed entry is dropped and its
+count carried as a reject count, an unknown `reason` is `other`, at most 16 distinct `site`/`callee`
+pairs per role with the rest as `overflow`). An outcome with calls and no actions is a structured report
+of zero actions, never a verbatim verb. The core **MUST** count each entry on the
+`role_side_effect_calls` counter (`INV-OBS-1`) and **MUST NOT** let the calls change the dispatch's
+outcome, progress or retry (`GOAL-MIN-1`).
+
 **A handler's run status is not part of this contract.** The core's delivery responsibility ends at
 acceptance (`INV-EVT-1`, `INV-FAIL-1`), so how far a handler has got, what it is doing, and how it
 finished are the **handler's** to expose on the **handler's own** surface (for a session-backed

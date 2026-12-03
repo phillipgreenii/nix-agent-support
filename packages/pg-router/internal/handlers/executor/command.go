@@ -75,11 +75,13 @@ func resultFromStdout(out []byte) participant.Report {
 				ID   string `json:"id"`
 			} `json:"refs"`
 		} `json:"actions"`
+		Calls json.RawMessage `json:"calls"`
 	}
 	if json.Unmarshal([]byte(last), &wire) != nil {
 		return participant.Report{}
 	}
 	var res participant.Report
+	res.Calls, res.CallRejects = parseCalls(wire.Calls)
 	for _, a := range wire.Actions {
 		if a.Verb == "" {
 			continue
@@ -91,6 +93,67 @@ func resultFromStdout(out []byte) participant.Report {
 		res.Actions = append(res.Actions, act)
 	}
 	return res
+}
+
+// parseCalls reads the optional "calls" array of the action-report object
+// (DEC-OBS-16) into validated participant.Calls plus the number of entries it
+// dropped. Entries with the same (site, callee, reason) are summed. An entry is
+// dropped and counted when it is not an object, lacks a site, callee or reason,
+// has a site or callee outside the label patterns, or has an n that is not an
+// integer of at least 1. An unknown reason becomes "other". Past
+// participant.MaxCallPairs distinct (site, callee) pairs, further new pairs are
+// reported under site and callee "overflow". A calls value that is not an array
+// counts as one rejected entry.
+func parseCalls(raw json.RawMessage) ([]participant.Call, int) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, 0
+	}
+	var entries []json.RawMessage
+	if json.Unmarshal(raw, &entries) != nil {
+		return nil, 1
+	}
+	type key struct{ site, callee, reason string }
+	var (
+		calls   []participant.Call
+		index   = map[key]int{}
+		pairs   = map[[2]string]bool{}
+		rejects int
+	)
+	for _, e := range entries {
+		var c struct {
+			Site   string      `json:"site"`
+			Callee string      `json:"callee"`
+			Reason string      `json:"reason"`
+			N      json.Number `json:"n"`
+		}
+		if json.Unmarshal(e, &c) != nil || c.Reason == "" ||
+			!participant.ValidCallSite(c.Site) || !participant.ValidCallCallee(c.Callee) {
+			rejects++
+			continue
+		}
+		n, err := c.N.Int64()
+		if err != nil || n < 1 {
+			rejects++
+			continue
+		}
+		site, callee := c.Site, c.Callee
+		pair := [2]string{site, callee}
+		if !pairs[pair] {
+			if len(pairs) >= participant.MaxCallPairs {
+				site, callee = participant.CallOverflow, participant.CallOverflow
+			} else {
+				pairs[pair] = true
+			}
+		}
+		k := key{site, callee, participant.CallReasonLabel(c.Reason)}
+		if i, ok := index[k]; ok {
+			calls[i].N += n
+			continue
+		}
+		index[k] = len(calls)
+		calls = append(calls, participant.Call{Site: k.site, Callee: k.callee, Reason: k.reason, N: n})
+	}
+	return calls, rejects
 }
 
 type commandRun struct{ deps Deps }

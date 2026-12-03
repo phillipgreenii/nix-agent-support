@@ -941,3 +941,40 @@ lock and reads nothing from these counters.
   event holding a lane's frontier, 0 when nothing holds it.
 - **Cardinality.** The same bound as `DEC-OBS-13`: `query` and `lane` are config- or source-bounded
   names, `type` is an event type, and no event id, session or bead is ever a label.
+
+### `DEC-OBS-16` — a command role's side-effect calls are counted from its calls trailer, with one alert for every site that reports <!-- uuid: 5b0e5f0e-8a3c-4d51-9c1e-6f2d7a4b9e13 -->
+
+**Decided** (the measurement side of `INV-CMA-3` and `INTF-HANDLER`'s reply outcome).
+
+- **Wire path.** A command role's payload MAY add `"calls":[{"site","callee","reason","n"}]` to the
+  last-line JSON object that carries `actions`; either key may be absent. The command handler reads it
+  only from a successful dispatch's output (a failed dispatch is already counted by the failure-rate
+  metrics), validates it, and returns it as `Report.Calls` (and `Report.CallRejects`). `EncodeOutcome`
+  writes it next to the actions, `FromOutcome` reads it (an outcome with `calls` and no `actions` is zero
+  actions plus the calls, not a verbatim verb), and the core's listener notifies the metrics emitter.
+- **Metrics.** `pg_router_role_side_effect_calls_total{role,site,callee,reason}` increments by each
+  entry's `n`; `pg_router_role_side_effect_rejects_total{role}` counts the entries dropped as malformed.
+- **Validation** (the handler validates, and the core re-applies the reason fold and the pair bound):
+  - `site` matches `^[a-z0-9][a-z0-9.-]{0,47}$`; an entry whose site does not is dropped and rejected.
+  - `callee` matches `^[a-z0-9][a-z0-9._-]{0,47}$`; an entry whose callee does not is dropped and rejected.
+  - `reason` is one of `ok`, `not_found`, `start_failed`, `timeout`, `cancelled`, `signal`,
+    `exit_nonzero`, `refused`; any other non-empty value becomes `other`; a missing or empty reason is
+    dropped and rejected.
+  - `n` must be a JSON integer of at least 1; a missing, fractional, non-numeric or smaller `n` is dropped
+    and rejected. Entries with the same (site, callee, reason) in one trailer are summed.
+  - An entry that is not an object, or a `calls` value that is not an array, is rejected (one reject for a
+    non-array `calls`); the rest of the trailer, including its `actions`, is unaffected.
+  - At most 16 distinct (site, callee) pairs per role keep their own label values: the handler applies the
+    bound within one trailer and the core across the daemon's lifetime, in order of first sight. Every
+    later new pair reports with `site="overflow"` and `callee="overflow"`; a pair seen before the bound
+    keeps its own series.
+- **Alert.** `pg-router-role-side-effect-failing` (severity warning, `for: 30m`, `noDataState: OK`) fires
+  per (role, site, callee) with three or more calls of a reason other than `ok` in the last hour and none
+  with `ok`, unless the router is paused. Because the site is a label, any site that reports needs no new
+  rule. A site that does not print the trailer stays silent: the convention is opt-in, and enforcing it is
+  out of scope.
+- **Daemon convention.** Long-running daemons (not pg-router command roles) use the same metric shape,
+  `<tool>_side_effect_calls_total{site,callee,reason}`, and the same rule template. This is recorded as
+  the convention; enforcing it for daemons is a follow-up.
+- **Cardinality.** `role` is config-bounded, and `site` and `callee` are bounded by the 16-pair rule per
+  role, `reason` by the closed set plus `other`.

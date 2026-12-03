@@ -126,6 +126,15 @@ type SupervisionObserver interface {
 	OnSupervision(listenerID, session string, supervisors int)
 }
 
+// SideEffectCallsObserver is notified of the side-effect calls a finished
+// dispatch's reply outcome carried in its "calls" trailer (DEC-OBS-16): the
+// validated calls and the count of entries the handler dropped as malformed.
+// internal/metrics.Emitter adds each call's n to
+// pg_router_role_side_effect_calls_total{role,site,callee,reason}.
+type SideEffectCallsObserver interface {
+	OnSideEffectCalls(listenerID string, calls []participant.Call, rejects int)
+}
+
 // RoleProgressObserver is notified of what each offer to a role came to, for
 // the per-role progress gauges (pg_router_role_last_progress_age_seconds,
 // pg_router_role_unsuccessful_since_progress, pg_router_role_busy_since_progress;
@@ -246,6 +255,9 @@ type roleListener struct {
 	// report observers, captured at construction; nil disables each.
 	reofferObs     ReofferObserver
 	supervisionObs SupervisionObserver
+	// callsObs is notified of the side-effect calls a reply's outcome carries
+	// (DEC-OBS-16), captured at construction; nil disables it.
+	callsObs SideEffectCallsObserver
 	// maxRetries is role.MaxDispatchRetries clamped to
 	// roles.MaxDispatchRetriesCap; 0 disables the retry entirely.
 	maxRetries int
@@ -288,6 +300,7 @@ func (o *Orchestrator) NewListener(ctx context.Context, role roles.Role) eventqu
 		skippedObs:        o.SkippedObserver,
 		reofferObs:        o.ReofferObserver,
 		supervisionObs:    o.SupervisionObserver,
+		callsObs:          o.SideEffectCallsObserver,
 		maxRetries:        clampRetries(role.MaxDispatchRetries),
 		maxRedrives:       clampRedrives(role.MaxRedrives),
 		redriveDelay:      role.RedriveDelay,
@@ -655,6 +668,11 @@ func (l *roleListener) Offer(o eventqueue.Offering) eventqueue.OfferResult {
 	// Offer returns and the queue reports the accept.
 	if err == nil && l.supervisionObs != nil && reply.Session != "" && reply.Supervisors >= 1 {
 		l.supervisionObs.OnSupervision(l.role.Name, reply.Session, reply.Supervisors)
+	}
+	if err == nil && l.callsObs != nil && reply.Outcome != "" {
+		if rep := participant.FromOutcome(reply.Outcome, nil); len(rep.Calls) > 0 || rep.CallRejects > 0 {
+			l.callsObs.OnSideEffectCalls(l.role.Name, rep.Calls, rep.CallRejects)
+		}
 	}
 	skipped := err == nil && reply.Skipped != ""
 	if skipped && l.skippedObs != nil {

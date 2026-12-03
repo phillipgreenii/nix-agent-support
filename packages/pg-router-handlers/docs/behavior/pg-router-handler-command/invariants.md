@@ -32,7 +32,16 @@ See the [glossary](glossary.md), [interfaces](interfaces.md), [actors](actors.md
   `{"actions":[{"verb":"<verb>","refs":[{"type":"bead","id":"<id>"}]}]}`, the adapter returns those
   verbs and refs as the dispatch's actions, which the core stores uninterpreted in its log row (an action
   with no `refs` is logged against the dispatched item). Any other output reports no actions, so a command
-  that prints nothing special is unchanged (bead `pg2-4ye8pn`).
+  that prints nothing special is unchanged. The same last-line object **MAY** also carry a `calls` array,
+  `"calls":[{"site":"pr-sweep.announce","callee":"pg-router","reason":"not_found","n":3}]`, reporting
+  side-effect calls the payload made (`n` calls from `site` to `callee` that all ended with `reason`);
+  an object with `calls` and no `actions` is valid and reports zero actions. The adapter returns the calls
+  with the dispatch's reply and **MUST** validate them first: a `site` or `callee` outside its label
+  pattern, a missing field or an `n` that is not an integer of at least 1 drops the entry and counts it
+  as rejected, a `reason` outside the closed set (`ok`, `not_found`, `start_failed`, `timeout`,
+  `cancelled`, `signal`, `exit_nonzero`, `refused`) is reported as `other`, and past 16 distinct
+  (`site`, `callee`) pairs the rest report as `overflow`. Only a successful dispatch's output is read.
+  The core counts the calls and nothing in them changes the dispatch's outcome.
 - **`INV-CMA-4`** <!-- uuid: 16f70908-919c-4b38-a2c9-bbdd46786f45 --> — **A busy command is a pre-accept decline, and a failed one carries its
   evidence.** A command that exits with the busy code
   makes the adapter decline the dispatch as busy (kind `busy`), which the core re-offers

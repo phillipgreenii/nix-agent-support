@@ -195,6 +195,10 @@ type Orchestrator struct {
 	// the metrics.Emitter in here.
 	ReofferObserver     ReofferObserver
 	SupervisionObserver SupervisionObserver
+	// SideEffectCallsObserver is notified of the side-effect calls a dispatch
+	// reply's outcome carried (DEC-OBS-16). nil disables it; captured by
+	// NewListener. The daemon wires the metrics.Emitter in here.
+	SideEffectCallsObserver SideEffectCallsObserver
 	// LoadBackoffObserver is told, once per tick, whether the producer pass was
 	// skipped for host load (cmd/pg-router runOneTick). nil disables it;
 	// bootCore wires the metrics.Emitter in here.

@@ -1,0 +1,96 @@
+# promtool unit tests for the pg-router-role-side-effect-failing alert (a command role's
+# side-effect call failed three or more times in an hour with no success, held for 30
+# minutes, unless the router is paused). Run by the flake check test-pg-router-alert-rules,
+# which generates rules.yml next to this file: the Grafana rule's refId A wrapped as
+# `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for: 30m` and labels.
+#
+# Time model: pg_router_role_side_effect_calls_total{role,site,callee,reason} is a counter
+# with a 1m interval. "0+1x240" rises by 1 a minute, so a 1h window sees 60 calls.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: three or more failures per hour and no ok fires after 30m, labelled with role, site and callee
+    interval: 1m
+    input_series:
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
+        values: "0+1x240"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts:
+          - exp_labels:
+              role: announce
+              site: pr-sweep.announce
+              callee: pg-router
+              severity: warning
+
+  - name: one ok call inside the hour does not fire
+    interval: 1m
+    input_series:
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
+        values: "0+1x240"
+      # a single ok call, at minute 5
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="ok",job="pg-router"}
+        values: "0x4 1x236"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+
+  - name: the router paused does not fire
+    interval: 1m
+    input_series:
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
+        values: "0+1x240"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "1x240"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+
+  - name: fewer than three failures in the hour does not fire
+    interval: 1m
+    input_series:
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="timeout",job="pg-router"}
+        values: "0+1x1 1x239"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+
+  - name: an ok series for a different site does not mask a failing site
+    interval: 1m
+    input_series:
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="exit_nonzero",job="pg-router"}
+        values: "0+1x240"
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.other",callee="pg-router",reason="ok",job="pg-router"}
+        values: "0+1x240"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts:
+          - exp_labels:
+              role: announce
+              site: pr-sweep.announce
+              callee: pg-router
+              severity: warning
+
+  - name: empty input stays OK
+    interval: 1m
+    input_series:
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "0x240"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
