@@ -41,11 +41,14 @@ const (
 	exitUsage       = exitcode.Usage       // bad flag, argument or flag combination
 	exitBD          = exitcode.Unavailable // a bd call failed (pb unstick)
 	exitConflict    = exitcode.Conflict    // pb drain isolate: conflicting isolation state
+	exitNotFound    = exitcode.NotFound    // pb drain show: no such bead
+	exitBusy        = exitcode.Busy        // pb drain renew: pg-gwm busy, retry
 	exitGateSkipped = exitcode.Degraded    // pb gate check: some gate was undeterminable
 	exitGatingPart  = exitcode.Degraded    // pb gate attach-verified-child: child left deferred, gating incomplete
 
 	// App-specific codes (exitcode.AppMin to exitcode.AppMax).
 	exitGwmMaxReached      = 12 // pb drain isolate: pg-gwm has no free worktree slot (transient)
+	exitLeaseLost          = 25 // pb drain renew: the lease is lost (pg-gwm's own lease-lost code)
 	exitNoteFailed         = 20 // pb drain reclaim: worktree removed, bead note not written
 	exitChildMayBeWorkable = 21 // pb gate attach-verified-child: child not proven un-workable
 	exitNonConforming      = 22 // pb unstick marker --check: a marker does not conform

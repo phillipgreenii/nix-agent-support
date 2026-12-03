@@ -9,6 +9,10 @@ import (
 	"github.com/phillipgreenii/x/cmdrun"
 )
 
+// ErrStart is wrapped by the error FromCmdrun returns when the process could not
+// be started at all (typically the tool is not on PATH).
+var ErrStart = errors.New("could not start the command")
+
 // FromCmdrun adapts an x/cmdrun Runner to this package's Runner, so a verb that
 // holds ONE cmdrun.Runner (nil means cmdrun.Exec) can hand it to the reused
 // helpers (bd.Client, the pg-gwm calls, drain.Reclaim). Mapping:
@@ -18,7 +22,7 @@ import (
 //     CLIRunner does;
 //   - a non-zero Code becomes the CLIRunner's "<name> <args>: exit N: <detail>"
 //     error with Result.ExitCode set; TimedOut wraps ErrTimeout; a StartErr
-//     reads "(is <name> on PATH?)".
+//     reads "(is <name> on PATH?)" and wraps ErrStart.
 func FromCmdrun(r cmdrun.Runner) Runner {
 	if r == nil {
 		r = cmdrun.Exec
@@ -47,7 +51,7 @@ func (a cmdrunAdapter) Run(ctx context.Context, name string, args []string, opts
 	cmdline := name + " " + strings.Join(args, " ")
 	switch {
 	case cr.StartErr != nil:
-		return res, fmt.Errorf("%s: %w (is %s on PATH?)", cmdline, cr.StartErr, name)
+		return res, fmt.Errorf("%s: %w: %w (is %s on PATH?)", cmdline, ErrStart, cr.StartErr, name)
 	case cr.TimedOut:
 		return res, fmt.Errorf("%s: %w after %s (process group killed)", cmdline, ErrTimeout, opts.Timeout)
 	case cr.CtxErr != nil:

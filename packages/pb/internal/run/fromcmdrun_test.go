@@ -95,3 +95,12 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+func TestFromCmdrun_startErrorWrapsErrStart(t *testing.T) {
+	f := cmdruntest.New(t)
+	f.On(cmdruntest.MatchName("pg-gwm")).Return(cmdrun.Result{Code: -1, StartErr: errors.New("not found")})
+	_, err := FromCmdrun(f.Runner()).Run(context.Background(), "pg-gwm", nil, Options{})
+	if !errors.Is(err, ErrStart) {
+		t.Fatalf("err = %v, want ErrStart", err)
+	}
+}

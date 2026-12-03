@@ -118,6 +118,12 @@ func probe(ctx context.Context, c bd.Client, dir, id string) (ClaimResult, error
 	if err != nil {
 		return ClaimResult{ID: id}, fmt.Errorf("claimed %s but could not read it (release it): %w", id, err)
 	}
+	return probeBead(ctx, c, dir, b)
+}
+
+// probeBead is the container guard over an already-read bead.
+func probeBead(ctx context.Context, c bd.Client, dir string, b bd.FullBead) (ClaimResult, error) {
+	id := b.ID
 	res := ClaimResult{ID: id, Type: b.IssueType, Priority: b.Priority}
 	if b.IssueType != "epic" {
 		notes := strings.TrimSpace(b.Notes)

@@ -8,5 +8,8 @@ func newDrainCmd() *cobra.Command {
 	cmd.AddCommand(newDrainReclaimCmd())
 	cmd.AddCommand(newDrainReleaseCmd())
 	cmd.AddCommand(newDrainClaimNextCmd())
+	cmd.AddCommand(newDrainStartCmd())
+	cmd.AddCommand(newDrainShowCmd())
+	cmd.AddCommand(newDrainRenewCmd())
 	return cmd
 }

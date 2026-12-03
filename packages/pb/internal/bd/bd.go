@@ -555,3 +555,35 @@ func (c Client) Update(ctx context.Context, dir, id string, o UpdateOpts) error 
 	}
 	return nil
 }
+
+// ClaimedRef is one row of a claimed-bead listing.
+type ClaimedRef struct {
+	ID        string `json:"id"`
+	IssueType string `json:"issue_type"`
+	Priority  int    `json:"priority"`
+	Title     string `json:"title"`
+	Parent    string `json:"parent"`
+}
+
+// ListClaimed lists the in_progress beads assigned to actor, optionally only
+// the children of parent (empty: any parent).
+func (c Client) ListClaimed(ctx context.Context, dir, actor, parent string) ([]ClaimedRef, error) {
+	args := append(dirArgs(dir), "list", "--status", "in_progress", "--assignee", actor)
+	if parent != "" {
+		args = append(args, "--parent", parent)
+	}
+	args = append(args, "-n", "0", "--json")
+	res, err := c.R.Run(ctx, "bd", args, run.Options{Env: bdEnv()})
+	if err != nil {
+		return nil, wrapErr("bd list --assignee "+actor, res, err)
+	}
+	data, err := unwrapData(res.Stdout)
+	if err != nil {
+		return nil, err
+	}
+	var rows []ClaimedRef
+	if err := json.Unmarshal(data, &rows); err != nil {
+		return nil, fmt.Errorf("parse bd list json: %w", err)
+	}
+	return rows, nil
+}
