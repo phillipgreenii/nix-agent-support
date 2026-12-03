@@ -39,7 +39,8 @@ in
   };
 
   # Opt-in tier (PG_REPO_RUNNER_SIGNAL_TESTS=1): the multi-process signal test (a
-  # cancelled run stops the capped check's whole process tree). NOT a check: the flake
+  # cancelled run stops the capped check's whole process tree) and the "real nix" tests
+  # of test-pg-repo-runner-verify.bats (real `nix flake check` runs). NOT a check: the flake
   # publishes it under `legacyPackages.<system>.integration-checks` (ADR 0024 in
   # nix-repo-base) so `nix flake check` never builds it, and no hook or gate runs it
   # (global rule V-4). Build by name:

@@ -1079,9 +1079,12 @@ only_alpha_verified() {
 
 # ---- real nix, on a fixture flake -------------------------------------------
 
-# require_real_nix: skip unless a usable nix is on PATH (not inside a nix build
-# sandbox). Sets NIX_SYSTEM and points PG_REPO_RUNNER_NIX_BIN at the real nix.
+# require_real_nix: skip unless PG_REPO_RUNNER_SIGNAL_TESTS=1 (the opt-in tier: each
+# of these runs a real `nix flake check`, so they are not unit tests) and a usable
+# nix is on PATH (not inside a nix build sandbox). Sets NIX_SYSTEM and points
+# PG_REPO_RUNNER_NIX_BIN at the real nix.
 require_real_nix() {
+  [[ ${PG_REPO_RUNNER_SIGNAL_TESTS:-} == 1 ]] || skip "needs PG_REPO_RUNNER_SIGNAL_TESTS=1 (integration-checks.test-pg-repo-runner-signal)"
   local nix
   nix="$(command -v nix)" || skip "no nix on PATH (a nix build sandbox has none)"
   NIX_SYSTEM="$(timeout 60 "$nix" eval --impure --raw --expr builtins.currentSystem 2>/dev/null)" ||

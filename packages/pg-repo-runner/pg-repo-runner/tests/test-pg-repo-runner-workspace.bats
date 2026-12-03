@@ -40,6 +40,9 @@ setup() {
     RUNNER=(bash -euo pipefail "$SCRIPTS_DIR/pg-repo-runner.sh")
   fi
   TEST_DIR="$GFH_WORK"
+  # unit tier: always the stand-in pn; the real pn (a workspace allow and build per
+  # test) is exercised only by test-pg-repo-runner-workspace-realpn.bats
+  export RR_TEST_PN=fake
   ws_fixture_setup
   # pn must NEVER be wrapped in pg-nix-log-wrapped: a sentinel records any call
   cat >"$TEST_DIR/wrapper-sentinel" <<EOF
@@ -433,33 +436,8 @@ EOF
   [ "$(git -C "$WS/nix-alpha" worktree list | wc -l | tr -d ' ')" -eq 1 ]
 }
 
-# ---- the real pn's own refusals (a stand-in has no trust gate or wsid registry) --
-
-@test "real pn: a canonical workspace that was never trusted is a malfunction, not a red verdict" {
-  ws_require_real_pn
-  PN_WORKSPACE_ROOT="$WS" pn workspace deny >/dev/null 2>&1
-  ws_build
-  [ "$status" -ne 0 ]
-  [ ! -e "$(ws_verdict_file)" ]
-  [ -z "$(ws_sets)" ]
-}
-
-@test "real pn: a set build is not refused by the wsid check once the canonical workspace owns the id" {
-  ws_require_real_pn
-  # the canonical workspace builds once (as the operator's own pn workspace build does)
-  # and so owns the wsid in the machine registry; a workforest set root is exempt from
-  # the uniqueness check (nix-repo-base d95cb33)
-  (cd "$WS/nix-gamma" && PN_WORKSPACE_ROOT="$WS" pn workspace build >/dev/null 2>&1)
-  local reg="$XDG_DATA_HOME/pn-workspace/wsids" before
-  [ -n "$(ls "$reg")" ]
-  before="$(grep -r '' "$reg")"
-  ws_build
-  [ "$status" -eq 0 ]
-  [ -e "$(ws_verdict_file)" ]
-  [ -z "$(ws_sets)" ]
-  # the canonical root's wsid entry is unchanged
-  [ "$(grep -r '' "$reg")" = "$before" ]
-}
+# The real pn's own refusals (trust gate, wsid registry) are in
+# test-pg-repo-runner-workspace-realpn.bats (type:integration).
 
 @test "a pn that refuses the set on the wsid check (one predating the set exemption) is a malfunction, not a red verdict" {
   # a wrapper over the tier's pn whose build fails the way pn's checkWsidUnique does
