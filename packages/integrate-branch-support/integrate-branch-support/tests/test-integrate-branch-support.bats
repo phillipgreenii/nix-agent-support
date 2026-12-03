@@ -1012,7 +1012,7 @@ make_bundle_state() {
   mkdir -p "$common/pg-hooks/gen-1/bundle"
   printf 'gen-1\n' >"$common/pg-hooks/current"
   printf 'touch %s/reinstall-ran\n' "$STUB_BIN" >"$common/pg-hooks/reinstall"
-  jq -n --arg p "${1:-}" '{repo: "r", stampPaths: (if $p == "" then [] else [$p] end), stages: ["pre-commit"]}' \
+  jq -n --arg p "${1:-}" --arg h "${2:-}" '{repo: "r", stampPaths: (if $p == "" then [] else [$p] end), stampInputs: (if $h == "" then [] else ["flake.lock", $h] end), stages: ["pre-commit"]}' \
     >"$common/pg-hooks/gen-1/bundle/meta.json"
 }
 
@@ -1088,6 +1088,40 @@ land_commit() {
   stub_bgrun
   local old
   old="$(land_commit modules/hooks/check.sh)"
+  run bash "$BIN" --bundle-refresh "$old"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "FF-4: bundle refresh started"* ]]
+}
+
+@test "bundle-refresh: with meta.json stampInputs, a change to the hooks file starts the refresh" {
+  git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+  make_bundle_state "" hooks.nix
+  stub_bgrun
+  local old
+  old="$(land_commit hooks.nix)"
+  run bash "$BIN" --bundle-refresh "$old"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "FF-4: bundle refresh started"* ]]
+}
+
+@test "bundle-refresh: with meta.json stampInputs, a flake.nix change does not start the refresh" {
+  git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+  make_bundle_state "" hooks.nix
+  stub_bgrun
+  local old
+  old="$(land_commit flake.nix)"
+  run bash "$BIN" --bundle-refresh "$old"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "FF-4: bundle refresh not needed"* ]]
+  [ ! -e "$STUB_BIN/bgrun-calls" ]
+}
+
+@test "bundle-refresh: with meta.json stampInputs, a flake.lock change starts the refresh" {
+  git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+  make_bundle_state "" hooks.nix
+  stub_bgrun
+  local old
+  old="$(land_commit flake.lock)"
   run bash "$BIN" --bundle-refresh "$old"
   [ "$status" -eq 0 ]
   [[ "$output" == "FF-4: bundle refresh started"* ]]

@@ -808,16 +808,17 @@ find_nix_dir() {
 
 # bundle_refresh <old primary sha>: FF-4 (spec 4.5, D5). Run from the canonical
 # clone AFTER a successful ff-merge. When the landed diff (<old>..HEAD)
-# touches a stamp input -- a flake.lock or flake.nix at any depth (e.g.
-# nix/flake.nix), or a stampPaths entry of the
-# current bundle's meta.json -- start the canonical clone's recorded
+# touches a stamp input -- the current bundle's meta.json stampInputs when it
+# has any (a repo that sets hooksFile), else a flake.lock or flake.nix at any
+# depth (e.g. nix/flake.nix); and in both cases a stampPaths entry -- start the
+# canonical clone's recorded
 # `reinstall` command in the background through bgrun. Prints exactly one
 # `FF-4: bundle refresh ...` line and ALWAYS returns 0: a refresh that is
 # skipped, cannot start, or later fails is reported, never a failed land.
 bundle_refresh() {
   local old="$1" common pgdir top gen="" cmd="" repo job out rc=0 nixdir=""
   # A flake may live below the root (homelab: nix/flake.nix), so match at any depth.
-  local -a inputs=(":(glob)**/flake.lock" ":(glob)**/flake.nix")
+  local -a inputs=()
   local p touched
 
   common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || common=""
@@ -833,6 +834,16 @@ bundle_refresh() {
   fi
   if [ -f "$pgdir/current" ] && [ ! -L "$pgdir/current" ]; then
     IFS= read -r gen <"$pgdir/current" || true
+  fi
+  if [[ $gen =~ ^gen-[0-9]+$ ]] && [ -f "$pgdir/$gen/bundle/meta.json" ]; then
+    # stampInputs (written when a repo sets hooksFile) REPLACES the default
+    # flake.lock and flake.nix base list, as the bundle's own stamp does.
+    while IFS= read -r p; do
+      [ -n "$p" ] && inputs+=("$p")
+    done < <(jq -r '(.stampInputs // [])[]' "$pgdir/$gen/bundle/meta.json" 2>/dev/null || true)
+  fi
+  if [ "${#inputs[@]}" -eq 0 ]; then
+    inputs=(":(glob)**/flake.lock" ":(glob)**/flake.nix")
   fi
   if [[ $gen =~ ^gen-[0-9]+$ ]] && [ -f "$pgdir/$gen/bundle/meta.json" ]; then
     while IFS= read -r p; do
