@@ -521,16 +521,31 @@ in
         lib.mkIf (cfg.enable && isDarwin)
           {
             label = "com.phillipg.hermes-gateway";
-            script = ''
-              exec ${cfg.package}/bin/hermes gateway run
-            '';
+            # With the dashboard enabled the managed scope carries its public_url, which engages
+            # the login gate inside the gateway process too: the wrapper gives the gateway a login
+            # provider (see gateway-start.sh). Without it the command is the bare one.
+            script =
+              if cfg.dashboard.enable then
+                ''
+                  HERMES_GATEWAY_BIN=${cfg.package}/bin/hermes HERMES_GATEWAY_COREUTILS=${pkgs.coreutils}/bin exec ${pkgs.bash}/bin/bash ${./gateway-start.sh}
+                ''
+              else
+                ''
+                  exec ${cfg.package}/bin/hermes gateway run
+                '';
             runAtLoad = true;
             keepAlive = true;
             serviceConfig = {
               WorkingDirectory = cfg.hermesHome;
               StandardOutPath = "${logDir}/launchd-stdout.log";
               StandardErrorPath = "${logDir}/launchd-stderr.log";
-              EnvironmentVariables = agentEnvironment;
+              EnvironmentVariables =
+                agentEnvironment
+                // lib.optionalAttrs cfg.dashboard.enable {
+                  HERMES_DASHBOARD_PASSWORD_FILE = cfg.dashboard.passwordHashFile;
+                  HERMES_DASHBOARD_SECRET_FILE = cfg.dashboard.sessionSecretFile;
+                  HERMES_DASHBOARD_INIT_COMMAND = "${initCommand}/bin/hermes-dashboard-init-auth";
+                };
             };
           };
 

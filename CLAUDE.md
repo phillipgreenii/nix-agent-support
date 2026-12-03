@@ -384,8 +384,13 @@ on the shared registry stub, the entry under `env -i`, the activation script on 
 read at start from two 0600 files (option paths) and exported as the plugin's environment variables.
 While a file is missing the wrapper (`dashboard-start.sh`) logs one line and exits 0, and its
 `KeepAlive` is `{ SuccessfulExit = false }`, so it is not a restart loop. `hermes-dashboard-init-auth`
-creates the files and never overwrites. Read `home/programs/hermes/README.md`; checks:
-`test-hermes-dashboard-init` and the opt-in `integration-checks.hermes-dashboard-login`.
+creates the files and never overwrites. The gateway process mounts the dashboard app too, so the managed
+`dashboard.public_url` engages the login gate inside it; with the dashboard enabled the gateway agent
+therefore runs through `gateway-start.sh`, which exports the same two credentials (or, while a file is
+missing, logs one line and gives the gateway a random per-start session token), so the gateway stays up
+either way. Read `home/programs/hermes/README.md`; checks:
+`test-hermes-dashboard-init` and the opt-in `integration-checks.hermes-dashboard-login`,
+`hermes-gateway-login-present` and `hermes-gateway-login-absent`.
 
 Observability (`observability.logDir`, `observability.otlpEndpoint`): the managed scope carries the OTLP
 export, the gateway-health export and a `post_tool_call` hook (`hermes-tool-call-log`); `hermes-decision-record`

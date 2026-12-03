@@ -1084,6 +1084,50 @@
                 touch $out
               '';
 
+          # The gateway's opt-in integration scenario: the module's own gateway wrapper and
+          # environment start the REAL `hermes gateway run` with a non-loopback public_url and the
+          # login username configured, with the credential files present or absent (see
+          # tests/hermes/gateway_auth_integration.py).
+          mkHermesGatewayAuthIntegration =
+            mode:
+            let
+              r = import ./tests/hermes-hm-launchd.nix {
+                inherit lib pkgs launchdBackgroundBand;
+                hermesPackage = null;
+              };
+              c = r.evaluate {
+                hermes = {
+                  package = hermesPackage;
+                  dashboard = {
+                    enable = true;
+                    publicUrl = "https://hermes.example.test";
+                  };
+                };
+              };
+              hcfg = c.phillipgreenii.programs.hermes;
+              entry = c.phillipgreenii.programs.launchdServices.userAgents.hermes-gateway;
+            in
+            pkgs.runCommand "hermes-gateway-login-${mode}-integration"
+              {
+                __darwinAllowLocalNetworking = true;
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.coreutils
+                  pkgs.procps
+                ];
+              }
+              ''
+                export HOME=$PWD/user; mkdir -p "$HOME"
+                cat > wrapper.sh <<'ENTRY'
+                ${entry.script}ENTRY
+                python3 -I ${./tests/hermes/gateway_auth_integration.py} ${mode} \
+                  "$PWD/wrapper.sh" ${hermesPackage}/bin/hermes ${hcfg.managedDir} \
+                  ${hcfg.dashboard.initCommand}/bin/hermes-dashboard-init-auth \
+                  ${hcfg.dashboard.publicUrl} \
+                  ${lib.escapeShellArg (builtins.toJSON entry.serviceConfig.EnvironmentVariables)}
+                touch $out
+              '';
+
           # This repo's Claude Code marketplace derivation, hoisted so every
           # consumer in this flake references the SAME build (no second builder eval).
           agentSupportMarketplace =
@@ -14242,6 +14286,17 @@
                     claude-subscription-directsdk=${r.directSdkSrc}/claude-subscription-directsdk
                     memory-wiki=${r.memoryWikiSrc}/memory-wiki
                   '';
+                  # the entry with the dashboard enabled: the managed scope then carries a public_url
+                  gwDash =
+                    (r.evaluate {
+                      hermes.dashboard = {
+                        enable = true;
+                        publicUrl = "https://hermes.example.test";
+                      };
+                    }).phillipgreenii.programs.launchdServices.userAgents.hermes-gateway;
+                  gwDashArgs = lib.concatStringsSep " " (
+                    lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}") gwDash.serviceConfig.EnvironmentVariables
+                  );
                 in
                 pkgs.runCommand "hermes-hm-launchd"
                   {
@@ -14274,6 +14329,30 @@
                     done
                     grep -q '^PATH=/etc/profiles/per-user/example-user/bin:' "$log" || fail "PATH does not start with the per-user profile"
                     ! grep -q '^CLAUDE_CONFIG_DIR=' "$log" || fail "a login selector is set by default"
+
+                    # ---- the entry with the dashboard enabled: the gateway gets a login provider's
+                    # credentials from the same two files, or a per-start token while they are
+                    # missing, and starts either way
+                    cat > "$work/gw-dash.sh" <<'ENTRY'
+                    ${gwDash.script}ENTRY
+                    cdir="$work/creds"; mkdir -p "$cdir"
+                    gwdash() {
+                      ( cd "$work/cwd" && env -i ${gwDashArgs} HERMES_DASHBOARD_PASSWORD_FILE="$cdir/hash" \
+                          HERMES_DASHBOARD_SECRET_FILE="$cdir/secret" FAKE_HERMES_LOG="$1" \
+                          ${pkgs.bash}/bin/bash "$work/gw-dash.sh" 2> "$1.err" )
+                    }
+                    gwdash "$work/gw-absent.log"
+                    grep -qx 'argv: gateway run' "$work/gw-absent.log" || fail "the gateway did not start with the credential files absent"
+                    grep -q '^HERMES_DASHBOARD_SESSION_TOKEN=.\{32,\}' "$work/gw-absent.log" || fail "no per-start session token while the files are absent"
+                    ! grep -q '^HERMES_DASHBOARD_BASIC_AUTH' "$work/gw-absent.log" || fail "basic-auth variables set while the files are absent"
+                    [ "$(grep -c 'hermes-gateway: the dashboard credential files' "$work/gw-absent.log.err")" = 1 ] || fail "expected one clear line while the files are absent"
+                    printf 'example-hash\n' > "$cdir/hash"; printf 'example-secret\n' > "$cdir/secret"
+                    gwdash "$work/gw-present.log"
+                    grep -qx 'argv: gateway run' "$work/gw-present.log" || fail "the gateway did not start with the credential files present"
+                    grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH=example-hash' "$work/gw-present.log" || fail "the hash was not exported to the gateway"
+                    grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_SECRET=example-secret' "$work/gw-present.log" || fail "the secret was not exported to the gateway"
+                    ! grep -q '^HERMES_DASHBOARD_SESSION_TOKEN=' "$work/gw-present.log" || fail "a session token is set although the files exist"
+                    [ ! -s "$work/gw-present.log.err" ] || fail "output on stderr while the files exist"
 
                     # ---- the activation script against a fixture HERMES_HOME
                     H="$work/hermes-home"; ST="$work/state/package-path"; alog="$work/act.log"
@@ -21467,6 +21546,13 @@
             hermes-dashboard-login = mkHermesDashboardIntegration "login";
             # Exploratory (never fails): the Chat tab behind the login, against a scripted model.
             hermes-dashboard-chat-probe = mkHermesDashboardIntegration "chat-probe";
+
+            # The gateway under a non-loopback dashboard.public_url with the login username
+            # configured stays up with the credential files present and with them absent (no
+            # restart loop): `nix build --no-link .#integration-checks.hermes-gateway-login-present`
+            # and `.hermes-gateway-login-absent`.
+            hermes-gateway-login-present = mkHermesGatewayAuthIntegration "present";
+            hermes-gateway-login-absent = mkHermesGatewayAuthIntegration "absent";
 
             # pg-router-handlers INTEGRATION tier. ON DEMAND ONLY: build it by hand
             # when the handlers' process wiring, the real-ccpool adoption or the
