@@ -10209,7 +10209,7 @@
                 assert ua.label == "com.phillipg.pg-gwm-exporter";
                 assert ua.keepAlive == true;
                 assert ua.runAtLoad;
-                assert ua.serviceConfig.ProcessType == "Background";
+                assert ua.serviceConfig.ProcessType == "Standard";
                 # the 5 s serve shutdown bound plus margin, under launchd's 60 s clamp
                 assert ua.serviceConfig.ExitTimeOut == 15;
                 assert enabled.phillipgreenii.observability.metricsTargets.pg-gwm.port == 9148;

@@ -79,7 +79,7 @@ in
           ];
         };
         serviceConfig = {
-          ProcessType = "Background";
+          ProcessType = "Standard";
           # serve bounds the http Shutdown at 5 s (cmd/pg-gwm/serve.go)
           # and launchd's default ExitTimeOut is also 5 s, so launchd could
           # SIGKILL mid-drain. Keep this above that bound, under the 60 s cap.
