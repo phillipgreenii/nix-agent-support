@@ -7395,6 +7395,265 @@
                     touch $out
                   '';
 
+              # test-pg-router-command-bare-commands: the role build check that a
+              # command role's payload finds every program it runs by bare name on
+              # the PATH its pg-wrap spec sets (home/programs/pg-router-ccpool-handler,
+              # lib.checkBareCommands and roleValidation.command). Positive: the real
+              # pkgs.pg-desk with a PATH supplying pg-router. Negatives (each a
+              # pkgs.testers.testBuildFailure over roleValidation.command, the
+              # derivation the system build depends on through home.extraDependencies):
+              # the same role without pg-router, a wrapper ancestor whose .path lacks
+              # the callee, a transitive wrapper chain, a stale exemption, a no-spec
+              # role on the base PATH, a missing manifest under requireManifest, a
+              # declared list, and a string-form wrap entry containing PATH= (an
+              # evaluation error).
+              test-pg-router-command-bare-commands =
+                let
+                  inherit (import ./tests/pg-router-ccpool-handler-eval-hm.nix { inherit lib pkgs llm-agents; })
+                    evalHM
+                    ;
+                  commandHandler = "/nix/store/fake-handler/bin/pg-router-handler-command";
+                  stub = n: pkgs.writeShellScriptBin n "exit 0";
+                  binOf = p: "${p}/bin";
+                  # A fixture payload shipping its own manifest and .path.
+                  payload =
+                    {
+                      bin,
+                      manifest,
+                      path ? "",
+                    }:
+                    pkgs.runCommand "bare-fixture-${bin}" { } ''
+                      mkdir -p $out/bin $out/share/bare-commands
+                      printf '#!/bin/sh\n' > $out/bin/${bin}
+                      chmod +x $out/bin/${bin}
+                      printf '%s\n' ${lib.escapeShellArg manifest} > $out/share/bare-commands/${bin}.txt
+                      printf '%s' ${lib.escapeShellArg path} > $out/share/bare-commands/${bin}.path
+                    '';
+                  # The one role "r" of a fixture: the payload, an optional PATH list
+                  # (null: no spec) and any further command options.
+                  roleValidation =
+                    {
+                      argv0,
+                      dirs ? null,
+                      wrap ? null,
+                      command ? { },
+                      requireManifest ? false,
+                    }:
+                    (evalHM {
+                      enable = true;
+                      bareCommands.requireManifest = requireManifest;
+                      roles.r = {
+                        handler = commandHandler;
+                        command = {
+                          argv = [ argv0 ];
+                          spec =
+                            if wrap != null then
+                              { inherit wrap; }
+                            else if dirs != null then
+                              {
+                                wrap = [
+                                  [
+                                    "${pkgs.coreutils}/bin/env"
+                                    "PATH=${lib.concatStringsSep ":" dirs}"
+                                  ]
+                                ];
+                              }
+                            else
+                              null;
+                        }
+                        // command;
+                      };
+                    }).phillipgreenii.programs.pg-router-ccpool-handler.roleValidation.command;
+                  fails = drv: pkgs.testers.testBuildFailure drv;
+
+                  # The positive PATH: backend dirs, bd, pjira, claude, CETA, session-mode.
+                  baseDirs = [
+                    (binOf (stub "backend-tools"))
+                    (binOf pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads)
+                    (binOf (stub "pjira"))
+                    (binOf llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code)
+                    (binOf (stub "ceta"))
+                    (binOf (stub "session-mode"))
+                  ];
+                  desk = "${pkgs.pg-desk}/bin/pg-desk";
+                  deskOk = roleValidation {
+                    argv0 = desk;
+                    dirs = baseDirs ++ [ (binOf pkgs.pg-router) ];
+                  };
+                  deskNoRouter = fails (roleValidation {
+                    argv0 = desk;
+                    dirs = baseDirs;
+                  });
+
+                  # Wrapper chain fixtures. leaf needs `needed`; mid wraps leaf.
+                  neededDir = binOf (stub "needed");
+                  leaf = payload {
+                    bin = "leaf";
+                    manifest = "needed caller";
+                  };
+                  mid = payload {
+                    bin = "mid";
+                    manifest = "leaf wrapper";
+                    path = binOf leaf;
+                  };
+                  top = payload {
+                    bin = "top";
+                    manifest = "mid wrapper";
+                    path = binOf mid;
+                  };
+                  ancestorLacks = fails (roleValidation {
+                    argv0 = "${mid}/bin/mid";
+                    dirs = [ ];
+                  });
+                  transitiveLacks = fails (roleValidation {
+                    argv0 = "${top}/bin/top";
+                    dirs = [ ];
+                  });
+                  # The same chain passes when an ancestor's .path supplies the callee.
+                  topSupplies = payload {
+                    bin = "topsup";
+                    manifest = "mid wrapper";
+                    path = "${binOf mid}:${neededDir}";
+                  };
+                  transitiveSupplied = roleValidation {
+                    argv0 = "${topSupplies}/bin/topsup";
+                    dirs = [ ];
+                  };
+
+                  callsBd = payload {
+                    bin = "callsbd";
+                    manifest = "bd caller";
+                  };
+                  bdDir = binOf (stub "bd");
+                  staleAbsent = fails (roleValidation {
+                    argv0 = "${callsBd}/bin/callsbd";
+                    dirs = [ bdDir ];
+                    command.bareCommandsAbsent.bd = "not needed here";
+                  });
+                  unnamedAbsent = fails (roleValidation {
+                    argv0 = "${callsBd}/bin/callsbd";
+                    dirs = [ bdDir ];
+                    command.bareCommandsAbsent.other = "no line names it";
+                  });
+                  absentOk = roleValidation {
+                    argv0 = "${callsBd}/bin/callsbd";
+                    dirs = [ ];
+                    command.bareCommandsAbsent.bd = "provided by the deployment at runtime";
+                  };
+
+                  noSpecFails = fails (roleValidation {
+                    argv0 = "${callsBd}/bin/callsbd";
+                  });
+                  sysPayload = payload {
+                    bin = "syspayload";
+                    manifest = "ls system";
+                  };
+                  noSpecSystemOk = roleValidation { argv0 = "${sysPayload}/bin/syspayload"; };
+                  sysNeedsDirs = fails (roleValidation {
+                    argv0 = "${sysPayload}/bin/syspayload";
+                    dirs = [ bdDir ];
+                  });
+
+                  stringWrap = builtins.tryEval (
+                    builtins.seq
+                      (roleValidation {
+                        argv0 = "${callsBd}/bin/callsbd";
+                        wrap = [ "env PATH=/a:/b" ];
+                      }).drvPath
+                      true
+                  );
+
+                  # A payload with no manifest: a script with a declared list.
+                  script = pkgs.writeShellScript "no-manifest" "exit 0";
+                  missingFalse = roleValidation { argv0 = "${script}"; };
+                  missingTrue = fails (roleValidation {
+                    argv0 = "${script}";
+                    requireManifest = true;
+                  });
+                  declaredOk = roleValidation {
+                    argv0 = "${script}";
+                    dirs = [ bdDir ];
+                    command.bareCommands = [ "bd" ];
+                    requireManifest = true;
+                  };
+                  declaredMissing = fails (roleValidation {
+                    argv0 = "${script}";
+                    dirs = [ ];
+                    command.bareCommands = [ "bd" ];
+                  });
+                  # lib.checkBareCommands carries neither flag nor list: no manifest
+                  # prints UNCHECKED; a non-empty absent with it fails as unused.
+                  libCfg = (evalHM { enable = true; }).phillipgreenii.programs.pg-router-ccpool-handler.lib;
+                  libNoManifest = libCfg.checkBareCommands {
+                    name = "q";
+                    pathDirs = [ ];
+                    payload = "${script}";
+                  };
+                  libAbsentUnused = fails (
+                    libCfg.checkBareCommands {
+                      name = "q";
+                      pathDirs = [ ];
+                      payload = "${script}";
+                      absent.bd = "nothing reaches it";
+                    }
+                  );
+                  libFails = fails (
+                    libCfg.checkBareCommands {
+                      name = "q";
+                      pathDirs = [ ];
+                      payload = "${callsBd}/bin/callsbd";
+                    }
+                  );
+                in
+                pkgs.runCommand "test-pg-router-command-bare-commands" { } ''
+                  fail() { echo "FAIL: $*" >&2; exit 1; }
+                  logHas() { grep -qF -- "$2" "$1/testBuildFailure.log" || { cat "$1/testBuildFailure.log" >&2; fail "log of $1 lacks: $2"; }; }
+                  reportHas() { grep -qF -- "$2" "$1" || { cat "$1" >&2; fail "report $1 lacks: $2"; }; }
+                  failed() { [ "$(cat "$1/testBuildFailure.exit")" != 0 ] || fail "$1 did not fail"; }
+
+                  # Positive: the real pg-desk passes, following its pg-connector
+                  # wrapper line to a program whose registry classes are config-supplied.
+                  reportHas ${deskOk}/bare-commands/r.report "UNCHECKED (config-supplied: pg-connector-registry)"
+                  failed ${deskNoRouter}
+                  logHas ${deskNoRouter} "names bare command 'pg-router' (caller)"
+
+                  failed ${ancestorLacks}
+                  logHas ${ancestorLacks} "names bare command 'needed' (caller)"
+                  failed ${transitiveLacks}
+                  logHas ${transitiveLacks} "names bare command 'needed' (caller)"
+                  [ -e ${transitiveSupplied}/bare-commands/r.report ] || fail "transitive supplied did not build"
+
+                  failed ${staleAbsent}
+                  logHas ${staleAbsent} "bareCommandsAbsent entry 'bd' is unused"
+                  failed ${unnamedAbsent}
+                  logHas ${unnamedAbsent} "bareCommandsAbsent entry 'other' is unused"
+                  reportHas ${absentOk}/bare-commands/r.report "provided by the deployment at runtime"
+
+                  failed ${noSpecFails}
+                  logHas ${noSpecFails} "names bare command 'bd' (caller)"
+                  [ -e ${noSpecSystemOk}/bare-commands/r.report ] || fail "no-spec system line did not pass on the base PATH"
+                  failed ${sysNeedsDirs}
+                  logHas ${sysNeedsDirs} "names bare command 'ls' (system)"
+
+                  [ ${
+                    if stringWrap.success then "1" else "0"
+                  } = 0 ] || fail "a string wrap entry containing PATH= did not fail evaluation"
+
+                  reportHas ${missingFalse}/bare-commands/r.report "ships no bare-command manifest"
+                  failed ${missingTrue}
+                  logHas ${missingTrue} "ships no bare-command manifest"
+                  [ -e ${declaredOk}/bare-commands/r.report ] || fail "declared list did not pass"
+                  failed ${declaredMissing}
+                  logHas ${declaredMissing} "names bare command 'bd' (caller)"
+
+                  reportHas ${libNoManifest}/report "UNCHECKED: q:"
+                  failed ${libAbsentUnused}
+                  logHas ${libAbsentUnused} "bareCommandsAbsent entry 'bd' is unused"
+                  failed ${libFails}
+                  logHas ${libFails} "names bare command 'bd' (caller)"
+                  touch $out
+                '';
+
               # test-claude-baseline-role-tool-commands (bead pg2-hou7i): the role
               # half of the hook-command scan above. Every `Bash(<cmd> ...)` grant in
               # a role's EFFECTIVE allowed tools (the handler-wide `allowedTools` +

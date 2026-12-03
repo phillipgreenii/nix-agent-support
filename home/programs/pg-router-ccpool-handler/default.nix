@@ -922,6 +922,129 @@ let
     exit "$failed"
   '';
 
+  # checkBareCommandsScript: the build-time check that a command role's payload
+  # finds every program it runs by bare name on the PATH its pg-wrap spec sets
+  # (the rule is documented at the top of check-bare-commands.sh).
+  checkBareCommandsScript = pkgs.writeShellScript "check-bare-commands" (
+    "PATH=${lib.makeBinPath [ pkgs.coreutils ]}\n" + builtins.readFile ./check-bare-commands.sh
+  );
+
+  # The PATH of a role with no spec (or no `PATH=` in it): the base PATH of
+  # packages/pg-router/procenv/procenv.go and packages/pg-wrap/internal/wrap/env.go.
+  baseSystemPathDirs = [
+    "/usr/bin"
+    "/bin"
+    "/usr/sbin"
+    "/sbin"
+  ];
+
+  # bareCommandsInvocation: the shell command that runs the check for one
+  # payload, appending its printed lines to `report`. The payload and every
+  # directory of the PATH list are referenced from the derivation that embeds
+  # it (as inputs), and the files are read at BUILD time, so there is no import
+  # from derivation. `declared` and `requireManifest` are used by the role check
+  # only; lib.checkBareCommands leaves them at their defaults.
+  bareCommandsInvocation =
+    {
+      name,
+      pathDirs,
+      payload,
+      absent ? { },
+      declared ? [ ],
+      requireManifest ? false,
+      report,
+    }:
+    let
+      absentChecked = lib.mapAttrs (
+        n: reason:
+        assert lib.assertMsg (
+          reason != ""
+        ) "bareCommandsAbsent.${n}: the reason must be non-empty (an empty exemption is rejected)";
+        lib.replaceStrings [ "\n" "\t" ] [ " " " " ] reason
+      ) absent;
+      dirsFile = pkgs.writeText "bare-commands-dirs" (lib.concatStringsSep "\n" pathDirs + "\n");
+      absentFile = pkgs.writeText "bare-commands-absent" (
+        lib.concatStringsSep "\n" (lib.mapAttrsToList (n: r: "${n}\t${r}") absentChecked) + "\n"
+      );
+      declaredFile = pkgs.writeText "bare-commands-declared" (
+        lib.concatMapStrings (n: n + "\n") declared
+      );
+    in
+    ''
+      ${checkBareCommandsScript} \
+        --name ${lib.escapeShellArg name} \
+        --payload ${lib.escapeShellArg payload} \
+        --dirs ${dirsFile} \
+        --absent ${absentFile} \
+        --declared ${declaredFile} \
+        --report ${report} \
+        ${lib.optionalString requireManifest "--require-manifest"}
+    '';
+  # The exported lib.checkBareCommands: `{ name, pathDirs, payload, absent ? {} }`.
+  checkBareCommands =
+    {
+      name,
+      pathDirs,
+      payload,
+      absent ? { },
+    }:
+    pkgs.runCommand "pg-router-bare-commands-${lib.strings.sanitizeDerivationName name}" { } ''
+      mkdir -p $out
+      ${bareCommandsInvocation {
+        inherit
+          name
+          pathDirs
+          payload
+          absent
+          ;
+        report = "$out/report";
+      }}
+      touch $out/report
+    '';
+
+  # commandPathDirsFor: the PATH list D of a command role, from nix values: the
+  # last `PATH=` element of the role's list-form spec.wrap entries whose first
+  # element ends in /bin/env. A string-form entry containing `PATH=` is an
+  # evaluation error; no spec, or no PATH= in it, is the base PATH.
+  commandPathDirsFor =
+    name: roleCfg:
+    let
+      entries = if roleCfg.command.spec == null then [ ] else roleCfg.command.spec.wrap;
+      stringPaths = lib.filter (e: builtins.isString e && lib.hasInfix "PATH=" e) entries;
+      envEntries = lib.filter (
+        e: builtins.isList e && e != [ ] && lib.hasSuffix "/bin/env" (lib.head e)
+      ) entries;
+      pathElems = lib.concatMap (e: lib.filter (lib.hasPrefix "PATH=") e) envEntries;
+    in
+    if stringPaths != [ ] then
+      throw "role ${name}: command.spec.wrap has a string entry containing PATH= (${lib.head stringPaths}); use a list entry [ \"<env>/bin/env\" \"PATH=...\" ]"
+    else if pathElems == [ ] then
+      baseSystemPathDirs
+    else
+      lib.splitString ":" (lib.removePrefix "PATH=" (lib.last pathElems));
+
+  # The bare-command check of each command role, as shell text that
+  # mkAdapterValidation embeds (so the validation derivation's own build fails).
+  commandBareChecks =
+    lib.mapAttrsToList
+      (
+        name: roleCfg:
+        bareCommandsInvocation {
+          inherit name;
+          pathDirs = commandPathDirsFor name roleCfg;
+          payload = lib.head roleCfg.command.argv;
+          absent = roleCfg.command.bareCommandsAbsent;
+          declared = roleCfg.command.bareCommands;
+          inherit (cfg.bareCommands) requireManifest;
+          report = "$out/bare-commands/${name}.report";
+        }
+      )
+      (
+        lib.filterAttrs (
+          _n: r: usesCommandAdapter r && r.command != null && r.command.argv != [ ]
+        ) cfg.roles
+      );
+
   # roleRequestFor: the validate request for one role, built from the SAME
   # `roleBodyFor` attrs the join hands to the pg-router role's `config`, so
   # validate sees exactly the rendered table.
@@ -951,8 +1074,11 @@ let
       adapterArgs ? [ ],
       roles,
       specFilesOf,
+      extraChecks ? [ ],
     }:
     pkgs.runCommand "pg-router-${adapterName}-validate" { } ''
+      mkdir -p $out/bare-commands
+      ${lib.concatStringsSep "\n" extraChecks}
       ${checkAdapterRolesScript} ${adapterBin} ${
         lib.concatStringsSep " " (
           (map (a: "--adapter-arg ${lib.escapeShellArg a}") adapterArgs)
@@ -976,6 +1102,7 @@ let
       adapterBin = commandAdapterBin;
       roles = lib.filterAttrs (_n: usesCommandAdapter) cfg.roles;
       specFilesOf = commandSpecFiles;
+      extraChecks = commandBareChecks;
     };
   };
   # The adapters that have at least one role, for `home.extraDependencies`.
@@ -1628,9 +1755,33 @@ let
       command = lib.mkOption {
         type = lib.types.nullOr (
           lib.types.submodule {
-            options.argv = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              description = "The argv this command role dispatches (`roleFile.Command.Argv`).";
+            options = {
+              argv = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                description = "The argv this command role dispatches (`roleFile.Command.Argv`).";
+              };
+              bareCommands = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = ''
+                  The programs the payload runs by bare name, for a payload that ships
+                  no bare-command manifest (such as a bash script); each name is
+                  treated as a `caller`. Not read when the payload ships a manifest.
+                  The build fails when one does not resolve on the role's spec PATH
+                  (and is not in `bareCommandsAbsent`).
+                '';
+              };
+              bareCommandsAbsent = lib.mkOption {
+                type = lib.types.attrsOf (lib.types.strMatching ".+");
+                default = { };
+                description = ''
+                  Bare commands the payload names that the spec PATH deliberately does
+                  not supply, each with a non-empty reason (printed by the check). An
+                  entry is used only when it is the reason a reached `caller` line
+                  passes; one that names no reached line, or whose command resolves on
+                  the PATH, fails the build as stale.
+                '';
+              };
             };
             options.spec = lib.mkOption {
               type = lib.types.nullOr (
@@ -1877,6 +2028,16 @@ in
       '';
     };
 
+    bareCommands.requireManifest = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        When true, a command role whose payload ships no bare-command manifest and
+        declares no `command.bareCommands` fails the build; when false it prints
+        `UNCHECKED: <role>: <payload> ships no bare-command manifest`.
+      '';
+    };
+
     lib = {
       renderWrapSpec = lib.mkOption {
         type = lib.types.raw;
@@ -1886,6 +2047,20 @@ in
           derivation>`: renders a pg-wrap spec (`schema_version = 1` plus the four
           keys) as TOML. The ten module-owned `keep` names are always added and the
           result is de-duplicated. Command-role specs reuse it.
+        '';
+      };
+
+      checkBareCommands = lib.mkOption {
+        type = lib.types.raw;
+        readOnly = true;
+        description = ''
+          Read-only function `{ name, pathDirs, payload, absent ? { } } -> <check
+          derivation>`: fails to build when a program the payload (an absolute
+          store path) runs by bare name, per its shipped manifest, does not resolve
+          on `pathDirs` (the PATH list of a spec) or the payload's own wrapper PATH,
+          unless named in `absent` (non-empty reasons; an unused entry fails). A
+          payload without a manifest prints UNCHECKED and does not fail.
+          `$out/report` holds the printed lines.
         '';
       };
 
@@ -2556,7 +2731,7 @@ in
         ];
         inherit specFiles commandSpecFiles;
         lib = {
-          inherit renderWrapSpec checkAdapterRolesScript;
+          inherit renderWrapSpec checkAdapterRolesScript checkBareCommands;
         };
         inherit roleValidation;
         inherit claudeBaseline;
