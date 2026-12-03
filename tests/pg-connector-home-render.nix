@@ -914,6 +914,7 @@ let
     "pg-connector-calendar-osx-bridge"
     "pg-connector-calendar-task-focus"
     "pg-connector-alert-grafana"
+    "pg-connector-alert-alertmanager"
     "pg-connector-alert-pagerduty"
     "pg-connector-mail-osx-bridge"
   ];
