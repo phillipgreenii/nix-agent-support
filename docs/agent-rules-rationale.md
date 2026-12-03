@@ -187,13 +187,24 @@ between `commitmsg.txt` and `commit-msg.txt` rather than using a fresh name. V-2
 2026-07-30, a `limit: 1` Read of a 4-line file satisfied the precondition, so the cost is one cheap
 call, not reading a large file in full.
 
-## Beads lifecycle stubs (B-1/B-2, B-5, F-1, F-9)
+## Beads lifecycle pointer (one bullet; B-1/B-2 and B-5 live in the skill core)
 
-- B-1/B-2 essence stays always-on regardless of skill invocation, since a tool-restricted subagent
-  with Bash but no Skill tool can still violate it.
-- B-5 (same reason): a claim in the operator's name looks deliberate, is never released, and
-  strands the bead so no agent picks it up. Machine `bd` wrappers MAY refuse such a claim outright.
-  A bead merely CREATED in the operator's name is acceptable; the claim is the concern.
+The always-on file carries ONE bullet for the beads lifecycle: it lists the observable actions
+that require invoking the `beads-lifecycle` skill (a state-mutating `bd` command; claiming,
+releasing, parking, re-parking, escalating or accepting; ending work while holding a claim; a
+`handoff` bead; text that cites a commit; the `worktree-review` and `human` labels; briefing a
+subagent about a missing artifact) and names no rule id and no reference file, so a change to the
+skill never requires a change to the always-on file. The skill core keeps B-1 to B-7 and CR-1
+verbatim and routes everything else through its trigger table.
+
+This SUPERSEDES the earlier design, which kept the B-1/B-2 essence and B-5 always-on "regardless of
+skill invocation, since a tool-restricted subagent with Bash but no Skill tool can still violate
+it" (operator ruling, Phillip, 2026-12-02, approving the single pointer). The tradeoff is named: an
+agent that has Bash but no Skill tool no longer sees B-1, B-2 or B-5 from the always-on text. None
+of the known such agents claims a bead. B-5's rationale is unchanged: a claim in the operator's
+name looks deliberate, is never released, and strands the bead so no agent picks it up; machine
+`bd` wrappers MAY refuse such a claim outright. A bead merely CREATED in the operator's name is
+acceptable; the claim is the concern.
 
 ## Issue tracker binding (T-1..T-3)
 

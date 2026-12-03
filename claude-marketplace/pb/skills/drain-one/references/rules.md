@@ -23,12 +23,12 @@ Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. This file holds the per-bea
 - A bead an agent cannot finish is ESCALATED (`escalated` plus a findings comment, claim
   released in the same update), never labeled `human` by the agent: the escalation-triager
   decides, and only a bead it cannot resolve reaches the operator as `human` + `attention`
-  (`beads-lifecycle` LV-1..LV-4). `human` means A
+  (`beads-lifecycle` LV-1..LV-4, `beads-lifecycle` `references/escalation-labels.md`). `human` means A
   PERSON IS THE BLOCKER, never "not workable right now". All escalating, mooting, and
   dependency conversion goes through the
-  `pb:drain-stuck` skill, which enforces the freshness probes (F-1..F-10), the
-  blocker classification (D-1..D-10), outcome-shaped preconditions (P-1..P-5),
-  bounded re-escalations, and edges-and-label-before-release ordering (D-5, D-6,
+  `pb:drain-stuck` skill, which enforces the freshness probes (F-1..F-10, `beads-lifecycle` `references/premise-freshness.md` and `beads-lifecycle` `references/premise-freshness-probes.md` of `beads-lifecycle`), the
+  blocker classification (D-1..D-10, `beads-lifecycle` `references/blocker-modeling.md`), outcome-shaped preconditions (P-1..P-5, `beads-lifecycle` `references/handoff-preconditions.md`),
+  bounded re-escalations, and edges-and-label-before-release ordering (D-5, D-6 in `blocker-modeling.md`,
   B-2/B-3).
 - A handoff bead is dispositioned at UNDERSTAND via
   `beads-lifecycle:handoff-bead` — never isolated, delegated, or executed as an

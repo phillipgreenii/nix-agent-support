@@ -68,7 +68,7 @@ CLI.)
   `/tmp/bead-unstick-<YYYY-MM-DD>[-N]/` that is never reused. It holds `batches/`, `results/`,
   `facts/`, `probes/`, `work/`, `progress.txt` (line 1 is the sweep START, UTC) and
   `followups.txt`.
-- Invoke the Skill `beads-lifecycle:beads-lifecycle` once.
+- Invoke the Skill `beads-lifecycle:beads-lifecycle` once. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: the sweep.
 - **Shell:** hooks in this environment commonly deny `$(...)` substitution and `cd DIR && cmd`
   compounds. Do not use either: write intermediate results to files under WORKDIR and pass
   literal paths.

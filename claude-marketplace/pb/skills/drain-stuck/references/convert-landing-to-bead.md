@@ -12,7 +12,7 @@ a defect in the diff, a pre-land hook timeout at its cap, or host load. Operator
 create a child bead which blocks the parent which describes that it needs to be landed."
 
 Such a bead MUST NOT leave through DEFER-ON-EVENT or any other defer. A persistent landing
-obstacle is NOT a "live external event" (D-10): a deferred bead holding unlanded work disappears
+obstacle is NOT a "live external event" (D-10, `beads-lifecycle` `references/blocker-modeling.md`): a deferred bead holding unlanded work disappears
 from `bd ready` until the date, then re-enters as ordinary work with no record in the graph that
 only a landing is left. Verify first that finished work exists: `git -C <repo> cherry -v <primary> <work-branch>`
 is non-empty and the bead's acceptance criteria were met (a WIP commit from an unfinished attempt is

@@ -65,13 +65,7 @@ The section `## Rules for Interactive Sessions Only` applies only when working w
 
 ### Beads & Workflow Lifecycle (see `beads-lifecycle` skill)
 
-- Before any state-mutating `bd` command (create/update/close/dep), before parking/re-parking/escalating/releasing/accepting a bead, or before applying/checking/removing the `worktree-review` or `human` labels, MUST invoke the `beads-lifecycle` skill if not already done this session. `B-*`/`D-*`/`F-*`/`LV-*`/`P-*`/`W-*` live there.
-- **Handoff beads**: before reading, claiming, working, or closing a bead of type `handoff`, or before creating one (e.g. at wrap-up), invoke `beads-lifecycle:handoff-bead` (sole contract; an ambiguous bead is NOT a handoff). A RESOLVED handoff MUST be absorbed and closed without asking the operator (ruling 2026-11-01; only an unconsumed `human` handoff met unattended is left).
-- **CR-1** (stub) Before writing a `bd create`/`update`/`close`/`comment` (or gate) whose text cites a commit or change, MUST invoke `beads-lifecycle`: a bead identifies a commit by its `git patch-id --stable`, never a commit SHA (rebases rewrite SHAs). Full rule: that skill.
-- **B-1/B-2** Whatever claims a bead MUST release it before ending (every exit path ends `closed` or released); a release MUST clear the assignee in the SAME call: `bd update <id> --status open --assignee ""` (`--status open` alone is NOT a release).
-- **B-5** Every agent/daemon claim (`--claim`, `bd ready --claim`, `--status in_progress`, `--assignee`) MUST carry `--actor "<session-id>[-<role>]"` (or `BEADS_ACTOR`) and MUST NOT resolve to the operator's name.
-- **F-9** Before briefing a subagent to create, restore, or commit a missing artifact, invoke `beads-lifecycle` and run its `decided-against?` probe first (an absence MAY be a ruling).
-- **F-1** Before parking, re-parking, escalating, releasing, or accepting work whose premise predates now, invoke `beads-lifecycle` and re-verify the premise per its probes.
+- Before any state-mutating `bd` command (create, update, close, reopen, label, comment, defer, add or remove a dependency); before claiming, releasing, parking, re-parking or escalating a bead, or accepting a bead or work whose premise was recorded before now; before ending your work while you still hold a claim; before reading, claiming, working or creating a bead of type `handoff` (the skill routes to `beads-lifecycle:handoff-bead`); before writing a bead, comment or gate whose text cites a commit or change; before applying, checking or removing the `worktree-review` or `human` labels; and before briefing a subagent to create, restore or commit a missing artifact, MUST invoke the `beads-lifecycle` skill if its text is not in your context, and MUST Read each reference, and invoke each skill, it directs you to. Claim and release hygiene, the claim `--actor`, blocker modelling, premise freshness, escalation and handoff beads live there.
 
 ### Beads Is The Issue Tracker For The Skills That Ask For One
 
@@ -83,7 +77,6 @@ The section `## Rules for Interactive Sessions Only` applies only when working w
 
 - **BF-1** File a bead in the tracker of the repo where the fix will LAND, not the cwd's repo: determine that repo first (work subject, repo `CLAUDE.md`/workspace lookup table), then run `bd -C <tracker-root> ...` against it.
 - **BF-2** If the correct tracker is unreachable, MUST NOT fall back to another repo's tracker; report/escalate (or park the bead text in the session report) and retry later.
-- **BF-3/BF-4** (recreate misfiled beads; read-back verification before reporting filed): see `beads-lifecycle`.
 
 ### No Bead Ids In The Repository
 
@@ -92,7 +85,7 @@ The section `## Rules for Interactive Sessions Only` applies only when working w
 ### Superseding Rulings
 
 - **S-1** When an operator ruling SUPERSEDES an instruction in a BEAD BODY, amend that bead body in the SAME exchange as the ruling; recording it in a doc header, sibling bead, or session note does NOT count. A bead meant to instruct a later session (resume/next-session/handoff/follow-up) MUST be amended FIRST.
-- **S-2** The amendment MUST SUPERSEDE, not accompany: rewrite or strike the old instruction (never leave two live instructions) and record the ruling verbatim with provenance (who ruled, when), so the F-9 `decided-against?` probe can grep it.
+- **S-2** The amendment MUST SUPERSEDE, not accompany: rewrite or strike the old instruction (never leave two live instructions) and record the ruling verbatim with provenance (who ruled, when), so a later session can grep it.
 
 ### Unpushed Landing Debt (see `session-wrapup:wrap-up-session`)
 

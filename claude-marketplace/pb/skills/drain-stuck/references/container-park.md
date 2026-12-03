@@ -12,7 +12,7 @@ Reached ONLY when `pb:drain-one`'s container probe fired and the caller's releas
 is `park`: the caller passes the probe evidence (which check fired, the note verbatim or the
 child ids, statuses and priorities, and the container's own priority). A container-parent has
 no work of its own, so the other exits do not fit. CONVERT-TO-DEPENDENCY would read the open
-children as "every live blocker is a bead" and wire the D-9 deadlock (a parent blocked by its
+children as "every live blocker is a bead" and wire the D-9 deadlock (`beads-lifecycle` `references/blocker-modeling.md`) (a parent blocked by its
 own child). CONVERT-LANDING-TO-BEAD, DEFER-ON-EVENT and any other defer hide the whole subtree (**D-9**). CLOSE-AS-MOOT's
 isolation steps do not apply. So:
 

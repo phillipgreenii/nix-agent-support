@@ -24,38 +24,9 @@ the repo's primary branch; run each from the repo in question.
 | **`sibling-open?`**          | `bd show <sib-id> --json \| jq -r '(if type=="object" and has("data") then .data else . end)[0].status'`                                                                                                                        | `closed` — the bead this one waits on, duplicates, or defers to is done                                                                                                                                                                                                               | `open` / `in_progress` / `blocked`                                                                                                                                  |
 | **`next-free-id?`**          | `printf '%04d\n' "$(( 10#$(git ls-tree -r --name-only main -- docs/adr \| rg -o '/(\d{4})-' -r '$1' \| sort -n \| tail -1) + 1 ))"`                                                                                             | DIFFERS from the number the draft recorded — that id is TAKEN by someone else; renumber before landing                                                                                                                                                                                | equals the recorded number                                                                                                                                          |
 
-- A probe reading is decisive ONLY when it resolves. `fatal: Not a valid commit name`
-  (exit `128`) means this clone does not know that sha; a missing repo, an unreachable ticket,
-  or a referent the premise never names precisely enough to probe are all the same case: the
-  agent MUST read it as STILL LIVE and MUST NOT call the premise moot. Ambiguity is never
-  evidence of mootness.
-- **Exception, not ambiguity**: a non-resolving `tc-*` id cited in a bead's body or comment
-  (`sibling-open?` / `bd show <id>` returning "no issue found") is NOT the ambiguous case above
-  — it is decisive. It means the referenced bead was deleted by a completed-bead prune (the
-  2026-08-08 prune, or a future one), not that the id is mistyped or the reference
-  still-unverified. Operator ruling (`tc-2n1h`, 2026-08-23): if the referenced content mattered,
-  it was quoted inline into the citing bead at prune time, so nothing is lost by treating the id
-  as gone. Read a non-resolving `tc-*` id as PRUNED and stop probing it; do not read it as STILL
-  LIVE and do not re-file or re-derive the sibling. This exception is scoped to `tc-*` bead-id
-  references specifically — it does not extend to other referent kinds (a commit sha, a ticket
-  key, a file path), which remain governed by the general ambiguity rule above.
-- If the premise names NO external referent, the agent MUST record that fact explicitly
-  rather than skip the step silently — an unrecorded check is indistinguishable from a
-  skipped one.
-- REVIEW QUALITY IS NOT A STALENESS SIGNAL. That a draft/plan was adversarially reviewed, had
-  findings fixed, or had its details verified against live source says only that it was
-  accurate WHEN WRITTEN; a thorough review of a snapshot ages exactly as fast as the snapshot.
-  An agent MUST NOT accept "it was already reviewed", "it looks plan-ready", or an approving
-  review verdict in place of running these probes.
-- A premise proven moot MUST terminate in a CLOSE, not another park/re-park/release — but
-  CLOSE-AS-SUPERSEDED MUST EXTRACT, NOT DISCARD. Before closing, the agent MUST read the stale
-  work and, if it makes a claim that CURRENT source VIOLATES (a defect it predicted, a decision
-  it called load-bearing that the shipped version skipped), MUST file that as its own issue
-  linked back to the original (`bd create … --deps "discovered-from:<id>"`) and MUST name the
-  new id in the close reason. A blind close is forbidden.
-- A DERIVED IDENTIFIER recorded at draft time (next-free ADR number, sequence id, "highest
-  accepted is N") MUST be recomputed at land time and MUST NOT be trusted as recorded; between
-  drafting and landing, someone else takes it.
+- The surrounding rules F-4 to F-8 (ambiguity and the pruned-id exception, recording "no external
+  referent", review quality is not staleness, close-as-superseded with extraction, and
+  derived-identifier recomputation) are numbered rules in `premise-freshness.md`.
 
 ## F-9 `decided-against?` runnable form
 

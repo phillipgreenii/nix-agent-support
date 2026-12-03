@@ -15,7 +15,7 @@ work up.
 ## Decision
 
 1. Every agent or daemon claim MUST carry `--actor "<session-id>[-<role>]"` (or `BEADS_ACTOR`).
-   This is written into `pgii-agent-rules.md` (B-5 essence) and beads-lifecycle B-5.
+   This is written into beads-lifecycle B-5 (the skill core); the always-on file no longer repeats the B-5 essence and carries one pointer to the skill (2026-12-02).
 2. A machine `bd` wrapper MAY enforce it by refusing a non-interactive/agent claim whose resolved
    actor equals git `user.name`. The consuming repo owns that wrapper (see its own ADR).
 3. Secondary question, a single per-session actor config (for example `BEADS_ACTOR` set once per

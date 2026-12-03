@@ -25,8 +25,7 @@ An agent that cannot finish a bead ESCALATES; it does not hand the bead to a per
 The triager resolves it, or hands what it cannot resolve to the operator with the
 `hand-to-human` command (`human` + `attention`, `escalated` removed, one call). This
 skill MUST NOT write `human` or `attention` on a stuck bead and MUST NOT run
-`hand-to-human` itself (`beads-lifecycle` LV-1..LV-4; vocabulary page
-`docs/guides/bead-label-vocabulary.md` in `nix-agent-support`; ADR 0107). Work through
+`hand-to-human` itself (`beads-lifecycle` LV-1..LV-4, in its `beads-lifecycle` `references/escalation-labels.md`). Work through
 STUCK in order; it exits by exactly one of: ESCALATE (labeled `escalated`, findings
 commented, claim released in the same update), CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY,
 CONVERT-LANDING-TO-BEAD, or DEFER-ON-EVENT. Whatever the exit, the claim is RELEASED or the bead CLOSED before you
@@ -53,7 +52,7 @@ generic "not workable right now" park. Do NOT use it merely because final accept
 needs the change deployed (that is the drain loop's POST-DEPLOY VERIFICATION GATE
 section's job — run pb gate attach-verified-child there, not here), and do NOT use it
 because ANOTHER BEAD must finish first (that is a DEPENDENCY — step 3). A blocker that
-only a PERSON can clear (D-1) is still escalated, not labeled `human`: the triager reads
+only a PERSON can clear (D-1, `beads-lifecycle` `references/blocker-modeling.md`) is still escalated, not labeled `human`: the triager reads
 your findings and decides whether the bead goes to the operator.
 
 Triggers: underspecified / needs a human decision; the pre-apply gates cannot be
@@ -90,7 +89,7 @@ may hold it, or the cause is not yet known).
    write any escalation comment or apply any label. The bead body is a snapshot from FILING
    time and the reason you are stuck may already be answered: in one pass over the
    parked queue, 5 of 9 beads were already resolved or void. Follow the
-   `beads-lifecycle` skill's `Premise Freshness` rules (F-1..F-10) and run the NAMED PROBES from F-3 — one per
+   `beads-lifecycle` skill's `references/premise-freshness.md` rules (F-1..F-10) and run the NAMED PROBES from F-3 (`beads-lifecycle` `references/premise-freshness-probes.md`) — one per
    external referent this bead names — keeping each decisive output verbatim:
    - `landed?` / `pushed?` / `patch-identical?` for commits and parked branches;
      `path-exists?` / `symbol-shape?` for the files, modules, and symbols the bead's
@@ -98,7 +97,7 @@ may hold it, or the cause is not yet known).
      referenced beads; `next-free-id?` for any "next free" number the bead recorded.
    - **Before treating a description that reads as an open question ("DECISION NEEDED",
      "a person must choose", "operator: pick (a) or (b)") as still live, run `own-decision-recorded?`
-     (F-10) against THIS bead's own `acceptance_criteria` field and its comments — in that
+     (F-10, `beads-lifecycle` `references/premise-freshness.md`) against THIS bead's own `acceptance_criteria` field and its comments — in that
      order — BEFORE anything else in this step.** A recorded operator decision in either place
      makes the description's question-framing STALE even though its raw text still poses the
      question: the bead is ORDINARY WORK, not a fresh human question, and this step MUST NOT
@@ -114,15 +113,15 @@ may hold it, or the cause is not yet known).
 this finding>` that cites the answer and what you did with it. Without that line, follow
      the answer (return to the work) instead of escalating. The triager may re-queue a bead
      only once, so an unexplained second escalation costs an operator hand-off.
-   - An earlier REVIEW of this bead's plan is NOT a freshness signal (F-6). A reviewed
+   - An earlier REVIEW of this bead's plan is NOT a freshness signal (F-6, `beads-lifecycle` `references/premise-freshness.md`). A reviewed
      snapshot ages exactly as fast as the snapshot, so "already reviewed" / "looks
      plan-ready" MUST NOT stand in for running the probes.
    - An unresolvable probe (`exit 128`, missing repo, referent too vague to probe) reads
-     as STILL LIVE, never as moot (F-4).
+     as STILL LIVE, never as moot (F-4, `beads-lifecycle` `references/premise-freshness.md`).
    - Premise STILL LIVE → continue to step 3, and carry this line into the step-6
      comment so the next reader inherits the check:
      `FRESHNESS: <ISO date> — <probe>=<decisive output>; <probe>=<decisive output> ⇒ premise LIVE`
-     If the bead names no external referent, record that instead (F-5):
+     If the bead names no external referent, record that instead (F-5, `beads-lifecycle` `references/premise-freshness.md`):
      `FRESHNESS: <ISO date> — no external referent named ⇒ nothing to re-verify`
    - Premise PROVABLY MOOT → this bead is answered, not blocked. Do NOT escalate it and do
      NOT label it `escalated` or `human`: go to **CLOSE-AS-MOOT** below (Read `references/close-as-moot.md` first).
@@ -138,16 +137,16 @@ this finding>` that cites the answer and what you did with it. Without that line
      died — go back to step 2 and re-read the premise.
    - A bead you WISH existed is not a dependency. If the blocking work has no bead, the
      bead you hold is underspecified or needs a decision — that is a HUMAN blocker. MUST
-     NOT invent a placeholder bead to depend on (**D-1**).
+     NOT invent a placeholder bead to depend on (**D-1**, `beads-lifecycle` `references/blocker-modeling.md`).
    - EVERY live blocker is a bead → go to **CONVERT-TO-DEPENDENCY** (Read `references/convert-to-dependency.md` first). Do NOT write a
      PRECONDITION block, do NOT touch the repeat counter, and do NOT apply `escalated`
      or `human`: steps 4–9 are the escalation path and you are not on it. A prose
      PRECONDITION is for a condition the tracker CANNOT express; this one it can, and
-     prose about it would rot exactly as **P-1** describes while the graph would not.
+     prose about it would rot exactly as **P-1** (`beads-lifecycle` `references/handoff-preconditions.md`) describes while the graph would not.
    - ANY live blocker needs a PERSON, or you cannot tell what the blocker is → continue to
      step 4 (ESCALATE; the triager decides whether a person is needed). If some blockers are ALSO
      beads, this is the MIXED case: do CONVERT-TO-DEPENDENCY's step 1 for the bead half
-     first, then come back here and finish the escalation (**D-7**).
+     first, then come back here and finish the escalation (**D-7**, `beads-lifecycle` `references/blocker-modeling.md`).
    - The work is DONE and COMMITTED on `<work-branch>` and the only thing left is landing it,
      which keeps failing for a reason that is not a defect in the diff (`stopped:ff-race-retry-limit`
      after the re-dispatch bound, `stopped:precommit-branch-diff-failed` or `stopped:eval-failed`
@@ -158,7 +157,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    - The ONLY live blocker is a LIVE EXTERNAL EVENT or OBSERVATION — something that
      occurs on its own schedule and that NEITHER a person NOR another bead can make
      happen sooner (a metric that has not yet fired naturally, a window that has not
-     yet occurred) → this is NOT a person blocker (**D-10**): go to **DEFER-ON-EVENT**
+     yet occurred) → this is NOT a person blocker (**D-10**, `beads-lifecycle` `references/blocker-modeling.md`): go to **DEFER-ON-EVENT**
      below (Read `references/defer-on-event.md` first). Do NOT let this fall through to step 4 by elimination merely because it
      failed the ANOTHER-BEAD test above — that fallthrough is exactly the defect
      `pg2-yanwe` traced to `pg2-b48eq` re-acquiring `human` on every park (before this skill escalated instead) despite its
@@ -214,7 +213,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    ```
 
 7. RECLAIM (below), then ESCALATE AND RELEASE in ONE `bd update` (B-1, B-2, B-3): add `escalated` (the single
-   canonical label for "an agent hit a problem and the triager should look at it", LV-1),
+   canonical label for "an agent hit a problem and the triager should look at it", LV-1, `beads-lifecycle` `references/escalation-labels.md`),
    set `--status open` and clear the assignee in the SAME call, so there is no window in
    which the bead is `open`, unlabeled AND unblocked (a peer drain session would claim it).
    Every label of the `escalated` and `human` sets is excluded from the drain claim and
@@ -222,7 +221,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    Reaching here means step 3 found a PERSON in the way or an unresolved fault — if it
    did not, you are on the wrong path. The step-1 worktree/branch stays where it is.
    MUST NOT add `human` or `attention` here, and MUST NOT run `hand-to-human`: only the
-   triager hands a bead to the operator (LV-1, LV-3).
+   triager hands a bead to the operator (LV-1, LV-3, `beads-lifecycle` `references/escalation-labels.md`).
 
    **7a — ordinary escalation:**
 

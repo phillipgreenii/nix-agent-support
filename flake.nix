@@ -2223,7 +2223,7 @@
                       ./claude-marketplace/plan-decompose/agents/packet-implementer.md
                       ./claude-marketplace/plan-decompose/skills/plan-decompose/references/reconcile.md
                       ./claude-marketplace/bead-grooming
-                      ./claude-marketplace/beads-lifecycle/skills/beads-lifecycle/SKILL.md
+                      ./claude-marketplace/beads-lifecycle/skills/beads-lifecycle
                     ];
                   };
                 in
@@ -5326,9 +5326,9 @@
               # Anything under `claude-marketplace/` that still asserts one of
               # those IDs is "always-on" — a location claim, not just a rule
               # citation — is now WRONG unless that exact ID still ships in the
-              # rendered core file (a handful do: the beads-lifecycle stub
-              # keeps B-1/B-2's essence and F-1/F-9 as one-liners; the core
-              # file also still carries R-1..R-6, R-9, and U-5 verbatim). This
+              # rendered core file (the beads block is ONE pointer to the beads-lifecycle
+              # skill and names no rule id, so no beads-lifecycle id is always-on any more;
+              # the core file still carries R-1..R-6, R-9, CR-2, BF-1/BF-2 and U-5 verbatim). This
               # check fails on any OTHER always-on claim for these letters.
               #
               # It does NOT flag S-*/T-*/M-*/L-*/V-*/A-* citations — those

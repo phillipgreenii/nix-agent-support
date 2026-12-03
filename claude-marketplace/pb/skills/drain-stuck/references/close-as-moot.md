@@ -8,7 +8,7 @@ Reached ONLY from a FRESHNESS CHECK whose probes decisively answered the bead's 
 question. The bead is not blocked — it is ANSWERED, so escalating it would put a
 non-question in front of the triager and the operator. Close it instead. But a moot bead is not
 worthless: stale work often contains a PREDICTION about the code, and a blind close
-throws that away (F-7). EXTRACT first, close second.
+throws that away (F-7, `beads-lifecycle` `references/premise-freshness.md`). EXTRACT first, close second.
 
 1. READ the stale work before discarding it — the bead's description/design, its
    comments, and any WIP commit on `<work-branch>`. You are looking for a claim it makes

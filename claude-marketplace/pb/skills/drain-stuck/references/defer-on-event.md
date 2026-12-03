@@ -6,7 +6,7 @@ Read in full when STUCK step 3 finds the blocker is a live external event. Moved
 
 Never reached by a bead whose finished work is committed but unlanded (that is CONVERT-LANDING-TO-BEAD).
 Reached when the ONLY live blocker is something that happens on its own schedule and that
-NEITHER a person NOR another bead can make happen sooner (**D-10**) — a metric that has not
+NEITHER a person NOR another bead can make happen sooner (**D-10**, `beads-lifecycle` `references/blocker-modeling.md`) — a metric that has not
 yet fired naturally, a live window that has not yet occurred. The bead is not waiting on a
 decision; it is waiting on the WORLD, so neither `escalated` nor `human` MUST be applied here:
 either label would put a non-question in front of the triager and the operator on every single

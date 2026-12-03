@@ -42,7 +42,7 @@ turns (no sleep, no Monitor, no "check back later"), so you MUST finish in one t
 
 ## Setup
 
-1. Invoke the Skill `beads-lifecycle:beads-lifecycle` and apply it throughout:
+1. Invoke the Skill `beads-lifecycle:beads-lifecycle` and apply it throughout. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: the sweep's rule packs:
    - blocker modeling (D-1..D-10);
    - premise freshness (F-1..F-10, with `references/premise-freshness-probes.md`);
    - the worktree-review lifecycle (W-\*);

@@ -504,8 +504,8 @@ auto-session-wrapped ...` and the bead carries **no** `human` label (a drain age
   idempotently with `bd update <id> --add-label auto-session-wrapped`, and leave its `human`
   label exactly as found. `auto-session-wrapped` is applied at bead creation (or that idempotent
   re-application) only — never retrofitted onto a bead this skill did not itself create as an
-  auto-trigger run (see the `beads-lifecycle` skill's `auto-session-wrapped` section,
-  **AW-1**..**AW-3**).
+  auto-trigger run. Before applying the label, invoke `beads-lifecycle` and follow its trigger table for
+  `auto-session-wrapped` (**AW-1**..**AW-3**) (if the skill has that table).
 - **Two extra description lines**, put at the top of the body file (the script writes the
   `Handoff from session ...` line above them), built from THIS run's real, observed session id and
   transcript path — never fabricated:

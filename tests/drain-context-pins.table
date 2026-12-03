@@ -33,7 +33,6 @@ P5 | - | pb/skills/drain-one/references/finish.md | Landing locally leaves commi
 P5 | - | pb/skills/drain-one/references/rules.md | references/hazards.md
 P5 | - | pb/skills/drain-one/references/rules-more.md | references/hazards.md
 P5 | - | pb/commands/drain-beads.md | `references/hazards.md`
-P1 | P4 | beads-lifecycle/skills/beads-lifecycle/SKILL.md | NEVER a defer reason
 P4 | - | beads-lifecycle/skills/beads-lifecycle/references/blocker-modeling.md | NEVER a defer reason
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-1**
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-2**
@@ -43,3 +42,30 @@ P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-5**
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-6**
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-7**
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **CR-1**
+P4 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | ## What to Read before you act
+P4 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | Verified-landing close: a close whose landing you verified THIS session
+P4 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | is exempt from F-1.
+P4 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | Agents never write `blocked`.
+P4 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | MUST state the SCOPE actually checked
+P4 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | `dormant since <t>, may resume`
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/premise-freshness.md | **F-8**
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/premise-freshness.md | is exempt
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/worktree-review.md | compute the date first
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/worktree-review.md | In an unattended session there is no one to ask
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/escalation-labels.md | plus `worktree-review` for a leftover-isolation follow-up (W-1)
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/handoff-preconditions.md | classify the finding `NEEDS: SCOPE:`
+P4 | - | pb/commands/unblock-human-beads.md | here: claim hygiene.
+P4 | - | pb/commands/unblock-human-beads.md | here: premise freshness.
+P4 | - | pb/commands/unblock-human-beads.md | here: label-to-dependency conversion.
+P4 | - | pb/commands/unblock-human-beads.md | here: the worktree-review label
+P4 | - | pb/commands/unblock-human-beads.md | here: the class-3 release.
+P4 | - | pb/commands/unblock-human-beads.md | here: the worktree-review exit.
+P4 | - | pb/agents/unstick-batch-worker.md | trigger table and Read each file it names for your situation
+P4 | - | pb/agents/handoff-triager.md | trigger table and Read each file it names for your situation
+P4 | - | pb/commands/unstick-beads.md | trigger table and Read each file it names for your situation
+P4 | - | beads-lifecycle/skills/handoff-bead/SKILL.md | ../beads-lifecycle/references/auto-session-wrapped.md
+P4 | - | session-wrapup/skills/wrap-up-session/SKILL.md | follow its trigger table for
+P4 | - | pb/skills/drain-stuck/SKILL.md | references/escalation-labels.md
+P4 | - | pb/skills/drain-stuck/SKILL.md | references/blocker-modeling.md
+P4 | - | pb/skills/drain-stuck/SKILL.md | references/premise-freshness.md
+P4 | - | pb/skills/drain-one/references/rules.md | references/blocker-modeling.md

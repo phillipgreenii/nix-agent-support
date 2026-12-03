@@ -158,7 +158,7 @@ plan-decompose/agents/phase-plan-verifier.md:1"
   [ -n "$c" ] && [ -n "$e" ] && [ "$c" -lt "$e" ]
   grep -q 'CONVERT-LANDING-TO-BEAD' "$work/mp/pb/skills/drain-one/SKILL.md"
   grep -q 'CONVERT-LANDING-TO-BEAD' "$work/mp/pb/skills/drain-one/references/land.md"
-  grep -q "NEVER a defer reason" "$work/mp/beads-lifecycle/skills/beads-lifecycle/SKILL.md"
+  grep -q "NEVER a defer reason" "$work/mp/beads-lifecycle/skills/beads-lifecycle/references/blocker-modeling.md"
 }
 
 @test "ESCALATE is ONE update that adds escalated and releases the claim (B-1..B-3)" {

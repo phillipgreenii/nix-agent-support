@@ -17,7 +17,7 @@ description: >-
 # Handoff beads: definition, handling, creation
 
 This skill is the ONLY place the handoff-bead rules live. Consumers (`/drain-beads`,
-`/unblock-human-beads`, `session-wrapup:wrap-up-session`, the always-on agent rules) point here and
+`/unblock-human-beads`, `session-wrapup:wrap-up-session`, the `beads-lifecycle` skill's trigger table) point here and
 MUST NOT copy the rules.
 
 All `jq` in this skill uses the **J-1** envelope prelude from the `beads-lifecycle` skill
@@ -70,7 +70,7 @@ agent."
 - **UNATTENDED** = no human is present: the agent ran out of context, an auto-trigger run, any
   agent-initiated handoff. The bead MUST NOT carry `human`, so a drain agent MAY pick it up and
   absorb it (Handling, step 3). Provenance labels such as `auto-session-wrapped` are separate and
-  are kept (see the `beads-lifecycle` skill's `auto-session-wrapped` section, **AW-1**..**AW-3**).
+  are kept (see `../beads-lifecycle/references/auto-session-wrapped.md`, **AW-1**..**AW-3**).
 - The caller MUST decide which; `handoff-create` has no default. When unsure whether a human is
   present, ask the human if there is one to ask; with no human to ask, it is unattended.
 

@@ -21,8 +21,7 @@ where an agent will do it, or record that it is done. If nothing needs a person,
 handoff. If something does, REWRITE the handoff so it lists only those person-steps, keep it
 open, and return them. The operator is in another session and sees only what you return.
 
-**Setup.** Invoke the `beads-lifecycle:handoff-bead` skill and the `beads-lifecycle` skill (its
-Premise Freshness probes F-1..F-10 and blocker modelling D-1..D-9). Follow them; this file adds
+**Setup.** Invoke the `beads-lifecycle:handoff-bead` skill and the `beads-lifecycle` skill. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: premise freshness (F-1..F-10) and blocker modelling (D-1..D-9). Follow them; this file adds
 the procedure around them.
 
 **The `human` label.** The handoff probably carries `human`. That label exists to keep drain

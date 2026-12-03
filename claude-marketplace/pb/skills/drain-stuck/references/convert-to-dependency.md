@@ -6,8 +6,8 @@ Read in full when STUCK step 3 finds every live blocker is another bead. Moved v
 
 Reached when EVERY live blocker is another bead. The bead is not waiting on a person, so
 it MUST NOT be labeled `escalated` or `human`: the tracker can express this wait exactly, and unlike a
-label a dependency edge clears ITSELF. Full contract: the `beads-lifecycle` skill's
-`Blocker Modeling` rules (**D-1..D-10**).
+label a dependency edge clears ITSELF. Full contract:
+`beads-lifecycle` `references/blocker-modeling.md` rules (**D-1..D-10**).
 
 1. WIRE one edge per live blocker, FIRST — while the bead is still `in_progress` and
    owned by you, so `bd ready` excludes it and the write lands in a window no peer can

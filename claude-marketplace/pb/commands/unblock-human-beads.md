@@ -359,7 +359,7 @@ being empty, and they STOP unconditionally regardless of this flag.
 2. Invoke the `beads-lifecycle` skill (claim/release hygiene, dependency-vs-human blocker
    modeling, handoff preconditions, premise freshness, worktree-review label lifecycle) —
    before running `bd prime` or any other `bd` command. This is a session-level prerequisite
-   for the whole run below, not a per-bead step to redo.
+   for the whole run below, not a per-bead step to redo. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: claim hygiene.
 3. Run `bd prime` for workflow context.
 4. Recover any bead you already own but didn't finish:
 
@@ -519,7 +519,7 @@ module trees had been DELETED and unified elsewhere — one approval away from l
 "Accepted" ADR prescribing edits to modules that do not exist. `git ls-tree` on the two paths
 it named was the whole check.
 
-Invoke the `beads-lifecycle` skill and follow its `Premise Freshness` rules (F-1..F-10), running the NAMED PROBES from F-3 —
+Invoke the `beads-lifecycle` skill. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: premise freshness. Apply its rules (F-1..F-10), running the NAMED PROBES from F-3 —
 one per external referent the bead OR its `stuck:` comment names — keeping each decisive
 output verbatim:
 
@@ -757,7 +757,7 @@ release took it out of the human queue entirely, correctly absent from `bd ready
 `status=open`, and it will flow to drain by itself when the blockers clear. **This class MUST
 NOT ENGAGE the operator.** There is no question here, and a prompt spends the one serial
 resource — the operator — to discover there never was one. Full contract: invoke the
-`beads-lifecycle` skill and follow its `Blocker Modeling` rules (**D-1..D-9**).
+`beads-lifecycle` skill. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: label-to-dependency conversion. Apply its rules (**D-1..D-10**).
 
 Recognition is mechanical and reuses work you have already done: the FRESHNESS CHECK's
 `sibling-open?` probe reads the status of every bead this one names. All you add is the
@@ -1018,8 +1018,8 @@ rule on"), not a permanent property of the bead. Nothing used to remove it, so a
 already-adjudicated bead re-triggered this operator prompt on every later run and a later
 sweep re-promoted and re-parked it; and because the sweep records its promotion as
 `Promoted P<n>->P0` in `notes` and nothing undid that, adjudicated beads keep a P0 that no
-longer reflects urgency. Invoke the `beads-lifecycle` skill and follow its
-`Worktree-Review Label Lifecycle` rules (W-1..W-8). In this command that means:
+longer reflects urgency. Invoke the `beads-lifecycle` skill. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: the worktree-review label
+lifecycle (`references/worktree-review.md`). Apply its rules (W-1..W-8). In this command that means:
 
 - **Read the promotion record BEFORE the terminal action** (W-3) — you need `<prior>`:
 
@@ -1532,8 +1532,8 @@ queue minus `human-focus-required` beads (the default exclusion).
   the claim — with the EDGE as the gate. This class ranks above classes 4 and 5
   and below classes 1 and 2; its release MUST also drop a `planning-session-required` or
   `stale-precondition` marker, which this class outranks and therefore leaves unchecked. Full
-  contract: invoke the `beads-lifecycle` skill and follow its `Blocker Modeling` rules
-  (**D-1..D-9**).
+  contract: invoke the `beads-lifecycle` skill. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: the class-3 release. Apply its `Blocker Modeling`
+  rules (**D-1..D-10**).
 - **Planning-session marker (class 4) MUST NOT prompt.** A `human` bead whose blocker is a
   design/planning SESSION rather than a single answerable question MUST be labeled
   `planning-session-required`, and `human` MUST be KEPT alongside it — the marker is a REFINEMENT of
@@ -1593,10 +1593,10 @@ queue minus `human-focus-required` beads (the default exclusion).
   gap is the whole obligation. Guessing and silent no-ops remain forbidden on both paths.
   A LEAVE or a DEFER MUST keep the label and the promoted priority. W-8 names LEAVE for
   operator unavailability and limits DEFER to a live external event. Full contract: invoke the
-  `beads-lifecycle` skill and follow its `Worktree-Review Label Lifecycle` rules (W-1..W-8).
+  `beads-lifecycle` skill. Follow the `beads-lifecycle` skill's trigger table and Read each file it names for your situation (if the skill has that table); here: the worktree-review exit. Apply its rules (W-1..W-8).
 - **Freshness guard.** Before TRIAGE, the bead's premise MUST be re-verified against CURRENT
-  reality with the matching named probes from the `beads-lifecycle` skill's `Premise
-Freshness` rules (F-3) —
+  reality with the matching named probes from the `beads-lifecycle` skill's premise-freshness probes
+  (F-3, `references/premise-freshness-probes.md`) —
   one per external referent the bead or its `stuck:` comment names (commits, external tickets,
   files/modules/symbols, sibling beads, recorded "next free" ids) — and each decisive output
   MUST be recorded verbatim as a `FRESHNESS:` line in whatever comment the terminal action

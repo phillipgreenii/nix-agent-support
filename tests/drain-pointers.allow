@@ -4,7 +4,3 @@
 # scripts/check-drain-pointers.sh. Each row names the phase whose commit deletes it. A row
 # that no longer matches an unresolved pointer FAILS the test, so the fixing phase MUST
 # delete its rows in the same commit.
-pb/skills/drain-stuck/SKILL.md | rule | F-4 | P4 | 2026-12-03 | F-4 to F-8 are unnumbered in the lifecycle text until the split numbers them
-pb/skills/drain-stuck/SKILL.md | rule | F-5 | P4 | 2026-12-03 | F-4 to F-8 are unnumbered in the lifecycle text until the split numbers them
-pb/skills/drain-stuck/SKILL.md | rule | F-6 | P4 | 2026-12-03 | F-4 to F-8 are unnumbered in the lifecycle text until the split numbers them
-pb/skills/drain-stuck/references/close-as-moot.md | rule | F-7 | P4 | 2026-12-03 | F-4 to F-8 are unnumbered in the lifecycle text until the split numbers them

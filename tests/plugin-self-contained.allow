@@ -10,13 +10,7 @@ pb/commands/unblock-human-beads.md | docs/guides/bead-label-vocabulary.md | foll
 pb/commands/unblock-human-beads.md | nix-agent-support | follow-up | 2026-12-03 | same sentences name the repository
 pb/commands/unstick-beads.md | docs/guides/bead-label-vocabulary.md | follow-up | 2026-12-03 | vocabulary page path; outside the phases of this plan
 pb/commands/unstick-beads.md | nix-agent-support | follow-up | 2026-12-03 | same sentence names the repository
-pb/skills/drain-stuck/SKILL.md | docs/guides/bead-label-vocabulary.md | P4 | 2026-12-03 | vocabulary page path; P4 drops the path and keeps the rule text
-pb/skills/drain-stuck/SKILL.md | nix-agent-support | P4 | 2026-12-03 | same sentence names the repository
 pb/skills/pb-gate-lifecycle/SKILL.md | nix-agent-support | follow-up | 2026-12-03 | an instruction that builds inside the repository; outside the phases of this plan
-beads-lifecycle/skills/beads-lifecycle/SKILL.md | flake.nix | P4 | 2026-12-03 | flake named in a narrative; moved or trimmed by the lifecycle split
-beads-lifecycle/skills/beads-lifecycle/SKILL.md | docs/guides/bead-label-vocabulary.md | P4 | 2026-12-03 | vocabulary page path; fixed in the moved text
-beads-lifecycle/skills/beads-lifecycle/SKILL.md | nix-agent-support | P4 | 2026-12-03 | repository name in the moved text
-beads-lifecycle/skills/beads-lifecycle/SKILL.md | docs/superpowers/specs/* | P4 | 2026-12-03 | a design-spec path in the moved text
 session-wrapup/skills/wrap-up-session/SKILL.md | packages/pa-monitor/README.md | follow-up | 2026-12-03 | a package README named as an example; outside the phases of this plan
 session-wrapup/skills/wrap-up-session/SKILL.md | flake.nix | follow-up | 2026-12-03 | repo-root flake named; outside the phases of this plan
 session-wrapup/skills/wrap-up-session/references/unpushed-landing-debt.md | nix-agent-support | follow-up | 2026-12-03 | repository name; outside the phases of this plan
