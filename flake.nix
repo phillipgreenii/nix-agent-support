@@ -19483,7 +19483,7 @@
                     done
 
                     # ---- the rendered TOML (building it already ran `config check`)
-                    said=$(pg-assistants config check --config ${r.live.configFile})
+                    said=$(pg-assistants config check --config ${r.live.configFile} | head -n 1)
                     [ "$said" = "ok: 2 assistants" ] || fail "config check said: $said"
                     [ "$(grep -c '^\[\[assistant\]\]$' ${r.live.configFile})" = 2 ] \
                       || { cat ${r.live.configFile} >&2; fail "the assistants are not two [[assistant]] tables"; }
@@ -19492,6 +19492,8 @@
                       .tick == "1m"
                       and .blank_env == ["__HM_SESS_VARS_SOURCED", "__HM_ZSH_SESS_VARS_SOURCED", "__NIX_DARWIN_SET_ENVIRONMENT_DONE", "PG_ASSISTANTS_CONFIG_HASH", "PG_ASSISTANTS_PPROF_ADDR", "PG_ASSISTANTS_SESSION_VARS_HASH", "XPC_SERVICE_NAME"]
                       and .grace == {interrupt: "5m", kill: "2m"}
+                      and .supervision == {interval: "1m", quota_interval: "5m"}
+                      and (.assistant | map(has("idle_after")) | any | not)
                       and .blocks == {nudge: 0.95, interrupt: 0.98, kill: 1, unknown_reset_hold: "1h"}
                       and .restart == {min_uptime: "1m", backoff_initial: "1m", backoff_max: "30m", start_timeout: "5m"}
                       and (.paths | keys) == ["claude", "claude_json", "pg_claude_control", "shell", "state_dir", "tmux"]
@@ -19522,6 +19524,7 @@
                       grep -qF -- "$2" out.txt || { cat out.txt >&2; fail "config check on $1 did not name $2"; }
                     }
                     rejects ${r.live.uncheckedBadEffort} 'assistant[example-a].effort: "turbo"'
+                    rejects ${r.live.uncheckedBadSupervision} 'supervision.quota_interval: "30s" is below supervision.interval'
                     rejects ${r.live.uncheckedOverWindow} 'assistant[example-b].context.kill: limit*kill'
                     rejects ${r.live.uncheckedDuplicateCwd} 'assistant[example-a].cwd: cwd "/example/home/assistants/a" is also the cwd of'
 
