@@ -21,6 +21,14 @@ let
   cfg = config.phillipgreenii.programs.hermes;
   policy = import ./policy.nix { inherit lib; };
 
+  # hermes-official-plugins at a pinned commit (a fixed-output fetch: no import from derivation).
+  officialPlugins = pkgs.fetchFromGitHub {
+    owner = "NousResearch";
+    repo = "hermes-official-plugins";
+    rev = "3324bf63c7ac534128c842f2bfbe1d24f73fa8db";
+    hash = "sha256-xvhR5uEcZK+qyshlFrYg59YLFLYli+zkB3FdGGzjrV0=";
+  };
+
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   # The registry option is declared by phillipgreenii-nix-personal's home module; its DECLARATION
   # gates the attribute (see home/programs/pg-assistants).
@@ -187,15 +195,20 @@ in
 
     plugins = lib.mkOption {
       default = {
-        claude-subscription-directsdk = { };
-        memory-wiki = { };
+        claude-subscription-directsdk = {
+          src = officialPlugins;
+          subdir = "claude-subscription-directsdk";
+        };
+        memory-wiki = {
+          src = officialPlugins;
+          subdir = "memory-wiki";
+        };
       };
       description = ''
         Plugins placed in `HERMES_HOME/plugins/<name>` at activation (copied, writable, replaced
         only when the source changes). `src` MUST be a fetched, pinned source (a derivation or
         flake input; evaluation never builds it). The two defaults are the DirectSDK model
-        provider and memory-wiki from the hermes-official-plugins repository; the deployment
-        supplies the pinned sources.
+        provider and memory-wiki from hermes-official-plugins at a pinned commit.
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {

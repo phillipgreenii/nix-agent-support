@@ -968,6 +968,30 @@
           ]);
           hermesChecks = import ./tests/hermes-checks.nix { inherit lib pkgs hermesPackage; };
 
+          mkHermesGatewayIntegration =
+            mode:
+            let
+              r = import ./tests/hermes-hm-launchd.nix {
+                inherit lib pkgs launchdBackgroundBand;
+                hermesPackage = null;
+              };
+            in
+            pkgs.runCommand "hermes-gateway-${mode}-integration"
+              {
+                __darwinAllowLocalNetworking = true;
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.coreutils
+                  pkgs.procps
+                ];
+              }
+              ''
+                export HOME=$PWD/user; mkdir -p "$HOME"
+                python3 -I ${./tests/hermes/gateway_integration.py} ${mode} ${hermesPackage}/bin/hermes \
+                  ${r.hermesCfg.managedDir} example-install-id ${r.hermesCfg.searxngUrl}
+                touch $out
+              '';
+
           # This repo's Claude Code marketplace derivation, hoisted so every
           # consumer in this flake references the SAME build (no second builder eval).
           agentSupportMarketplace =
@@ -21304,6 +21328,15 @@
           # integration or load tests as part of nix flake check". None of them is
           # wired into a hook, the run-unit-tests gate or a land gate (global rule V-4).
           legacyPackages.integration-checks = {
+            # Hermes gateway integration scenarios (V-4: opt-in, NOT in `checks`; build by
+            # name, in the background: `nix build --no-link .#integration-checks.hermes-gateway-one-shot`
+            # and `.hermes-gateway-managed-scope`). Each starts the REAL gateway with the module's
+            # rendered managed directory (model.* alone pointed at a scripted local
+            # OpenAI-compatible endpoint, because the sandbox has no Claude login) and stops
+            # every process it started before it exits.
+            hermes-gateway-one-shot = mkHermesGatewayIntegration "one-shot";
+            hermes-gateway-managed-scope = mkHermesGatewayIntegration "managed";
+
             # pg-router-handlers INTEGRATION tier. ON DEMAND ONLY: build it by hand
             # when the handlers' process wiring, the real-ccpool adoption or the
             # conformance wire changes

@@ -220,6 +220,8 @@ rec {
           claude_code_telemetry = false;
         };
         auto_update_check_hours = 0;
+        # directory plugins are opt-in; memory-wiki is the dashboard tab the spec wants on
+        enabled = [ "memory-wiki" ];
       };
       platform_toolsets = platformToolsets;
       delegation.max_concurrent_children = 2;

@@ -127,6 +127,7 @@ let
     updates.check = true;
     plugins = {
       auto_update_check_hours = 24;
+      enabled = [ ];
       entries.${policy.directSdkPluginId} = {
         extra_usage = "allow";
         claude_code_telemetry = true;

@@ -35,6 +35,7 @@ expected = {
     "plugins.entries.%s.extra_usage" % DIRECTSDK: "stop",
     "plugins.entries.%s.claude_code_telemetry" % DIRECTSDK: False,
     "plugins.auto_update_check_hours": 0,
+    "plugins.enabled": ["memory-wiki"],
     "delegation.max_concurrent_children": 2,
     "approvals.mode": "manual",
     "approvals.cron_mode": "deny",
