@@ -120,6 +120,38 @@ func pbDrainClaimNext() CommandSchema {
 	return s
 }
 
+// pbDrainStart is `pb drain start`. Like claim-next it post-dates the host binary,
+// so its provenance names the packages/pb source. --scratchpad and --dir are
+// inert path literals; --detail is one plain token (free text cannot pass the
+// live rule, so it is never a sentence); the verb declares no effect.
+func pbDrainStart() CommandSchema {
+	s := pbLeaf("drain start", map[string]FlagSpec{
+		"--scratchpad": literal1, "--detail": literal1, "--prime": inert,
+		"--dir": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain start --help (pb built from packages/pb, cmd/pb/drain_start.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainShow is `pb drain show` (read-only projection of a claimed bead).
+func pbDrainShow() CommandSchema {
+	s := pbLeaf("drain show", map[string]FlagSpec{
+		"--bead": literal1, "--actor": literal1, "--probe": inert, "--design": inert,
+		"--dir": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain show --help (pb built from packages/pb, cmd/pb/drain_show.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainRenew is `pb drain renew` (renews the bead's pg-gwm lease).
+func pbDrainRenew() CommandSchema {
+	s := pbLeaf("drain renew", map[string]FlagSpec{
+		"--bead": literal1, "--repo": literal1, "--isolation": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain renew --help (pb built from packages/pb, cmd/pb/drain_renew.go, 2026-12-03)"
+	return s
+}
+
 // pbGroup builds a pb verb group (`drain`, `gate`): only -h/--help of its own,
 // the leaves below it carry the real flags.
 func pbGroup(name string, subs map[string]CommandSchema) CommandSchema {
@@ -193,6 +225,9 @@ var pbSchema = CommandSchema{
 			// `pb drain reclaim --help` (packages/pb).
 			"reclaim":    pbDrainReclaim(),
 			"claim-next": pbDrainClaimNext(),
+			"start":      pbDrainStart(),
+			"show":       pbDrainShow(),
+			"renew":      pbDrainRenew(),
 			"release": pbLeaf("drain release", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1,
 				"--landed": literal1, "--json": inert,

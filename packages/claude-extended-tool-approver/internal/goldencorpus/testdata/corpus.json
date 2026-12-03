@@ -8917,6 +8917,120 @@
     "notes": "Pin: a pb form no pb skill/command instructs stays unmodeled; must not approve."
   },
   {
+    "case": "pb_plugin_pb_drain_start",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain start --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain --detail P1,db"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain startup: actor, session mode and resume list in one call."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_start_free_text_detail",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain start --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain --detail \"two words\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: free text as a flag value cannot pass the live rule; --detail is one plain token."
+  },
+  {
+    "case": "pb_plugin_pb_drain_show",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain show --bead example-1 --actor sess-1-drain --probe --design"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain understand step: the projection of an already-claimed bead."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_show_unmodeled_flag",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain show --bead example-1 --actor sess-1-drain --force"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a pb form no pb skill/command instructs stays unmodeled; must not approve."
+  },
+  {
+    "case": "pb_plugin_pb_drain_renew",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain renew --bead example-1 --repo /tmp/ceta-corpus-ws/phillipgreenii-nix-agent-support --isolation pg-gwm"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed at each drain step boundary: renew the pg-gwm lease."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_renew_free_text",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain renew --bead example-1 --repo \"/tmp/my repo\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a quoted value with a space is free text and must not approve."
+  },
+  {
     "case": "pb_plugin_pb_actor_drain",
     "tags": ["pb-plugin-instructed", "pg2-28vjm"],
     "tool_input": {

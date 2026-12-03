@@ -24,11 +24,17 @@
 //	drain reclaim               --bead V --repo V --actor V --branch V --git-timeout V --json
 //	drain claim-next            --actor V --dir V --ready-arg V --skip V --retries V --json
 //	drain release               --bead V --repo V --landed V --json
+//	drain start                 --scratchpad V --detail V --prime --dir V --json
+//	drain show                  --bead V --actor V --probe --design --dir V --json
+//	drain renew                 --bead V --repo V --isolation V --json
 //	gate create                 --blocks V --repo V --commit V --commits V --reason V --json
 //	gate check                  --dry-run --json
 //	gate attach-verified-child  --impl V --title V --gate V --actor V --reason V --json
 //	                            --body-file V --acceptance V
 //	unstick prepare|batch|marker|report  (flags as in the schema)
+//
+// The values of drain start, show and renew are single tokens: whitespace in a
+// value (a quoted sentence, which the parser delivers unquoted) abstains.
 //
 // plus -h/--help on any of them and a bare pb -h/--help/-v/--version.
 //
@@ -106,6 +112,16 @@ var leaves = map[string]spec{
 		"--actor": true, "--dir": true, "--ready-arg": true, "--skip": true,
 		"--retries": true, "--json": false,
 	},
+	"drain start": {
+		"--scratchpad": true, "--detail": true, "--prime": false, "--dir": true, "--json": false,
+	},
+	"drain show": {
+		"--bead": true, "--actor": true, "--probe": false, "--design": false,
+		"--dir": true, "--json": false,
+	},
+	"drain renew": {
+		"--bead": true, "--repo": true, "--isolation": true, "--json": false,
+	},
 	"gate create": {
 		"--blocks": true, "--repo": true, "--commit": true, "--commits": true,
 		"--reason": true, "--json": false,
@@ -126,6 +142,13 @@ var leaves = map[string]spec{
 	},
 	"unstick report": {"--json": false, "--root": true, "--workdir": true},
 }
+
+// tokenOnly lists the leaves whose flag values MUST be a single token with no
+// whitespace. The hook parser hands plain() the value AFTER shell unquoting, so
+// a quoted sentence ('two words') reaches it as one space-bearing token that
+// plain() alone would approve; these verbs take ids, paths and closed words
+// only, so a value with whitespace is free text and abstains.
+var tokenOnly = map[string]bool{"drain start": true, "drain show": true, "drain renew": true}
 
 var groups = map[string]bool{"drain": true, "gate": true, "unstick": true}
 
@@ -165,6 +188,9 @@ func classify(args []string) (string, bool) {
 			continue
 		}
 		if i+1 >= len(rest) || strings.HasPrefix(rest[i+1], "-") || !plain(rest[i+1]) {
+			return "", false
+		}
+		if tokenOnly[path] && strings.ContainsAny(rest[i+1], " \t\n") {
 			return "", false
 		}
 		i++
