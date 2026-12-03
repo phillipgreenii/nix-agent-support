@@ -203,6 +203,21 @@ EOF
   no_point pg_repo_runner_sync_ahead
 }
 
+@test "tips --repo: the window duration gauge ignores a fast failure and a timed-out check" {
+  mkdir -p "$STATE/verdicts/nix-alpha"
+  mk() { # FILE FINISHED DURATION TIMEDOUT
+    jq -n --arg sha "$ALPHA_SHA" --arg f "$2" --argjson d "$3" --argjson t "$4" '{repo:"nix-alpha",sha:$sha,kind:"check",result:"red",inputs:"locked",startedAt:$f,finishedAt:$f,exit:1,durationS:$d,timedOut:$t,failedChecks:[]}' \
+      >"$STATE/verdicts/nix-alpha/$1.check.json"
+  }
+  mk a 2026-11-01T00:00:00Z 12962 false
+  mk b 2026-11-02T00:00:00Z 30001 true
+  mk c 2026-11-03T00:00:00Z 6 false
+  tips --repo nix-alpha
+  [ "$status" -eq 0 ]
+  point pg_repo_runner_check_last_duration_seconds 6 repo=nix-alpha
+  point pg_repo_runner_check_window_duration_seconds 12962 repo=nix-alpha
+}
+
 @test "tips --repo: the last-green gauge is the green finish time, else the oldest verdict, else absent" {
   mkdir -p "$STATE/verdicts/nix-alpha"
   mk() { # FILE RESULT FINISHED

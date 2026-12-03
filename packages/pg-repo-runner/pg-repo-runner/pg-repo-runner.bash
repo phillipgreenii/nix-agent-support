@@ -1757,6 +1757,10 @@ rr_m_state_points() {
        | pt("check_last_green_or_epoch_seconds"; ($x.finishedAt | fromdateiso8601); "repo=\($r)")),
       (select($l != null and ($l.durationS | type) == "number")
        | pt("check_last_duration_seconds"; $l.durationS; "repo=\($r)")),
+      (($s | map(select(.result != "superseded")) | .[-30:]
+        | map(select(.timedOut != true and (.durationS | type) == "number") | .durationS)) as $d
+       | select($l != null and ($l.durationS | type) == "number")
+       | pt("check_window_duration_seconds"; (if ($d | length) > 0 then ($d | max) else $l.durationS end); "repo=\($r)")),
       (select($l != null and $l.result == "red")
        | ($l.failedChecks // [])[] as $fc
        | pt("check_failed"; 1; "repo=\($r),check=\($fc)")),

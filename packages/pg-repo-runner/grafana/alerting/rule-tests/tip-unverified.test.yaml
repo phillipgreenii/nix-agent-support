@@ -2,7 +2,7 @@
 # test-pg-repo-runner-alert-rules (check-alert-rules.sh wraps refId A as a Prometheus alert
 # with the rule's for and labels). The rule is gated on 60 self-scrape samples in the last hour (G60):
 # the gate opens at 59m and a firing case waits the rule's 2h after it, so it evaluates at 185m.
-# The check_last_* input series carry OTel resource labels (host_name, job, service_name) like production, so a
+# The check_last_* and check_window_* input series carry OTel resource labels (host_name, job, service_name) like production, so a
 # label-set mismatch between the by (repo) and unaggregated sides makes the unless clause match nothing and fails.
 rule_files:
   - rules.yml
@@ -96,7 +96,7 @@ tests:
         values: "1x1804"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="green"}'
         values: "0x299 18000x304 36000x304 54000x304 72000x304 90000x304"
-      - series: 'pg_repo_runner_check_last_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
+      - series: 'pg_repo_runner_check_window_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
         values: "14400x1804"
     alert_rule_test:
       - eval_time: 8h
@@ -119,13 +119,13 @@ tests:
         values: "1x1504"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="red"}'
         values: "72000x1504"
-      - series: 'pg_repo_runner_check_last_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
+      - series: 'pg_repo_runner_check_window_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
         values: "3600x1504"
       - series: 'pg_repo_runner_unverified_tip{repo="beta"}'
         values: "1x1504"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="beta",host_name="h1",job="ccpool",service_name="ccpool",result="green"}'
         values: "0x1504"
-      - series: 'pg_repo_runner_check_last_duration_seconds{repo="beta",host_name="h1",job="ccpool",service_name="ccpool"}'
+      - series: 'pg_repo_runner_check_window_duration_seconds{repo="beta",host_name="h1",job="ccpool",service_name="ccpool"}'
         values: "3600x1504"
     alert_rule_test:
       # alpha: red at 20h, eval at 22h -> 2h old, quiet. beta: last verdict at 0, window 2h + 2h = 4h,
@@ -150,7 +150,7 @@ tests:
         values: "1x1004"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="green"}'
         values: "0x1004"
-      - series: 'pg_repo_runner_check_last_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
+      - series: 'pg_repo_runner_check_window_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
         values: "3600x1004"
     alert_rule_test:
       - eval_time: 5h
@@ -162,3 +162,23 @@ tests:
           - exp_labels:
               severity: warning
               repo: alpha
+
+  # full checks of hours, then a 6 s evaluation-failure verdict at t=0: the window gauge stays at the
+  # typical duration (14400 s, not the 6 s latest), so the next multi-hour check with no verdict yet
+  # keeps the alert quiet for 2h + 2 * 4h = 10h after the 6 s verdict, plus the rule's 2h.
+  - name: a fast failure after long checks does not shrink the window
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x1004"
+      - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
+        values: "1x1004"
+      - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="red"}'
+        values: "0x1004"
+      - series: 'pg_repo_runner_check_window_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
+        values: "14400x1004"
+    alert_rule_test:
+      # 2h + 2 * 4h = 10h window > the 1004 min of samples; at 9h the repo is still quiet
+      - eval_time: 9h
+        alertname: pg-repo-runner-tip-unverified
+        exp_alerts: []
