@@ -541,6 +541,7 @@ in
   cronEval = cronChecks.eval;
   cronScripts = cronChecks.scripts;
   cronReconcile = cronChecks.reconcile;
+  cronDecisionRecordPrompts = cronChecks.decisionRecordPrompts;
   inherit
     cases
     failures

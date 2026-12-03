@@ -217,6 +217,78 @@ let
   ];
   failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
 
+  # The decision-record step of the prompts. A prompt that only NAMED hermes-decision-record got a
+  # prose "Decision record:" paragraph and no record, so every prompt of a job that wakes the model
+  # MUST tell Hermes to run the command with each flag the writer requires, define --bead as the
+  # owner found before acting (or none), list the writer's actions, and show one example invocation
+  # whose action is in that list.
+  obsData = import ../home/programs/hermes/observability.nix { inherit lib; };
+  writerSrc = builtins.readFile ../home/programs/hermes/decision-record.sh;
+  decisionFlags = [
+    "--finding"
+    "--bead"
+    "--action"
+    "--reason"
+  ];
+  wokenJobs = lib.attrNames (lib.filterAttrs (_: j: j.wakesPerDay != 0) cron.jobs);
+  exampleLine =
+    l:
+    builtins.match " *hermes-decision-record --finding [^ ]+ --bead [^ ]+ --action ([^ ]+) --reason '[^']+'" l;
+  # The action of each example line (a line that does not match gives none).
+  exampleActions =
+    p:
+    lib.concatMap (
+      l:
+      let
+        m = exampleLine l;
+      in
+      if m == null then [ ] else m
+    ) (lib.splitString "\n" p);
+  promptProblems =
+    p:
+    lib.optional (!lib.hasInfix "RUNNING this terminal command" p) "does not say to run the command"
+    ++ lib.optional (
+      !lib.hasInfix "hermes-decision-record --finding KEY --bead ID --action ACTION --reason TEXT" p
+    ) "does not give the command with its flags"
+    ++ map (f: "does not name ${f}") (lib.filter (f: !lib.hasInfix f p) decisionFlags)
+    ++ lib.optional (
+      !(lib.hasInfix "BEFORE you acted, or none" p)
+    ) "does not define --bead as the owner found before acting, or none"
+    ++ lib.optional (
+      !lib.hasInfix "--action is one of: ${lib.concatStringsSep ", " obsData.decisionActions}." p
+    ) "does not list the writer's actions"
+    ++ lib.optional (
+      let
+        acts = exampleActions p;
+      in
+      acts == [ ] || !lib.all (a: lib.elem a obsData.decisionActions) acts
+    ) "has no example invocation with a valid action";
+  # Today's prompts fail the predicate without these lines (the negative control is the old text
+  # itself, kept here so the predicate cannot drift into accepting it again).
+  oldPromptTail = "a command that changes state outside beads and your own memory and skills. End with a decision\nrecord (hermes-decision-record). Keep the answer short.\n";
+  decisionCases = [
+    {
+      name = "at least the six checks and the self-review wake the model";
+      ok =
+        lib.length wokenJobs >= 7 && lib.elem "self-review" wokenJobs && lib.elem "check-fleet" wokenJobs;
+    }
+    {
+      name = "every flag the prompt names is one the writer requires";
+      ok = lib.all (f: lib.hasInfix "reject \"${f} is required" writerSrc) decisionFlags;
+    }
+    {
+      name = "the old prompt text (named the command, gave no flags) is rejected";
+      ok = promptProblems oldPromptTail != [ ];
+    }
+  ]
+  ++ map (n: {
+    name = "the ${n} prompt runs hermes-decision-record: ${
+      lib.concatStringsSep "; " (promptProblems cron.jobs.${n}.prompt)
+    }";
+    ok = promptProblems cron.jobs.${n}.prompt == [ ];
+  }) wokenJobs;
+  decisionFailures = map (c: c.name) (lib.filter (c: !c.ok) decisionCases);
+
   scriptsDir = pkgs.runCommand "hermes-cron-scripts" { } ''
     mkdir -p $out
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList (n: j: "cp ${j.script} $out/${n}.sh") cron.jobs)}
@@ -246,6 +318,22 @@ in
     else
       ''
         echo "hermes cron eval cases failed: ${lib.concatStringsSep "; " failures}" >&2
+        exit 1
+      ''
+  );
+
+  # The prompts of the jobs that wake the model tell Hermes to RUN hermes-decision-record with its
+  # flags (see decisionCases).
+  decisionRecordPrompts = pkgs.runCommand "test-hermes-cron-decision-record-prompts" { } (
+    if decisionFailures == [ ] then
+      "touch $out"
+    else
+      ''
+        echo ${
+          lib.escapeShellArg (
+            "hermes cron decision-record prompt cases failed: " + lib.concatStringsSep " | " decisionFailures
+          )
+        } >&2
         exit 1
       ''
   );

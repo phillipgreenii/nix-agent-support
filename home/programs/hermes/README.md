@@ -173,6 +173,13 @@ read-only commands and prints `{"wakeAgent": false}` as its last line when nothi
 (`cron/scheduler_prompt.py`), so a quiet check costs no tokens. `--no-agent` is never used for a
 check (such a job can never wake the model) and neither is `hermes -z`.
 
+The prompt of every built-in job that wakes the model (the checks and the self-review) ends by
+telling Hermes to RUN `hermes-decision-record` with its terminal tool, giving the four flags, the
+action list from `observability.nix`, `--bead` defined as the bead that owned the finding before
+acting (or `none`), and one example invocation. A prompt that only named the command got a prose
+"Decision record" paragraph and no record. `test-hermes-cron-decision-record-prompts` asserts this
+for each woken job and rejects the old wording.
+
 Jobs are declared in `cron.jobs.<name>` (`schedule`, `script`, `prompt`, `enabled`, `deliver`,
 `wakesPerDay`) and reconciled at activation by `cron-reconcile.sh` through the `hermes cron` CLI,
 idempotently by name:

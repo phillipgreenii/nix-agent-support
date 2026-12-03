@@ -89,14 +89,30 @@ let
       + builtins.readFile body
     );
 
+  # The decision-record step every woken prompt ends with. A prompt that only NAMED the command got
+  # a prose "Decision record:" paragraph in the reply and no record, so this says to RUN it, gives
+  # its flags (decision-record.sh) and one example. The actions come from the one list in
+  # observability.nix, the same list the writer checks against.
+  decisionRecordStep = example: ''
+    Last, record your decision by RUNNING this terminal command once, with your terminal tool (a
+    "Decision record" paragraph in your answer records nothing):
+      hermes-decision-record --finding KEY --bead ID --action ACTION --reason TEXT
+    --finding is a short stable key for the finding you acted on (when the output lists several, the
+    one you acted on). --bead is the id of the bead that already owned the finding when you searched,
+    BEFORE you acted, or none when there was none (a bead you file in this wake is not the owner).
+    --action is one of: ${lib.concatStringsSep ", " obsData.decisionActions}. --reason is one sentence
+    saying why. Example:
+      ${example}
+    Keep the answer short.
+  '';
+
   mkPrompt = area: ''
     A check script found something that needs attention in ${area}; its output is above. Follow your
     skills. First search for an existing bead on the same finding (whoever filed it) and update that
     one instead of filing another. Try to move the finding forward through the tools' own workflows;
     nudge, do not fix. Notify the operator only when a person is genuinely the blocker. Never run
-    a command that changes state outside beads and your own memory and skills. End with a decision
-    record (hermes-decision-record). Keep the answer short.
-  '';
+    a command that changes state outside beads and your own memory and skills.
+    ${decisionRecordStep "hermes-decision-record --finding disk-low --bead none --action filed --reason 'free disk space is below the floor and no bead owned it'"}'';
 
   perDay = minutes: 1440 / minutes;
 
@@ -154,8 +170,7 @@ let
           `hermes insights --days 7`. For each terminal pattern a skill could replace, write or patch a
           skill so the next run needs fewer terminal calls. You MAY write only under
           ${cfg.hermesHome}/skills; do not edit anything else and do not touch another repository.
-          End with a decision record (hermes-decision-record). Keep the answer short.
-        '';
+          ${decisionRecordStep "hermes-decision-record --finding self-review --bead none --action none --reason 'patched one skill to replace a repeated terminal pattern'"}'';
         wakesPerDay = 1.0 / 7.0;
       };
       # Runs the usage export; it never wakes the model.

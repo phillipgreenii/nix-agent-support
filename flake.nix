@@ -14295,6 +14295,9 @@
               test-hermes-cron-eval = hermesChecks.cronEval;
               test-hermes-cron-scripts = hermesChecks.cronScripts;
               test-hermes-cron-reconcile = hermesChecks.cronReconcile;
+              # The woken jobs' prompts tell Hermes to RUN hermes-decision-record with each flag
+              # the writer requires, --bead defined as the owner found before acting, and an example.
+              test-hermes-cron-decision-record-prompts = hermesChecks.cronDecisionRecordPrompts;
 
               # Notifications (design 7.7): the options, the digest job and the log source (eval),
               # and `hermes-notify` against a stubbed pg-osx-notify (flags, dedupe, owner skip, the
