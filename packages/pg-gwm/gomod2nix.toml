@@ -16,5 +16,5 @@ cachePackages = [
     hash = 'sha256-ptdUJvuc21ixeLt+M5way/na3aCnCO4MYHWulWp8NEY='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261116135148-eeb0d0a38aa9'
-    hash = 'sha256-SXBRwCYFj4cSm5AATqrnxq6UaO7+VqJc1IXlHPZR5mU='
+    version = 'v0.0.0-20261202200524-ad890dd75e82'
+    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
