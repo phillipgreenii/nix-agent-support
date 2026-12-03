@@ -520,6 +520,9 @@ type UpdateOpts struct {
 	IfAssignee    string
 	IfAssigneeSet bool
 	Actor         string
+	// SetMetadata is a list of "key=value" pairs, each sent as --set-metadata
+	// in the same call as the other fields.
+	SetMetadata []string
 }
 
 // Update runs one `bd update` on id with the options of o, in one call so a
@@ -541,6 +544,9 @@ func (c Client) Update(ctx context.Context, dir, id string, o UpdateOpts) error 
 	}
 	if o.IfAssigneeSet {
 		args = append(args, "--if-assignee", o.IfAssignee)
+	}
+	for _, kv := range o.SetMetadata {
+		args = append(args, "--set-metadata", kv)
 	}
 	if o.Actor != "" {
 		args = append(args, "--actor", o.Actor)

@@ -12,5 +12,10 @@ func newDrainCmd() *cobra.Command {
 	cmd.AddCommand(newDrainShowCmd())
 	cmd.AddCommand(newDrainRenewCmd())
 	cmd.AddCommand(newDrainContainerHitCmd())
+	cmd.AddCommand(newDrainVerifyLandedCmd())
+	cmd.AddCommand(newDrainBriefCmd())
+	cmd.AddCommand(newDrainStampCheckCmd())
+	cmd.AddCommand(newDrainStampRefuseCmd())
+	cmd.AddCommand(newDrainLandStatusCmd())
 	return cmd
 }
