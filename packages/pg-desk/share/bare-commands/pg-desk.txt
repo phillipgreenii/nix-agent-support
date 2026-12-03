@@ -1,0 +1,2 @@
+pg-connector wrapper # the package wrapper puts it on PATH
+pg-router caller # push-inject; the deployment PATH must supply it

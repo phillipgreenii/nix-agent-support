@@ -1,0 +1,1 @@
+pg-connector caller # the deployment PATH must supply it

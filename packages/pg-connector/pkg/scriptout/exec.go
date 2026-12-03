@@ -61,6 +61,7 @@ func runInvoke(ctx context.Context, run cmdrun.Runner, t Target, req Request) ([
 
 	timeout := execTimeoutFor(req.Op, req.Config)
 	start := time.Now()
+	//cmdrun:config pg-connector-registry registry-declared backend commands are supplied by the connector config, not by code
 	r := run(ctx, cmdrun.Call{
 		Name:         t.Command[0],
 		Args:         t.Command[1:],

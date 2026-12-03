@@ -264,6 +264,7 @@ type remediationRun struct {
 
 // defaultRemediate runs argv once, without a shell, under a hard timeout.
 func defaultRemediate(ctx context.Context, argv []string, timeout time.Duration) remediationRun {
+	//cmdrun:bare launchctl
 	r := runnerOrExec()(ctx, cmdrun.Call{Name: argv[0], Args: argv[1:], Timeout: timeout})
 	out := strings.TrimSpace(string(r.Stdout) + string(r.Stderr))
 	if len(out) > 500 {

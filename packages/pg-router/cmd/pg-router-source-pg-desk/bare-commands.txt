@@ -1,0 +1,1 @@
+pg-desk wrapper # the package wrapper puts it on PATH

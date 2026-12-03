@@ -1,0 +1,2 @@
+pg-connector caller # the deployment PATH must supply it
+@pg-connector-registry config # backend commands come from the connector registry

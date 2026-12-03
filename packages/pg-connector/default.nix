@@ -5,6 +5,9 @@
   ...
 }:
 
+let
+  bareCommands = import ../bare-commands.nix { inherit lib; };
+in
 mkGoApp {
   pname = "pg-connector";
 
@@ -65,6 +68,7 @@ mkGoApp {
       ./go.sum
       ./gomod2nix.toml
       ./cmd
+      ./share/bare-commands
       ./pkg
       ./client
       ./internal
@@ -114,6 +118,22 @@ mkGoApp {
     # ships); the home module registers it through programs.tldr.customPages.
     mkdir -p $out/share/tldr/pages.common
     cp ${./share/tldr/pages.common/pg-connector-issue-list.md} $out/share/tldr/pages.common/pg-connector-issue-list.md
+
+    ${bareCommands.install [
+      {
+        bin = "pg-connector";
+        manifest = ./share/bare-commands/pg-connector.txt;
+        path = "";
+      }
+    ]}
+  '';
+
+  # The package passes no PATH to a wrapper, so the shipped .path is empty.
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    ${bareCommands.installCheck [ { bin = "pg-connector"; } ]}
+    runHook postInstallCheck
   '';
 
   meta = with lib; {

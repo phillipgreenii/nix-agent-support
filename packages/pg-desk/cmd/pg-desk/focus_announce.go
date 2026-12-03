@@ -50,6 +50,7 @@ var focusInject = func(ctx context.Context, eventJSON string) error {
 	if bin == "" {
 		bin = "pg-router"
 	}
+	//cmdrun:bare pg-router
 	out, err := connector.Combined(ctx, cmdrun.Call{Name: bin, Args: []string{"push-inject", eventJSON}, Timeout: connectorInjectTimeout})
 	if err != nil {
 		return fmt.Errorf("%s push-inject: %w: %s", bin, err, strings.TrimSpace(string(out)))

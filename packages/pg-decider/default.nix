@@ -6,6 +6,17 @@
   pg-connector,
 }:
 
+let
+  bareCommands = import ../bare-commands.nix { inherit lib; };
+  # The PATH values the wrappers pass to wrapProgram; the shipped
+  # share/bare-commands/<bin>.path files carry these same values (`$out`
+  # expands in the shell, as in the wrapProgram lines).
+  deciderPath = lib.makeBinPath [
+    pg-desk
+    pg-connector
+  ];
+  prChangePath = "${deciderPath}:$out/bin";
+in
 mkGoApp {
   pname = "pg-decider";
 
@@ -51,20 +62,10 @@ mkGoApp {
   # The golden work-item key list is shipped at a stable path so Phase 9's
   # deployment-repo check can read it through its flake input.
   postInstall = ''
-    wrapProgram $out/bin/pg-decider --prefix PATH : ${
-      lib.makeBinPath [
-        pg-desk
-        pg-connector
-      ]
-    }
+    wrapProgram $out/bin/pg-decider --prefix PATH : ${deciderPath}
     # pg-pr-change execs pg-desk, pg-decider (its sibling in this output) and
     # pg-connector by bare name. The unwrapped binary is `.pg-pr-change-wrapped`.
-    wrapProgram $out/bin/pg-pr-change --prefix PATH : "${
-      lib.makeBinPath [
-        pg-desk
-        pg-connector
-      ]
-    }:$out/bin"
+    wrapProgram $out/bin/pg-pr-change --prefix PATH : "${prChangePath}"
     # pg-pr-backfill execs pg-connector (the tracker and PR listings, the epic
     # comment, the watch reads and the inspection of mark-watched), pg-desk (the
     # hydrate-only refresh of mark-watched) and pg-pr-change (its sibling in this
@@ -76,6 +77,31 @@ mkGoApp {
       ]
     }:$out/bin"
     install -Dm644 ${./share/work-item-keys.json} $out/share/pg-decider/work-item-keys.json
+
+    ${bareCommands.install [
+      {
+        bin = "pg-decider";
+        manifest = ./share/bare-commands/pg-decider.txt;
+        path = deciderPath;
+      }
+      {
+        bin = "pg-pr-change";
+        manifest = ./share/bare-commands/pg-pr-change.txt;
+        path = prChangePath;
+      }
+    ]}
+  '';
+
+  # Fails when a `wrapper` line of a bare-command manifest does not resolve in
+  # the shipped .path (the wrapper's PATH value).
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    ${bareCommands.installCheck [
+      { bin = "pg-decider"; }
+      { bin = "pg-pr-change"; }
+    ]}
+    runHook postInstallCheck
   '';
 
   meta = {

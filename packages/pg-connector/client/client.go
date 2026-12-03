@@ -199,6 +199,7 @@ func (c Client) do(ctx context.Context, args []string) (cmdrun.Result, *Error) {
 	if timeout == 0 {
 		timeout = DefaultTimeout
 	}
+	//cmdrun:bare pg-connector
 	res := run(ctx, cmdrun.Call{Name: bin, Args: args, Env: c.Env, Timeout: timeout})
 	switch {
 	case res.StartErr != nil:

@@ -43,6 +43,7 @@ func (b BD) actor() string {
 
 // ExecRunner runs argv for real.
 func ExecRunner(ctx context.Context, argv []string) ([]byte, int, error) {
+	//cmdrun:bare bd git
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb

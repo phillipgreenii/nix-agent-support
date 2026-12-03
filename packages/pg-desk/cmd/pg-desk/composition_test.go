@@ -30,6 +30,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/x/cmdruntest"
 )
 
 // execLiteralRE matches an exec.Command/exec.CommandContext call whose
@@ -40,11 +42,13 @@ import (
 // paren (optionally preceded by a context argument).
 var execLiteralRE = regexp.MustCompile(`exec\.Command(?:Context)?\(\s*(?:[\w.]+\s*,\s*)?"([^"]+)"`)
 
-// allowedLiteralBinaries is the ONLY literal binary name this module may
-// exec directly, per D10. Anything else — gh, bd, pjira, a hardcoded
+// allowedLiteralBinaries are the ONLY binary names this module may run by
+// bare name, per D10 as amended: pg-connector, and pg-router for the focus
+// push-inject announcement. Anything else — gh, bd, pjira, a hardcoded
 // browser name, or any other tool — is a violation.
 var allowedLiteralBinaries = map[string]bool{
 	"pg-connector": true,
+	"pg-router":    true, // D10 as amended: pg-router push-inject is an allowed exec
 }
 
 // scanForCompositionViolations walks root and returns every line
@@ -136,6 +140,21 @@ func TestCompositionChokePoint(t *testing.T) {
 			"the walk is not reaching the guarded scope", scanned, root, minExpectedFiles)
 	}
 	t.Logf("scanned %d .go file(s) under %s", scanned, root)
+
+	// The scanner's set closes the regex's blind spot: it also sees every
+	// cmdrun.Call literal, across the whole import closure of the main package.
+	found, scanViolations, scanErr := cmdruntest.BareCommands(root, "cmd/pg-desk")
+	if scanErr != nil {
+		t.Fatalf("bare-command scan: %v", scanErr)
+	}
+	for _, v := range scanViolations {
+		violations = append(violations, v.String())
+	}
+	for _, n := range found.Names {
+		if !allowedLiteralBinaries[n] {
+			violations = append(violations, fmt.Sprintf("the code runs %q by bare name", n))
+		}
+	}
 
 	if len(violations) > 0 {
 		t.Fatalf("composition rule violated (D10): packages/pg-desk may exec only "+

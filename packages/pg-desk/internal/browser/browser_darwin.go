@@ -66,6 +66,7 @@ func openWindow(urls []string, bin string) error {
 	// the child when its context is cancelled, and main's signal context is
 	// cancelled as this process returns — which would shoot down the very
 	// browser this command just started in the cold-start case below.
+	//cmdrun:program configured Chrome path, checked with os.Stat
 	cmd := exec.CommandContext(context.WithoutCancel(context.Background()), resolvedBin, args...)
 	var out bytes.Buffer
 	cmd.Stdout = &out

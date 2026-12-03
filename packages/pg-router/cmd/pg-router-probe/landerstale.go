@@ -122,7 +122,7 @@ func fetchLanderStale(ctx context.Context, opts landerStaleOptions, repo string)
 	sctx, cancel := context.WithTimeout(ctx, opts.statusTimeout)
 	defer cancel()
 	//cmdrun:unbounded sctx carries the status timeout
-	r := runnerOrExec()(sctx, cmdrun.Call{
+	r := runnerOrExec()(sctx, cmdrun.Call{ //cmdrun:bare pg-git-lander
 		Name: opts.landerPath,
 		Args: []string{"status", "--json", "--stale-after", opts.staleAfter.String()},
 		Dir:  repo,

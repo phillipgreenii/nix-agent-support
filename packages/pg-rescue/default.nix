@@ -3,6 +3,9 @@
   mkGoApp,
 }:
 
+let
+  bareCommands = import ../bare-commands.nix { inherit lib; };
+in
 mkGoApp {
   pname = "pg-rescue";
 
@@ -48,6 +51,22 @@ mkGoApp {
   postInstall = ''
     mkdir -p $out/share/tldr/pages.common
     cp ${./pg-rescue.md} $out/share/tldr/pages.common/pg-rescue.md
+
+    ${bareCommands.install [
+      {
+        bin = "pg-rescue-triage";
+        manifest = ./share/bare-commands/pg-rescue-triage.txt;
+        path = "";
+      }
+    ]}
+  '';
+
+  # The package passes no PATH to a wrapper, so the shipped .path is empty.
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    ${bareCommands.installCheck [ { bin = "pg-rescue-triage"; } ]}
+    runHook postInstallCheck
   '';
 
   meta = {

@@ -93,7 +93,7 @@ func DefaultRuntime(version string) *Runtime {
 		Environ:   os.Environ,
 		Getwd:     os.Getwd,
 		Home:      home,
-		LookPath:  exec.LookPath,
+		LookPath:  exec.LookPath, //cmdrun:config pg-rescue-command the looked-up names are configured commands, not code
 		Stdin:     os.Stdin,
 		Executor:  &ChainExecutor{},
 	}

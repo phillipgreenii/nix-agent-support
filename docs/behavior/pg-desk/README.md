@@ -6,8 +6,8 @@ agent work through beads. It is generic and config-driven, lives at `packages/pg
 repo, and MUST contain no organization identifiers — the ZR repo supplies configuration only,
 exactly as it does for the retired PR tool and `pr-pool` today.
 
-**Composition rule (D10).** `pg-desk` MUST compose only `pg-connector` verbs and the configured
-browser. It MUST NOT exec `gh`, `bd`, `pjira`, or any other system client, directly or
+**Composition rule (D10).** `pg-desk` MUST compose only `pg-connector` verbs, the configured
+browser, and `pg-router push-inject` (the focus announcement). It MUST NOT exec `gh`, `bd`, `pjira`, or any other system client, directly or
 transitively. A chokepoint test enforces this (carried by this docket's second packet). The beads
 backend it targets is always a config key, never a literal, so the same genericity extends to
 which agent tracker `pg-desk` signals through. The G5 guard `TestNoDecisionLogicInPgDesk`

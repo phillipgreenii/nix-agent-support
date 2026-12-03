@@ -38,7 +38,7 @@ func fetchBacklogFromStatus(ctx context.Context, opts runOptions) (int, error) {
 	sctx, cancel := context.WithTimeout(ctx, opts.statusTimeout)
 	defer cancel()
 	//cmdrun:unbounded sctx carries the status timeout
-	r := runnerOrExec()(sctx, cmdrun.Call{Name: opts.pgRouterPath, Args: []string{"status", "--json"}})
+	r := runnerOrExec()(sctx, cmdrun.Call{Name: opts.pgRouterPath, Args: []string{"status", "--json"}}) //cmdrun:bare pg-router
 	var err error
 	switch {
 	case r.StartErr != nil:

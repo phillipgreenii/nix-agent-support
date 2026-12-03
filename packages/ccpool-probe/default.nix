@@ -3,6 +3,9 @@
   mkGoApp,
 }:
 
+let
+  bareCommands = import ../bare-commands.nix { inherit lib; };
+in
 mkGoApp {
   pname = "ccpool-probe";
 
@@ -29,6 +32,22 @@ mkGoApp {
   gomod2nixToml = ./gomod2nix.toml;
 
   subPackages = [ "cmd/ccpool-probe" ];
+
+  # The package passes no PATH to a wrapper, so the shipped .path is empty.
+  postInstall = bareCommands.install [
+    {
+      bin = "ccpool-probe";
+      manifest = ./share/bare-commands/ccpool-probe.txt;
+      path = "";
+    }
+  ];
+
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    ${bareCommands.installCheck [ { bin = "ccpool-probe"; } ]}
+    runHook postInstallCheck
+  '';
 
   meta = {
     description = "Deterministic health probe over ccpool's own operational health from pg-router's point of view, filing/updating an `escalated`-labeled bd issue via pg-connector on a real finding";

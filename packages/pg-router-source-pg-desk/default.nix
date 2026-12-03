@@ -7,6 +7,10 @@
 
 let
   members = import ../pg-router/members.nix { inherit lib; };
+  bareCommands = import ../bare-commands.nix { inherit lib; };
+  # The PATH value the wrapper passes to wrapProgram; the shipped .path file
+  # is this same value.
+  wrapperPath = lib.makeBinPath [ pg-desk ];
 in
 mkGoApp {
   pname = "pg-router-source-pg-desk";
@@ -42,7 +46,22 @@ mkGoApp {
   # as `.pg-router-source-pg-desk-wrapped`, which the live-exercise negative
   # control runs under `env -i`.
   postInstall = ''
-    wrapProgram $out/bin/pg-router-source-pg-desk --prefix PATH : ${lib.makeBinPath [ pg-desk ]}
+    wrapProgram $out/bin/pg-router-source-pg-desk --prefix PATH : ${wrapperPath}
+
+    ${bareCommands.install [
+      {
+        bin = "pg-router-source-pg-desk";
+        manifest = ../pg-router/cmd/pg-router-source-pg-desk/bare-commands.txt;
+        path = wrapperPath;
+      }
+    ]}
+  '';
+
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    ${bareCommands.installCheck [ { bin = "pg-router-source-pg-desk"; } ]}
+    runHook postInstallCheck
   '';
 
   meta = {

@@ -1,0 +1,3 @@
+pg-connector wrapper # the package wrapper puts it on PATH
+pg-decider wrapper # its sibling in $out/bin, on the wrapper PATH
+pg-desk wrapper # the package wrapper puts it on PATH

@@ -187,7 +187,7 @@ func Run(p Params) Result {
 		p.Environ = os.Environ
 	}
 	if p.LookPath == nil {
-		p.LookPath = exec.LookPath
+		p.LookPath = exec.LookPath //cmdrun:config pg-rescue-command the looked-up names are configured commands, not code
 	}
 	if p.Foreground == nil {
 		p.Foreground = foregroundOfTerminal

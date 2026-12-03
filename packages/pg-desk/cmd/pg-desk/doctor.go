@@ -31,6 +31,8 @@ const defaultServeAddr = "127.0.0.1:9818"
 // doctorLookPath, doctorConfigValidate, and doctorServeReachable are
 // injectable seams so tests can exercise every branch without a real
 // pg-connector binary or a real serve process.
+//
+//cmdrun:bare pg-connector
 var doctorLookPath = func(name string) (string, error) { return exec.LookPath(name) }
 
 // doctorConfigValidate execs `pg-connector config validate` (the D10

@@ -5,6 +5,12 @@
   pg-connector,
 }:
 
+let
+  bareCommands = import ../bare-commands.nix { inherit lib; };
+  # The PATH value the wrapper passes to wrapProgram; the shipped
+  # share/bare-commands/pg-desk.path is this same value.
+  wrapperPath = lib.makeBinPath [ pg-connector ];
+in
 mkGoApp {
   pname = "pg-desk";
 
@@ -87,7 +93,15 @@ mkGoApp {
   # store, so it runs in the build sandbox; the focus verbs' key completion
   # itself runs at tab time against the operator's store.
   postInstall = ''
-    wrapProgram $out/bin/pg-desk --prefix PATH : ${lib.makeBinPath [ pg-connector ]}
+    wrapProgram $out/bin/pg-desk --prefix PATH : ${wrapperPath}
+
+    ${bareCommands.install [
+      {
+        bin = "pg-desk";
+        manifest = ./share/bare-commands/pg-desk.txt;
+        path = wrapperPath;
+      }
+    ]}
 
     mkdir -p $out/share/tldr/pages.common
     cp ${./share/tldr/pages.common/pg-desk-focus.md} $out/share/tldr/pages.common/pg-desk-focus.md
@@ -107,6 +121,15 @@ mkGoApp {
     $out/bin/pg-desk completion bash > $out/share/bash-completion/completions/pg-desk
     $out/bin/pg-desk completion zsh > $out/share/zsh/site-functions/_pg-desk
     $out/bin/pg-desk completion fish > $out/share/fish/vendor_completions.d/pg-desk.fish
+  '';
+
+  # Fails when a `wrapper` line of the bare-command manifest does not resolve
+  # in the shipped .path (the wrapper's PATH value).
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    ${bareCommands.installCheck [ { bin = "pg-desk"; } ]}
+    runHook postInstallCheck
   '';
 
   meta = {
