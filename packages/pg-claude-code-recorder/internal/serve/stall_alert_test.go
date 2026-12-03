@@ -13,11 +13,12 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
 )
 
-// alertsFile is the Grafana alert rules file, relative to this package.
-const alertsFile = "../../grafana/alerting/alerts.yaml"
+// alertsFile is the native Prometheus alert rules file, relative to this package.
+const alertsFile = "../../alerting/rules.yaml"
 
-// loopStalledExpr returns the PromQL of the loop-stalled rule's query (refId A): the
-// first expr line between its uid line and the next rule's.
+// loopStalledExpr returns the PromQL of the loop-stalled rule: the expr line between its alert line and
+// the next rule's. (The recorder module cannot depend on the shared rule reader, packages/alert-rules, without
+// every module that replaces the recorder carrying that replace too, so the file is read by line.)
 func loopStalledExpr(t *testing.T) string {
 	t.Helper()
 	data, err := os.ReadFile(alertsFile)
@@ -27,8 +28,8 @@ func loopStalledExpr(t *testing.T) string {
 	in := false
 	for _, line := range strings.Split(string(data), "\n") {
 		trim := strings.TrimSpace(line)
-		if strings.HasPrefix(trim, "- uid: ") {
-			in = trim == "- uid: pg-ccrec-loop-stalled"
+		if strings.HasPrefix(trim, "- alert: ") {
+			in = trim == "- alert: pg-ccrec-loop-stalled"
 			continue
 		}
 		if in && strings.HasPrefix(trim, "expr: ") {

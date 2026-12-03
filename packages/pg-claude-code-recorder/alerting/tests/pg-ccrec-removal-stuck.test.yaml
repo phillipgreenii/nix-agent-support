@@ -1,0 +1,70 @@
+# promtool unit tests for the pg-ccrec-removal-stuck alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# The quarantine step takes seconds; over an hour is stuck.
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: quarantine_oldest_age_seconds of 7200 held past the for fires with severity warning only
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
+        values: "7200x80"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder a file is stuck in quarantine"
+              summary: "pg-claude-code-recorder has a quarantined file older than an hour"
+              description: "quarantine_oldest_age_seconds is above 3600: a file moved into the removal quarantine has not been unlinked or restored, though the quarantine step takes seconds. Nothing is lost (the file is in .pg-recorder-quarantine beside its original path). Run pg-claude-code-recorder remove --dry-run, then read the recorder log for quarantined and quarantine_orphan_found_on_start."
+              runbook_id: "pg-claude-code-recorder/removal-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-ccrec-removal-stuck
+              severity: warning
+
+  - name: quarantine_oldest_age_seconds of 100 never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
+        values: "100x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts: []
+
+  - name: a breach shorter than the for resolves without firing
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
+        values: "100x10 7200x3 100x80"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts: []
+
+  - name: an absent series gives no sample and no alert (noDataState OK in Grafana)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x80"
+    promql_expr_test:
+      - expr: count((max(pg_claude_code_recorder_quarantine_oldest_age_seconds)) > 3600)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts: []

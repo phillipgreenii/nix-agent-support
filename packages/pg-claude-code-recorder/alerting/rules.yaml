@@ -1,0 +1,254 @@
+# pg-claude-code-recorder alert rules (Prometheus rule file): the service levels of the recorder's
+# design over the daemon's own metrics (every series prefixed pg_claude_code_recorder_, catalogued in
+# ../grafana/pg_claude_code_recorder_metrics.txt) plus the Prometheus `up` series of the scrape target.
+#
+# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-claude-code-recorder/,
+# with the same rule_uid, severity, `for` and one-minute group interval (the contract checks C2 and C7
+# compare them). Each expr is the Grafana query wrapped with its threshold: `(<query>) <op> <threshold>`.
+# The guards of the Grafana rules stay in the expressions (a router pause, the Prometheus self-scrape
+# density, `and on() (max(up{...}) == 1)`); the thresholds, the sweep literal 2700 (3 x the default
+# sweep.interval of 15m) and the loop stall bounds are pinned by Go tests in internal/serve.
+#
+# heartbeat-stale and doctor-mismatch had noDataState Alerting in Grafana, which the contract (R4)
+# turns into an explicit absence arm: `or sum(absent_over_time(...))` fires with the rule's own label
+# set when the signal vanishes entirely. Every other rule had noDataState OK, so an empty result is quiet.
+#
+# pg-ccrec-blocked-no-space is the disk-space symptom: it carries inhibited_by host-disk-low, the
+# host-level source registered by the hostmetrics module.
+#
+# Registered by darwin/modules/pg-claude-code-recorder while a daemon is deployed. Runbooks: runbooks/.
+groups:
+  - name: pg-claude-code-recorder
+    interval: 1m
+    rules:
+      - alert: pg-ccrec-daemon-down
+        expr: ((min(up{job="pg-claude-code-recorder"}) or vector(0)) + on() ((vector(1) unless on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) + on() (max(pg_router_resource_level{resource="router"} == 1) or vector(0))) < 1
+        for: 2m
+        labels:
+          rule_uid: pg-ccrec-daemon-down
+          severity: critical
+        annotations:
+          title: pg-claude-code-recorder daemon is down
+          summary: pg-claude-code-recorder has not been scraped for over 2 minutes
+          description: "Prometheus has had no successful scrape of the recorder (up of job pg-claude-code-recorder is 0, or the series is gone) for over 2 minutes; the scrape interval is 30s, so about 4 scrapes in a row have failed. The recorder is not copying, so Claude Code files changed meanwhile are caught up on restart (no loss while remove.enable is false). Run pg-claude-code-recorder status, then read the launch agent log (launchd-stderr.log in the agent log directory). Suppressed while a pg-router router pause is active and while Prometheus is not scraping itself densely (fewer than 8 of the last 5 minutes' 10 self-scrapes: the host is asleep or in a DarkWake, Prometheus is suspended too, so a gap after wake is not a down daemon)."
+          runbook_id: pg-claude-code-recorder/daemon-down
+          sleep_class: staleness
+          logql: '{service_name="pg-claude-code-recorder"}'
+      - alert: pg-ccrec-heartbeat-stale
+        expr: ((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0))) > 2700 or sum(absent_over_time(up{job="prometheus"}[10m]))
+        for: 5m
+        labels:
+          rule_uid: pg-ccrec-heartbeat-stale
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder heartbeat is stale
+          summary: pg-claude-code-recorder last successful sweep is over 45 minutes old
+          description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
+          runbook_id: pg-claude-code-recorder/heartbeat-stale
+          sleep_class: staleness
+      - alert: pg-ccrec-copy-lag
+        expr: (max(pg_claude_code_recorder_copy_lag_seconds)) > 120
+        for: 10m
+        labels:
+          rule_uid: pg-ccrec-copy-lag
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder copy lag is high
+          summary: pg-claude-code-recorder copy lag has been over 120 seconds for 10 minutes
+          description: "copy_lag_seconds (the age of the oldest byte the recorder has seen but not yet copied) has been above 120 seconds for over 10 minutes: copying is behind. Run pg-claude-code-recorder coverage to see which files lag, then read the recorder log for copy errors or a state directory low on space."
+          runbook_id: pg-claude-code-recorder/copy-lag
+          sleep_class: persistent
+      - alert: pg-ccrec-parse-stuck
+        expr: (min_over_time(max(pg_claude_code_recorder_parse_lag_bytes)[15m:1m]) > 0) > 0
+        for: 10m
+        labels:
+          rule_uid: pg-ccrec-parse-stuck
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder parsing is stuck
+          summary: pg-claude-code-recorder parse lag has not reached zero for 15 minutes
+          description: "parse_lag_bytes (copied bytes not yet parsed) did not reach 0 at any point in the last 15 minutes, for 10 minutes: the parser is not catching up. A Conversation with an unparsed file is held and never removed. Run pg-claude-code-recorder coverage, then read the recorder log for parse_failed."
+          runbook_id: pg-claude-code-recorder/parse-stuck
+          sleep_class: persistent
+      - alert: pg-ccrec-held-old
+        expr: (max(pg_claude_code_recorder_oldest_held_age_seconds)) > 259200
+        for: 10m
+        labels:
+          rule_uid: pg-ccrec-held-old
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder a Conversation is held too long
+          summary: pg-claude-code-recorder has a Conversation held for over 3 days
+          description: "oldest_held_age_seconds is above 259200 (3 days, the default held.alertAfter): a Conversation has been held, so it is never settled or removed. The literal 259200 stands for the held.alertAfter default; change it with that option. Run pg-claude-code-recorder held for the reason code and its remedy line."
+          runbook_id: pg-claude-code-recorder/held-old
+          sleep_class: staleness
+      - alert: pg-ccrec-format-drift
+        expr: (((sum(increase(pg_claude_code_recorder_bad_lines_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_unknown_keys_total[1d])) or vector(0))) / (sum(increase(pg_claude_code_recorder_lines_parsed_total[1d])) > 100)) > 0.01
+        for: 15m
+        labels:
+          rule_uid: pg-ccrec-format-drift
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder high bad-line and unknown-key rate
+          summary: "pg-claude-code-recorder: bad lines plus new unknown keys were over 1 percent of the lines parsed in the last day"
+          description: "(bad_lines_total plus unknown_keys_total) over lines_parsed_total for the last day is above 1 percent: Claude Code probably changed its line format or added fields, or the parser regressed. Originals are still removed once their archive matches by hash, and the archive keeps every byte, so nothing is lost: run pg-claude-code-recorder coverage to see the bad lines, fix the parser, then re-parse."
+          runbook_id: pg-claude-code-recorder/format-drift
+          sleep_class: rate
+      - alert: pg-ccrec-data-loss
+        expr: (sum by (reason) (increase(pg_claude_code_recorder_dropped_bytes_total[1h]))) > 0
+        for: 1m
+        labels:
+          rule_uid: pg-ccrec-data-loss
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder dropped bytes
+          summary: pg-claude-code-recorder dropped bytes in the last hour
+          description: "dropped_bytes_total increased in the last hour for the reason label shown: a file vanished before it was copied, a generation restarted, a snapshot version was missed, uncommitted copy bytes were trimmed and their source was gone before they could be read again (copy_trimmed), or a removal raced a writer. Bytes the recorder saw but could not keep are lost. Run pg-claude-code-recorder coverage, then read the recorder log for the matching event."
+          runbook_id: pg-claude-code-recorder/data-loss
+          sleep_class: rate
+      - alert: pg-ccrec-removal-due
+        expr: (max(pg_claude_code_recorder_removal_due)) > 0
+        for: 30m
+        labels:
+          rule_uid: pg-ccrec-removal-due
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder removal is due
+          summary: "pg-claude-code-recorder removal is due: run remove --dry-run, then remove --all-eligible --yes"
+          description: "removal_due is 1: over remove.dueShare (default 10 percent) of the settled Conversations have been quiet longer than remove.after (default 30 days), or quiet Conversations exist and no removal run completed within remove.dueEvery (default 30 days). Run pg-claude-code-recorder remove --dry-run to see what would go, then pg-claude-code-recorder remove --all-eligible --yes."
+          runbook_id: pg-claude-code-recorder/removal-due
+          sleep_class: persistent
+      - alert: pg-ccrec-doctor-mismatch
+        expr: ((((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)) > 0 or sum(absent_over_time(pg_claude_code_recorder_doctor_last_run_timestamp[10m]))
+        for: 5m
+        labels:
+          rule_uid: pg-ccrec-doctor-mismatch
+          severity: critical
+        annotations:
+          title: pg-claude-code-recorder doctor found a mismatch or is stale
+          summary: pg-claude-code-recorder doctor reports a mismatch, or its last run is over 2 days old
+          description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 172800 seconds (2 days: doctor.interval plus one cycle with the default 24h interval, so the rolling doctor is not finishing cycles). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one doctor.interval after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
+          runbook_id: pg-claude-code-recorder/doctor-mismatch
+          sleep_class: staleness
+          logql: '{service_name="pg-claude-code-recorder"}'
+      - alert: pg-ccrec-control-inbox-gone
+        expr: (max(pg_claude_code_recorder_control_inbox_state{state="gone"})) > 0
+        for: 10m
+        labels:
+          rule_uid: pg-ccrec-control-inbox-gone
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder a Process lost its control inbox
+          summary: pg-claude-code-recorder has a live Process whose control inbox is gone
+          description: "control_inbox_state has at least one Process in state gone for over 10 minutes: a Claude the recorder expected to have a control inbox (the mod had loaded) no longer has one, so control through the mod is lost for it. A Claude started without the mod is never_loaded and does not page. Run pg-claude-control list."
+          runbook_id: pg-claude-code-recorder/control-inbox-gone
+          sleep_class: persistent
+      - alert: pg-ccrec-crash-share
+        expr: ((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2
+        for: 15m
+        labels:
+          rule_uid: pg-ccrec-crash-share
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder crashed share of Conversation ends is high
+          summary: pg-claude-code-recorder crashed or suspected-crashed Conversations are over 20 percent of ends in a day
+          description: Over the last day, Conversations that ended crashed (registry file present at the exit, no /exit or /clear entry) plus those suspected after a stale registry at discovery are above 20 percent of all ends, with at least 20 ends in the day (the volume floor). A power loss or a Claude Code regression shows here. Run pg-claude-code-recorder conversations --crashed --since 1d.
+          runbook_id: pg-claude-code-recorder/crash-share
+          sleep_class: rate
+      - alert: pg-ccrec-removal-stuck
+        expr: (max(pg_claude_code_recorder_quarantine_oldest_age_seconds)) > 3600
+        for: 10m
+        labels:
+          rule_uid: pg-ccrec-removal-stuck
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder a file is stuck in quarantine
+          summary: pg-claude-code-recorder has a quarantined file older than an hour
+          description: "quarantine_oldest_age_seconds is above 3600: a file moved into the removal quarantine has not been unlinked or restored, though the quarantine step takes seconds. Nothing is lost (the file is in .pg-recorder-quarantine beside its original path). Run pg-claude-code-recorder remove --dry-run, then read the recorder log for quarantined and quarantine_orphan_found_on_start."
+          runbook_id: pg-claude-code-recorder/removal-stuck
+          sleep_class: staleness
+      - alert: pg-ccrec-settle-tick-slow
+        expr: (max(pg_claude_code_recorder_settle_tick_last_duration_seconds)) > 60
+        for: 15m
+        labels:
+          rule_uid: pg-ccrec-settle-tick-slow
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder settle tick is slow
+          summary: pg-claude-code-recorder settle tick has taken over 60 seconds for 15 minutes
+          description: "settle_tick_last_duration_seconds is above 60 s, the tick interval, for 15 minutes: the settle pass is overrunning and burning CPU. Run pg-claude-code-recorder status, then read the recorder log for the settle_tick line, and take a 30 s CPU profile from the pprof socket."
+          runbook_id: pg-claude-code-recorder/settle-tick-slow
+          sleep_class: persistent
+      - alert: pg-ccrec-field-type-mismatch
+        expr: (sum by (source, type, field) (increase(pg_claude_code_recorder_field_type_mismatch_total[1h]))) > 0
+        for: 1m
+        labels:
+          rule_uid: pg-ccrec-field-type-mismatch
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder field value of the wrong type
+          summary: pg-claude-code-recorder saw a catalogued field with a value of the wrong type
+          description: "field_type_mismatch_total increased in the last hour for the source, type and field labels shown: Claude Code probably changed the type of a field the catalogue declares, so its typed column is left NULL. Run pg-claude-code-recorder coverage to see the field, then update the catalogue and re-parse."
+          runbook_id: pg-claude-code-recorder/field-type-mismatch
+          sleep_class: rate
+      - alert: pg-ccrec-blocked-no-space
+        expr: (sum by (op) (increase(pg_claude_code_recorder_blocked_no_space_total[30m]))) > 0
+        for: 1m
+        labels:
+          rule_uid: pg-ccrec-blocked-no-space
+          severity: warning
+          inhibited_by: host-disk-low
+        annotations:
+          title: pg-claude-code-recorder could not do its job for lack of space
+          summary: pg-claude-code-recorder could not do an operation because there was no room for it
+          description: 'blocked_no_space_total increased in the last 30 minutes for the op shown (copy, parse_index, archive, removal_barrier, index_checkpoint or rebuild): the recorder tried that operation and the volume was full. Read the blocked_no_space events in the recorder log ({service_name="pg-claude-code-recorder"} | json | event="blocked_no_space") for the needed and had bytes, run pg-claude-code-recorder status, then free space in the state directory.'
+          runbook_id: pg-claude-code-recorder/blocked-no-space
+          sleep_class: rate
+      - alert: pg-ccrec-cpu-high
+        expr: (max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1
+        for: 30m
+        labels:
+          rule_uid: pg-ccrec-cpu-high
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder CPU use is high
+          summary: pg-claude-code-recorder has used over 1 CPU core for 30 minutes
+          description: "The rate of process_cpu_seconds_total over 10 minutes has been above 1.0 core for 30 minutes. The baseline after the phase 1 apply was 0.405 cores averaged over an hour (highest 5-minute slice 0.48), so 1.0 is the baseline times 2 rounded up to a whole core (operator ruling, Phillip, 2026-11-04: keep 1.0 and revisit after a day of data). Run pg-claude-code-recorder status to see which loop is busy, then take a 30 s CPU profile from the pprof socket (pprof.sock in the state directory)."
+          runbook_id: pg-claude-code-recorder/cpu-high
+          sleep_class: rate
+      - alert: pg-ccrec-wal-large
+        expr: (max(pg_claude_code_recorder_wal_bytes)) > 1073741824
+        for: 15m
+        labels:
+          rule_uid: pg-ccrec-wal-large
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder write-ahead log is large
+          summary: pg-claude-code-recorder write-ahead log is over 1 GiB
+          description: "wal_bytes has been above 1 GiB (1073741824 bytes, twice the default wal.truncate_above) for 15 minutes: the periodic TRUNCATE checkpoint is not shrinking the log. The baseline after the phase 1 apply was flat at 24.3 MiB. Check wal_truncate_total{outcome} (busy means a long reader blocks it). Run pg-claude-code-recorder status, then read the recorder log for wal_checkpoint_failed lines (a long reader holds the checkpoint back)."
+          runbook_id: pg-claude-code-recorder/wal-large
+          sleep_class: persistent
+      - alert: pg-ccrec-loop-stalled
+        expr: (((time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop="watcher_sweep"} > 0)) > 2700 or (time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop=~"tracker_tick|tracker_poll"} > 0)) > 120 or (time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop="status_refresh"} > 0)) > 60 or pg_claude_code_recorder_loop_in_flight_seconds > 600) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) > 0
+        for: 10m
+        labels:
+          rule_uid: pg-ccrec-loop-stalled
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder a loop is stalled
+          summary: pg-claude-code-recorder loop {{ $labels.loop }} is stalled
+          description: The {{ $labels.loop }} loop has a pass running over 600 s, or its last pass ended longer ago than its bound (watcher_sweep 2700 s, which assumes the default sweep.interval of 15m times 3; tracker_tick and tracker_poll 120 s; status_refresh 60 s), for 10 minutes. Run pg-claude-code-recorder status to see the loop table, then take a pprof goroutine dump (pprof.sock in the state directory) to see where {{ $labels.loop }} is blocked.
+          runbook_id: pg-claude-code-recorder/loop-stalled
+          sleep_class: staleness
+      - alert: pg-ccrec-request-slow
+        expr: (((sum(increase(pg_claude_code_recorder_query_duration_seconds_count[1h])) - sum(increase(pg_claude_code_recorder_query_duration_seconds_bucket{le="10"}[1h]))) / (sum(increase(pg_claude_code_recorder_query_duration_seconds_count[1h])) > 50))) > 0.02
+        for: 15m
+        labels:
+          rule_uid: pg-ccrec-request-slow
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder requests are slow
+          summary: pg-claude-code-recorder over 2 percent of requests took over 10 seconds in the last hour
+          description: Requests that took over 10 s are above 2 percent of all requests in the last hour (at least 50 requests, summed over every op). The baseline after the phase 1 apply was 1.2 percent (5 of 417), so this can fire now; it is meant to stop firing after phases 2, 3 and 5 of the recorder's design. Run pg-claude-code-recorder status, then read the recorder log for slow_request lines, which name the op.
+          runbook_id: pg-claude-code-recorder/request-slow
+          sleep_class: rate

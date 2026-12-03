@@ -1,0 +1,68 @@
+# promtool unit tests for the pg-ccrec-control-inbox-gone alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a Process in state gone held past the 10m for fires (the Process had an inbox and lost it)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_control_inbox_state{state="gone"}
+        values: "1x80"
+      - series: pg_claude_code_recorder_control_inbox_state{state="present"}
+        values: "2x80"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-ccrec-control-inbox-gone
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-ccrec-control-inbox-gone
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder a Process lost its control inbox"
+              summary: "pg-claude-code-recorder has a live Process whose control inbox is gone"
+              description: "control_inbox_state has at least one Process in state gone for over 10 minutes: a Claude the recorder expected to have a control inbox (the mod had loaded) no longer has one, so control through the mod is lost for it. A Claude started without the mod is never_loaded and does not page. Run pg-claude-control list."
+              runbook_id: "pg-claude-code-recorder/control-inbox-gone"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-control-inbox-gone
+              severity: warning
+
+  - name: Processes that never loaded the mod do not page (never_loaded is not gone)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_control_inbox_state{state="gone"}
+        values: "0x80"
+      - series: pg_claude_code_recorder_control_inbox_state{state="never_loaded"}
+        values: "4x80"
+      - series: pg_claude_code_recorder_control_inbox_state{state="present"}
+        values: "2x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-control-inbox-gone
+        exp_alerts: []
+
+  - name: a gone Process that recovers inside the for never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_control_inbox_state{state="gone"}
+        values: "0x10 1x4 0x80"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-ccrec-control-inbox-gone
+        exp_alerts: []
+
+  - name: an absent series gives no alert
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-control-inbox-gone
+        exp_alerts: []

@@ -1,25 +1,19 @@
-# Explicit deletion of the pg-claude-code-recorder alert rules (docket pg2-v77tsx, phase 7c).
+# Grafana deleteRules for the pg-claude-code-recorder alert rules, registered in alertRuleFiles by
+# darwin/modules/pg-claude-code-recorder on every machine (whether or not the daemon is deployed).
 #
-# Grafana's file provisioner only adds and updates rules present in the provisioned YAML: dropping
-# alerts.yaml from alertRuleFiles leaves the already-provisioned rules live (provenance=file), and
-# the critical daemon-down rule would keep firing against a daemon that is no longer deployed. A rule
-# is removed only by a `deleteRules:` entry for its uid, applied on a provisioning reload or restart
-# (the pg-connector-github-alerts-delete.yaml precedent, pg2-susum).
+# The rules now live as native Prometheus and Loki rules (../../alerting/rules.yaml and loki-rules.yaml),
+# so Grafana must stop evaluating the old ones: Grafana's file provisioner only adds and updates rules
+# present in the provisioned YAML, so dropping a rule from its file leaves the already-provisioned rule
+# live (provenance=file) until a `deleteRules:` entry names its uid, applied on a provisioning reload or
+# restart. Keep the entries for as long as any Grafana database may still hold the rules; they are
+# harmless once the rules are gone.
 #
-# darwin/modules/pg-claude-code-recorder registers THIS file in place of alerts.yaml while no
-# home-manager user sets `phillipgreenii.programs.pg-claude-code-recorder.daemon.enable`; once the
-# daemon is deployed it registers the rules file instead and the rules are provisioned again (a
-# deleteRules entry for a uid alongside the rule that defines it is never emitted). The two files
-# are therefore never loaded together.
-#
-# The uids MUST equal the rule uids of alerts.yaml plus the retired uids pg-ccrec-free-space, pg-ccrec-removal-backlog, pg-ccrec-unknown-key-burst and pg-ccrec-bad-line-rate (the latter replaced by pg-ccrec-removal-due, removal being operator-run: its premise was automatic removal; Phillip, 2026-11-05: "removal becomes an operator-run command"): the
-# free-space rule (a recorder-specific filesystem alert) was removed from alerts.yaml on the operator
-# ruling of Phillip, 2026-11-04: "there shouldn't be a pg-claud-code-recorder specific file system
-# alert." and "B.  it's ok to measure specifics about the app, but host level alerts belong elsewhere".
-# Its uid stays here for as long as any Grafana database may still hold the provisioned rule. Rule S8
-# of check-alert-structure.sh (flake check
-# test-pg-claude-code-recorder-alert-structure) pins that. Keep the entries for as long as any
-# Grafana database may still hold the rules; they are harmless once the rules are gone.
+# The uids are the 21 ported rule uids (alerting/port-record.json) plus the four rules retired earlier:
+# pg-ccrec-free-space (removed on the operator ruling of Phillip, 2026-11-04: "there shouldn't be a
+# pg-claud-code-recorder specific file system alert." and "B.  it's ok to measure specifics about the app,
+# but host level alerts belong elsewhere"), pg-ccrec-removal-backlog, pg-ccrec-unknown-key-burst and
+# pg-ccrec-bad-line-rate (the latter replaced by pg-ccrec-removal-due, removal being operator-run: its
+# premise was automatic removal; Phillip, 2026-11-05: "removal becomes an operator-run command").
 apiVersion: 1
 deleteRules:
   - orgId: 1

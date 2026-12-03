@@ -3,7 +3,7 @@
 # (packages/pg-claude-code-recorder/client/clienttest/labels.json), under promtool (docket pg2-v77tsx,
 # phase 7c).
 #
-#   check-crash-share-label-table.sh <alerts.yaml> <labels.json>
+#   check-crash-share-label-table.sh <rules.yaml> <labels.json>
 #
 # Each row of the table that ended becomes the counter series the daemon would export for it:
 # a row with registry_stale_at_discovery true counts once in registry_stale_at_discovery_total (a
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 [ "$#" -eq 2 ] || {
-  echo "usage: check-crash-share-label-table.sh <alerts.yaml> <labels.json>" >&2
+  echo "usage: check-crash-share-label-table.sh <rules.yaml> <labels.json>" >&2
   exit 2
 }
 alerts="$1"
@@ -44,7 +44,9 @@ fail() {
   exit 3
 }
 
-expr="$(yq -o=json '.' "$alerts" | jq -r '.groups[].rules[] | select(.uid == "pg-ccrec-crash-share") | .data[] | select(.refId == "A") | .model.expr')"
+# The native rule is `(<query>) > <threshold>`; the label table is read through the query alone.
+expr="$(yq -o=json '.' "$alerts" | jq -r '.groups[].rules[] | select(.alert == "pg-ccrec-crash-share") | .expr')"
+expr="${expr% > 0.2}"
 [ -n "$expr" ] || fail "no pg-ccrec-crash-share rule in $alerts"
 
 # Counts from the table.

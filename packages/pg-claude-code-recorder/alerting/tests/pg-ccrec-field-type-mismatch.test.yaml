@@ -1,0 +1,81 @@
+# promtool unit tests for the pg-ccrec-field-type-mismatch alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+# The series is registered when first incremented, so every case starts from the first mismatch.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: an increase fires with the source, type and field labels and severity warning
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
+        values: "0x10 3x100"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder field value of the wrong type"
+              summary: "pg-claude-code-recorder saw a catalogued field with a value of the wrong type"
+              description: "field_type_mismatch_total increased in the last hour for the source, type and field labels shown: Claude Code probably changed the type of a field the catalogue declares, so its typed column is left NULL. Run pg-claude-code-recorder coverage to see the field, then update the catalogue and re-parse."
+              runbook_id: "pg-claude-code-recorder/field-type-mismatch"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-ccrec-field-type-mismatch
+              source: s1
+              type: t1
+              field: f1
+              severity: warning
+
+  - name: a flat counter (no new mismatch) does not fire
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
+        values: "7x200"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts: []
+
+  - name: the alert clears once the increase is more than an hour old
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
+        values: "0x10 3x200"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder field value of the wrong type"
+              summary: "pg-claude-code-recorder saw a catalogued field with a value of the wrong type"
+              description: "field_type_mismatch_total increased in the last hour for the source, type and field labels shown: Claude Code probably changed the type of a field the catalogue declares, so its typed column is left NULL. Run pg-claude-code-recorder coverage to see the field, then update the catalogue and re-parse."
+              runbook_id: "pg-claude-code-recorder/field-type-mismatch"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-ccrec-field-type-mismatch
+              source: s1
+              type: t1
+              field: f1
+              severity: warning
+      - eval_time: 120m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts: []
+
+  - name: an absent counter gives no alert
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x200"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts: []

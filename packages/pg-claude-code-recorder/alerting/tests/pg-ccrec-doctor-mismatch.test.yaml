@@ -1,0 +1,178 @@
+# promtool unit tests for the pg-ccrec-doctor-mismatch alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+# The value is the mismatch flag plus the stale flag while the daemon is scraped (and on() up == 1),
+# 0 otherwise. doctor_last_run_timestamp is the end of the last completed rolling cycle (it does not
+# move per slice); the 2 day bound is doctor.interval (24h) plus one cycle. A last run of 0 means doctor
+# has not completed a cycle yet and is not stale.
+tests:
+  - name: a non-zero mismatch gauge fires critical after the 5m for
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x120"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "3x120"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder doctor found a mismatch or is stale"
+              summary: "pg-claude-code-recorder doctor reports a mismatch, or its last run is over 2 days old"
+              description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 172800 seconds (2 days: doctor.interval plus one cycle with the default 24h interval, so the rolling doctor is not finishing cycles). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one doctor.interval after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
+              runbook_id: "pg-claude-code-recorder/doctor-mismatch"
+              sleep_class: "staleness"
+              logql: '{service_name="pg-claude-code-recorder"}'
+            exp_labels:
+              rule_uid: pg-ccrec-doctor-mismatch
+              severity: critical
+
+  - name: a stale last run (older than 2 days) fires with no mismatch
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x4400"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "0x4400"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "1000x4400"
+    alert_rule_test:
+      - eval_time: 24h
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+      - eval_time: 72h
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder doctor found a mismatch or is stale"
+              summary: "pg-claude-code-recorder doctor reports a mismatch, or its last run is over 2 days old"
+              description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 172800 seconds (2 days: doctor.interval plus one cycle with the default 24h interval, so the rolling doctor is not finishing cycles). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one doctor.interval after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
+              runbook_id: "pg-claude-code-recorder/doctor-mismatch"
+              sleep_class: "staleness"
+              logql: '{service_name="pg-claude-code-recorder"}'
+            exp_labels:
+              rule_uid: pg-ccrec-doctor-mismatch
+              severity: critical
+
+  - name: a recent last run and no mismatch does not fire
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x120"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "0x120"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+
+  - name: a last run of 0 (doctor has not run yet) is not stale, so a fresh deploy does not page
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x4400"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "0x4400"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "0x4400"
+    alert_rule_test:
+      - eval_time: 72h
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+
+  - name: guarded - a mismatch while the daemon is not scraped (up 0) reads 0, so daemon-down alone pages
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "0x120"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "3x120"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "0+60x120"
+    promql_expr_test:
+      - expr: count(((((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)) > 0 or sum(absent_over_time(pg_claude_code_recorder_doctor_last_run_timestamp[10m])))
+        eval_time: 60m
+        exp_samples: []
+      # The rule expression itself (refId A) reads 0, not absent, while the daemon is not scraped.
+      - expr: (((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)
+        eval_time: 60m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+
+  - name: a rolling cycle that is mid-way (timestamp unchanged for 40h, under interval plus one cycle) does not fire
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x2400"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "0x2400"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "1000x2400"
+    alert_rule_test:
+      - eval_time: 40h
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+
+  - name: a mismatch found by one slice fires while the cycle-end timestamp has not moved
+    interval: 1m
+    input_series:
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x600"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "0x120 1x480"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "1000x600"
+    alert_rule_test:
+      - eval_time: 119m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder doctor found a mismatch or is stale"
+              summary: "pg-claude-code-recorder doctor reports a mismatch, or its last run is over 2 days old"
+              description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 172800 seconds (2 days: doctor.interval plus one cycle with the default 24h interval, so the rolling doctor is not finishing cycles). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one doctor.interval after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
+              runbook_id: "pg-claude-code-recorder/doctor-mismatch"
+              sleep_class: "staleness"
+              logql: '{service_name="pg-claude-code-recorder"}'
+            exp_labels:
+              rule_uid: pg-ccrec-doctor-mismatch
+              severity: critical
+
+  - name: no data at all (the doctor last-run gauge has vanished) fires with the rule own labels, the absence form of noDataState Alerting
+    interval: 1m
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder doctor found a mismatch or is stale"
+              summary: "pg-claude-code-recorder doctor reports a mismatch, or its last run is over 2 days old"
+              description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 172800 seconds (2 days: doctor.interval plus one cycle with the default 24h interval, so the rolling doctor is not finishing cycles). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one doctor.interval after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
+              runbook_id: "pg-claude-code-recorder/doctor-mismatch"
+              sleep_class: "staleness"
+              logql: '{service_name="pg-claude-code-recorder"}'
+            exp_labels:
+              rule_uid: pg-ccrec-doctor-mismatch
+              severity: critical

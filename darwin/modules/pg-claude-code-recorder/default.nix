@@ -36,11 +36,11 @@ let
     first.controlStateDir or "\${env:XDG_STATE_HOME}/pg-claude-control"
   }/requests.jsonl";
 
-  # The rule files and dashboard are created by the alerts packet (7c); the
-  # paths are the contract. Registered files are never loaded together: the
-  # rules plus the retired-only deleteRules file while the daemon is deployed,
-  # the full deleteRules-only twin otherwise.
+  # The Grafana delete file, the dashboard and the native rule directory (alerting/: rules.yaml,
+  # loki-rules.yaml, runbooks/). The rules are native Prometheus and Loki rules; Grafana keeps only the
+  # deleteRules file that removes the rules it provisioned before.
   grafanaDir = ../../../packages/pg-claude-code-recorder/grafana;
+  alertingDir = ../../../packages/pg-claude-code-recorder/alerting;
 in
 {
   config = lib.mkIf (obs.enable or false) {
@@ -78,19 +78,13 @@ in
         };
       };
 
-      # While the daemon is deployed: the rules file plus the retired-only
-      # deleteRules file (a rule removed from the rules file stays live in
-      # Grafana until a deleteRules entry names it, and that entry must load in
-      # the same deployment that drops the rule). Otherwise the full
-      # deleteRules-only twin, never alongside the rules it names.
-      alertRuleFiles =
-        if daemonDeployed then
-          [
-            (grafanaDir + "/alerting/alerts.yaml")
-            (grafanaDir + "/alerting/alerts-retired-delete.yaml")
-          ]
-        else
-          [ (grafanaDir + "/alerting/alerts-delete.yaml") ];
+      # The native rules (Prometheus and Loki ruler) and their runbooks follow the daemon: the
+      # daemon-down rule would fire forever without it. The Grafana deleteRules file is registered
+      # always, so Grafana drops the rules it provisioned before the port.
+      alertRuleFiles = [ (grafanaDir + "/alerting/alerts-delete.yaml") ];
+      prometheusRuleFiles = lib.mkIf daemonDeployed [ (alertingDir + "/rules.yaml") ];
+      lokiRuleFiles = lib.mkIf daemonDeployed [ (alertingDir + "/loki-rules.yaml") ];
+      alertRunbookDirs = lib.mkIf daemonDeployed { pg-claude-code-recorder = alertingDir + "/runbooks"; };
 
       dashboardProviders = lib.mkIf daemonDeployed {
         pg-claude-code-recorder = {

@@ -3,7 +3,7 @@
 # catalogue against the daemon's Go constants, the rule uids against the router probe's list, the
 # deleteRules twin and the dashboard, plus negative-control mutants proving each rule can fail.
 #
-#   check-signals-registration.sh <catalog.txt> <obs.go> <parser.go> <alerts.yaml> <alerts-delete.yaml> \
+#   check-signals-registration.sh <catalog.txt> <obs.go> <parser.go> <rules.yaml> <loki-rules.yaml> <alerts-delete.yaml> \
 #                                 <run.go> <dashboard.json> <readme.md>
 #   check-signals-registration.sh --self-test <the same eight files>
 #
@@ -30,8 +30,8 @@ if [ "${1:-}" = "--self-test" ]; then
   selftest=1
   shift
 fi
-[ "$#" -eq 8 ] || {
-  echo "usage: check-signals-registration.sh [--self-test] <catalog> <obs.go> <parser.go> <alerts.yaml> <alerts-delete.yaml> <run.go> <dashboard.json> <readme.md>" >&2
+[ "$#" -eq 9 ] || {
+  echo "usage: check-signals-registration.sh [--self-test] <catalog> <obs.go> <parser.go> <rules.yaml> <loki-rules.yaml> <alerts-delete.yaml> <run.go> <dashboard.json> <readme.md>" >&2
   exit 2
 }
 for f in "$@"; do
@@ -48,7 +48,7 @@ for tool in yq jq grep promtool alert-rule-uids; do
 done
 
 check() {
-  local catalog="$1" obs="$2" parser="$3" alerts="$4" deletes="$5" runGo="$6" dash="$7" readme="$8" fails=""
+  local catalog="$1" obs="$2" parser="$3" alerts="$4" loki="$5" deletes="$6" runGo="$7" dash="$8" readme="$9" fails=""
   rule_fail() { fails="${fails}$1"$'\n'; }
 
   # R1
@@ -61,7 +61,10 @@ check() {
   fi
   # R2
   local fromFile fromGo
-  fromFile="$(alert-rule-uids "$alerts")"
+  fromFile="$(
+    alert-rule-uids "$alerts"
+    alert-rule-uids --engine loki "$loki"
+  )"
   fromGo="$(grep -oE '^[[:space:]]+"pg-ccrec-[a-z0-9-]+",' "$runGo" | sed -E 's/^[^"]*"([^"]+)".*/\1/')"
   if [ -z "$fromFile" ] || [ "$fromFile" != "$fromGo" ]; then
     rule_fail "RULE-R2: the rule file uids and the pg-ccrec-* entries of registeredRuleUIDs differ"
@@ -124,7 +127,7 @@ if [ -n "$out" ]; then
   echo "FAIL: the real inputs do not pass" >&2
   exit 3
 fi
-catalog="$1" obs="$2" parser="$3" alerts="$4" deletes="$5" runGo="$6" dash="$7" readme="$8"
+catalog="$1" obs="$2" parser="$3" alerts="$4" loki="$5" deletes="$6" runGo="$7" dash="$8" readme="$9"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 n=0
@@ -140,17 +143,17 @@ expect() { # <rule> <description> <fail-output>
 }
 # R1: a catalogue line dropped
 grep -v 'bytes_pending_settle' "$catalog" >"$work/cat"
-expect RULE-R1 "a metric missing from the catalogue" "$(check "$work/cat" "$obs" "$parser" "$alerts" "$deletes" "$runGo" "$dash" "$readme")"
+expect RULE-R1 "a metric missing from the catalogue" "$(check "$work/cat" "$obs" "$parser" "$alerts" "$loki" "$deletes" "$runGo" "$dash" "$readme")"
 # R2: a uid missing from run.go
 grep -v '"pg-ccrec-crash-share",' "$runGo" >"$work/run.go"
-expect RULE-R2 "a rule uid missing from registeredRuleUIDs" "$(check "$catalog" "$obs" "$parser" "$alerts" "$deletes" "$work/run.go" "$dash" "$readme")"
+expect RULE-R2 "a rule uid missing from registeredRuleUIDs" "$(check "$catalog" "$obs" "$parser" "$alerts" "$loki" "$deletes" "$work/run.go" "$dash" "$readme")"
 # R3: a twin entry dropped
 yq 'del(.deleteRules[0])' "$deletes" >"$work/del.yaml"
-expect RULE-R3 "a twin uid missing" "$(check "$catalog" "$obs" "$parser" "$alerts" "$work/del.yaml" "$runGo" "$dash" "$readme")"
+expect RULE-R3 "a twin uid missing" "$(check "$catalog" "$obs" "$parser" "$alerts" "$loki" "$work/del.yaml" "$runGo" "$dash" "$readme")"
 # R4: a dashboard with an unknown metric
 jq '.panels[0].targets[0].expr = "max(pg_claude_code_recorder_not_a_metric)"' "$dash" >"$work/dash.json"
-expect RULE-R4 "a dashboard metric not in the catalogue" "$(check "$catalog" "$obs" "$parser" "$alerts" "$deletes" "$runGo" "$work/dash.json" "$readme")"
+expect RULE-R4 "a dashboard metric not in the catalogue" "$(check "$catalog" "$obs" "$parser" "$alerts" "$loki" "$deletes" "$runGo" "$work/dash.json" "$readme")"
 # R5: a README without the no-undo statement
 grep -vi 'no undo other than' "$readme" >"$work/readme.md"
-expect RULE-R5 "a README without the no-undo statement" "$(check "$catalog" "$obs" "$parser" "$alerts" "$deletes" "$runGo" "$dash" "$work/readme.md")"
+expect RULE-R5 "a README without the no-undo statement" "$(check "$catalog" "$obs" "$parser" "$alerts" "$loki" "$deletes" "$runGo" "$dash" "$work/readme.md")"
 echo "OK: $n mutants each fail with exactly their own rule"

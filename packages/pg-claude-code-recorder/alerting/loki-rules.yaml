@@ -1,0 +1,34 @@
+# pg-claude-code-recorder alert rules evaluated by the Loki ruler (log events, not metrics): the two
+# rules of the recorder that read the daemon's JSONL log. Ported from the Grafana rules kept verbatim in
+# ../../../alerting/grafana-baseline/pg-claude-code-recorder/, with the same rule_uid, severity, `for`
+# and one-minute group interval. Each expr folds the Grafana reduce and threshold steps into one
+# comparison. The fixtures in tests/loki/ are the Grafana ones, byte-identical; the contract check C8
+# runs them through `alert-contract-check log-rules`.
+groups:
+  - name: pg-claude-code-recorder-logs
+    interval: 1m
+    rules:
+      - alert: pg-ccrec-schema-rebuild-required
+        expr: sum(count_over_time({service_name="pg-claude-code-recorder"} | json | event="schema_rebuild_required" [1h])) > 0
+        for: 1m
+        labels:
+          rule_uid: pg-ccrec-schema-rebuild-required
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder needs a schema rebuild
+          summary: "pg-claude-code-recorder refused to start: index.db has an older schema than the binary needs"
+          description: serve logged schema_rebuild_required in the last hour and exited 8; the launch agent does not restart it, so the recorder is not running and nothing is being recorded. Run pg-claude-code-recorder rebuild (it takes hours and sets the old index.db aside as index.db.pre-rebuild), then start the launch agent again. The event fields found and known name the two schema versions; read them with {service_name="pg-claude-code-recorder"} | json | event="schema_rebuild_required".
+          runbook_id: pg-claude-code-recorder/schema-rebuild-required
+          sleep_class: rate
+      - alert: pg-ccrec-shutdown-overrun
+        expr: sum(count_over_time({service_name="pg-claude-code-recorder"} | json | event="shutdown_overrun" [24h])) > 0
+        for: 1m
+        labels:
+          rule_uid: pg-ccrec-shutdown-overrun
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder shutdown overran its deadline
+          summary: "pg-claude-code-recorder was cut short: a shutdown overran its deadline in the last 24 hours"
+          description: 'serve logged shutdown_overrun in the last 24 hours: a stop did not finish before the deadline, so the daemon exited non-zero and the launch agent restarted it. Nothing needs doing for one event; repeated events mean a step of the shutdown is stuck. Read the fields phase, phase_elapsed_ms and in_flight with {service_name="pg-claude-code-recorder"} | json | event="shutdown_overrun" to see where it was, and the shutdown_phase events before it for the slow steps (see pg-claude-code-recorder status).'
+          runbook_id: pg-claude-code-recorder/shutdown-overrun
+          sleep_class: rate

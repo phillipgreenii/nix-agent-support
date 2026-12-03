@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 	"github.com/spf13/cobra"
 )
 
@@ -1044,8 +1045,12 @@ func TestRunCmdDegradedThresholdFlag(t *testing.T) {
 	}
 }
 
-// recorderRuleFile is the pg-claude-code-recorder alert rules file, relative to this package.
-const recorderRuleFile = "../../../pg-claude-code-recorder/grafana/alerting/alerts.yaml"
+// recorderRuleFile and recorderLokiRuleFile are the pg-claude-code-recorder native rule files (the
+// Prometheus rules, then the two Loki ruler rules), relative to this package.
+const (
+	recorderRuleFile     = "../../../pg-claude-code-recorder/alerting/rules.yaml"
+	recorderLokiRuleFile = "../../../pg-claude-code-recorder/alerting/loki-rules.yaml"
+)
 
 // The recorder's rule uids (docket pg2-v77tsx, phase 7c) are registered exactly: the pg-ccrec-*
 // entries of registeredRuleUIDs equal the uids of the rule file, in the file's order. The file lives
@@ -1067,18 +1072,20 @@ func TestRegisteredRuleUIDsMatchRecorderRuleFile(t *testing.T) {
 			t.Fatalf("uid %q is over Grafana's 40-character cap", uid)
 		}
 	}
-	data, err := os.ReadFile(recorderRuleFile)
+	prom, err := alertrules.ReadFile(recorderRuleFile)
 	if errors.Is(err, os.ErrNotExist) {
 		t.Skipf("rule file not in this build (%s); the signals-registration flake check covers it", recorderRuleFile)
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
+	loki, err := alertrules.ReadFile(recorderLokiRuleFile, alertrules.WithEngine("loki"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	var fromFile []string
-	for _, line := range strings.Split(string(data), "\n") {
-		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "- uid: "); ok {
-			fromFile = append(fromFile, strings.TrimSpace(rest))
-		}
+	for _, r := range append(prom, loki...) {
+		fromFile = append(fromFile, r.UID)
 	}
 	if strings.Join(fromFile, ",") != strings.Join(registered, ",") {
 		t.Fatalf("rule file uids = %v, registeredRuleUIDs pg-ccrec entries = %v", fromFile, registered)

@@ -1,0 +1,93 @@
+# promtool unit tests for the pg-ccrec-removal-due alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# removal_due is computed by the daemon from remove.after, remove.dueShare (0.10) and
+# remove.dueEvery (30 days); the rule only reads it (> 0); for: 30m.
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: removal_due of 1 held past the for fires with severity warning only
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_removal_due{job="pg-claude-code-recorder"}
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-ccrec-removal-due
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-due
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder removal is due"
+              summary: "pg-claude-code-recorder removal is due: run remove --dry-run, then remove --all-eligible --yes"
+              description: "removal_due is 1: over remove.dueShare (default 10 percent) of the settled Conversations have been quiet longer than remove.after (default 30 days), or quiet Conversations exist and no removal run completed within remove.dueEvery (default 30 days). Run pg-claude-code-recorder remove --dry-run to see what would go, then pg-claude-code-recorder remove --all-eligible --yes."
+              runbook_id: "pg-claude-code-recorder/removal-due"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-removal-due
+              severity: warning
+
+  - name: removal_due of 0 never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_removal_due{job="pg-claude-code-recorder"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-due
+        exp_alerts: []
+
+  - name: a due shorter than the for resolves without firing
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_removal_due{job="pg-claude-code-recorder"}
+        values: "0x10 1x3 0x80"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-ccrec-removal-due
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-ccrec-removal-due
+        exp_alerts: []
+
+  - name: a firing alert resolves once the operator ran removal (removal_due back to 0)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_removal_due{job="pg-claude-code-recorder"}
+        values: "1x45 0x40"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-ccrec-removal-due
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder removal is due"
+              summary: "pg-claude-code-recorder removal is due: run remove --dry-run, then remove --all-eligible --yes"
+              description: "removal_due is 1: over remove.dueShare (default 10 percent) of the settled Conversations have been quiet longer than remove.after (default 30 days), or quiet Conversations exist and no removal run completed within remove.dueEvery (default 30 days). Run pg-claude-code-recorder remove --dry-run to see what would go, then pg-claude-code-recorder remove --all-eligible --yes."
+              runbook_id: "pg-claude-code-recorder/removal-due"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-removal-due
+              severity: warning
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-due
+        exp_alerts: []
+
+  - name: an absent series gives no sample and no alert (noDataState OK in Grafana)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x80"
+    promql_expr_test:
+      - expr: count((max(pg_claude_code_recorder_removal_due)) > 0)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-removal-due
+        exp_alerts: []

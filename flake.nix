@@ -914,10 +914,29 @@
         inputs.phillipgreenii-nix-base.flakeModules.pre-commit
         inputs.phillipgreenii-nix-base.flakeModules.devshell
         inputs.phillipgreenii-nix-base.flakeModules.checks
+        # The alert contract checks C1 to C8 (checks.<system>.alert-contract-c1 .. -c8) over the native
+        # rule files this repo registers.
+        inputs.phillipgreenii-nix-base.flakeModules.alert-contract
         # The pre-commit hook definitions. Edits to hooks.nix and the files it
         # lists in `stampPaths` change the hooks; edits to this file do not.
         ./hooks.nix
       ];
+
+      # What the contract checks read: the native rule files, runbooks, Grafana delete files, port
+      # record and the verbatim Grafana baseline of the ported apps (alerting/port-record.json).
+      phillipgreenii.alertContract = {
+        repo = "nix-agent-support";
+        prometheusRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/rules.yaml ];
+        lokiRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml ];
+        grafanaDeleteFiles = [ ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml ];
+        runbookDirs.pg-claude-code-recorder = ./packages/pg-claude-code-recorder/alerting/runbooks;
+        portRecord = ./alerting/port-record.json;
+        baselineDir = ./alerting/grafana-baseline;
+        logSourceNames = [
+          "pg-claude-code-recorder"
+          "pg-claude-control"
+        ];
+      };
 
       # pg-test-runner rewiring (bead pg2-0ppig): the per-module `nix build`
       # pre-push gates this repo used to run at push time are REMOVED --
@@ -4324,52 +4343,15 @@
               # (never read), which is the stand-in strategy.
               test-pg-claude-code-recorder-darwin-module =
                 let
-                  logSourceSubmodule =
-                    { name, ... }:
-                    {
-                      options = {
-                        path = lib.mkOption {
-                          type = lib.types.str;
-                          default = "\${env:XDG_STATE_HOME}/${name}/*.jsonl";
-                        };
-                        serviceName = lib.mkOption {
-                          type = lib.types.str;
-                          default = name;
-                        };
-                        format = lib.mkOption {
-                          type = lib.types.enum [
-                            "jsonl"
-                            "raw"
-                          ];
-                          default = "jsonl";
-                        };
-                        errorAlert.enable = lib.mkOption {
-                          type = lib.types.bool;
-                          default = true;
-                        };
-                      };
-                    };
-                  metricsTargetSubmodule =
-                    { name, ... }:
-                    {
-                      options = {
-                        port = lib.mkOption { type = lib.types.port; };
-                        jobName = lib.mkOption {
-                          type = lib.types.str;
-                          default = name;
-                        };
-                        scrapeInterval = lib.mkOption {
-                          type = lib.types.str;
-                          default = "15s";
-                        };
-                      };
-                    };
                   evalDarwin =
                     obsEnable: users:
                     (lib.evalModules {
                       specialArgs = { inherit pkgs lib; };
                       modules = [
                         ./darwin/modules/pg-claude-code-recorder/default.nix
+                        # The shared observability option stubs (alertRuleFiles, logSources, metricsTargets
+                        # and the alert contract options the module sets).
+                        phillipgreenii-nix-base.darwinModules.alert-contract-option-stubs
                         {
                           options = {
                             assertions = lib.mkOption {
@@ -4384,18 +4366,6 @@
                               enable = lib.mkOption {
                                 type = lib.types.bool;
                                 default = false;
-                              };
-                              metricsTargets = lib.mkOption {
-                                type = lib.types.attrsOf (lib.types.submodule metricsTargetSubmodule);
-                                default = { };
-                              };
-                              logSources = lib.mkOption {
-                                type = lib.types.attrsOf (lib.types.submodule logSourceSubmodule);
-                                default = { };
-                              };
-                              alertRuleFiles = lib.mkOption {
-                                type = lib.types.listOf lib.types.path;
-                                default = [ ];
                               };
                               dashboardProviders = lib.mkOption {
                                 type = lib.types.attrsOf lib.types.anything;
@@ -4433,9 +4403,10 @@
                   instanced = evalDarwin true { alice = userWith { instance = "two"; }; };
                   o = enabled.phillipgreenii.observability;
                   grafana = ./packages/pg-claude-code-recorder/grafana;
-                  rulesFile = grafana + "/alerting/alerts.yaml";
+                  alertingDir = ./packages/pg-claude-code-recorder/alerting;
+                  rulesFile = alertingDir + "/rules.yaml";
+                  lokiFile = alertingDir + "/loki-rules.yaml";
                   deleteFile = grafana + "/alerting/alerts-delete.yaml";
-                  retiredFile = grafana + "/alerting/alerts-retired-delete.yaml";
                   failed = c: lib.filter (a: !a.assertion) c.assertions;
                   nothing =
                     c:
@@ -4448,7 +4419,6 @@
                 assert nothing obsOff;
                 # the daemon is deployed: everything registered, rules file only
                 assert o.metricsTargets.pg-claude-code-recorder.port == 49320;
-                assert o.metricsTargets.pg-claude-code-recorder.jobName == "pg-claude-code-recorder";
                 assert
                   lib.attrNames o.logSources == [
                     "pg-claude-code-recorder"
@@ -4457,22 +4427,21 @@
                 assert
                   o.logSources.pg-claude-code-recorder.path
                   == "\${env:XDG_STATE_HOME}/pg-claude-code-recorder-launchd/launchd-stderr.log";
-                assert o.logSources.pg-claude-code-recorder.serviceName == "pg-claude-code-recorder";
                 assert o.logSources.pg-claude-control.path == "/example/state/pg-claude-control/requests.jsonl";
-                assert o.logSources.pg-claude-control.serviceName == "pg-claude-control";
-                # the retired-only file rides next to the rules, so the removed free-space rule is deleted
-                assert
-                  o.alertRuleFiles == [
-                    rulesFile
-                    retiredFile
-                  ];
-                assert !(lib.elem deleteFile o.alertRuleFiles);
+                # the Grafana delete file is always registered; the native rules and runbooks follow the daemon
+                assert o.alertRuleFiles == [ deleteFile ];
+                assert o.prometheusRuleFiles == [ rulesFile ];
+                assert o.lokiRuleFiles == [ lokiFile ];
+                assert o.alertRunbookDirs == { pg-claude-code-recorder = alertingDir + "/runbooks"; };
                 assert lib.attrNames o.dashboardProviders == [ "pg-claude-code-recorder" ];
                 assert failed enabled == [ ];
-                # not deployed (no users, daemon off, unrelated user): the twin only
+                # not deployed (no users, daemon off, unrelated user): only the delete file
                 assert noUsers.phillipgreenii.observability.alertRuleFiles == [ deleteFile ];
                 assert idle.phillipgreenii.observability.alertRuleFiles == [ deleteFile ];
                 assert otherUser.phillipgreenii.observability.alertRuleFiles == [ deleteFile ];
+                assert noUsers.phillipgreenii.observability.prometheusRuleFiles == [ ];
+                assert idle.phillipgreenii.observability.lokiRuleFiles == [ ];
+                assert otherUser.phillipgreenii.observability.alertRunbookDirs == { };
                 assert noUsers.phillipgreenii.observability.metricsTargets == { };
                 assert idle.phillipgreenii.observability.logSources == { };
                 assert otherUser.phillipgreenii.observability.dashboardProviders == { };
@@ -9113,12 +9082,10 @@
                     touch "$out"
                   '';
 
-              # pg-claude-code-recorder alert rules (docket pg2-v77tsx, phase 7c): the promtool
-              # behaviour of each Prometheus rule through the pg-connector wrapping script (one
-              # <uid>.test.yaml per rule, guards tested both ways: heartbeat-stale with up == 1 and
-              # with up == 0), then the crash-share PromQL against the shared
-              # label table (client/clienttest/labels.json) with a negative control (a mutated rule
-              # must be rejected). Grafana-only fields are pinned by the structure check below.
+              # pg-claude-code-recorder crash-share rule against the shared label table
+              # (client/clienttest/labels.json), with a negative control (a mutated rule must be
+              # rejected). The rule's promtool behaviour and its Loki fixtures run in the contract
+              # checks C8 (alert-contract-c8) over the native rule files.
               test-pg-claude-code-recorder-alert-rules =
                 pkgs.runCommand "test-pg-claude-code-recorder-alert-rules"
                   {
@@ -9133,70 +9100,18 @@
                   }
                   ''
                     export HOME="$TMPDIR"
-                    alerts=${./packages/pg-claude-code-recorder/grafana/alerting/alerts.yaml}
-                    bash ${./packages/pg-connector/grafana/check-alert-rules.sh} "$alerts" \
-                      ${./packages/pg-claude-code-recorder/grafana/alerting/rule-tests}
+                    alerts=${./packages/pg-claude-code-recorder/alerting/rules.yaml}
                     script=${./packages/pg-claude-code-recorder/grafana/check-crash-share-label-table.sh}
                     table=${./packages/pg-claude-code-recorder/client/clienttest/labels.json}
                     bash "$script" "$alerts" "$table"
                     # Negative control: the crashed class selector flipped must not read the table's share.
-                    yq '(.groups[0].rules[] | select(.uid == "pg-ccrec-crash-share") | .data[0].model.expr) |= sub("clear_entry=\"false\"", "clear_entry=\"true\"")' "$alerts" > mutant.yaml
+                    yq '(.groups[0].rules[] | select(.alert == "pg-ccrec-crash-share") | .expr) |= sub("clear_entry=\"false\"", "clear_entry=\"true\"")' "$alerts" > mutant.yaml
                     echo "NEGATIVE CONTROL (expected): the next promtool block prints 'FAILED: round(crash_share, 0.01)' on purpose; the mutated rule MUST be rejected" >&2
                     if bash "$script" mutant.yaml "$table"; then
                       echo "negative control: the mutated crash-share rule was accepted" >&2
                       exit 1
                     fi
                     echo "NEGATIVE CONTROL OK: the mutated crash-share rule was rejected as expected (the FAILED block above is that rejection)" >&2
-                    touch "$out"
-                  '';
-
-              # pg-claude-code-recorder Loki rule (schema-rebuild-required): the LogQL pipeline of the
-              # rules file runs under `logcli --stdin` over the positive and negative fixture logs in
-              # grafana/alerting/rule-tests/loki/ (promtool cannot evaluate LogQL). Only the lint runs
-              # (check-loki-rules.sh's mutant self-test is bound to the Jira file's uids).
-              test-pg-claude-code-recorder-alert-loki-rules =
-                pkgs.runCommand "test-pg-claude-code-recorder-alert-loki-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.gnused
-                      pkgs.gnugrep
-                      pkgs.grafana-loki
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    export HOME="$TMPDIR"
-                    alerts=${./packages/pg-claude-code-recorder/grafana/alerting/alerts.yaml}
-                    loki=${./packages/pg-claude-code-recorder/grafana/alerting/rule-tests/loki}
-                    bash ${./packages/pg-connector/grafana/check-loki-rules.sh} "$alerts" "$loki"
-                    touch "$out"
-                  '';
-
-              # pg-claude-code-recorder alert structure: rules S1-S9 over the rules file, the metric
-              # catalogue, the deleteRules twin and the retired-only file, then the script's own mutant self-tests (a
-              # 41-character uid, a missing noDataState, a missing guard, a twin that differs).
-              test-pg-claude-code-recorder-alert-structure =
-                pkgs.runCommand "test-pg-claude-code-recorder-alert-structure"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.yq-go
-                      pkgs.jq
-                      pkgs.gnugrep
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    script=${./packages/pg-claude-code-recorder/grafana/check-alert-structure.sh}
-                    alerts=${./packages/pg-claude-code-recorder/grafana/alerting/alerts.yaml}
-                    catalog=${./packages/pg-claude-code-recorder/grafana/pg_claude_code_recorder_metrics.txt}
-                    deletes=${./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml}
-                    retired=${./packages/pg-claude-code-recorder/grafana/alerting/alerts-retired-delete.yaml}
-                    bash "$script" "$alerts" "$catalog" "$deletes" "$retired"
-                    bash "$script" --self-test "$alerts" "$catalog" "$deletes" "$retired"
                     touch "$out"
                   '';
 
@@ -9227,7 +9142,8 @@
                       ${./packages/pg-claude-code-recorder/grafana/pg_claude_code_recorder_metrics.txt}
                       ${./packages/pg-claude-code-recorder/internal/obs/obs.go}
                       ${./packages/pg-claude-code-recorder/internal/parser/parser.go}
-                      ${./packages/pg-claude-code-recorder/grafana/alerting/alerts.yaml}
+                      ${./packages/pg-claude-code-recorder/alerting/rules.yaml}
+                      ${./packages/pg-claude-code-recorder/alerting/loki-rules.yaml}
                       ${./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml}
                       ${./packages/pg-router/cmd/pg-router-probe/run.go}
                       ${./packages/pg-claude-code-recorder/grafana/pg-claude-code-recorder.json}

@@ -1,0 +1,119 @@
+# promtool unit tests for the pg-ccrec-crash-share alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+# Crash share over 1 day: (crashed evidence class + stale-at-discovery) / (all ends + stale-at-discovery),
+# above 0.2, with at least 20 ends in the day. The crashed class is registry_present=true,
+# exit_observed=true, clear_entry=false, exit_entry=false. The same PromQL runs against the label table
+# (client/clienttest/labels.json) in check-crash-share-label-table.sh.
+# Counters rise linearly from t=0; the cases evaluate at 2d, so the 1d window is full.
+tests:
+  - name: a crashed class of 1/min against 3/min of closed fires (share 1440 / 5760 = 0.25 over 1d)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+1x2900"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+3x2900"
+      - series: pg_claude_code_recorder_registry_stale_at_discovery_total
+        values: "0x2900"
+    promql_expr_test:
+      - expr: round(((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2, 0.01)
+        eval_time: 2d
+        exp_samples:
+          - labels: "{}"
+            value: 0.25
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder crashed share of Conversation ends is high"
+              summary: "pg-claude-code-recorder crashed or suspected-crashed Conversations are over 20 percent of ends in a day"
+              description: "Over the last day, Conversations that ended crashed (registry file present at the exit, no /exit or /clear entry) plus those suspected after a stale registry at discovery are above 20 percent of all ends, with at least 20 ends in the day (the volume floor). A power loss or a Claude Code regression shows here. Run pg-claude-code-recorder conversations --crashed --since 1d."
+              runbook_id: "pg-claude-code-recorder/crash-share"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-ccrec-crash-share
+              severity: warning
+
+  - name: exited, cleared and unknown-class ends never count as crashed (the same volume, no crashed class)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="true"}
+        values: "0+1x2900"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="false",clear_entry="true",exit_entry="false"}
+        values: "0+1x2900"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="false",clear_entry="false",exit_entry="false"}
+        values: "0+1x2900"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="true"}
+        values: "0+1x2900"
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts: []
+
+  - name: a power loss (stale registries at discovery, no crashed class) counts as suspected and fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+1x2900"
+      - series: pg_claude_code_recorder_registry_stale_at_discovery_total
+        values: "0+0.5x2900"
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder crashed share of Conversation ends is high"
+              summary: "pg-claude-code-recorder crashed or suspected-crashed Conversations are over 20 percent of ends in a day"
+              description: "Over the last day, Conversations that ended crashed (registry file present at the exit, no /exit or /clear entry) plus those suspected after a stale registry at discovery are above 20 percent of all ends, with at least 20 ends in the day (the volume floor). A power loss or a Claude Code regression shows here. Run pg-claude-code-recorder conversations --crashed --since 1d."
+              runbook_id: "pg-claude-code-recorder/crash-share"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-ccrec-crash-share
+              severity: warning
+
+  - name: a low crashed share (1440 against 28800 closed, 0.048) does not fire
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+1x2900"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+20x2900"
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts: []
+
+  - name: the volume floor - every end crashed but only about 5 ends in the day does not fire
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+0.0035x2900"
+      - series: pg_claude_code_recorder_registry_stale_at_discovery_total
+        values: "0x2900"
+    promql_expr_test:
+      - expr: count(((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2)
+        eval_time: 2d
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts: []
+
+  - name: absent counters give no alert
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x2900"
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts: []

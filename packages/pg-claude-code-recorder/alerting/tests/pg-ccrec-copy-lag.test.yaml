@@ -1,0 +1,70 @@
+# promtool unit tests for the pg-ccrec-copy-lag alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Copy lag over 120 s for 10 minutes (design threshold).
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: copy_lag_seconds of 130 held past the for fires with severity warning only
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_copy_lag_seconds{job="pg-claude-code-recorder"}
+        values: "130x80"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder copy lag is high"
+              summary: "pg-claude-code-recorder copy lag has been over 120 seconds for 10 minutes"
+              description: "copy_lag_seconds (the age of the oldest byte the recorder has seen but not yet copied) has been above 120 seconds for over 10 minutes: copying is behind. Run pg-claude-code-recorder coverage to see which files lag, then read the recorder log for copy errors or a state directory low on space."
+              runbook_id: "pg-claude-code-recorder/copy-lag"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-copy-lag
+              severity: warning
+
+  - name: copy_lag_seconds of 100 never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_copy_lag_seconds{job="pg-claude-code-recorder"}
+        values: "100x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts: []
+
+  - name: a breach shorter than the for resolves without firing
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_copy_lag_seconds{job="pg-claude-code-recorder"}
+        values: "100x10 130x3 100x80"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts: []
+
+  - name: an absent series gives no sample and no alert (noDataState OK in Grafana)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x80"
+    promql_expr_test:
+      - expr: count((max(pg_claude_code_recorder_copy_lag_seconds)) > 120)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts: []

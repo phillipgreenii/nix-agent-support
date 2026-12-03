@@ -51,6 +51,7 @@ The readers this module serves, and the only ones the alert port cleanup keeps:
   and `packages/pg-router/cmd/pg-router-handler-command`)
 - pg-desk `internal/alertrules/*_test.go`
 - pg-desk `internal/httpapi/alert_catalog_test.go`
+- the `registeredRuleUIDs` test of `packages/pg-router/cmd/pg-router-probe` (the recorder native rule files)
 - the `registeredRuleUIDs` and signals-registration flake checks
   (`test-pg-claude-code-recorder-signals-registration`, `test-pg-gwm-alert-rules`)
 

@@ -1,0 +1,114 @@
+# promtool unit tests for the pg-ccrec-wal-large alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# The write-ahead log above 1 GiB (1073741824 bytes, twice the default wal.truncate_above of 512 MiB)
+# for 15 minutes. 1610612736 is 1.5 GiB, 314572800 is 300 MiB (above the old 256 MiB threshold, now
+# silent because the periodic TRUNCATE handles it), 25480000 is the baseline of about 24.3 MiB.
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a 1.5 GiB WAL held past the for fires with severity warning only
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "1610612736x80"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-wal-large
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder write-ahead log is large"
+              summary: "pg-claude-code-recorder write-ahead log is over 1 GiB"
+              description: "wal_bytes has been above 1 GiB (1073741824 bytes, twice the default wal.truncate_above) for 15 minutes: the periodic TRUNCATE checkpoint is not shrinking the log. The baseline after the phase 1 apply was flat at 24.3 MiB. Check wal_truncate_total{outcome} (busy means a long reader blocks it). Run pg-claude-code-recorder status, then read the recorder log for wal_checkpoint_failed lines (a long reader holds the checkpoint back)."
+              runbook_id: "pg-claude-code-recorder/wal-large"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-wal-large
+              severity: warning
+
+  - name: a 300 MiB WAL (over the old 256 MiB threshold) no longer fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "314572800x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+
+  - name: the baseline 24.3 MiB WAL never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "25480000x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+
+  - name: exactly 1 GiB is not above the threshold
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "1073741824x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+
+  - name: a 10 minute breach resolves without firing (shorter than the for)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "25480000x10 1610612736x9 25480000x60"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+
+  - name: stale data - the series stops while above the threshold and the alert resolves
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "1610612736x30 stale"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-ccrec-wal-large
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder write-ahead log is large"
+              summary: "pg-claude-code-recorder write-ahead log is over 1 GiB"
+              description: "wal_bytes has been above 1 GiB (1073741824 bytes, twice the default wal.truncate_above) for 15 minutes: the periodic TRUNCATE checkpoint is not shrinking the log. The baseline after the phase 1 apply was flat at 24.3 MiB. Check wal_truncate_total{outcome} (busy means a long reader blocks it). Run pg-claude-code-recorder status, then read the recorder log for wal_checkpoint_failed lines (a long reader holds the checkpoint back)."
+              runbook_id: "pg-claude-code-recorder/wal-large"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-wal-large
+              severity: warning
+      - eval_time: 45m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []
+
+  - name: an absent series gives no sample and no alert (noDataState OK in Grafana)
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x80"
+    promql_expr_test:
+      - expr: count((max(pg_claude_code_recorder_wal_bytes)) > 1073741824)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-wal-large
+        exp_alerts: []

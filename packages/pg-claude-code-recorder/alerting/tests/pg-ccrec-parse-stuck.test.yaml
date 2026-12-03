@@ -1,0 +1,118 @@
+# promtool unit tests for the pg-ccrec-parse-stuck alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+# Parse stuck: parse lag bytes did not reach 0 at any point in a 15m window (min_over_time over a
+# 1m subquery of the max), held for 10m. The progress ratio is not used: it also moves when the copier advances.
+tests:
+  - name: lag constant above zero with a moving progress ratio (copier active) fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "1022927x120"
+      - series: pg_claude_code_recorder_parse_progress{job="pg-claude-code-recorder"}
+        values: "0.5+0.001x120"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder parsing is stuck"
+              summary: "pg-claude-code-recorder parse lag has not reached zero for 15 minutes"
+              description: "parse_lag_bytes (copied bytes not yet parsed) did not reach 0 at any point in the last 15 minutes, for 10 minutes: the parser is not catching up. A Conversation with an unparsed file is held and never removed. Run pg-claude-code-recorder coverage, then read the recorder log for parse_failed."
+              runbook_id: "pg-claude-code-recorder/parse-stuck"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-parse-stuck
+              severity: warning
+
+  - name: lag that dips to zero inside the window does not fire
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "4096x49 0 4096x70"
+      - series: pg_claude_code_recorder_parse_progress{job="pg-claude-code-recorder"}
+        values: "0.5+0.001x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
+
+  - name: lag above zero with a frozen progress ratio fires after the window and the for
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "4096x120"
+      - series: pg_claude_code_recorder_parse_progress{job="pg-claude-code-recorder"}
+        values: "0.5x120"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder parsing is stuck"
+              summary: "pg-claude-code-recorder parse lag has not reached zero for 15 minutes"
+              description: "parse_lag_bytes (copied bytes not yet parsed) did not reach 0 at any point in the last 15 minutes, for 10 minutes: the parser is not catching up. A Conversation with an unparsed file is held and never removed. Run pg-claude-code-recorder coverage, then read the recorder log for parse_failed."
+              runbook_id: "pg-claude-code-recorder/parse-stuck"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-parse-stuck
+              severity: warning
+
+  - name: lag that keeps returning to zero while progress is advancing (catching up) does not fire
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0 4096 4096 0"
+      - series: pg_claude_code_recorder_parse_progress{job="pg-claude-code-recorder"}
+        values: "0.1+0.005x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
+
+  - name: zero lag never fires, even with a moving progress ratio
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "0x120"
+      - series: pg_claude_code_recorder_parse_progress{job="pg-claude-code-recorder"}
+        values: "0.5+0.001x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
+
+  - name: no lag with a frozen progress ratio (idle) does not fire
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "0x120"
+      - series: pg_claude_code_recorder_parse_progress{job="pg-claude-code-recorder"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
+
+  - name: absent series give no alert
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts: []
