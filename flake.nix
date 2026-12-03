@@ -1324,6 +1324,8 @@
 
           checks =
             let
+              # The drain context diet guards (nix/drain-diet-checks.nix).
+              drainDiet = import ./nix/drain-diet-checks.nix { inherit lib pkgs; };
               # Rows + check builder for the single-boolean tie tests (tc-2k1o8).
               pnTies = import ./tests/pn-single-boolean-ties.nix {
                 inherit lib pkgs;
@@ -2253,6 +2255,22 @@
                     bats --verbose-run ${./tests/ff-merge-to-main-skill.bats}
                     touch $out
                   '';
+
+              # Drain context diet guards: measurement script, byte budget, pins, pointers,
+              # release-site markers, bead-id rule, plugin self-containment, downstream
+              # contract, verb registration and skill-less agent constraints.
+              inherit (drainDiet)
+                test-measure-drain-context
+                test-drain-context-budget
+                test-drain-release-paths
+                test-drain-context-pins
+                test-drain-pointers
+                test-no-bead-ids-in-added-lines
+                test-plugin-self-contained
+                test-downstream-invariants
+                test-drain-verbs-registered
+                test-skill-less-agent-constraints
+                ;
 
               # Named drain subagents (pg2-5ggo5o, ADR 0113): the pb drain agents pin model and
               # effort in frontmatter and every drain-one dispatch site points at the one rule that
@@ -5312,7 +5330,7 @@
               #
               # A NEW moved-out rule pack (a future Stage) MUST widen the
               # bracket expression in the `grep -oE` below (currently
-              # `[FBDPWRU]`), or this guard silently stops covering it.
+              # `(AW|LV|CR|BF|[FBDPWRU])`), or this guard silently stops covering it.
               test-agent-rules-tripwire-citations =
                 let
                   surface = lib.fileset.toSource {
@@ -5347,7 +5365,7 @@
                     # Extract every F-*/B-*/D-*/P-*/W-*/R-*/U-* single-ID or
                     # range token on this "always-on" line, e.g. "D-1..D-8",
                     # "F-3", "U-1..U-6".
-                    tokens="$(printf '%s\n' "$text" | grep -oE '\b[FBDPWRU]-[0-9]+(\.\.[FBDPWRU]-[0-9]+)?\b' || true)"
+                    tokens="$(printf '%s\n' "$text" | grep -oE '\b(AW|LV|CR|BF|[FBDPWRU])-[0-9]+(\.\.(AW|LV|CR|BF|[FBDPWRU])-[0-9]+)?\b' || true)"
                     [ -z "$tokens" ] && continue
                     while IFS= read -r tok; do
                       [ -z "$tok" ] && continue

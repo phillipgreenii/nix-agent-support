@@ -687,6 +687,86 @@ in
       require_serial = true;
     };
 
+    # Drain context budget: the byte ceilings of the files a drain session loads
+    # (scripts/drain-context-budget.table; guard tests/drain-context-budget.bats).
+    # A ceiling is a ratchet, so growth of a budgeted file MUST carry an edit of
+    # its table row with a reason; a pre-commit hook rather than a `checks`
+    # attribute because a check is not a land-time gate in this repo. Scoped by
+    # `files` to the budgeted paths and the table. It reads the working tree, so
+    # it needs a checkout and skips inside the nix build sandbox (the bats check
+    # runs there). NOTE: this hook only runs once the shared hook bundle is
+    # rebuilt in the canonical clone (`nix run .#install-pre-commit-hooks`).
+    drain-context-budget = {
+      enable = true;
+      name = "drain-context-budget";
+      description = "byte budget of the drain context files (scripts/drain-context-budget.table; a raise is a row edit with a reason)";
+      entry = "${
+        pkgs.writeShellApplication {
+          name = "drain-context-budget-hook";
+          runtimeInputs = [
+            pkgs.git
+            pkgs.coreutils
+            pkgs.gnugrep
+            pkgs.gnused
+          ];
+          text = ''
+            if [ -n "''${IN_NIX_BUILD:-}" ] || [ -n "''${NIX_BUILD_TOP:-}" ]; then
+              echo "drain-context-budget: inside the nix build sandbox; skipping (commit and pre-land run it)" >&2
+              exit 0
+            fi
+            root="$(git rev-parse --show-toplevel)"
+            export DCB_ROOT="$root"
+            export DCB_TABLE="$root/scripts/drain-context-budget.table"
+            exec bash ${./scripts/check-drain-context-budget.sh}
+          '';
+        }
+      }/bin/drain-context-budget-hook";
+      language = "system";
+      files = "^(claude-marketplace/pb/commands/drain-beads\\.md|claude-marketplace/beads-lifecycle/skills/beads-lifecycle/SKILL\\.md|claude-marketplace/pb/skills/drain-one/(SKILL\\.md|references/(rules|delegate|land)\\.md)|home/programs/agent-rules/pgii-agent-rules\\.md|scripts/drain-context-budget\\.table|scripts/check-drain-context-budget\\.sh)$";
+      pass_filenames = false;
+      require_serial = true;
+    };
+
+    # No new bead id in the trees the drain context diet writes: judges only
+    # ADDED lines (`git diff --cached --no-renames -U0` at commit, the branch
+    # diff `<primary>...HEAD` under `pg-hooks run pre-land`, which sets
+    # PG_TEST_RUNNER_TRANSIENT_FILE). The authoritative scope list lives in
+    # scripts/check-no-bead-ids-in-added-lines.sh; `files` below is a prefilter
+    # that repeats it. Never testdata/ or the golden corpus. Regression guard:
+    # tests/no-bead-ids-in-added-lines.bats. Needs git, so it skips inside the
+    # nix build sandbox. Only runs once the hook bundle is rebuilt.
+    no-bead-ids-in-added-lines = {
+      enable = true;
+      name = "no-bead-ids-in-added-lines";
+      description = "no new bead id in the added lines of the drain plugin text, docs, scripts and bats";
+      entry = "${
+        pkgs.writeShellApplication {
+          name = "no-bead-ids-in-added-lines-hook";
+          runtimeInputs = [
+            pkgs.git
+            pkgs.coreutils
+            pkgs.gnugrep
+            pkgs.gnused
+          ];
+          text = ''
+            if [ -n "''${IN_NIX_BUILD:-}" ] || [ -n "''${NIX_BUILD_TOP:-}" ]; then
+              echo "no-bead-ids-in-added-lines: inside the nix build sandbox; skipping (commit and pre-land run it)" >&2
+              exit 0
+            fi
+            cd "$(git rev-parse --show-toplevel)"
+            if [ -n "''${PG_TEST_RUNNER_TRANSIENT_FILE:-}" ]; then
+              exec bash ${./scripts/check-no-bead-ids-in-added-lines.sh} --land
+            fi
+            exec bash ${./scripts/check-no-bead-ids-in-added-lines.sh} --cached
+          '';
+        }
+      }/bin/no-bead-ids-in-added-lines-hook";
+      language = "system";
+      files = "^(claude-marketplace/(pb|beads-lifecycle|session-wrapup)/(skills|commands|agents)/.*\\.md|docs/guides/drain-beads-operations\\.md|docs/drain-context-measurements\\.md|docs/adr/[0-9]+-drain-context-.*\\.md|scripts/(measure-drain-context|check-drain-context-budget|check-no-bead-ids-in-added-lines|check-plugin-self-contained|check-drain-release-paths)\\.sh|scripts/drain-context-budget\\.table|tests/(measure-drain-context|drain-context-budget|drain-context-pins|drain-pointers|no-bead-ids-in-added-lines|plugin-self-contained|downstream-invariants|drain-verbs-registered|drain-release-paths)\\.bats)$";
+      pass_filenames = false;
+      require_serial = true;
+    };
+
     # pg2-34s486: ONE enforcement point for the identifier allowlist guard
     # (CLAUDE.md "Public Repository - No ZipRecruiter Disclosure", "Mechanical
     # guard"). It replaced six drifting per-module Go copies
@@ -756,6 +836,8 @@ in
     hookKinds = {
       ceta-agreement-test = "check";
       ceta-depguard = "check";
+      drain-context-budget = "check";
+      no-bead-ids-in-added-lines = "check";
       go-local-replace-build = "check";
       go-work-drift = "check";
       go-work-vet = "check";

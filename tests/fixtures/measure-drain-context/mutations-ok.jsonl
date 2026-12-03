@@ -1,0 +1,5 @@
+{"type":"assistant","isSidechain":false,"message":{"usage":{"input_tokens":1000},"content":[{"type":"text","text":"x"}]}}
+{"type":"assistant","isSidechain":false,"message":{"usage":{"input_tokens":2000},"content":[{"type":"tool_use","name":"Skill","input":{"skill":"beads-lifecycle:beads-lifecycle"}}]}}
+{"type":"assistant","isSidechain":false,"message":{"usage":{"input_tokens":2100},"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/example/beads-lifecycle/references/blocker-modeling.md"}}]}}
+{"type":"assistant","isSidechain":false,"message":{"usage":{"input_tokens":2200},"content":[{"type":"tool_use","name":"Bash","input":{"command":"bd update example-1 --defer +1d --actor example"}}]}}
+{"type":"assistant","isSidechain":false,"message":{"usage":{"input_tokens":2300},"content":[{"type":"text","text":"x"}]}}

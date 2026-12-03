@@ -1,0 +1,18 @@
+# Byte budget of the files a drain session loads. ONE ROW PER LINE:
+#   path | ceiling bytes | min bytes | target bytes | reason | purpose
+# Paths are relative to the repository root. `scripts/check-drain-context-budget.sh`
+# fails a file above its ceiling or below its min, and a table with fewer than 7 rows.
+#
+# Raising a ceiling is an edit of that ROW in the same commit as the growth: the new
+# ceiling and a non-empty reason of the form `<old> to <new>: <why>`. A row whose ceiling
+# exceeds its target MUST carry a non-empty reason (before a file's slimming phase its
+# ceiling is its size at the last landed state, a ratchet, not a target). The ceiling of
+# a slimmed file falls to the target rounded up to the next 100 bytes in the phase that
+# slims it. There is no summed row and no percentage slack.
+claude-marketplace/pb/commands/drain-beads.md | 43675 | 20000 | 17100 | ratchet at the last landed size (13 release-site markers added); falls to 17200 when the drain-beads slimming phases land | the /drain-beads command, loaded at session start
+claude-marketplace/beads-lifecycle/skills/beads-lifecycle/SKILL.md | 41746 | 15000 | 10137 | ratchet at the last landed size; falls to 10200 when the lifecycle split lands | the beads-lifecycle core skill, loaded before the first claim
+claude-marketplace/pb/skills/drain-one/SKILL.md | 26592 | 10000 | 12121 | ratchet at the last landed size (release-site marker added); falls to 12200 when the step index lands | the drain-one skill, loaded for every bead
+claude-marketplace/pb/skills/drain-one/references/rules.md | 5379 | 2000 | 4517 | ratchet at the last landed size; falls to 4600 when the drain-one cleanup lands | the always-read per-bead rules of drain-one
+claude-marketplace/pb/skills/drain-one/references/delegate.md | 6569 | 2000 | 3000 | ratchet at the last landed size; falls to 3000 when the drain-one cleanup lands | the delegate step reference read at every bead
+claude-marketplace/pb/skills/drain-one/references/land.md | 9952 | 3000 | 6000 | ratchet at the last landed size; falls to 6000 when the drain-one cleanup lands | the land step reference read at every bead
+home/programs/agent-rules/pgii-agent-rules.md | 27422 | 10000 | 26427 | ratchet at the last landed size; falls to the measured size of the post-edit file when the always-on pointer lands | the always-on rules file every session loads

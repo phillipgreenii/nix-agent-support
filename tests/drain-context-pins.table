@@ -1,0 +1,37 @@
+# Pinned phrases of the drain artifacts. ONE ROW PER LINE:
+#   since-phase | until-phase | file | phrase
+# `file` is relative to claude-marketplace/. A phrase is a fixed string. since-phase is the
+# phase that makes the row live and until-phase the phase that retargets it ("-" for
+# none). A row whose file does not exist yet is INERT (reported as `inert since-phase=Pn`)
+# when its since-phase is later than P1; at P1 a missing file is a failure. The commit that
+# moves a section retargets the row in the same change. Every active row also runs on a
+# mutant copy of the file with the phrase removed, which MUST fail.
+P1 | - | pb/commands/drain-beads.md | Label vocabulary (escalated and human labels — DO NOT REGRESS)
+P1 | - | pb/commands/drain-beads.md | Template/formula exclusion (claim-sourcing safety — DO NOT REGRESS)
+P1 | P6a | pb/commands/drain-beads.md | DL-2
+P1 | P6a | pb/commands/drain-beads.md | DL-4
+P1 | - | pb/commands/drain-beads.md | ScheduleWakeup
+P1 | - | pb/commands/drain-beads.md | skill content truncated for compaction
+P1 | - | pb/skills/drain-one/SKILL.md | skill content truncated for compaction
+P1 | - | pb/skills/drain-stuck/SKILL.md | skill content truncated for compaction
+P1 | - | pb/skills/drain-one/SKILL.md | TRIAGER-ANSWER:
+P1 | - | pb/skills/drain-one/SKILL.md | --include-comments
+P1 | - | pb/skills/drain-one/SKILL.md | binding instructions
+P1 | - | pb/skills/drain-one/SKILL.md | Which agent receives a drain dispatch
+P1 | - | pb/skills/drain-one/SKILL.md | writes nothing into the
+P1 | - | pb/skills/drain-one/SKILL.md | ESCALATES it through
+P1 | - | pb/skills/drain-one/references/land.md | stopped:eval-failed
+P1 | - | pb/skills/drain-one/references/delegate.md | Report statuses (both paths)
+P1 | - | pb/skills/drain-one/references/delegate-curated.md | STAMP REFUSAL
+P1 | P5 | pb/skills/drain-one/references/rules-more.md | NEEDS: SCOPE:
+P5 | - | pb/skills/drain-one/references/hazards.md | NEEDS: SCOPE:
+P1 | P4 | beads-lifecycle/skills/beads-lifecycle/SKILL.md | NEVER a defer reason
+P4 | - | beads-lifecycle/skills/beads-lifecycle/references/blocker-modeling.md | NEVER a defer reason
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-1**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-2**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-3**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-4**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-5**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-6**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-7**
+P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **CR-1**
