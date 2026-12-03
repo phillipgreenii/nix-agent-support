@@ -33,7 +33,17 @@ type SourceResult struct {
 	Status SourceStatus `json:"status"`
 	Count  int          `json:"count"`
 	Reason string       `json:"reason,omitempty"`
+	// ErrorCode is the wire error code of the failure behind a degraded row,
+	// set only when a caller can act on it without parsing Reason. Today only
+	// ErrorInvalidArgument is set: the backend refused the request itself (a
+	// parameter value that fails the query's declared pattern), so a repeat of
+	// the same call cannot succeed, unlike an outage.
+	ErrorCode string `json:"error_code,omitempty"`
 }
+
+// ErrorInvalidArgument is the SourceResult.ErrorCode of a source that refused
+// the request as invalid_argument.
+const ErrorInvalidArgument = "invalid_argument"
 
 // FanOutOutcome is the response envelope for a fan-out op: one that queries
 // every registered backend of a type/capability at once (e.g. auth status

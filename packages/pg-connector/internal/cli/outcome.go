@@ -41,6 +41,9 @@ const (
 	SourceSucceeded = client.SourceSucceeded
 	SourceDegraded  = client.SourceDegraded
 	SourceDisabled  = client.SourceDisabled
+
+	// ErrorInvalidArgument is the SourceResult.ErrorCode of a refused request.
+	ErrorInvalidArgument = client.ErrorInvalidArgument
 )
 
 // asConfigError wraps err as a *registry.ConfigError (nil stays nil). A config

@@ -433,8 +433,30 @@ func TestReadLookupPerPRTruncatedAndDegradedFailClosed(t *testing.T) {
 	d := newDouble(t, respRule{Match: "issue list", Exit: 2, Stdout: `{"error":{"code":"invalid_argument","message":"pr_number"}}`})
 	_, err := ReadLookup(context.Background(), testEnv(d, perPRCfg()), lookupView())
 	var le *LookupError
-	if !errors.As(err, &le) || le.Reason != LookupReasonUnavailable {
+	if !errors.As(err, &le) || le.Reason != LookupReasonRefused {
 		t.Fatalf("refused params: %v", err)
+	}
+}
+
+// A fan-out whose source refused the parameter pattern answers exit 3 with the
+// whole outcome on stdout; the degraded row's error_code makes it a refusal,
+// not an outage. A degraded row without the code stays lookup-unavailable.
+func TestReadLookupRefusedParamIsNotUnavailable(t *testing.T) {
+	refused := `{"entities":[],"present_ids":[],"sources":[{"source":"beads","status":"degraded","count":0,"reason":"scriptout: invalid argument: param \"pr_number\" value \"1\" does not match [0-9]{4,9}","error_code":"invalid_argument"}],"truncated":false}`
+	d := newDouble(t, respRule{Match: "issue list", Exit: 3, Stdout: refused})
+	lk, err := ReadLookup(context.Background(), testEnv(d, perPRCfg()), lookupView())
+	var le *LookupError
+	if lk != nil || !errors.As(err, &le) || le.Reason != LookupReasonRefused {
+		t.Fatalf("lookup=%v err=%v, want %s", lk, err, LookupReasonRefused)
+	}
+	if !strings.Contains(err.Error(), "does not match") {
+		t.Errorf("error %q lost the refusal text", err)
+	}
+	down := `{"entities":[],"present_ids":[],"sources":[{"source":"beads","status":"degraded","count":0,"reason":"scriptout: unavailable: dolt down"}],"truncated":false}`
+	d = newDouble(t, respRule{Match: "issue list", Exit: 3, Stdout: down})
+	_, err = ReadLookup(context.Background(), testEnv(d, perPRCfg()), lookupView())
+	if !errors.As(err, &le) || le.Reason != LookupReasonUnavailable {
+		t.Fatalf("a genuinely down source: %v", err)
 	}
 }
 

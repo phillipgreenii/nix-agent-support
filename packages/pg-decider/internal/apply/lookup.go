@@ -3,6 +3,7 @@ package apply
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -34,6 +35,12 @@ const (
 	LookupReasonQueryAbsent = "lookup-query-absent"
 	LookupReasonUnavailable = "lookup-unavailable"
 	LookupReasonTruncated   = "lookup-truncated"
+	// LookupReasonRefused: pg-connector REFUSED the listing as invalid_argument
+	// (a parameter value that fails the query's declared pattern, for example a
+	// PR number outside a tracker's accepted range). The refusal is a standing
+	// one a retry cannot clear and says nothing about backend health, so it is
+	// counted apart from lookup-unavailable and is not retried.
+	LookupReasonRefused = "lookup-refused"
 	// LookupReasonNoPRIdentity: work_items_query_params is set but the view
 	// names no repo and PR number to send as the parameters.
 	LookupReasonNoPRIdentity = "lookup-pr-identity-absent"
@@ -191,6 +198,9 @@ func ReadLookup(ctx context.Context, env Env, v *view.DeskView) (*Lookup, error)
 	args = append(args, backendFlag(env)...)
 	out, err := call(ctx, env, args)
 	if err != nil {
+		if refusal := lookupRefusal(err); refusal != "" {
+			return nil, &LookupError{Reason: LookupReasonRefused, Err: fmt.Errorf("work-item lookup was refused by pg-connector (a retry cannot clear it): %s: %w", strings.Join(args, " "), err)}
+		}
 		return nil, &LookupError{Reason: LookupReasonUnavailable, Err: fmt.Errorf("work-item lookup is unavailable: %w", err)}
 	}
 	var ans client.ListOutcome[listedEntity]
@@ -225,6 +235,32 @@ func ReadLookup(ctx context.Context, env Env, v *view.DeskView) (*Lookup, error)
 		}
 	}
 	return &Lookup{items: items}, nil
+}
+
+// lookupRefusal reports whether a failed listing call was a refusal of the
+// request itself (invalid_argument), as opposed to an unhealthy backend. The
+// connector signals it either as an invalid_argument error envelope, or, for a
+// fan-out, as a degraded sources[] row whose error_code is invalid_argument
+// (the exit-3 answer carries the whole outcome as the error's message). It
+// returns the refusing text, or "" when the failure is not a refusal.
+func lookupRefusal(err error) string {
+	var ce *client.Error
+	if !errors.As(err, &ce) {
+		return ""
+	}
+	if ce.Code == client.ErrorInvalidArgument {
+		return ce.Message
+	}
+	var ans client.ListOutcome[json.RawMessage]
+	if json.Unmarshal([]byte(ce.Message), &ans) != nil {
+		return ""
+	}
+	for _, s := range ans.Sources {
+		if s.Status == client.SourceDegraded && s.ErrorCode == client.ErrorInvalidArgument {
+			return s.Reason
+		}
+	}
+	return ""
 }
 
 // missingOwned lists the ids of the work items the view's index owns or adopts

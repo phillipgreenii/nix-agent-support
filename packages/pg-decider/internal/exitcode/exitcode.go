@@ -33,8 +33,10 @@ const (
 	// LookupUntrusted: a pr run's work-item lookup could not be trusted (the
 	// listing was truncated or unavailable, the per-PR answer was
 	// inconsistent, or the lookup query is not configured); nothing was written. The composed
-	// command maps it to the class decide_failed, or to the retryable class transient
-	// when the reason is lookup-unavailable.
+	// command maps it to the class decide_failed, to the retryable class transient
+	// when the reason is lookup-unavailable, and to the non-retried class
+	// decide_partial when the reason is lookup-refused (the connector refused a
+	// parameter as invalid_argument).
 	LookupUntrusted = xexit.AppMin
 	// PartialPermanent: some actions failed, and every failure is a refusal a
 	// retry cannot clear (the connector answered invalid_argument, e.g. another

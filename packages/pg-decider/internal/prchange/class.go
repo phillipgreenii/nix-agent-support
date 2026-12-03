@@ -38,7 +38,8 @@ const (
 // The failure classes (`error_class`). The first five are pg-desk's refresh
 // classes (docs/behavior/pg-desk/refresh.md), `unhydrated` is set by this
 // command's fail-closed check, and the last two classify the decider's exit (`transient` is reused at the decide stage for an
-// unavailable work-item lookup).
+// unavailable work-item lookup; `decide_partial` is also the non-retried class of
+// a work-item lookup the connector refused, which no retry can clear).
 const (
 	ClassNotFound        = "not_found"
 	ClassTransient       = "transient"

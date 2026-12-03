@@ -276,19 +276,19 @@ The codes are `0`, the shared usage code `2` and app codes in the 20-63 band of 
 exit-code package. The code names the failing stage and the class; `0` is success and `2` is a usage or configuration
 error (a bad mode or id, an unknown flag, a decider configuration file that cannot be read).
 
-| Code | Stage     | Class             | Retried by the router | Meaning                                                                                                                                                   |
-| ---- | --------- | ----------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20` | `hydrate` | `transient`       | yes                   | Forge or connector failure a later attempt may clear: a 5xx, a rate limit, a timeout, a connector config hash mismatch while an apply restarts the daemon |
-| `21` | `hydrate` | `degraded`        | yes                   | Part of the read failed; the previous detail is kept and nothing was written                                                                              |
-| `22` | `hydrate` | `not_found`       | no                    | The PR no longer exists at its source; see "A PR that no longer exists"                                                                                   |
-| `23` | `hydrate` | `unauthenticated` | no                    | A missing or invalid credential; needs a person                                                                                                           |
-| `24` | `hydrate` | `hydrate_error`   | no                    | Refresh exit `1`, or any other failure that is not one of the classes above                                                                               |
-| `25` | `hydrate` | `unhydrated`      | no                    | The stored view is at version `0` or marked stale, so the decider was not run                                                                             |
-| `30` | `decide`  | `decide_partial`  | yes                   | The decider exited `5` (degraded): some actions failed or were skipped; captured and retried (an exit `21` also maps here, but its line is not retried)   |
-| `31` | `decide`  | `decide_failed`   | no                    | The decider exited `1` or `3`, or could not be started                                                                                                    |
-| `32` | `decide`  | `transient`       | yes                   | The decider exited `20` because its work-item lookup was unavailable; nothing was written                                                                 |
-| `40` | `lock`    | `transient`       | yes                   | The per-PR lock was not free within the wait                                                                                                              |
-| `41` | `lock`    | `hydrate_error`   | no                    | The lock file could not be created or opened                                                                                                              |
+| Code | Stage     | Class             | Retried by the router | Meaning                                                                                                                                                                                                    |
+| ---- | --------- | ----------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20` | `hydrate` | `transient`       | yes                   | Forge or connector failure a later attempt may clear: a 5xx, a rate limit, a timeout, a connector config hash mismatch while an apply restarts the daemon                                                  |
+| `21` | `hydrate` | `degraded`        | yes                   | Part of the read failed; the previous detail is kept and nothing was written                                                                                                                               |
+| `22` | `hydrate` | `not_found`       | no                    | The PR no longer exists at its source; see "A PR that no longer exists"                                                                                                                                    |
+| `23` | `hydrate` | `unauthenticated` | no                    | A missing or invalid credential; needs a person                                                                                                                                                            |
+| `24` | `hydrate` | `hydrate_error`   | no                    | Refresh exit `1`, or any other failure that is not one of the classes above                                                                                                                                |
+| `25` | `hydrate` | `unhydrated`      | no                    | The stored view is at version `0` or marked stale, so the decider was not run                                                                                                                              |
+| `30` | `decide`  | `decide_partial`  | yes                   | The decider exited `5` (degraded): some actions failed or were skipped; captured and retried (an exit `21`, and an exit `20` with reason `lookup-refused`, also map here, but their lines are not retried) |
+| `31` | `decide`  | `decide_failed`   | no                    | The decider exited `1` or `3`, or could not be started                                                                                                                                                     |
+| `32` | `decide`  | `transient`       | yes                   | The decider exited `20` because its work-item lookup was unavailable; nothing was written                                                                                                                  |
+| `40` | `lock`    | `transient`       | yes                   | The per-PR lock was not free within the wait                                                                                                                                                               |
+| `41` | `lock`    | `hydrate_error`   | no                    | The lock file could not be created or opened                                                                                                                                                               |
 
 There is no `retry_exhausted` class: the router keeps its attempt count in memory and passes none
 to the command, so the command cannot know that a run is the last attempt.
@@ -418,7 +418,12 @@ in `apply` mode.
 - **INV-PRCHANGE-14.** <!-- uuid: 5b0f0c7e-3d0e-4f6a-9a53-7c2d1e8b4a16 --> A decider exit `20` whose run counters line names the failed-closed reason
   `lookup-unavailable` MUST end the delivery in the retryable class `transient` (exit `32`), with a
   failure line that carries the router's `unavailable` word; every other exit `20` MUST stay
-  `decide_failed`.
+  `decide_failed`, except a run whose counters line names `lookup-refused` (the connector refused a
+  lookup parameter as `invalid_argument`, for example a PR number outside the tracker's accepted
+  pattern): that run MUST end in the class `decide_partial` (exit `30`) with a failure line that
+  carries none of the router's retry words, so the router neither retries nor redrives it. Such a
+  refusal feeds the Grafana rule `pg-desk-pr-lane-failure-rate` (class not `unauthenticated` or
+  `decide_failed`), at one count per delivery, and not the immediate `pg-desk-pr-lane-hard-failure`.
 - **INV-SKIP-1.** <!-- uuid: 3cf2a556-a8b3-45d8-ac5d-b3ecba34d466 --> No decider rule may require being re-woken by an annotation the decider itself
   wrote. A rule that needs that MUST compute the result in the same run, or the own-origin guard MUST
   be revisited.

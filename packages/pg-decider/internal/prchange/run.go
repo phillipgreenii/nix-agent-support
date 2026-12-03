@@ -578,6 +578,15 @@ func (r *run) mapDecide(res Result) int {
 		// truncated one, which a retry cannot clear.
 		return r.fail(StageDecide, ClassTransient, "the decider's work-item lookup could not be read", detail, r.planCmd())
 	}
+	if res.Code == exitcode.LookupUntrusted && lookupRefused(string(res.Stderr)) {
+		// The connector refused the lookup's own parameters (invalid_argument):
+		// a standing refusal, not an outage, and nothing was written. It takes
+		// the non-retried decide_partial line, like exit 21, so the router
+		// neither retries nor redrives it; the class is not decide_failed, which
+		// would page the hard-failure alert for a refusal no one can act on by
+		// retrying.
+		return r.failFinal(StageDecide, ClassDecidePartial, "the decider's work-item lookup was refused and a retry cannot clear it", detail, r.planCmd())
+	}
 	if res.Code == exitcode.Partial {
 		return r.fail(StageDecide, ClassDecidePartial, "the decider applied only part of its plan", detail, r.planCmd())
 	}
@@ -595,6 +604,13 @@ func (r *run) mapDecide(res Result) int {
 func lookupUnavailable(stderr string) bool {
 	c := parseCounters(stderr)
 	return c != nil && c.Failures[apply.LookupReasonUnavailable] > 0
+}
+
+// lookupRefused reports whether the decider's run counters line names the
+// failed-closed reason lookup-refused.
+func lookupRefused(stderr string) bool {
+	c := parseCounters(stderr)
+	return c != nil && c.Failures[apply.LookupReasonRefused] > 0
 }
 
 // splitDeciderStderr separates the run counters line from every other line.

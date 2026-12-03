@@ -295,7 +295,7 @@ unavailable, `5` degraded) and two app codes in its 20-63 band (`20`, `21`).
 
 `plan` uses `0`, `1`, `2`, `3` and `20` the same way; it never exits `5` or `21` because it executes nothing. The
 composed command maps exit `21` to the class `decide_partial` with a failure line the router does not retry (see `pr-change.md`), and exit `20` to the class `decide_failed`, except a run whose counters line names the reason
-`lookup-unavailable`, which it maps to the retryable class `transient` (see `pr-change.md`). A view of
+`lookup-unavailable`, which it maps to the retryable class `transient`, and `lookup-refused`, which it maps to the non-retried class `decide_partial` (see `pr-change.md`). A view of
 an entity type the `focus.item` rule serves (`pr` or `issue`) whose `annotations` carries no
 `focus_selected` member at all fails the run closed with exit `3` before any rule or hook runs (see
 "A view without the annotation" in [`work-items.md`](work-items.md)). Before it exits, the failed-closed
@@ -465,8 +465,9 @@ focus activity keeps the shape above.
 - `lookup_items` (line level) is the size of the work-item listing a `pr` run read (see "The
   work-item lookup"); it is omitted for a run that made no lookup, and a zero count is printed. A run
   that failed closed because of the lookup prints one line with `"rules":{}`, a `failures` reason
-  (`lookup-truncated`, `lookup-unavailable`, `lookup-query-absent`, `lookup-pr-identity-absent` or
-  `lookup-inconsistent`) and the item count when a listing was read; the exit code is `20` and nothing
+  (`lookup-truncated`, `lookup-unavailable`, `lookup-refused` (the connector refused a parameter
+  as `invalid_argument`, a standing refusal rather than an outage), `lookup-query-absent`,
+  `lookup-pr-identity-absent` or `lookup-inconsistent`) and the item count when a listing was read; the exit code is `20` and nothing
   was written. The former `lookup_ceiling` member and the reasons `lookup-above-ceiling` and
   `lookup-ceiling-absent` are retired (pg2-eclw3j.9). `plan` prints the same line on stderr.
 

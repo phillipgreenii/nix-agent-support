@@ -302,6 +302,7 @@ func TestDeciderExitMapping(t *testing.T) {
 		{"exit 1 no text", exit(1, "", ""), ExitDecideFailed, false},
 		{"killed is partial", Result{Code: -1, Signal: "killed"}, ExitDecidePartial, true},
 		{"exit 20 with an unavailable lookup is transient and retryable", exit(20, "", "pg-decider: cannot apply pr acme/api#7: work-item lookup is unavailable: down\n"+lookupCounters("lookup-unavailable")+"\n"), ExitDecideUnavailable, true},
+		{"exit 20 with a refused lookup is partial and not retried", exit(20, "", "pg-decider: cannot apply pr acme/api#7: work-item lookup was refused: param \"pr_number\" value \"7\" does not match [0-9]{4,9}: scriptout: unavailable\n"+lookupCounters("lookup-refused")+"\n"), ExitDecidePartial, false},
 		{"exit 20 inconsistent is failed", exit(20, "", "pg-decider: cannot apply pr acme/api#7: work-item lookup: the per-PR answer lacks a work item\n"+lookupCounters("lookup-inconsistent")+"\n"), ExitDecideFailed, false},
 		{"exit 20 truncated is failed", exit(20, "", "pg-decider: work-item lookup: truncated\n"+lookupCounters("lookup-truncated")+"\n"), ExitDecideFailed, false},
 		{"exit 20 with no counters line is failed", exit(20, "", "pg-decider: work-item lookup is unavailable: down\n"), ExitDecideFailed, false},

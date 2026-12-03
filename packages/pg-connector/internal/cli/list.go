@@ -70,6 +70,9 @@ func classifyListSource(backend string, err error) SourceResult {
 	if errors.Is(err, scriptout.ErrUnknownOp) {
 		return SourceResult{Source: backend, Status: SourceDisabled, Reason: "not applicable"}
 	}
+	if errors.Is(err, scriptout.ErrInvalidArgument) {
+		return SourceResult{Source: backend, Status: SourceDegraded, Reason: err.Error(), ErrorCode: ErrorInvalidArgument}
+	}
 	return SourceResult{Source: backend, Status: SourceDegraded, Reason: err.Error()}
 }
 
