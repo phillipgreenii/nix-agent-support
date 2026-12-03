@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -16,7 +17,7 @@ func enriched(id string) Entry {
 func unenriched(id string) Entry {
 	e := enriched(id)
 	e.Labels = []string{"repo:r"}
-	e.Fields = json.RawMessage(`{"sha":"abc"}`)
+	e.Fields = json.RawMessage(`{"sha":"abc","enriched":false}`)
 	return e
 }
 
@@ -39,17 +40,19 @@ func TestKeepEnrichedKeepsStoredCopyOnEnrichmentOnlyDifference(t *testing.T) {
 	if n := rowCount(t, s, "entry"); n != 1 {
 		t.Errorf("entry rows = %d; want 1", n)
 	}
-	if got := latest(t, s, "c1"); len(got.Labels) != 2 || string(got.Fields) == `{"sha":"abc"}` {
+	if got := latest(t, s, "c1"); len(got.Labels) != 2 || strings.Contains(string(got.Fields), `"enriched"`) {
 		t.Errorf("latest = %+v; want the enriched copy", got)
 	}
 }
 
 func TestKeepEnrichedStillVersionsOtherDifferences(t *testing.T) {
 	cases := map[string]func(*Entry){
-		"summary":     func(e *Entry) { e.Summary = "changed" },
-		"url":         func(e *Entry) { e.URL = "https://example.invalid/other" },
-		"other label": func(e *Entry) { e.Labels = append(e.Labels, "extra") },
-		"other field": func(e *Entry) { e.Fields = json.RawMessage(`{"sha":"def"}`) },
+		"summary":                 func(e *Entry) { e.Summary = "changed" },
+		"url":                     func(e *Entry) { e.URL = "https://example.invalid/other" },
+		"other label":             func(e *Entry) { e.Labels = append(e.Labels, "extra") },
+		"other field":             func(e *Entry) { e.Fields = json.RawMessage(`{"sha":"def"}`) },
+		"other field with marker": func(e *Entry) { e.Fields = json.RawMessage(`{"sha":"def","enriched":false}`) },
+		"summary with marker":     func(e *Entry) { e.Summary = "changed" },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {

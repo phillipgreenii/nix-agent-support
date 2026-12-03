@@ -63,7 +63,7 @@ numbers are legal.
   for schema reasons (`INV-TYPE-1`) is succeeded, with the rejections reported, not degraded.
 - **`INV-ENRICH-1`** <!-- uuid: 82b310b9-c87d-446f-bf12-119d3b74ca70 --> — A pull reported **truncated** MAY return an
   entry without the enrichment a complete pull carries (its `branch:` labels and its `insertions`
-  and `deletions` fields). When the latest stored entry for that identifier differs from the
+  and `deletions` fields, and the `enriched: false` marker the source adds to an entry it could not enrich). When the latest stored entry for that identifier differs from the
   returned entry ONLY by carrying that enrichment, the pull MUST keep the stored entry and write
   no new version (the entry counts as unchanged), so a truncated pull never replaces enriched
   data with an unenriched copy. An entry that differs in any other way is a new version as usual

@@ -1057,6 +1057,8 @@ func commitDoc(truncated bool, enriched bool, summary string) string {
 	if enriched {
 		labels = append(labels, "branch:main")
 		fields["insertions"], fields["deletions"] = 3, 1
+	} else {
+		fields["enriched"] = false
 	}
 	item, _ := json.Marshal(map[string]any{"source": "git", "item": map[string]any{
 		"id": "c1", "kind": "commit", "entity_type": "commit", "entity_id": "abc",

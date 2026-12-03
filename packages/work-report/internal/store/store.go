@@ -284,6 +284,25 @@ func stripEnrichment(labels []string, fields string) ([]string, json.RawMessage,
 	return kept, b, err
 }
 
+// dropUnenrichedMarker removes a top-level "enriched": false from fields. The
+// activity-git backend adds that marker to a commit it could not enrich, so it
+// is part of the missing enrichment. Any other value or key is left alone.
+func dropUnenrichedMarker(fields json.RawMessage) json.RawMessage {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(fields, &m); err != nil {
+		return fields
+	}
+	if string(m["enriched"]) != "false" {
+		return fields
+	}
+	delete(m, "enriched")
+	b, err := json.Marshal(m)
+	if err != nil {
+		return fields
+	}
+	return b
+}
+
 // enrichmentOnly reports whether e (hashed with labels) equals the stored
 // latest row once the stored row's enrichment is removed. A stored row with no
 // enrichment never matches, because then it would differ from e in the very
@@ -304,6 +323,7 @@ func enrichmentOnly(e Entry, labels, storedLabels []string, storedFields, stored
 	if err != nil {
 		return false, err
 	}
+	e.Fields = dropUnenrichedMarker(e.Fields)
 	got, err := contentHash(e, labels)
 	if err != nil {
 		return false, err
