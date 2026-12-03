@@ -99,6 +99,10 @@ restated.
   conversation is queued, so every fingerprint change except a title-only or label-only one
   refetches detail: the listing cannot see review requests, which GitHub clears when a review is
   submitted. A bare re-request that moves nothing in the listing stays bounded by the hard age.
+  A live check against GitHub (2026-12-03) found that the update time moves when an issue-level
+  comment is edited, so that edit is seen through the update-time change; it does NOT move when an
+  inline review-comment body is edited or when a review thread is resolved or unresolved, so those
+  two changes stay invisible to the listing and bounded only by the hard age.
 - **`INV-GH-FRESH-5`** <!-- uuid: a1ff9a3a-87da-43a5-b184-b734c65c55cd --> — Each files, commits and runs row MUST record the head
   and base commit it was fetched for, and MUST be fresh only while those match the current summary.
   Content fetched for an old head MUST NOT be served as content for the new one, and MUST NOT settle
