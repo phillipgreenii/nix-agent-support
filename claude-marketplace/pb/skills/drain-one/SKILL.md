@@ -7,7 +7,7 @@ description: The shared per-bead protocol for draining ONE already-claimed bead 
 # drain-one
 
 Apply this to ONE bead the caller has ALREADY claimed. It does not select a bead,
-claim one, self-check freshness, drill down into epics, or loop: the caller does
+claim one, drill down into epics, or loop: the caller does
 those. It returns to the caller with an outcome (see "Outcomes"). Step numbers
 continue from the caller's step 1 (CLAIM).
 

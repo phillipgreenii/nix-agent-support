@@ -4,8 +4,6 @@
 # the key is the FILE and the TOKEN, never a line number. `until` names the phase or the
 # follow-up that removes the row. A row that matches nothing fails the check, so the
 # fixing change deletes its row in the same commit.
-pb/commands/drain-beads.md | docs/guides/bead-label-vocabulary.md | P6a | 2026-12-03 | vocabulary page path in the label vocabulary section; P6a states the label sets inline
-pb/commands/drain-beads.md | nix-agent-support | P6a | 2026-12-03 | same sentence names the repository
 pb/commands/unblock-human-beads.md | docs/guides/bead-label-vocabulary.md | follow-up | 2026-12-03 | vocabulary page path; outside the phases of this plan
 pb/commands/unblock-human-beads.md | nix-agent-support | follow-up | 2026-12-03 | same sentences name the repository
 pb/commands/unstick-beads.md | docs/guides/bead-label-vocabulary.md | follow-up | 2026-12-03 | vocabulary page path; outside the phases of this plan

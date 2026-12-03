@@ -171,10 +171,10 @@ mutant_dir() {
 
 @test "lint mutant: prose .data[] without the bare-array shape is caught" {
   mutant_dir
-  mutate "$M/commands/drain-beads.md" 'walk the result array (`.data[]` under the `{"data":[…]}` envelope, the bare top-level `[]` when `BD_JSON_ENVELOPE` is unset — J-1)' 'walk `.data[]`'
+  mutate "$M/skills/drain-one/references/loop-id-targeted.md" 'walk the result array (`.data[]` under the `{"data":[…]}` envelope, the bare top-level `[]` when `BD_JSON_ENVELOPE` is unset — J-1)' 'walk `.data[]`'
   run lint "$M"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"drain-beads.md"* ]]
+  [[ "$output" == *"loop-id-targeted.md"* ]]
 }
 
 # --- real bd, hermetic ----------------------------------------------------------------------------

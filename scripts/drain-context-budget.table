@@ -9,7 +9,7 @@
 # ceiling is its size at the last landed state, a ratchet, not a target). The ceiling of
 # a slimmed file falls to the target rounded up to the next 100 bytes in the phase that
 # slims it. There is no summed row and no percentage slack.
-claude-marketplace/pb/commands/drain-beads.md | 43675 | 20000 | 17100 | ratchet at the last landed size (13 release-site markers added); falls to 17200 when the drain-beads slimming phases land | the /drain-beads command, loaded at session start
+claude-marketplace/pb/commands/drain-beads.md | 19400 | 10000 | 17100 | 43675 to 19400: the slimming without helper verbs removed the freshness self-check and moved the loop detail into references; ceiling is the landed size rounded up to the next 100 bytes; falls toward the target when the helper-verb phase lands | the /drain-beads command, loaded at session start
 claude-marketplace/beads-lifecycle/skills/beads-lifecycle/SKILL.md | 10200 | 5000 | 10137 | 41746 to 10200: the lifecycle split moved six rule packs into references; ceiling is the target rounded up | the beads-lifecycle core skill, loaded before the first claim
 claude-marketplace/pb/skills/drain-one/SKILL.md | 26592 | 10000 | 12121 | ratchet at the last landed size (release-site marker added); falls to 12200 when the step index lands | the drain-one skill, loaded for every bead
 claude-marketplace/pb/skills/drain-one/references/rules.md | 5796 | 2000 | 4517 | 5472 to 5796: the lifecycle citations name their reference files by path; 5379 to 5472 earlier: the topic-to-file map that replaces the situational index names each moved file by path; ratchet; falls to 4600 when the drain-one cleanup lands | the always-read per-bead rules of drain-one

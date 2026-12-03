@@ -1,6 +1,6 @@
 # drain-one reference: per-bead rules
 
-Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. This file holds the per-bead rules every drain applies; the loop-only rules (claim sourcing, epic drill-down, the freshness SELF-CHECK, `--monitor-if-empty`) stay in that command. `ID`, `<work-branch>`, the release policy, session mode and tracker section are defined in `SKILL.md`.
+Read in full BEFORE step 4 (DELEGATE) of `SKILL.md`. This file holds the per-bead rules every drain applies; the loop-only rules (claim sourcing, epic drill-down, `--monitor-if-empty`) stay in that command. `ID`, `<work-branch>`, the release policy, session mode and tracker section are defined in `SKILL.md`.
 
 - Orchestrator vs subagent: CLAIM, GATE, CLEANUP, CLOSE stay in THIS session;
   each bead's IMPLEMENTATION goes to one subagent and its LANDING to another

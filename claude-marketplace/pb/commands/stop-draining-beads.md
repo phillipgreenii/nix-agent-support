@@ -12,8 +12,8 @@ description: >-
 Run `session-mode set-status stopping` (best-effort — `|| true`; a missing/broken
 `session-mode` tool must never block the stop sequence below).
 
-Cancel any live `--monitor-if-empty` monitor this session armed (see
-`drain-beads.md`'s "--monitor-if-empty"): `ScheduleWakeup({stop: true})`,
+Cancel any live `--monitor-if-empty` monitor this session armed (see the
+`--monitor-if-empty` reference, `loop-monitor.md`): `ScheduleWakeup({stop: true})`,
 best-effort — a harmless no-op if nothing is armed; don't let its outcome block
 the rest of this stop sequence. Do this FIRST, before finishing any claimed
 bead below, so a wake can't fire mid-sequence and re-enter the Main loop after

@@ -8,8 +8,8 @@
 # mutant copy of the file with the phrase removed, which MUST fail.
 P1 | - | pb/commands/drain-beads.md | Label vocabulary (escalated and human labels — DO NOT REGRESS)
 P1 | - | pb/commands/drain-beads.md | Template/formula exclusion (claim-sourcing safety — DO NOT REGRESS)
-P1 | P6a | pb/commands/drain-beads.md | DL-2
-P1 | P6a | pb/commands/drain-beads.md | DL-4
+P1 | - | pb/commands/drain-beads.md | DL-2 (stop reasons)
+P1 | - | pb/commands/drain-beads.md | DL-4 (final summary, required)
 P1 | - | pb/commands/drain-beads.md | ScheduleWakeup
 P1 | - | pb/commands/drain-beads.md | skill content truncated for compaction
 P1 | - | pb/skills/drain-one/SKILL.md | skill content truncated for compaction
@@ -69,3 +69,10 @@ P4 | - | pb/skills/drain-stuck/SKILL.md | references/escalation-labels.md
 P4 | - | pb/skills/drain-stuck/SKILL.md | references/blocker-modeling.md
 P4 | - | pb/skills/drain-stuck/SKILL.md | references/premise-freshness.md
 P4 | - | pb/skills/drain-one/references/rules.md | references/blocker-modeling.md
+P6a | - | pb/commands/drain-beads.md | loop-monitor.md
+P6a | - | pb/commands/drain-beads.md | loop-claim.md
+P6a | - | pb/commands/drain-beads.md | loop-epic.md
+P6a | - | pb/commands/drain-beads.md | loop-id-targeted.md
+P6a | - | pb/skills/drain-one/references/loop-id-targeted.md | walk the result array (`.data[]` under the
+P6a | - | pb/commands/drain-beads.md | its own child or defer it
+P6a | - | pb/commands/stop-draining-beads.md | loop-monitor.md
