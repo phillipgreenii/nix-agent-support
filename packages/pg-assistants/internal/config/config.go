@@ -42,6 +42,9 @@ const (
 	DefaultBackoffMax       = 30 * time.Minute
 	DefaultStartTimeout     = 5 * time.Minute
 	DefaultContextKill      = 1.00
+
+	DefaultSuperviseInterval = time.Minute
+	DefaultQuotaInterval     = 5 * time.Minute
 )
 
 // efforts are the accepted values of an assistant's effort (claude --effort).
@@ -83,11 +86,13 @@ var reservedEnv = []string{
 // effective values: a global field that failed validation holds its default
 // and is listed in Problems.
 type Config struct {
-	Tick    time.Duration
-	Grace   Grace
-	Blocks  Blocks
-	Restart Restart
-	Paths   Paths
+	Tick  time.Duration
+	Grace Grace
+	// Supervision holds the supervision cadences; Defaults fills it.
+	Supervision Supervision
+	Blocks      Blocks
+	Restart     Restart
+	Paths       Paths
 	// BlankEnv names the variables every session starts with set and empty
 	// (blank_env): the run-once guards of the operator's startup files, which
 	// the tmux server would otherwise hand every session from the daemon's own
@@ -99,6 +104,11 @@ type Config struct {
 
 // Grace is the [grace] table: the time-based ladder steps, for every ladder.
 type Grace struct{ Interrupt, Kill time.Duration }
+
+// Supervision is the [supervision] table: how often the supervisor looks at
+// every assistant (Interval) and how often it re-reads quota usage
+// (QuotaInterval, at least Interval).
+type Supervision struct{ Interval, QuotaInterval time.Duration }
 
 // Points are a meter's nudge, interrupt and kill points, as fractions;
 // 0 < Nudge < Interrupt <= Kill.
@@ -122,6 +132,7 @@ type Assistant struct {
 	ID, Name, Model, Effort, Cwd, Prompt string
 	Enabled                              bool              // true when the key is absent
 	Tick                                 time.Duration     // resolved: own value or Config.Tick
+	IdleAfter                            time.Duration     // explicit idle_after only; 0 is unset (see IdleAfterOrDefault)
 	Env                                  map[string]string // extra session environment
 	AllowedTools                         []string          // extra --allowed-tools rules, after ExitToolRule
 	Context                              Context
@@ -156,8 +167,9 @@ func (e FieldError) Error() string { return e.Field + ": " + e.Msg }
 // Defaults returns the global defaults, with no paths and no assistants.
 func Defaults() Config {
 	return Config{
-		Tick:  DefaultTick,
-		Grace: Grace{Interrupt: DefaultGraceInterrupt, Kill: DefaultGraceKill},
+		Tick:        DefaultTick,
+		Grace:       Grace{Interrupt: DefaultGraceInterrupt, Kill: DefaultGraceKill},
+		Supervision: Supervision{Interval: DefaultSuperviseInterval, QuotaInterval: DefaultQuotaInterval},
 		Blocks: Blocks{
 			Points:           Points{Nudge: DefaultBlocksNudge, Interrupt: DefaultBlocksInterrupt, Kill: DefaultBlocksKill},
 			UnknownResetHold: DefaultUnknownResetHold,
@@ -189,6 +201,33 @@ func Parse(data []byte) (Config, error) {
 		return Config{}, fmt.Errorf("parse config: %w", err)
 	}
 	return fromDocument(doc)
+}
+
+// SuperviseEvery is the effective supervision interval for a: the smaller of
+// sup.Interval and a.Tick. A zero Interval means DefaultSuperviseInterval and a
+// zero Tick means DefaultTick.
+func (a Assistant) SuperviseEvery(sup Supervision) time.Duration {
+	interval, tick := sup.Interval, a.Tick
+	if interval <= 0 {
+		interval = DefaultSuperviseInterval
+	}
+	if tick <= 0 {
+		tick = DefaultTick
+	}
+	return min(interval, tick)
+}
+
+// IdleAfterOrDefault is a.IdleAfter, or, when it is zero, the larger of twice
+// the assistant's tick and SuperviseEvery.
+func (a Assistant) IdleAfterOrDefault(sup Supervision) time.Duration {
+	if a.IdleAfter > 0 {
+		return a.IdleAfter
+	}
+	tick := a.Tick
+	if tick <= 0 {
+		tick = DefaultTick
+	}
+	return max(2*tick, a.SuperviseEvery(sup))
 }
 
 // Strict joins every Problem (global and per assistant); config check uses it.
@@ -224,6 +263,22 @@ func fromDocument(doc map[string]any) (Config, error) {
 		g.unknown("interrupt", "kill")
 	}
 
+	if s := top.sub("supervision"); s != nil {
+		s.duration("interval", &cfg.Supervision.Interval)
+		if _, present := s.m["quota_interval"]; present {
+			q := cfg.Supervision.QuotaInterval
+			if s.duration("quota_interval", &q) {
+				if q < cfg.Supervision.Interval {
+					s.problem("quota_interval", fmt.Sprintf("%q is below supervision.interval %s; using the default %s",
+						s.m["quota_interval"], cfg.Supervision.Interval, cfg.Supervision.QuotaInterval))
+				} else {
+					cfg.Supervision.QuotaInterval = q
+				}
+			}
+		}
+		s.unknown("interval", "quota_interval")
+	}
+
 	if b := top.sub("blocks"); b != nil {
 		pts := cfg.Blocks.Points
 		ok := b.float("nudge", &pts.Nudge)
@@ -252,8 +307,8 @@ func fromDocument(doc map[string]any) (Config, error) {
 	}
 
 	cfg.BlankEnv = readBlankEnv(top)
-	cfg.Assistants = readAssistants(top, cfg.Tick)
-	top.unknown("tick", "grace", "blocks", "restart", "paths", "blank_env", "assistant")
+	cfg.Assistants = readAssistants(top, cfg.Tick, cfg.Supervision)
+	top.unknown("tick", "grace", "supervision", "blocks", "restart", "paths", "blank_env", "assistant")
 	return cfg, nil
 }
 
@@ -339,7 +394,7 @@ func readPaths(top *table) (Paths, error) {
 
 // readAssistants reads every [[assistant]] entry, then marks duplicate ids
 // and shared cwds on every assistant involved.
-func readAssistants(top *table, globalTick time.Duration) []Assistant {
+func readAssistants(top *table, globalTick time.Duration, sup Supervision) []Assistant {
 	v, ok := top.m["assistant"]
 	if !ok {
 		return nil
@@ -369,7 +424,7 @@ func readAssistants(top *table, globalTick time.Duration) []Assistant {
 			label = "assistant[" + id + "]"
 		}
 		labels = append(labels, label)
-		out = append(out, readAssistant(label, m, globalTick))
+		out = append(out, readAssistant(label, m, globalTick, sup))
 	}
 
 	markShared(out, labels, "id", func(a Assistant) string { return a.ID },
@@ -420,7 +475,7 @@ func markShared(as []Assistant, labels []string, field string, key func(Assistan
 	}
 }
 
-func readAssistant(label string, m map[string]any, globalTick time.Duration) Assistant {
+func readAssistant(label string, m map[string]any, globalTick time.Duration, sup Supervision) Assistant {
 	a := Assistant{
 		Enabled: true,
 		Tick:    globalTick,
@@ -460,11 +515,22 @@ func readAssistant(label string, m map[string]any, globalTick time.Duration) Ass
 	}
 	t.boolean("enabled", &a.Enabled)
 	t.duration("tick", &a.Tick)
+	if _, present := t.m["idle_after"]; present {
+		d := time.Duration(1)
+		if t.duration("idle_after", &d) {
+			if every := a.SuperviseEvery(sup); d < every {
+				t.problem("idle_after", fmt.Sprintf("%q is below the supervision interval %s; a quiet session would be judged idle at once",
+					t.m["idle_after"], every))
+			} else {
+				a.IdleAfter = d
+			}
+		}
+	}
 	a.Env = readEnv(t)
 	a.AllowedTools = readAllowedTools(t)
 	readContext(t, &a)
 	readQuota(t, &a)
-	t.unknown("id", "name", "model", "effort", "cwd", "prompt", "enabled", "tick", "env", "allowed_tools", "context", "quota")
+	t.unknown("id", "name", "model", "effort", "cwd", "prompt", "enabled", "tick", "idle_after", "env", "allowed_tools", "context", "quota")
 	return a
 }
 

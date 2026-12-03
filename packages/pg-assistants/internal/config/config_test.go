@@ -806,3 +806,211 @@ func TestAssistantAllowedTools(t *testing.T) {
 		})
 	}
 }
+
+func TestSuperviseDerivedFromTickAndInterval(t *testing.T) {
+	cases := []struct {
+		name string
+		sup  Supervision
+		tick time.Duration
+		want time.Duration
+	}{
+		{"default tick over default interval", Supervision{}, 0, time.Minute},
+		{"tick below interval", Supervision{Interval: time.Minute}, 30 * time.Second, 30 * time.Second},
+		{"interval below tick", Supervision{Interval: 20 * time.Second}, 30 * time.Minute, 20 * time.Second},
+		{"zero interval means default", Supervision{}, 30 * time.Minute, DefaultSuperviseInterval},
+		{"zero tick means default tick", Supervision{Interval: 10 * time.Minute}, 0, DefaultTick},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := Assistant{Tick: tc.tick}
+			if got := a.SuperviseEvery(tc.sup); got != tc.want {
+				t.Errorf("SuperviseEvery = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestIdleAfterDefaultsToMaxOfTwiceTickAndInterval(t *testing.T) {
+	cases := []struct {
+		name      string
+		sup       Supervision
+		tick      time.Duration
+		idleAfter time.Duration
+		want      time.Duration
+	}{
+		{"twice the tick wins", Supervision{Interval: time.Minute}, 30 * time.Minute, 0, time.Hour},
+		// SuperviseEvery never exceeds the tick, so twice the tick wins here too.
+		{"short tick", Supervision{Interval: time.Minute}, 10 * time.Second, 0, 20 * time.Second},
+		{"explicit value used as is", Supervision{Interval: time.Minute}, time.Minute, 7 * time.Minute, 7 * time.Minute},
+		{"hand-built assistant", Supervision{}, 0, 0, 2 * time.Minute},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := Assistant{Tick: tc.tick, IdleAfter: tc.idleAfter}
+			if got := a.IdleAfterOrDefault(tc.sup); got != tc.want {
+				t.Errorf("IdleAfterOrDefault = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSupervisionConfig(t *testing.T) {
+	const defInterval, defQuota = time.Minute, 5 * time.Minute
+	def := Supervision{defInterval, defQuota}
+	cases := []struct {
+		name        string
+		body        string
+		wantSup     Supervision
+		wantProblem string // exact "field: msg"; empty means none
+		wantAssist  string // exact assistant problem; empty means none
+		wantIdle    time.Duration
+	}{
+		{"absent", pathsTOML + assistant("example-a"), def, "", "", 0},
+		{
+			"both set", "[supervision]\ninterval = \"30s\"\nquota_interval = \"10m\"\n" + pathsTOML + assistant("example-a"),
+			Supervision{30 * time.Second, 10 * time.Minute},
+			"", "", 0,
+		},
+		{
+			"interval zero", "[supervision]\ninterval = \"0s\"\n" + pathsTOML + assistant("example-a"),
+			def, `supervision.interval: "0s" must be positive; using the default 1m0s`, "", 0,
+		},
+		{
+			"interval negative", "[supervision]\ninterval = \"-1m\"\n" + pathsTOML + assistant("example-a"),
+			def, `supervision.interval: "-1m" must be positive; using the default 1m0s`, "", 0,
+		},
+		{
+			"interval garbage", "[supervision]\ninterval = \"abc\"\n" + pathsTOML + assistant("example-a"),
+			def, `supervision.interval: "abc" is not a Go duration such as "1m"; using the default 1m0s`, "", 0,
+		},
+		{
+			"quota below interval", "[supervision]\nquota_interval = \"30s\"\n" + pathsTOML + assistant("example-a"),
+			def, `supervision.quota_interval: "30s" is below supervision.interval 1m0s; using the default 5m0s`, "", 0,
+		},
+		{
+			"quota zero", "[supervision]\nquota_interval = \"0s\"\n" + pathsTOML + assistant("example-a"),
+			def, `supervision.quota_interval: "0s" must be positive; using the default 5m0s`, "", 0,
+		},
+		{
+			"unknown key", "[supervision]\nx = 1\n" + pathsTOML + assistant("example-a"),
+			def, "supervision.x: unknown key", "", 0,
+		},
+		{"idle_after explicit", pathsTOML + assistant("example-a", `idle_after = "2h"`), def, "", "", 2 * time.Hour},
+		{
+			"idle_after below interval", pathsTOML + assistant("example-a", `idle_after = "30s"`), def, "",
+			`assistant[example-a].idle_after: "30s" is below the supervision interval 1m0s; a quiet session would be judged idle at once`, 0,
+		},
+		{
+			"idle_after below a short tick", pathsTOML + assistant("example-a", `tick = "10s"`, `idle_after = "5s"`), def, "",
+			`assistant[example-a].idle_after: "5s" is below the supervision interval 10s; a quiet session would be judged idle at once`, 0,
+		},
+		{
+			"derived idle is never a problem", "[supervision]\ninterval = \"10m\"\n" + pathsTOML + assistant("example-a", `tick = "1m"`),
+			Supervision{10 * time.Minute, defQuota},
+			"", "", 0,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := load(t, tc.body)
+			if cfg.Supervision != tc.wantSup {
+				t.Errorf("Supervision = %+v, want %+v", cfg.Supervision, tc.wantSup)
+			}
+			var got []string
+			for _, p := range cfg.Problems {
+				got = append(got, p.Error())
+			}
+			if tc.wantProblem == "" && len(got) != 0 || tc.wantProblem != "" && !slices.Equal(got, []string{tc.wantProblem}) {
+				t.Errorf("Problems = %q, want %q", got, tc.wantProblem)
+			}
+			a := cfg.Assistants[0]
+			var gotA []string
+			for _, p := range a.Problems {
+				gotA = append(gotA, p.Error())
+			}
+			if tc.wantAssist == "" && len(gotA) != 0 || tc.wantAssist != "" && !slices.Equal(gotA, []string{tc.wantAssist}) {
+				t.Errorf("assistant Problems = %q, want %q", gotA, tc.wantAssist)
+			}
+			if a.IdleAfter != tc.wantIdle {
+				t.Errorf("IdleAfter = %v, want %v", a.IdleAfter, tc.wantIdle)
+			}
+		})
+	}
+}
+
+func TestDefaultsFillSupervision(t *testing.T) {
+	want := Supervision{Interval: DefaultSuperviseInterval, QuotaInterval: DefaultQuotaInterval}
+	if got := Defaults().Supervision; got != want {
+		t.Errorf("Defaults().Supervision = %+v, want %+v", got, want)
+	}
+}
+
+// TestExistingConfigShapeParses is the shape of a configuration written before
+// [supervision] and idle_after existed: it must stay valid with no problems.
+func TestExistingConfigShapeParses(t *testing.T) {
+	body := `tick = "1m"
+blank_env = ["EXAMPLE_GUARD"]
+
+[paths]
+tmux = "/example/store/bin/tmux"
+claude = "/example/store/bin/claude"
+pg_claude_control = "/example/store/bin/pg-claude-control"
+shell = "/example/store/bin/zsh"
+state_dir = "/example/state/pg-assistants"
+claude_json = "/example/home/.claude.json"
+
+[grace]
+interrupt = "5m"
+kill = "2m"
+
+[blocks]
+nudge = 0.95
+interrupt = 0.98
+kill = 1.0
+unknown_reset_hold = "1h"
+
+[restart]
+min_uptime = "1m"
+backoff_initial = "1m"
+backoff_max = "30m"
+start_timeout = "5m"
+
+[[assistant]]
+id = "example-a"
+name = "Example A"
+model = "claude-sonnet-5-5"
+effort = "medium"
+cwd = "/example/work/a"
+prompt = "Resume your duties per AGENTS.md."
+tick = "30m"
+allowed_tools = ["Read(//example/docs/**)"]
+
+[assistant.env]
+EXAMPLE_VAR = "example"
+
+[assistant.context]
+limit = 200000
+nudge = 0.80
+interrupt = 0.95
+
+[assistant.quota]
+tokens = 1000000
+window = "5h"
+nudge = 0.80
+interrupt = 0.95
+`
+	cfg := load(t, body)
+	if err := cfg.Strict(); err != nil {
+		t.Fatalf("Strict = %v, want nil", err)
+	}
+	if want := (Supervision{DefaultSuperviseInterval, DefaultQuotaInterval}); cfg.Supervision != want {
+		t.Errorf("Supervision = %+v, want %+v", cfg.Supervision, want)
+	}
+	a := cfg.Assistants[0]
+	if got := a.SuperviseEvery(cfg.Supervision); got != time.Minute {
+		t.Errorf("SuperviseEvery = %v, want 1m", got)
+	}
+	if got := a.IdleAfterOrDefault(cfg.Supervision); got != time.Hour {
+		t.Errorf("IdleAfterOrDefault = %v, want 1h", got)
+	}
+}
