@@ -9,7 +9,7 @@ A permanent assistant is a chain of ordinary interactive Claude Code sessions in
 directory: each session works, keeps its notes in that directory and exits before its context
 fills, and the next session picks up from the notes. The assistant's identity and duties live in
 that directory's `AGENTS.md` / `CLAUDE.md`; pg-assistants knows nothing about them. The decision
-record is ADR 0128 (`docs/adr/0128-pg-assistants-minimal-supervisor-for-permanent-assistants.md`).
+record is ADR 0134 (`docs/adr/0134-pg-assistants-supervises-on-a-short-cadence-and-reports-live-status.md`).
 
 ## Usage
 
@@ -39,33 +39,109 @@ Then put the `AGENTS.md` block below in the assistant's directory, deploy, and c
 ### Status
 
 ```bash
-pg-assistants status           # header (daemon pid and age, block readings) and one row per assistant
+pg-assistants status           # header (daemon pid, uptime, heartbeat age, block readings) and one row per assistant
 pg-assistants status --json    # the status file as it is
 pg-assistants status --check   # the health probe: exit 3 down, 5 degraded, 0 healthy
 ```
 
-The table is `ID ENABLED RUNNING CONTEXT LADDER WAIT NOTE`. `WAIT` says why an enabled assistant
-is not running (`backoff`, `block_hold` or `missing_cwd`, with the time it waits until), and `NOTE`
-shows the first of: a config error, `stalled` (the loop has not ticked for `tick + grace.kill +
-45s`), `IDLE <duration>` (see below), a hint (for example "control mod not answering (shell startup waiting? trust dialog? plugin
-disabled?)"), the last error, the last exit. A session on the assistants' tmux server that no valid
-config entry supervises is listed with the note `not in config` and is stopped. When the status
-file is missing or over a minute old, `status` warns naming
+The daemon rewrites the status file at least every 15 seconds and after every supervision pass, so
+every figure is at most about a minute old. The table is `ID STATE CONTEXT READ NOTE`:
+
+- `STATE` is a short word and at most one qualifier (at most 28 characters). Times are local
+  `HH:MM`, or `Mon D HH:MM` when the time is not today; the date then replaces the qualifier.
+- `CONTEXT` is the fill and the limit it is a fraction of: `41% of 222k`.
+- `READ` is the age of that reading (`45s`, `12m`, `5h03m`, `-` when there is none), followed by
+  `(stale)` once it is older than three supervision intervals, except on a stopping row, whose
+  session is no longer read.
+- `NOTE` is the first of: the config error, the silent loop, an owed message, `IDLE <duration>`
+  (see below), the hint (for example "control mod not answering (shell startup waiting? trust
+  dialog? plugin disabled?)"), `usage failing for <duration> (<class>)`, the last error, then what
+  the state needs said: the rung sent and why, the exit request, why a start is held, and the last
+  exit (`last exit 14:02: killed, context 101% of 222k; ran 1h00m; next start in 12m`).
+
+| STATE                         | Meaning                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `running 41m`                 | the session answers, uptime 41 minutes                                                    |
+| `starting 20s`                | the session is up but has not answered `usage` yet                                        |
+| `starting up`                 | enabled, no session yet and no reason to wait                                             |
+| `stopping (nudged 14:01)`     | the ladder reached a rung at that time: `nudged`, `interrupted` or `killed`               |
+| `stopping (exit asked 14:02)` | the assistant asked to exit and the session is still up                                   |
+| `stopping (disabled)`         | the disabled ladder is stopping the session                                               |
+| `stopping (nudge owed)`       | a rung's message could not be handed to the session yet: `nudge`, `interrupt` or `exit`   |
+| `stopped, next start 14:30`   | no session; `wait_reason` `scheduled`: the next start tick (`stopped, next Dec 13 14:30`) |
+| `held until 20:00 (usage)`    | no session; an account usage block holds starts (`held until Dec 13 20:00`)               |
+| `held until 14:09 (crash)`    | no session; crash backoff                                                                 |
+| `held (no directory)`         | no session; the working directory is missing                                              |
+| `disabled`                    | `enabled = false` and no session (`disabled, stopping` while the session still runs)      |
+| `not supervised`              | the entry has a config error (`not supervised, session up` while its session runs)        |
+| `orphan, will be stopped`     | a session on the tmux server that no valid config entry supervises                        |
+| `no update 4m`                | the row's supervision loop has been silent past its bound; the last state is in `NOTE`    |
+
+The status file's `wait_reason` is one of `scheduled` (`wait_until` is the next start), `backoff`,
+`block_hold` or `missing_cwd`. A row is silent past the bound `B` = its supervision interval +
+`grace.kill` + 60s (240s at the defaults). When the heartbeat is more than 2 minutes old (exactly 2
+minutes is not), the `STATE` column is headed `LAST SEEN`, the header line says when the file was
+last written, every age is relative to that write, and `status` warns on stderr, naming
 `launchctl print gui/<uid>/com.phillipg.pg-assistants-daemon` and the launchd stderr log,
-`$XDG_STATE_HOME/pg-assistants-launchd/launchd-stderr.log`. The last output of a session that
-ended is in `<state dir>/last-exit/<id>.txt`.
+`$XDG_STATE_HOME/pg-assistants-launchd/launchd-stderr.log`; a missing file warns the same way. A
+session on the assistants' tmux server that no valid config entry supervises is listed as an orphan
+and is stopped. The last output of a session that ended is in `<state dir>/last-exit/<id>.txt`.
+
+`status --check` prints one line: `down: <path> is 3m old (limit 2m); ...` and exit 3 when the file
+is missing, unreadable or over 2 minutes old; `degraded: ...` and exit 5 for a config error or
+problem, a hint (the permission-prompt hint included: it lasts until the session that did not
+exit after its nudge ends), a row silent past `B` (even with a fresh heartbeat), a crash backoff,
+an orphan session, a message owed after five failed attempts (`drain: nudge owed since 14:01 (5
+failed attempts)`) or a usage call failing for 5 minutes or more; `ok: ...` and exit 0 otherwise.
+
+The status file's `schema_version` stays 1: a field is added, never removed or given another
+meaning without a version bump, and a reader ignores fields it does not know.
 
 ### Idle sessions
 
 A session that ended its turn (typically on a question nobody can answer, such as a declined
 permission prompt) and then sits with no write to its transcript
-(`$CLAUDE_CONFIG_DIR/projects/<cwd>/<session>.jsonl`, default `~/.claude`) for 2 ticks is idle.
+(`$CLAUDE_CONFIG_DIR/projects/<cwd>/<session>.jsonl`, default `~/.claude`) for `idle_after` is idle.
 `status` shows `IDLE <duration>` in `NOTE` (the time since the transcript last changed), and the
 meter ladder treats the session as having reached its nudge point: it sends the nudge (reason
 `idle for ...`), then interrupts after `grace.interrupt` and kills after `grace.kill` if it still
 has not exited, and the next session starts from the notes. A session in the middle of a long tool
 call or subagent is never idle, because its last transcript message is a tool call, not a
-finished turn. The threshold is 2 times the assistant's `tick`, so a longer `tick` lengthens it.
+finished turn. `idle_after` (per assistant) defaults to the larger of twice the assistant's `tick` and
+its supervision interval, and is checked every supervision interval; an explicit value below the
+interval is a config problem.
+
+### Supervision and the ladder
+
+Each assistant has two cadences. Its `tick` (default the global `tick`) paces starts: whether a
+session that is not running is started, the crash backoff, the block hold and the missing-directory
+retry. The supervision interval (`[supervision] interval`, default 1m; an assistant whose `tick` is
+shorter supervises at its `tick`) paces everything done to a session: tmux liveness, the exit
+request, the ladder, idleness and the context reading. The quota is read every
+`[supervision] quota_interval` (default 5m).
+
+The ladder has three kinds: the meter ladder (context, quota, usage blocks, idleness), the disabled
+ladder (an assistant that is not enabled) and the exit ladder (an exit request). Its rungs are
+nudge, interrupt, kill and force kill, and it only moves up:
+
+- A rung is decided once per session and its message is handed to the session once, normally; the
+  nudge and interrupt carry a deadline ("by HH:MM at the latest").
+- A reading at or past a higher rung moves the meter ladder straight to it, without the lower
+  rungs' messages, except that it never moves to kill from none or nudge: a reading past the kill
+  point first interrupts, and the kill follows on the next pass if the reading still stands, or at
+  `grace.kill`. Without a reading that promotes it, the time steps apply: interrupt `grace.interrupt`
+  after the nudge, kill `grace.kill` after the interrupt.
+- An exit request is acted on once the session's turn has ended, or once the request has been on
+  file one supervision interval, whichever is first; a graceful stop is the exit ladder's kill rung.
+- A new session id (a `/clear`) resets the ladder, except an exit ladder.
+
+The ladder is kept per assistant in `<state dir>/ladders/<id>.json` while its session is above rung
+none: the kind, rung, the time it fired, the reason, and `sent`. The file is written with
+`sent=false` before the action and rewritten with `sent=true` after the call succeeded; a rung
+whose message is not sent is re-sent on every pass until a send succeeds or a higher rung supersedes
+it (`STATE` `stopping (... owed)`), so a message may be duplicated and is never lost. A daemon that
+adopts a running session restores the file when its pane pid matches, and removes it when the
+session ends.
 
 ### Attaching
 
@@ -111,7 +187,7 @@ a chain: it ends, and the next session starts from the notes left in this direct
   write your notes, then run `pg-assistants exit` as a command on its own (never chained with
   `&&`, `;` or a `cd`) as your last action, and end your turn.
 - If there is nothing to do, write your notes, run `pg-assistants exit` the same way, and end your
-  turn: the next session starts on the next tick.
+  turn: the next session starts on the next start tick (the assistant's `tick`).
 ```
 
 An assistant that should poll less often (it finds nothing to do on most starts) gets a longer
@@ -145,9 +221,10 @@ Exit codes (`x/exitcode`):
   the final status write fails. `PG_ASSISTANTS_PPROF_ADDR` opens the opt-in pprof endpoint.
 - `status` exits 0, warning on stderr (naming `launchctl print gui/<uid>/com.phillipg.pg-assistants-daemon`
   and `$XDG_STATE_HOME/pg-assistants-launchd/launchd-stderr.log`) when the file is missing or over
-  a minute old. `status --check` prints one line and exits 3 when the file is missing, unreadable
-  or stale, 5 when degraded (a config error or problem, a hint, a stalled loop, a crash backoff,
-  or an orphan session), 0 otherwise.
+  2 minutes old. `status --check` prints one line and exits 3 when the file is missing, unreadable
+  or over 2 minutes old, 5 when degraded (a config error or problem, a hint, a row silent past its
+  bound, a crash backoff, an orphan session, a message owed after five failed attempts, or a usage
+  call failing for 5 minutes), 0 otherwise.
 - `attach` exits 4 when the server has no such session, 3 when no assistants' tmux server runs.
 - `exit` exits 2 when `PG_ASSISTANT_ID` or `PG_ASSISTANTS_STATE_DIR` is missing or invalid.
 - `trust` exits 1 printing the error when the file cannot be read or written.
@@ -183,20 +260,24 @@ The daemon writes one JSON line per event to `<state dir>/events.jsonl`, shaped
 `{ts, level, event, service, assistant, session_id, pid, reason, error, uptime_s, ...}`
 (`service` is `pg-assistants`):
 
-| Event                                                                                                        | When                                                                                               |
-| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `daemon_start`                                                                                               | the daemon started (pid, version, config path and hash, the effective control and Claude dirs)     |
-| `start`, `start_failed`, `start_stalled`                                                                     | a session was started, could not be (`step` names why), or never answered `usage`                  |
-| `adopt`                                                                                                      | a session found running at the daemon's first tick was taken over                                  |
-| `exited`                                                                                                     | a session ended (status, signal, uptime, whether it asked to exit; output in `last-exit/<id>.txt`) |
-| `nudge`, `interrupt`, `kill`, `force_kill`, `graceful_stop`                                                  | a ladder action worked (`reason` names the meter or the ladder)                                    |
-| `action_failed`                                                                                              | an action failed; `action` names it (a ladder action, or `list_sessions` for the orphan sweep)     |
-| `usage_failed`, `window_mismatch`                                                                            | `usage` failed; the engine's context window differs from the configured one                        |
-| `config_problem`                                                                                             | a global field failed validation and fell back to its default                                      |
-| `orphan`                                                                                                     | a session no valid config entry supervises was found                                               |
-| `loop_panic`                                                                                                 | a loop panicked (with the stack); it restarts after the crash backoff                              |
-| `status_write_failed`                                                                                        | the status file could not be written                                                               |
-| `shutdown_signal`, `shutdown_phase`, `shutdown_complete`, `shutdown_overrun`, `loop_started`, `loop_stopped` | `x/lifecycle`'s loop and shutdown events                                                           |
+| Event                                                                                                        | When                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `daemon_start`                                                                                               | the daemon started (pid, version, config path and hash, the effective control and Claude dirs)                                  |
+| `start`, `start_failed`, `start_stalled`                                                                     | a session was started, could not be (`step` names why), or never answered `usage`                                               |
+| `adopt`                                                                                                      | a session found running when the daemon's loop started was taken over (`ladder_restored`)                                       |
+| `exited`                                                                                                     | a session ended (status, signal, uptime, whether it asked to exit; output in `last-exit/<id>.txt`)                              |
+| `nudge`, `interrupt`, `kill`, `force_kill`, `graceful_stop`                                                  | a ladder action worked (`reason` names the meter or the ladder)                                                                 |
+| `hint_raised`, `usage_failing`, `usage_recovered`, `usage_slow`, `context_sample`                            | a hint was raised once per session; `usage` failed for 5m, 30m and 2h running, recovered, or was slow; a banded context reading |
+| `message_resend`, `message_dropped`, `message_undelivered`                                                   | an owed message was re-sent, dropped because a higher rung superseded it, or still owed after five attempts                     |
+| `ladder_restored`, `ladder_reset`, `ladder_state_write_failed`                                               | a ladder file was restored on adoption, the ladder was reset by a new session id, a ladder file write failed                    |
+| `supervise_overrun`, `loop_silent`                                                                           | a supervision pass overran its interval; a row's loop was silent past `B`                                                       |
+| `action_failed`                                                                                              | an action failed; `action` names it (a ladder action, or `list_sessions` for the orphan sweep)                                  |
+| `usage_failed`, `window_mismatch`                                                                            | `usage` failed; the engine's context window differs from the configured one                                                     |
+| `config_problem`                                                                                             | a global field failed validation and fell back to its default                                                                   |
+| `orphan`                                                                                                     | a session no valid config entry supervises was found                                                                            |
+| `loop_panic`                                                                                                 | a loop panicked (with the stack); it restarts after the crash backoff                                                           |
+| `status_write_failed`                                                                                        | the status file could not be written                                                                                            |
+| `shutdown_signal`, `shutdown_phase`, `shutdown_complete`, `shutdown_overrun`, `loop_started`, `loop_stopped` | `x/lifecycle`'s loop and shutdown events                                                                                        |
 
 ## Configuration
 
@@ -204,7 +285,7 @@ TOML, rendered by the home-manager module. Durations are Go duration strings (`"
 and MUST be positive; points are fractions.
 
 ```toml
-tick = "1m"                   # default 1m; an assistant MAY override it
+tick = "1m"                   # default 1m: paces starts; an assistant MAY override it
 blank_env = ["__HM_SESS_VARS_SOURCED"]   # default none: set empty in every session
 
 [grace]                       # time-based ladder steps, for every ladder
@@ -216,6 +297,10 @@ nudge = 0.95                  # defaults 0.95 / 0.98 / 1.00
 interrupt = 0.98
 kill = 1.00
 unknown_reset_hold = "1h"     # default 1h; also for a reset past the block's length + 1h
+
+[supervision]                 # how often every session is looked at
+interval = "1m"               # default 1m
+quota_interval = "5m"         # default 5m; at least interval
 
 [restart]
 min_uptime = "1m"             # default 1m
@@ -239,7 +324,8 @@ model = "claude-sonnet-5-5"   # claude --model
 effort = "medium"             # low, medium, high, xhigh or max
 cwd = "/abs/path"             # absolute; one assistant per directory
 prompt = "Resume your duties per AGENTS.md."   # first message; MUST NOT start with "-"
-tick = "30s"                  # optional override
+tick = "30s"                  # optional override: paces this assistant's starts
+idle_after = "10m"            # optional; default the larger of 2 x tick and the supervision interval
 env = { EXAMPLE = "value" }   # optional extra session environment
 allowed_tools = ["Read(//abs/path/**)"]   # optional extra --allowed-tools rules, after Bash(pg-assistants exit)
 
@@ -263,14 +349,14 @@ interrupt = 0.95
 kill = 1.00                   # default 1.00
 ```
 
-The daemon runs one recorder query per tick for an assistant with a quota: assistant records whose
+The daemon runs one recorder query per `quota_interval` for an assistant with a quota: assistant records whose
 `cwd` is the assistant's directory or below, in the window, summed per model and counted once per
 `message.id`. `tokens` is the sum of the four usage counters (input, output, cache creation, cache
 read); `dollars` prices each model's tokens with the price table in `internal/quota/pricing.go`, a
 copy of pa-monitor's built-in table (keep them in step; an unknown model is priced at the dearest
 tier). Records written after the assistant `cd`s outside its directory are not counted. The recorder
 socket is found through `PG_CLAUDE_CODE_RECORDER_SOCKET`, else its default path. A failed or
-degraded read skips the quota meter for that tick and logs `quota_failed` once.
+degraded read skips the quota meter for that read and logs `quota_failed` once.
 
 Rules beyond the comments above:
 

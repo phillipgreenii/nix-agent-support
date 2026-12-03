@@ -1,6 +1,6 @@
 // Command pg-assistants keeps configured, permanent Claude Code assistants
 // running in tmux and recycles each session before its context fills (ADR
-// 0128). `daemon` is the supervisor launchd keeps alive; `status`, `attach`,
+// 0134). `daemon` is the supervisor launchd keeps alive; `status`, `attach`,
 // `exit`, `trust` and `config check` are its command line.
 package main
 

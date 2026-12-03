@@ -16,8 +16,9 @@ usage: pg-assistants exit
 Run it from inside a pg-assistants session, as a command on its own (the
 session is started with only that exact command pre-allowed), then end your
 turn. It reads PG_ASSISTANT_ID and PG_ASSISTANTS_STATE_DIR, which the daemon
-sets in every session, and writes <state dir>/exit-requests/<id>; on its next
-tick the daemon stops the session gracefully and starts the next one.
+sets in every session, and writes <state dir>/exit-requests/<id>. The
+daemon acts on the request within a minute, once your turn has ended: it
+stops the session gracefully and starts the next one.
 
 Exit 0 when the request is written, 2 when either variable is missing or
 invalid, 1 when the file cannot be written.

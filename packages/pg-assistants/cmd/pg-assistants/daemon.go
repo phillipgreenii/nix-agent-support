@@ -29,7 +29,7 @@ usage: pg-assistants daemon --config PATH [--shutdown-deadline 8s]
 
 Keeps every enabled assistant of the configuration running in its own session
 on the tmux server pg-assistants and recycles each session through the nudge,
-interrupt, kill ladder (ADR 0128). It writes <state dir>/status.json (read by
+interrupt, kill ladder (ADR 0134). It writes <state dir>/status.json (read by
 pg-assistants status) and logs every action to <state dir>/events.jsonl.
 SIGTERM or SIGINT stops it within the shutdown deadline; the sessions keep
 running and the next daemon adopts them.
