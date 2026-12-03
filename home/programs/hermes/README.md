@@ -78,13 +78,13 @@ idempotently by name:
 - scripts are copied, not linked, into `HERMES_HOME/scripts` (the scheduler refuses a script whose
   path resolves outside that directory, which a link into the store does).
 
-A deployment adds its own job (a daily digest, say) in the same place:
+A deployment adds its own job (a weekly note, say) in the same place:
 
 ```nix
-phillipgreenii.programs.hermes.cron.jobs.daily-digest = {
-  schedule = "0 18 * * *";
-  script = ./digest.sh; # optional; a script that prints {"wakeAgent": false} keeps the model asleep
-  prompt = "Summarize what you did today.";
+phillipgreenii.programs.hermes.cron.jobs.weekly-note = {
+  schedule = "0 18 * * 5";
+  script = ./note.sh; # optional; a script that prints {"wakeAgent": false} keeps the model asleep
+  prompt = "Summarize what you did this week.";
   wakesPerDay = 1;
 };
 ```
@@ -109,6 +109,7 @@ far less: findings identical to the previous wake's do not wake the model again 
 | `check-watchers` | every 30 minutes | 48                         | 48 x 9,694 = 465,312 | launchd agents of the probe and router, oldest escalated bead, beads with a human label |
 | `check-backlog`  | every 60 minutes | 24                         | 24 x 9,694 = 232,656 | escalated and human-labelled beads, repo runner, workspace                              |
 | `check-egress`   | every 60 minutes | 24                         | 24 x 9,694 = 232,656 | non-loopback connections of the Hermes processes                                        |
+| `daily-digest`   | 17:00 daily      | 0 (never wakes)            | 0                    | the decision records and the notification log; posts the digest itself                  |
 | `self-review`    | Monday 09:00     | 1/7 = 0.143                | 1/7 x 9,694 = 1,385  | the week's terminal calls (tool-call log), `hermes insights`                            |
 | `usage-export`   | every 60 minutes | 0 (never wakes)            | 0                    | appends token and cache figures to the usage log                                        |
 
@@ -153,3 +154,39 @@ wake-gate scripts against fixture command outputs, quiet and needs-attention; th
 classifier), `test-hermes-cron-reconcile` (the real `hermes cron` CLI against a throwaway
 `HERMES_HOME`: create, idempotence, edit, removal, jobs Hermes created itself, and the scheduler's
 own script containment check on the copied scripts).
+
+## Notifications (`notify.*`)
+
+The agent reaches the operator through `hermes-notify` (design 7.7), which posts with
+`pg-osx-notify post --source hermes --group hermes --id <finding key>`.
+
+```text
+hermes-notify post --key KEY --title TITLE [--subtitle S] [--body B] [--bead ID] [--person-blocker] [--time-sensitive]
+hermes-notify digest [--window-seconds N]
+```
+
+- The finding key is required; a call without one is refused (exit 2). A persisting condition keeps
+  its key, so a changed finding replaces its banner (same `--id`) instead of stacking.
+- `--level active` only with `--person-blocker` or `--time-sensitive`; everything else is `passive`.
+- `--url` is the bead's link (`notify.beadUrlTemplate`, `{id}` replaced) when `--bead` is given and
+  the template is set, otherwise `notify.dashboardUrl` (null links nothing).
+- Owner skip: a key matching a glob in `notify.owners` (a tool that already notifies for it) is never
+  posted.
+- Dedupe: the same key with unchanged content posts nothing inside `notify.dedupeSeconds` (default
+  21600, six hours).
+- Rate cap: `notify.rateCap.max` posts per `notify.rateCap.windowSeconds`. The default is 6 notifications per 3600 seconds.
+  Active notifications are exempt (`notify.rateCap.exemptActive`, default true): neither capped nor counted.
+  A suppressed post is recorded, not queued.
+- Every post, suppression (`duplicate`, `owner`, `rate_cap`) and failure is one JSONL record in
+  `observability.logDir`/`hermes-notifications/notifications.jsonl`, a registered log source.
+- `daily-digest` (`notify.digest.*`, declared through `cron.jobs`; follows `cron.builtin.enable`) runs
+  `hermes-notify digest` at 17:00: ONE passive notification linking the dashboard with the day's
+  counts, beads filed (decision action `filed`), beads updated (`comment`), items moved forward
+  (`handed_off`) and notifications sent (posted records, with the number suppressed), read from the
+  decision records and the notification log. The script never wakes the model, so it costs no tokens;
+  the digest itself is neither counted as a notification sent nor rate capped.
+
+Checks: `test-hermes-notify-eval` (options, the digest job, the log source, the README's rate-cap
+statement) and `test-hermes-notify` (the installed command against a `pg-osx-notify` stub that records
+its argv: flags, refusal without a key, dedupe, owner skip, rate cap, records, digest counts from
+fixture records).

@@ -67,6 +67,7 @@ let
     "check-operator"
     "check-system"
     "check-watchers"
+    "daily-digest"
     "self-review"
     "usage-export"
   ];
@@ -75,7 +76,7 @@ let
 
   cases = [
     {
-      name = "the built-in jobs are the six checks, the weekly self-review and the token export";
+      name = "the built-in jobs are the six checks, the daily digest, the weekly self-review and the token export";
       ok = lib.sort lib.lessThan (lib.attrNames cron.jobs) == expectedJobs;
     }
     {
@@ -133,12 +134,12 @@ let
         !j.enabled && j.script != null && j.schedule == "every 15m";
     }
     {
-      name = "a deployment declares its own job (the digest pattern) next to the built-in ones";
+      name = "a deployment declares its own job (the weekly-note pattern) next to the built-in ones";
       ok =
         let
-          c = (evalCron { jobs.daily-digest = beta; }).phillipgreenii.programs.hermes.cron;
+          c = (evalCron { jobs.weekly-note = beta; }).phillipgreenii.programs.hermes.cron;
         in
-        lib.elem "daily-digest" (lib.attrNames c.jobs) && lib.elem "check-fleet" (lib.attrNames c.jobs);
+        lib.elem "weekly-note" (lib.attrNames c.jobs) && lib.elem "check-fleet" (lib.attrNames c.jobs);
     }
     {
       name = "builtin.enable = false leaves only the declared jobs";

@@ -14240,6 +14240,12 @@
               test-hermes-cron-scripts = hermesChecks.cronScripts;
               test-hermes-cron-reconcile = hermesChecks.cronReconcile;
 
+              # Notifications (design 7.7): the options, the digest job and the log source (eval),
+              # and `hermes-notify` against a stubbed pg-osx-notify (flags, dedupe, owner skip, the
+              # rate cap, the records, the digest counts).
+              test-hermes-notify-eval = hermesChecks.notifyEval;
+              test-hermes-notify = hermesChecks.notifyScript;
+
               # The gateway's launchd registration and the activation script. Eval cases
               # (tests/hermes-hm-launchd.nix, the shared registry stub) pin the entry, then the
               # rendered command runs under `env -i` against a stand-in hermes, and the

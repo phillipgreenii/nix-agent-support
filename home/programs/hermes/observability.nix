@@ -25,6 +25,11 @@ rec {
       serviceName = "hermes-usage";
       file = "usage.jsonl";
     };
+    # Every notification posted or suppressed and each daily digest (notify.nix).
+    notifications = {
+      serviceName = "hermes-notifications";
+      file = "notifications.jsonl";
+    };
   };
 
   # Hermes's own error log (agent.log is INFO and louder). It is written by Hermes's logging, not

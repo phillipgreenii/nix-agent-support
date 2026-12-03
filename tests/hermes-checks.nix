@@ -420,9 +420,20 @@ let
       ;
     baseConfig = base;
   };
+
+  notifyChecks = import ./hermes-notify-checks.nix {
+    inherit
+      lib
+      pkgs
+      hermes
+      evalHermes
+      ;
+  };
 in
 {
   inherit (observabilityChecks) darwinModule observability alertRules;
+  notifyEval = notifyChecks.eval;
+  notifyScript = notifyChecks.script;
   cronEval = cronChecks.eval;
   cronScripts = cronChecks.scripts;
   cronReconcile = cronChecks.reconcile;

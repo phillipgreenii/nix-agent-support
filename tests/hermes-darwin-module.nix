@@ -131,6 +131,7 @@ let
       builtins.attrNames (obsOf enabled).logSources == [
         "hermes-decisions"
         "hermes-errors"
+        "hermes-notifications"
         "hermes-tool-calls"
         "hermes-usage"
       ];
@@ -146,6 +147,7 @@ let
       (obsOf enabled).logSources.hermes-tool-calls.format == "jsonl"
       && (obsOf enabled).logSources.hermes-decisions.format == "jsonl"
       && (obsOf enabled).logSources.hermes-usage.format == "jsonl"
+      && (obsOf enabled).logSources.hermes-notifications.format == "jsonl"
       && (obsOf enabled).logSources.hermes-errors.format == "raw";
     # a decision record or a tool call is not an error: the generic error-rate alert stays off
     noGenericErrorAlertOnOurSources = lib.all (s: !s.errorAlert.enable) (
