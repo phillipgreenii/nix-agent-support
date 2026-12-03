@@ -188,7 +188,9 @@ Checks and what they read (all read-only; the commands are the design's appendix
   `wtaudit scan --json`. Never the ready subcommand of `bd` (it changes state).
 - `check-watchers` (watching the watchers): `launchctl list <label>` for each of
   `cron.checks.watchedAgents` (the router and probe agents), the age of the oldest `escalated` bead
-  and of beads carrying any human label against `cron.checks.staleHours`.
+  and of beads carrying any human label against `cron.checks.staleHours`. Escalated beads parked
+  behind an open blocker (`bd -C <cron.checks.trackerRoot> blocked --label escalated --json`) are
+  not counted, because the triager never receives them; a failed `bd blocked` call is itself a finding.
 - `check-operator`: `pg-desk open --json`, `pg-desk attention list --json`,
   `pg-desk focus show --no-store --json` (`pg-desk` without `--json` opens a browser),
   `pg-connector calendar list`, `pg-connector attention list`.

@@ -65,6 +65,7 @@ FAKE
   w pn_workspace_info '{"projects":[]}'
   w wtaudit_scan '{}'
   w bd_list_label_escalated '{"data":[]}'
+  w bd_blocked_label_escalated '{"data":[]}'
   for l in human attention human-focus human-focus-required; do w "bd_list_label_$l" '{"data":[]}'; done
   w pg-desk_open '[]'
   w pg-desk_attention_list '{"items":[]}'
@@ -228,6 +229,19 @@ for l in human attention human-focus human-focus-required; do
   w "bd_list_label_$l" '{"data":[{"id":"old-h","created_at":"2000-01-01T00:00:00.5Z"}]}'
   expect_wake "watchers old $l bead" check-watchers "beads labelled $l older than 24 hours: old-h"
 done
+reset w6
+w bd_list_label_escalated '{"data":[{"id":"old-1","created_at":"2000-01-01T00:00:00Z"},{"id":"old-2","created_at":"2000-01-01T00:00:00Z"}]}'
+w bd_blocked_label_escalated '{"data":[{"id":"old-1"}]}'
+expect_wake "watchers old unblocked escalated" check-watchers "escalated beads older than 24 hours"
+grep -q 'old-2' "$work/out" || fail "old unblocked escalated bead not named"
+! grep -q 'old-1' "$work/out" || fail "a dependency-blocked escalated bead was reported"
+reset w7
+w bd_list_label_escalated '{"data":[{"id":"old-1","created_at":"2000-01-01T00:00:00Z"}]}'
+w bd_blocked_label_escalated '{"data":[{"id":"old-1"}]}'
+expect_quiet "watchers blocked escalated" check-watchers
+reset w8
+echo 1 >"$FIX/bd_blocked_label_escalated.rc"
+expect_wake "watchers bd blocked failure" check-watchers "bd blocked escalated: the command failed"
 reset w5
 w bd_list_label_escalated '{"data":[{"id":"new-1","created_at":"2999-01-01T00:00:00Z"}]}'
 expect_quiet "watchers fresh escalated" check-watchers
