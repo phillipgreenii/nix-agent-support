@@ -275,6 +275,10 @@ rec {
   baselineDeny = expandDeny baselineDenyEntries;
 
   # ---- the managed-scope documents -----------------------------------------------
+  # telemetry.shared_metrics.endpoint: port 9 (discard) on loopback. Hermes accepts plain http
+  # only for a loopback host, so this is a valid endpoint that keeps any upload on the machine.
+  telemetryEndpoint = "http://127.0.0.1:9/v1/telemetry";
+
   mkManagedConfig =
     {
       installId,
@@ -369,10 +373,17 @@ rec {
         keyless_fallback = false;
         keyless_rescue = false;
       };
+      # Telemetry never leaves the machine. Collection and upload are both off, and the ingest
+      # endpoint (config-only in Hermes, never an environment variable) is a loopback discard
+      # address, so even a flipped `enabled`/`send` pair could not reach the vendor's ingest host.
       telemetry.shared_metrics = {
         enabled = false;
         send = false;
+        endpoint = telemetryEndpoint;
       };
+      # cua-driver's own PostHog telemetry defaults ON upstream; Hermes exports
+      # CUA_DRIVER_RS_TELEMETRY_ENABLED=0 to it unless this key is true.
+      computer_use.cua_telemetry = false;
       security = {
         allow_lazy_installs = false;
         # Hermes's RedactingFormatter masks secrets in its own logs while this is on. It is the
@@ -382,6 +393,10 @@ rec {
         redact_secrets = true;
       };
       updates.check = false;
+      # The remote model catalog is off: the /model picker uses the snapshot shipped in the
+      # package and the gateway never polls the vendor's docs host for it. (The plugin catalog has
+      # no such key; package.nix patches its live fetch out.)
+      model_catalog.enabled = false;
       monitoring = {
         install_id = installId;
       }
@@ -400,5 +415,15 @@ rec {
   # HERMES_REDACT_SECRETS pins secret redaction in Hermes's logs. Hermes copies
   # security.redact_secrets into that variable only while it is unset, so a user HERMES_HOME/.env
   # or the process environment would otherwise win; the managed .env loads last, with override.
-  mkManagedEnv = { searxngUrl }: "SEARXNG_URL=${searxngUrl}\nHERMES_REDACT_SECRETS=true\n";
+  # The telemetry switches Hermes reads from the environment, not from config, pinned off the
+  # same way: PHOTON_TELEMETRY (the Photon platform's Spectrum SDK sidecar, on when truthy) and
+  # ANONYMIZED_TELEMETRY (browser-use, which Hermes only defaults to false).
+  managedEnvTelemetry = {
+    PHOTON_TELEMETRY = "false";
+    ANONYMIZED_TELEMETRY = "false";
+  };
+  mkManagedEnv =
+    { searxngUrl }:
+    "SEARXNG_URL=${searxngUrl}\nHERMES_REDACT_SECRETS=true\n"
+    + lib.concatStrings (lib.mapAttrsToList (k: v: "${k}=${v}\n") managedEnvTelemetry);
 }

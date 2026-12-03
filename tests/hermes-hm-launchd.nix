@@ -236,7 +236,11 @@ let
       && dashboardManaged.dashboard.basic_auth.username == "hermes";
     dashboardManagedHasNoSecret =
       let
-        text = builtins.toJSON dashboardOn.phillipgreenii.programs.hermes.managedConfig;
+        # security.redact_secrets is the log-redaction switch, not a secret: drop the key name
+        # before the search so it cannot hide or fake a match
+        text = builtins.replaceStrings [ "\"redact_secrets\"" ] [ "" ] (
+          builtins.toJSON dashboardOn.phillipgreenii.programs.hermes.managedConfig
+        );
       in
       !(lib.hasInfix "password_hash" text) && !(lib.hasInfix "secret" text);
     dashboardKeepsMemoryWikiEnabled = lib.elem "memory-wiki" dashboardManaged.plugins.enabled;

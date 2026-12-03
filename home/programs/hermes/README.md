@@ -116,6 +116,56 @@ keys can still be entered in the dashboard Env tab, and the user-scope config ca
 provider wherever the managed scope does not set the key. The credentials are the control: none exists on
 this machine.
 
+## Vendor egress: telemetry and catalogs
+
+Operator rulings (Phillip, 2026-12-03): "hermes telemetry must not leave this box, it is acceptable
+to pull information about the catalog ." and then, choosing between turning both remote catalogs
+off (using the snapshots shipped in the package), pinning each catalog as its own nix source, or a
+live GitHub fetch: "A", the first. So no Hermes process talks to the vendor's hosts on its own, and
+`cron.checks.egress.expectedHosts` names no vendor host: the vendor's docs host shares its addresses
+with its telemetry and inference hosts, so allowing it would hide those too.
+
+Every telemetry or analytics switch in the 0.23.0 package, and how it is pinned:
+
+| Switch                                                        | Read from                    | Upstream default            | Pinned                   |
+| ------------------------------------------------------------- | ---------------------------- | --------------------------- | ------------------------ |
+| `telemetry.shared_metrics.enabled` / `.send`                  | config                       | false / false               | false / false            |
+| `telemetry.shared_metrics.endpoint`                           | config (never env)           | the vendor's ingest URL     | `http://127.0.0.1:9/...` |
+| `computer_use.cua_telemetry` (cua-driver's PostHog telemetry) | config                       | false                       | false                    |
+| `plugins.entries.<DirectSDK>.claude_code_telemetry`           | config                       | the plugin's own default    | false                    |
+| `PHOTON_TELEMETRY` (Photon platform's Spectrum SDK sidecar)   | environment (managed `.env`) | off unless truthy           | `false`                  |
+| `ANONYMIZED_TELEMETRY` (browser-use)                          | environment (managed `.env`) | Hermes sets `false` default | `false`                  |
+| `updates.check`, `plugins.auto_update_check_hours`            | config                       | on                          | false, 0                 |
+
+The loopback endpoint means even a flipped `enabled`/`send` pair could only post to the discard
+port on this machine. Hermes accepts plain http only for a loopback host, so the value is valid. The
+local OTLP export to the 127.0.0.1 collector is not telemetry leaving the machine.
+
+The catalogs:
+
+- Model catalog: `model_catalog.enabled = false`. The `/model` picker uses the snapshot shipped in
+  the package, and the gateway's 20-minute refresh (`refresh_catalogs`, which also refreshes the
+  OpenRouter list) returns at once.
+- Plugin catalog: no key, variable or flag controls it; the dashboard fetches it on every plugins
+  page build. `package.nix` patches `hermes_cli/plugin_catalog.py` so `fetch_live_catalog` returns
+  `None` before it reads the cache or the network, and `--replace-fail` fails the build when a
+  package bump changes the function. The nix package ships no `plugin-catalog/` directory, so the
+  fallback catalog and removed-plugin list are empty. That was already the effective state: the
+  published catalog (about 5.7 MB) exceeds the package's 2 MiB payload cap, so every live fetch was
+  discarded.
+
+Not covered, because each runs only when a person asks for it: the skills hub search
+(`tools/skills_hub_search.py`, the vendor's skills index), `hermes debug share` (uploads redacted
+logs to a paste service) and the Nous Portal recommendations (only for a Nous account, and none
+exists here). Each would be flagged by `check-egress`.
+
+Checks: `test-hermes-enforce-policy` (each pin above, with a negative fixture that turns it on or
+deletes it), `test-hermes-managed-scope` (the real config loader and dotenv layering keep every pin
+over a user config and user `.env` that turn them on), `test-hermes-no-live-catalog` (calls the built
+package's catalog functions with every network path refused and asserts no attempt; the unpatched
+package is the negative control and must fail) and `test-hermes-policy-eval` (`expectedHosts` is
+the default pair and names no vendor or GitHub host, with a negative control on the predicate).
+
 ## Gateway cron jobs (`cron.*`)
 
 Checks run as gateway cron jobs whose script decides whether to wake the model. A script runs
@@ -198,7 +248,7 @@ Checks and what they read (all read-only; the commands are the design's appendix
   connection of a `hermes gateway`/`hermes dashboard` process or one of its descendants (the `claude`
   children) whose address is not one of `cron.checks.egress.expectedHosts` (default
   `api.anthropic.com`, `models.dev`), by forward resolution of the expected names or by the address's
-  reverse name.
+  reverse name. No vendor host belongs in that list (see "Vendor egress: telemetry and catalogs").
 - `self-review`: reviews the terminal calls of the last week and `hermes insights --days 7` and
   writes or patches skills only under `HERMES_HOME/skills`.
 - `usage-export`: `hermes-usage-export`, which appends the day's token and cache figures.

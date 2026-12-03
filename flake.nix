@@ -980,13 +980,17 @@
           # that import the launchd registry stub so the stub mirrors its bandType.
           launchdBackgroundBand = phillipgreenii-nix-base.lib.launchdBackgroundBand { inherit lib; };
 
-          # hermes-agent from llm-agents with the `otlp` extra (SDK and HTTP exporter), as the
-          # home module's package option defaults it, and the checks over its managed scope.
-          hermesPackage = llm-agents.packages.${system}.hermes-agent.withPythonPackages (ps: [
-            ps.opentelemetry-sdk
-            ps.opentelemetry-exporter-otlp-proto-http
-          ]);
-          hermesChecks = import ./tests/hermes-checks.nix { inherit lib pkgs hermesPackage; };
+          # hermes-agent from llm-agents with the `otlp` extra and the no-live-plugin-catalog patch,
+          # exactly as the home module's package option defaults it (home/programs/hermes/package.nix),
+          # and the checks over its managed scope. The unpatched package is the negative control of
+          # test-hermes-no-live-catalog.
+          hermesPackage =
+            import ./home/programs/hermes/package.nix
+              llm-agents.packages.${system}.hermes-agent;
+          hermesChecks = import ./tests/hermes-checks.nix {
+            inherit lib pkgs hermesPackage;
+            hermesUnpatchedUnwrapped = llm-agents.packages.${system}.hermes-agent.unwrapped;
+          };
 
           mkHermesGatewayIntegration =
             mode:
@@ -14261,6 +14265,7 @@
               test-hermes-plugins = hermesChecks.plugins;
               test-hermes-deny-corpus = hermesChecks.denyCorpus;
               test-hermes-enforce-policy = hermesChecks.enforce;
+              test-hermes-no-live-catalog = hermesChecks.noLiveCatalog;
               # Observability (design 7.10): the system-scope companion's gates and registrations,
               # the tool-call hook / decision-record writer / usage export against the real Hermes
               # and the registered log-source globs, and the alert rules (promtool, logcli).

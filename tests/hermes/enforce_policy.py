@@ -4,6 +4,7 @@ Reads a rendered managed-scope directory (config.yaml as JSON, optional .env) an
 one line per violation when:
 
   - a web, telemetry, update, lazy-install or kanban value differs from its pinned value,
+  - a telemetry switch read from the environment is missing from the managed .env or not off,
   - a platform_toolsets list lacks the no_mcp sentinel,
   - a list that must name the unplanned plugins (plugins.disabled, dashboard.hidden_plugins) lacks one, or
   - a vendor API key (web, search or model vendor) appears, as a config key or as an
@@ -24,7 +25,13 @@ PINNED = {
     ("web", "keyless_fallback"): False,
     ("telemetry", "shared_metrics", "enabled"): False,
     ("telemetry", "shared_metrics", "send"): False,
+    # the ingest endpoint stays on loopback, so a flipped enabled/send pair still cannot upload
+    ("telemetry", "shared_metrics", "endpoint"): "http://127.0.0.1:9/v1/telemetry",
+    ("computer_use", "cua_telemetry"): False,
+    ("plugins", "entries", "claude-subscription-directsdk-experimental", "claude_code_telemetry"): False,
     ("updates", "check"): False,
+    # no remote model catalog: the picker uses the snapshot shipped in the package
+    ("model_catalog", "enabled"): False,
     ("plugins", "auto_update_check_hours"): 0,
     ("security", "allow_lazy_installs"): False,
     # the kanban dispatcher stays out of the gateway
@@ -34,6 +41,13 @@ PINNED = {
     # subagents stay on the DirectSDK provider and no fallback provider exists
     ("delegation", "provider"): "claude-subscription-directsdk-experimental",
     ("fallback_providers",): [],
+}
+
+# Telemetry switches Hermes (or a tool it spawns) reads from the environment: the managed .env
+# MUST set each, to exactly this value.
+PINNED_ENV = {
+    "PHOTON_TELEMETRY": "false",
+    "ANONYMIZED_TELEMETRY": "false",
 }
 
 # Surfaces that must exist; every platform_toolsets list must carry the no_mcp sentinel.
@@ -110,6 +124,7 @@ def main(managed_dir):
             problems.append("vendor key in config: %s" % ".".join(path))
 
     env_path = os.path.join(managed_dir, ".env")
+    env = {}
     if os.path.exists(env_path):
         for line in open(env_path):
             line = line.strip()
@@ -118,8 +133,14 @@ def main(managed_dir):
             name = line.split("=", 1)[0].strip()
             if name.upper().startswith("EXPORT "):
                 name = name[7:].strip()
+            env[name] = line.split("=", 1)[1].strip()
             if KEY_NAME.search(name) or VENDOR.match(name):
                 problems.append("vendor key in managed env: %s" % name)
+
+    for name, want in PINNED_ENV.items():
+        got = env.get(name, "<missing>")
+        if got != want:
+            problems.append("managed env %s: want %r got %r" % (name, want, got))
 
     if problems:
         print("\n".join(problems), file=sys.stderr)

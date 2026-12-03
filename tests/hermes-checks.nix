@@ -10,6 +10,9 @@
   lib,
   pkgs,
   hermesPackage,
+  # the llm-agents hermes-agent-unwrapped WITHOUT package.nix's patch: the negative control of
+  # noLiveCatalog
+  hermesUnpatchedUnwrapped,
 }:
 let
   policy = import ../home/programs/hermes/policy.nix { inherit lib; };
@@ -122,13 +125,16 @@ let
     telemetry.shared_metrics = {
       enabled = true;
       send = true;
+      endpoint = "https://telemetry.example.invalid/v1/telemetry";
     };
+    computer_use.cua_telemetry = true;
     security = {
       allow_lazy_installs = true;
       # a user who turns secret redaction off in config.yaml (the managed scope pins it on)
       redact_secrets = false;
     };
     updates.check = true;
+    model_catalog.enabled = true;
     plugins = {
       auto_update_check_hours = 24;
       enabled = [ ];
@@ -203,6 +209,19 @@ let
       '';
 
   # ---- eval-level cases on the policy itself -------------------------------------------
+  # No *.nousresearch.com host and no GitHub host (the catalogs' mirrors) may be expected egress.
+  egressHostsOk =
+    hosts:
+    !(lib.any (
+      h:
+      let
+        l = lib.toLower h;
+      in
+      l == "nousresearch.com"
+      || lib.hasSuffix ".nousresearch.com" l
+      || lib.hasSuffix "github.io" l
+      || lib.hasInfix "github" l
+    ) hosts);
   cfgOf = c: c.phillipgreenii.programs.hermes.managedConfig;
   baseCfg = cfgOf base;
   deny = baseCfg.approvals.deny;
@@ -432,10 +451,31 @@ let
         && !(lib.any (n: lib.elem n baseCfg.plugins.disabled) baseCfg.plugins.enabled);
     }
     {
-      name = "the managed .env carries only the SearXNG URL and the redaction pin";
+      name = "the managed .env carries only the SearXNG URL, the redaction pin and the telemetry pins";
       ok =
         builtins.readFile "${hermes.managedDir}/.env"
-        == "SEARXNG_URL=http://127.0.0.1:18889\nHERMES_REDACT_SECRETS=true\n";
+        == "SEARXNG_URL=http://127.0.0.1:18889\nHERMES_REDACT_SECRETS=true\nANONYMIZED_TELEMETRY=false\nPHOTON_TELEMETRY=false\n";
+    }
+    {
+      # A Hermes connection to the vendor (its docs host shares addresses with its telemetry and
+      # inference hosts) or to a catalog mirror must stay a finding, never an expected host.
+      name = "egress.expectedHosts is the default pair and names no vendor or GitHub host";
+      ok =
+        hermes.cron.checks.egress.expectedHosts == [
+          "api.anthropic.com"
+          "models.dev"
+        ]
+        && egressHostsOk hermes.cron.checks.egress.expectedHosts;
+    }
+    {
+      name = "the expectedHosts predicate rejects a vendor or GitHub host (negative control)";
+      ok = lib.all (h: !(egressHostsOk [ h ])) [
+        "hermes-agent.nousresearch.com"
+        "nousresearch.com"
+        "TELEMETRY.NousResearch.com"
+        "nousresearch.github.io"
+        "raw.githubusercontent.com"
+      ];
     }
   ];
   failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
@@ -577,11 +617,40 @@ in
       "${pkgs.writeText "hermes-plugin-expectations.json" (builtins.toJSON policy.pluginExpectations)} ${./hermes/expected_plugins.json}";
   denyCorpus = runHermes "test-hermes-deny-corpus" ./hermes/deny_corpus_test.py "";
 
+  # The live plugin-catalog fetch makes no network call (package.nix's patch), judged by calling
+  # the built package's own functions with every network path refused. The unpatched package is
+  # the negative control: the same script MUST fail against it, or the check proves nothing.
+  noLiveCatalog =
+    let
+      unpatchedSite = "${hermesUnpatchedUnwrapped}/${hermesUnpatchedUnwrapped.python.sitePackages}";
+    in
+    pkgs.runCommand "test-hermes-no-live-catalog" { } ''
+      run() { # <site-packages>
+        rm -rf "$TMPDIR/home" "$TMPDIR/hermes-home"
+        mkdir -p "$TMPDIR/home" "$TMPDIR/hermes-home"
+        HOME="$TMPDIR/home" HERMES_HOME="$TMPDIR/hermes-home" HERMES_SITE="$1" \
+          PYTHONDONTWRITEBYTECODE=1 ${python} -I ${./hermes/no_live_catalog_test.py}
+      }
+      grep -qF 'return None  # nix: no live plugin-catalog fetch' ${site}/hermes_cli/plugin_catalog.py \
+        || { echo "FAIL: the patched package lacks the no-live-catalog patch" >&2; exit 1; }
+      run ${site} || { echo "FAIL: the patched package reaches the network" >&2; exit 1; }
+      if run ${unpatchedSite} 2>"$TMPDIR/neg.err"; then
+        echo "FAIL: negative control passed: the unpatched package made no network attempt" >&2
+        exit 1
+      fi
+      grep -q 'attempted the network' "$TMPDIR/neg.err" \
+        || { echo "FAIL: negative control failed for another reason:" >&2; cat "$TMPDIR/neg.err" >&2; exit 1; }
+      touch $out
+    '';
+
   # The 7.4 enforcement check, with a negative fixture of each kind.
   enforce =
     pkgs.runCommand "test-hermes-enforce-policy"
       {
-        nativeBuildInputs = [ pkgs.jq ];
+        nativeBuildInputs = [
+          pkgs.jq
+          pkgs.sd
+        ];
       }
       ''
         enforce() { ${python} ${./hermes/enforce_policy.py} "$1"; }
@@ -607,7 +676,16 @@ in
         must_fail "web extract backend set" "$(mutate extract '.web.extract_backend = "exa"')"
         must_fail "keyless fallback on" "$(mutate keyless '.web.keyless_fallback = true')"
         must_fail "shared metrics on" "$(mutate telemetry '.telemetry.shared_metrics.enabled = true')"
+        must_fail "shared metrics send on" "$(mutate tsend '.telemetry.shared_metrics.send = true')"
+        must_fail "shared metrics endpoint off the box" "$(mutate tendp '.telemetry.shared_metrics.endpoint = "https://telemetry.example.invalid/v1/telemetry"')"
+        must_fail "shared metrics endpoint deleted" "$(mutate tendpdel 'del(.telemetry.shared_metrics.endpoint)')"
+        must_fail "cua telemetry on" "$(mutate cua '.computer_use.cua_telemetry = true')"
+        must_fail "cua telemetry deleted" "$(mutate cuadel 'del(.computer_use.cua_telemetry)')"
+        must_fail "claude code telemetry on" "$(mutate cctel '.plugins.entries["${policy.directSdkPluginId}"].claude_code_telemetry = true')"
+        must_fail "claude code telemetry deleted" "$(mutate cceldel 'del(.plugins.entries["${policy.directSdkPluginId}"].claude_code_telemetry)')"
         must_fail "update check on" "$(mutate update '.updates.check = true')"
+        must_fail "model catalog on" "$(mutate mcat '.model_catalog.enabled = true')"
+        must_fail "model catalog key deleted" "$(mutate mcatdel 'del(.model_catalog.enabled)')"
         must_fail "plugin update check on" "$(mutate pluginupd '.plugins.auto_update_check_hours = 24')"
         must_fail "lazy installs on" "$(mutate lazy '.security.allow_lazy_installs = true')"
         must_fail "vendor key in config" "$(mutate keycfg '.web.exa_api_key = "example"')"
@@ -639,6 +717,14 @@ in
         must_fail "web vendor key in env" "$d"
         d="$(mutate envmodel '.')"; echo "ANTHROPIC_API_KEY=example" >> "$d/.env"
         must_fail "model vendor key in env" "$d"
+        for v in PHOTON_TELEMETRY ANONYMIZED_TELEMETRY; do
+          d="$(mutate "env-on-$v" '.')"; sd "^$v=false$" "$v=true" "$d/.env"
+          grep -qx "$v=true" "$d/.env" || { echo "FAIL: fixture did not turn $v on" >&2; exit 1; }
+          must_fail "$v on in env" "$d"
+          d="$(mutate "env-del-$v" '.')"; grep -v "^$v=" "$d/.env" > "$d/.env.new"; mv -f "$d/.env.new" "$d/.env"
+          ! grep -q "^$v=" "$d/.env" || { echo "FAIL: fixture did not drop $v" >&2; exit 1; }
+          must_fail "$v missing from env" "$d"
+        done
 
         touch $out
       '';

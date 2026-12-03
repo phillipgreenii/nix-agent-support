@@ -158,20 +158,13 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.llm-agentsPkgs.hermes-agent.withPythonPackages (ps: [
-        ps.opentelemetry-sdk
-        ps.opentelemetry-exporter-otlp-proto-http
-      ]);
-      defaultText = lib.literalExpression ''
-        pkgs.llm-agentsPkgs.hermes-agent.withPythonPackages (ps: [
-          ps.opentelemetry-sdk
-          ps.opentelemetry-exporter-otlp-proto-http
-        ])
-      '';
+      default = import ./package.nix pkgs.llm-agentsPkgs.hermes-agent;
+      defaultText = lib.literalExpression "import ./package.nix pkgs.llm-agentsPkgs.hermes-agent";
       description = ''
-        The hermes-agent package from llm-agents.nix. Its closure carries only
-        `opentelemetry-api`; the `otlp` extra (SDK and HTTP exporter) is added here, because
-        runtime pip installs are off (`security.allow_lazy_installs = false`).
+        The hermes-agent package from llm-agents.nix, built by `package.nix`. Its closure carries
+        only `opentelemetry-api`; the `otlp` extra (SDK and HTTP exporter) is added there, because
+        runtime pip installs are off (`security.allow_lazy_installs = false`), and its source is
+        patched so the dashboard never fetches the live plugin catalog.
       '';
     };
 
