@@ -74,6 +74,9 @@ func formatStatusSessions(sessions []*pb.SessionDetail) string {
 		if le := sd.GetLastError(); le != nil && le.GetIsTerminal() {
 			if apiErrorIsAuthFailure(le) {
 				r.errKind = "auth"
+				if authFailureIsStale(le) {
+					r.errKind = "auth (stale)"
+				}
 			} else {
 				r.errKind = le.GetKind()
 			}
@@ -286,27 +289,64 @@ func apiErrorIsAuthFailure(e *pb.ApiError) bool {
 	return e != nil && e.GetIsTerminal() && e.GetKind() == "authentication_failed"
 }
 
-// formatAuthFailureBanner returns a prominent one-line warning when any session
-// has a terminal auth failure, else "". A 401 is account-wide, so this is shown
-// near the top of `status`.
+// authFailureStaleAfter is how old a terminal authentication_failed may be
+// before it no longer counts as a live auth fault. A session the daemon still
+// holds can carry a long-dead error after the login was renewed.
+const authFailureStaleAfter = 30 * time.Minute
+
+// statusNow is the clock used for auth-failure ageing; tests override it.
+var statusNow = time.Now
+
+// authFailureIsStale reports an auth failure with a known timestamp older than
+// authFailureStaleAfter. An unknown timestamp is treated as live.
+func authFailureIsStale(e *pb.ApiError) bool {
+	ts := e.GetAt()
+	return ts != nil && statusNow().Sub(ts.AsTime()) > authFailureStaleAfter
+}
+
+// formatAuthFailureBanner returns a prominent warning when any session has a
+// terminal auth failure, else "". A 401 is account-wide, so this is shown near
+// the top of `status`. Failures older than authFailureStaleAfter do not raise
+// the "run /login" alarm: when every failure is stale the banner says so and
+// gives the age of the newest one.
 func formatAuthFailureBanner(sessions []*pb.SessionDetail) string {
-	n := 0
+	live, stale := 0, 0
+	var newest time.Time
 	for _, sd := range sessions {
 		if sd == nil {
 			continue
 		}
-		if apiErrorIsAuthFailure(sd.GetLastError()) {
-			n++
+		le := sd.GetLastError()
+		if !apiErrorIsAuthFailure(le) {
+			continue
+		}
+		if authFailureIsStale(le) {
+			stale++
+			if at := le.GetAt().AsTime(); at.After(newest) {
+				newest = at
+			}
+		} else {
+			live++
 		}
 	}
-	if n == 0 {
-		return ""
+	plural := func(n int) string {
+		if n == 1 {
+			return "session"
+		}
+		return "sessions"
 	}
-	noun := "session"
-	if n != 1 {
-		noun = "sessions"
+	switch {
+	case live > 0:
+		out := fmt.Sprintf("⊘ authentication failure — run /login (%d %s)\n", live, plural(live))
+		if stale > 0 {
+			out += fmt.Sprintf("  plus %d older %s (stale)\n", stale, plural(stale))
+		}
+		return out
+	case stale > 0:
+		return fmt.Sprintf("⊘ stale authentication failure (%d %s, newest %s) — no recent failures; /login likely already renewed\n",
+			stale, plural(stale), humanizeAgeCLI(statusNow().Sub(newest)))
 	}
-	return fmt.Sprintf("⊘ authentication failure — run /login (%d %s)\n", n, noun)
+	return ""
 }
 
 // humanizeAgeCLI formats a duration as a human-readable age string.

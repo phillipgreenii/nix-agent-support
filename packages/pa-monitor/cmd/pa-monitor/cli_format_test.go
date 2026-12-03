@@ -216,6 +216,30 @@ func TestFormatAuthFailureBanner(t *testing.T) {
 	}
 }
 
+func staleAuthDetail(sid string, age time.Duration) *pb.SessionDetail {
+	sd := authDetail(sid)
+	sd.LastError.At = timestamppb.New(statusNow().Add(-age))
+	return sd
+}
+
+func TestFormatAuthFailureBannerStale(t *testing.T) {
+	old := formatAuthFailureBanner([]*pb.SessionDetail{staleAuthDetail("a", 14*time.Hour), staleAuthDetail("b", 15*time.Hour)})
+	if strings.Contains(old, "run /login (") || !strings.Contains(old, "stale") || !strings.Contains(old, "(2 sessions, newest 14 hours ago") {
+		t.Errorf("all-stale banner wrong: %q", old)
+	}
+	mixed := formatAuthFailureBanner([]*pb.SessionDetail{staleAuthDetail("a", 14*time.Hour), staleAuthDetail("b", time.Minute)})
+	if !strings.Contains(mixed, "run /login (1 session)") || !strings.Contains(mixed, "1 older session (stale)") {
+		t.Errorf("mixed banner wrong: %q", mixed)
+	}
+}
+
+func TestFormatStatusSessionsAuthColumnStale(t *testing.T) {
+	out := formatStatusSessions([]*pb.SessionDetail{staleAuthDetail("a", 14*time.Hour)})
+	if !strings.Contains(out, "auth (stale)") {
+		t.Errorf("expected 'auth (stale)', got:\n%s", out)
+	}
+}
+
 func TestFormatStatusSessionsAuthColumn(t *testing.T) {
 	out := formatStatusSessions([]*pb.SessionDetail{authDetail("sid-1")})
 	if !strings.Contains(out, "auth") {
