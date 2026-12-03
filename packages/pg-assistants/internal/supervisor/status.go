@@ -70,6 +70,11 @@ type AssistantStatus struct {
 	SuperviseIntervalS float64   `json:"supervise_interval_s,omitempty"`
 	TickCount          int64     `json:"tick_count,omitempty"`
 	LastTickDurationMS int64     `json:"last_tick_duration_ms,omitempty"`
+	LadderResets       int       `json:"ladder_resets,omitempty"`   // /clear resets of the ladder this session
+	LadderRestored     bool      `json:"ladder_restored,omitempty"` // the adopted session's ladder was restored from its file
+	OwedRung           string    `json:"owed_rung,omitempty"`       // the rung whose message is not yet sent; absent when none
+	OwedAttempts       int       `json:"owed_attempts,omitempty"`   // failed attempts to send it
+	OwedSince          time.Time `json:"owed_since,omitzero"`       // when the owed rung fired
 }
 
 // DaemonStatus is the daemon's entry in the status file. ControlStateDir and

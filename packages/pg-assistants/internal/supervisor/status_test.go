@@ -77,6 +77,11 @@ func fullStatus(id string) AssistantStatus {
 		SuperviseIntervalS: 60,
 		TickCount:          12,
 		LastTickDurationMS: 340,
+		LadderResets:       1,
+		LadderRestored:     true,
+		OwedRung:           "nudge",
+		OwedAttempts:       2,
+		OwedSince:          statusT0.Add(-3 * time.Minute),
 	}
 }
 

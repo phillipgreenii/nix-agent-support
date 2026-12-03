@@ -292,11 +292,15 @@ func TestDisabledLadderWithoutControlMod(t *testing.T) {
 		defer h.stop()
 
 		h.until(6 * time.Minute) // the control-mod hint needs restart.start_timeout (5m) of failures, counted from 1m
-		if st := h.statusOf(exampleA); !strings.Contains(st.Hint, permissionHint) || !strings.Contains(st.Hint, controlHint(exampleA)) {
-			t.Errorf("hint = %q, want both the permission-prompt and the control-mod hints", st.Hint)
+		// The nudge never reached the mod, so the hint says that, not "a permission prompt?".
+		if st := h.statusOf(exampleA); !strings.Contains(st.Hint, nudgeUndeliveredHint) || strings.Contains(st.Hint, permissionHint) || !strings.Contains(st.Hint, controlHint(exampleA)) {
+			t.Errorf("hint = %q, want the nudge-not-delivered and the control-mod hints and no permission-prompt hint", st.Hint)
 		}
 		h.until(9 * time.Minute)
-		wantActions(t, h, exampleA, "submit@0s", "interrupt@5m0s", "signal@7m0s", "kill@8m0s")
+		// The owed nudge is sent again on each pass until the interrupt time step
+		// supersedes it (five attempts), and the owed interrupt once more before the kill.
+		wantActions(t, h, exampleA, "submit@0s", "submit@1m0s", "submit@2m0s", "submit@3m0s", "submit@4m0s",
+			"interrupt@5m0s", "interrupt@6m0s", "signal@7m0s", "kill@8m0s")
 		var failed []string
 		for _, ev := range h.eventsFor("action_failed", exampleA) {
 			failed = append(failed, fmt.Sprint(ev["action"]))
@@ -517,8 +521,10 @@ func TestExitRequestWithoutModForceKills(t *testing.T) {
 		}
 		h.start()
 		defer h.stop()
-		h.until(time.Minute)
-		wantActions(t, h, exampleA, "stop@0s", "kill@1m0s")
+		h.until(2 * time.Minute)
+		// The owed graceful stop is re-issued once (fewer than two failed attempts),
+		// then the force kill follows.
+		wantActions(t, h, exampleA, "stop@0s", "stop@1m0s", "kill@2m0s")
 		ev := h.eventsFor("action_failed", exampleA)
 		if len(ev) != 1 || ev[0]["action"] != "graceful_stop" {
 			t.Errorf("action_failed events = %v, want one for graceful_stop", ev)

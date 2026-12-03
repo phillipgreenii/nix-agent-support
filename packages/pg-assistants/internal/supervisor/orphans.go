@@ -156,6 +156,9 @@ func (o *orphanLoop) exitRequested() bool {
 
 // ended logs the orphan's end and clears the exit request it was stopped for.
 func (o *orphanLoop) ended(ctx context.Context, d *tmux.DeadInfo) {
+	if ValidID(o.t.name) {
+		_ = removeLadderFile(o.s.cfg.Paths.StateDir, o.t.name) // a file an assistant of that name left
+	}
 	if ending(ctx) {
 		return
 	}

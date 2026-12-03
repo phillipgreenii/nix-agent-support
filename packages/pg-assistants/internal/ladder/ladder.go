@@ -36,7 +36,10 @@
 //     time steps. It never lifts a target above the nudge.
 //   - An interrupt that fires once grace.interrupt has passed since the nudge
 //     marks the state NudgeIgnored, which status shows as a hint (a session
-//     that does not exit after a nudge may be waiting on a permission prompt).
+//     that does not exit after a nudge may be waiting on a permission prompt);
+//     when the nudge's message was still owed (State.Owed, kept by the caller:
+//     the send never succeeded) it marks NudgeUndelivered instead, which status
+//     shows as "nudge not delivered".
 package ladder
 
 import (
@@ -145,6 +148,15 @@ type State struct {
 	// point on the same call as the time step does not hide it, and it stays
 	// set for the rest of the session. Status shows it as a hint.
 	NudgeIgnored bool
+	// NudgeUndelivered is set instead of NudgeIgnored when the interrupt fired
+	// while the nudge's message was still owed (its send never succeeded): the
+	// session was not told, so its silence is no sign of a permission prompt.
+	// Status shows "nudge not delivered".
+	NudgeUndelivered bool
+	// Owed is set and cleared by the supervisor, never by Step: the current
+	// rung's message has not yet been handed to the session (4.6 of the plan).
+	// Step only reads it, to tell NudgeIgnored from NudgeUndelivered.
+	Owed bool
 }
 
 // Meter is one fraction with its own nudge, interrupt and kill points: the
@@ -224,7 +236,11 @@ func climb(s State, now time.Time, g Grace, target Rung, why, prefix string) (St
 	// meter that wins the step below still records it.
 	interruptDue := s.Rung == RungNudge && now.Sub(s.At) >= g.Interrupt
 	if interruptDue {
-		s.NudgeIgnored = true
+		if s.Owed {
+			s.NudgeUndelivered = true
+		} else {
+			s.NudgeIgnored = true
+		}
 	}
 	switch {
 	case s.Rung >= RungKill:
@@ -257,12 +273,14 @@ func Skipped(prev, next Rung) []Rung {
 
 // ToKill moves s to the kill rung at now without an action of its own: the
 // caller sends the kill itself (a start that never answered). A session not
-// on a ladder yet is put on the meter ladder; what the nudge did stays.
+// on a ladder yet is put on the meter ladder; what the nudge did stays
+// (NudgeIgnored and NudgeUndelivered), and the owed flag is dropped: the kill
+// is neither owed nor persisted.
 func ToKill(s State, now time.Time) State {
 	if s.Kind == KindNone {
 		s.Kind = KindMeter
 	}
-	return State{Kind: s.Kind, Rung: RungKill, At: now, NudgeIgnored: s.NudgeIgnored}
+	return State{Kind: s.Kind, Rung: RungKill, At: now, NudgeIgnored: s.NudgeIgnored, NudgeUndelivered: s.NudgeUndelivered}
 }
 
 // climbAction is the action that fires rung r on the way up.

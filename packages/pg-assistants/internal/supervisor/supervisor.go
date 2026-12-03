@@ -136,7 +136,10 @@ func usageClass(err error) string {
 }
 
 // The status hints.
-const permissionPromptHint = "did not exit after the nudge (a permission prompt?)"
+const (
+	permissionPromptHint = "did not exit after the nudge (a permission prompt?)"
+	nudgeUndeliveredHint = "nudge not delivered"
+)
 
 func noContextHint(id string) string {
 	return "no context reading yet (model id not accepted? first message unanswered?): pg-assistants attach " + id
@@ -181,6 +184,13 @@ const (
 	evSuperviseOverrun  = "supervise_overrun"
 	evLoopSilent        = "loop_silent"
 	evForceKill         = "force_kill"
+
+	evLadderStateWriteFailed = "ladder_state_write_failed"
+	evLadderRestored         = "ladder_restored"
+	evLadderReset            = "ladder_reset"
+	evMessageResend          = "message_resend"
+	evMessageDropped         = "message_dropped"
+	evMessageUndelivered     = "message_undelivered"
 )
 
 // EventLogOptions are the jsonllogger options for the events log: each line
@@ -517,7 +527,7 @@ func (s *supervisor) act(ctx context.Context, t target, act ladder.Action, reaso
 		return nil
 	}
 	gone, err := s.perform(ctx, t, act, reason, x)
-	if ending(ctx) {
+	if ending(ctx) || x.resend {
 		return err
 	}
 	args := append(t.attrs(), "reason", reason)
@@ -540,6 +550,15 @@ func (s *supervisor) act(ctx context.Context, t target, act ladder.Action, reaso
 type actCtx struct {
 	prev, next ladder.State
 	extra      []any
+
+	// resend marks the repeat of an owed message: act then logs nothing (the
+	// caller logs message_resend) and returns the call's error. interrupted
+	// says the Interrupt call already succeeded, so only the stop text is
+	// submitted; onInterrupted runs after an Interrupt call that succeeded and
+	// before the stop text is submitted.
+	resend        bool
+	interrupted   bool
+	onInterrupted func()
 }
 
 // messageKind is the kind of message an action hands the session.
@@ -604,11 +623,17 @@ func (s *supervisor) perform(ctx context.Context, t target, act ladder.Action, r
 		text := StopText(reason, x.next.At.Add(s.grace.Kill), s.d.Location)
 		// interrupt --reply returns once the turn is aborted, so the submit
 		// cannot reach the mod while the abort is still in progress; after a
-		// failed interrupt it is not sent.
-		if err := bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Interrupt(ctx, t.pid) }); err != nil {
-			return false, fmt.Errorf("interrupt: %w", err)
+		// failed interrupt it is not sent. A resend after a successful
+		// interrupt submits only the stop text, and repeats both calls only
+		// when the mod is not accepting input (ErrBusy).
+		if !x.interrupted {
+			return false, s.interruptThenStopText(ctx, t, text, x)
 		}
-		if err := bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return c.Submit(ctx, t.pid, text) }); err != nil {
+		err := s.stopTextCall(ctx, t, text)
+		if errors.Is(err, control.ErrBusy) {
+			return false, s.interruptThenStopText(ctx, t, text, x)
+		}
+		if err != nil {
 			return false, fmt.Errorf("submit after the interrupt: %w", err)
 		}
 		return false, nil
@@ -624,6 +649,29 @@ func (s *supervisor) perform(ctx context.Context, t target, act ladder.Action, r
 		return true, nil
 	}
 	return false, err
+}
+
+// interruptThenStopText aborts the turn and then submits the stop text,
+// telling the caller (onInterrupted) once the interrupt has succeeded.
+func (s *supervisor) interruptThenStopText(ctx context.Context, t target, text string, x actCtx) error {
+	if err := s.interruptCall(ctx, t); err != nil {
+		return fmt.Errorf("interrupt: %w", err)
+	}
+	if x.onInterrupted != nil {
+		x.onInterrupted()
+	}
+	if err := s.stopTextCall(ctx, t, text); err != nil {
+		return fmt.Errorf("submit after the interrupt: %w", err)
+	}
+	return nil
+}
+
+func (s *supervisor) interruptCall(ctx context.Context, t target) error {
+	return bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return s.d.Control.Interrupt(ctx, t.pid) })
+}
+
+func (s *supervisor) stopTextCall(ctx context.Context, t target, text string) error {
+	return bounded(ctx, control.CallTimeout, func(ctx context.Context) error { return s.d.Control.Submit(ctx, t.pid, text) })
 }
 
 func (s *supervisor) kill(ctx context.Context, name string) error {
@@ -667,6 +715,7 @@ type assistantLoop struct {
 	lastError string // the latest failure; cleared by a usage answer
 	reason    string // the latest non-empty ladder reason; cleared by a new session
 	cwdErr    string // the cwd error last logged, so it is logged once until it changes
+	ladderErr string // the ladder file error last logged (ladder_state_write_failed), until a write or removal succeeds
 	lastTick  time.Time
 
 	// Start ticks are the grid startGrid + n * a.Tick, startGrid being the
@@ -730,6 +779,24 @@ type session struct {
 	forceRepeat int
 	hintsRaised map[string]bool
 	prevID      string // the session id before the latest usage answer changed it
+
+	// The persisted ladder (ladderstate.go). owedReason is the text the owed
+	// message is built from and interrupted says the Interrupt call already
+	// succeeded; both are in the file. owedAttempts counts the failed attempts
+	// to hand the owed message over (memory only), undelivered says
+	// message_undelivered was logged, and owedSince is when the rung fired.
+	// written is what the file last held, fileWritten whether it exists and
+	// fileStale that a write failed or waits for the pane pid.
+	owedReason     string
+	interrupted    bool
+	owedAttempts   int
+	owedSince      time.Time
+	undelivered    bool
+	written        ladderKey
+	fileWritten    bool
+	fileStale      bool
+	ladderRestored bool // the adopted session's ladder came from the file
+	ladderResets   int
 
 	contextTokens   int64
 	contextFraction float64
@@ -851,6 +918,7 @@ func (l *assistantLoop) reconcile(ctx context.Context, now time.Time, startDue b
 		l.ended(ctx, now, nil) // gone without a dead pane: killed
 	}
 	if !ending(ctx) {
+		l.removeLadder(ctx) // no session: one cleanup rule for every pass that finds none
 		l.notRunning(ctx, now, startDue)
 	}
 }
@@ -879,7 +947,16 @@ func (l *assistantLoop) running(ctx context.Context, now time.Time) {
 			return
 		}
 		s.adoptPending = false
-		l.s.event(ctx, slog.LevelInfo, evAdopt, s.attrs()...)
+		restored, why := l.restoreLadder(ctx, now)
+		args := append(s.attrs(), "ladder_restored", restored)
+		if !restored {
+			args = append(args, "ladder_restore_reason", why)
+		}
+		l.s.event(ctx, slog.LevelInfo, evAdopt, args...)
+		if restored {
+			l.s.event(ctx, slog.LevelInfo, evLadderRestored, append(s.attrs(),
+				"restored_rung", s.ladder.Rung.String(), "restored_kind", s.ladder.Kind.String(), "owed_message", s.ladder.Owed)...)
+		}
 	}
 	// The exit ladder ignores the meters, a disabled assistant's ladder never
 	// reads them and a session at the kill rung is only killed again, so none
@@ -913,14 +990,25 @@ func (l *assistantLoop) running(ctx context.Context, now time.Time) {
 	}
 }
 
-// step takes the ladder's one step of the pass and performs its action. It
-// reports whether there was one.
+// step is the action phase of a pass (4.5 of the plan): at most one action.
+// An exit ladder at its kill rung with the graceful stop owed re-issues it
+// while fewer than two attempts have failed and the rung is younger than
+// grace.kill; otherwise Step is called once. A new action supersedes an owed
+// rung (message_dropped), is written to the ladder file with sent=false before
+// it runs and with sent=true once its call has succeeded; when Step takes no
+// action and a rung is owed, that rung's message is sent again, with the same
+// text and At. It reports whether Step took an action: a resend is not one (it
+// leaves the observation read of a non-meter ladder in place).
 func (l *assistantLoop) step(ctx context.Context, now time.Time, req bool, meters []ladder.Meter, idle time.Duration) bool {
 	s := l.sess
+	l.writeLadder(ctx, now) // a write that failed, or waited for the pane pid, is tried again
+	if l.graceReissue(now) {
+		l.resend(ctx, now)
+		return true // the kill rung: no observation read follows
+	}
 	prev := s.ladder
 	in := ladder.Input{Now: now, Enabled: l.a.Enabled, ExitRequested: req, Meters: meters, Idle: idle}
 	next, act, reason := ladder.Step(prev, in, l.s.grace)
-	s.ladder = next
 	if reason != "" {
 		l.reason = reason
 	}
@@ -928,17 +1016,38 @@ func (l *assistantLoop) step(ctx context.Context, now time.Time, req bool, meter
 		s.rungAt = next.At
 	}
 	if act == ladder.ActNone {
+		s.ladder = next
+		if next.Owed {
+			l.resend(ctx, now)
+		}
 		return false
 	}
-	x := actCtx{prev: prev, next: next, extra: l.actionExtras(now, act, prev, reason)}
+	// A repeated force kill is idempotent: it is not a new owed message, and it
+	// writes the file at its first fire only.
+	repeat := act == ladder.ActForceKill && prev.Rung == ladder.RungForceKill
+	if !repeat {
+		if prev.Owed && next.Rung != prev.Rung {
+			l.s.event(ctx, slog.LevelInfo, evMessageDropped, append(s.attrs(),
+				"superseded_rung", prev.Rung.String(), "to_rung", next.Rung.String(), "attempts", s.owedAttempts)...)
+		}
+		next.Owed = true
+		s.owedReason, s.interrupted, s.owedAttempts, s.undelivered, s.owedSince = reason, false, 0, false, next.At
+	}
+	s.ladder = next
+	x := actCtx{prev: prev, next: next, extra: l.actionExtras(now, act, prev, reason), onInterrupted: l.interruptedHook(ctx, now)}
 	s.skipped = append(s.skipped, skippedNames(prev, next, act)...)
 	if c := endCause(next, reason); c != "" {
 		s.cause = c
 	}
+	if !repeat {
+		l.writeLadder(ctx, now) // the message is owed from here on, whatever happens to this process
+	}
 	if act == ladder.ActGracefulStop {
 		l.publish(now) // the stop may block for grace.kill: show its rung meanwhile
 	}
-	if err := l.s.act(ctx, s.target, act, reason, x); err != nil && !ending(ctx) {
+	err := l.s.act(ctx, s.target, act, reason, x)
+	l.delivered(ctx, now, act, err)
+	if err != nil && !ending(ctx) {
 		l.fail(act.String(), err)
 	}
 	return true
@@ -1170,6 +1279,7 @@ func (l *assistantLoop) usage(ctx context.Context, now time.Time) []ladder.Meter
 	if u.SessionID != "" {
 		s.prevID = s.sessionID
 		s.sessionID = u.SessionID // current even after /clear changed it
+		l.checkSessionID(ctx, now, s.prevID, u.SessionID)
 	}
 	l.s.d.Blocks.Observe(u.Limits)
 	if u.Window != 0 && u.Window != l.a.Context.Window && !s.windowWarned {
@@ -1345,7 +1455,9 @@ func (l *assistantLoop) hints(now time.Time) []string {
 	if !s.noContextSince.IsZero() && now.Sub(s.noContextSince) >= timeout {
 		hints = append(hints, noContextHint(l.a.ID))
 	}
-	if s.ladder.NudgeIgnored {
+	if s.ladder.NudgeUndelivered {
+		hints = append(hints, nudgeUndeliveredHint)
+	} else if s.ladder.NudgeIgnored {
 		hints = append(hints, permissionPromptHint)
 	}
 	return hints
@@ -1412,6 +1524,7 @@ func uptime(s *session) time.Duration {
 func (l *assistantLoop) ended(ctx context.Context, now time.Time, d *tmux.DeadInfo) {
 	s := l.sess
 	l.sess = nil
+	l.removeLadder(ctx)
 	up := uptime(s)
 	requested := s != nil && s.exitSeen
 	if !requested {
@@ -1623,6 +1736,10 @@ func (l *assistantLoop) status(now time.Time) AssistantStatus {
 	st.MeterReadsTotal, st.MeterFailuresTotal = s.readsTotal, s.failsTotal
 	st.MeterReadMSMax1h = s.readMax.largest(now)
 	st.Hint = strings.Join(l.hints(now), "; ")
+	st.LadderRestored, st.LadderResets = s.ladderRestored, s.ladderResets
+	if s.ladder.Owed {
+		st.OwedRung, st.OwedAttempts, st.OwedSince = s.ladder.Rung.String(), s.owedAttempts, s.owedSince
+	}
 	return st
 }
 

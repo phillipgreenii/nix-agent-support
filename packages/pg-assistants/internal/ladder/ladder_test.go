@@ -653,3 +653,61 @@ func TestIdleDoesNotOverrideAHigherMeter(t *testing.T) {
 		t.Errorf("action %v reason %q, want an interrupt naming the context meter", act, reason)
 	}
 }
+
+// An interrupt due while the nudge's message is still owed marks
+// NudgeUndelivered, never NudgeIgnored: the session was not told, so its
+// silence says nothing about a permission prompt. A sent nudge marks
+// NudgeIgnored only. The owed flag is read, never changed, by Step.
+func TestInterruptDueOwedAndSentTable(t *testing.T) {
+	due := t0.Add(5 * time.Minute)
+	early := t0.Add(time.Minute)
+	nudged := func(k Kind, owed bool) State { return State{Kind: k, Rung: RungNudge, At: t0, Owed: owed} }
+	cases := []struct {
+		name          string
+		s             State
+		in            Input
+		act           Action
+		wantIgnored   bool
+		wantUndeliver bool
+	}{
+		{"meter ladder, nudge sent", nudged(KindMeter, false), enabled(due), ActInterrupt, true, false},
+		{"meter ladder, nudge owed", nudged(KindMeter, true), enabled(due), ActInterrupt, false, true},
+		{"disabled ladder, nudge sent", nudged(KindDisabled, false), disabled(due), ActInterrupt, true, false},
+		{"disabled ladder, nudge owed", nudged(KindDisabled, true), disabled(due), ActInterrupt, false, true},
+		{"meter wins the same call, nudge owed", nudged(KindMeter, true), enabled(due, contextMeter(0.96, "")), ActInterrupt, false, true},
+		{"not yet due, nudge owed", nudged(KindMeter, true), enabled(early), ActNone, false, false},
+		{"meter before the grace, nudge owed", nudged(KindMeter, true), enabled(early, contextMeter(0.96, "")), ActInterrupt, false, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, act, _ := Step(c.s, c.in, g)
+			if act != c.act {
+				t.Fatalf("action = %v, want %v", act, c.act)
+			}
+			if got.NudgeIgnored != c.wantIgnored {
+				t.Errorf("NudgeIgnored = %v, want %v", got.NudgeIgnored, c.wantIgnored)
+			}
+			if got.NudgeUndelivered != c.wantUndeliver {
+				t.Errorf("NudgeUndelivered = %v, want %v", got.NudgeUndelivered, c.wantUndeliver)
+			}
+			if got.Owed != c.s.Owed {
+				t.Errorf("Owed = %v, want it left as %v: the supervisor owns it", got.Owed, c.s.Owed)
+			}
+		})
+	}
+}
+
+// The stall kill is not an owed message, but a nudge that was never delivered
+// stays undelivered through it, so the hint survives.
+func TestToKillCopiesNudgeUndelivered(t *testing.T) {
+	got := ToKill(State{Kind: KindMeter, Rung: RungNudge, At: t0, NudgeUndelivered: true, NudgeIgnored: true, Owed: true}, t0.Add(time.Minute))
+	if !got.NudgeUndelivered || !got.NudgeIgnored {
+		t.Errorf("ToKill = %+v, want NudgeUndelivered and NudgeIgnored kept", got)
+	}
+	if got.Owed {
+		t.Errorf("ToKill = %+v, want Owed dropped", got)
+	}
+	if got.Rung != RungKill || !got.At.Equal(t0.Add(time.Minute)) {
+		t.Errorf("ToKill = %+v, want the kill rung at the call time", got)
+	}
+}
