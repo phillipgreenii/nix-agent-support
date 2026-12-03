@@ -269,6 +269,9 @@ and the container's own priority, then:
    brief-violation to flag (orchestrator-only verbs — the `pb:drain-implementer` agent
    definition's verb list), regardless
    of what else the report says (bead `tc-eidt`, incident `tc-6zps`).
+   Validation runs, lander briefs and the lander itself MUST use the shared `GOCACHE` the
+   `build-tmp` module exports (agent rule L-5) and MUST NOT set a private one unless the
+   documented cache error occurred.
 
 6. **LAND via a dedicated LANDER SUBAGENT.** Read `references/land.md` in full now:
    it holds the pinned-session check, the lander brief, the verdict verification and

@@ -2365,6 +2365,30 @@
                     touch $out
                   '';
 
+              # Shared Go build cache (agent rule L-5): no pb plugin file sets a private GOCACHE
+              # or names a go-build-* cache, and drain-one tells validation and landing to use the
+              # shared one.
+              test-pb-shared-gocache =
+                let
+                  sharedGocacheSrc = lib.fileset.toSource {
+                    root = ./claude-marketplace;
+                    fileset = ./claude-marketplace/pb;
+                  };
+                in
+                pkgs.runCommand "test-pb-shared-gocache"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export PBD_PB_DIR="${sharedGocacheSrc}/pb"
+                    bats --verbose-run ${./tests/pb-shared-gocache.bats}
+                    touch $out
+                  '';
+
               # Drain brief diet (ADR 0132): the drain agents carry their standing constraints
               # and report block, the drain-one briefs are pointers with one fixed version
               # sentence whose token agrees everywhere, and the moved rules left delegate.md's

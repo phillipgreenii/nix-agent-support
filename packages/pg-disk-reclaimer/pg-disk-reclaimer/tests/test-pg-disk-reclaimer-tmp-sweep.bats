@@ -1248,3 +1248,22 @@ mkunits() { # three top-level dirs, each holding two idle depth-3 units
   [ ! -e "$ROOT/a1/proj/u1" ]
   [[ $output == *"removed=5 "* ]]
 }
+
+# ----- the private Go cache fallback (agent rule L-5) ---------------------------
+
+@test "build-tmp: a private go-build-<session> fallback cache idle past two days is removed at level 1, a fresh one is kept" {
+  need_ps
+  mkroot
+  mkdir -p "$ROOT/go-build-oldsession/ab" "$ROOT/go-build-newsession/cd"
+  : >"$ROOT/go-build-oldsession/ab/entry"
+  : >"$ROOT/go-build-newsession/cd/entry"
+  age "$ROOT/go-build-oldsession" $((3 * 24 * 60))
+  bsweep dry 1440
+  [ "$status" -eq 0 ]
+  listed "$ROOT/go-build-oldsession"
+  refute grep -F "go-build-newsession" <<<"$output"
+  bsweep apply 1440
+  [ "$status" -eq 0 ]
+  [ ! -e "$ROOT/go-build-oldsession" ]
+  [ -f "$ROOT/go-build-newsession/cd/entry" ]
+}
