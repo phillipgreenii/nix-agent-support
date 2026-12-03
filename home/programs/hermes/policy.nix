@@ -373,7 +373,14 @@ rec {
         enabled = false;
         send = false;
       };
-      security.allow_lazy_installs = false;
+      security = {
+        allow_lazy_installs = false;
+        # Hermes's RedactingFormatter masks secrets in its own logs while this is on. It is the
+        # default, pinned here because agent.log and errors.log are shipped to Loki. The managed
+        # .env pins HERMES_REDACT_SECRETS too (mkManagedEnv): the process reads the variable, and
+        # copies this key into it only when the variable is unset.
+        redact_secrets = true;
+      };
       updates.check = false;
       monitoring = {
         install_id = installId;
@@ -390,5 +397,8 @@ rec {
 
   # The managed .env: SEARXNG_URL is an environment value in Hermes, not a config key.
   # It is a loopback address, not a secret; no vendor key ever belongs here.
-  mkManagedEnv = { searxngUrl }: "SEARXNG_URL=${searxngUrl}\n";
+  # HERMES_REDACT_SECRETS pins secret redaction in Hermes's logs. Hermes copies
+  # security.redact_secrets into that variable only while it is unset, so a user HERMES_HOME/.env
+  # or the process environment would otherwise win; the managed .env loads last, with override.
+  mkManagedEnv = { searxngUrl }: "SEARXNG_URL=${searxngUrl}\nHERMES_REDACT_SECRETS=true\n";
 }

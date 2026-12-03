@@ -2824,10 +2824,11 @@
                     touch $out
                   '';
 
-              # Shared Grafana dashboard lint (bead pg2-qd4voe.9): every static
-              # packages/*/grafana/*.json (the glob excludes grafana/alerting/) must
-              # pass lint-grafana-dashboards with the fixed-window rule L1 promoted
-              # to an error. Lint package: phillipgreenii-nix-base (bead pg2-rkgr6e).
+              # Shared Grafana dashboard lint (bead pg2-qd4voe.9): an EXPLICIT list of
+              # static dashboards (packages/*/grafana/*.json and module directories
+              # such as home/programs/hermes/grafana/; never grafana/alerting/) that
+              # must pass lint-grafana-dashboards with the fixed-window rule L1
+              # promoted to an error. Lint package: phillipgreenii-nix-base (bead pg2-rkgr6e).
               test-grafana-dashboards-lint =
                 pkgs.runCommand "test-grafana-dashboards-lint"
                   {
@@ -2845,7 +2846,8 @@
                       ${./packages/pg-disk-reclaimer/grafana/pg-disk-reclaimer.json} \
                       ${./packages/pg-rescue/grafana/pg-rescue-runs.json} \
                       ${./packages/pg-repo-runner/grafana/pg-repo-runner.json} \
-                      ${./packages/pg-task-focus/grafana/pg-task-focus.json}
+                      ${./packages/pg-task-focus/grafana/pg-task-focus.json} \
+                      ${./home/programs/hermes/grafana/hermes.json}
                     touch $out
                   '';
 
@@ -14265,6 +14267,9 @@
               test-hermes-darwin-module = hermesChecks.darwinModule;
               test-hermes-observability = hermesChecks.observability;
               test-hermes-alert-rules = hermesChecks.alertRules;
+              # The Grafana dashboard: structure, the streams, gauges and fields it reads, that every
+              # query parses, and the raw-log pipelines against fixture lines.
+              test-hermes-grafana-dashboard = hermesChecks.grafanaDashboard;
 
               # Gateway cron jobs (design 7.8): the declaration option and its cadence record, the
               # wake-gate scripts against fixture command outputs with the static rules and the

@@ -1,6 +1,6 @@
 # Observability checks for home/programs/hermes and darwin/modules/hermes (design 7.10), imported
 # by tests/hermes-checks.nix and consumed as checks.<system>.test-hermes-darwin-module,
-# test-hermes-observability and test-hermes-alert-rules.
+# test-hermes-observability, test-hermes-alert-rules and test-hermes-grafana-dashboard.
 #
 # All values are EXAMPLE values.
 {
@@ -29,13 +29,14 @@ let
     pkgs.gnugrep
     pkgs.coreutils
   ];
-  # the grafana alert folder list the stack allows (one title per line)
-  allowedFolders = [
-    "Host"
-    "Daemon Health"
-    "Claude Agents"
-    "Work"
-    "Build & Nix"
+  # the grafana folder titles the stack allows (defined once, in the darwin module test)
+  inherit (darwin) allowedFolders;
+  dashboardFile = ../home/programs/hermes/grafana/hermes.json;
+  dashboardFixtures = ./hermes/grafana-fixtures;
+  # every Loki service name the module registers: the JSONL sources plus the two raw logs
+  serviceNames = lib.mapAttrsToList (_: s: s.serviceName) obsData.sources ++ [
+    obsData.errorsServiceName
+    obsData.agentLogServiceName
   ];
 in
 {
@@ -194,6 +195,123 @@ in
 
         echo "--- the metric names are Hermes's real gauges after the collector's OTLP translation"
         ${python} -I ${./hermes/alert_metrics_test.py} <<<"$json"
+
+        touch $out
+      '';
+
+  # The Grafana dashboard (home/programs/hermes/grafana/hermes.json), with no Grafana, Loki or
+  # Prometheus running: structure, which Loki streams it reads, the Hermes gauge and JSONL field
+  # names (dashboard_queries_test.py), that every PromQL and LogQL query parses (promtool, logcli),
+  # the raw-log pipelines against fixture lines (logcli --stdin), and the alert list's filter
+  # against the rule titles. The JSONL panels cannot run through logcli --stdin (stdin lines carry
+  # no structured metadata), so their field names are pinned by the schema step instead.
+  grafanaDashboard =
+    pkgs.runCommand "test-hermes-grafana-dashboard"
+      {
+        nativeBuildInputs = tools ++ [
+          pkgs.prometheus.cli
+          pkgs.grafana-loki
+        ];
+        DECISION_ACTIONS = lib.concatStringsSep " " obsData.decisionActions;
+        DASHBOARD_SOURCES = builtins.toJSON (lib.mapAttrs (_: s: s.serviceName) obsData.sources);
+        SERVICE_NAMES = lib.concatStringsSep " " serviceNames;
+      }
+      ''
+        export HOME="$TMPDIR"
+        export HERMES_SITE=${site}
+        export PYTHONDONTWRITEBYTECODE=1
+        d=${dashboardFile}
+        fx=${dashboardFixtures}
+        alerts=${alertsFile}
+        fail() { echo "FAIL: $*" >&2; exit 1; }
+        subst() { sed 's/\$__range/1h/g; s/\$__interval/1m/g; s/\$__rate_interval/1m/g'; }
+
+        echo "--- structure"
+        jq -e '.uid == "hermes"' "$d" >/dev/null || fail "uid is not hermes"
+        jq -e '[.panels[] | select(.type == "row")] | length == 8' "$d" >/dev/null || fail "want 8 rows"
+        jq -e '[.panels[] | select(.type != "row")] | length == 37' "$d" >/dev/null || fail "want 37 panels"
+        jq -e '[.panels[] | select(.type == "row") | .collapsed] | all(. == false)' "$d" >/dev/null || fail "a row is collapsed"
+        jq -e '[.panels[].id] | length == (unique | length)' "$d" >/dev/null || fail "panel ids are not unique"
+        jq -e '(.templating.list // []) | length == 0' "$d" >/dev/null || fail "one Hermes per machine: no template variables"
+        jq -e '[.panels[] | select(.type == "alertlist")] | length == 1' "$d" >/dev/null || fail "want exactly one alertlist"
+        jq -e '[.panels[].targets[]?] | length > 0 and all(.datasource.type as $t | ($t == "prometheus" or $t == "loki") and .datasource.uid == $t)' "$d" >/dev/null ||
+          fail "a target's datasource is not prometheus or loki"
+        jq -e '[.panels[] | select(.type != "row" and .type != "alertlist") | (.targets // []) | length > 0] | all' "$d" >/dev/null ||
+          fail "a panel has no query"
+        if grep -Eq 'https?://|/Users/|/home/' "$d"; then fail "the dashboard names an absolute URL or a home path"; fi
+        # every window follows the time picker ($__range, or $__interval with a panel interval)
+        if jq -r '.panels[].targets[]?.expr' "$d" | grep -E '\[[0-9]+(ms|s|m|h|d|w)\]'; then
+          fail "a query has a literal window; use [\$__range] or [\$__interval]"
+        fi
+
+        echo "--- the Loki streams it reads are exactly the registered ones"
+        read_names="$(jq -r '.panels[].targets[]? | select(.datasource.type == "loki") | .expr' "$d" | grep -oP 'service_name="\K[^"]+' | sort -u)"
+        want_names="$(printf '%s\n' $SERVICE_NAMES | sort -u)"
+        [ "$read_names" = "$want_names" ] || fail "Loki streams read: $(echo $read_names), registered: $(echo $want_names)"
+        jq -e '[.panels[].targets[]? | select(.datasource.type == "loki") | .expr | test("service_name=\"")] | all' "$d" >/dev/null ||
+          fail "a Loki target has no service_name selector"
+
+        echo "--- Hermes gauge names and JSONL field names"
+        ${python} -I ${./hermes}/dashboard_queries_test.py "$d"
+
+        echo "--- every PromQL query parses (promtool)"
+        jq '{groups: [{name: "hermes-dashboard", rules: [[.panels[].targets[]? | select(.datasource.type == "prometheus")] | to_entries[]
+              | {record: "hermes_dashboard:q\(.key)", expr: (.value.expr | gsub("\\$__range"; "1h") | gsub("\\$__(rate_)?interval"; "1m"))}]}]}' \
+          "$d" > "$TMPDIR/rules.yaml"
+        [ "$(jq '.groups[0].rules | length' "$TMPDIR/rules.yaml")" -gt 0 ] || fail "no Prometheus targets"
+        promtool check rules "$TMPDIR/rules.yaml" || fail "a PromQL query does not parse"
+
+        echo "--- every LogQL query parses (logcli)"
+        n="$(jq '[.panels[].targets[]? | select(.datasource.type == "loki")] | length' "$d")"
+        for i in $(seq 0 $((n - 1))); do
+          e="$(jq -r --argjson i "$i" '[.panels[].targets[]? | select(.datasource.type == "loki")][$i].expr' "$d" | subst)"
+          if parsed="$(logcli query --stdin --quiet "$e" </dev/null 2>&1)"; then rc=0; else rc=$?; fi
+          case "$parsed" in
+            *"metrics Query: not supported"*) ;;
+            "") [ "$rc" = 0 ] || fail "Loki query $i exited $rc: $e" ;;
+            *) fail "Loki query $i does not parse: $e: $parsed" ;;
+          esac
+        done
+        echo "$n Loki queries parse"
+
+        echo "--- the raw-log pipelines against the fixtures"
+        expr_of() { jq -r --arg t "$1" --arg r "$2" '.panels[] | select(.title == $t) | .targets[] | select(.refId == $r) | .expr' "$d"; }
+        # the Nth log pipeline inside count_over_time(... [$__range]) of an expression on stdin
+        pipe() { grep -oP 'count_over_time\(\K.*?(?= \[\$__range\])' | sed -n "$1p"; }
+        run() { logcli query --stdin --quiet --output=raw "$1" <"$2"; }
+        # the distinct non-empty values of label $2 the pipeline $1 extracts from file $3
+        extracted() { run "$1 | line_format \"{{.$2}}\"" "$3" | grep . | sort -u | paste -sd, -; }
+
+        p="$(expr_of 'Errors and warnings by logger in range' A | pipe 1)"
+        [ -n "$p" ] || fail "no pipeline in the logger panel"
+        got="$(extracted "$p" logger "$fx/errors.log")"
+        [ "$got" = cron.scheduler,gateway.platforms,gateway.run,tools.approval ] || fail "loggers: got $got"
+
+        p="$(expr_of 'Approval blocks in range' A | pipe 1)"
+        [ "$(run "$p" "$fx/errors.log" | grep -c .)" = 1 ] || fail "approval blocks: want 1 line"
+
+        woken="$(expr_of 'Cron runs in range' A | pipe 1)"
+        quiet="$(expr_of 'Cron runs in range' B | pipe 1)"
+        [ "$(extracted "$woken" cron_job "$fx/agent.log")" = check-example-woken ] || fail "woken runs: $(extracted "$woken" cron_job "$fx/agent.log")"
+        [ "$(extracted "$quiet" cron_job "$fx/agent.log")" = check-example-quiet,usage-export ] || fail "quiet runs: $(extracted "$quiet" cron_job "$fx/agent.log")"
+        rate="$(expr_of 'Wake rate of the checks in range' A)"
+        [ "$(pipe 1 <<<"$rate")" = "$woken" ] && [ "$(pipe 2 <<<"$rate")" = "$woken" ] || fail "the wake rate does not count the same woken runs as the stat"
+        checks="$(pipe 3 <<<"$rate")"
+        case "$checks" in "$quiet "*) ;; *) fail "the wake rate's quiet pipeline does not extend the stat's: $checks" ;; esac
+        [ "$(extracted "$checks" cron_job "$fx/agent.log")" = check-example-quiet ] || fail "quiet checks: $(extracted "$checks" cron_job "$fx/agent.log")"
+
+        recent="$(expr_of 'Recent cron runs' A)"
+        run "$recent" "$fx/agent.log" > "$TMPDIR/recent"
+        [ "$(grep -c . "$TMPDIR/recent")" = 4 ] || fail "recent cron runs: want 4 lines, got $(cat "$TMPDIR/recent")"
+        if grep -q 'scheduler tick' "$TMPDIR/recent"; then fail "recent cron runs selected the unrelated scheduler line"; fi
+
+        echo "--- the alert list's filter matches every rule title"
+        name="$(jq -r '.panels[] | select(.type == "alertlist") | .options.alertName | ascii_downcase' "$d")"
+        [ -n "$name" ] || fail "the alert list has no name filter"
+        yq -o=json -I=0 '.' "$alerts" | jq -e --arg n "$name" '[.groups[].rules[].title | ascii_downcase | contains($n)] | all' >/dev/null ||
+          fail "a rule title does not contain the alert list's filter $name"
+        jq -e --arg n "$name" '[.links[] | select(.url | contains("search=" + $n))] | length == 1' "$d" >/dev/null ||
+          fail "want one link to the alert rules filtered by $name"
 
         touch $out
       '';

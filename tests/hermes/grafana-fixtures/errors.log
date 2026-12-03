@@ -1,0 +1,4 @@
+2026-12-01 09:00:00,101 WARNING gateway.platforms: example warning without a session tag
+2026-12-01 09:01:00,202 WARNING [local-example-session] gateway.run: example warning with a session tag
+2026-12-01 09:02:00,303 WARNING tools.approval: User deny rule 'example-rule' blocked command: example-command
+2026-12-01 09:03:00,404 ERROR cron.scheduler: example error

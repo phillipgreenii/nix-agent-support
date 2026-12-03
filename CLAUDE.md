@@ -396,11 +396,16 @@ Observability (`observability.logDir`, `observability.otlpEndpoint`): the manage
 export, the gateway-health export and a `post_tool_call` hook (`hermes-tool-call-log`); `hermes-decision-record`
 and `hermes-usage-export` are on the user's PATH. All three write JSONL under `logDir/<source>/`, and
 `darwin/modules/hermes` (which follows the HM flag like the pg-task-focus module) registers the same
-paths as log sources, plus Hermes's own `errors.log` raw, and the rule file
+paths as log sources, plus Hermes's own `errors.log` and `agent.log` raw (`hermes-errors`, and
+`hermes-agent` at the exact file, never a glob, because Hermes rotates it), the rule file
 `home/programs/hermes/alerting/hermes-alerts.yaml` (series named as the collector's
-UnderscoreEscapingWithoutSuffixes translation spells them). A new rule uid must also be classified in the
-deployment's probe registration. Checks: `test-hermes-darwin-module`, `test-hermes-observability`,
-`test-hermes-alert-rules`.
+UnderscoreEscapingWithoutSuffixes translation spells them) and the dashboard
+`home/programs/hermes/grafana/hermes.json` (provider `hermes`, folder "Claude Agents"). Because both raw logs
+leave the process, the managed scope pins `security.redact_secrets` and the managed `.env` pins
+`HERMES_REDACT_SECRETS`. A new rule uid must also be classified in the deployment's probe registration.
+Checks: `test-hermes-darwin-module`, `test-hermes-observability`, `test-hermes-alert-rules`,
+`test-hermes-grafana-dashboard` and `test-grafana-dashboards-lint` (README section "Grafana dashboard
+(observability)").
 
 ### pg-repo-runner alerts and dashboard
 

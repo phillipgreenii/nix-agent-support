@@ -3,7 +3,9 @@
 Run by checks.<system>.test-hermes-managed-scope with the package's own Python and
 HERMES_SITE pointing at its site-packages. HERMES_MANAGED_DIR is the rendered directory;
 HERMES_HOME is a throwaway home whose user config.yaml sets values that conflict with every
-managed key, so a value that survives from the user file is a managed-scope failure.
+managed key, so a value that survives from the user file is a managed-scope failure. A user
+HERMES_HOME/.env that turns secret redaction off is written here too: the managed .env loads after
+it with override, so the pin must survive it.
 
 argv: <searxng-url> <install-id> <otlp-endpoint> <tool-call-hook-command>
 """
@@ -17,11 +19,16 @@ site.addsitedir(os.environ["HERMES_SITE"])
 
 searxng_url, install_id, otlp_endpoint, hook_command = sys.argv[1:5]
 
+# Written before any Hermes import, so no import-time dotenv load can miss it.
+home = os.environ["HERMES_HOME"]
+with open(os.path.join(home, ".env"), "w") as f:
+    f.write("HERMES_REDACT_SECRETS=false\n")
+os.environ.pop("HERMES_REDACT_SECRETS", None)
+
 from hermes_cli.config import load_config  # noqa: E402
 from hermes_cli.managed_scope import load_managed_env, get_managed_dir  # noqa: E402
 
 # The user file the test planted must really be loaded (otherwise "managed wins" is vacuous).
-home = os.environ["HERMES_HOME"]
 user_cfg = json.load(open(os.path.join(home, "config.yaml")))
 assert user_cfg["model"]["default"] == "user-model", "fixture user config missing"
 
@@ -54,6 +61,7 @@ expected = {
     "telemetry.shared_metrics.enabled": False,
     "telemetry.shared_metrics.send": False,
     "security.allow_lazy_installs": False,
+    "security.redact_secrets": True,
     "updates.check": False,
     "monitoring.install_id": install_id,
     "monitoring.export.otlp.enabled": True,
@@ -119,6 +127,20 @@ if [h.command for h in specs] != [hook_command]:
 
 if load_managed_env().get("SEARXNG_URL") != searxng_url:
     failures.append("managed .env SEARXNG_URL: %r" % (load_managed_env(),))
+if load_managed_env().get("HERMES_REDACT_SECRETS") != "true":
+    failures.append("managed .env HERMES_REDACT_SECRETS: %r" % (load_managed_env(),))
+
+# The redaction flag as Hermes's startup publishes it: the user .env says false and loads first,
+# the managed .env loads last with override. Both readings must end at "true".
+from hermes_cli.env_loader import load_hermes_dotenv, resolve_home_dotenv  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+layered = resolve_home_dotenv(Path(home))
+if layered.get("HERMES_REDACT_SECRETS") != "true":
+    failures.append("dotenv layers: HERMES_REDACT_SECRETS %r, want 'true' over the user .env" % layered.get("HERMES_REDACT_SECRETS"))
+load_hermes_dotenv(hermes_home=home)
+if os.environ.get("HERMES_REDACT_SECRETS") != "true":
+    failures.append("after load_hermes_dotenv: HERMES_REDACT_SECRETS %r, want 'true'" % os.environ.get("HERMES_REDACT_SECRETS"))
 
 if failures:
     print("managed scope not honoured:\n  " + "\n  ".join(failures), file=sys.stderr)

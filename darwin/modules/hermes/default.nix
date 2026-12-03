@@ -33,10 +33,11 @@ in
     ];
 
     phillipgreenii.observability = {
-      # The three JSONL logs Hermes's tooling writes (the tool-call hook, the decision-record
-      # writer, the usage export) and Hermes's own errors.log, read RAW: Hermes's logger writes
-      # plain text, and the lapsed-login rule needs a line that no model turn writes. None is an
-      # error stream, so the generic error-rate alert is off for each.
+      # The four JSONL logs Hermes's tooling writes (the tool-call hook, the decision-record
+      # writer, the usage export, the notifier) and Hermes's own errors.log and agent.log, read
+      # RAW: Hermes's logger writes plain text, the lapsed-login rule needs a line that no model
+      # turn writes, and the dashboard counts the cron scheduler's run lines in agent.log. None
+      # is an error stream, so the generic error-rate alert is off for each.
       logSources = lib.mapAttrs (_: s: {
         inherit (s) path format serviceName;
         errorAlert.enable = false;
@@ -46,6 +47,14 @@ in
       # Claude login; the metric names are the ones the OTLP translation produces, noted in the
       # file. The group's folder is "Daemon Health".
       alertRuleFiles = [ ../../../home/programs/hermes/alerting/hermes-alerts.yaml ];
+
+      # The dashboard (gateway health, cron runs, tokens, tool calls, decisions, notifications,
+      # errors). Its folder converges with other "Claude Agents" dashboards by title; never pin a
+      # folderUid. Rendered only while the observability UI is on.
+      dashboardProviders.hermes = {
+        folder = "Claude Agents";
+        dashboards = [ ../../../home/programs/hermes/grafana/hermes.json ];
+      };
     };
   };
 }

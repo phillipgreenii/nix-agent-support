@@ -13,6 +13,26 @@
   evalHermes,
 }:
 let
+  # The Grafana folder titles the stack allows (mirrors nix-repo-base lib.grafanaFolders). Exported
+  # so the observability checks judge the rule file and the dashboard against the same list.
+  allowedFolders = [
+    "Host"
+    "Daemon Health"
+    "Claude Agents"
+    "Work"
+    "Build & Nix"
+  ];
+
+  dashboardProviderSubmodule = {
+    options = {
+      folder = lib.mkOption { type = lib.types.enum allowedFolders; };
+      dashboards = lib.mkOption {
+        type = lib.types.listOf lib.types.path;
+        default = [ ];
+      };
+    };
+  };
+
   logSourceSubmodule =
     { name, ... }:
     {
@@ -67,6 +87,10 @@ let
               alertRuleFiles = lib.mkOption {
                 type = lib.types.listOf lib.types.path;
                 default = [ ];
+              };
+              dashboardProviders = lib.mkOption {
+                type = lib.types.attrsOf (lib.types.submodule dashboardProviderSubmodule);
+                default = { };
               };
             };
           };
@@ -123,12 +147,14 @@ let
   obsOf = c: c.phillipgreenii.observability;
   hm = (hermesUser { }).phillipgreenii.programs.hermes;
   ruleFile = ../home/programs/hermes/alerting/hermes-alerts.yaml;
+  dashboardFile = ../home/programs/hermes/grafana/hermes.json;
   ruleFileText = builtins.readFile ruleFile;
   obsData = import ../home/programs/hermes/observability.nix { inherit lib; };
 
   cases = {
     registersEverySourceWhenBothGatesOpen =
       builtins.attrNames (obsOf enabled).logSources == [
+        "hermes-agent"
         "hermes-decisions"
         "hermes-errors"
         "hermes-notifications"
@@ -136,10 +162,23 @@ let
         "hermes-usage"
       ];
     alertRuleFileRegistered = (obsOf enabled).alertRuleFiles == [ ruleFile ];
+    dashboardRegistered =
+      (obsOf enabled).dashboardProviders == {
+        hermes = {
+          folder = "Claude Agents";
+          dashboards = [ dashboardFile ];
+        };
+      };
     inertWithoutObservability =
-      (obsOf obsOff).logSources == { } && (obsOf obsOff).alertRuleFiles == [ ];
-    inertWithoutAHermesUser = (obsOf noUser).logSources == { } && (obsOf noUser).alertRuleFiles == [ ];
-    inertWithoutAnyUser = (obsOf noUsersAtAll).logSources == { };
+      (obsOf obsOff).logSources == { }
+      && (obsOf obsOff).alertRuleFiles == [ ]
+      && (obsOf obsOff).dashboardProviders == { };
+    inertWithoutAHermesUser =
+      (obsOf noUser).logSources == { }
+      && (obsOf noUser).alertRuleFiles == [ ]
+      && (obsOf noUser).dashboardProviders == { };
+    inertWithoutAnyUser =
+      (obsOf noUsersAtAll).logSources == { } && (obsOf noUsersAtAll).dashboardProviders == { };
     pathsAreTheHomeModulesLogSources = lib.all (
       n: (obsOf enabled).logSources.${n}.path == hm.observability.logSources.${n}.path
     ) (builtins.attrNames hm.observability.logSources);
@@ -148,15 +187,23 @@ let
       && (obsOf enabled).logSources.hermes-decisions.format == "jsonl"
       && (obsOf enabled).logSources.hermes-usage.format == "jsonl"
       && (obsOf enabled).logSources.hermes-notifications.format == "jsonl"
-      && (obsOf enabled).logSources.hermes-errors.format == "raw";
+      && (obsOf enabled).logSources.hermes-errors.format == "raw"
+      && ((obsOf enabled).logSources.hermes-agent.format or null) == "raw";
     # a decision record or a tool call is not an error: the generic error-rate alert stays off
     noGenericErrorAlertOnOurSources = lib.all (s: !s.errorAlert.enable) (
       builtins.attrValues (obsOf enabled).logSources
     );
     errorsSourceIsHermesOwnErrorLog =
       (obsOf enabled).logSources.hermes-errors.path == "${hm.hermesHome}/logs/errors.log";
+    # the EXACT file, never a glob: Hermes rotates agent.log into agent.log.1..3, which a glob
+    # would ingest again
+    agentSourceIsHermesAgentLog =
+      ((obsOf enabled).logSources.hermes-agent.path or null) == "${hm.hermesHome}/logs/agent.log"
+      && ((obsOf enabled).logSources.hermes-agent.format or null) == "raw"
+      && ((obsOf enabled).logSources.hermes-agent.serviceName or null) == "hermes-agent";
     optionsMoveTheSources =
       (obsOf moved).logSources.hermes-errors.path == "/example/hermes-home/logs/errors.log"
+      && ((obsOf moved).logSources.hermes-agent.path or null) == "/example/hermes-home/logs/agent.log"
       && (obsOf moved).logSources.hermes-decisions.path == "/example/logs/hermes-decisions/*.jsonl";
     twoHermesUsersFailAnAssertion = lib.any (a: !a.assertion) twoUsers.assertions;
     oneHermesUserPassesEveryAssertion = lib.all (a: a.assertion) enabled.assertions;
@@ -165,6 +212,6 @@ let
   };
 in
 {
-  inherit cases enabled;
+  inherit cases enabled allowedFolders;
   failures = lib.attrNames (lib.filterAttrs (_: ok: !ok) cases);
 }

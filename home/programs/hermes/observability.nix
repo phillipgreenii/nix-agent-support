@@ -32,9 +32,15 @@ rec {
     };
   };
 
-  # Hermes's own error log (agent.log is INFO and louder). It is written by Hermes's logging, not
-  # by a model turn, which is why the lapsed-login rule can read it while the login is lapsed.
+  # Hermes's own logs, both written by Hermes's logging (not by a model turn) and both shipped raw.
+  # errors.log holds WARNING and above: the lapsed-login rule reads it, which works while the
+  # login is lapsed, and the dashboard's error panels read it. agent.log is INFO and louder: it is
+  # the only place the cron scheduler records a woken run (`Running job ...`) and a quiet one
+  # (`wakeAgent=false, skipping agent run`), which the dashboard counts. WARNING and ERROR lines
+  # therefore appear in both streams. Secret redaction is pinned on in the managed scope
+  # (policy.nix) because agent.log leaves the Hermes process this way.
   errorsServiceName = "hermes-errors";
+  agentLogServiceName = "hermes-agent";
 
   # The decision-record action vocabulary (design 7.10: none, comment, filed, handed off, notified).
   decisionActions = [
@@ -67,6 +73,13 @@ rec {
         path = "${hermesHome}/logs/errors.log";
         format = "raw";
         serviceName = errorsServiceName;
+      };
+      # The EXACT file, never a glob: Hermes rotates agent.log at 5 MB into agent.log.1..3, and a
+      # glob would ingest each rotated file again.
+      ${agentLogServiceName} = {
+        path = "${hermesHome}/logs/agent.log";
+        format = "raw";
+        serviceName = agentLogServiceName;
       };
     };
 }

@@ -1,0 +1,6 @@
+2026-12-01 09:00:00,101 INFO cron.scheduler: Running job 'check-example-woken' (ID: example-id-1)
+2026-12-01 09:00:05,202 INFO cron.scheduler: Job 'check-example-woken' completed successfully
+2026-12-01 09:05:00,303 INFO cron.scheduler: Job 'check-example-quiet' (ID: example-id-2): wakeAgent=false, skipping agent run
+2026-12-01 09:10:00,404 INFO cron.scheduler: Job 'usage-export' (ID: example-id-3): wakeAgent=false, skipping agent run
+2026-12-01 09:15:00,505 INFO cron.scheduler: example scheduler tick with 9 jobs enabled
+2026-12-01 09:16:00,606 INFO gateway.run: example unrelated line

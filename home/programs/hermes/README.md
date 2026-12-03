@@ -252,6 +252,62 @@ statement) and `test-hermes-notify` (the installed command against a `pg-osx-not
 its argv: flags, refusal without a key, dedupe, owner skip, rate cap, records, digest counts from
 fixture records).
 
+## Grafana dashboard (observability)
+
+`darwin/modules/hermes` registers `grafana/hermes.json` (uid `hermes`, title `Hermes`) as the
+dashboard provider `hermes` in the folder "Claude Agents", under the same gate as the log sources
+and the alert rules: the observability stack is on and exactly one `home-manager.users.<u>` enables
+Hermes. Grafana shows it only while the observability UI is on. There are no template variables
+(one Hermes per machine), the default range is the last 7 days, and a link opens the alert rules
+filtered by `hermes`.
+
+| Row                         | Reads                                                | Shows                                                                                         |
+| --------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Status and alerts           | the alert rules, `hermes_gateway_*`, `hermes_cron_*` | the rules whose title contains `hermes`, gateway up and state, overdue jobs, heartbeat, store |
+| Gateway (Prometheus)        | `hermes_gateway_*`                                   | agents and background work, restart requested, status and load over time                      |
+| Cron scheduler (Prometheus) | `hermes_cron_*`                                      | jobs enabled and running, catch-ups, store-skipped runs, heartbeat and job counts over time   |
+| Cron runs (Loki)            | `hermes-agent` (agent.log)                           | woken and quiet runs, the wake rate of the checks, runs per day by job, the recent run lines  |
+| Tokens and cache (Loki)     | `hermes-usage`                                       | the newest rolling 24 h window's tokens, cache hit rate, sessions and API calls               |
+| Tool calls (Loki)           | `hermes-tool-calls`                                  | calls by tool, per day, p95 duration of the tool itself, recent terminal commands             |
+| Decisions and notifications | `hermes-decisions`, `hermes-notifications`           | decision records by action, duplicates avoided, notifications sent and suppressed             |
+| Errors and approvals (Loki) | `hermes-errors` (errors.log)                         | warnings and errors per hour and by logger, approval blocks and their lines                   |
+
+- A woken run is the scheduler's `Running job '<name>'` line and a quiet one is its
+  `wakeAgent=false, skipping agent run` line. Loki can count them only from agent.log (they are
+  also in the `cron/output` files and the Tempo `hermes.cron_execution` spans, which the dashboard
+  does not read). The `hermes_cron_store_skipped_runs` gauge counts runs skipped while the cron
+  store was unwritable, which is NOT the quiet count. The wake rate leaves out `usage-export` and
+  `daily-digest`, which never wake the agent.
+- The usage lines are hourly, each a rolling 24 h window, so the token panels read the newest line
+  (`last_over_time ... by (service_name)`) and never sum lines. They are lower bounds.
+- "Duplicates avoided" counts decision records whose `--bead` is not `none` and whose action is not
+  `filed`. `--bead` is the owning bead found BEFORE acting (the decision-record writer's own
+  definition), so such a record is a finding that already had an owner.
+- The decision panels stay empty until Hermes records its decisions with `hermes-decision-record`
+  (empty means no records, not no wakes: the cron runs row counts wakes). Approval prompts answered
+  in the UI are not logged, so the approval panels show only deny-rule, hardline, sudo-guard and
+  fail-closed blocks.
+
+agent.log is the raw source `hermes-agent`, registered at the exact `HERMES_HOME/logs/agent.log`
+with the generic error-rate alert off. A raw source starts at the end of the file, so the cron-run
+counts start when the source is registered. Hermes rotates agent.log at 5 MB into `agent.log.1..3`;
+a glob would ingest each rotated file again, so the exact path is registered, and the lines written
+between the collector's last read and the rename can be lost (about twice a day). WARNING and ERROR
+lines appear in both raw streams (`hermes-errors` and `hermes-agent`). Because both logs leave the
+Hermes process, the managed scope pins secret redaction on twice: `security.redact_secrets = true`
+in the managed config and `HERMES_REDACT_SECRETS=true` in the managed `.env`, which loads last with
+override and so beats a user `HERMES_HOME/.env` (Hermes copies the config key into the variable
+only while the variable is unset).
+
+Checks: `test-hermes-grafana-dashboard` (structure; the Loki streams read are exactly the registered
+ones; every `hermes_*` series is a gauge Hermes exports and every gauge but the per-platform two is
+read; every field a JSONL panel filters, groups, unwraps or prints is one its writer emits; every
+query parses under promtool and logcli; the raw-log pipelines against the fixture lines in
+`tests/hermes/grafana-fixtures/`; the alert list's filter is in every rule title),
+`test-grafana-dashboards-lint`, `test-hermes-darwin-module` (the provider and the `hermes-agent`
+source under the gate, and neither outside it) and `test-hermes-managed-scope` (the redaction pin
+beats a user `config.yaml` and a user `.env`).
+
 ## Skills (`externalSkillDirs`)
 
 `externalSkillDirs` lists directories of external skills (each `<name>/SKILL.md`, the same format

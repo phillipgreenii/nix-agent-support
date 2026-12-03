@@ -123,7 +123,11 @@ let
       enabled = true;
       send = true;
     };
-    security.allow_lazy_installs = true;
+    security = {
+      allow_lazy_installs = true;
+      # a user who turns secret redaction off in config.yaml (the managed scope pins it on)
+      redact_secrets = false;
+    };
     updates.check = true;
     plugins = {
       auto_update_check_hours = 24;
@@ -428,8 +432,10 @@ let
         && !(lib.any (n: lib.elem n baseCfg.plugins.disabled) baseCfg.plugins.enabled);
     }
     {
-      name = "the managed .env carries only the SearXNG URL";
-      ok = builtins.readFile "${hermes.managedDir}/.env" == "SEARXNG_URL=http://127.0.0.1:18889\n";
+      name = "the managed .env carries only the SearXNG URL and the redaction pin";
+      ok =
+        builtins.readFile "${hermes.managedDir}/.env"
+        == "SEARXNG_URL=http://127.0.0.1:18889\nHERMES_REDACT_SECRETS=true\n";
     }
   ];
   failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
@@ -482,7 +488,12 @@ in
   skillsEval = skillsChecks.eval;
   skillsPath = skillsChecks.searchPath;
   skillsIntegration = skillsChecks.integration;
-  inherit (observabilityChecks) darwinModule observability alertRules;
+  inherit (observabilityChecks)
+    darwinModule
+    observability
+    alertRules
+    grafanaDashboard
+    ;
   notifyEval = notifyChecks.eval;
   notifyScript = notifyChecks.script;
   cronEval = cronChecks.eval;
