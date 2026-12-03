@@ -355,6 +355,21 @@ and runs the entry under `env -i` through a fake login shell.
 attached to answer a Read prompt outside the operator's own allowed roots, so a declined prompt
 stalls the session.
 
+### Hermes gateway (`phillipgreenii.programs.hermes`)
+
+`home/programs/hermes` registers `hermes gateway run` as the HM-scoped agent `hermes-gateway`
+(label `com.phillipg.hermes-gateway`; never `hermes gateway install`). Its environment is
+`HERMES_HOME` (option `hermesHome`, also the `WorkingDirectory` and the managed `terminal.cwd`),
+`HERMES_MANAGED_DIR`, `CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND` (option `claudePath`),
+`HERMES_WRITE_SAFE_ROOT` (a path-separated list of roots the file tools may write in, here only
+`HERMES_HOME`), and a `PATH` starting at the per-user profile; `extraEnvironment` is where a
+deployment selects the Claude login. Activation (`activate.sh`) creates `HERMES_HOME`, seeds
+`config.yaml` only when missing, copies the plugins (`plugins.<name>.src`, pinned sources the
+deployment supplies) and takes `hermes backup --quick` when the package path changed; it never
+touches the files the hermes-home repository tracks. Checks: `test-hermes-hm-launchd` (eval cases
+on the shared registry stub, the entry under `env -i`, the activation script on a fixture home) and
+`test-hermes-activation` (the real `hermes plugins list` and a stable `install_id`).
+
 ### pg-repo-runner alerts and dashboard
 
 `darwin/modules/pg-repo-runner` registers `packages/pg-repo-runner/grafana/alerting/alerts.yaml` (seven rules over

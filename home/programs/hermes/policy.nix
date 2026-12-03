@@ -204,8 +204,12 @@ rec {
       installId,
       extraDeny ? { },
       hooksAutoAccept ? true,
+      # terminal.cwd: the directory the terminal tool starts in. Pinned to Hermes's own home
+      # so the workspace root's AGENTS.md is never loaded into its system prompt.
+      terminalCwd ? null,
     }:
-    {
+    lib.optionalAttrs (terminalCwd != null) { terminal.cwd = terminalCwd; }
+    // {
       model = {
         provider = directSdkPluginId;
         default = "sonnet";

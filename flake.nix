@@ -962,13 +962,11 @@
 
           # hermes-agent from llm-agents with the `otlp` extra (SDK and HTTP exporter), as the
           # home module's package option defaults it, and the checks over its managed scope.
-          hermesChecks = import ./tests/hermes-checks.nix {
-            inherit lib pkgs;
-            hermesPackage = llm-agents.packages.${system}.hermes-agent.withPythonPackages (ps: [
-              ps.opentelemetry-sdk
-              ps.opentelemetry-exporter-otlp-proto-http
-            ]);
-          };
+          hermesPackage = llm-agents.packages.${system}.hermes-agent.withPythonPackages (ps: [
+            ps.opentelemetry-sdk
+            ps.opentelemetry-exporter-otlp-proto-http
+          ]);
+          hermesChecks = import ./tests/hermes-checks.nix { inherit lib pkgs hermesPackage; };
 
           # This repo's Claude Code marketplace derivation, hoisted so every
           # consumer in this flake references the SAME build (no second builder eval).
@@ -14153,6 +14151,143 @@
               test-hermes-toolsets = hermesChecks.toolsets;
               test-hermes-deny-corpus = hermesChecks.denyCorpus;
               test-hermes-enforce-policy = hermesChecks.enforce;
+
+              # The gateway's launchd registration and the activation script. Eval cases
+              # (tests/hermes-hm-launchd.nix, the shared registry stub) pin the entry, then the
+              # rendered command runs under `env -i` against a stand-in hermes, and the
+              # activation script runs against a fixture HERMES_HOME holding every tracked file
+              # and an existing config.yaml (byte-identical afterwards), with the backup taken
+              # for a changed package path and skipped for an unchanged one.
+              test-hermes-hm-launchd =
+                let
+                  r = import ./tests/hermes-hm-launchd.nix {
+                    inherit lib pkgs launchdBackgroundBand;
+                    hermesPackage = null;
+                  };
+                  env = r.entry.serviceConfig.EnvironmentVariables;
+                  envArgs = lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}") env);
+                  pluginLines = ''
+                    claude-subscription-directsdk=${r.directSdkSrc}/claude-subscription-directsdk
+                    memory-wiki=${r.memoryWikiSrc}/memory-wiki
+                  '';
+                in
+                pkgs.runCommand "hermes-hm-launchd"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.coreutils
+                      pkgs.bash
+                      pkgs.gnugrep
+                      pkgs.diffutils
+                      pkgs.findutils
+                    ];
+                  }
+                  ''
+                    ${lib.optionalString (r.failures != [ ]) ''
+                      echo "hermes launchd eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                      exit 1
+                    ''}
+                    fail() { echo "FAIL: $*" >&2; exit 1; }
+                    work=$PWD/work; mkdir -p "$work/cwd"
+
+                    # ---- the rendered entry, under env -i, against a stand-in hermes
+                    cat > "$work/entry.sh" <<'ENTRY'
+                    ${r.entry.script}ENTRY
+                    log="$work/entry.log"
+                    ( cd "$work/cwd" && env -i ${envArgs} FAKE_HERMES_LOG="$log" ${pkgs.bash}/bin/bash "$work/entry.sh" )
+                    grep -qx 'argv: gateway run' "$log" || { cat "$log" >&2; fail "the entry did not run 'hermes gateway run'"; }
+                    for want in HERMES_HOME=${r.hermesCfg.hermesHome} HERMES_MANAGED_DIR=${r.hermesCfg.managedDir} \
+                      HERMES_WRITE_SAFE_ROOT=${r.hermesCfg.hermesHome} \
+                      CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=${r.hermesCfg.claudePath}; do
+                      grep -qxF "$want" "$log" || { cat "$log" >&2; fail "the agent did not see $want"; }
+                    done
+                    grep -q '^PATH=/etc/profiles/per-user/example-user/bin:' "$log" || fail "PATH does not start with the per-user profile"
+                    ! grep -q '^CLAUDE_CONFIG_DIR=' "$log" || fail "a login selector is set by default"
+
+                    # ---- the activation script against a fixture HERMES_HOME
+                    H="$work/hermes-home"; ST="$work/state/package-path"; alog="$work/act.log"
+                    act() {
+                      env -i PATH=/nonexistent HERMES_HOME="$H" HERMES_BIN=${r.fakeHermes}/bin/hermes \
+                        HERMES_PACKAGE="$1" HERMES_ACTIVATE_STATE="$ST" HERMES_SEED_CONFIG=${r.hermesCfg.seedConfig} \
+                        HERMES_PLUGINS=${lib.escapeShellArg pluginLines} FAKE_HERMES_LOG="$alog" \
+                        ${r.hermesCfg.activateScript}
+                    }
+                    backups() { grep -c '^argv: backup --quick$' "$alog" || true; }
+                    touch "$alog"
+
+                    # a missing HERMES_HOME is created, config seeded, plugins placed; nothing to back up
+                    act /example/pkg-1
+                    [ -d "$H" ] || fail "HERMES_HOME was not created"
+                    grep -q '"cwd":"${r.hermesCfg.hermesHome}"' "$H/config.yaml" || fail "config.yaml was not seeded with terminal.cwd"
+                    for p in claude-subscription-directsdk memory-wiki; do
+                      [ -f "$H/plugins/$p/plugin.yaml" ] || fail "plugin $p not placed"
+                      [ -w "$H/plugins/$p/plugin.yaml" ] || fail "plugin $p is read-only"
+                    done
+                    [ "$(backups)" = 0 ] || fail "a backup ran for a home with no state"
+
+                    # the tracked files (and an existing config.yaml) are never touched
+                    mkdir -p "$H/memories" "$H/skills/s"
+                    printf 'soul\n' > "$H/SOUL.md"; printf 'readme\n' > "$H/README.md"
+                    printf '/*\n' > "$H/.gitignore"; : > "$H/.no-bundled-skills"
+                    printf 'memory\n' > "$H/memories/m.md"; printf 'skill\n' > "$H/skills/s/SKILL.md"
+                    printf 'model:\n  default: user-choice\n' > "$H/config.yaml"
+                    printf 'db\n' > "$H/state.db"
+                    snap() { ( cd "$H" && find . -path ./plugins -prune -o -type f -print | LC_ALL=C sort | xargs sha256sum ); }
+                    snap > "$work/before.txt"
+                    act /example/pkg-1
+                    snap > "$work/after1.txt"
+                    diff "$work/before.txt" "$work/after1.txt" || fail "an unchanged activation changed a tracked file"
+                    [ "$(backups)" = 0 ] || fail "an unchanged package path took a backup"
+                    act /example/pkg-2
+                    snap > "$work/after2.txt"
+                    diff "$work/before.txt" "$work/after2.txt" || fail "a changed activation changed a tracked file"
+                    [ "$(backups)" = 1 ] || fail "a changed package path did not take exactly one backup"
+                    act /example/pkg-2
+                    [ "$(backups)" = 1 ] || fail "the record of the package path was not kept"
+                    grep -q user-choice "$H/config.yaml" || fail "config.yaml was overwritten"
+                    touch $out
+                  '';
+
+              # The activation script with the REAL hermes: both plugins are listed by the
+              # CLI against the activated HERMES_HOME, and the effective install_id is still the
+              # configured one after two activations and a Hermes start in between.
+              test-hermes-activation =
+                let
+                  r = import ./tests/hermes-hm-launchd.nix {
+                    inherit lib pkgs launchdBackgroundBand;
+                    hermesPackage = null;
+                  };
+                  python = "${hermesPackage.pythonEnv}/bin/python3";
+                  site = "${hermesPackage.unwrapped}/${hermesPackage.unwrapped.python.sitePackages}";
+                in
+                pkgs.runCommand "hermes-activation"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.coreutils
+                      pkgs.bash
+                      pkgs.gnugrep
+                    ];
+                  }
+                  ''
+                    fail() { echo "FAIL: $*" >&2; exit 1; }
+                    export HOME="$PWD/user"; export HERMES_HOME="$PWD/hermes-home"
+                    export HERMES_MANAGED_DIR=${r.hermesCfg.managedDir} HERMES_SITE=${site} PYTHONDONTWRITEBYTECODE=1
+                    mkdir -p "$HOME"
+                    for _ in 1 2; do
+                      env HERMES_BIN=${hermesPackage}/bin/hermes HERMES_PACKAGE=${hermesPackage} \
+                        HERMES_ACTIVATE_STATE="$PWD/state/package-path" HERMES_SEED_CONFIG=${r.hermesCfg.seedConfig} \
+                        HERMES_PLUGINS=${lib.escapeShellArg ''
+                          claude-subscription-directsdk=${r.directSdkSrc}/claude-subscription-directsdk
+                          memory-wiki=${r.memoryWikiSrc}/memory-wiki
+                        ''} \
+                        ${r.hermesCfg.activateScript}
+                      ${hermesPackage}/bin/hermes plugins list --plain --no-bundled > plugins.txt
+                    done
+                    for p in claude-subscription-directsdk memory-wiki; do
+                      grep -q "$p" plugins.txt || { cat plugins.txt >&2; fail "hermes does not list $p"; }
+                    done
+                    ${python} ${./tests/hermes/install_id_test.py} example-install-id
+                    touch $out
+                  '';
 
               # test-pg-wi-flow-module (bead tc-9ddu3.1.5, extended by
               # tc-9ddu3.1.17): proves home/programs/pg-wi-flow/default.nix's

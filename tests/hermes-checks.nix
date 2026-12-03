@@ -14,10 +14,22 @@
 let
   policy = import ../home/programs/hermes/policy.nix { inherit lib; };
 
+  # home-manager's extended lib: only lib.hm.dag.entryAfter is used.
+  hmLib = lib // {
+    hm = (lib.hm or { }) // {
+      dag = (lib.hm.dag or { }) // {
+        entryAfter = deps: text: { inherit deps text; };
+      };
+    };
+  };
+
   evalHermes =
     cfg:
     (lib.evalModules {
-      specialArgs = { inherit pkgs; };
+      specialArgs = {
+        inherit pkgs;
+        lib = hmLib;
+      };
       modules = [
         ../home/programs/hermes/default.nix
         {
@@ -26,13 +38,43 @@ let
               type = lib.types.listOf lib.types.unspecified;
               default = [ ];
             };
-            home.packages = lib.mkOption {
-              type = lib.types.listOf lib.types.unspecified;
-              default = [ ];
+            home = {
+              packages = lib.mkOption {
+                type = lib.types.listOf lib.types.unspecified;
+                default = [ ];
+              };
+              homeDirectory = lib.mkOption {
+                type = lib.types.str;
+                default = "/example/home";
+              };
+              username = lib.mkOption {
+                type = lib.types.str;
+                default = "example-user";
+              };
+              activation = lib.mkOption {
+                type = lib.types.attrsOf lib.types.unspecified;
+                default = { };
+              };
+            };
+            xdg.stateHome = lib.mkOption {
+              type = lib.types.str;
+              default = "/example/home/.local/state";
+            };
+            # the registry itself is exercised by test-hermes-hm-launchd with the shared stub
+            phillipgreenii.programs.launchdServices.userAgents = lib.mkOption {
+              type = lib.types.attrsOf lib.types.unspecified;
+              default = { };
             };
           };
         }
-        { phillipgreenii.programs.hermes.package = hermesPackage; }
+        {
+          phillipgreenii.programs.hermes = {
+            package = hermesPackage;
+            # the check pkgs has no llm-agents overlay
+            claudePath = "/example/bin/claude";
+            plugins = lib.mkForce { };
+          };
+        }
         cfg
       ];
     }).config;

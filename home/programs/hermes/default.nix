@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  options,
   ...
 }:
 
@@ -20,10 +21,57 @@ let
   cfg = config.phillipgreenii.programs.hermes;
   policy = import ./policy.nix { inherit lib; };
 
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  # The registry option is declared by phillipgreenii-nix-personal's home module; its DECLARATION
+  # gates the attribute (see home/programs/pg-assistants).
+  hasLaunchdRegistry = options.phillipgreenii.programs ? launchdServices;
+
   managedConfig = policy.mkManagedConfig {
     inherit (cfg) installId hooksAutoAccept;
     extraDeny = cfg.extraDenyEntries;
+    terminalCwd = cfg.hermesHome;
   };
+
+  # The user config seeded once when missing; Hermes owns the file afterwards.
+  seedConfig = pkgs.writeText "hermes-seed-config.yaml" (
+    builtins.toJSON { terminal.cwd = cfg.hermesHome; } + "\n"
+  );
+
+  enabledPlugins = lib.filterAttrs (_: p: p.src != null) cfg.plugins;
+  pluginLines = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (
+      name: p: "${name}=${p.src}${lib.optionalString (p.subdir != "") "/${p.subdir}"}"
+    ) enabledPlugins
+  );
+
+  stateDir = "${config.xdg.stateHome}/hermes";
+  logDir = "${config.xdg.stateHome}/hermes-launchd";
+
+  # Runs at activation: creates HERMES_HOME, seeds config.yaml when missing, places the plugins,
+  # and takes `hermes backup --quick` before a changed package path (see activate.sh). The
+  # script is exposed so a check runs the very same file.
+  activate = pkgs.writeShellScript "hermes-activate" ''
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.bash
+      ]
+    }:$PATH
+    exec bash ${./activate.sh} "$@"
+  '';
+
+  agentEnvironment = {
+    HOME = config.home.homeDirectory;
+    HERMES_HOME = cfg.hermesHome;
+    HERMES_MANAGED_DIR = toString cfg.managedDir;
+    CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND = cfg.claudePath;
+    # A path-separated list of roots outside which the file tools may not write.
+    HERMES_WRITE_SAFE_ROOT = cfg.hermesHome;
+    PATH = lib.concatStringsSep ":" (
+      [ "/etc/profiles/per-user/${config.home.username}/bin" ] ++ cfg.extraPath
+    );
+  }
+  // cfg.extraEnvironment;
 in
 {
   options.phillipgreenii.programs.hermes = {
@@ -90,6 +138,95 @@ in
       '';
     };
 
+    hermesHome = lib.mkOption {
+      type = lib.types.str;
+      default = "${config.home.homeDirectory}/.hermes";
+      defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/.hermes"'';
+      description = ''
+        HERMES_HOME, an absolute path: Hermes's own directory, the agent's working directory
+        and `terminal.cwd`. Created at activation when missing; the files a git repository
+        tracks there (SOUL.md, memories, skills, ...) are never created or overwritten.
+      '';
+    };
+
+    claudePath = lib.mkOption {
+      type = lib.types.str;
+      default = "${pkgs.llm-agentsPkgs.claude-code}/bin/claude";
+      defaultText = lib.literalExpression ''"''${pkgs.llm-agentsPkgs.claude-code}/bin/claude"'';
+      description = ''
+        Absolute path of the `claude` the DirectSDK plugin drives
+        (`CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND`); launchd supplies no useful PATH.
+      '';
+    };
+
+    extraPath = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "/usr/bin"
+        "/bin"
+        "/usr/sbin"
+        "/sbin"
+      ];
+      description = ''
+        PATH entries after the per-user profile's `bin` (which is always first, so the pg-*
+        tools resolve).
+      '';
+    };
+
+    extraEnvironment = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        CLAUDE_CONFIG_DIR = "/example/claude-login";
+      };
+      description = ''
+        Extra environment for the gateway agent, for example the variable that selects the
+        Claude login it runs under. Empty by default; values override the module's own.
+      '';
+    };
+
+    plugins = lib.mkOption {
+      default = {
+        claude-subscription-directsdk = { };
+        memory-wiki = { };
+      };
+      description = ''
+        Plugins placed in `HERMES_HOME/plugins/<name>` at activation (copied, writable, replaced
+        only when the source changes). `src` MUST be a fetched, pinned source (a derivation or
+        flake input; evaluation never builds it). The two defaults are the DirectSDK model
+        provider and memory-wiki from the hermes-official-plugins repository; the deployment
+        supplies the pinned sources.
+      '';
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            src = lib.mkOption {
+              type = lib.types.nullOr lib.types.path;
+              default = null;
+              description = "Pinned plugin source tree (a store path).";
+            };
+            subdir = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Directory inside `src` holding the plugin (its plugin.yaml).";
+            };
+          };
+        }
+      );
+    };
+
+    activateScript = lib.mkOption {
+      type = lib.types.path;
+      readOnly = true;
+      description = "The activation script (see activate.sh for its environment); exposed for checks.";
+    };
+
+    seedConfig = lib.mkOption {
+      type = lib.types.path;
+      readOnly = true;
+      description = "The config.yaml seeded when the user config is missing; exposed for checks.";
+    };
+
     managedDir = lib.mkOption {
       type = lib.types.package;
       readOnly = true;
@@ -99,31 +236,79 @@ in
 
   config = lib.mkMerge [
     {
-      phillipgreenii.programs.hermes.managedDir =
-        pkgs.runCommand "hermes-managed-scope"
-          {
-            # JSON is YAML; Hermes parses it with its own YAML loader.
-            configYaml = builtins.toJSON managedConfig;
-            envFile = policy.mkManagedEnv { inherit (cfg) searxngUrl; };
-            passAsFile = [
-              "configYaml"
-              "envFile"
-            ];
-          }
-          ''
-            mkdir -p $out
-            cp "$configYamlPath" $out/config.yaml
-            cp "$envFilePath" $out/.env
-          '';
+      phillipgreenii.programs.hermes = {
+        activateScript = activate;
+        inherit seedConfig;
+        managedDir =
+          pkgs.runCommand "hermes-managed-scope"
+            {
+              # JSON is YAML; Hermes parses it with its own YAML loader.
+              configYaml = builtins.toJSON managedConfig;
+              envFile = policy.mkManagedEnv { inherit (cfg) searxngUrl; };
+              passAsFile = [
+                "configYaml"
+                "envFile"
+              ];
+            }
+            ''
+              mkdir -p $out
+              cp "$configYamlPath" $out/config.yaml
+              cp "$envFilePath" $out/.env
+            '';
+      };
     }
     (lib.mkIf cfg.enable {
+      home.packages = [ cfg.package ];
       assertions = [
         {
           assertion = cfg.installId != null && cfg.installId != "";
           message = "phillipgreenii.programs.hermes.installId must be set to a fixed, non-empty id while hermes is enabled.";
         }
+        {
+          assertion = lib.hasPrefix "/" cfg.hermesHome && lib.hasPrefix "/" cfg.claudePath;
+          message = "phillipgreenii.programs.hermes.hermesHome and claudePath must be absolute paths.";
+        }
+        {
+          assertion = lib.all (p: p.src != null) (lib.attrValues cfg.plugins);
+          message = "phillipgreenii.programs.hermes.plugins.<name>.src must be set (a pinned source) for every plugin.";
+        }
+        {
+          assertion = !isDarwin || hasLaunchdRegistry;
+          message = "phillipgreenii.programs.hermes.enable on darwin needs phillipgreenii.programs.launchdServices, which phillipgreenii-nix-personal's home module declares; import it alongside this module.";
+        }
       ];
-      home.packages = [ cfg.package ];
+
+      home.activation.hermesHome = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        HERMES_HOME=${lib.escapeShellArg cfg.hermesHome} \
+        HERMES_BIN=${cfg.package}/bin/hermes \
+        HERMES_PACKAGE=${cfg.package} \
+        HERMES_ACTIVATE_STATE=${lib.escapeShellArg "${stateDir}/package-path"} \
+        HERMES_SEED_CONFIG=${seedConfig} \
+        HERMES_PLUGINS=${lib.escapeShellArg pluginLines} \
+          run ${activate}
+      '';
+    })
+
+    # The gateway as an HM-scoped launchd user agent. Never `hermes gateway install`, which
+    # writes its own plist. Attribute gated on the registry's declaration, entry on enable and
+    # platform (this repo's CLAUDE.md, "HM-scoped launchd agents").
+    (lib.optionalAttrs hasLaunchdRegistry {
+      phillipgreenii.programs.launchdServices.userAgents.hermes-gateway =
+        lib.mkIf (cfg.enable && isDarwin)
+          {
+            label = "com.phillipg.hermes-gateway";
+            script = ''
+              exec ${cfg.package}/bin/hermes gateway run
+            '';
+            runAtLoad = true;
+            keepAlive = true;
+            serviceConfig = {
+              WorkingDirectory = cfg.hermesHome;
+              StandardOutPath = "${logDir}/launchd-stdout.log";
+              StandardErrorPath = "${logDir}/launchd-stderr.log";
+              EnvironmentVariables = agentEnvironment;
+            };
+          };
     })
   ];
 }
