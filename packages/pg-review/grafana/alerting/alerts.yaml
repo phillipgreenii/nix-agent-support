@@ -34,11 +34,13 @@ groups:
         title: pg-review pending items above the cap
         condition: C
         for: 1h
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "pg-review has more than 12 items awaiting a ruling for over an hour"
           description: "The sum of pg_review_pending_items has been above 12 (the pending cap) for over an hour: reviews are filing faster than they are ruled on. Run `pg-review human pending` and rule on the items, or `pg-review job status` to see held lenses. The cap pauses filing, so this also means new findings are waiting."
         data:
@@ -78,6 +80,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "A pg-review lens has not filed for more than twice its window"
           description: "For the lens, scope and schedule on this alert, time() minus the end of the schedule's latest Filed window is more than twice that window's length (pg_review_last_success_timestamp_seconds, pg_review_last_window_seconds). Run `pg-review job status` and `pg-review job show-run`, check the router and the maintain heartbeat, and run the lens by hand with `pg-review job run`. A manual run does not clear this alert."
         data:
@@ -90,7 +93,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "(time() - max by (lens, scope, schedule) (max_over_time(pg_review_last_success_timestamp_seconds[1d]))) - on (lens, scope, schedule) 2 * max by (lens, scope, schedule) (max_over_time(pg_review_last_window_seconds[1d])) or vector(0)"
+              expr: '(((time() - max by (lens, scope, schedule) (max_over_time(pg_review_last_success_timestamp_seconds[1d]))) - on (lens, scope, schedule) 2 * max by (lens, scope, schedule) (max_over_time(pg_review_last_window_seconds[1d]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -117,6 +120,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "A pg-review schedule has failed 3 or more runs in a row"
           description: "pg_review_consecutive_failed_runs is 3 or more for the schedule on this alert: its Failed runs since its last Filed run. A Filed run resets the count; a Skipped run neither adds nor resets it. Run `pg-review job status` and `pg-review job show-run <id>` for the failure reason."
         data:
@@ -129,7 +133,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "max by (lens, scope, schedule) (max_over_time(pg_review_consecutive_failed_runs[10m])) or vector(0)"
+              expr: '((max by (lens, scope, schedule) (max_over_time(pg_review_consecutive_failed_runs[10m]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -156,6 +160,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "A pg-review scheduled window has no Filed run"
           description: "For the lens, scope and schedule on this alert, the latest scheduled window ended more than an eighth of its length ago with no Filed run (skipped for ccpool capacity, a usage limit or a busy pool, or failed). Catch-up retries a skipped window hourly until the next slot. Run pg-review job status and pg-review job show-run <run id> to read the cause, then pg-review job catch-up <lens> --scope <scope> --force to re-run exactly that window; a plain pg-review job run does not clear this alert."
         data:
@@ -168,7 +173,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "max by (lens, scope, schedule) (max_over_time(pg_review_unfiled_window_fraction[10m])) or vector(0)"
+              expr: '((max by (lens, scope, schedule) (max_over_time(pg_review_unfiled_window_fraction[10m]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:

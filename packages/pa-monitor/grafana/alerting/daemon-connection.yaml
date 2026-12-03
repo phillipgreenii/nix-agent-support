@@ -9,12 +9,13 @@ groups:
         title: pa-monitor lost connection to daemon
         condition: C
         for: 5m # alert only after >5m of inability to reach the daemon (was 1m; rides out transient pane/session churn + Prometheus staleness)
-        keepFiringFor: 5m # hold through a brief reconnect; avoids resolve+re-fire flapping (file-provisioning key is camelCase, per AlertRuleExport)
+        keepFiringFor: 15m # hold through a sleep gap or brief reconnect; avoids resolve+re-fire flapping (file-provisioning key is camelCase, per AlertRuleExport)
         noDataState: OK # a closed pane / exited process => stale series => no alarm
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "pa-monitor cannot reach the daemon (>5m)"
           description: "A pa-monitor component (cmux-bridge or tui) has not reached the daemon for over five minutes. Check that the pa-monitor daemon is running (launchctl / pa-monitor status)."
         data:

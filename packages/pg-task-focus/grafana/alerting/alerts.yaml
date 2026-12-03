@@ -10,8 +10,10 @@
 # The folder "Work" converges BY TITLE with the dashboard provider of the same folder (never
 # pin a folderUid: Grafana alerting provisioning ignores it, grafana/grafana#125079).
 #
-# "Daemon down" uses noDataState Alerting because an absent series, once the module is
-# enabled, means the process is down or refuses to start: a daemon that refuses to start never
+# "Daemon down" treats an absent series, once the module is enabled, as down (the expression
+# turns the absence into 0 while Prometheus is scraping itself, and into 1 while the host sleeps,
+# so the rule has noDataState OK and no sleep can fire it); an absent series means the process
+# is down or refuses to start: a daemon that refuses to start never
 # serves /metrics, so it shows as this rule plus the Error log line (flushed before exit, with
 # the log source's smallest errorAlert threshold), not as the restart-loop rule, which covers
 # a daemon that runs and then crashes. All telemetry stays on this machine.
@@ -29,11 +31,12 @@ groups:
         title: pg-task-focus daemon down
         condition: C
         for: 5m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "staleness"
           __dashboardUid__: pg-task-focus
           __panelId__: "2"
           summary: "pg-task-focus has not answered a scrape for over 5 minutes"
@@ -48,7 +51,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'up{job="pg-task-focus"}'
+              expr: '(up{job="pg-task-focus"} and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or ((vector(0) unless on() (count(up{job="pg-task-focus"}) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(1)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -70,11 +73,13 @@ groups:
         title: pg-task-focus not ready (stuck replay)
         condition: C
         for: 2m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: pg-task-focus
           __panelId__: "3"
           summary: "pg-task-focus has not finished replaying the log for over 2 minutes"
@@ -111,11 +116,13 @@ groups:
         title: pg-task-focus store not writable
         condition: C
         for: 2m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: pg-task-focus
           __panelId__: "4"
           summary: "pg-task-focus cannot write to its data directory"
@@ -152,11 +159,13 @@ groups:
         title: pg-task-focus store is read-only
         condition: C
         for: 0s
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: pg-task-focus
           __panelId__: "5"
           summary: "pg-task-focus entered read-only mode: restart it to recover"
@@ -198,6 +207,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          sleep_class: "event"
           __dashboardUid__: pg-task-focus
           __panelId__: "13"
           summary: "pg-task-focus failed to append an event in the last 10 minutes"
@@ -234,11 +244,13 @@ groups:
         title: pg-task-focus configuration reload failing
         condition: C
         for: 10m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: pg-task-focus
           __panelId__: "6"
           summary: "pg-task-focus has been running on an older configuration for 10+ minutes"
@@ -280,6 +292,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          sleep_class: "event"
           __dashboardUid__: pg-task-focus
           __panelId__: "33"
           summary: "pg-task-focus restarted 3 or more times in 30 minutes"
@@ -321,6 +334,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           __dashboardUid__: pg-task-focus
           __panelId__: "19"
           summary: "pg-task-focus trimmed a torn tail or an uncommitted batch at its last start"
@@ -362,6 +376,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           __dashboardUid__: pg-task-focus
           __panelId__: "21"
           summary: "pg-task-focus could not post its overtime banner to the notifier daemon"
@@ -403,6 +418,7 @@ groups:
         labels:
           severity: info
         annotations:
+          sleep_class: "event"
           __dashboardUid__: pg-task-focus
           __panelId__: "15"
           summary: "the last pg-task-focus startup replay took more than 5 seconds"
@@ -439,11 +455,13 @@ groups:
         title: pg-task-focus cycle stuck in overtime
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: pg-task-focus
           __panelId__: "25"
           summary: "a pg-task-focus cycle has been over its planned time for more than an hour"

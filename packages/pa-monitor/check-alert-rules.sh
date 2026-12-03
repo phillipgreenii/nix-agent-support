@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
-# Alert rule check for the pa-monitor scan-stale Grafana rule.
+# Alert rule check for the pa-monitor scan-stale and daemon-connection-lost Grafana rules.
 #
-#   check-alert-rules.sh <scan-stale.yaml> <rule-tests-dir>
+#   check-alert-rules.sh <scan-stale.yaml> <daemon-connection.yaml> <rule-tests-dir>
 #
 # Pins the Grafana-only fields promtool cannot run (uid, for, severity, noDataState, the
-# threshold and the expression), then wraps refId A as a Prometheus alert
+# threshold and the expression) of scan-stale, then wraps refId A of both rules as a Prometheus alert
 # `expr: (<A>) <op> <threshold>` (op and threshold from the refId C evaluator, `for` and labels
 # carried over) and runs every `*.test.yaml` in the rule-tests directory under
 # `promtool test rules`. Modelled on packages/pg-keep-awake/check-alert-rules.sh.
 set -euo pipefail
 
-if [ "$#" -ne 2 ]; then
-  echo "usage: check-alert-rules.sh <scan-stale.yaml> <rule-tests-dir>" >&2
+if [ "$#" -ne 3 ]; then
+  echo "usage: check-alert-rules.sh <scan-stale.yaml> <daemon-connection.yaml> <rule-tests-dir>" >&2
   exit 2
 fi
 alerts="$1"
-tests_dir="$2"
+daemon_alerts="$2"
+tests_dir="$3"
 
+# scan-stale is the only rule of its file (pinned below); both rules are wrapped for promtool.
 rule_uids='["pa-monitor-scan-stale"]'
+wrapped_uids='["pa-monitor-scan-stale", "pa-monitor-daemon-connection-lost"]'
 
 fail() {
   echo "FAIL: $*" >&2
@@ -39,16 +42,23 @@ printf '%s' "$alerts_json" | jq -e '
     and .for == "5m"
     and .noDataState == "OK"
     and .labels.severity == "warning"
-    and (.data[0].model.expr == "time() - max(pa_monitor_scan_last_success_timestamp)")
+    and (.data[0].model.expr == "(time() - max(pa_monitor_scan_last_success_timestamp)) and on() (sum_over_time(up{job=\"prometheus\"}[5m]) >= 8)")
     and (.data[2].model.conditions[0].evaluator == {"type": "gt", "params": [900]})' >/dev/null ||
   fail "pa-monitor-scan-stale: condition C, for 5m, noDataState OK, severity warning, age expression, gt 900"
+
+daemon_json="$(yq -o=json -I=0 '.' "$daemon_alerts")"
+printf '%s' "$daemon_json" | jq -e '
+  [.groups[].rules[] | select(.uid == "pa-monitor-daemon-connection-lost")
+   | (.condition == "C" and ((.data | map(.refId)) == ["A", "B", "C"])
+      and .for == "5m" and .keepFiringFor == "15m")] == [true]' >/dev/null ||
+  fail "pa-monitor-daemon-connection-lost must exist once: condition C over A, B, C, for 5m, keepFiringFor 15m"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cp "$tests_dir"/*.test.yaml "$work/"
 cd "$work"
 
-printf '%s\n' "$alerts_json" | jq --argjson uids "$rule_uids" '
+printf '%s\n%s\n' "$alerts_json" "$daemon_json" | jq -s '{groups: (map(.groups) | add)}' | jq --argjson uids "$wrapped_uids" '
   [ .groups[].rules[] | select(.uid as $u | $uids | index($u)) ] as $rules
   | { groups: [ {
       name: "wrapped",

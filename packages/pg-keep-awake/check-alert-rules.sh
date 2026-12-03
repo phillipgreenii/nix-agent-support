@@ -48,13 +48,13 @@ for uid in $(printf '%s' "$rule_uids" | jq -r '.[]'); do
     fail "$uid: condition C over refIds A, B, C, for 5m, severity critical, uid <= 40 chars"
 done
 
-# noDataState: rule 1 Alerting (a dead keeper emits nothing), rules 2 and 3 OK.
+# noDataState OK on all three rules (rule 1 writes the dead keeper into the gated expression).
 printf '%s' "$alerts_json" | jq -e '
   [.groups[].rules[] | {key: .uid, value: .noDataState}] | from_entries
-  | .["pg-keep-awake-keeper-down-leases-live"] == "Alerting"
+  | .["pg-keep-awake-keeper-down-leases-live"] == "OK"
     and .["pg-keep-awake-keeper-down-pa-monitor"] == "OK"
     and .["pg-keep-awake-held-on-low-battery"] == "OK"' >/dev/null ||
-  fail "noDataState: rule 1 must be Alerting, rules 2 and 3 OK"
+  fail "noDataState: all three rules must be OK"
 
 # The design's expressions (section 12). Rule 1 keeps the design's expression verbatim as the
 # innermost operand of the awake gate and `or vector(0)` (see the file header).

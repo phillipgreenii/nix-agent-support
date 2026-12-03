@@ -6,8 +6,8 @@ rule_files:
 
 evaluation_interval: 1m
 
-# The rule's noDataState is Alerting (pinned by check-alert-rules.sh, because promtool sees no
-# series and so cannot assert it): a reaper that never ran leaves no series at all.
+# The rule's noDataState is OK (pinned by check-alert-rules.sh): a reaper that never ran leaves no
+# series at all, and the expression itself turns that absence into 1801 while the host is settled.
 # The host-running gate is Prometheus's own self-scrape being dense for the last 10 minutes:
 # `min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8`. At a 30s
 # scrape a dense `1x<n>` series passes 8 samples in 5m at its 4m mark and the 10 minute settling window
@@ -100,17 +100,7 @@ tests:
           - exp_labels:
               severity: warning
 
-  - name: no series at all (the reaper never ran) shows nothing to promtool
-    interval: 30s
-    input_series:
-      - series: up{job="prometheus"}
-        values: "1x300"
-    alert_rule_test:
-      - eval_time: 100m
-        alertname: pg-gwm-reaper-stale
-        exp_alerts: []
-
-  - name: running with no reaper series at all is empty, which noDataState Alerting fires
+  - name: running with no reaper series at all returns the constant 1801, which fires
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
@@ -118,7 +108,15 @@ tests:
     promql_expr_test:
       - expr: raw:pg_gwm_reaper_stale
         eval_time: 60m
-        exp_samples: []
+        exp_samples:
+          - labels: "raw:pg_gwm_reaper_stale"
+            value: 1801
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
 
   - name: a sleeping host does not fire on a wall-clock age, and returns a 0 sample (not no data)
     interval: 30s

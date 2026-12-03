@@ -28,6 +28,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "pa-monitor has not scanned the session corpus successfully for over 15m"
           description: "The last successful corpus scan is more than 15 minutes old (or none has succeeded since the daemon started, in which case the age is the whole epoch). The session gauges are the last good values or absent, not current. Check that the recorder (pg-claude-code-recorder) is answering and not timing out, then the pa-monitor daemon log."
         data:
@@ -40,7 +41,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: time() - max(pa_monitor_scan_last_success_timestamp)
+              expr: '(time() - max(pa_monitor_scan_last_success_timestamp)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:

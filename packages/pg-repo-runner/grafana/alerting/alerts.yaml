@@ -52,11 +52,13 @@ groups:
         title: pg-repo-runner tips run failing for a repo
         condition: C
         for: 15m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: error
         annotations:
+          sleep_class: "persistent"
           summary: "pg-repo-runner could not read a repo's tips for over 15 minutes"
           description: "pg_repo_runner_tips_ok has been 0 for over 15 minutes for this repo: the tips run exits 1 for it. Run `pg-repo-runner tips --repo <repo>` by hand and read the run log under the runner's state directory; check that the clone exists and the repo key is still in the workspace."
         data:
@@ -96,6 +98,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: "staleness"
           summary: "pg-repo-runner has not run for a repo for over 30 minutes"
           description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
         data:
@@ -108,7 +111,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'time() - max by (repo) (max_over_time(pg_repo_runner_tips_last_run_timestamp_seconds[1d])) unless on(repo) label_replace(sum by (role) (increase(pg_router_requirement_blocked_seconds_total{role=~"repo-tip-source-.+"}[30m])) > 0, "repo", "$1", "role", "repo-tip-source-(.+)") unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) and on() (count_over_time(up{job="prometheus"}[30m]) > 20)'
+              expr: 'time() - max by (repo) (max_over_time(pg_repo_runner_tips_last_run_timestamp_seconds[1d])) unless on(repo) label_replace(sum by (role) (increase(pg_router_requirement_blocked_seconds_total{role=~"repo-tip-source-.+"}[30m])) > 0, "repo", "$1", "role", "repo-tip-source-(.+)") unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -135,6 +138,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "A repo's primary tip is unverified and verify has recorded no green or red verdict for over its own check duration plus 2 hours"
           description: "pg_repo_runner_unverified_tip has been 1 and, for over 2 hours, the newest green or red verdict (pg_repo_runner_check_last_timestamp_seconds, max over result) has been older than 2 hours plus twice the latest check duration (pg_repo_runner_check_last_duration_seconds); both read as the last known value over 1d, so a runner hold does not reset the timer. A repo whose check outlasts the gap between its commits keeps an unverified current tip, so the tip alone is not the signal: verify is not keeping up with the repo (no verdicts recorded). Check that verify is enabled for the repo in the runner allow-list, that pg-router is running, whether every item is load-declined, and the verify role's run log."
         data:
@@ -147,7 +151,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "last_over_time(pg_repo_runner_unverified_tip[1d]) == 1 unless on(repo) (time() - max by (repo) (last_over_time(pg_repo_runner_check_last_timestamp_seconds[1d])) <= 7200 + 2 * max by (repo) (last_over_time(pg_repo_runner_check_last_duration_seconds[1d])))"
+              expr: '(last_over_time(pg_repo_runner_unverified_tip[1d]) == 1 unless on(repo) (time() - max by (repo) (last_over_time(pg_repo_runner_check_last_timestamp_seconds[1d])) <= 7200 + 2 * max by (repo) (last_over_time(pg_repo_runner_check_last_duration_seconds[1d])))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -174,6 +178,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "A repo has been red for over 24 hours with no newer tip"
           description: "pg_repo_runner_check_latest_red has been 1 for over 24 hours (read as the last known value over 1d, so a runner hold does not reset the timer): the latest non-superseded check verdict of the primary tip is red and no newer tip has replaced it. Read the verdict's log, fix the failure and push a new tip."
         data:
@@ -208,11 +213,13 @@ groups:
         title: pg-repo-runner clone diverged
         condition: C
         for: 1h
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "A repo's clone has been diverged from its remote for over 1 hour"
           description: "pg_repo_runner_sync_diverged has been 1 for over 1 hour: the clone has commits the remote lacks and the remote has commits the clone lacks. Use the reconcile-repo skill to rebase and resolve it."
         data:
@@ -252,6 +259,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "A runner failure transition has stayed open for over 7 days"
           description: "pg_repo_runner_surface_open (labels repo and kind: red, diverged, needs-relock, build-red) has been 1 for over 7 days: the surfaced item for this repo has not been resolved. Find the open item for the kind, fix the cause or close it if it is stale."
         data:
@@ -264,7 +272,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "pg_repo_runner_surface_open == 1"
+              expr: "last_over_time(pg_repo_runner_surface_open[2h]) == 1"
           - refId: B
             datasourceUid: __expr__
             model:
@@ -291,6 +299,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
           description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
         data:
@@ -303,7 +312,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: "time() - max by (repo) (max_over_time(pg_repo_runner_check_last_green_or_epoch_seconds[7d])) unless on(repo) (max by (repo) (last_over_time(pg_repo_runner_tip_locked_green[1d])) == 1)"
+              expr: '(time() - max by (repo) (max_over_time(pg_repo_runner_check_last_green_or_epoch_seconds[7d])) unless on(repo) (max by (repo) (last_over_time(pg_repo_runner_tip_locked_green[1d])) == 1)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -330,6 +339,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "Two or more nix flake checks of a repo hit the pg-repo-runner wall-clock cap within a day"
           description: "pg_repo_runner_check_timeouts rose by 2 or more in the last day for this repo: its verify checks were killed at thresholds.check_timeout (default 3600 s) and stored as red verdicts marked timedOut. That is a hung or slow check, not a failing one: read the check log under the runner's state directory for the last output, look for a stuck builder or a wedged nix daemon, and raise thresholds.check_timeout only if the check is legitimately slower."
         data:

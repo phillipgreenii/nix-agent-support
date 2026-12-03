@@ -1,6 +1,7 @@
 # promtool unit tests for the pg-repo-runner-tip-unverified alert. Run by the flake check
 # test-pg-repo-runner-alert-rules (check-alert-rules.sh wraps refId A as a Prometheus alert
-# with the rule's for and labels).
+# with the rule's for and labels). The rule is gated on 60 self-scrape samples in the last hour (G60):
+# the gate opens at 59m and a firing case waits the rule's 2h after it, so it evaluates at 185m.
 # The check_last_* input series carry OTel resource labels (host_name, job, service_name) like production, so a
 # label-set mismatch between the by (repo) and unaggregated sides makes the unless clause match nothing and fails.
 rule_files:
@@ -12,6 +13,8 @@ tests:
   - name: bad value held past the wait fires, for that repo only
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x300"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
         values: "1x300"
       - series: 'pg_repo_runner_unverified_tip{repo="beta"}'
@@ -20,7 +23,7 @@ tests:
       - eval_time: 100m
         alertname: pg-repo-runner-tip-unverified
         exp_alerts: []
-      - eval_time: 130m
+      - eval_time: 185m
         alertname: pg-repo-runner-tip-unverified
         exp_alerts:
           - exp_labels:
@@ -30,6 +33,8 @@ tests:
   - name: the good value never fires
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x300"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
         values: "0x300"
     alert_rule_test:
@@ -40,6 +45,8 @@ tests:
   - name: recovery inside the wait never fires
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x304"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
         values: "1x3 0x300"
     alert_rule_test:
@@ -50,6 +57,8 @@ tests:
   - name: a sample gap longer than the lookback inside the wait still fires
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x337"
       # bad for 20m, no samples for 15m (runner held), bad again to the end
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
         values: "1x20 _x15 1x300"
@@ -57,7 +66,7 @@ tests:
       - eval_time: 100m
         alertname: pg-repo-runner-tip-unverified
         exp_alerts: []
-      - eval_time: 130m
+      - eval_time: 185m
         alertname: pg-repo-runner-tip-unverified
         exp_alerts:
           - exp_labels:
@@ -67,6 +76,8 @@ tests:
   - name: a gap does not fire once the value dropped to 0 before the wait ended
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x372"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
         values: "1x60 0x10 _x300"
     alert_rule_test:
@@ -77,14 +88,16 @@ tests:
   # check duration 4h (14400 s), a green verdict every 5h (60 samples of 5m), the tip is always
   # unverified because main moves faster than one check: threshold is 2h + 2 * 4h = 10h
   - name: a long-check fast-moving repo with a verdict every 5h stays quiet
-    interval: 5m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x1824"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
-        values: "1x360"
+        values: "1x1804"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="green"}'
-        values: "0x59 18000x60 36000x60 54000x60 72000x60 90000x60"
+        values: "0x299 18000x304 36000x304 54000x304 72000x304 90000x304"
       - series: 'pg_repo_runner_check_last_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
-        values: "14400x360"
+        values: "14400x1804"
     alert_rule_test:
       - eval_time: 8h
         alertname: pg-repo-runner-tip-unverified
@@ -98,20 +111,22 @@ tests:
 
   # same repo, but a red verdict counts too, and only the stale repo fires
   - name: a red verdict inside the window keeps one repo quiet while a stopped repo fires
-    interval: 5m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x1504"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
-        values: "1x300"
+        values: "1x1504"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="red"}'
-        values: "72000x300"
+        values: "72000x1504"
       - series: 'pg_repo_runner_check_last_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
-        values: "3600x300"
+        values: "3600x1504"
       - series: 'pg_repo_runner_unverified_tip{repo="beta"}'
-        values: "1x300"
+        values: "1x1504"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="beta",host_name="h1",job="ccpool",service_name="ccpool",result="green"}'
-        values: "0x300"
+        values: "0x1504"
       - series: 'pg_repo_runner_check_last_duration_seconds{repo="beta",host_name="h1",job="ccpool",service_name="ccpool"}'
-        values: "3600x300"
+        values: "3600x1504"
     alert_rule_test:
       # alpha: red at 20h, eval at 22h -> 2h old, quiet. beta: last verdict at 0, window 2h + 2h = 4h,
       # then 2h for -> fires after 6h
@@ -127,14 +142,16 @@ tests:
 
   # verify stopped recording verdicts: the last one was at t=0, 1h check, so the window is 4h
   - name: a repo whose verify stopped recording verdicts still fires
-    interval: 5m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x1004"
       - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
-        values: "1x200"
+        values: "1x1004"
       - series: 'pg_repo_runner_check_last_timestamp_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool",result="green"}'
-        values: "0x200"
+        values: "0x1004"
       - series: 'pg_repo_runner_check_last_duration_seconds{repo="alpha",host_name="h1",job="ccpool",service_name="ccpool"}'
-        values: "3600x200"
+        values: "3600x1004"
     alert_rule_test:
       - eval_time: 5h
         alertname: pg-repo-runner-tip-unverified

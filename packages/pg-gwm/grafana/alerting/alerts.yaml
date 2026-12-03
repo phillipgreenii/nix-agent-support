@@ -6,12 +6,13 @@
 #   pg-gwm-max-reached-rate   more than 5 max-reached refusals in an hour; the rate is a literal
 #                             here (the rule file is the configuration; changing it is a one-line edit)
 #
-# pg-gwm-reaper-stale lives in alerts-reaper.yaml: its noDataState is Alerting (a reaper that never
-# ran is the failure), so it is registered only together with the reaper. This file is registered
+# pg-gwm-reaper-stale lives in alerts-reaper.yaml: a reaper that never
+# ran is the failure and its expression reports that absence (noDataState OK), so it is registered only together with the reaper. This file is registered
 # by the deployment already.
 #
 # The exporter-down rule is the exporter's working signal (nix-support-apps ADR 0041, option a): it
-# is the only rule that fires when the exporter dies, so it has noDataState Alerting.
+# is the only rule that fires when the exporter dies. A missing `up` series is written into the
+# expression (a constant 0 while the host is settled), so it has noDataState OK.
 #
 # refId A is plain PromQL and refId C a single threshold stage, so check-alert-rules.sh can wrap A
 # with C's evaluator and run `promtool test rules` over rule-tests/<uid>.test.yaml.
@@ -32,11 +33,12 @@ groups:
         title: pg-gwm exporter is down
         condition: C
         for: 10m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "staleness"
           summary: "The pg-gwm exporter has not answered a scrape for over 10 minutes"
           description: 'up{job="pg-gwm"} has been 0, or has gone missing, for over 10 minutes: the exporter (pg-gwm serve, launchd agent com.phillipg.pg-gwm-exporter) is down or its listener is not on the scraped port, so the pg-gwm series are blind. Read the launchd log under ~/.local/state/pg-gwm-exporter/ and restart the agent.'
         data:
@@ -49,7 +51,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'min(up{job="pg-gwm"})'
+              expr: '(min(up{job="pg-gwm"}) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or ((vector(0) unless on() (count(up{job="pg-gwm"}) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(1)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -71,11 +73,13 @@ groups:
         title: pg-gwm worktree stays broken
         condition: C
         for: 1h
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "A pg-gwm worktree has been broken for over an hour"
           description: "pg_gwm_broken_worktrees has been above 0 for an hour. Run: pg-gwm list, then pg-gwm info <id> for the broken worktree, read the event log under the repository git directory (pg-gwm/events-*.jsonl), then run pg-gwm reap to retry its removal."
           __dashboardUid__: pg-gwm
@@ -117,6 +121,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "More than 5 pg-gwm leases an hour were refused with max-reached"
           description: 'increase(pg_gwm_refusals_total{error="max-reached"}[1h]) is above 5: requesters are waiting on a full set. Run pg-gwm list to see who holds the worktrees, pg-gwm reap to reclaim expired and released ones, and raise max if the load is real.'
           __dashboardUid__: pg-gwm
@@ -131,7 +136,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'sum by (repo) (increase(pg_gwm_refusals_total{error="max-reached"}[1h]))'
+              expr: '(sum by (repo) (increase(pg_gwm_refusals_total{error="max-reached"}[1h]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -153,11 +158,13 @@ groups:
         title: pg-gwm unmanaged worktrees exist
         condition: C
         for: 0m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "The weekly audit found worktrees that are neither pg-gwm-managed nor excepted"
           description: "pg_gwm_unmanaged_worktrees is above 0: the last weekly wtaudit unmanaged run found worktrees of a configured repository that are not locked by pg-gwm and not covered by a standing exception. Run: wtaudit unmanaged --repo <repo> to list them, then move each into pg-gwm or add an entry to the repository's exceptions in the pg-gwm config (pg-gwm list --exceptions shows the current list). The audit log is under ~/.local/state/pg-gwm-unmanaged-audit/."
         data:

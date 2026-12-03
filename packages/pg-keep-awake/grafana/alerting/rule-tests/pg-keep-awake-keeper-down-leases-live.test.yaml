@@ -35,12 +35,14 @@ tests:
               severity: critical
 
   - name: a healthy keeper with live leases never fires and the wrapped expression is empty
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x481"
       - series: pg_keep_awake_leases_live{owner="pa-monitor"}
-        values: "2x240"
+        values: "2x481"
       - series: pg_keep_awake_keeper_up
-        values: "1x240"
+        values: "1x481"
     promql_expr_test:
       - expr: wrapped:pg_keep_awake_keeper_down_leases_live
         eval_time: 120m
@@ -51,24 +53,28 @@ tests:
         exp_alerts: []
 
   - name: a dead keeper that last held no lease does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x483"
       - series: pg_keep_awake_leases_live{owner="pa-monitor"}
-        values: "0x60 _x180"
+        values: "0x121 _x361"
       - series: pg_keep_awake_keeper_up
-        values: "1x60 _x180"
+        values: "1x121 _x361"
     alert_rule_test:
       - eval_time: 80m
         alertname: pg-keep-awake-keeper-down-leases-live
         exp_alerts: []
 
   - name: a restart gap shorter than the wait does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x485"
       - series: pg_keep_awake_leases_live{owner="pa-monitor"}
-        values: "2x60 _x4 2x176"
+        values: "2x121 _x9 2x353"
       - series: pg_keep_awake_keeper_up
-        values: "1x60 _x4 1x176"
+        values: "1x121 _x9 1x353"
     alert_rule_test:
       - eval_time: 70m
         alertname: pg-keep-awake-keeper-down-leases-live

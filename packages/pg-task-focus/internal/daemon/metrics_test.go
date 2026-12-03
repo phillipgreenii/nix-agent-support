@@ -398,7 +398,7 @@ func TestAlertRulesReadRealMetrics(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]struct{ sev, forD, noData string }{
-		"pg-task-focus-daemon-down":           {"critical", "5m", "Alerting"},
+		"pg-task-focus-daemon-down":           {"critical", "5m", "OK"},
 		"pg-task-focus-not-ready":             {"critical", "2m", "OK"},
 		"pg-task-focus-store-unwritable":      {"critical", "2m", "OK"},
 		"pg-task-focus-store-read-only":       {"critical", "0s", "OK"},

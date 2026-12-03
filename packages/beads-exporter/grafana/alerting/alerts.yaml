@@ -45,11 +45,13 @@ groups:
         title: Beads metrics not collected
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: beads
           __panelId__: "1"
           summary: "Beads metrics for {{ $labels.db }} not collected for 15+ min"
@@ -86,11 +88,13 @@ groups:
         title: Bead claims not updated for the stale-claim age
         condition: C
         for: 30m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           __dashboardUid__: beads
           __panelId__: "32"
           summary: "{{ $values.A }} bead claim(s) in {{ $labels.db }} not updated for staleClaimHours (12h by default)"

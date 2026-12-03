@@ -59,6 +59,7 @@ groups:
           severity: warning
           window: 5h
         annotations:
+          sleep_class: "event"
           summary: "pa-monitor 5h usage limit hit"
           description: 'The account 5h usage limit is at the cap ({{ printf "%.0f" $values.B.Value }}% used). Window resets in {{ humanizeDuration $values.D.Value }}.'
         data:
@@ -147,6 +148,7 @@ groups:
           severity: warning
           window: weekly
         annotations:
+          sleep_class: "event"
           summary: "pa-monitor weekly usage limit hit"
           description: 'The account weekly usage limit is at the cap ({{ printf "%.0f" $values.B.Value }}% used). Window resets in {{ humanizeDuration $values.D.Value }}.'
         data:

@@ -10,6 +10,8 @@ tests:
   - name: more than 5 max-reached refusals in an hour fires
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x120"
       - series: pg_gwm_refusals_total{repo="r-aaaaaa",error="max-reached"}
         values: "0+1x120"
     alert_rule_test:
@@ -23,6 +25,8 @@ tests:
   - name: a trickle of refusals stays quiet
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x120"
       - series: pg_gwm_refusals_total{repo="r-aaaaaa",error="max-reached"}
         values: "0+0.05x120"
     alert_rule_test:
@@ -33,6 +37,8 @@ tests:
   - name: other refusals do not count
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x120"
       - series: pg_gwm_refusals_total{repo="r-aaaaaa",error="busy"}
         values: "0+1x120"
     alert_rule_test:

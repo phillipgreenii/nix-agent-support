@@ -9,12 +9,14 @@ evaluation_interval: 1m
 
 tests:
   - name: a series older than 2 days fires after the wait, for that repo only
-    interval: 10m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
-        values: "0x600"
+        values: "0x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="beta"}'
-        values: "0+600x600"
+        values: "0+60x6009"
     alert_rule_test:
       - eval_time: 2800m
         alertname: pg-repo-runner-no-green
@@ -27,44 +29,52 @@ tests:
               repo: alpha
 
   - name: a fresh green never fires
-    interval: 10m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
-        values: "0+600x600"
+        values: "0+60x6009"
     alert_rule_test:
       - eval_time: 3600m
         alertname: pg-repo-runner-no-green
         exp_alerts: []
 
   - name: a green 1 day old never fires
-    interval: 10m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
-        values: "86400x600"
+        values: "86400x6009"
     alert_rule_test:
       - eval_time: 3000m
         alertname: pg-repo-runner-no-green
         exp_alerts: []
 
   - name: an old green with a current tip that is locked green stays quiet
-    interval: 10m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
-        values: "0x600"
+        values: "0x6009"
       - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
-        values: "1x600"
+        values: "1x6009"
     alert_rule_test:
       - eval_time: 3000m
         alertname: pg-repo-runner-no-green
         exp_alerts: []
 
   - name: an old green with an unverified tip (gauge 0) still fires
-    interval: 10m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
-        values: "0x600"
+        values: "0x6009"
       - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
-        values: "0x600"
+        values: "0x6009"
     alert_rule_test:
       - eval_time: 3000m
         alertname: pg-repo-runner-no-green
@@ -74,16 +84,18 @@ tests:
               repo: alpha
 
   - name: only the repo whose tip is locked green is silenced
-    interval: 10m
+    interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
-        values: "0x600"
+        values: "0x6009"
       - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="beta"}'
-        values: "0x600"
+        values: "0x6009"
       - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
-        values: "1x600"
+        values: "1x6009"
       - series: 'pg_repo_runner_tip_locked_green{repo="beta"}'
-        values: "0x600"
+        values: "0x6009"
     alert_rule_test:
       - eval_time: 3000m
         alertname: pg-repo-runner-no-green

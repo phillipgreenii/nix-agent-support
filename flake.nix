@@ -8526,6 +8526,7 @@
                   ''
                     bash ${./packages/pa-monitor/check-alert-rules.sh} \
                       ${./packages/pa-monitor/grafana/alerting/scan-stale.yaml} \
+                      ${./packages/pa-monitor/grafana/alerting/daemon-connection.yaml} \
                       ${./packages/pa-monitor/grafana/alerting/rule-tests}
                     touch "$out"
                   '';
@@ -8608,6 +8609,27 @@
               # pg-repo-runner: the alert rules. The script pins the Grafana-only fields (for,
               # severity, noDataState) and runs the cases under grafana/alerting/rule-tests/
               # under `promtool test rules`.
+              # pg-task-focus: the PromQL behaviour of its Grafana alert rules, which only the
+              # host-sleep cases under grafana/alerting/rule-tests/ exercise. check-alert-rules.sh
+              # wraps refId A of every rule as a Prometheus alert and runs them under promtool.
+              test-pg-task-focus-alert-rules =
+                pkgs.runCommand "test-pg-task-focus-alert-rules"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bash
+                      pkgs.jq
+                      pkgs.yq-go
+                      pkgs.prometheus.cli
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    bash ${./packages/pg-task-focus/check-alert-rules.sh} \
+                      ${./packages/pg-task-focus/grafana/alerting/alerts.yaml} \
+                      ${./packages/pg-task-focus/grafana/alerting/rule-tests}
+                    touch "$out"
+                  '';
+
               test-pg-repo-runner-alert-rules =
                 pkgs.runCommand "test-pg-repo-runner-alert-rules"
                   {

@@ -84,13 +84,14 @@ expr_of() {
     .groups[].rules[] | select(.uid == $uid) | .data[] | select(.refId == "A") | .model.expr'
 }
 by='lens, scope, schedule'
+gate='sum_over_time(up{job="prometheus"}[1h]) >= 60'
 [ "$(expr_of pg-review-pending-too-large)" = 'sum(max_over_time(pg_review_pending_items[10m])) or vector(0)' ] ||
   fail "pending-too-large expression changed"
-[ "$(expr_of pg-review-lens-not-running)" = "(time() - max by ($by) (max_over_time(pg_review_last_success_timestamp_seconds[1d]))) - on ($by) 2 * max by ($by) (max_over_time(pg_review_last_window_seconds[1d])) or vector(0)" ] ||
+[ "$(expr_of pg-review-lens-not-running)" = "(((time() - max by ($by) (max_over_time(pg_review_last_success_timestamp_seconds[1d]))) - on ($by) 2 * max by ($by) (max_over_time(pg_review_last_window_seconds[1d]))) and on() ($gate)) or vector(0)" ] ||
   fail "lens-not-running expression changed"
-[ "$(expr_of pg-review-runs-failing)" = "max by ($by) (max_over_time(pg_review_consecutive_failed_runs[10m])) or vector(0)" ] ||
+[ "$(expr_of pg-review-runs-failing)" = "((max by ($by) (max_over_time(pg_review_consecutive_failed_runs[10m]))) and on() ($gate)) or vector(0)" ] ||
   fail "runs-failing expression changed"
-[ "$(expr_of pg-review-window-unfiled)" = "max by ($by) (max_over_time(pg_review_unfiled_window_fraction[10m])) or vector(0)" ] ||
+[ "$(expr_of pg-review-window-unfiled)" = "((max by ($by) (max_over_time(pg_review_unfiled_window_fraction[10m]))) and on() ($gate)) or vector(0)" ] ||
   fail "window-unfiled expression changed"
 
 work="$(mktemp -d)"

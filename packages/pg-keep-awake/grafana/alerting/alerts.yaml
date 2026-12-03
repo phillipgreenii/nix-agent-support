@@ -1,6 +1,6 @@
 # pg-keep-awake unified-alerting rules (docket pg2-8bgxg.2, packet 18-alerts; design section 12
 # "Observability"), following pg-task-focus's alerts.yaml pattern ("Daemon down":
-# noDataState Alerting, severity critical, for 5m) and NOT pa-monitor's daemon-connection.yaml
+# severity critical, for 5m) and NOT pa-monitor's daemon-connection.yaml
 # (noDataState OK, severity warning, because a closed pane there is not an incident). A keeper
 # that is down while leases are live leaves the Mac without its assertion, or holding it
 # without the battery rule, so it is an incident.
@@ -29,7 +29,7 @@
 # emits nothing: max_over_time over 30m offset 3m remembers leases the keeper last reported, and
 # `unless on() (pg_keep_awake_keeper_up == 1)` drops them while the keeper is still reporting
 # up. OTel push staleness makes detection take about 5 minutes. The design's expression is the
-# first operand of `or vector(0)`: with noDataState Alerting, a healthy keeper (no result at
+# first operand of `or vector(0)`: without it a healthy keeper (no result at
 # all, because `unless` removed it, or no live lease) would otherwise be NoData and fire
 # permanently. vector(0) turns "healthy or nothing to protect" into 0 and leaves the design's
 # expression untouched: the only change in what fires is that the healthy state does not.
@@ -62,11 +62,12 @@ groups:
         title: pg-keep-awake keeper down while leases were live
         condition: C
         for: 5m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "staleness"
           summary: "pg-keep-awake has stopped reporting while leases were live"
           description: "pg_keep_awake_leases_live was above 0 in the last 30 minutes and pg_keep_awake_keeper_up is not reporting 1 (a dead keeper emits nothing, so this reads the last known state; OTel push staleness makes detection take about 5 minutes). Requests still succeed while the keeper is down, but nothing applies the battery rule or holds the assertion. Run `pg-keep-awake status` and `pg-keep-awake status --check`, read the keeper log, then restart the keeper launchd agent. The keeper being down is also seen by pa_monitor_keep_awake_keeper_up (rule 2)."
         data:
@@ -101,11 +102,13 @@ groups:
         title: pg-keep-awake keeper down (seen by pa-monitor)
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "persistent"
           summary: "pa-monitor reports the pg-keep-awake keeper down for over 5 minutes"
           description: "pa_monitor_keep_awake_keeper_up has been 0 for over 5 minutes: `pg-keep-awake status --check` reports the keeper not running (exit 5) or cannot be asked. This signal comes from pa-monitor, not from the keeper, so it keeps reporting while the keeper is dead. Run `pg-keep-awake status`, read the keeper log, then restart the keeper launchd agent."
         data:
@@ -140,11 +143,13 @@ groups:
         title: pg-keep-awake assertion held on battery at or below the release level
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: "persistent"
           summary: "pg-keep-awake holds the Mac awake on battery at or below its release level"
           description: "The assertion is held, the Mac is on battery, and the battery percent is at or below pg_keep_awake_battery_release_pct for over 5 minutes: the battery rule should have released it. Run `pg-keep-awake status` for the lease, gate and battery state, and `pg-keep-awake config check`. If the keeper is stuck, restart the keeper launchd agent. A missing series (keeper down) is the keeper-down rules' to report."
         data:

@@ -10,7 +10,7 @@
 #      execErrState Error, the absence of any folderUid, and the dashboard annotations (the panel
 #      id must exist exactly once in the dashboard JSON). alerts.yaml holds exactly the exporter-down,
 #      broken-persisting and max-reached-rate rules and alerts-reaper.yaml exactly the reaper-stale
-#      rule, whose noDataState Alerting is pinned here because promtool cannot test a missing series.
+#      rule. Both rules carry noDataState OK, because the absence they report is written into the expression.
 #   2. Registration: the pg-gwm-* entries of registeredRuleUIDs in the router probe's
 #      run.go are exactly the rule uids of the two files (alerts.yaml first), in order.
 #   3. PromQL behaviour: refId A of every rule is wrapped as a Prometheus `alert:` rule
@@ -31,13 +31,13 @@ run_go="$5"
 
 # uid, for, threshold, dashboard panel id, evaluator, noDataState, severity: one row per rule,
 # alerts.yaml's first, then alerts-reaper.yaml's. An empty panel id means the rule links no
-# dashboard panel (the exporter-down rule, the exporter's working signal, which alerts on missing data).
+# dashboard panel (the exporter-down rule, the exporter's working signal, which alerts on the exporter's absence).
 rows='[
-  ["pg-gwm-exporter-down", "10m", 1, "", "lt", "Alerting", "critical"],
+  ["pg-gwm-exporter-down", "10m", 1, "", "lt", "OK", "critical"],
   ["pg-gwm-broken-persisting", "1h", 0, "2", "gt", "OK", "warning"],
   ["pg-gwm-max-reached-rate", "0m", 5, "8", "gt", "OK", "warning"],
   ["pg-gwm-unmanaged-worktrees", "0m", 0, "", "gt", "OK", "warning"],
-  ["pg-gwm-reaper-stale", "0m", 1800, "10", "gt", "Alerting", "warning"]
+  ["pg-gwm-reaper-stale", "0m", 1800, "10", "gt", "OK", "warning"]
 ]'
 rule_uids="$(printf '%s' "$rows" | jq -c '[.[][0]]')"
 
@@ -90,7 +90,7 @@ while IFS=$'\t' read -r uid for_ thr op nodata sev panel; do
     --arg u "$uid" --argjson t "$thr" --arg op "$op"
   assert "$uid: refId A is an instant query on the prometheus datasource" \
     '.groups[].rules[] | select(.uid == $u) | (.data[] | select(.refId == "A"))
-     | .datasourceUid == "prometheus" and .model.instant == true and (.model.expr | test("pg_gwm_|^min\\(up\\{job=\"pg-gwm\"\\}\\)$"))' --arg u "$uid"
+     | .datasourceUid == "prometheus" and .model.instant == true and (.model.expr | test("pg_gwm_|min\\(up\\{job=\"pg-gwm\"\\}\\)"))' --arg u "$uid"
   if [ -z "$panel" ]; then
     assert "$uid: must link no dashboard panel" \
       '.groups[].rules[] | select(.uid == $u) | (.annotations | has("__dashboardUid__") or has("__panelId__")) | not' --arg u "$uid"
@@ -107,7 +107,8 @@ done < <(printf '%s' "$rows" | jq -r '.[] | [.[0], .[1], (.[2] | tostring), .[4]
 # --- part 2: registration with the router probe ----------------------------------------
 
 from_file="$({ alert-rule-uids "$alerts" && alert-rule-uids "$reaper_alerts"; } | paste -sd, -)"
-from_probe="$(grep -oE '"pg-gwm-[a-z-]+",' "$run_go" | tr -d '",' | paste -sd, -)"
+# Only the registeredRuleUIDs block counts: run.go names pg-gwm-reaper-stale again in other lists.
+from_probe="$(sed -n '/^var registeredRuleUIDs = /,/^}/p' "$run_go" | grep -oE '"pg-gwm-[a-z-]+",' | tr -d '",' | paste -sd, -)"
 [ "$from_file" = "$from_probe" ] ||
   fail "registeredRuleUIDs in run.go has [$from_probe], the rule file has [$from_file]"
 

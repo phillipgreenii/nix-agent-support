@@ -1,0 +1,59 @@
+# promtool unit tests for the host-sleep contract of the pg-keep-awake alert rules (the `sleep_class`
+# annotation and the checks that read it). Run by the same check as the other cases of this
+# directory, which wraps each rule's refId A as `alert: <uid>` with `expr: (<A>) <op> <threshold>`,
+# the rule's `for` and labels.
+#
+# staleness and rate: a sleep case. The condition holds, then `up{job="prometheus"}` and the series
+# the rule reads go missing together (Prometheus scrapes nothing while the host sleeps), then both
+# come back. The rule must stay quiet inside the gap and for the first minutes after the wake,
+# while its gate is still closed, and fire once the gate is open and `for` has passed.
+#
+# persistent: a gap case. The condition holds, the series has a gap of 7m or more (a sleep), and
+# the rule fires after the gap. keepFiringFor carries the value across a gap in Grafana; promtool
+# does not model it, so here the rule resolves in the gap and fires again after `for` once the
+# series is back.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a keeper reported down across a sleep fires again after the wake
+    interval: 1m
+    input_series:
+      - series: "pa_monitor_keep_awake_keeper_up"
+        values: "0x9 _x11 0x9"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pg-keep-awake-keeper-down-pa-monitor
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+      - eval_time: 31m
+        alertname: pg-keep-awake-keeper-down-pa-monitor
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+
+  - name: an assertion held on low battery across a sleep fires again after the wake
+    interval: 1m
+    input_series:
+      - series: "pg_keep_awake_assertion_held"
+        values: "1x9 _x11 1x9"
+      - series: "pg_keep_awake_battery_on_battery"
+        values: "1x9 _x11 1x9"
+      - series: "pg_keep_awake_battery_percent"
+        values: "15x9 _x11 15x9"
+      - series: "pg_keep_awake_battery_release_pct"
+        values: "20x9 _x11 20x9"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+      - eval_time: 31m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts:
+          - exp_labels:
+              severity: critical

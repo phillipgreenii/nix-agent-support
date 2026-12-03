@@ -49,6 +49,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          sleep_class: "persistent"
           summary: "Git authentication to a realm has been unavailable for at least 10 minutes"
           description: "pg-origin-guard has reported git authentication to a realm as unavailable (its last guard_state event in the past 2 hours has available=0). The reason is in the guard_state event of the pg-origin-guard log."
         data:

@@ -14,6 +14,8 @@ tests:
   - name: a daily schedule that stops filing fires after twice its window, labelled per schedule
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3100"
       - series: pg_review_last_success_timestamp_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
         values: "3600x3100"
       - series: pg_review_last_window_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
@@ -34,6 +36,8 @@ tests:
   - name: a schedule that keeps filing on time does not fire
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3101"
       - series: pg_review_last_success_timestamp_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
         values: "3600x1000 90000x2100"
       - series: pg_review_last_window_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
@@ -46,6 +50,8 @@ tests:
   - name: a daily and a weekly schedule of one lens and scope are judged separately, only the late one fires
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3100"
       - series: pg_review_last_success_timestamp_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
         values: "3600x3100"
       - series: pg_review_last_window_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
@@ -67,6 +73,8 @@ tests:
   - name: a schedule that never filed has no last-success series and does not fire
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3100"
       - series: pg_review_consecutive_failed_runs{lens="lens-a",scope="scope-a",schedule="daily"}
         values: "1x3100"
     alert_rule_test:
@@ -77,6 +85,8 @@ tests:
   - name: a manual-only lens produces no schedule series, so there is nothing to alert on
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3100"
       - series: pg_review_runs{lens="lens-m",scope="scope-a",outcome="filed"}
         values: "4x3100"
     alert_rule_test:
@@ -87,6 +97,8 @@ tests:
   - name: a manual run does not clear the alert of a dead schedule
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3100"
       - series: pg_review_last_success_timestamp_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
         values: "3600x3100"
       - series: pg_review_last_window_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
@@ -106,6 +118,8 @@ tests:
   - name: the last values outlive a pusher outage, so a dead schedule still fires
     interval: 1m
     input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x3101"
       - series: pg_review_last_success_timestamp_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
         values: "3600x2000 _x1100"
       - series: pg_review_last_window_seconds{lens="lens-a",scope="scope-a",schedule="daily"}
