@@ -1,7 +1,7 @@
 # pg-assistants is a minimal supervisor for permanent Claude Code assistants
 
-**Status**: Accepted (design approved by the operator, Phillip, 2026-11-16, after two review rounds;
-the rulings it rests on are quoted where they apply)
+**Status**: Superseded by [0134](0134-pg-assistants-supervises-on-a-short-cadence-and-reports-live-status.md)
+(2026-12-02; replaces decisions 5, 6 and the one-tick bound of 8)
 **Date**: 2026-11-17
 **Deciders**: Phillip Green II
 
