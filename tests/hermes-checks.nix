@@ -175,9 +175,7 @@ let
       '';
 
   # ---- eval-level cases on the policy itself -------------------------------------------
-  cfgOf =
-    c:
-    builtins.fromJSON (builtins.readFile "${c.phillipgreenii.programs.hermes.managedDir}/config.yaml");
+  cfgOf = c: c.phillipgreenii.programs.hermes.managedConfig;
   baseCfg = cfgOf base;
   deny = baseCfg.approvals.deny;
   hasBoth = cmd: verb: lib.elem "${cmd} ${verb}*" deny && lib.elem "${cmd} * ${verb}*" deny;

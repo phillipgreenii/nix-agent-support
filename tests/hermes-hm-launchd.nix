@@ -145,14 +145,12 @@ let
   };
   dashboardNoUrl = evaluate { hermes.dashboard.enable = true; };
   dashboardEntry = c: c.phillipgreenii.programs.launchdServices.userAgents.hermes-dashboard;
-  dashboardManaged = builtins.fromJSON (
-    builtins.readFile "${dashboardOn.phillipgreenii.programs.hermes.managedDir}/config.yaml"
-  );
+  dashboardManaged = dashboardOn.phillipgreenii.programs.hermes.managedConfig;
 
   e = entryOf live;
   env = e.serviceConfig.EnvironmentVariables;
   hcfg = live.phillipgreenii.programs.hermes;
-  managed = builtins.fromJSON (builtins.readFile "${hcfg.managedDir}/config.yaml");
+  managed = hcfg.managedConfig;
   carries = needle: lib.hasInfix (builtins.unsafeDiscardStringContext needle);
 
   cases = {
@@ -223,7 +221,7 @@ let
       && dashboardManaged.dashboard.basic_auth.username == "hermes";
     dashboardManagedHasNoSecret =
       let
-        text = builtins.readFile "${dashboardOn.phillipgreenii.programs.hermes.managedDir}/config.yaml";
+        text = builtins.toJSON dashboardOn.phillipgreenii.programs.hermes.managedConfig;
       in
       !(lib.hasInfix "password_hash" text) && !(lib.hasInfix "secret" text);
     dashboardKeepsMemoryWikiEnabled = lib.elem "memory-wiki" dashboardManaged.plugins.enabled;

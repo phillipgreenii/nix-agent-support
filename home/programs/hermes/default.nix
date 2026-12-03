@@ -70,6 +70,13 @@ let
     dashboard = if cfg.dashboard.enable then { inherit (cfg.dashboard) publicUrl username; } else null;
   };
 
+  # JSON is YAML; Hermes parses it with its own YAML loader. Written with writeText (not passed as an
+  # attribute of the directory's derivation) because the hook's store path is part of the text.
+  managedConfigFile = pkgs.writeText "hermes-managed-config.yaml" (builtins.toJSON managedConfig);
+  managedEnvFile = pkgs.writeText "hermes-managed.env" (
+    policy.mkManagedEnv { inherit (cfg) searxngUrl; }
+  );
+
   # The user config seeded once when missing; Hermes owns the file afterwards.
   seedConfig = pkgs.writeText "hermes-seed-config.yaml" (
     builtins.toJSON { terminal.cwd = cfg.hermesHome; } + "\n"
@@ -381,6 +388,16 @@ in
       description = "The config.yaml seeded when the user config is missing; exposed for checks.";
     };
 
+    managedConfig = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      readOnly = true;
+      description = ''
+        The managed-scope config as an attribute set (what `managedDir/config.yaml` holds). The
+        eval-level checks read this rather than the rendered file: the file's text names store paths
+        (the tool-call hook), and reading a built file at evaluation would be import from derivation.
+      '';
+    };
+
     managedDir = lib.mkOption {
       type = lib.types.package;
       readOnly = true;
@@ -402,23 +419,12 @@ in
           };
         };
         dashboard.initCommand = initCommand;
-        inherit seedConfig;
-        managedDir =
-          pkgs.runCommand "hermes-managed-scope"
-            {
-              # JSON is YAML; Hermes parses it with its own YAML loader.
-              configYaml = builtins.toJSON managedConfig;
-              envFile = policy.mkManagedEnv { inherit (cfg) searxngUrl; };
-              passAsFile = [
-                "configYaml"
-                "envFile"
-              ];
-            }
-            ''
-              mkdir -p $out
-              cp "$configYamlPath" $out/config.yaml
-              cp "$envFilePath" $out/.env
-            '';
+        inherit seedConfig managedConfig;
+        managedDir = pkgs.runCommand "hermes-managed-scope" { } ''
+          mkdir -p $out
+          cp ${managedConfigFile} $out/config.yaml
+          cp ${managedEnvFile} $out/.env
+        '';
       };
     }
     (lib.mkIf cfg.enable {
