@@ -233,8 +233,8 @@ $CC_ROOT/.sweeping.1.2.x/a/b/result"
 size_fixture() {
   local s="$PGDR_NIX_STORE_DIR" real_sqlite
   mkdir -p "$TEST_DIR/bin" "$TEST_DIR/nix-db"
-  real_sqlite="$(command -v sqlite3)"
-  sqlite3 "$PGDR_NIX_DB" <<SQL
+  real_sqlite="${PGDR_TOOL_SQLITE3:-$(command -v sqlite3)}"
+  "$real_sqlite" "$PGDR_NIX_DB" <<SQL
 CREATE TABLE ValidPaths (id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL, narSize INTEGER, deriver TEXT);
 CREATE TABLE Refs (referrer INTEGER, reference INTEGER);
 CREATE TABLE DerivationOutputs (reference INTEGER, id TEXT, path TEXT);
