@@ -407,9 +407,25 @@ let
       python
       ;
   };
+
+  cronChecks = import ./hermes-cron-checks.nix {
+    inherit
+      lib
+      pkgs
+      hermesPackage
+      hermes
+      evalHermes
+      site
+      python
+      ;
+    baseConfig = base;
+  };
 in
 {
   inherit (observabilityChecks) darwinModule observability alertRules;
+  cronEval = cronChecks.eval;
+  cronScripts = cronChecks.scripts;
+  cronReconcile = cronChecks.reconcile;
   inherit cases failures;
   inherit (hermes) managedDir;
 

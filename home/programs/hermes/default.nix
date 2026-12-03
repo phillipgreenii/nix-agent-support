@@ -135,6 +135,8 @@ let
   // cfg.extraEnvironment;
 in
 {
+  imports = [ ./cron.nix ];
+
   options.phillipgreenii.programs.hermes = {
     enable = lib.mkEnableOption "Hermes Agent with its managed-scope policy";
 

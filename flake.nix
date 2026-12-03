@@ -14232,6 +14232,14 @@
               test-hermes-observability = hermesChecks.observability;
               test-hermes-alert-rules = hermesChecks.alertRules;
 
+              # Gateway cron jobs (design 7.8): the declaration option and its cadence record, the
+              # wake-gate scripts against fixture command outputs with the static rules and the
+              # egress classifier, and the reconcile step against the real `hermes cron` CLI with
+              # the scheduler's own script containment check.
+              test-hermes-cron-eval = hermesChecks.cronEval;
+              test-hermes-cron-scripts = hermesChecks.cronScripts;
+              test-hermes-cron-reconcile = hermesChecks.cronReconcile;
+
               # The gateway's launchd registration and the activation script. Eval cases
               # (tests/hermes-hm-launchd.nix, the shared registry stub) pin the entry, then the
               # rendered command runs under `env -i` against a stand-in hermes, and the
