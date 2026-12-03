@@ -38,6 +38,8 @@ required".
 4. RECLAIM (below), then DEFER, with NO `human` label — remove it in the SAME call if the
    bead already carries it from an earlier, mis-applied park:
 
+   <!-- release-site: stuck-exit -->
+
    ```bash
    bd update <id> --defer +1d --remove-label human --status open --assignee "" --actor "ID"
    ```

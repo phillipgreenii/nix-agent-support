@@ -50,6 +50,28 @@ func TestRuleAndSchemaAcceptSameFlags(t *testing.T) {
 	}
 }
 
+// TestEverySchemaDrainLeafHasARule makes the leaf-level parity two-way for the
+// drain group: every leaf the schema declares under `pb drain` MUST also be a
+// rule leaf, so a verb added to the registry alone cannot abstain live.
+func TestEverySchemaDrainLeafHasARule(t *testing.T) {
+	root, ok := cmddesc.DefaultRegistry().Lookup("pb")
+	if !ok {
+		t.Fatal("pb missing from cmddesc.DefaultRegistry")
+	}
+	drain, ok := root.Subcommands["drain"]
+	if !ok {
+		t.Fatal("schema has no drain group")
+	}
+	if len(drain.Subcommands) == 0 {
+		t.Fatal("schema drain group has no leaves")
+	}
+	for name := range drain.Subcommands {
+		if _, ok := leaves["drain "+name]; !ok {
+			t.Errorf("schema declares pb drain %s but the rule has no leaf for it", name)
+		}
+	}
+}
+
 // TestIsolateFlagsMatchInstalledPb checks the isolate surface against the
 // installed pb's own --help when pb is on PATH (skipped otherwise).
 func TestIsolateFlagsMatchInstalledPb(t *testing.T) {

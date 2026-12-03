@@ -40,6 +40,8 @@ label a dependency edge clears ITSELF. Full contract: the `beads-lifecycle` skil
    assignee cleared (**B-2**, **B-3**, **D-6**). `--remove-label human` belongs in this same call whenever the bead
    already carries it (from an earlier park) — a safe no-op otherwise:
 
+   <!-- release-site: stuck-exit -->
+
    ```bash
    bd update <id> --remove-label human --status open --assignee "" --actor "ID"
    ```

@@ -12,6 +12,7 @@ Read in full when `rules.md` says a situation applies (its "Situational rules" i
   PLACE and routes to STUCK.
 - A curated packet's stamp refusal is released WITHOUT `pb:drain-stuck`: the packet is not
   implemented by any path that pass (the UNCURATED fallback covers only an
+  <!-- release-site: commented -->
   unavailable agent or an unusable report), is released DEFERRED with the assignee cleared in
   the same call (`bd update <id> --status deferred --assignee "" --actor "ID"`, B-2/B-3/B-4 —
   never `--status open`) after `pb drain reclaim` has removed an empty worktree, and gets no `human` label: a `plan-decompose` reconcile (or its

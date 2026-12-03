@@ -8879,6 +8879,44 @@
     "notes": "Instructed by claude-marketplace/pb (pb:drain-stuck, pb:drain-one: reclaim the bead's worktree before releasing the claim; pg2-v3hsj)."
   },
   {
+    "case": "pb_plugin_pb_drain_release",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain release --bead example-1 --repo /tmp/ceta-corpus-ws/phillipgreenii-nix-agent-support --landed ff-merge"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by claude-marketplace/pb (pb:drain-one: release the claim after a landing)."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_release_unmodeled_flag",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain release --bead example-1 --repo /tmp/ceta-corpus-ws/phillipgreenii-nix-agent-support --landed ff-merge --force"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a pb form no pb skill/command instructs stays unmodeled; must not approve."
+  },
+  {
     "case": "pb_plugin_pb_actor_drain",
     "tags": ["pb-plugin-instructed", "pg2-28vjm"],
     "tool_input": {

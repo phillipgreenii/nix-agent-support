@@ -193,6 +193,10 @@ var pbSchema = CommandSchema{
 			// `pb drain reclaim --help` (packages/pb).
 			"reclaim":    pbDrainReclaim(),
 			"claim-next": pbDrainClaimNext(),
+			"release": pbLeaf("drain release", map[string]FlagSpec{
+				"--bead": literal1, "--repo": literal1,
+				"--landed": literal1, "--json": inert,
+			}),
 		}),
 		"gate": pbGroup("gate", map[string]CommandSchema{
 			"create": pbLeaf("gate create", map[string]FlagSpec{

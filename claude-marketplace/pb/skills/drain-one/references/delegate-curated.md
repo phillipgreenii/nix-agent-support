@@ -60,6 +60,8 @@ releases it in an endless cross-session spin (the `plan-decompose` skill's
     release it DEFERRED, in ONE call that also clears the assignee (B-2/B-3, and B-4: a move
     out of `in_progress` to `deferred` is a release too, so it MUST clear the assignee):
 
+    <!-- release-site: commented -->
+
     ```bash
     bd update <id> --status deferred --assignee "" --actor "ID"
     ```

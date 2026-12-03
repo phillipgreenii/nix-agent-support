@@ -118,7 +118,7 @@ only things that end it are the stop reasons in DL-2.
   - (c) a persistent `bd` failure (see below), five consecutive failed claim or list
     attempts each after a back-off, an unattended stale-command halt (see CLAIM step 1), or
     a canonical clone found off its primary branch or dirty (the HALT in `pb:drain-one`'s
-    `references/rules.md`) forces it. Before stopping on (c), a held claim MUST be released
+    `references/rules.md`) forces it. Before stopping on (c), a held claim MUST be released <!-- release-site: commented -->
     per B-1/B-2 (`bd update <id> --status open --assignee "" --actor "ID"`) with its
     worktree and branch kept, except where the stale-command halt says to leave it parked.
 - **DL-3 (per-bead summary, nice to have).** After each bead's outcome the session SHOULD
@@ -387,7 +387,7 @@ proceeding on currently loaded text (direct interactive invocation).`)
    resets on any other outcome. Where this response says "route to STUCK", follow
    "STUCK routing" below.
 
-   A match on EITHER check means this is a dependency-shaped non-issue, not a
+   A match on EITHER check means this is a dependency-shaped non-issue, not a <!-- release-site: pre-isolation -->
    park: release it in ONE call — `bd update <id> --status open --assignee ""
    --actor "ID"` (B-2/B-3: status and assignee together, no label change) —
    then re-run the CLAIM sequence above. Bound the two checks to a SHARED budget
@@ -477,7 +477,7 @@ proceeding on currently loaded text (direct interactive invocation).`)
       bd update <id> --claim --actor "ID" --json
       ```
 
-   3. Claim SUCCEEDED (a descendant is now claimed under ID). Release the
+   3. Claim SUCCEEDED (a descendant is now claimed under ID). Release the <!-- release-site: pre-isolation -->
       epic in the SAME call shape the Container guard uses
       (`bd update <id> --status open --assignee "" --actor "ID"`, B-2/B-3 —
       status and assignee together, no label change), then apply `pb:drain-one`
@@ -487,7 +487,7 @@ proceeding on currently loaded text (direct interactive invocation).`)
    4. The list came back EMPTY, or every candidate was a template → every
       descendant under this epic is blocked/deferred/`in_progress`/closed/
       template-only: there is nothing claimable here right now. Release the
-      epic plainly — the SAME
+      epic plainly — the SAME <!-- release-site: pre-isolation -->
       `bd update <id> --status open --assignee "" --actor "ID"` call — and
       move to the next ready item. Do NOT loop on the same epic again within
       this pass; a re-claim of the SAME epic id belongs to a later pass, once

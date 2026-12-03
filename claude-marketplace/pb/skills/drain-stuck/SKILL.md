@@ -226,6 +226,8 @@ this finding>` that cites the answer and what you did with it. Without that line
 
    **7a — ordinary escalation:**
 
+   <!-- release-site: stuck-exit -->
+
    ```bash
    bd update <id> --add-label escalated --status open --assignee "" --actor "ID"
    ```
@@ -233,6 +235,8 @@ this finding>` that cites the answer and what you did with it. Without that line
    **7b — after a 6b staleness escalation** — both labels in ONE call, so the triager
    and, later, the unblocker recognize the class mechanically instead of re-reading the churn
    (`stale-precondition` survives the hand-off to the operator):
+
+   <!-- release-site: stuck-exit -->
 
    ```bash
    bd update <id> --add-label escalated,stale-precondition --status open --assignee "" --actor "ID"

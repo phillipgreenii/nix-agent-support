@@ -55,6 +55,7 @@ Check the resolved strategy the same cheap way the lander itself would —
   committed, gates green; only landing is blocked) — the same shape of
   report a genuine `stopped:` lander outcome produces today, reached
   without spending a subagent dispatch on a call that cannot succeed.
+  <!-- release-site: commented -->
   Release the claim in that SAME call, per B-2/B-3
   (`bd update <id> --status open --assignee "" --actor "ID"`) — do NOT
   leave it `in_progress` under an actor id that can never come back to

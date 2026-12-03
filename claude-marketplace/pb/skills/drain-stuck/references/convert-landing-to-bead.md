@@ -58,6 +58,8 @@ ESCALATE, not this exit).
    commits, so `pb drain reclaim` will report `kept-commits` and leave it. Then RELEASE the parent
    in ONE call, open and unassigned, with NO `--defer` (**B-2**, **B-3**):
 
+   <!-- release-site: stuck-exit -->
+
    ```bash
    bd update <id> --remove-label human --status open --assignee "" --actor "ID"
    ```

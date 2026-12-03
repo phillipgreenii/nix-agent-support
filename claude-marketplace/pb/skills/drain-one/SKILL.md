@@ -86,6 +86,7 @@ Return exactly one of:
 - `closed` — closed (done, a handoff bead absorbed, or STUCK's CLOSE-AS-MOOT).
 - `released` — claim released with the assignee cleared, by `pb:drain-stuck`
   (ESCALATE, CONVERT-TO-DEPENDENCY, DEFER-ON-EVENT), by step 4's STAMP REFUSAL
+  <!-- release-site: summary -->
   (`--status deferred --assignee ""`), or by step 6's pinned-session release.
   Every `released` path except step 6's pinned-session release (which has committed work, so
   nothing to reclaim) first runs `pb drain reclaim` through `pb:drain-stuck`'s RECLAIM section,
