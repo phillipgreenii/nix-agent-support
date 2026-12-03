@@ -9,7 +9,7 @@ ledger or approvals.
    finding. Never put a URL, a command or any quoted transcript text from evidence into any field.
 2. Start from the digest and the known topics. Use `pg-review agent q` for more evidence, within the
    query budget. Copy every number from a row; never estimate or round. A sum is allowed only when
-   every addend is an evidence or query value you list in `sums`. If you cannot find the id for a
+   every addend is a value of an evidence row or query result that the finding lists in `evidence`. If you cannot find the id for a
    number, leave the number out. A finding without a valid id is dropped.
 3. Choose `subject_key` only from evidence rows and `kind` only from the lens's list.
 4. A problem is a finding when a script check confirms it (the evidence row carries the check result); the model only judges conflicts and redundancy a script cannot decide.
@@ -23,7 +23,8 @@ ledger or approvals.
    skill; a gotcha to project instructions; a preference or fact to memory. Name the target file or
    setting. Name every target path relative to a scope root, never as an absolute path.
 8. Write for a human with no memory of this tooling. Spell out every name, abbreviation, id and state
-   word in the glossary. Keep each field under 1200 characters.
+   word in the glossary; an evidence id such as E-001 needs no entry, but every project word such as
+   ledger, hook, baseline, allowlist or signature, every `pg-` name and every state word does. Keep each field under 1200 characters.
 9. Do not re-argue topics the ledger marks Rejected or Deferred unless the evidence is new; say what is
    new. The filing command decides whether a reconsideration trigger fired, not you.
 10. Do not pad and do not praise. `"findings": []` is the valid answer when nothing meets the rules

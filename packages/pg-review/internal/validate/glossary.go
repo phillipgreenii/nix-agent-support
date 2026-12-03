@@ -85,10 +85,11 @@ func Terms(text string) []string {
 	seen := map[string]bool{}
 	add := func(t string) {
 		t = strings.TrimSpace(t)
-		if t == "" || seen[t] {
+		if k := strings.ToLower(t); t == "" || seen[k] {
 			return
+		} else {
+			seen[k] = true
 		}
-		seen[t] = true
 		out = append(out, t)
 	}
 	for _, m := range idRe.FindAllString(text, -1) {

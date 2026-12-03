@@ -53,7 +53,10 @@ past the row's samples is an unknown id.
   backticked strings, whole words on `internal/builtin/assets/vocabulary.txt` (case-insensitive),
   and the capitalized state words in `StateWords` used mid-sentence (a sentence-initial one reads
   as ordinary English). A token is defined by a glossary term (case-insensitive, backticks
-  ignored), by the finding's own evidence ids, or by `internal/builtin/assets/allowlist.txt`.
+  ignored), by the id of any existing evidence row or query (an id the prompt hands the analyst needs
+  no entry; a nonexistent id is still a gap), or by `internal/builtin/assets/allowlist.txt`.
+- A sum addend must be a value of a row the finding cites. The failure token adds where the value
+  does occur (`E-021.elapsed_ms_sum`) so the repair reply can tell the analyst which id to list.
 - A "command" is a backticked or fenced string of two or more words whose first word looks like a
   command name (lowercase letters, digits and `._/~-`).
 - Stripping (`render.Strip`) removes C0 and C1 control characters and ANSI escape sequences, and

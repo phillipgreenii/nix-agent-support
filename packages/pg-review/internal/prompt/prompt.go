@@ -197,6 +197,9 @@ func Repair(failures []validate.Failure) string {
 	if hasRule(validate.RuleUndefinedTerm) {
 		b.WriteString("\nFor each undefined-glossary-term failure, add a glossary entry (term and meaning) to the SAME finding whose text uses the token, or rewrite the sentence without the token.\n")
 	}
+	if hasRule(validate.RuleSumAddend) {
+		b.WriteString("\nFor each sum-addend-not-in-evidence failure, the token names the evidence row that holds the value when there is one: add that row's id to the finding's evidence list, or drop the addend from the sum. An addend with no row has no source; remove it and recompute the total.\n")
+	}
 	if hasRule(validate.RuleRawTextOverlap) {
 		b.WriteString("\nFor each raw-text-overlap failure, put it in your own words; do not reuse the wording of the evidence samples.\n")
 	}

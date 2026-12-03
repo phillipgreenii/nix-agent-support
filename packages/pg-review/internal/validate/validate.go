@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -192,6 +193,15 @@ func (c *checker) finding(i int, f Finding) {
 	for _, g := range f.Glossary {
 		own = append(own, g.Term)
 	}
+	// An id of an existing evidence row or query is a key the prompt itself
+	// hands the analyst; it needs no glossary entry. An id that does not exist
+	// is reported as unknown-evidence-id and stays a glossary gap here.
+	for id := range c.rows {
+		own = append(own, id)
+	}
+	for id := range c.queries {
+		own = append(own, id)
+	}
 	for _, t := range GlossaryGaps(all.String(), own) {
 		fail("glossary", RuleUndefinedTerm, t)
 	}
@@ -338,7 +348,7 @@ func (c *checker) checkSums(i int, f Finding, cs citedSet) {
 				}
 			}
 			if !found {
-				c.fail(i, f, fld, RuleSumAddend, fmtNum(a))
+				c.fail(i, f, fld, RuleSumAddend, fmtNum(a)+c.addendHint(a))
 			}
 		}
 		if !numEq(total, s.Total) {
@@ -444,3 +454,30 @@ func numEq(a, b float64) bool {
 }
 
 func fmtNum(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+// addendHint says where an addend that is not in a cited row does occur, so
+// the repair reply can tell the analyst which id to add to the finding's
+// evidence list.
+func (c *checker) addendHint(a float64) string {
+	var where []string
+	for _, r := range c.in.Evidence {
+		keys := make([]string, 0, len(r.Metrics))
+		for k := range r.Metrics {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			if numEq(a, r.Metrics[k]) {
+				where = append(where, r.ID+"."+k)
+				break
+			}
+		}
+		if len(where) == 3 {
+			break
+		}
+	}
+	if len(where) == 0 {
+		return " (no evidence row has this value)"
+	}
+	return " (in " + strings.Join(where, ", ") + "; list that id in evidence)"
+}

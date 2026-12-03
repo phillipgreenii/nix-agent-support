@@ -220,3 +220,10 @@ func TestRepairHintsForGlossaryAndOverlap(t *testing.T) {
 		t.Error("hint added without a matching failure")
 	}
 }
+
+func TestRepairHintForSumAddend(t *testing.T) {
+	out := Repair([]validate.Failure{{Finding: "f", Field: "sums[0]", Rule: validate.RuleSumAddend, Token: "5 (in E-002.errors; list that id in evidence)"}})
+	if !strings.Contains(out, "add that row's id to the finding's evidence list") {
+		t.Errorf("repair prompt lacks the sum hint:\n%s", out)
+	}
+}
