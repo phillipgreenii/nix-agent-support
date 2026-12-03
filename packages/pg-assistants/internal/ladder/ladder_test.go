@@ -109,9 +109,134 @@ func TestReasonPercentIsNotRoundedUp(t *testing.T) {
 
 func TestOneRungPerStep(t *testing.T) {
 	in := enabled(t0, contextMeter(1.0, "200000 of 200000 tokens"))
-	s := check(t, "call 1", State{}, in, want{act: ActNudge, rung: RungNudge, kind: KindMeter, at: t0})
-	s = check(t, "call 2", s, in, want{act: ActInterrupt, rung: RungInterrupt, kind: KindMeter, at: t0})
-	check(t, "call 3", s, in, want{act: ActKill, rung: RungKill, kind: KindMeter, at: t0})
+	// A kill target from none fires the interrupt (the nudge is skipped), then the kill.
+	s := check(t, "call 1", State{}, in, want{act: ActInterrupt, rung: RungInterrupt, kind: KindMeter, at: t0})
+	s = check(t, "call 2", s, in, want{act: ActKill, rung: RungKill, kind: KindMeter, at: t0})
+	check(t, "call 3", s, in, want{act: ActForceKill, rung: RungForceKill, kind: KindMeter, at: t0})
+}
+
+// TestSkipMatrix walks every target rung from every current rung on each climb
+// ladder and checks the one clamp: a climb never lands on the kill (or beyond)
+// from below the interrupt, and only none to interrupt skips a rung.
+func TestSkipMatrix(t *testing.T) {
+	// meterAt builds a meter whose rung() is r.
+	meterAt := func(r Rung) []Meter {
+		switch r {
+		case RungNudge:
+			return []Meter{contextMeter(0.8, "")}
+		case RungInterrupt:
+			return []Meter{contextMeter(0.95, "")}
+		case RungKill:
+			return []Meter{contextMeter(1.0, "")}
+		}
+		return nil
+	}
+	for target := RungNone; target <= RungKill; target++ {
+		for cur := RungNone; cur <= RungForceKill; cur++ {
+			t.Run("meter/target "+target.String()+"/from "+cur.String(), func(t *testing.T) {
+				s := State{Kind: KindMeter, Rung: cur, At: t0}
+				got, act, _ := Step(s, enabled(t0, meterAt(target)...), g)
+				var wantRung Rung
+				switch {
+				case cur >= RungKill:
+					wantRung = RungForceKill
+				case target > cur && target == RungKill && cur < RungInterrupt:
+					wantRung = RungInterrupt
+				case target > cur:
+					wantRung = target
+				default:
+					wantRung = cur
+				}
+				if got.Rung != wantRung {
+					t.Fatalf("rung = %v, want %v", got.Rung, wantRung)
+				}
+				if (got.Rung != cur || cur == RungForceKill) != (act != ActNone) {
+					t.Errorf("action %v with rung %v -> %v", act, cur, got.Rung)
+				}
+				if cur < RungInterrupt && got.Rung == RungKill {
+					t.Errorf("landed on kill from %v by a meter", cur)
+				}
+				sk := Skipped(cur, got.Rung)
+				if cur == RungNone && got.Rung == RungInterrupt {
+					if len(sk) != 1 || sk[0] != RungNudge {
+						t.Errorf("Skipped = %v, want [nudge]", sk)
+					}
+				} else if len(sk) != 0 {
+					t.Errorf("Skipped(%v, %v) = %v, want empty", cur, got.Rung, sk)
+				}
+			})
+		}
+	}
+	// The disabled and orphan ladders target only the nudge, so never skip.
+	for _, in := range []Input{disabled(t0), {Now: t0, Orphan: true}} {
+		got, act, _ := Step(State{}, in, g)
+		if act != ActNudge || got.Rung != RungNudge || len(Skipped(RungNone, got.Rung)) != 0 {
+			t.Errorf("disabled/orphan: action %v rung %v, want a plain nudge", act, got.Rung)
+		}
+	}
+}
+
+func TestSkippedNeverHoldsInterruptForAKill(t *testing.T) {
+	for prev := RungNone; prev <= RungForceKill; prev++ {
+		for _, r := range Skipped(prev, RungKill) {
+			t.Errorf("Skipped(%v, kill) holds %v", prev, r)
+		}
+	}
+}
+
+func TestMultiMeterNudgeAndKillFromNone(t *testing.T) {
+	in := enabled(t0, contextMeter(0.85, ""), blockMeter("five_hour", 1.0))
+	s, act, reason := Step(State{}, in, g)
+	if act != ActInterrupt || s.Rung != RungInterrupt || !strings.HasPrefix(reason, "five_hour ") {
+		t.Errorf("action %v rung %v reason %q, want interrupt naming five_hour", act, s.Rung, reason)
+	}
+}
+
+func TestMeterAtKillFromNoneFiresInterruptThenKill(t *testing.T) {
+	readings := []float64{0.7, 1.3, 1.3, 0.2, 1.3}
+	wantActs := []Action{ActNone, ActInterrupt, ActKill, ActForceKill, ActForceKill}
+	s := State{}
+	for i, f := range readings {
+		var act Action
+		s, act, _ = Step(s, enabled(t0, contextMeter(f, "")), g)
+		if act != wantActs[i] {
+			t.Errorf("reading %d (%v): action %v, want %v", i+1, f, act, wantActs[i])
+		}
+	}
+}
+
+func TestInterruptThenUsageFailsKillsOnlyByGraceKill(t *testing.T) {
+	// A session at the interrupt whose meters vanish (usage read fails) is
+	// killed only by the grace.kill time step.
+	s := State{Kind: KindMeter, Rung: RungInterrupt, At: t0}
+	s = check(t, "usage fails", s, enabled(t0.Add(time.Minute)),
+		want{act: ActNone, rung: RungInterrupt, kind: KindMeter, at: t0})
+	check(t, "grace.kill", s, enabled(t0.Add(2*time.Minute)),
+		want{act: ActKill, rung: RungKill, kind: KindMeter, at: t0.Add(2 * time.Minute), reason: "no exit 2m0s after the interrupt"})
+}
+
+func TestStallKillFromNoneUnaffectedByClamp(t *testing.T) {
+	got := ToKill(State{}, t0)
+	if got.Rung != RungKill || got.Kind != KindMeter || !got.At.Equal(t0) {
+		t.Errorf("ToKill = %+v, want the kill rung on the meter ladder", got)
+	}
+	if sk := Skipped(RungNone, got.Rung); len(sk) != 0 {
+		t.Errorf("Skipped = %v, want empty for a stall kill", sk)
+	}
+}
+
+func TestNudgeIgnoredThenInterruptThenKill(t *testing.T) {
+	s := check(t, "nudge", State{}, enabled(t0, contextMeter(0.85, "")),
+		want{act: ActNudge, rung: RungNudge, kind: KindMeter, at: t0})
+	at := t0.Add(5 * time.Minute)
+	// A kill-point meter after the nudge fires the interrupt, never the kill.
+	s = check(t, "kill meter after nudge", s, enabled(at, contextMeter(1.0, "")),
+		want{act: ActInterrupt, rung: RungInterrupt, kind: KindMeter, at: at})
+	if !s.NudgeIgnored {
+		t.Error("NudgeIgnored not set")
+	}
+	check(t, "kill meter again", s, enabled(at, contextMeter(1.0, "")),
+		want{act: ActKill, rung: RungKill, kind: KindMeter, at: at})
 }
 
 func TestHighestMeterWins(t *testing.T) {
@@ -134,21 +259,16 @@ func TestHighestMeterWins(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			in := enabled(t0, c.meters...)
 			s := State{}
-			for i, w := range []want{
-				{act: ActNudge, rung: RungNudge, kind: KindMeter, at: t0},
-				{act: ActInterrupt, rung: RungInterrupt, kind: KindMeter, at: t0},
-			} {
-				next, act, reason := Step(s, in, g)
-				if act != w.act || next.Rung != w.rung {
-					t.Fatalf("call %d: action %v rung %v, want %v %v", i+1, act, next.Rung, w.act, w.rung)
-				}
-				if !strings.HasPrefix(reason, c.names+" ") || strings.Contains(reason, c.other) {
-					t.Errorf("call %d: reason = %q, want it to name %s only", i+1, reason, c.names)
-				}
-				s = next
+			// Every case's target is the interrupt: it fires on call 1 (the nudge is skipped).
+			next, act, reason := Step(s, in, g)
+			if act != ActInterrupt || next.Rung != RungInterrupt {
+				t.Fatalf("call 1: action %v rung %v, want interrupt", act, next.Rung)
 			}
-			// The target (interrupt) is reached and no time has passed.
-			check(t, "call 3", s, in, want{act: ActNone, rung: RungInterrupt, kind: KindMeter, at: t0})
+			if !strings.HasPrefix(reason, c.names+" ") || strings.Contains(reason, c.other) {
+				t.Errorf("call 1: reason = %q, want it to name %s only", reason, c.names)
+			}
+			// The target is reached and no time has passed.
+			check(t, "call 2", next, in, want{act: ActNone, rung: RungInterrupt, kind: KindMeter, at: t0})
 		})
 	}
 }
@@ -529,7 +649,7 @@ func TestIdleDoesNotOverrideAHigherMeter(t *testing.T) {
 	i := enabled(t0, contextMeter(0.96, "192000 of 200000 tokens"))
 	i.Idle = time.Hour
 	_, act, reason := Step(State{}, i, g)
-	if act != ActNudge || !strings.HasPrefix(reason, "context at 96%") {
-		t.Errorf("action %v reason %q, want a nudge naming the context meter", act, reason)
+	if act != ActInterrupt || !strings.HasPrefix(reason, "context at 96%") {
+		t.Errorf("action %v reason %q, want an interrupt naming the context meter", act, reason)
 	}
 }

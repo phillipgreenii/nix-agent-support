@@ -19,8 +19,14 @@
 //     after the nudge, a kill grace.kill after the interrupt, then a force kill
 //     on every call. The meters play no part.
 //   - Meter ladder: the target is the highest rung any meter reaches against
-//     its own points, and the next rung up fires while the target is above the
-//     current rung. Because a meter may stop growing (context only grows during
+//     its own points, and a climb moves to the target while it is above the
+//     current rung, with one clamp: a climb never lands on the kill unless the
+//     interrupt has fired, so a kill target from none or the nudge fires the
+//     interrupt. The allowed meter moves are none to nudge, none to interrupt
+//     (the only skip, of the nudge; see Skipped), nudge to interrupt and
+//     interrupt to kill. The disabled and orphan ladders target only the nudge
+//     and so never skip. The exit ladder and ToKill are not climbs and skip
+//     nothing. Because a meter may stop growing (context only grows during
 //     a turn), the disabled ladder's time steps apply as well, with or without
 //     meters; after a kill, a force kill on every call. A session that was never
 //     nudged and has no meter at its nudge point is left alone.
@@ -209,7 +215,8 @@ func Step(s State, in Input, g Grace) (State, Action, string) {
 
 const stillRunning = "still running after the stop"
 
-// climb moves s at most one rung toward target, or along a time step, or to a
+// climb moves s to target (never straight to the kill: see the package
+// comment), or along a time step, or to a
 // force kill once the kill has fired. why is the reason for a step toward
 // target; prefix starts the reason for every other step.
 func climb(s State, now time.Time, g Grace, target Rung, why, prefix string) (State, Action, string) {
@@ -223,7 +230,10 @@ func climb(s State, now time.Time, g Grace, target Rung, why, prefix string) (St
 	case s.Rung >= RungKill:
 		return fire(s, RungForceKill, now), ActForceKill, prefix + stillRunning
 	case target > s.Rung:
-		next := s.Rung + 1
+		next := target
+		if next == RungKill && s.Rung < RungInterrupt {
+			next = RungInterrupt
+		}
 		return fire(s, next, now), climbAction(next), why
 	case interruptDue:
 		return fire(s, RungInterrupt, now), ActInterrupt,
@@ -233,6 +243,16 @@ func climb(s State, now time.Time, g Grace, target Rung, why, prefix string) (St
 			fmt.Sprintf("%sno exit %s after the interrupt", prefix, g.Kill)
 	}
 	return s, ActNone, ""
+}
+
+// Skipped is the rungs a climb from prev to next passed over: the nudge for a
+// move from none to the interrupt, empty otherwise. It never holds the
+// interrupt, because a climb never lands on the kill from below the interrupt.
+func Skipped(prev, next Rung) []Rung {
+	if prev == RungNone && next == RungInterrupt {
+		return []Rung{RungNudge}
+	}
+	return nil
 }
 
 // ToKill moves s to the kill rung at now without an action of its own: the

@@ -563,7 +563,7 @@ func TestManualKillResetsLadder(t *testing.T) {
 		h.until(10 * time.Minute)
 		// Seen alive for 2m, so it restarts at once; the new session starts
 		// at the bottom, so the old interrupt's kill step never fires.
-		wantActions(t, h, exampleA, "new-session@0s", "submit@1m0s", "interrupt@2m0s", "submit@2m0s", "new-session@3m0s")
+		wantActions(t, h, exampleA, "new-session@0s", "interrupt@1m0s", "submit@1m0s", "new-session@3m0s")
 		if st := h.statusOf(exampleA); st.Rung != "" || st.Ladder != "meter" || st.PID != firstPID+1 {
 			t.Errorf("new session: ladder %q rung %q pid %d, want meter, no rung, pid %d", st.Ladder, st.Rung, st.PID, firstPID+1)
 		}
