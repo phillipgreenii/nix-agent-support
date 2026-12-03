@@ -84,13 +84,13 @@ let
       };
     };
 
-  evaluate =
+  evaluateFull =
     {
       isDarwin ? true,
       declareLaunchd ? true,
       hermes ? { },
     }:
-    (lib.evalModules {
+    lib.evalModules {
       specialArgs = {
         lib = hmLib;
         pkgs =
@@ -121,7 +121,8 @@ let
           // hermes;
         }
       ];
-    }).config;
+    };
+  evaluate = args: (evaluateFull args).config;
 
   live = evaluate { };
   entryOf = c: c.phillipgreenii.programs.launchdServices.userAgents.hermes-gateway;
@@ -255,6 +256,7 @@ in
     directSdkSrc
     memoryWikiSrc
     evaluate
+    evaluateFull
     live
     entryOf
     failed

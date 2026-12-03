@@ -370,6 +370,14 @@ touches the files the hermes-home repository tracks. Checks: `test-hermes-hm-lau
 on the shared registry stub, the entry under `env -i`, the activation script on a fixture home) and
 `test-hermes-activation` (the real `hermes plugins list` and a stable `install_id`).
 
+`dashboard.enable` adds a second agent, `hermes-dashboard` (label `com.phillipg.hermes-dashboard`):
+`hermes dashboard` on 127.0.0.1 behind the bundled password login, with the hash and session secret
+read at start from two 0600 files (option paths) and exported as the plugin's environment variables.
+While a file is missing the wrapper (`dashboard-start.sh`) logs one line and exits 0, and its
+`KeepAlive` is `{ SuccessfulExit = false }`, so it is not a restart loop. `hermes-dashboard-init-auth`
+creates the files and never overwrites. Read `home/programs/hermes/README.md`; checks:
+`test-hermes-dashboard-init` and the opt-in `integration-checks.hermes-dashboard-login`.
+
 ### pg-repo-runner alerts and dashboard
 
 `darwin/modules/pg-repo-runner` registers `packages/pg-repo-runner/grafana/alerting/alerts.yaml` (seven rules over

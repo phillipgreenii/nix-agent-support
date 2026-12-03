@@ -992,6 +992,56 @@
                 touch $out
               '';
 
+          # The dashboard's opt-in integration scenario: the module's own wrapper and environment
+          # start the REAL `hermes dashboard` with a non-loopback public_url and the bundled
+          # password login (see tests/hermes/dashboard_integration.py).
+          mkHermesDashboardIntegration =
+            mode:
+            let
+              r = import ./tests/hermes-hm-launchd.nix {
+                inherit lib pkgs launchdBackgroundBand;
+                hermesPackage = null;
+              };
+              c = r.evaluate {
+                hermes = {
+                  package = hermesPackage;
+                  dashboard = {
+                    enable = true;
+                    publicUrl = "https://hermes.example.test";
+                  };
+                };
+              };
+              hcfg = c.phillipgreenii.programs.hermes;
+              entry = r.dashboardEntry c;
+              # the module's DEFAULT memory-wiki source (the pinned official plugins), not the
+              # fixture the eval cases use
+              wiki =
+                let
+                  d = (r.evaluateFull { }).options.phillipgreenii.programs.hermes.plugins.default.memory-wiki;
+                in
+                "${d.src}/${d.subdir}";
+            in
+            pkgs.runCommand "hermes-dashboard-login-integration"
+              {
+                __darwinAllowLocalNetworking = true;
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.coreutils
+                  pkgs.procps
+                ];
+              }
+              ''
+                export HOME=$PWD/user; mkdir -p "$HOME"
+                cat > wrapper.sh <<'ENTRY'
+                ${entry.script}ENTRY
+                ${hermesPackage.pythonEnv}/bin/python3 -I ${./tests/hermes/dashboard_integration.py} \
+                  "$PWD/wrapper.sh" ${hermesPackage}/bin/hermes ${hcfg.managedDir} \
+                  ${hcfg.dashboard.initCommand}/bin/hermes-dashboard-init-auth \
+                  ${wiki} ${hcfg.dashboard.publicUrl} \
+                  ${lib.escapeShellArg (builtins.toJSON entry.serviceConfig.EnvironmentVariables)} ${mode}
+                touch $out
+              '';
+
           # This repo's Claude Code marketplace derivation, hoisted so every
           # consumer in this flake references the SAME build (no second builder eval).
           agentSupportMarketplace =
@@ -21404,6 +21454,13 @@
             # every process it started before it exits.
             hermes-gateway-one-shot = mkHermesGatewayIntegration "one-shot";
             hermes-gateway-managed-scope = mkHermesGatewayIntegration "managed";
+
+            # The dashboard boots with a non-loopback public_url and the bundled password login,
+            # serves the login gate, refuses a wrong password, accepts the right one and lists
+            # the memory-wiki tab (`nix build --no-link .#integration-checks.hermes-dashboard-login`).
+            hermes-dashboard-login = mkHermesDashboardIntegration "login";
+            # Exploratory (never fails): the Chat tab behind the login, against a scripted model.
+            hermes-dashboard-chat-probe = mkHermesDashboardIntegration "chat-probe";
 
             # pg-router-handlers INTEGRATION tier. ON DEMAND ONLY: build it by hand
             # when the handlers' process wiring, the real-ccpool adoption or the
