@@ -174,7 +174,7 @@ func (s *Service) Reap(ctx context.Context, maxSessions int, idleTTL time.Durati
 	// nothing since) but whose session survived an interrupted close is finished
 	// now, not after idle_ttl. See staleClosedLive.
 	for _, r := range live {
-		if staleClosedLive(r) {
+		if s.staleClosedLive(ctx, r) {
 			toClose[r.ExternalID] = reasonClosedStillLive
 		}
 	}
@@ -257,29 +257,56 @@ const (
 )
 
 // staleClosedLive reports whether a LIVE row was already closed (close_reason
-// stamped, no activity since) yet its session is still running: a close that
-// was interrupted (for example the caller's time bound killed `ccpool close`
-// after /exit was delivered and before the force kill). The close was already
-// decided, so the next sweep finishes it instead of waiting for idle_ttl.
-// Only a row whose turn has ended (idle or errored) qualifies: needs_input is
-// spared (preservedForHuman, ADR 0037) and a starting, ready or working row is
-// never closed by a sweep (ADR 0072); activity after the close makes
-// closedSinceActivity false.
-func staleClosedLive(r store.Session) bool {
-	return r.CloseReason != "" && closedSinceActivity(r) && evictable(r)
+// stamped) yet its session is still running: a close that was interrupted (for
+// example the caller's time bound killed `ccpool close` after /exit was
+// delivered and before the force kill), or whose process survived the close.
+// The close was already decided, so the next sweep finishes it instead of
+// waiting for idle_ttl. Only a row whose turn has ended (idle or errored)
+// qualifies: needs_input is spared (preservedForHuman, ADR 0037) and a
+// starting, ready or working row is never closed by a sweep (ADR 0072).
+//
+// Activity after the close does NOT by itself spare the row: background work
+// (subagents, background shells, monitors) of a closed session keeps delivering
+// task notifications that advance last_activity_at. Only a resume, which opens
+// a new run after the close stamp, makes the row open again (resumedAfterClose).
+func (s *Service) staleClosedLive(ctx context.Context, r store.Session) bool {
+	if r.CloseReason == "" || r.ClosedAt <= 0 || !evictable(r) {
+		return false
+	}
+	if closedSinceActivity(r) {
+		return true
+	}
+	return !s.resumedAfterClose(ctx, r)
+}
+
+// resumedAfterClose reports whether a run of the row started after its close
+// stamp, i.e. someone launched or resumed the session since it was closed. A
+// run lookup that fails reads as resumed, so an unreadable store never closes a
+// session on a guess.
+func (s *Service) resumedAfterClose(ctx context.Context, r store.Session) bool {
+	runs, err := s.d.Store.RunsFor(ctx, r.ExternalID)
+	if err != nil {
+		return true
+	}
+	for _, run := range runs {
+		if run.StartedAt > r.ClosedAt {
+			return true
+		}
+	}
+	return false
 }
 
 // stillQualifiesForReap re-applies, to a row re-read under the lock, the
 // predicate of the pass that chose it: a needs_input row is always spared, an
 // idle_ttl closure needs the row still idle past idleTTL, and a cap_eviction
 // closure needs the row still evictable (its turn ended).
-func stillQualifiesForReap(r store.Session, reason string, now time.Time, idleTTL time.Duration) bool {
+func (s *Service) stillQualifiesForReap(ctx context.Context, r store.Session, reason string, now time.Time, idleTTL time.Duration) bool {
 	if preservedForHuman(r) {
 		return false
 	}
 	switch reason {
 	case reasonClosedStillLive:
-		return staleClosedLive(r)
+		return s.staleClosedLive(ctx, r)
 	case reasonIdleTTL:
 		return idleTTL > 0 && now.Sub(time.Unix(r.LastActivityAt, 0)) > idleTTL
 	case reasonCapEviction:
@@ -300,7 +327,7 @@ func (s *Service) closeRevalidated(ctx context.Context, externalID, reason strin
 		if err != nil || !ok {
 			return err
 		}
-		if !stillQualifiesForReap(cur, reason, now, idleTTL) {
+		if !s.stillQualifiesForReap(ctx, cur, reason, now, idleTTL) {
 			return nil
 		}
 		// Attributes are resolved per session, BEFORE the close (never once per
