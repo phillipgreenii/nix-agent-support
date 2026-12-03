@@ -4349,7 +4349,7 @@
                       specialArgs = { inherit pkgs lib; };
                       modules = [
                         ./darwin/modules/pg-claude-code-recorder/default.nix
-                        # The shared observability option stubs (alertRuleFiles, logSources, metricsTargets
+                        # The shared observability option stubs (enable, dashboardProviders, alertRuleFiles, logSources, metricsTargets
                         # and the alert contract options the module sets).
                         phillipgreenii-nix-base.darwinModules.alert-contract-option-stubs
                         {
@@ -4361,16 +4361,6 @@
                             home-manager.users = lib.mkOption {
                               type = lib.types.attrsOf lib.types.anything;
                               default = { };
-                            };
-                            phillipgreenii.observability = {
-                              enable = lib.mkOption {
-                                type = lib.types.bool;
-                                default = false;
-                              };
-                              dashboardProviders = lib.mkOption {
-                                type = lib.types.attrsOf lib.types.anything;
-                                default = { };
-                              };
                             };
                           };
                           config = {
