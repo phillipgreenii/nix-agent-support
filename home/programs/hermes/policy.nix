@@ -207,8 +207,18 @@ rec {
       # terminal.cwd: the directory the terminal tool starts in. Pinned to Hermes's own home
       # so the workspace root's AGENTS.md is never loaded into its system prompt.
       terminalCwd ? null,
+      # { publicUrl; username; } for the dashboard's bundled password login, or null for none.
+      # The password hash and the session secret are NEVER rendered here (the store is world
+      # readable); the dashboard agent exports them from 0600 files.
+      dashboard ? null,
     }:
     lib.optionalAttrs (terminalCwd != null) { terminal.cwd = terminalCwd; }
+    // lib.optionalAttrs (dashboard != null) {
+      dashboard = {
+        public_url = dashboard.publicUrl;
+        basic_auth.username = dashboard.username;
+      };
+    }
     // {
       model = {
         provider = directSdkPluginId;

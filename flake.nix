@@ -14268,6 +14268,39 @@
                     act /example/pkg-2
                     [ "$(backups)" = 1 ] || fail "the record of the package path was not kept"
                     grep -q user-choice "$H/config.yaml" || fail "config.yaml was overwritten"
+
+                    # ---- the dashboard agent under env -i, against a stand-in hermes
+                    cat > "$work/dash.sh" <<'ENTRY'
+                    ${(r.dashboardEntry r.dashboardOn).script}ENTRY
+                    dlog="$work/dash.log"; derr="$work/dash.err"; : > "$dlog"
+                    dashenv() { env -i ${
+                      lib.concatStringsSep " " (
+                        lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}")
+                          (r.dashboardEntry r.dashboardOn).serviceConfig.EnvironmentVariables
+                      )
+                    } "$@"; }
+                    pw="$work/creds/password-hash"; sec="$work/creds/session-secret"
+                    run_dash() { ( cd "$work/cwd" && dashenv HERMES_DASHBOARD_PASSWORD_FILE="$pw" HERMES_DASHBOARD_SECRET_FILE="$sec" \
+                      HERMES_DASHBOARD_BIN=${r.fakeHermes}/bin/hermes FAKE_HERMES_LOG="$dlog" ${pkgs.bash}/bin/bash "$work/dash.sh" ) 2> "$derr"; }
+                    # both files missing: exits 0 (KeepAlive.SuccessfulExit = false does not restart it),
+                    # logs ONE line naming the file and the create command, never starts hermes
+                    run_dash || fail "the dashboard wrapper exited non-zero with the credential files missing (a restart loop)"
+                    [ "$(wc -l < "$derr")" = 1 ] || { cat "$derr" >&2; fail "expected exactly one log line"; }
+                    grep -qF "$pw" "$derr" || fail "the log line does not name the missing file"
+                    grep -q 'hermes-dashboard-init-auth' "$derr" || fail "the log line does not name the create command"
+                    [ ! -s "$dlog" ] || fail "hermes was started without credentials"
+                    # only one file present: still not started, and the missing one is named
+                    mkdir -p "$work/creds"; printf 'scrypt$example\n' > "$pw"
+                    run_dash || fail "exit non-zero with the secret missing"
+                    grep -qF "$sec" "$derr" || fail "the log line does not name the missing secret file"
+                    [ ! -s "$dlog" ] || fail "hermes was started with one credential file"
+                    # both present: hermes dashboard on loopback with the login exported from the files
+                    printf 'c2VjcmV0LWV4YW1wbGUtMDEyMzQ1Njc4OWFiY2RlZg==\n' > "$sec"
+                    run_dash || fail "the dashboard wrapper failed with both files present"
+                    grep -qx 'argv: dashboard --host 127.0.0.1 --port 9119 --no-open' "$dlog" || { cat "$dlog" >&2; fail "unexpected dashboard argv"; }
+                    grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH=scrypt$example' "$dlog" || fail "the hash was not exported from its file"
+                    grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_SECRET=c2VjcmV0LWV4YW1wbGUtMDEyMzQ1Njc4OWFiY2RlZg==' "$dlog" || fail "the secret was not exported from its file"
+                    grep -qx 'HERMES_HOME=${r.hermesCfg.hermesHome}' "$dlog" || fail "the dashboard did not get the gateway's HERMES_HOME"
                     touch $out
                   '';
 
@@ -14310,6 +14343,41 @@
                       grep -q "$p" plugins.txt || { cat plugins.txt >&2; fail "hermes does not list $p"; }
                     done
                     ${python} ${./tests/hermes/install_id_test.py} example-install-id
+                    touch $out
+                  '';
+
+              # The one-time dashboard login command, built from the module with the REAL hermes
+              # package, run in a temp dir: both files 0600, the plugin's own verifier accepts the
+              # password, no overwrite.
+              test-hermes-dashboard-init =
+                let
+                  r = import ./tests/hermes-hm-launchd.nix {
+                    inherit lib pkgs launchdBackgroundBand;
+                    hermesPackage = null;
+                  };
+                  c = r.evaluate {
+                    hermes = {
+                      package = hermesPackage;
+                      dashboard = {
+                        enable = true;
+                        publicUrl = "https://hermes.example.test";
+                      };
+                    };
+                  };
+                  site = "${hermesPackage.unwrapped}/${hermesPackage.unwrapped.python.sitePackages}";
+                in
+                pkgs.runCommand "hermes-dashboard-init"
+                  {
+                    nativeBuildInputs = [ pkgs.coreutils ];
+                  }
+                  ''
+                    export HERMES_SITE=${site} PYTHONDONTWRITEBYTECODE=1 HOME="$PWD/user"
+                    mkdir -p "$HOME"
+                    # a later --hash-file/--secret-file wins, so the test redirects the baked-in paths
+                    cmd=${c.phillipgreenii.programs.hermes.dashboard.initCommand}/bin/hermes-dashboard-init-auth
+                    wrapper=$PWD/init-wrapper; printf '#!%s\nexec %s --hash-file "$HASH_FILE" --secret-file "$SECRET_FILE" "$@"\n' ${pkgs.bash}/bin/bash "$cmd" > "$wrapper"; chmod +x "$wrapper"
+                    export HASH_FILE=$PWD/creds/password-hash SECRET_FILE=$PWD/creds/session-secret
+                    ${hermesPackage.pythonEnv}/bin/python3 ${./tests/hermes/dashboard_init_test.py} "$wrapper"
                     touch $out
                   '';
 

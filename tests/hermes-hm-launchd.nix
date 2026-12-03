@@ -136,6 +136,17 @@ let
     hermes.extraEnvironment.CLAUDE_CONFIG_DIR = "/example/claude-login";
   };
   otherHome = evaluate { hermes.hermesHome = "/example/elsewhere"; };
+  dashboardOn = evaluate {
+    hermes.dashboard = {
+      enable = true;
+      publicUrl = "https://hermes.example.test";
+    };
+  };
+  dashboardNoUrl = evaluate { hermes.dashboard.enable = true; };
+  dashboardEntry = c: c.phillipgreenii.programs.launchdServices.userAgents.hermes-dashboard;
+  dashboardManaged = builtins.fromJSON (
+    builtins.readFile "${dashboardOn.phillipgreenii.programs.hermes.managedDir}/config.yaml"
+  );
 
   e = entryOf live;
   env = e.serviceConfig.EnvironmentVariables;
@@ -176,6 +187,61 @@ let
       failed darwinNoRegistry
     );
     linuxRegistersNothing = failed linux == [ ] && !(linux.phillipgreenii.programs ? launchdServices);
+    dashboardOffByDefault =
+      !(live.phillipgreenii.programs.launchdServices.userAgents ? hermes-dashboard);
+    dashboardLabel = (dashboardEntry dashboardOn).label == "com.phillipg.hermes-dashboard";
+    dashboardRunsOnLoopback =
+      let
+        d = dashboardEntry dashboardOn;
+        denv = d.serviceConfig.EnvironmentVariables;
+      in
+      carries "dashboard-start.sh" d.script
+      && denv.HERMES_DASHBOARD_PORT == "9119"
+      && denv.HERMES_DASHBOARD_BIN == "${fakeHermes}/bin/hermes";
+    dashboardSharesGatewayEnvironment =
+      let
+        denv = (dashboardEntry dashboardOn).serviceConfig.EnvironmentVariables;
+        genv = (entryOf dashboardOn).serviceConfig.EnvironmentVariables;
+      in
+      lib.all (k: denv.${k} == genv.${k}) (lib.attrNames genv);
+    dashboardKeepAliveIgnoresCleanExit =
+      let
+        d = dashboardEntry dashboardOn;
+      in
+      d.runAtLoad && d.keepAlive == { SuccessfulExit = false; };
+    dashboardPortOption =
+      (dashboardEntry (evaluate {
+        hermes.dashboard = {
+          enable = true;
+          publicUrl = "https://hermes.example.test";
+          port = 9300;
+        };
+      })).serviceConfig.EnvironmentVariables.HERMES_DASHBOARD_PORT == "9300";
+    dashboardManagedPublicUrlAndUser =
+      dashboardManaged.dashboard.public_url == "https://hermes.example.test"
+      && dashboardManaged.dashboard.basic_auth.username == "hermes";
+    dashboardManagedHasNoSecret =
+      let
+        text = builtins.readFile "${dashboardOn.phillipgreenii.programs.hermes.managedDir}/config.yaml";
+      in
+      !(lib.hasInfix "password_hash" text) && !(lib.hasInfix "secret" text);
+    dashboardKeepsMemoryWikiEnabled = lib.elem "memory-wiki" dashboardManaged.plugins.enabled;
+    dashboardAbsentFromManagedByDefault = !(managed ? dashboard);
+    dashboardNeedsPublicUrl = lib.any (m: lib.hasInfix "dashboard needs publicUrl" m) (
+      failed dashboardNoUrl
+    );
+    dashboardAbsentOnLinux =
+      !(
+        (evaluate {
+          isDarwin = false;
+          declareLaunchd = false;
+          hermes.dashboard = {
+            enable = true;
+            publicUrl = "https://hermes.example.test";
+          };
+        }).phillipgreenii.programs
+          ? launchdServices
+      );
     activationAfterWriteBoundary = live.home.activation.hermesHome.deps == [ "writeBoundary" ];
     activationListsBothPlugins =
       carries "claude-subscription-directsdk=${directSdkSrc}/claude-subscription-directsdk" live.home.activation.hermesHome.text
@@ -198,6 +264,8 @@ in
   inherit
     withExtraEnv
     otherHome
+    dashboardOn
+    dashboardEntry
     unpinned
     linux
     darwinNoRegistry

@@ -38,6 +38,7 @@ let
     inherit (cfg) installId hooksAutoAccept;
     extraDeny = cfg.extraDenyEntries;
     terminalCwd = cfg.hermesHome;
+    dashboard = if cfg.dashboard.enable then { inherit (cfg.dashboard) publicUrl username; } else null;
   };
 
   # The user config seeded once when missing; Hermes owns the file afterwards.
@@ -66,6 +67,22 @@ let
       ]
     }:$PATH
     exec bash ${./activate.sh} "$@"
+  '';
+
+  # The one-time command that creates the dashboard's login files. It runs the plugin's own
+  # hashing with the hermes package's Python (`pythonEnv` and `unwrapped` are what
+  # `withPythonPackages` exposes); the paths are baked in, the password is asked for (or read from
+  # stdin) and never appears in an argument list.
+  hermesSite =
+    let
+      u = cfg.package.unwrapped or cfg.package;
+    in
+    "${u}/${u.python.sitePackages or "lib/python"}";
+  initCommand = pkgs.writeShellScriptBin "hermes-dashboard-init-auth" ''
+    export HERMES_SITE=${hermesSite}
+    exec ${cfg.package.pythonEnv or cfg.package}/bin/python3 -I ${./dashboard_auth_init.py} \
+      --hash-file ${lib.escapeShellArg cfg.dashboard.passwordHashFile} \
+      --secret-file ${lib.escapeShellArg cfg.dashboard.sessionSecretFile} "$@"
   '';
 
   agentEnvironment = {
@@ -228,6 +245,61 @@ in
       );
     };
 
+    dashboard = {
+      enable = lib.mkEnableOption "the Hermes dashboard as a second launchd agent, behind the bundled password login";
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 9119;
+        description = "Loopback port `hermes dashboard` binds (host 127.0.0.1).";
+      };
+
+      publicUrl = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "https://hermes.example.test";
+        description = ''
+          `dashboard.public_url` (managed scope): the address the dashboard is reached at through
+          a reverse proxy. The dashboard rejects every other host name. A non-loopback URL engages
+          its login gate, which is why the password login below is required. Supplied by the
+          deployment (required while the dashboard is enabled).
+        '';
+      };
+
+      username = lib.mkOption {
+        type = lib.types.str;
+        default = "hermes";
+        description = "`dashboard.basic_auth.username`.";
+      };
+
+      passwordHashFile = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.home.homeDirectory}/.config/hermes-dashboard/password-hash";
+        defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/.config/hermes-dashboard/password-hash"'';
+        description = ''
+          Absolute path of the 0600 file holding the scrypt password hash. Read at agent start and
+          exported as HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH; never in the store or a repository.
+          Create it with `hermes-dashboard-init-auth`.
+        '';
+      };
+
+      sessionSecretFile = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.home.homeDirectory}/.config/hermes-dashboard/session-secret";
+        defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/.config/hermes-dashboard/session-secret"'';
+        description = ''
+          Absolute path of the 0600 file holding the session signing secret (exported as
+          HERMES_DASHBOARD_BASIC_AUTH_SECRET). Create it with `hermes-dashboard-init-auth`.
+        '';
+      };
+
+      initCommand = lib.mkOption {
+        type = lib.types.package;
+        readOnly = true;
+        description = "The one-time `hermes-dashboard-init-auth` command; exposed for checks.";
+      };
+    };
+
     activateScript = lib.mkOption {
       type = lib.types.path;
       readOnly = true;
@@ -251,6 +323,7 @@ in
     {
       phillipgreenii.programs.hermes = {
         activateScript = activate;
+        dashboard.initCommand = initCommand;
         inherit seedConfig;
         managedDir =
           pkgs.runCommand "hermes-managed-scope"
@@ -271,7 +344,7 @@ in
       };
     }
     (lib.mkIf cfg.enable {
-      home.packages = [ cfg.package ];
+      home.packages = [ cfg.package ] ++ lib.optional cfg.dashboard.enable initCommand;
       assertions = [
         {
           assertion = cfg.installId != null && cfg.installId != "";
@@ -284,6 +357,16 @@ in
         {
           assertion = lib.all (p: p.src != null) (lib.attrValues cfg.plugins);
           message = "phillipgreenii.programs.hermes.plugins.<name>.src must be set (a pinned source) for every plugin.";
+        }
+        {
+          assertion =
+            !cfg.dashboard.enable
+            || (
+              cfg.dashboard.publicUrl != null
+              && lib.hasPrefix "/" cfg.dashboard.passwordHashFile
+              && lib.hasPrefix "/" cfg.dashboard.sessionSecretFile
+            );
+          message = "phillipgreenii.programs.hermes.dashboard needs publicUrl set and absolute passwordHashFile and sessionSecretFile while enabled.";
         }
         {
           assertion = !isDarwin || hasLaunchdRegistry;
@@ -320,6 +403,34 @@ in
               StandardOutPath = "${logDir}/launchd-stdout.log";
               StandardErrorPath = "${logDir}/launchd-stderr.log";
               EnvironmentVariables = agentEnvironment;
+            };
+          };
+
+      # The dashboard: loopback only, the gateway agent's environment, the login files read at
+      # start. KeepAlive restarts only an unsuccessful exit, so the wrapper's "credential file
+      # missing" exit (0) is not a restart loop (see dashboard-start.sh).
+      phillipgreenii.programs.launchdServices.userAgents.hermes-dashboard =
+        lib.mkIf (cfg.enable && cfg.dashboard.enable && isDarwin)
+          {
+            label = "com.phillipg.hermes-dashboard";
+            script = ''
+              exec ${pkgs.bash}/bin/bash ${./dashboard-start.sh}
+            '';
+            runAtLoad = true;
+            keepAlive = {
+              SuccessfulExit = false;
+            };
+            serviceConfig = {
+              WorkingDirectory = cfg.hermesHome;
+              StandardOutPath = "${logDir}/dashboard-stdout.log";
+              StandardErrorPath = "${logDir}/dashboard-stderr.log";
+              EnvironmentVariables = agentEnvironment // {
+                HERMES_DASHBOARD_BIN = "${cfg.package}/bin/hermes";
+                HERMES_DASHBOARD_PORT = toString cfg.dashboard.port;
+                HERMES_DASHBOARD_PASSWORD_FILE = cfg.dashboard.passwordHashFile;
+                HERMES_DASHBOARD_SECRET_FILE = cfg.dashboard.sessionSecretFile;
+                HERMES_DASHBOARD_INIT_COMMAND = "${initCommand}/bin/hermes-dashboard-init-auth";
+              };
             };
           };
     })
