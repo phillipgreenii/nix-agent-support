@@ -737,7 +737,7 @@ while editing a `*.md` file.
 
 ## Pre-commit Hook Installation
 
-When you modify the pre-commit hook configuration in `flake.nix` (the `pre-commit` block), you must re-install the hooks so the generated hook configuration is refreshed:
+The hook definitions live in `hooks.nix` (a flake-parts module imported by `flake.nix`), with the helpers shared with the bats checks in `nix/hook-helpers.nix`. The bundle's staleness stamp hashes `flake.lock`, `hooks.nix` and the `stampPaths` listed there, NOT `flake.nix`, so every setting that changes what the hooks do MUST live in `hooks.nix` or in a `stampPaths` file (this includes the treefmt settings the bundle's treefmt fixer reads): a hook-affecting setting left in `flake.nix` changes the hooks without staling the bundle. When you modify the pre-commit hook configuration, you must re-install the hooks so the generated hook configuration is refreshed:
 
 ```bash
 nix run .#install-pre-commit-hooks
