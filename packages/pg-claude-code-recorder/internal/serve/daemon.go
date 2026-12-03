@@ -189,6 +189,9 @@ type Daemon struct {
 	// closeOnce makes Close idempotent; closeErr is its result.
 	closeOnce sync.Once
 	closeErr  error
+	// phase is the shutdown step in progress (a string), read lock-free by the
+	// run group's phase provider.
+	phase atomic.Value
 
 	// statusMu guards statusSnap, the cached figures opStatus serves.
 	statusMu   sync.Mutex
@@ -1300,21 +1303,39 @@ func (d *Daemon) shutdown(ctx context.Context, reason string) error {
 
 // SetGroup hands the daemon its run group. It MUST be called after Open and
 // before Run, while nothing else uses the daemon.
-func (d *Daemon) SetGroup(g *xlifecycle.Group) { d.opt.Group = g }
+//
+// It also installs the late-bound overrun providers: the sweep counters ride on
+// the overrun report, and the report names the step in progress.
+func (d *Daemon) SetGroup(g *xlifecycle.Group) {
+	d.opt.Group = g
+	if g == nil {
+		return
+	}
+	g.SetInFlight(d.shutdownAttrs)
+	g.SetPhaseReport(func() (string, []slog.Attr) {
+		p, _ := d.phase.Load().(string)
+		return p, nil
+	})
+}
+
+// shutdownAttrs is the in-flight provider: how far the copy sweep and the
+// backfill had got. They are lock-free reads, safe from the watchdog while a
+// stuck goroutine holds locks.
+func (d *Daemon) shutdownAttrs() []slog.Attr {
+	return []slog.Attr{
+		slog.Int64("files_total", d.filesTotal.Load()),
+		slog.Int64("files_copied", d.filesCopied.Load()),
+		slog.Bool("backfill_done", d.backfillDone.Load()),
+	}
+}
 
 // setPhase names the shutdown step in progress to the run group, so an overrun
 // report says where shutdown hung.
 func (d *Daemon) setPhase(name string) {
+	d.phase.Store(name)
 	if d.opt.Group != nil {
 		d.opt.Group.SetPhase(name)
 	}
-}
-
-// ShutdownCounters are the sweep counters logged beside a shutdown overrun:
-// how far the copy sweep and the backfill had got. They are lock-free reads,
-// safe from the watchdog while a stuck goroutine holds locks.
-func (d *Daemon) ShutdownCounters() []any {
-	return []any{"files_total", d.filesTotal.Load(), "files_copied", d.filesCopied.Load(), "backfill_done", d.backfillDone.Load()}
 }
 
 // Run starts the daemon and blocks until ctx ends, then closes it.

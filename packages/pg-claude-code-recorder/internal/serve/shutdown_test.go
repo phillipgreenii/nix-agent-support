@@ -1,12 +1,15 @@
 package serve
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	xlifecycle "github.com/phillipgreenii/x/lifecycle"
@@ -106,4 +109,46 @@ func TestGroupSeesLoopsAndCloseFinishesBeforeDeadline(t *testing.T) {
 		t.Fatal("hard exit after a finished Close")
 	default:
 	}
+}
+
+// An overrun exits with the configured code, and the late-bound providers
+// installed by SetGroup add the sweep counters and name the step in progress.
+func TestOverrunReportCarriesCountersAndPhase(t *testing.T) {
+	e := newEnv(t, false)
+	d := e.open(t) // opened outside the bubble: the store's goroutines are not durable-blocked there
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		var logBuf bytes.Buffer
+		exited := make(chan int, 1)
+		grp := xlifecycle.New(ctx, xlifecycle.Options{
+			Deadline: time.Second,
+			ExitCode: 10,
+			Log:      slog.New(slog.NewJSONHandler(&logBuf, nil)),
+			Exit:     func(c int) { exited <- c },
+			Notify: func(parent context.Context, _ ...os.Signal) (context.Context, context.CancelFunc) {
+				return context.WithCancel(parent)
+			},
+		})
+		d.SetGroup(grp)
+		d.filesTotal.Store(7)
+		d.filesCopied.Store(3)
+		d.setPhase("loops_wait")
+		release := make(chan struct{})
+		grp.Go("stuck", func(context.Context) error { <-release; return nil })
+		cancel()
+		done := make(chan struct{})
+		go func() { _ = grp.Run(); close(done) }()
+		if code := <-exited; code != 10 {
+			t.Fatalf("exit code %d, want 10", code)
+		}
+		got := logBuf.String()
+		for _, want := range []string{`"files_total":7`, `"files_copied":3`, `"backfill_done":false`, `loops_wait`} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("overrun log lacks %s: %s", want, got)
+			}
+		}
+		close(release)
+		<-done
+	})
 }

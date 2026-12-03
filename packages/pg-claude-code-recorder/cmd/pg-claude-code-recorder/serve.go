@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/phillipgreenii/x/lifecycle"
@@ -88,20 +87,15 @@ func (a *app) serve(args []string) int {
 	// is served yet. It is created after Open so a refused start logs no shutdown.
 	// and the hard deadline on the whole shutdown. Its log is the raw logger: a
 	// stuck goroutine could hold the lock behind the daemon's own Obs.
-	var daemon atomic.Pointer[serve.Daemon]
 	grp := lifecycle.New(a.ctx, lifecycle.Options{
-		Deadline: *deadline,
-		ExitCode: wire.ExitShutdownOverrun,
-		Log:      log,
-		OnEvent: func(ev lifecycle.Event) {
-			// The sweep counters ride with the overrun, before the hard exit.
-			if d := daemon.Load(); ev.Name == lifecycle.EvOverrun && d != nil {
-				log.Error("shutdown_overrun_counters", d.ShutdownCounters()...)
-			}
-		},
+		Deadline:       *deadline,
+		ExitCode:       wire.ExitShutdownOverrun,
+		Log:            log,
+		PhaseDurations: true,
 	})
+	// SetGroup binds the in-flight (sweep counters) and phase providers late,
+	// as they read the opened daemon.
 	d.SetGroup(grp)
-	daemon.Store(d)
 	grp.Go("daemon", d.Run)
 	if err := grp.Run(); err != nil {
 		log.Error("serve_failed", "err", err.Error())
