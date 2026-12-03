@@ -142,6 +142,28 @@ EOF
   chmod +x "$TEST_DIR/fake-pn"
 }
 
+# ws_probe_real_pn: succeeds when the real pn accepts a workspace build here. pn refuses a
+# build (exit 73) when the nix store volume lacks its disk-guard headroom, a property of the
+# host, not of the code under test; the tier then falls back to the stand-in and PN_FALLBACK
+# names the cause. The probe runs in its own XDG state so it leaves nothing the suites read,
+# and its build.count/build.record are removed.
+ws_probe_real_pn() {
+  local rc=0 p="$TEST_DIR/pn-probe"
+  mkdir -p "$p/state" "$p/config" "$p/data"
+  (
+    export XDG_STATE_HOME="$p/state" XDG_CONFIG_HOME="$p/config" XDG_DATA_HOME="$p/data"
+    PN_WORKSPACE_ROOT="$WS" pn workspace allow >/dev/null 2>&1
+    cd "$WS/nix-gamma" && PN_WORKSPACE_ROOT="$WS" pn workspace build >/dev/null 2>&1
+  ) || rc=$?
+  rm -f "$TEST_DIR/build.count" "$TEST_DIR/build.record"
+  rm -rf "$p"
+  if [[ $rc -eq 73 ]]; then
+    PN_FALLBACK="real pn refused: /nix/store free space below pn disk guard (exit 73)"
+    return 1
+  fi
+  return 0
+}
+
 # ws_setup_pn: picks the tier, exports the variables pn needs, and sets PN_REAL (the
 # pn the runner uses, or the one a wrapper delegates to) and PN_TIER (real|fake).
 ws_setup_pn() {
@@ -149,8 +171,9 @@ ws_setup_pn() {
   export XDG_STATE_HOME="$TEST_DIR/state" XDG_CONFIG_HOME="$TEST_DIR/config" XDG_DATA_HOME="$TEST_DIR/data"
   mkdir -p "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
   PN_TIER=fake
+  PN_FALLBACK="none with --no-hooks on PATH, or RR_TEST_PN=fake"
   if [[ ${RR_TEST_PN:-} != fake ]] && command -v pn >/dev/null 2>&1 && command -v nix >/dev/null 2>&1 &&
-    pn workspace workforest add --help 2>&1 | grep -q -- '--no-hooks'; then
+    pn workspace workforest add --help 2>&1 | grep -q -- '--no-hooks' && ws_probe_real_pn; then
     PN_TIER=real
     PN_REAL="$(command -v pn)"
     unset PG_REPO_RUNNER_PN_BIN
@@ -165,7 +188,7 @@ ws_setup_pn() {
 }
 
 ws_require_real_pn() {
-  [[ $PN_TIER == real ]] || skip "needs the real pn (none with --no-hooks on PATH, or RR_TEST_PN=fake)"
+  [[ $PN_TIER == real ]] || skip "needs the real pn ($PN_FALLBACK)"
 }
 
 # ws_fixture_setup: the whole fixture. Needs WS (= $TEST_DIR/ws) created by the caller's

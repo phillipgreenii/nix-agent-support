@@ -478,3 +478,24 @@ EOF2
   [ ! -e "$(ws_verdict_file)" ]
   [ -z "$(ws_sets)" ]
 }
+
+@test "a real pn that refuses the build on its disk guard (exit 73) drops the tier to the stand-in, naming the cause" {
+  local stub="$TEST_DIR/stub-bin"
+  mkdir -p "$stub"
+  cat >"$stub/pn" <<EOF
+#!$BASH
+case "\$*" in
+"workspace workforest add --help") echo "      --no-hooks" ;;
+"workspace build") exit 73 ;;
+esac
+exit 0
+EOF
+  chmod +x "$stub/pn"
+  unset RR_TEST_PN
+  PATH="$stub:$PATH" ws_setup_pn
+  [ "$PN_TIER" = fake ]
+  [[ $PN_FALLBACK == *"disk guard"* ]]
+  [ "$PN_REAL" = "$TEST_DIR/fake-pn" ]
+  # ws_require_real_pn skips on the stand-in tier; the skip text is built from PN_FALLBACK
+  [[ $PN_TIER != real ]]
+}
