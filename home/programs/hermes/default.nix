@@ -504,8 +504,12 @@ in
         }
       ];
 
+      # The activation shell has neither the agents' environment nor `claude` on its PATH, and
+      # every hermes call here (backup, plugin listing) imports the DirectSDK plugin, which
+      # warns "Claude Code is not installed" unless it is handed the binary.
       home.activation.hermesHome = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         HERMES_HOME=${lib.escapeShellArg cfg.hermesHome} \
+        CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=${lib.escapeShellArg cfg.claudePath} \
         HERMES_BIN=${cfg.package}/bin/hermes \
         HERMES_PACKAGE=${cfg.package} \
         HERMES_ACTIVATE_STATE=${lib.escapeShellArg "${stateDir}/package-path"} \

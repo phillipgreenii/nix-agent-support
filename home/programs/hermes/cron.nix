@@ -430,8 +430,11 @@ in
         }
       ];
 
+      # Each `hermes cron` call imports the DirectSDK plugin: hand it the one claudePath option
+      # (see home.activation.hermesHome) or every call logs "Claude Code is not installed".
       home.activation.hermesCron = lib.hm.dag.entryAfter [ "hermesHome" ] ''
         HERMES_HOME=${lib.escapeShellArg cfg.hermesHome} \
+        CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=${lib.escapeShellArg cfg.claudePath} \
         HERMES_BIN=${cfg.package}/bin/hermes \
         HERMES_CRON_SPEC=${spec} \
         HERMES_CRON_STATE=${lib.escapeShellArg "${stateDir}/cron-managed"} \

@@ -167,6 +167,17 @@ let
       lib.hasPrefix "/" env.CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND
       && env.CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND == hcfg.claudePath;
     writeSafeRoot = env.HERMES_WRITE_SAFE_ROOT == env.HERMES_HOME;
+    # the activation shell runs `hermes backup` and every `hermes cron` call with only the
+    # variables written here; without the binary path each import of the DirectSDK plugin logs
+    # "Claude Code is not installed"
+    activationHermesHomeCarriesClaudePath = carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=${hcfg.claudePath} " live.home.activation.hermesHome.text;
+    activationHermesCronCarriesClaudePath = carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=${hcfg.claudePath} " live.home.activation.hermesCron.text;
+    activationClaudePathFollowsTheOption =
+      let
+        o = evaluate { hermes.claudePath = "/example/other/claude"; };
+      in
+      carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/example/other/claude " o.home.activation.hermesHome.text
+      && carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/example/other/claude " o.home.activation.hermesCron.text;
     kanbanDispatcherOffInGatewayEnv = env.HERMES_KANBAN_DISPATCH_IN_GATEWAY == "0";
     kanbanDispatcherOffInDashboardEnv =
       (dashboardEntry dashboardOn).serviceConfig.EnvironmentVariables.HERMES_KANBAN_DISPATCH_IN_GATEWAY
