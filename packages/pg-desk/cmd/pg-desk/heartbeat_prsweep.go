@@ -2,17 +2,21 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"hash/fnv"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	apievent "github.com/phillipgreenii/pg-router/api/event"
+	"github.com/phillipgreenii/x/cmdrun"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/connector"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
 
@@ -62,6 +66,73 @@ type prSweepOutcome struct {
 	stoppedBy string
 	// firstErr is the first failure's error text, "" when none failed.
 	firstErr string
+	// calls counts the sweep's side-effect calls by (site, callee, reason).
+	calls map[sweepCall]int
+}
+
+// The sites and callees the calls trailer reports.
+const (
+	siteAnnounce  = "pr-sweep.announce"
+	siteRefresh   = "pr-sweep.refresh"
+	calleeRouter  = "pg-router"
+	calleeConnect = "pg-connector"
+	// reasonRefused is the reason of a callee that ran but answered degraded;
+	// cmdrun.Reason never returns it.
+	reasonRefused = "refused"
+)
+
+// sweepCall is one trailer entry key.
+type sweepCall struct{ Site, Callee, Reason string }
+
+// noteCall counts one call with its outcome.
+func (o *prSweepOutcome) noteCall(site, callee, reason string) {
+	if o.calls == nil {
+		o.calls = map[sweepCall]int{}
+	}
+	o.calls[sweepCall{site, callee, reason}]++
+}
+
+// errReason classifies a call error: the Result it carries when it has one
+// (cmdrun.Reason), else cmdrun.ReasonOf.
+func errReason(err error) string {
+	var ce *connector.CallError
+	if errors.As(err, &ce) {
+		return cmdrun.Reason(ce.Result)
+	}
+	return cmdrun.ReasonOf(err)
+}
+
+// callsTrailer is the heartbeat's last stdout line: one JSON object with the
+// sweep's calls, "" when it made none.
+func (o *prSweepOutcome) callsTrailer() string {
+	if len(o.calls) == 0 {
+		return ""
+	}
+	type entry struct {
+		Site   string `json:"site"`
+		Callee string `json:"callee"`
+		Reason string `json:"reason"`
+		N      int    `json:"n"`
+	}
+	entries := make([]entry, 0, len(o.calls))
+	for k, n := range o.calls {
+		entries = append(entries, entry{k.Site, k.Callee, k.Reason, n})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		a, b := entries[i], entries[j]
+		if a.Site != b.Site {
+			return a.Site < b.Site
+		}
+		if a.Callee != b.Callee {
+			return a.Callee < b.Callee
+		}
+		return a.Reason < b.Reason
+	})
+	b, err := json.Marshal(map[string]any{"calls": entries})
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
 
 // noteFailure counts one failed PR and keeps the first failure's text.
@@ -72,9 +143,9 @@ func (o *prSweepOutcome) noteFailure(err error, degraded string) {
 	}
 	switch {
 	case err != nil:
-		o.firstErr = err.Error()
+		o.firstErr = errReason(err) + ": " + err.Error()
 	case degraded != "":
-		o.firstErr = "degraded: " + degraded
+		o.firstErr = reasonRefused + ": degraded: " + degraded
 	}
 }
 
@@ -93,6 +164,9 @@ func runPRSweep(cmd *cobra.Command, st *store.Store, start time.Time) {
 	ctx, cancel := context.WithTimeout(cmd.Context(), budget)
 	defer cancel()
 	out, err := prSweep(ctx, cmd, st, PRSweepMaxRows)
+	if trailer := out.callsTrailer(); trailer != "" {
+		defer func() { _, _ = fmt.Fprintln(cmd.OutOrStdout(), trailer) }()
+	}
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "heartbeat: pr age sweep: %v\n", err)
 		return
@@ -197,6 +271,7 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 			ev, eerr := prSweepEvent(id, now)
 			if eerr == nil {
 				eerr = focusInject(ctx, ev)
+				out.noteCall(siteAnnounce, calleeRouter, errReason(eerr))
 			}
 			if eerr != nil {
 				out.noteFailure(eerr, "")
@@ -206,6 +281,14 @@ func prSweep(ctx context.Context, cmd *cobra.Command, st *store.Store, maxRows i
 			continue
 		}
 		res, herr := refreshEntity(ctx, cfg, st, entityTypePR, id)
+		switch {
+		case herr != nil:
+			out.noteCall(siteRefresh, calleeConnect, errReason(herr))
+		case res.Degraded != "":
+			out.noteCall(siteRefresh, calleeConnect, reasonRefused)
+		default:
+			out.noteCall(siteRefresh, calleeConnect, cmdrun.ReasonOK)
+		}
 		if herr != nil || res.Degraded != "" {
 			out.noteFailure(herr, res.Degraded)
 			continue

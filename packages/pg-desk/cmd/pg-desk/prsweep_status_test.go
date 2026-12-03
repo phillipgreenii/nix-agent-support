@@ -41,7 +41,7 @@ func TestRunPRSweepRecordsLastOutcomeAndStatusPrintsIt(t *testing.T) {
 		!strings.Contains(run.FirstError, "unavailable: 502") {
 		t.Errorf("run = %+v", run)
 	}
-	want := `last pr sweep: 2026-11-10T12:00:00Z: selected 1, refreshed 0, announced 0, failed 1, stopped by "", first error: pg-connector [pr show]: exit 1: unavailable: 502` + "\n"
+	want := `last pr sweep: 2026-11-10T12:00:00Z: selected 1, refreshed 0, announced 0, failed 1, stopped by "", first error: start_failed: pg-connector [pr show]: exit 1: unavailable: 502` + "\n"
 	if out := statusOut(t); !strings.Contains(out, want) {
 		t.Errorf("status lacks %q:\n%s", want, out)
 	}

@@ -64,22 +64,36 @@ func Use(r cmdrun.Runner) (restore func()) {
 
 // ResultError reports why res is not a clean exit 0: a spawn failure, a
 // timeout, a context end, a signal, or a non-zero exit (worded like os/exec's
-// "exit status N"). Nil for a clean run.
+// "exit status N"). Nil for a clean run. The error is a *CallError carrying res.
 func ResultError(res cmdrun.Result) error {
+	var err error
 	switch {
 	case res.StartErr != nil:
-		return res.StartErr
+		err = res.StartErr
 	case res.TimedOut:
-		return fmt.Errorf("timed out: %w", res.CtxErr)
+		err = fmt.Errorf("timed out: %w", res.CtxErr)
 	case res.CtxErr != nil:
-		return res.CtxErr
+		err = res.CtxErr
 	case res.Signal != "":
-		return fmt.Errorf("signal: %s", res.Signal)
+		err = fmt.Errorf("signal: %s", res.Signal)
 	case res.Code != 0:
-		return fmt.Errorf("exit status %d", res.Code)
+		err = fmt.Errorf("exit status %d", res.Code)
+	default:
+		return nil
 	}
-	return nil
+	return &CallError{Result: res, err: err}
 }
+
+// CallError is the error ResultError returns: it reads exactly like the plain
+// error it wraps and also carries the Result of the call, so a caller
+// classifies it with cmdrun.Reason(ce.Result) after errors.As.
+type CallError struct {
+	Result cmdrun.Result
+	err    error
+}
+
+func (e *CallError) Error() string { return e.err.Error() }
+func (e *CallError) Unwrap() error { return e.err }
 
 // Output runs c and returns stdout with ResultError's error
 // (exec.Cmd.Output's contract).

@@ -45,7 +45,10 @@ const envPGRouterBin = "PG_DESK_PG_ROUTER_BIN"
 const focusAnnounceTTL = time.Hour
 
 // focusInject hands one event JSON to the router. Tests replace it.
-var focusInject = func(ctx context.Context, eventJSON string) error {
+var focusInject = focusInjectRouter
+
+// focusInjectRouter is focusInject's production body.
+func focusInjectRouter(ctx context.Context, eventJSON string) error {
 	bin := os.Getenv(envPGRouterBin)
 	if bin == "" {
 		bin = "pg-router"

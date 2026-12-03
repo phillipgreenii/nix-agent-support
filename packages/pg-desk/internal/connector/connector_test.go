@@ -3,6 +3,8 @@ package connector
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -59,6 +61,28 @@ func TestResultError(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s: err = %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+// The error carries the Result, so a caller classifies it with cmdrun.Reason.
+func TestResultErrorCarriesTheResult(t *testing.T) {
+	res := cmdrun.Result{Code: -1, StartErr: exec.ErrNotFound}
+	var ce *CallError
+	if !errors.As(fmt.Errorf("wrapped: %w", ResultError(res)), &ce) {
+		t.Fatal("errors.As did not find the CallError")
+	}
+	if got := cmdrun.Reason(ce.Result); got != cmdrun.ReasonNotFound {
+		t.Errorf("Reason = %q, want not_found", got)
+	}
+	if !errors.Is(ResultError(res), exec.ErrNotFound) {
+		t.Error("the cause must stay reachable with errors.Is")
+	}
+	var ce2 *CallError
+	if !errors.As(ResultError(cmdrun.Result{Code: 3}), &ce2) {
+		t.Fatal("exit 3: no CallError")
+	}
+	if got := cmdrun.Reason(ce2.Result); got != cmdrun.ReasonExitNonzero {
+		t.Errorf("exit 3 Reason = %q, want exit_nonzero", got)
 	}
 }
 

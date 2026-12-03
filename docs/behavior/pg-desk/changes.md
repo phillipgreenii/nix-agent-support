@@ -656,11 +656,20 @@ for `pr`, and only for that population:
   and until its anchor closes. A failed injection counts as failed.
 - **Observable.** A heartbeat whose sweep selected, failed or was stopped writes one stderr line
   `heartbeat: pr age sweep: N selected, N refreshed, N announced, N failed (stopped by "...")`.
+  When the sweep made at least one call, the heartbeat also prints the **calls trailer** as its last
+  stdout line: one JSON object whose `calls` key lists one entry per site, callee and reason,
+  `{"calls":[{"site":"pr-sweep.announce","callee":"pg-router","reason":"not_found","n":3}]}`, with `n` the
+  number of the sweep's calls with that outcome. The sites are `pr-sweep.announce` (callee `pg-router`)
+  and `pr-sweep.refresh` (callee `pg-connector`). The reason is `ok`, `not_found`, `start_failed`,
+  `timeout`, `cancelled`, `signal` or `exit_nonzero` (the call's classification), or `refused` for a
+  refresh whose answer was degraded. A sweep that selected nothing prints no trailer, and the trailer
+  never changes the exit code.
 - **Recorded outcome.** The stderr line is discarded in production (the heartbeat never fails on a sweep
   problem), so every heartbeat whose sweep selected at least one PR also records its outcome in the store
   (one JSON value under the `prsweep.last_run` meta key, replaced each time): the finish time, and the
   counts selected, refreshed, announced and failed, what stopped it (`budget` or empty) and the first
-  failure's error text, truncated to 200 characters. A heartbeat that selected nothing writes nothing, so
+  failure's error text, which begins with its reason (for example `not_found: ...`; a degraded refresh
+  reads `refused: degraded: ...`), truncated to 200 characters. A heartbeat that selected nothing writes nothing, so
   the record keeps describing the last sweep that did work. `pg-desk status` prints it as one line,
   `last pr sweep: <time>: selected N, refreshed N, announced N, failed N, stopped by "...", first error:
 ...` (the error clause only when one was recorded), or `last pr sweep: never`. The failed count is
