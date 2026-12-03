@@ -35,7 +35,10 @@ type TypeFlow struct {
 	Due    int
 	// Stats are the persisted hydration totals (never-nil Degraded map).
 	Stats HydrationStats
-	// Repeated is RepeatedDegraded(Stats).
+	// Repeated is RepeatedDegraded(Stats) restricted to entities that still
+	// exist: a stored entity row or a failed-ingest entry. A degraded run of
+	// an entity with neither can never be cleared by a successful hydration,
+	// so it is not reported.
 	Repeated map[string]DegradedEntity
 }
 
@@ -89,6 +92,15 @@ func Observe(ctx context.Context, st *store.Store, now time.Time, maxAge time.Du
 	failures, err := st.ListIngestFailures(ctx, "")
 	if err != nil {
 		return Flow{}, err
+	}
+
+	live := map[string]bool{} // entityType + "\x00" + entityID of what can still hydrate
+	for _, e := range entities {
+		live[e.EntityType+"\x00"+e.EntityID] = true
+	}
+	pendingIngest := map[string]bool{}
+	for _, f := range failures {
+		pendingIngest[f.EntityID] = true
 	}
 
 	seen := map[string]bool{}
@@ -158,6 +170,11 @@ func Observe(ctx context.Context, st *store.Store, now time.Time, maxAge time.Du
 			Due:      DueBacklog(entities, t, now, maxAge, retryable),
 			Stats:    stats,
 			Repeated: RepeatedDegraded(stats),
+		}
+		for id := range tf.Repeated {
+			if !live[t+"\x00"+id] && !pendingIngest[id] {
+				delete(tf.Repeated, id)
+			}
 		}
 		for _, k := range counts { // already sorted by (kind, origin)
 			tf.Records = append(tf.Records, RecordCount{Kind: k.Kind, Origin: k.Origin, Count: k.Count})

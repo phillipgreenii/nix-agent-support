@@ -199,3 +199,29 @@ func TestObserveSeparatesFlaggedIngestFailuresFromTheRetryableBacklog(t *testing
 		}
 	}
 }
+
+// A degraded run of an entity that was never stored (or whose row is gone) and
+// has no pending ingest can never be cleared by a successful hydration, so it
+// must not count as repeatedly degraded.
+func TestObserveDropsRepeatedDegradedOfEntityNeverHydratedAgain(t *testing.T) {
+	st := seedObserve(t)
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		RecordHydration(ctx, st, "pr", "o/r#999", pipeline.EntityChangeResult{Degraded: "issue show"}, nil)
+	}
+	flow, err := Observe(ctx, st, observeNow, 6*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tf := range flow.Types {
+		if tf.Type != "pr" {
+			continue
+		}
+		if _, ok := tf.Repeated["o/r#999"]; ok {
+			t.Errorf("Repeated = %+v, want the unstored entity o/r#999 dropped", tf.Repeated)
+		}
+		if tf.Repeated["o/r#2"].Count != 2 {
+			t.Errorf("Repeated = %+v, want stored o/r#2 kept", tf.Repeated)
+		}
+	}
+}

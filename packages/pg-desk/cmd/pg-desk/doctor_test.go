@@ -589,14 +589,18 @@ func TestDoctorFailsOnUnreadableRouterConfig(t *testing.T) {
 
 func TestDoctorReportsRepeatedDegradedHydrations(t *testing.T) {
 	seed := newSchemaDoctor(t, openTestConfig("o/r"))
-	if err := seed.SetMeta(context.Background(), "change_flow.degraded.issue", `{"o/r#7":{"count":3,"since":"2026-10-01T09:00:00Z"},"o/r#8":{"count":1,"since":"2026-10-01T10:00:00Z"}}`); err != nil {
+	// A degraded run only counts while its entity still exists in the store.
+	for _, id := range []string{"o/r#7", "o/r#8"} {
+		seed.SeedEntityForTest(t, store.Entity{Repo: "o/r", EntityType: "pr", EntityID: id, Facts: `{}`, AsOf: "x"})
+	}
+	if err := seed.SetMeta(context.Background(), "change_flow.degraded.pr", `{"o/r#7":{"count":3,"since":"2026-10-01T09:00:00Z"},"o/r#8":{"count":1,"since":"2026-10-01T10:00:00Z"}}`); err != nil {
 		t.Fatal(err)
 	}
 	stdout, err := runDoctorCmd(t)
 	if err != nil {
 		t.Fatalf("a report, not a gate: %v\n%s", err, stdout)
 	}
-	if !strings.Contains(stdout, "issue o/r#7: count=3 since=2026-10-01T09:00:00Z") {
+	if !strings.Contains(stdout, "pr o/r#7: count=3 since=2026-10-01T09:00:00Z") {
 		t.Errorf("stdout lacks the repeated entity:\n%s", stdout)
 	}
 	if strings.Contains(stdout, "o/r#8") {
