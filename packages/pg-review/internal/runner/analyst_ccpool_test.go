@@ -72,6 +72,7 @@ type fakeCcpool struct {
 	replyErrs  []error  // per reply call; nil entries succeed
 	finals     []string // final message per turn (index = turn number)
 	unknownFor int      // result polls that report unknown before the answer
+	emptyFor   int      // result polls that report done with an empty message before the answer
 	pending    bool     // the turn never finishes
 	state      string
 	onReply    func(n int, prompt string)
@@ -116,6 +117,9 @@ func (f *fakeCcpool) Result(_ context.Context, turn string) (string, ccpool.Resu
 	}
 	if f.polls <= f.unknownFor {
 		return "", ccpool.ResultUnknown, nil
+	}
+	if f.polls <= f.unknownFor+f.emptyFor {
+		return "", ccpool.ResultDone, nil
 	}
 	var n int
 	_, _ = fmt.Sscanf(turn, "turn-%d", &n)
@@ -735,5 +739,32 @@ func TestRunnerStampsRunFieldsWhenAnalystOmitsThem(t *testing.T) {
 	}
 	if res.Run.State != ledger.RunFiled || res.Run.RepairCount != 0 {
 		t.Errorf("%+v", res.Run)
+	}
+}
+
+// A result read that comes back done but empty while the session is still
+// working is a premature read, not the analyst's final message: keep polling.
+func TestEmptyResultWhileWorkingIsNotTheFinalMessage(t *testing.T) {
+	e := setupCcpool(t, ccCfg, 0)
+	e.fake.finals = []string{goldenFinal(t)}
+	e.fake.emptyFor = 3
+	res, err := e.runLens(t)
+	if err != nil || res.Run.State != ledger.RunFiled {
+		t.Fatalf("%v %+v", err, res.Run)
+	}
+	if len(e.fake.prompts) != 1 || res.Run.RepairCount != 0 {
+		t.Errorf("prompts %d repairs %d, want no repair", len(e.fake.prompts), res.Run.RepairCount)
+	}
+}
+
+// An empty final message from an idle session is still reported (as a parse
+// failure), and the failure quotes the start of what was read.
+func TestNoFenceFailureQuotesTheMessageStart(t *testing.T) {
+	e := setupCcpool(t, ccCfg, 0)
+	e.fake.state = ccpool.StateIdle
+	e.fake.finals = []string{"I could not finish the review.", "still no block"}
+	_, err := e.runLens(t)
+	if err == nil || !strings.Contains(err.Error(), "message start") || !strings.Contains(err.Error(), "still no block") {
+		t.Fatalf("want the message start quoted, got %v", err)
 	}
 }

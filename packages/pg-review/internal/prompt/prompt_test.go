@@ -205,3 +205,18 @@ func TestAssembleAndRepairCarryFindingsSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestRepairHintsForGlossaryAndOverlap(t *testing.T) {
+	out := Repair([]validate.Failure{
+		{Finding: "f", Field: "problem", Rule: validate.RuleUndefinedTerm, Token: "hook"},
+		{Finding: "f", Field: "problem", Rule: validate.RuleRawTextOverlap, Token: "a b c"},
+	})
+	for _, want := range []string{"glossary entry", "put it in your own words"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("repair prompt lacks %q:\n%s", want, out)
+		}
+	}
+	if plain := Repair([]validate.Failure{{Finding: "f", Field: "x", Rule: validate.RuleUnknownKind}}); strings.Contains(plain, "glossary entry") {
+		t.Error("hint added without a matching failure")
+	}
+}

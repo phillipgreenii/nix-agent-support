@@ -178,8 +178,13 @@ func (c *checker) finding(i int, f Finding) {
 	c.checkSums(i, f, cited)
 
 	// Glossary, raw text, copied URLs and commands.
+	// subject_key is exempt: it must equal an evidence row's key (checked above),
+	// and a signature row's key is raw text, so the checks below can never be met.
 	var all strings.Builder
 	for _, fl := range textFields(f) {
+		if fl.name == "subject_key" {
+			continue
+		}
 		all.WriteString(fl.value)
 		all.WriteByte('\n')
 	}
@@ -191,6 +196,9 @@ func (c *checker) finding(i int, f Finding) {
 		fail("glossary", RuleUndefinedTerm, t)
 	}
 	for _, fl := range textFields(f) {
+		if fl.name == "subject_key" {
+			continue
+		}
 		c.rawAndCopies(i, f, fl)
 	}
 }

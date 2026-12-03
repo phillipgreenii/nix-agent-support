@@ -186,6 +186,20 @@ func Repair(failures []validate.Failure) string {
 		}
 		b.WriteString("\n")
 	}
+	hasRule := func(rule string) bool {
+		for _, f := range failures {
+			if f.Rule == rule {
+				return true
+			}
+		}
+		return false
+	}
+	if hasRule(validate.RuleUndefinedTerm) {
+		b.WriteString("\nFor each undefined-glossary-term failure, add a glossary entry (term and meaning) to the SAME finding whose text uses the token, or rewrite the sentence without the token.\n")
+	}
+	if hasRule(validate.RuleRawTextOverlap) {
+		b.WriteString("\nFor each raw-text-overlap failure, put it in your own words; do not reuse the wording of the evidence samples.\n")
+	}
 	if format, err := FindingsFormat(); err == nil {
 		b.WriteString("\n")
 		b.WriteString(format)

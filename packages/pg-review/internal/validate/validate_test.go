@@ -354,3 +354,19 @@ func TestLoadMalformedQueryLogStillFails(t *testing.T) {
 		t.Fatal("malformed query log must still fail")
 	}
 }
+
+// A subject_key must equal an evidence row's subject_key, and a signature row's
+// key is raw text copied from the staged evidence: the raw-overlap, copy and
+// glossary checks must not apply to it, or the analyst can never satisfy both.
+func TestSubjectKeyIsExemptFromRawGlossaryAndCopyChecks(t *testing.T) {
+	const sig = "the planner asked the sorter to order thirty small records and the hook of pg-widget ledger baseline"
+	in := golden(t)
+	in.Evidence[0].SubjectKey = sig
+	in.Doc.Findings[0].SubjectKey = sig
+	if err := Validate(in); err != nil {
+		t.Fatalf("a subject_key copied from the evidence was rejected: %v", err)
+	}
+	// Other fields stay checked.
+	in.Doc.Findings[0].Problem = sig
+	expect(t, in, RuleRawTextOverlap)
+}

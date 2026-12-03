@@ -44,6 +44,8 @@ past the row's samples is an unknown id.
 
 ## Choices recorded
 
+- `subject_key` is exempt from the glossary, raw-overlap, URL and command checks: it must equal an
+  evidence row's key, and a signature row's key is raw text, so those checks could never be met.
 - Raw-text overlap: 8-word n-grams over lowercased words; a field is rejected when more than 20 per
   cent of its n-grams (fields under 8 words have none) also occur in the staged raw text
   (`OverlapThreshold`).

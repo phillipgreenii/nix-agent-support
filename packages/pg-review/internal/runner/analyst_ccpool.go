@@ -73,7 +73,7 @@ var fenceRe = regexp.MustCompile("(?s)```[A-Za-z]*[ \t]*\r?\n(.*?)\r?\n?```")
 func extractFindings(text string) ([]byte, error) {
 	m := fenceRe.FindAllStringSubmatch(text, -1)
 	if len(m) == 0 {
-		return nil, errors.New("the final message has no fenced JSON block")
+		return nil, fmt.Errorf("the final message has no fenced JSON block (message start: %q)", snippet(text, 200))
 	}
 	raw := []byte(strings.TrimSpace(m[len(m)-1][1]))
 	var probe map[string]json.RawMessage
@@ -84,6 +84,15 @@ func extractFindings(text string) ([]byte, error) {
 		return nil, errors.New("the last fenced block lacks the sentinel field end: true")
 	}
 	return raw, nil
+}
+
+// snippet is the first n runes of text on one line, for failure messages.
+func snippet(text string, n int) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if r := []rune(text); len(r) > n {
+		return string(r[:n]) + "..."
+	}
+	return text
 }
 
 // stampWindow overwrites the document's "window" with the run's own window.
@@ -378,10 +387,17 @@ func (a *CcpoolAnalyst) await(ctx context.Context, s *State, id, turn string, de
 			return "", fmt.Errorf("time limit of %d minutes reached", minutes)
 		}
 		text, st, err := cl.Result(ctx, turn)
-		if err == nil && st == ccpool.ResultDone {
+		done := err == nil && st == ccpool.ResultDone
+		if done && strings.TrimSpace(text) != "" {
 			return text, nil
 		}
 		if state, serr := cl.State(ctx, id); serr == nil {
+			// A done-but-empty read while the session is still working is a
+			// premature read, not a final message; an idle session's empty
+			// message is real and is reported as a parse failure.
+			if done && state != ccpool.StateWorking {
+				return text, nil
+			}
 			switch state {
 			case ccpool.StateError:
 				return "", errors.New("the analyst turn errored")
