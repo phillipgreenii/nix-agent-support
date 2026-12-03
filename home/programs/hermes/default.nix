@@ -61,10 +61,13 @@ let
       --log-file ${obsFile "usage"} "$@"
   '';
 
+  externalSkillDirStrings = map toString cfg.externalSkillDirs;
+
   managedConfig = policy.mkManagedConfig {
     inherit (cfg) installId hooksAutoAccept;
     inherit (obs) otlpEndpoint;
     toolCallHookCommand = "${toolCallHook}/bin/hermes-tool-call-log";
+    externalSkillDirs = externalSkillDirStrings;
     extraDeny = cfg.extraDenyEntries;
     terminalCwd = cfg.hermesHome;
     dashboard = if cfg.dashboard.enable then { inherit (cfg.dashboard) publicUrl username; } else null;
@@ -79,7 +82,15 @@ let
 
   # The user config seeded once when missing; Hermes owns the file afterwards.
   seedConfig = pkgs.writeText "hermes-seed-config.yaml" (
-    builtins.toJSON { terminal.cwd = cfg.hermesHome; } + "\n"
+    builtins.toJSON (
+      {
+        terminal.cwd = cfg.hermesHome;
+      }
+      // lib.optionalAttrs (externalSkillDirStrings != [ ]) {
+        skills.external_dirs = externalSkillDirStrings;
+      }
+    )
+    + "\n"
   );
 
   enabledPlugins = lib.filterAttrs (_: p: p.src != null) cfg.plugins;
@@ -201,6 +212,21 @@ in
         the command, each element a verb (an empty string denies the bare command). Every
         entry is expanded to both `<cmd> <verb>*` and `<cmd> * <verb>*`, because a flag before
         the verb defeats the first form.
+      '';
+    };
+
+    externalSkillDirs = lib.mkOption {
+      type = lib.types.listOf lib.types.path;
+      default = [ ];
+      example = lib.literalExpression "[ \"\${someSkillsPackage}/share/skills\" ]";
+      description = ''
+        Directories of external skills (each holding `<name>/SKILL.md`) Hermes loads in addition
+        to `HERMES_HOME/skills`. Rendered into the managed scope as `skills.external_dirs` (and
+        into the seeded user config, see the README: Hermes's skill search reads the USER config
+        only). Every entry MUST be a nix store path, so the skills are read-only to Hermes: it
+        refuses to edit, delete or curate a skill that lives in an external directory, and writes
+        its own skills only under `HERMES_HOME/skills`. Empty by default; the deployment supplies
+        the curated set.
       '';
     };
 
@@ -461,6 +487,10 @@ in
               && lib.hasPrefix "/" cfg.dashboard.sessionSecretFile
             );
           message = "phillipgreenii.programs.hermes.dashboard needs publicUrl set and absolute passwordHashFile and sessionSecretFile while enabled.";
+        }
+        {
+          assertion = lib.all (d: lib.hasPrefix "${builtins.storeDir}/" d) externalSkillDirStrings;
+          message = "phillipgreenii.programs.hermes.externalSkillDirs: every entry must be a nix store path, so the skills stay read-only to Hermes.";
         }
         {
           assertion = lib.hasPrefix "/" obs.logDir;

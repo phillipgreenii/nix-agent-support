@@ -14245,6 +14245,10 @@
               # rate cap, the records, the digest counts).
               test-hermes-notify-eval = hermesChecks.notifyEval;
               test-hermes-notify = hermesChecks.notifyScript;
+              # external skill directories: option and assertion cases, and the real package's
+              # resolved skill search path and write target.
+              test-hermes-skills-eval = hermesChecks.skillsEval;
+              test-hermes-skills-path = hermesChecks.skillsPath;
 
               # The gateway's launchd registration and the activation script. Eval cases
               # (tests/hermes-hm-launchd.nix, the shared registry stub) pin the entry, then the

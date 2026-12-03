@@ -216,6 +216,8 @@ rec {
       otlpEndpoint ? null,
       # The post_tool_call shell hook's command line (the tool-call log writer), or null for none.
       toolCallHookCommand ? null,
+      # skills.external_dirs: store paths of read-only external skill directories (empty for none).
+      externalSkillDirs ? [ ],
     }:
     lib.optionalAttrs (terminalCwd != null) { terminal.cwd = terminalCwd; }
     // lib.optionalAttrs (toolCallHookCommand != null) {
@@ -225,6 +227,9 @@ rec {
           timeout = 10;
         }
       ];
+    }
+    // lib.optionalAttrs (externalSkillDirs != [ ]) {
+      skills.external_dirs = externalSkillDirs;
     }
     // lib.optionalAttrs (dashboard != null) {
       dashboard = {

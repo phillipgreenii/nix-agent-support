@@ -429,8 +429,20 @@ let
       evalHermes
       ;
   };
+
+  skillsChecks = import ./hermes-skills-checks.nix {
+    inherit
+      lib
+      pkgs
+      evalHermes
+      site
+      python
+      ;
+  };
 in
 {
+  skillsEval = skillsChecks.eval;
+  skillsPath = skillsChecks.searchPath;
   inherit (observabilityChecks) darwinModule observability alertRules;
   notifyEval = notifyChecks.eval;
   notifyScript = notifyChecks.script;
