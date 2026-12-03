@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -19,9 +18,7 @@ import (
 // worktree outcomes are the real tools' behavior.
 func reasonRunner(t *testing.T, bdResult cmdrun.Result) (run.Runner, *cmdruntest.Fake) {
 	t.Helper()
-	if _, err := exec.LookPath("wtdone"); err != nil {
-		t.Skip("wtdone not on PATH; the pb-go-tests nix check provides it")
-	}
+	requireRealTools(t, "wtdone")
 	f := cmdruntest.New(t)
 	f.On(cmdruntest.MatchName("bd")).Return(bdResult)
 	bdRun := f.Runner()

@@ -560,3 +560,8 @@ go test ./...                       # unit tests (FakeRunner; real-git tests nee
 go test -tags contract -p 1 ./...   # contract tests (real bd/git/pn; skip when absent)
 go test -tags integration ./internal/gate/   # real-bd fleet-race and attach-verified-child cases (isolated temp bd; skip when bd/git absent)
 ```
+
+The contract suite has its own opt-in gate, outside `checks` and in no hook or land gate:
+`nix build --no-link .#integration-checks.pb-contract-tests` runs it with real `bd`, `git`,
+`wtdone`, `pg-gwm` and `pg-git-lander` on `PATH` and `PB_REQUIRE_REAL_TOOLS=1`, which turns a
+missing tool into a failure instead of a skip (the unit gate `pb-go-tests` sets it too).

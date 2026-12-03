@@ -56,9 +56,7 @@ func (r *recRunner) forbidden() []string {
 // gwmFixture returns a pg-gwm-managed repo (max slots) and its worktree root.
 func gwmFixture(t *testing.T, max int) (repo, root string) {
 	t.Helper()
-	if _, err := exec.LookPath("pg-gwm"); err != nil {
-		t.Skip("pg-gwm binary not on PATH: skipping the real-pg-gwm tests (install pg-gwm to run them)")
-	}
+	requireRealTools(t, "pg-gwm")
 	repo = newRepo(t)
 	// pg-gwm's reaper commits unsaved work, so the fixture repo needs an identity.
 	gitTest(t, repo, "config", "user.name", "pb test")

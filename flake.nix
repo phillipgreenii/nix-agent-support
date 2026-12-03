@@ -7620,17 +7620,25 @@
               # unstick). git on PATH for the real-git unit tests; bd/pn
               # tests t.Skip when their tool is absent (matches pb/default.nix
               # nativeCheckInputs). contract/smoke-tagged files stay off by default.
-              pb-go-tests = pkgs._agentSupportGoBuilders.mkGoTest {
-                pname = "pb-go-tests";
-                src = lib.cleanSource ./packages/pb; # matches default.nix
-                gomod2nixToml = ./packages/pb/gomod2nix.toml;
-                # wtdone: the real teardown script `pb drain reclaim` runs (its
-                # tests use the real script against a real fixture repository).
-                testDeps = [
-                  pkgs.git
-                  pkgs.wtdone
-                ];
-              };
+              pb-go-tests =
+                (pkgs._agentSupportGoBuilders.mkGoTest {
+                  pname = "pb-go-tests";
+                  src = lib.cleanSource ./packages/pb; # matches default.nix
+                  gomod2nixToml = ./packages/pb/gomod2nix.toml;
+                  # wtdone: the real teardown script `pb drain reclaim` runs (its
+                  # tests use the real script against a real fixture repository).
+                  # pg-gwm: the real-pg-gwm tests (`pb drain renew`, isolate, reclaim over a
+                  # pg-gwm lease) run against the real binary; PB_REQUIRE_REAL_TOOLS=1 makes
+                  # a missing tool a failure, so they cannot skip silently in this gate.
+                  testDeps = [
+                    pkgs.git
+                    pkgs.wtdone
+                    pkgs.pg-gwm
+                  ];
+                }).overrideAttrs
+                  (_: {
+                    PB_REQUIRE_REAL_TOOLS = "1";
+                  });
 
               # pg-ccaudit — the ingest / query / store / lock suites plus the
               # mistake-census tiers (candidate / classify / route / gold). None of
@@ -22536,6 +22544,56 @@
                   '';
                 });
 
+            # pb's real-tool contract suite (//go:build contract): the P2 drain verbs and
+            # the gate, unstick and patch-id surfaces over a REAL bd (embedded Dolt, isolated
+            # HOME and XDG), real git, wtdone, pg-gwm and pg-git-lander. ON DEMAND ONLY
+            # (V-4): build it by hand when a change to pb's bd, git or drain surfaces
+            # warrants it (`nix build --no-link .#integration-checks.pb-contract-tests`);
+            # it MUST NOT be wired into any hook, run-unit-tests, pre-land or land gate
+            # and MUST NOT move under `checks`. PB_REQUIRE_REAL_TOOLS=1 turns a missing
+            # real tool into a failure, and the buildPhase also fails when a
+            # TestContract_ test skipped (the pn schema check is optional by design: it
+            # needs a caller-named live pn workspace), so a suite that silently ran
+            # nothing cannot pass. The `pb-contract` app stays as the in-tree runner.
+            pb-contract-tests =
+              (pkgs._agentSupportGoBuilders.mkGoTest {
+                pname = "pb-contract-tests";
+                src = lib.cleanSource ./packages/pb; # matches default.nix
+                gomod2nixToml = ./packages/pb/gomod2nix.toml;
+                testDeps = [
+                  pkgs.git
+                  pkgs.wtdone
+                  pkgs.pg-gwm
+                  pkgs.pg-git-lander
+                  (pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads)
+                ];
+              }).overrideAttrs
+                (_: {
+                  PB_REQUIRE_REAL_TOOLS = "1";
+                  buildPhase = ''
+                    runHook preBuild
+                    export HOME="$TMPDIR" GOCACHE="$TMPDIR/go-build"
+                    export GOFLAGS=''${GOFLAGS//-trimpath/}
+                    log="$TMPDIR/pb-contract.log"
+                    if ! go test -tags contract -count=1 -p 1 -timeout 60m -v ./... > "$log" 2>&1; then
+                      cat "$log"
+                      echo "pb-contract-tests: the contract suite FAILED" >&2
+                      exit 1
+                    fi
+                    cat "$log"
+                    if ! grep -q -- '^--- PASS: TestContract_' "$log"; then
+                      echo "pb-contract-tests: no TestContract_ test reported PASS (nothing ran)" >&2
+                      exit 1
+                    fi
+                    if grep -- '^--- SKIP: TestContract_' "$log" | grep -v 'TestContract_PNInfoSchema'; then
+                      echo "pb-contract-tests: a contract test was SKIPPED" >&2
+                      exit 1
+                    fi
+                    echo "pb-contract-tests: $(grep -c -- '^--- PASS: TestContract_' "$log") contract tests passed, none skipped"
+                    runHook postBuild
+                  '';
+                });
+
             # pg-connector-github load test (bead pg2-7r19vr). ON DEMAND ONLY: build it
             # by hand when the scheduler, governor or change engine changes
             # (`nix build .#integration-checks.pg-connector-load-test`). It MUST NOT be
@@ -23202,6 +23260,9 @@
               runtimeInputs = [
                 pkgs.go
                 pkgs.git
+                pkgs.wtdone
+                pkgs.pg-gwm
+                pkgs.pg-git-lander
                 (pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads)
               ];
               text = ''

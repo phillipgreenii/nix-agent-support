@@ -38,9 +38,7 @@ func reclaimFixture(t *testing.T, bead string) (repo, wt string, r *bdRecorder) 
 	t.Helper()
 	// The nix check provides wtdone (pb-go-tests testDeps); a bare `go test` on
 	// a machine without it skips rather than reporting a false failure.
-	if _, err := exec.LookPath("wtdone"); err != nil {
-		t.Skip("wtdone not on PATH; the pb-go-tests nix check provides it")
-	}
+	requireRealTools(t, "wtdone")
 	repo = newRepo(t)
 	out, err := Isolate(context.Background(), run.CLIRunner{}, Params{RepoPath: repo, BeadID: bead})
 	if err != nil {

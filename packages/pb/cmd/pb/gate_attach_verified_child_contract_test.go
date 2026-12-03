@@ -33,8 +33,14 @@ func TestContract_AttachVerifiedChild_earlyFailurePrintsNoResult(t *testing.T) {
 					full = append(full, "--json")
 				}
 				stdout, stderr, code := runPB(t, bin, full...)
-				if code != 1 {
-					t.Errorf("exit = %d, want 1\nstderr: %s", code, stderr)
+				// A malformed --gate is a usage error (exit 2); the other
+				// early failures are runtime errors (exit 1).
+				want := 1
+				if name == "malformed --gate" {
+					want = 2
+				}
+				if code != want {
+					t.Errorf("exit = %d, want %d\nstderr: %s", code, want, stderr)
 				}
 				if stdout != "" {
 					t.Errorf("stdout = %q, want empty: nothing was created, so there is no result to print", stdout)

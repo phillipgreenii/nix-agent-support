@@ -124,13 +124,14 @@ func TestHermeticEnviron_DropsAHookEnvironmentOfTheProcess(t *testing.T) {
 // own toolchain state is passed through, and that a git selector never is.
 func TestGoBuildEnviron_CarriesToolchainButNoGit(t *testing.T) {
 	t.Setenv("GOFLAGS", "-mod=mod")
+	t.Setenv("GO_NO_VENDOR_CHECKS", "1")
 	t.Setenv("NOT_GO", "1")
 	for _, kv := range hookLeakEnv {
 		k, v, _ := strings.Cut(kv, "=")
 		t.Setenv(k, v)
 	}
 	have := envMap(t, goBuildEnviron())
-	if have["GOFLAGS"] != "-mod=mod" || have["PATH"] == "" {
+	if have["GOFLAGS"] != "-mod=mod" || have["GO_NO_VENDOR_CHECKS"] != "1" || have["PATH"] == "" {
 		t.Errorf("go build env lost a toolchain variable: %v", have)
 	}
 	assertNoRepoSelectors(t, have)
@@ -193,35 +194,67 @@ func vcsRevision(t *testing.T, bin string) string {
 	return ""
 }
 
-// TestContract_ForeignGitEnv_PbBuildIsNotStampedWithTheForeignRepo builds pb
-// (the go build child of the unstick contract suite) with GIT_DIR,
-// GIT_WORK_TREE and GIT_INDEX_FILE exported to ANOTHER repository and asserts
-// Go did not stamp that repository's revision into the binary.
-func TestContract_ForeignGitEnv_PbBuildIsNotStampedWithTheForeignRepo(t *testing.T) {
+// stampFixture is a dependency-free main module committed in its own
+// repository, so Go always finds a VCS root for it (the sandbox copy of pb has
+// none). It returns the module directory and its own revision.
+func stampFixture(t *testing.T) (dir, revision string) {
+	t.Helper()
+	skipNoBin(t, "git")
+	repo := gittest.New(t, gitfixture.RepoOptions{Suite: "pb-contract-stamp"})
+	files := map[string]string{
+		"go.mod":  "module example.com/stampfixture\n\ngo 1.21\n",
+		"main.go": "package main\n\nfunc main() {}\n",
+	}
+	if _, err := repo.Commit(t.Context(), "fixture", files); err != nil {
+		t.Fatalf("seed fixture commit: %v", err)
+	}
+	return repo.Dir, strings.TrimSpace(shellOut(t, repo.Dir, "git", "rev-parse", "HEAD"))
+}
+
+// buildStampFixture builds the fixture in dir with env. GOFLAGS is cleared: the
+// fixture has no dependencies, and a -mod=vendor from the parent would object.
+func buildStampFixture(t *testing.T, dir string, env []string) string {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), "fixture")
+	cmd := exec.CommandContext(t.Context(), "go", "build", "-buildvcs=true", "-o", bin, ".")
+	cmd.Dir = dir
+	cmd.Env = append(env, "GOFLAGS=")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("go build fixture: %v\n%s", err, out)
+	}
+	return bin
+}
+
+// TestContract_ForeignGitEnv_GoBuildIsNotStampedWithTheForeignRepo builds a
+// fixture module (committed in its own repository) with the go build child
+// environment while GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE name ANOTHER
+// repository, and asserts Go stamped the fixture's own revision, not the
+// foreign one.
+func TestContract_ForeignGitEnv_GoBuildIsNotStampedWithTheForeignRepo(t *testing.T) {
 	skipNoBin(t, "go")
 	foreign, foreignRev := foreignGitRepo(t)
+	dir, ownRev := stampFixture(t)
 	setForeignGitEnv(t, foreign)
-	bin := pbBin(t)
-	if got := vcsRevision(t, bin); got == foreignRev {
-		t.Fatalf("pb was stamped with the foreign repository's revision %s: the build inherited its GIT_* environment", got)
+	got := vcsRevision(t, buildStampFixture(t, dir, goBuildEnviron()))
+	if got == foreignRev {
+		t.Fatalf("the build was stamped with the foreign repository's revision %s: it inherited its GIT_* environment", got)
+	}
+	if got != ownRev {
+		t.Fatalf("the build was stamped %q, want the fixture's own revision %s", got, ownRev)
 	}
 }
 
-// TestContract_ForeignGitEnv_PbBuildNegativeControl: the SAME environment,
+// TestContract_ForeignGitEnv_GoBuildNegativeControl: the SAME environment,
 // handed to a go build that inherits it, stamps the foreign revision. If Go
 // ever stops following GIT_DIR this fails and says so, instead of the guard
 // above passing for no reason.
-func TestContract_ForeignGitEnv_PbBuildNegativeControl(t *testing.T) {
+func TestContract_ForeignGitEnv_GoBuildNegativeControl(t *testing.T) {
 	skipNoBin(t, "go")
 	foreign, foreignRev := foreignGitRepo(t)
-	bin := filepath.Join(t.TempDir(), "pb")
-	cmd := exec.CommandContext(t.Context(), "go", "build", "-o", bin, ".")
-	cmd.Env = append(goBuildEnviron(), foreignGitEnv(foreign)...)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("go build under the foreign git environment: %v\n%s", err, out)
-	}
-	if got := vcsRevision(t, bin); got != foreignRev {
-		t.Fatalf("a go build that inherits GIT_DIR was stamped %q, not the foreign revision %s: the guard above proves nothing (revisit pg2-rxs4j)", got, foreignRev)
+	dir, _ := stampFixture(t)
+	env := append(goBuildEnviron(), foreignGitEnv(foreign)...)
+	if got := vcsRevision(t, buildStampFixture(t, dir, env)); got != foreignRev {
+		t.Fatalf("a go build that inherits GIT_DIR was stamped %q, not the foreign revision %s: the guard above proves nothing", got, foreignRev)
 	}
 }
 

@@ -39,11 +39,7 @@ import (
 
 func skipNoBin(t *testing.T, names ...string) {
 	t.Helper()
-	for _, n := range names {
-		if _, err := exec.LookPath(n); err != nil {
-			t.Skipf("%s not on PATH", n)
-		}
-	}
+	needTools(t, realToolsRequired(), exec.LookPath, names...)
 }
 
 // hermeticEnviron is the environment every real bd/git/pn/pb child of these
@@ -111,6 +107,7 @@ var goBuildPassthrough = map[string]bool{
 	"GOPROXY": true, "GONOPROXY": true, "GOSUMDB": true, "GONOSUMDB": true,
 	"GOPRIVATE": true, "GOTOOLCHAIN": true, "GOROOT": true, "GOENV": true,
 	"GOWORK": true, "GOOS": true, "GOARCH": true, "CGO_ENABLED": true,
+	"GO_NO_VENDOR_CHECKS": true,
 }
 
 // hermeticCLIRunner wraps run.CLIRunner, filling in hermeticEnviron() whenever
@@ -590,7 +587,12 @@ func TestContract_GitPatchID(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestContract_PNInfoSchema(t *testing.T) {
-	skipNoBin(t, "pn")
+	// The one contract test that is optional by design: it needs a live pn
+	// workspace the caller names, so a missing pn is a skip even under
+	// PB_REQUIRE_REAL_TOOLS=1 (the pb-contract-tests gate has no pn).
+	if _, err := exec.LookPath("pn"); err != nil {
+		t.Skip("pn not on PATH")
+	}
 	ws := os.Getenv("PB_CONTRACT_PN_WS")
 	if ws == "" {
 		t.Skip("set PB_CONTRACT_PN_WS=<a real pn workspace dir> to run the live pn info schema check; " +

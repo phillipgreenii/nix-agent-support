@@ -95,6 +95,7 @@ var goBuildPassthrough = map[string]bool{
 	"GOPROXY": true, "GONOPROXY": true, "GOSUMDB": true, "GONOSUMDB": true,
 	"GOPRIVATE": true, "GOTOOLCHAIN": true, "GOROOT": true, "GOENV": true,
 	"GOWORK": true, "GOOS": true, "GOARCH": true, "CGO_ENABLED": true,
+	"GO_NO_VENDOR_CHECKS": true,
 }
 
 func requireBinaries(t *testing.T, names ...string) {
