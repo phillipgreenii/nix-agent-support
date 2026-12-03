@@ -320,8 +320,8 @@ func TestClose_graceful(t *testing.T) {
 	if err := s.Close(ctx, "a", false); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	if tm.killed {
-		t.Error("graceful close should not force-kill when /exit worked")
+	if !tm.killed {
+		t.Error("close must still tear down a session that exists with a dead pane after /exit")
 	}
 	// /exit delivered (raw command, not space-guarded).
 	sawExit := false
@@ -332,6 +332,27 @@ func TestClose_graceful(t *testing.T) {
 	}
 	if !sawExit {
 		t.Errorf("close did not deliver /exit; pasted=%v", tm.pasted)
+	}
+}
+
+// A session whose pane is dead but which still exists reads as not live
+// (HasSession false), yet its tmux session and ptys remain. Close must kill it
+// rather than skip teardown and report success.
+func TestClose_killsDeadPaneSessionThatStillExists(t *testing.T) {
+	ctx := context.Background()
+	st := newMemStore(t)
+	_ = st.Insert(ctx, store.Session{ExternalID: "a", ClaudeSessionID: "csid", State: store.Ready, TmuxSession: "cc-a"})
+	tm := &closeTmux{live: false}
+	s := New(Deps{Tmux: tm, Trust: &fakeTrust{}, Store: st, Prefix: "cc-", Now: func() time.Time { return time.Unix(1, 0) }})
+
+	if err := s.Close(ctx, "a", false); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if !tm.killed {
+		t.Error("close must KillSession a not-live (dead pane) session, which may still exist")
+	}
+	if len(tm.pasted) != 0 {
+		t.Errorf("no /exit should be delivered to a not-live session; pasted=%v", tm.pasted)
 	}
 }
 

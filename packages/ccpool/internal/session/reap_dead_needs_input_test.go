@@ -87,7 +87,7 @@ func (e *deadEnv) reap(t *testing.T, opts ...ReapOption) {
 
 func sec(d time.Duration) int64 { return int64(d / time.Second) }
 
-func TestReapDeadNeedsInput_closesPastTTLWithoutPurgeOrTeardown(t *testing.T) {
+func TestReapDeadNeedsInput_closesPastTTLWithoutPurge(t *testing.T) {
 	withReapSpies(t, func(closures *[]string, _ *int, _ *[]int64) {
 		now := time.Unix(10_000_000, 0)
 		e := deadFixture(t, now, deadRow{id: "stale", state: store.NeedsInput, ageSec: sec(deadTTL) + 60})
@@ -106,8 +106,10 @@ func TestReapDeadNeedsInput_closesPastTTLWithoutPurgeOrTeardown(t *testing.T) {
 		if r.TranscriptPath != "/p/stale.jsonl" || r.ClaudeSessionID != "csid-stale" {
 			t.Errorf("row identity/transcript must be untouched: %+v", r)
 		}
-		if len(e.tm.closed) != 0 {
-			t.Errorf("a dead row has no tmux session to tear down; tmux closed = %v", e.tm.closed)
+		// close sweeps the tmux name idempotently: a dead pane can still hold a
+		// session, so the kill is issued (a no-op when it is already gone).
+		if len(e.tm.closed) != 1 || !e.tm.closed["cc-stale"] {
+			t.Errorf("close must sweep the dead row's tmux session; tmux closed = %v", e.tm.closed)
 		}
 		if len(*closures) != 1 || (*closures)[0] != "dead_needs_input_ttl" {
 			t.Errorf("reap closure metric = %v, want exactly [dead_needs_input_ttl]", *closures)

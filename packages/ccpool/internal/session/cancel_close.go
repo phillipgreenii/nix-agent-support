@@ -198,6 +198,7 @@ func (s *Service) closeLocked(ctx context.Context, externalID, reason string, pu
 		return err
 	}
 	tmuxName := TmuxName(s.d.Prefix, externalID)
+	killed := false
 	if s.d.Tmux.HasSession(tmuxName) {
 		// deliverCommand clears the input line itself, so no separate clear here.
 		// A session that stayed after /exit is not a failed close: the exit was
@@ -209,6 +210,17 @@ func (s *Service) closeLocked(ctx context.Context, externalID, reason string, pu
 			if err := s.d.Tmux.KillSession(tmuxName); err != nil {
 				return fmt.Errorf("force kill: %w", err)
 			}
+			killed = true
+		}
+	}
+	// HasSession is false for a session that still EXISTS with a dead pane
+	// (remain-on-exit keeps it, and background children can keep its ptys
+	// alive). Skipping the kill there leaks the tmux session while the close
+	// reports success, so tear down whatever remains; KillSession is a no-op
+	// when the session is already gone.
+	if !killed {
+		if err := s.d.Tmux.KillSession(tmuxName); err != nil {
+			return fmt.Errorf("force kill: %w", err)
 		}
 	}
 	// Teardown succeeded: end the run (a no-op if the hook already won).

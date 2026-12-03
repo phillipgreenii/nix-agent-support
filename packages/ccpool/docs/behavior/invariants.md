@@ -32,6 +32,8 @@ Rules this set's implementation MUST hold, following the behavior-docs method
   the row's last activity. Only a launch or resume after the close (a run that started after the
   close time) makes the row open again and exempt. A `needs_input` row (`INV-POOL-3`), and a
   starting, ready or working row, MUST NOT be closed by this rule.
+  A close MUST also end a session whose process has died but whose terminal session still
+  exists (it can hold background children), not only a session that still runs.
 - **`INV-POOL-9`** <!-- uuid: 5c0e0d3a-8f4b-4f0e-9a52-3b7c1d6e2a91 --> — **A closed session record
   MUST NOT be kept forever.** "Closed" is derived: a record is closed when its close time is at or
   after its last activity, and reap MUST NOT rewrite any stored state to say so (ADR 0015, ADR
