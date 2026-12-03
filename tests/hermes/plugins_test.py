@@ -5,7 +5,13 @@ throwaway HERMES_HOME). HERMES_MANAGED_DIR is the rendered directory; the user c
 plugins.disabled = [], kanban.dispatch_in_gateway = true, dashboard.hidden_plugins = [] and an
 mcp_servers entry, so a value that survives from the user file is a managed-scope failure.
 
-argv: <expectations.json>  (disabled, hiddenDashboard, dashboardOff, protected, from policy.nix)
+The same run pins the bundled plugin set: every bundled plugin directory the loader discovers
+(and the model-provider directories, which plugins.disabled does not reach) must be in the
+reviewed lists, so a Hermes upgrade that adds one fails here until someone reviews it.
+
+argv: <expectations.json> <expected_plugins.json>
+  expectations.json:      disabled, hiddenDashboard, dashboardOff, protected, backendsOff (policy.nix)
+  expected_plugins.json:  loaded, inert, categoryOwned, modelProviders (checked in)
 """
 
 import asyncio
@@ -17,10 +23,12 @@ import sys
 site.addsitedir(os.environ["HERMES_SITE"])
 
 expect = json.load(open(sys.argv[1]))
+expected_set = json.load(open(sys.argv[2]))
 
 from hermes_cli.config import load_config  # noqa: E402
 from hermes_cli.kanban_db_dispatch import review_dispatch_enabled  # noqa: E402
 from hermes_cli.plugins_cmd import _plugin_status  # noqa: E402
+from hermes_cli.plugins import get_bundled_plugins_dir  # noqa: E402
 from hermes_cli.plugins_discovery import (  # noqa: E402
     collect_directory_manifests,
     gate_manifest,
@@ -107,6 +115,50 @@ for key, manifest in by_key.items():
 both = enabled_cfg & disabled_cfg
 if both:
     failures.append("in both plugins.enabled and plugins.disabled: %s" % sorted(both))
+
+# ---- the bundled plugin set is exactly the reviewed one ---------------------------------------
+bundled_dir = get_bundled_plugins_dir()
+discovered = {manifest_key(m) for m in collect_directory_manifests() if m.source == "bundled"}
+for category in ("memory", "context_engine", "cron_providers", "config_backends", "computer_use"):
+    for child in sorted((bundled_dir / category).iterdir()):
+        if child.is_dir() and not child.name.startswith(("_", ".")):
+            discovered.add("%s/%s" % (category, child.name))
+expected_all = (
+    set(expected_set["loaded"])
+    | set(expected_set["inert"])
+    | set(expected_set["categoryOwned"])
+    | set(expect["backendsOff"])
+)
+if discovered != expected_all:
+    failures.append(
+        "bundled plugins differ from the reviewed set: unreviewed %s, gone %s"
+        % (sorted(discovered - expected_all), sorted(expected_all - discovered))
+    )
+if set(expected_set["loaded"]) & set(expect["backendsOff"]):
+    failures.append("expected loaded and disabled lists overlap")
+
+loaded = set()
+for key, manifest in by_key.items():
+    if manifest.source == "bundled" and gate_manifest(manifest, disabled_cfg, enabled_cfg).action != "placeholder":
+        loaded.add(key)
+if loaded != set(expected_set["loaded"]):
+    failures.append(
+        "loaded bundled plugins differ: unreviewed %s, gone %s"
+        % (sorted(loaded - set(expected_set["loaded"])), sorted(set(expected_set["loaded"]) - loaded))
+    )
+
+providers = {
+    child.name
+    for child in (bundled_dir / "model-providers").iterdir()
+    if child.is_dir() and (child / "plugin.yaml").exists()
+}
+if providers != set(expected_set["modelProviders"]):
+    failures.append(
+        "bundled model providers differ: unreviewed %s, gone %s"
+        % (sorted(providers - set(expected_set["modelProviders"])), sorted(set(expected_set["modelProviders"]) - providers))
+    )
+if len(providers) != 39:
+    failures.append("expected 39 bundled model-provider directories, found %d" % len(providers))
 
 if failures:
     print("plugin policy not honoured:\n  " + "\n  ".join(failures), file=sys.stderr)

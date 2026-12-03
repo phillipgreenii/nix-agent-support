@@ -57,6 +57,45 @@ boots the real dashboard with a non-loopback public URL and the login, and
 `.#integration-checks.hermes-dashboard-chat-probe` additionally drives the Chat tab against a
 scripted model and prints what it saw (it never fails).
 
+## Bundled backends, plugins and residual risks
+
+Hermes loads its bundled plugins by default: every image_gen, video_gen, web and browser backend
+and every platform registers at start, and the 39 bundled model-provider plugins register through
+their own path. The toolsets (the image, video and browser toolsets are off) and the missing
+credentials keep them unused, but a key typed into the dashboard Env tab would turn a provider on
+with no policy objection, so the managed scope narrows the surface:
+
+- `kanban.dispatch_in_gateway`, `kanban.notify_in_gateway` and `kanban.review_dispatch` are false
+  (and both agents export `HERMES_KANBAN_DISPATCH_IN_GATEWAY=0`). The dispatcher would otherwise
+  run in the gateway and spawn a worker with the terminal on the subscription whatever the
+  toolsets say. `kanban.db` and its lock files that an earlier start created stay in `HERMES_HOME`;
+  disabling does not remove them.
+- `plugins.disabled` names the bundled `kanban` and `hermes-achievements` dashboard plugins
+  (their API mounts report "explicitly disabled") and, by the loader's own keys
+  (`<category>/<dir>`, e.g. `image_gen/openrouter`), every bundled browser, image_gen, video_gen and
+  web backend except `web/searxng`. `dashboard.hidden_plugins` names the two dashboard tabs.
+  Bare names are never used: `openrouter`, `fal`, `xai` and `deepinfra` each name an image_gen and
+  a video_gen plugin.
+- The module never disables `web/searxng`, `delegation/default`, any `dashboard_auth/*` (the
+  dashboard refuses to start when `basic` is disabled while `dashboard.basic_auth` is set, and
+  `gateway-start.sh` relies on the bundled session-token provider), `memory/*`, `cron_providers/*`,
+  `config_backends/*`, `context_engine/*`, `platforms/*`, the DirectSDK provider or `memory-wiki`.
+  A name must never be in both `plugins.enabled` and `plugins.disabled` (the loader logs a warning
+  and the disable wins).
+
+`test-hermes-plugins` runs the real loader against a user config that tries to undo all of it, and
+compares the full set of bundled plugin directories (and the 39 model-provider directories) with
+`tests/hermes/expected_plugins.json` plus the module's disabled list, so a Hermes upgrade that adds
+a bundled plugin fails until its key is reviewed. `tests/hermes/dump_plugin_keys.py` prints the
+loader's keys for that review; the disabled list is generated from its output, never typed.
+
+Residual risk, stated plainly: `plugins.disabled` does NOT reach model-provider plugins (the
+providers package has no disabled handling, and `gate_manifest` returns a placeholder for them);
+Hermes has no global provider allowlist (only per-plugin `allowed_providers` settings). Provider
+keys can still be entered in the dashboard Env tab, and the user-scope config can select another
+provider wherever the managed scope does not set the key. The credentials are the control: none exists on
+this machine.
+
 ## Gateway cron jobs (`cron.*`)
 
 Checks run as gateway cron jobs whose script decides whether to wake the model. A script runs

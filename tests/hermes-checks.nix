@@ -508,7 +508,7 @@ in
   toolsets = runHermes "test-hermes-toolsets" ./hermes/toolsets_test.py "";
   plugins =
     runHermes "test-hermes-plugins" ./hermes/plugins_test.py
-      "${pkgs.writeText "hermes-plugin-expectations.json" (builtins.toJSON policy.pluginExpectations)}";
+      "${pkgs.writeText "hermes-plugin-expectations.json" (builtins.toJSON policy.pluginExpectations)} ${./hermes/expected_plugins.json}";
   denyCorpus = runHermes "test-hermes-deny-corpus" ./hermes/deny_corpus_test.py "";
 
   # The 7.4 enforcement check, with a negative fixture of each kind.

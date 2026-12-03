@@ -94,7 +94,43 @@ rec {
     "hermes-achievements"
   ];
   hiddenDashboardPlugins = dashboardPluginsOff;
-  disabledPlugins = dashboardPluginsOff;
+
+  # Bundled backends that no planned feature uses, by the loader's own keys (`<category>/<dir>`,
+  # never a bare name: `openrouter`, `fal`, `xai` and `deepinfra` each name an image_gen AND a
+  # video_gen plugin). GENERATED from the real loader, never by hand:
+  #   python3 tests/hermes/dump_plugin_keys.py   (run with the package's Python)
+  # and the browser, image_gen, video_gen and web rows of its output, minus web/searxng (the
+  # planned search backend). test-hermes-plugins compares the loader's discovered set with this
+  # list plus tests/hermes/expected_plugins.json, so an upgrade that adds a bundled plugin fails.
+  backendPluginsOff = [
+    "browser/browser_use"
+    "browser/browserbase"
+    "browser/firecrawl"
+    "image_gen/deepinfra"
+    "image_gen/fal"
+    "image_gen/krea"
+    "image_gen/meta-ai"
+    "image_gen/openai"
+    "image_gen/openai-codex"
+    "image_gen/openrouter"
+    "image_gen/xai"
+    "video_gen/deepinfra"
+    "video_gen/fal"
+    "video_gen/openrouter"
+    "video_gen/xai"
+    "web/brave_free"
+    "web/ddgs"
+    "web/exa"
+    "web/firecrawl"
+    "web/keenable"
+    "web/openai_native"
+    "web/parallel"
+    "web/perplexity"
+    "web/tavily"
+    "web/xai"
+  ];
+
+  disabledPlugins = dashboardPluginsOff ++ backendPluginsOff;
 
   # Names (or `<dir>/` prefixes) the managed scope MUST NOT disable: a disable of one breaks the
   # gateway or the dashboard start, or a planned feature. The loader test asserts none is in
@@ -118,6 +154,7 @@ rec {
     hiddenDashboard = hiddenDashboardPlugins;
     dashboardOff = dashboardPluginsOff;
     protected = protectedPlugins;
+    backendsOff = backendPluginsOff;
   };
 
   # ---- deny list (7.3) ------------------------------------------------------------
