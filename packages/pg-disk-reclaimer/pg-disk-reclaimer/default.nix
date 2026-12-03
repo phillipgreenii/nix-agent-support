@@ -34,6 +34,11 @@ mkBashScript {
     PGDR_TOOL_READLINK = "${pkgs.coreutils}/bin/readlink";
     PGDR_TOOL_MKDIR = "${pkgs.coreutils}/bin/mkdir";
     PGDR_TOOL_JQ = "${pkgs.jq}/bin/jq";
+    # The stray-nix-gcroots size estimate (pgdr_stray_size) reads nix's sqlite
+    # database and asks nix for its keep-* settings through these.
+    PGDR_TOOL_SQLITE3 = "${pkgs.sqlite}/bin/sqlite3";
+    PGDR_TOOL_NIX_STORE = "${pkgs.nix}/bin/nix-store";
+    PGDR_TOOL_NIX = "${pkgs.nix}/bin/nix";
     PGDR_TOOL_GO = "${pkgs.go}/bin/go";
     PGDR_TOOL_PGREP =
       if pkgs.stdenv.hostPlatform.isDarwin then "/usr/bin/pgrep" else "${pkgs.procps}/bin/pgrep";

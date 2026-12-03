@@ -116,8 +116,10 @@ candidate. The item never touches the root-owned auto entries, the store or any 
 never removes anything by default; a consumer that judges these links finished-session scratch sets
 it lower and records the ruling beside the setting, and `null` lists only. To keep a root on
 purpose, register it as a direct root under `/nix/var/nix/gcroots/per-user/$USER` (the item does
-not read it) or add it to `extraCanonicalRoots`. The size is an interim 0 (a lower bound) until a
-real estimate exists. The library is `pgdr-stray-gcroots.bash`, tested by
+not read it) or add it to `extraCanonicalRoots`. The size is an estimate (`gcroot-closure-delta`): the
+KiB freed by dropping the candidates from the live closure of all roots, computed from nix's sqlite
+database (`PGDR_NIX_DB`, read-only) following keep-derivations and keep-outputs, and 0 without
+opening it when there are no candidates. The library is `pgdr-stray-gcroots.bash`, tested by
 `test-pg-disk-reclaimer-stray-gcroots.bats` against a fixture auto directory.
 
 ## Facts the roots depend on (tested 2026-10-21)

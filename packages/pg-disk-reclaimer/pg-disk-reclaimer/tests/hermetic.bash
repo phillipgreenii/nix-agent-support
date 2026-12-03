@@ -26,7 +26,7 @@
 # integration switch, the nix-injected sweep library path and tool paths.
 pgdr_test_is_harness_var() {
   case "$1" in
-  PGDR_REQUIRE_* | PGDR_TMP_SWEEP_LIB | PGDR_TOOL_* | PGDR_INTEGRATION | PGDR_GCROOTS_AUTO_DIR | PGDR_NIX_STORE_DIR) return 0 ;;
+  PGDR_REQUIRE_* | PGDR_TMP_SWEEP_LIB | PGDR_TOOL_* | PGDR_INTEGRATION | PGDR_GCROOTS_AUTO_DIR | PGDR_NIX_STORE_DIR | PGDR_NIX_DB) return 0 ;;
   *) return 1 ;;
   esac
 }
@@ -48,10 +48,12 @@ pgdr_test_isolate() {
   while IFS= read -r name; do
     pgdr_test_is_harness_var "$name" || unset "$name"
   done < <(compgen -e | grep '^PGDR_' || true)
-  # The stray-gcroots library reads these two. They point at the test root by
+  # The stray-gcroots library reads these three. They point at the test root by
   # default, so a suite that forgets to override them can never see the real roots.
   export PGDR_GCROOTS_AUTO_DIR="$root/gcroots-auto"
   export PGDR_NIX_STORE_DIR="$root/nix-store"
+  # The size estimate opens this database; the default can never be the real one.
+  export PGDR_NIX_DB="$root/nix-db/db.sqlite"
 }
 
 # pgdr_test_assert_hermetic <root>: returns 1 with a message, before any command
@@ -78,7 +80,7 @@ pgdr_test_assert_hermetic() {
     return 1
     ;;
   esac
-  for name in PGDR_GCROOTS_AUTO_DIR PGDR_NIX_STORE_DIR; do
+  for name in PGDR_GCROOTS_AUTO_DIR PGDR_NIX_STORE_DIR PGDR_NIX_DB; do
     value="${!name:-}"
     case "$value" in
     "$root"/*) ;;

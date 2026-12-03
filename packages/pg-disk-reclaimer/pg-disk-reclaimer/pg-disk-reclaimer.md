@@ -71,6 +71,6 @@
 
 `PGDR_OTEL_SPOOL_DIR={{path/to/otel-spool}} pg-disk-reclaimer reclaim --aggressiveness {{2}} --apply`
 
-- The `stray-nix-gcroots` item lists user-owned out-links older than 7 days in `/nix/var/nix/gcroots/auto` that point into the store and are neither canonical roots nor inside a swept tmp root (a stray `nix build` result in a working directory or `~/.cache`). Its dry run is the list; the removal is level 4 unless the consumer sets `strayGcRoots.removeAtLevel` lower, and its size is an interim 0 (lower bound):
+- The `stray-nix-gcroots` item lists user-owned out-links older than 7 days in `/nix/var/nix/gcroots/auto` that point into the store and are neither canonical roots nor inside a swept tmp root (a stray `nix build` result in a working directory or `~/.cache`). Its dry run is the list; the removal is level 4 unless the consumer sets `strayGcRoots.removeAtLevel` lower, and its size is a `gcroot-closure-delta` estimate (the KiB freed once a GC runs, 0 with no candidates):
 
 `pg-disk-reclaimer reclaim --aggressiveness {{4}} stray-nix-gcroots`

@@ -215,23 +215,34 @@ let
       r: "${r.path}\t${r.marker}\t${toString r.depth}\t${lib.concatStringsSep "," r.exempt}\n"
     ) stray.sweptRoots
   );
-  strayCommand =
-    mode:
-    ": ; ( PGDR_GCROOTS_AUTO_DIR=\"\${PGDR_GCROOTS_AUTO_DIR:-/nix/var/nix/gcroots/auto}\"; PGDR_NIX_STORE_DIR=\"\${PGDR_NIX_STORE_DIR:-/nix/store}\"; . ${lib.escapeShellArg strayLib} && pgdr_stray_gcroots ${mode} ${
+  strayInvoke =
+    call:
+    ": ; ( PGDR_GCROOTS_AUTO_DIR=\"\${PGDR_GCROOTS_AUTO_DIR:-/nix/var/nix/gcroots/auto}\"; PGDR_NIX_STORE_DIR=\"\${PGDR_NIX_STORE_DIR:-/nix/store}\"; PGDR_NIX_DB=\"\${PGDR_NIX_DB:-/nix/var/nix/db/db.sqlite}\"; . ${lib.escapeShellArg strayLib} && ${call} ${
       toString (stray.minAgeDays * 1440)
     } ${lib.escapeShellArg strayCanonicalFile} ${lib.escapeShellArg straySweptFile} )";
+  strayCommand = mode: strayInvoke "pgdr_stray_gcroots ${mode}";
   strayEntry = {
     id = "stray-nix-gcroots";
     description = "stray-nix-gcroots: user-owned out-links in the auto GC-root directory older than ${toString stray.minAgeDays} days that are neither canonical roots nor inside a swept tmp root";
     path = "/nix/var/nix/gcroots/auto";
     displayCommand = strayCommand "dry";
     displayTimeoutSeconds = 300;
-    # Interim size: the real estimate (the closure only these links keep alive)
-    # is not implemented yet, so the item reports 0 as a lower bound.
-    sizeCommand = "echo 0";
-    sizeKind = "lower_bound";
-    sizeMethod = "none-yet";
-    sizeBasis = "No size estimate exists yet: the command prints 0 as a lower bound, so the real reclaimable size (the closure kept alive only by these links) is at least this much and normally more.";
+    sizeCommand = strayInvoke "pgdr_stray_size";
+    sizeKind = "estimate";
+    sizeMethod = "gcroot-closure-delta";
+    sizeBasis = ''
+      MEASURES: the KiB (bytes / 1024) a GC could free once the listed links are removed: the
+      summed narSize of the live closure of all GC roots (`nix-store --gc --print-roots`, minus
+      `{temp:*}` roots) minus that of the same roots without the candidate links. The closure is
+      computed from nix's SQLite database ($PGDR_NIX_DB, opened read-only) without running the
+      collector, following keep-derivations (a live path keeps its deriver) and keep-outputs (a
+      live .drv keeps its DerivationOutputs) as `nix config show` reports them. With no
+      candidates it prints 0 and never opens the database.
+      WHY AN ESTIMATE: it reads nix's internal SQLite schema (a schema change makes it print
+      nothing, so the size is shown as unknown); narSize is the NAR size, not on-disk APFS usage;
+      and a root created or dropped between the two steps shifts the figure. Removal frees
+      nothing until the next GC runs.
+    '';
     variants = lib.optional (stray.removeAtLevel != null) {
       # Level 4 (costly or irreversible) is the default: removing a link lets the
       # next nix GC delete its closure, and rebuilding or re-downloading that

@@ -258,7 +258,7 @@ let
         && none.phillipgreenii.programs.pg-disk-reclaimer.strayGcRoots.sweptRoots == [ ];
     }
     {
-      name = "the stray-nix-gcroots item defaults to level 4 (never reachable by auto), with an interim size of 0";
+      name = "the stray-nix-gcroots item defaults to level 4 (never reachable by auto), with the gcroot-closure-delta size estimate";
       ok =
         let
           e = lib.findFirst (e: e.id == "stray-nix-gcroots") null (

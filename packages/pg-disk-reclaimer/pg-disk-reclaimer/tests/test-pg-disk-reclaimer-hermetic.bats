@@ -154,3 +154,14 @@ canary_markers() {
   [ "$status" -ne 0 ]
   [[ $output == *"PGDR_NIX_STORE_DIR"* ]]
 }
+
+@test "isolation: PGDR_NIX_DB defaults under the test root and the assertion fails when it points at the real database" {
+  hostile_env
+  export PGDR_NIX_DB=/nix/var/nix/db/db.sqlite
+  pgdr_test_isolate "$ISO_ROOT"
+  [[ $PGDR_NIX_DB == "$ISO_ROOT"/* ]]
+  pgdr_test_assert_hermetic "$ISO_ROOT"
+  PGDR_NIX_DB=/nix/var/nix/db/db.sqlite run pgdr_test_assert_hermetic "$ISO_ROOT"
+  [ "$status" -ne 0 ]
+  [[ $output == *"PGDR_NIX_DB"* ]]
+}
