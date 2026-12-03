@@ -64,12 +64,14 @@ tests:
         exp_alerts: []
 
   - name: capacity-absent never fires while the host sleeps (gauge every 30m, up every 10m)
-    interval: 10m
+    # 30s steps (the 5m gate needs 8 samples, so a coarser step could never open it): up carries one
+    # sample every 10m (1 then 19 gaps), the gauge one every 30m (1 then 59 gaps), for 20h.
+    interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x120"
+        values: "1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19"
       - series: ccpool_pool_capacity{pool="p",dim="free"}
-        values: "1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _"
+        values: "1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59 1 _x59"
     alert_rule_test:
       - eval_time: 6h
         alertname: pg-router-ccpool-pool-capacity-absent

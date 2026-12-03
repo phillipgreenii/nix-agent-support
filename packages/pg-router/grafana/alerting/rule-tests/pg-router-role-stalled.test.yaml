@@ -12,6 +12,11 @@
 #
 # The age exceeds 1800s at minute 31 (the 32nd scrape), so with `for: 5m` the alert is Pending
 # from 31m and Firing from 36m: not firing at 34m, firing at 40m.
+#
+# Coverage gate: the rule reads the age series only while 50 or more of its samples sit in the last
+# hour (the 1h coverage floor, so a sleep that thins the series blocks it). These cases use a 1m
+# interval, so every series starts with 49 extra steady samples (its first value repeated) and every
+# eval_time is 50m later than the minute a comment names.
 rule_files:
   - rules.yml
 
@@ -22,19 +27,19 @@ tests:
     interval: 1m
     input_series:
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "5x300"
+        values: "5x49 5x300"
       - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 25m
+      - eval_time: 75m
         alertname: pg-router-role-stalled
         exp_alerts: []
-      - eval_time: 34m
+      - eval_time: 84m
         alertname: pg-router-role-stalled
         exp_alerts: []
-      - eval_time: 40m
+      - eval_time: 90m
         alertname: pg-router-role-stalled
         exp_alerts:
           - exp_labels:
@@ -45,13 +50,13 @@ tests:
     interval: 1m
     input_series:
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "4x300"
+        values: "4x49 4x300"
       - series: pg_router_failures_total{class="handler-error",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 90m
+      - eval_time: 140m
         alertname: pg-router-role-stalled
         exp_alerts: []
 
@@ -60,13 +65,13 @@ tests:
     input_series:
       # Progress 10m ago: the age sits at 600s, then keeps growing only to 29m.
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "600+60x18 0x300"
+        values: "600x49 600+60x18 0x300"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "5x300"
+        values: "5x49 5x300"
       - series: pg_router_failures_total{class="handler-error",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 29m
+      - eval_time: 79m
         alertname: pg-router-role-stalled
         exp_alerts: []
 
@@ -78,21 +83,21 @@ tests:
       # is flat from minute 20, so once the last rise is more than an hour old the recent-offer
       # clause is false.
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "5x300"
+        values: "5x49 5x300"
       - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
-        values: "0+1x20 20x280"
+        values: "0x49 0+1x20 20x280"
     alert_rule_test:
       # The last rise (minute 20) is still inside the [1h] window here.
-      - eval_time: 50m
+      - eval_time: 100m
         alertname: pg-router-role-stalled
         exp_alerts:
           - exp_labels:
               role: worker
               severity: critical
       # More than an hour after it, the offer is no longer recent.
-      - eval_time: 100m
+      - eval_time: 150m
         alertname: pg-router-role-stalled
         exp_alerts: []
 
@@ -103,23 +108,23 @@ tests:
       # end. Age and count stay sticky. Fault declines alone leave the recent-offer clause
       # until minute 80 (20 + 1h); the neutral series must not extend it.
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "5x300"
+        values: "5x49 5x300"
       - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
-        values: "0+1x20 20x280"
+        values: "0x49 0+1x20 20x280"
       - series: pg_router_failures_total{class="declined",reason="skipped-bead-not-open",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
       - series: pg_router_failures_total{class="declined",reason="origin-unavailable",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 50m
+      - eval_time: 100m
         alertname: pg-router-role-stalled
         exp_alerts:
           - exp_labels:
               role: worker
               severity: critical
-      - eval_time: 100m
+      - eval_time: 150m
         alertname: pg-router-role-stalled
         exp_alerts: []
 
@@ -129,17 +134,17 @@ tests:
       # Idle since daemon start: the age grows, both counts are 0, and no failures series
       # exists for the role at all.
       - series: pg_router_role_last_progress_age_seconds{role="idle",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="idle",job="pg-router"}
-        values: "0x300"
+        values: "0x49 0x300"
       - series: pg_router_role_busy_since_progress{role="idle",job="pg-router"}
-        values: "0x300"
+        values: "0x49 0x300"
     promql_expr_test:
       - expr: count(wrapped:pg_router_role_stalled)
-        eval_time: 200m
+        eval_time: 250m
         exp_samples: []
     alert_rule_test:
-      - eval_time: 200m
+      - eval_time: 250m
         alertname: pg-router-role-stalled
         exp_alerts: []
 
@@ -150,13 +155,13 @@ tests:
       # then continues from where it was: without max_over_time[15m] the zeros would reset
       # the `for` hold and the alert would not be firing at 38m.
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x32 0x2 2160+60x200"
+        values: "0x49 0+60x32 0x2 2160+60x200"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "5x300"
+        values: "5x49 5x300"
       - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 38m
+      - eval_time: 88m
         alertname: pg-router-role-stalled
         exp_alerts:
           - exp_labels:
@@ -169,19 +174,19 @@ tests:
       # Stalled to minute 40 (age 2400s), then an offer goes in flight and the age reads 0
       # for the next 100 minutes: once 15 minutes of zeros pass, the max falls to 0.
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x40 0x260"
+        values: "0x49 0+60x40 0x260"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "5x300"
+        values: "5x49 5x300"
       - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 90m
         alertname: pg-router-role-stalled
         exp_alerts:
           - exp_labels:
               role: worker
               severity: critical
-      - eval_time: 70m
+      - eval_time: 120m
         alertname: pg-router-role-stalled
         exp_alerts: []
 
@@ -189,27 +194,27 @@ tests:
     interval: 1m
     input_series:
       - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
-        values: "6x300"
+        values: "6x49 6x300"
       - series: pg_router_failures_total{class="handler-error",role="worker",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
       - series: pg_router_role_last_progress_age_seconds{role="reviewer",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       - series: pg_router_role_unsuccessful_since_progress{role="reviewer",job="pg-router"}
-        values: "6x300"
+        values: "6x49 6x300"
       # The reviewer's failures counter is flat: no recent offer.
       - series: pg_router_failures_total{class="handler-error",role="reviewer",job="pg-router"}
-        values: "9x300"
+        values: "9x49 9x300"
       - series: pg_router_role_last_progress_age_seconds{role="triager",job="pg-router"}
-        values: "0+60x300"
+        values: "0x49 0+60x300"
       # The triager has only busy declines.
       - series: pg_router_role_unsuccessful_since_progress{role="triager",job="pg-router"}
-        values: "0x300"
+        values: "0x49 0x300"
       - series: pg_router_failures_total{class="declined",reason="at-capacity",role="triager",job="pg-router"}
-        values: "0+1x300"
+        values: "0x49 0+1x300"
     alert_rule_test:
-      - eval_time: 60m
+      - eval_time: 110m
         alertname: pg-router-role-stalled
         exp_alerts:
           - exp_labels:

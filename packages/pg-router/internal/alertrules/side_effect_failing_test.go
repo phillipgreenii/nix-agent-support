@@ -9,7 +9,7 @@ import (
 // side-effect calls in the last hour and none that succeeded, held for 30 minutes, unless
 // the router is paused (level 1 on the RUNNING, PAUSED scale). The calls come from a command
 // role's calls trailer (DEC-OBS-16).
-const wantSideEffectFailingExpr = `sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason!="ok"}[1h])) >= 3 unless on (role,site,callee) (sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason="ok"}[1h])) > 0) unless on () (pg_router_resource_level{resource="router"} == 1)`
+const wantSideEffectFailingExpr = `sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason!="ok"}[1h])) >= 3 unless on (role,site,callee) (sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason="ok"}[1h])) > 0) unless on () (pg_router_resource_level{resource="router"} == 1) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)`
 
 func TestSideEffectFailingRule(t *testing.T) {
 	r := ruleBlock(t, "pg-router-role-side-effect-failing")

@@ -12,7 +12,7 @@ import (
 // rule fires above 0.5 (threshold node C), sustained for 15m. It replaced the
 // earlier `rate(...[10m]) > 0` for 10m, which flapped on every transient
 // upstream 502/504 (operator ruling, Phillip, 2026-10-08).
-const wantSourceFailureExpr = `sum by (source) (increase(pg_router_source_failures_total[1h])) / sum by (source) (increase(pg_router_source_duration_seconds_count[1h])) and on(source) sum by (source) (increase(pg_router_source_failures_total[1h])) >= 3`
+const wantSourceFailureExpr = `sum by (source) (increase(pg_router_source_failures_total[1h])) / sum by (source) (increase(pg_router_source_duration_seconds_count[1h])) and on(source) sum by (source) (increase(pg_router_source_failures_total[1h])) >= 3 unless on() (max(count_over_time(pg_router_source_duration_seconds_count[1h])) < 50)`
 
 // pg-router-source-failure-rate keeps noDataState: OK on purpose (pg2-vicjc):
 // the source-failures counter is created lazily, so an absent series is the
@@ -36,7 +36,7 @@ func TestSourceFailureRateRule(t *testing.T) {
 	}
 }
 
-const wantSourceBackoffExpr = `sum by (source) (increase(pg_router_source_backoff_total[1h])) >= 3`
+const wantSourceBackoffExpr = `(sum by (source) (increase(pg_router_source_backoff_total[1h])) >= 3) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)`
 
 // pg-router-source-backoff (bead pg2-bbz1v; operator ruling, Phillip, 2026-10-29: "(b),
 // except a warning level alert should happen"): a backend's deliberate reserve-guard

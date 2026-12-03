@@ -96,6 +96,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          sleep_class: "staleness"
           summary: "pg-router daemon liveness has been down for over 5 minutes"
           description: "pg_router_liveness has reported 0, or the pg-router scrape target has been down, for over 5 minutes while the host was running (Prometheus's own scrape was dense) -- the daemon's last tick has fallen outside its liveness window, or its /metrics endpoint is unreachable. A sleeping host is deliberately not counted (pg2-787q92). This is exactly the condition observed live in pg2-5sirm that no alert previously covered. Check `pg-router status` and the com.phillipg.pg-router-daemon LaunchAgent."
         data:
@@ -248,6 +249,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router queue depth for type {{ $labels.type }} has been growing"
           description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type {{ $labels.type }} while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in pg2-5sirm. Boundary with pg-router-queue-slow-growth (the two are complementary, by ruling pg2-24s66z): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
         data:
@@ -456,6 +458,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router queue for type {{ $labels.type }} has a backlog but nothing is processing it"
           description: "pg_router_queue_depth for type {{ $labels.type }} stayed above 0 on every scrape of a 10 minute window while the role bound to that type had no dispatch running in it (pg_router_listener_in_flight on 6 consecutive scrapes; a declined attempt is in flight for a second or two and does not count) and completed none, and the role's pg_router_listener_pending was above 0 on every scrape of the window (a depth made only of settled, retained events is not a backlog), and that held for another 5 minutes -- events are waiting and the consumer is idle. Check `pg-router status` for the role that binds this type: a decline backoff (a ccpool pool at capacity or at its usage limit, an unavailable handler), a handler that fails at launch, or a role that is disabled or excluded. A dispatch that is running, however long, is not stalled and does not fire this. A paused role (a requirement it declares failing, or an operator pause of that role) suppresses it for that role only (pg-router-gate-held covers a long hold), and so does a laptop sleep, which needs 10 minutes of fresh scrapes before the condition can hold. A daemon restart is covered only by the 10 minute window: the new daemon holds no offer until its first dispatch pass re-offers a session the restart left running, so check whether the daemon restarted shortly before this fired."
           logql: '{service_name="pg-router"}'
@@ -595,6 +598,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "pg-router type {{ $labels.type }} receives events faster than it completes them"
           description: "Over the last 6 hours more than 1.5 times as many events of type {{ $labels.type }} arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by ruling pg2-24s66z: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
         data:
@@ -607,7 +611,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: ((sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) > 1.5 * sum by (type) (increase(pg_router_throughput_total[6h])) or (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) unless on(type) sum by (type) (increase(pg_router_throughput_total[6h]))) and on(type) (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108
+              expr: ((sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) > 1.5 * sum by (type) (increase(pg_router_throughput_total[6h])) or (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) unless on(type) sum by (type) (increase(pg_router_throughput_total[6h]))) and on(type) (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -755,6 +759,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router failure rate for class {{ $labels.class }} role {{ $labels.role }} has been non-zero"
           description: 'sum by (class, role) (rate(pg_router_failures_total{reason!~"at-capacity|budget-exceeded|command-busy|dispatch-retry|origin-unavailable|triager-failure|upstream-killed|upstream-unavailable|usage-limit|launch-failed|session-in-flight|skipped-.+"}[10m])) has stayed above 0 for over 10 minutes for class {{ $labels.class }} role {{ $labels.role }} (role is set for every class as of pg2-nimab, DEC-OBS-5) -- deliveries are failing. This is the RESIDUAL rule (pg2-irowq): it keeps every failure EXCEPT the ten causes handled elsewhere (pg2-o03wl: origin-unavailable has its own rule, pg-router-origin-unavailable, so an origin outage pages once) -- class=declined,reason=at-capacity (routine review-pool backpressure, pg2-mr0sl''s intentional max_sessions=1 cap, excluded per pg2-v3qn6), reason=budget-exceeded (its own rule, pg-router-budget-stops), reason=origin-unavailable (its own rule, pg-router-origin-unavailable), reason=triager-failure (escalation-triage roles, bulkheaded by pg2-u2yub so they cannot fire this alert; their own rule, pg-router-triager-failures) and reason=upstream-killed (a gh call killed by the pg-connector 30s scriptout timeout, transient GitHub slowness healed by the 30-minute pr-sweep; pages only on a sustained burst via pg-router-upstream-killed, pg2-fy2pm) and reason=usage-limit (a session that ended without claiming its bead because it died on an account usage or spend limit or an API outage, an external limit and not a defect of this system, operator ruling 2026-10-14, pg2-e0imq; it has no page of its own and stays visible as pg_router_failures_total{reason="usage-limit"}) and reason=upstream-unavailable (a handler error the router classifies as class unavailable, the same test that decides its bounded re-run, so a retried-and-recovered failure does not page; a sustained failure of the PR lane pages through pg-desk-pr-lane-failure-rate, which has its own threshold, and this reason has no rule of its own, pg2-8o8x9d, decision of pg2-hk1sn option c; a failure whose text reads killed or deadline keeps counting here) and reason=dispatch-retry (the class=declined hand-back the router makes to re-run such a failed attempt, DEC-RETRY-2: the failed attempt is already counted once as class=handler-error, and when it is excluded as upstream-unavailable the hand-back must not page in its stead, so a retried-and-recovered failure stays quiet; a sustained failure still pages through pg-desk-pr-lane-failure-rate, pg2-f1d4mk) and reason=launch-failed (a ccpool session that failed before it was ready, declined with kind fault; a role that keeps failing this way is paged by the progress rule pg-router-role-stalled instead, which counts the decline as unsuccessful, so this rule need not page it a second time; its count stays visible as pg_router_failures_total{class="declined",reason="launch-failed"}). Routine backpressure declines are excluded as well: reason=session-in-flight (pg-router-handler-ccpool declining while an earlier attempt of the same bead and role is in flight, pg2-qaeb8), reason=command-busy (pg-repo-runner exits 9 "not now" when the 1-minute load average is at or above its threshold, so under host load every repo-verify and repo-sync tick declines; a busy decline is backpressure, not a failure, operator ruling 2026-10-29, pg2-6j0lr5, same shape as at-capacity; a runner that never runs is still paged by pg-router-queue-stalled on non-moot declines) and the review precheck''s skipped-* reasons. See pg2-97539 for the failure-class catalog''s provenance.'
         data:
@@ -831,6 +836,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router role {{ $labels.role }} has hit its session budget 2 or more times in the last hour"
           description: 'sum by (role) (increase(pg_router_failures_total{class="handler-error",reason="budget-exceeded"}[1h])) >= 2 for role {{ $labels.role }} -- sessions are being hard-stopped at their budget repeatedly (a single stop in an hour does not page; it stays visible as pg_router_failures_total{reason="budget-exceeded"}). Repeats usually mean the same bead is re-failing, not routine contention: pg2-68005 was a leaked session re-absorbed on every redelivery. Which limit (tokens/cost/time), pool, used-vs-cap and bead are in the handler error text and the handler''s eventlog hard_stop record, not in labels (DEC-OBS-3, pg2-irowq, pg2-vn4jb). A fresh series after a pg-router restart undercounts by one (increase() does not count the first sample), so the first stop after a restart is not counted.'
         data:
@@ -897,6 +903,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router role {{ $labels.role }} has had 10 or more upstream calls killed in 30 minutes"
           description: 'sum by (role) (increase(pg_router_failures_total{class="handler-error",reason="upstream-killed"}[30m])) >= 10 for role {{ $labels.role }} -- handler errors carrying both "scriptout:" and "signal: killed" (pg-connector''s 30s scriptout exec timeout killing a slow upstream call, typically gh) are piling up, which the router''s bounded re-run and the next change event for the entity will not heal: GitHub is persistently slow or down. Isolated kills do not page; they are excluded from pg-router-failure-rate and stay visible as pg_router_failures_total{reason="upstream-killed"} (pg2-fy2pm). A fresh series after a pg-router restart undercounts by one (increase() does not count the first sample).'
         data:
@@ -955,6 +962,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router role {{ $labels.role }} had an issue.changed dispatch end failed in the last hour"
           description: 'sum by (type, role) (increase(pg_router_dispatch_failed_total{type="issue.changed"}[1h])) >= 1 for type {{ $labels.type }} role {{ $labels.role }} -- a decider run for an issue ended failed after the router''s retry window (the role''s max_dispatch_retries and the event''s expiry), and the router does not run it again until that issue changes. This rule cannot tell whether the issue changed since the failure: the counter carries no per-entity label, so it approximates "a failed decider run with no later change" by "a failed decider run in the last hour". The handler error text and the eventlog name the issue. The first failure of a role after a pg-router restart is not counted (increase() takes a new series'' first sample as its baseline). Every failed attempt, retried or not, still counts in pg_router_failures_total.'
         data:
@@ -1000,6 +1008,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router role {{ $labels.role }} had 3 or more pr.changed dispatches end failed in the last hour"
           description: 'sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3 for type {{ $labels.type }} role {{ $labels.role }} -- pr.changed dispatches ended failed after the role''s retries were exhausted (or the event expired), so those PRs wait for their next change. Check the pg-decider work-item lookup backend (beads dolt health) and host load. The handler error text and the eventlog name the PR. The first failure of a role after a pg-router restart is not counted (increase() takes a new series'' first sample as its baseline).'
         data:
@@ -1050,6 +1059,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "pg-router escalation-triage role {{ $labels.role }} is failing"
           description: 'sum by (role) (rate(pg_router_failures_total{class="handler-error",reason="triager-failure"}[10m])) has stayed above 0 for over 30 minutes for role {{ $labels.role }} -- the triager role''s dispatches are failing. Bulkheaded out of pg-router-failure-rate (pg2-u2yub); the handler error text and eventlog carry the cause.'
         data:
@@ -1062,7 +1072,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: sum by (role) (rate(pg_router_failures_total{class="handler-error",reason="triager-failure"}[10m]))
+              expr: sum by (role) (rate(pg_router_failures_total{class="handler-error",reason="triager-failure"}[10m])) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1103,6 +1113,7 @@ groups:
           # straight to the operator (pg2-x7ie2).
           escalation: human
         annotations:
+          sleep_class: "event"
           summary: "pg-router is declining dispatches because a watched git origin is unavailable"
           description: 'rate(pg_router_failures_total{reason="origin-unavailable"}[10m]) has stayed above 0 for over 15 minutes. Find the origin and its class with `pg-router-handler-ccpool origin status` or the handler logs, then apply the matching remediation. mount-missing: check that the checkout volume is mounted. auth-unavailable: renew the step cert in an interactive shell. network: check network/VPN connectivity to the git host. timeout: if the handler log shows the step-CA prompt "browser has been opened to visit ... auth", renew the step cert in an interactive shell (same as auth-unavailable); otherwise check network and git host health, then retry. unknown: inspect the handler log for the origin. To stop gating an origin deliberately, use `pg-router-handler-ccpool origin ignore`. Runbook: docs/runbooks/dispatched-session-git-origin-auth.md.'
         data:
@@ -1200,6 +1211,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "pg-router source {{ $labels.source }} has been failing to produce events"
           description: "More than half of source {{ $labels.source }}'s query attempts failed over the last hour (at least 3 failures), sustained for 15 minutes -- a query's own command is failing, which is invisible to pg_router_failures_total (dispatch-side only). Ratio = increase(pg_router_source_failures_total[1h]) / increase(pg_router_source_duration_seconds_count[1h])."
         data:
@@ -1210,7 +1222,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: sum by (source) (increase(pg_router_source_failures_total[1h])) / sum by (source) (increase(pg_router_source_duration_seconds_count[1h])) and on(source) sum by (source) (increase(pg_router_source_failures_total[1h])) >= 3
+              expr: sum by (source) (increase(pg_router_source_failures_total[1h])) / sum by (source) (increase(pg_router_source_duration_seconds_count[1h])) and on(source) sum by (source) (increase(pg_router_source_failures_total[1h])) >= 3 unless on() (max(count_over_time(pg_router_source_duration_seconds_count[1h])) < 50)
           - refId: B
             datasourceUid: __expr__
             model: { refId: B, type: reduce, expression: A, reducer: last }
@@ -1243,6 +1255,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "pg-router source {{ $labels.source }} keeps being refused by its backend's reserve guard"
           description: "Source {{ $labels.source }} was deliberately refused at least 3 times over the last hour (sustained 30 minutes) because its backend's API budget is below the configured reserve. This is a deliberate back-off, not a producer failure, so pg-router-source-failure-rate does not count it. Count = increase(pg_router_source_backoff_total[1h]). Check the backend's budget (for example pg-connector-github status) and what is spending it."
         data:
@@ -1253,7 +1266,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: sum by (source) (increase(pg_router_source_backoff_total[1h])) >= 3
+              expr: (sum by (source) (increase(pg_router_source_backoff_total[1h])) >= 3) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)
           - refId: B
             datasourceUid: __expr__
             model: { refId: B, type: reduce, expression: A, reducer: last }
@@ -1324,11 +1337,13 @@ groups:
         title: pg-router event source has not succeeded recently (by source)
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "pg-router source {{ $labels.source }} has not succeeded for {{ humanizeDuration $values.B.Value }} of awake time"
           description: 'pg-router source {{ $labels.source }} last succeeded {{ humanizeDuration $values.B.Value }} of awake time ago (host sleep is not counted), longer than max(3 x its expected interval, 30m) -- it is persistently failing, not a transient blip. Inspect it with: pg-router status --json | jq ''.sources[]|select(.name=="{{ $labels.source }}")|.failure'' and, in Prometheus, sum by (reason)(increase(pg_router_source_failures_total{source="{{ $labels.source }}"}[1h])). A pg-router pause, a log-limit halt or a host sleep does NOT trigger this rule (paused passes count as not-a-failure, and sleep is not awake time); a restart resets the clock, so a still-failing source re-alerts only after the threshold plus 5m of awake time following each restart.'
         data:
@@ -1377,6 +1392,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "pg-router has skipped most producer ticks for 30m because host load is above its backoff threshold"
           description: 'pg-router skipped producer ticks (no event source polled) for most of the last 30m because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
         data:
@@ -1424,6 +1440,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router event log is near or at its size limit: polled emitters halted and/or events being rejected"
           description: "pg_router_emitters_halted has been 1, or pg_router_enqueue_rejected_total has been increasing, for over 10 minutes: queue.jsonl is past 90% of max_log_bytes (polled emitters halted; listeners, timers and pushed events still run), at the limit (new events rejected with log_full), or unwritable (rejected with log_unwritable). `pg-router status` shows the state (queue log line) and the TUI shows it in the header and a notice. Remedy: wait for queued events to expire (the log compacts automatically); run `pg-router log compact` (or restart pg-router) to compact now - `pg-router log compact --dry-run` previews it; raise PG_ROUTER_MAX_LOG_BYTES (or [pool].max_log_bytes) and restart; or stop the daemon and move queue.jsonl aside (this LOSES the queued events). log_unwritable: free disk space / fix permissions on the log directory (the daemon resumes by itself)."
         data:
@@ -1531,6 +1548,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "ccpool pool {{ $labels.pool }} is full but no session is active; {{ $labels.role }} dispatches are declined at-capacity"
           description: "Every slot of ccpool pool {{ $labels.pool }} is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and {{ $labels.role }} dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/{{ $labels.pool }} list --json`. For a pool with more than one slot this fires only when NO slot is active."
           logql: '{service_name="pg-router"}'
@@ -1607,6 +1625,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a ccpool session is waiting on a human decision but its tmux session is gone"
           description: 'ccpool_session_states{live="false",state="needs_input"} has stayed above 0 for over 2 days: a ccpool session stopped on a question and its tmux session has since died, so nothing is attending it. Find it with `ccpool --pool <pool> list --json` (the `pool` label of this alert; the default pool needs no --pool), read its question, then resume it with `ccpool attach <external_id>` or close it with `ccpool close <external_id>`. A closed row leaves the count on the next reap sweep. If it is left alone, reap closes it (reason dead_needs_input_ttl, no purge) after pool.dead_needs_input_ttl, 30 days by default.'
         data:
@@ -1676,6 +1695,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a pg-router resource has been below its best level for over 30 minutes with a registration blocked on it"
           description: "pg_router_resource_level has stayed above 0 for over 30 minutes for the resource in this alert's resource label (a git_auth_* resource whose pg_router_resource_reading is under 7200 s is reported by pg-router-git-auth-expiring instead), and pg_router_requirement_blocked_seconds_total kept increasing for it, so at least one registration is held back by that resource and dispatch is stalled for it. Inspect it with pg-router level list (level, source, owner, age) and pg-router explain <role> for a blocked role. A sensor reading is cleared by fixing the shortage it reports; an operator override is cleared with pg-router level clear <resource>, and a router pause with pg-router resume."
         data:
@@ -1767,6 +1787,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          sleep_class: "staleness"
           summary: "pg-router role {{ $labels.role }} has made no progress for over 30 minutes and its last offers keep failing"
           description: "pg_router_role_last_progress_age_seconds for role {{ $labels.role }} stayed above 30 minutes (1800 s, max over 15 minutes so an in-flight 0 does not reset it) while pg_router_role_unsuccessful_since_progress is 5 or more, and the role had a failing offer in the last hour (pg_router_failures_total, class declined or handler-error, rose, not counting the neutral reasons origin-unavailable and skipped-*, which are no fault and do not keep this alert alive). Progress is an accepted offer with no handler error, or with a budget-stop, usage-limit or triager error (the role did run); the unsuccessful count is handler errors and exit-9 declines of kind fault (a ccpool session that failed before it was ready, launch-failed). Check `pg-router status` for the role, the handler's error text in events.jsonl, and `ccpool list`. A role with nothing to do never fires this."
           logql: '{service_name="pg-router"}'
@@ -1780,7 +1801,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 1800) and on(role) (max by (role) (pg_router_role_unsuccessful_since_progress) >= 5) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0)
+              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 1800) and on(role) (max by (role) (pg_router_role_unsuccessful_since_progress) >= 5) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0) unless on() (max(count_over_time(pg_router_role_last_progress_age_seconds[1h])) < 50)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1808,6 +1829,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "pg-router role {{ $labels.role }} has made no progress for over 4 hours and has been declined busy"
           description: "pg_router_role_last_progress_age_seconds for role {{ $labels.role }} stayed above 4 hours (14400 s, max over 15 minutes so an in-flight 0 does not reset it) while pg_router_role_busy_since_progress stayed at 1 or more throughout the same 4 hours (min over 4 hours), and the role had a failing offer in the last hour (pg_router_failures_total, class declined or handler-error, rose, not counting the neutral reasons origin-unavailable and skipped-*, which are no fault and do not keep this alert alive). Busy is an exit-9 decline of kind busy, no kind, or a kind core does not know (a full pool, a session already in flight); neutral declines and shutdown hand-backs do not count. Lower severity than pg-router-role-stalled, which covers a role whose offers fail outright. Check `pg-router status` and the handler's pool for what the role is waiting on. A role with nothing to do never fires this."
         data:
@@ -1820,7 +1842,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 14400) and on(role) (min by (role) (min_over_time(pg_router_role_busy_since_progress[4h])) >= 1) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0)
+              expr: (max by (role) (max_over_time(pg_router_role_last_progress_age_seconds[15m])) > 14400) and on(role) (min by (role) (min_over_time(pg_router_role_busy_since_progress[4h])) >= 1) and on(role) (sum by (role) (increase(pg_router_failures_total{class=~"declined|handler-error",reason!~"origin-unavailable|skipped-.+"}[1h])) > 0) unless on() (max(count_over_time(pg_router_role_last_progress_age_seconds[1h])) < 50)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1880,6 +1902,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "the ccpool worktree pool has grown by 10 or more over the last 12 hours and never dropped back"
           description: "The lowest ccpool_worktree_count of the last 12 hours is at least 10 above the lowest of the 12 hours before that, so the number of per-bead worktree directories under the handler's worktree directory keeps rising without being cleaned up. Worktrees of a monorepo checkout are large, so a leak ends in a full disk (a low disk level would then halt every role that requires disk). Inspect the pool directory (PG_ROUTER_WORKTREE_DIR, default <state>/pg-router/worktrees) for worktrees whose bead is closed or released, and check the worktree size panel on the ccpool-pools dashboard (ccpool_worktree_bytes). Remove spent worktrees with git worktree remove; a worktree whose bead is still open is not a leak."
         data:
@@ -1961,6 +1984,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "the ccpool handler's janitor has not completed a run, nor finished any role, for more than 30 minutes while the host was awake"
           description: "ccpool_janitor_last_success_timestamp_seconds and ccpool_janitor_role_last_success_timestamp_seconds are both more than 3 janitor intervals (30 minutes, interval 10 minutes) old and stayed that way for an hour, while Prometheus's own scrape shows the host awake for at least 30 of the last 60 minutes (a sleeping host does not alert), so closed-bead sessions, orphans and stale locks are no longer swept between dispatches. First check the janitor's launchd log (the LaunchAgent's StandardErrorPath), then host load and whether the machine was asleep, then run one pass by hand: pg-router-handler-ccpool janitor with the agent's --config and --role-file arguments. A run that only hits its deadline does not count as a success, see pg-router-ccpool-janitor-deadline."
         data:
@@ -2008,6 +2032,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "the ccpool handler's janitor hit its deadline on its last 3 runs"
           description: "ccpool_janitor_deadline_hit was 1 on every run of the last 35 minutes (at least 3 runs): each run was cut off by its deadline, so roles late in the rotation are skipped and a pass may never finish. First check the janitor_run rows in the handler's events.jsonl (passes.<pass>.elapsed_ms names the slow pass) and host load, then run the janitor by hand with a longer --deadline. The ccpool_janitor_last_run_seconds panel on the ccpool pools dashboard shows the run time creeping up before this fires."
         data:
@@ -2058,6 +2083,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "the ccpool handler's janitor keeps failing a pass, or runs without reclaiming anything while a pool is full"
           description: "Either a janitor pass reported errors on every run of the last 35 minutes (ccpool_janitor_pass_errors, label pass), or the janitor ran at least 30 times in 6 hours, reclaimed nothing in any pass (ccpool_janitor_reclaimed) and a ccpool pool had no free slot throughout (ccpool_pool_capacity dim=free). First check the janitor's log for `janitor: pass failed` lines, then `ccpool --pool <pool> list --json` for idle, errored or orphaned rows holding slots, then run the janitor by hand. A full pool of sessions that are really working also reclaims nothing, so the second case can be a false alarm."
         data:
@@ -2070,7 +2096,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: ((min_over_time(ccpool_janitor_pass_errors[35m]) > 0) and (count_over_time(ccpool_janitor_pass_errors[35m]) >= 3)) or ((count(count_over_time(ccpool_janitor_reclaimed[6h]) >= 30)) and on() (sum(max_over_time(ccpool_janitor_reclaimed[6h])) == 0) and on() (max(min_over_time(ccpool_pool_capacity{dim="free"}[6h])) == 0))
+              expr: (((min_over_time(ccpool_janitor_pass_errors[35m]) > 0) and (count_over_time(ccpool_janitor_pass_errors[35m]) >= 3)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (((count(count_over_time(ccpool_janitor_reclaimed[6h]) >= 30)) and on() (sum(max_over_time(ccpool_janitor_reclaimed[6h])) == 0) and on() (max(min_over_time(ccpool_pool_capacity{dim="free"}[6h])) == 0)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2115,6 +2141,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "the ccpool handler's janitor has left a candidate unexamined for more than 2 hours"
           description: "ccpool_janitor_oldest_unexamined_age_seconds is above 7200 (2 hours) for a pass: some candidate, for example a session or worktree, was seen and has not been examined since, so cleanup is not reaching it. First check the counters of the janitor_run rows in the handler's events.jsonl (candidates, examined, cached, unexamined per pass and role, and list_ms, probe_ms, scan_ms of a pass that records them) to see whether runs are cut by a timer, held to the examination cap or slow in one phase, then the ccpool_janitor_unexamined and ccpool_janitor_phase_seconds gauges by pass and role, then run the janitor by hand."
         data:
@@ -2127,7 +2154,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (pass) (last_over_time(ccpool_janitor_oldest_unexamined_age_seconds[35m])) > 7200
+              expr: max by (pass) (last_over_time(ccpool_janitor_oldest_unexamined_age_seconds[35m])) > 7200 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2172,6 +2199,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a ccpool janitor pass has seen candidates but examined none for at least 6 runs"
           description: "For a pass and role (labels pass, role), every sample of the last 2 hours, at least 6 runs, shows ccpool_janitor_candidates above 0 while ccpool_janitor_examined and ccpool_janitor_cached stay 0: the janitor runs but reaches nothing, so sessions of that role pile up. The threshold comes from the 2026-11-13 measurement: healthy runs never went more than 5 in a row without reaching anything, the 2026-11-11 stall went 16. First check the janitor_run rows in the handler's events.jsonl for that pass and role (list_ms, probe_ms, scan_ms of a pass that records them, whether the run outcome is deadline), then the ccpool_janitor_phase_seconds gauge, then run the janitor by hand; the steps are in docs/runbooks/ccpool-janitor-progress-alerts.md."
         data:
@@ -2233,6 +2261,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "more than 25% of the ccpool janitor's passes spent 55 seconds or more listing, over 6 hours"
           description: "ccpool_janitor_phase_seconds (pass closed_bead_reconcile, phase list) was 55 seconds or more in over 25% of the samples of the last 6 hours (at least 24 samples) and of the last hour: the session list is hitting its 60 second kill, the usual baseline being about 8.5% of sweeps. A killed list makes the sweep act on nothing for that role in that run, so candidates wait longer. First check host load and which child is stuck (tmux, the ccpool sqlite store or git on a live checkout) by running `ccpool --pool <pool> list --all --json` by hand and timing it, then the steps in docs/runbooks/ccpool-janitor-progress-alerts.md."
         data:
@@ -2296,6 +2325,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "ccpool_pool_capacity has had no sample for 10 minutes; the pool-metrics emitter is down"
           description: "No ccpool_pool_capacity sample arrived in 10 minutes (the pool-metrics LaunchAgent emits about every 60 seconds) and that held for another 5 minutes. The router reads ccpool capacity directly and declines every ccpool dispatch with `pool capacity unknown` while it cannot, so no review, worker, feedback, drain or triager session launches. First check that the LaunchAgent com.phillipg.pg-router-ccpool-handler-pool-metrics is loaded and its log (StandardErrorPath) for emit errors, then that the OTLP collector accepts pushes, then run `ccpool capacity --emit-metrics --pool <dir>` by hand. A pool-metrics agent that was never deployed on this machine fires this rule permanently: deploy it (pg2-dwm97z)."
         data:
@@ -2353,6 +2383,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "work has waited for a ccpool role for 2 hours and no ccpool session launched"
           description: "pg_router_queue_depth stayed above 0 on every scrape of the last 2 hours for a ccpool-backed queue (review.ready, feedback.ready, work.ready, drain.<tracker>, escalated.<tracker>) while ccpool_launch_outcome_total recorded no launch of any kind in that window, and that held for another 15 minutes. First check ccpool_pool_capacity (pg-router-ccpool-pool-capacity-absent fires when the recorder is down), then `pg-router status` for the roles' decline backoff and `ccpool --pool <pool> list --json`. A five_hour or spend usage window that stayed at its limit for more than 2 hours looks the same and is not a defect."
         data:
@@ -2365,7 +2396,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max((min_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) > 0 and count_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) >= 200) * on(type) group_left(role) pg_router_binding_info unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1)) unless on() (sum(count_over_time(ccpool_launch_outcome_total[2h])) > 0)
+              expr: max((min_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) > 0 and count_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) >= 200) * on(type) group_left(role) pg_router_binding_info unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1)) unless on() (sum(count_over_time(ccpool_launch_outcome_total[2h])) > 0) unless on() (max(count_over_time(pg_router_queue_depth[2h])) < 96)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2435,6 +2466,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "a pg-router listener has had an item pending for over 4 hours"
           description: "pg_router_listener_oldest_pending_age_seconds, the age of the oldest item still pending for a role's listener, stayed above 4 hours (14400 s) for 30 minutes for at least one role (the role label is on the alert). The threshold is 1.8 times the highest oldest-pending age of any healthy role over about three days of local data (7994 s) and below the one real backlog seen in that window (21737 s). Check `pg-router status` for the role's queue and busy declines, and the role's handler pool, for what the item is waiting on."
         data:
@@ -2447,7 +2479,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 or max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000
+              expr: (max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2475,21 +2507,23 @@ groups:
       # four cases read as follows. Host awake, sensor fresh: 0 for that sensor, which is
       # Normal (a filter would drop every series and read as NoData). Host awake, sensor
       # stale: 1 for that sensor, which fires after `for` labelled with the sensor. Host
-      # awake, no sensor series at all: empty, which is NoData and so Alerting (noDataState),
-      # because a router that exports no sensor series while the host is awake is itself
-      # broken. Host asleep: the sensor branch is gated on the host running (the
-      # self-scrape gate sum_over_time(up{job="prometheus"}[5m]) >= 8 that
-      # pg-router-liveness-down uses) and `vector(0) unless on() <running>` returns a
-      # single 0 sample, so a sleeping laptop is Normal rather than NoData.
+      # awake, no sensor series at all: a constant 1 (the second branch, gated on the host
+      # running), because a router that exports no sensor series while the host is awake is
+      # itself broken; the absence is written into the expression, so noDataState is OK (a
+      # gated rule never relies on NoData). Host asleep: both branches are gated on the host
+      # running (the self-scrape gate sum_over_time(up{job="prometheus"}[5m]) >= 8 that
+      # pg-router-liveness-down uses) and the constant `or vector(0)` returns a single 0
+      # sample, so a sleeping laptop is Normal rather than NoData.
       - uid: pg-router-sensor-stale
         title: pg-router sensor has not reported (by sensor)
         condition: C
         for: 5m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "staleness"
           summary: "a pg-router sensor has not reported for over 10 minutes while the host was awake"
           description: "pg_router_sensor_last_observed_age_seconds has been above 600 for over 5 minutes for the sensor in this alerts sensor label, or no sensor series exists while the host is awake, so the levels that sensor reports are held on their last reading or have fallen back. A sleeping host is not counted. Check pg-router level list for the stale resources and pg-router level refresh to pull them again."
         data:
@@ -2502,7 +2536,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(max by (sensor)(pg_router_sensor_last_observed_age_seconds > bool 600) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or (vector(0) unless on() (sum_over_time(up{job="prometheus"}[5m]) >= 8))'
+              expr: '(max by (sensor)(pg_router_sensor_last_observed_age_seconds > bool 600) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or ((vector(1) unless on() (count(pg_router_sensor_last_observed_age_seconds) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2537,11 +2571,13 @@ groups:
         title: pg-router resource below best for 6 hours (by resource)
         condition: C
         for: 6h
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a pg-router resource has been below its best level for over 6 hours"
           description: "pg_router_resource_level has stayed above 0 for over 6 hours for the resource in this alert's resource label, whether or not a registration is blocked by it. Inspect it with pg-router level list. A graded scale's level 1 is normal on some resources; compare pg_router_resource_scale_size and tune the threshold if this is the resting state. Monitor-only resources (no role requires them) are excluded in the rule's expression and never fire this alert."
         data:
@@ -2594,6 +2630,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a pg-router git auth certificate has under 2 hours left"
           description: "pg_router_resource_reading (unit s_left) for the git_auth_* resource in this alert's resource label stayed under 7200 seconds (2 hours) for 5 minutes: the ssh certificate is about to lapse, or the sensor cannot establish it (reading 0). At under 30 minutes the resource turns UNAVAILABLE and every role requiring it is blocked. Renew the certificate by hand now (log in with the step CLI, then check ssh-add -L and pg-router level list); renewal is never automated for an unattended caller."
         data:
@@ -2630,11 +2667,13 @@ groups:
         title: pg-router role has been paused for 4 hours (by role)
         condition: C
         for: 4h
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a pg-router role has been paused for over 4 hours"
           description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
         data:
@@ -2669,9 +2708,11 @@ groups:
       # pg-router-sensor-pull-failing: more than 30 percent of a sensor's pulls failed over
       # 15 minutes (deadline, exit, malformed or rejected). The ratio is NaN while a sensor
       # has no pulls in the window, which compares false. The expression is gated on the host
-      # having been awake and scraped: Prometheus scrapes itself every 15s, so 8 or more up
-      # samples in 5 minutes mean the host was running; while it sleeps the few pulls that
-      # run are stale and fail, which is not a sensor fault.
+      # having been awake and scraped for the whole 15 minute window (the GW(15m) gate: the
+      # lowest 5 minute count of up samples over the last 15 minutes is 8 or more; a 5 minute
+      # gate would open 5 minutes after a wake, while the pulls that bunched at the wake stay
+      # in the 15 minute window for 15); while it sleeps the few pulls that run are stale and
+      # fail, which is not a sensor fault.
       - uid: pg-router-sensor-pull-failing
         title: pg-router sensor pulls are failing (by sensor)
         condition: C
@@ -2681,6 +2722,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "more than 30 percent of a pg-router sensor pulls failed over 15 minutes"
           description: 'The ratio of pg_router_sensor_pull_failures_total to pg_router_sensor_pull_total for the sensor in this alert''s sensor label stayed above 0.3 over 15 minutes. Break it down by reason (deadline, exit, malformed, rejected) with sum by (reason)(increase(pg_router_sensor_pull_failures_total[15m])) and run the sensor by hand with its --raw flag. The rule only evaluates while the host is running: it is gated on sum_over_time(up{job="prometheus"}[5m]) >= 8, so a sleeping host or a closed lid does not alert.'
         data:
@@ -2693,7 +2735,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
+              expr: '(sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[15m:1m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -2719,11 +2761,13 @@ groups:
         title: pg-router operator override left in place (by resource)
         condition: C
         for: 12h
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: "persistent"
           summary: "a pg-router operator override with a lease has been in force for over 12 hours"
           description: "pg_router_resource_level_override_active has been 1 for over 12 hours for the resource in this alert's resource label, on an override that has a lease. Remove it with pg-router level clear <resource> if the reason has passed. An until-cleared override has no lease and is not reported here."
         data:
@@ -2766,6 +2810,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router rejected a level answer in the last 15 minutes"
           description: "pg_router_level_events_rejected_total increased over the last 15 minutes for the reason in this alert's reason label (unknown_resource, unknown_level, malformed, not_registered_sensor, future_observed_at, older_than_held, conflict). A sensor or a push sender is answering with something the router does not accept; check the router log for level_event_rejected."
         data:
@@ -2815,6 +2860,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "pg-router handed back three or more in-flight offers in the last hour because it was shutting down"
           description: "pg_router_events_reoffered_after_shutdown_total increased by 3 or more in one hour: dispatches in flight were cut short by a router shutdown and handed back to be re-offered by the next router. One or two is an ordinary restart; three in an hour is a restart loop. Check the router's launchd job and its log for why it keeps stopping (a crash, a failing health check, repeated applies), and `pg-router status` for the role named by this alert's role label."
         data:
@@ -2862,6 +2908,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "event"
           summary: "a ccpool session has been reported with more than one supervisor"
           description: "pg_router_supervisors_per_session is above 1 for the role and session named by this alert's labels: the latest dispatch that ended for that session had taken over its lease while an earlier supervisor may still have been alive. Look at the session with ccpool list and the dispatch rows for the session in the router's events.jsonl; the value drops back to 1 only when a later dispatch for that session reports it."
         data:
@@ -2910,6 +2957,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: "rate"
           summary: "a command role's side-effect call has failed repeatedly with no success"
           description: "pg_router_role_side_effect_calls_total shows three or more calls with a reason other than ok in the last hour, and none with reason ok, for the role, site and callee named by this alert's labels, for 30 minutes. The role's payload reported them in its calls trailer: look at the reason label to see why the call failed (not_found means the callee binary could not be found on the payload's PATH), then at the role's recent dispatch rows in the router's events.jsonl. The alert does not fire while the router is paused."
         data:
@@ -2922,7 +2970,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason!="ok"}[1h])) >= 3 unless on (role,site,callee) (sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason="ok"}[1h])) > 0) unless on () (pg_router_resource_level{resource="router"} == 1)'
+              expr: 'sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason!="ok"}[1h])) >= 3 unless on (role,site,callee) (sum by (role,site,callee)(increase(pg_router_role_side_effect_calls_total{reason="ok"}[1h])) > 0) unless on () (pg_router_resource_level{resource="router"} == 1) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
           - refId: B
             datasourceUid: __expr__
             model:

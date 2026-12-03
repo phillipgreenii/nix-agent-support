@@ -23,6 +23,10 @@ tests:
   - name: replay of the 2026-11-11T22:30Z to 2026-11-12T05:00Z stall fires no-progress and stagnant
     interval: 5m
     input_series:
+      # The replay steps every 5m; each step carries the ten 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "10x300"
       - series: ccpool_janitor_cached{pass="closed_bead_reconcile",role="drain-pg2"}
         values: "_x2 0 _ 0 _ 0 _x2 0 _x3 0 _x3 0 _x2 0 _x3 0 _x3 0 _x3 0 _x3 0 _x3 0 _x4 0 _x2 0 _x3 0 _x2 0 _x3 0 _x2 0 _x2 0 _x3 0 _x2 0 _x2 0"
       - series: ccpool_janitor_cached{pass="closed_bead_reconcile",role="feedback"}
@@ -153,6 +157,8 @@ tests:
   - name: replay of the 24 hours ending 2026-11-13T14:32Z (healthy janitor) fires none of the progress alerts
     interval: 5m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
       - series: ccpool_janitor_cached{pass="closed_bead_reconcile",role="drain-pg2"}
         values: "_ 0 _x3 0 _x4 0 _x3 0 _x2 0 _x4 0 _x3 0 _x4 0 _x3 0 _x2 0 _x2 0 _x2 0 _x3 0 _x3 0 _x3 0 _x3 0 _x2 0 _x3 0 _x2 0 _x3 0 _x3 0 _x2 0 _x3 0 _x3 0 _x2 0 _x3 0 _x3 0 _x2 0 _x3 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 0 _x2 0 _x2 0 _x2 0 _x3 0 _x2 0 _x3 0 _x2 0 _x3 0 _x3 0 _x2 0 _x2 0 _x2 0 _ 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _x2 0 _ 0 _x2 0 _x2 0 _ 0 _x2 0 _x2 0 _ 0 _x2 0 _x2 0 _x6 0 _ 0 _ 0 _x2 0 _ 0 _ 0 _x12 0 _ 0 _ 0 _x2 0 _ 0 _x3 0 _x2 0 _x3 0 _x3 0 _x2 0"
       - series: ccpool_janitor_cached{pass="closed_bead_reconcile",role="feedback"}
@@ -468,6 +474,8 @@ tests:
   - name: list-timeout fires when a third of the sweeps hit the list kill for hours, not at the 8.5 percent baseline or with too few samples
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="a",phase="list"}
         values: "60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1 60 1 1"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="b",phase="list"}
@@ -489,6 +497,8 @@ tests:
   - name: list-timeout fires during a hang and ends within about an hour of the list recovering
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="a",phase="list"}
         values: "60x30 1x40"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="b",phase="list"}
@@ -514,6 +524,8 @@ tests:
   - name: list-timeout stays quiet at the measured baseline share and when fewer than 24 samples exist
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="a",phase="list"}
         values: "1 1 1 1 1 1 1 1 1 1 1 60 1 1 1 1 1 1 1 1 1 1 1 60 1 1 1 1 1 1 1 1 1 1 1 60 1 1 1 1 1 1 1 1 1 1 1 60 1 1 1 1 1 1 1 1 1 1 1 60"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="b",phase="list"}
@@ -526,6 +538,8 @@ tests:
   - name: list-timeout stays quiet with fewer than 24 samples in 6h even when all are long
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="a",phase="list"}
         values: "60 60 60 60 60 60 60 60 60 60 60 60 _x48"
     alert_rule_test:
@@ -536,6 +550,8 @@ tests:
   - name: no-progress needs six runs, candidates in every one, and ignores a pass that reaches some
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_candidates{pass="sample_pass",role="five"}
         values: "3x34"
       - series: ccpool_janitor_examined{pass="sample_pass",role="five"}

@@ -25,7 +25,7 @@ tests_dir="$2"
 
 # Every rule uid this check wraps and tests. A rule added here extends the cases under
 # rule-tests/.
-rule_uids='["pg-router-listener-oldest-pending", "pg-router-pool-full-idle", "pg-router-ccpool-dead-needs-input", "pg-router-gate-held", "pg-router-sensor-stale", "pg-router-resource-held-nonbest", "pg-router-role-paused-long", "pg-router-sensor-pull-failing", "pg-router-override-left", "pg-router-level-events-rejected", "pg-router-queue-stalled", "pg-router-queue-depth-growing", "pg-router-queue-slow-growth", "pg-router-event-dispatch-failed", "pg-router-pr-dispatch-failed", "pg-router-failure-rate", "pg-router-role-stalled", "pg-router-role-busy-long", "pg-router-worktree-growth", "pg-router-liveness-down", "pg-router-ccpool-janitor-stale", "pg-router-ccpool-janitor-deadline", "pg-router-ccpool-janitor-idle", "pg-router-ccpool-janitor-stagnant", "pg-router-ccpool-janitor-no-progress", "pg-router-ccpool-janitor-list-timeout","pg-router-ccpool-pool-capacity-absent", "pg-router-ccpool-no-launch-while-queued", "pg-router-source-persistent-failure", "pg-router-producer-load-backoff", "pg-router-git-auth-expiring", "pg-router-reoffered-after-shutdown", "pg-router-supervisors-per-session", "pg-router-role-side-effect-failing"]'
+rule_uids='["pg-router-listener-oldest-pending", "pg-router-pool-full-idle", "pg-router-ccpool-dead-needs-input", "pg-router-gate-held", "pg-router-sensor-stale", "pg-router-resource-held-nonbest", "pg-router-role-paused-long", "pg-router-sensor-pull-failing", "pg-router-override-left", "pg-router-level-events-rejected", "pg-router-queue-stalled", "pg-router-queue-depth-growing", "pg-router-queue-slow-growth", "pg-router-event-dispatch-failed", "pg-router-pr-dispatch-failed", "pg-router-failure-rate", "pg-router-role-stalled", "pg-router-role-busy-long", "pg-router-worktree-growth", "pg-router-liveness-down", "pg-router-ccpool-janitor-stale", "pg-router-ccpool-janitor-deadline", "pg-router-ccpool-janitor-idle", "pg-router-ccpool-janitor-stagnant", "pg-router-ccpool-janitor-no-progress", "pg-router-ccpool-janitor-list-timeout","pg-router-ccpool-pool-capacity-absent", "pg-router-ccpool-no-launch-while-queued", "pg-router-source-persistent-failure", "pg-router-producer-load-backoff", "pg-router-git-auth-expiring", "pg-router-reoffered-after-shutdown", "pg-router-supervisors-per-session", "pg-router-role-side-effect-failing", "pg-router-triager-failures", "pg-router-source-failure-rate", "pg-router-source-backoff"]'
 
 fail() {
   echo "FAIL: $*" >&2
@@ -52,8 +52,10 @@ for uid in $(printf '%s' "$rule_uids" | jq -r '.[]'); do
       and ((.data[] | select(.refId == "C") | .model.conditions[0].evaluator)
            == (if $uid == "pg-router-liveness-down"
                then { type: "lt", params: [1] }
+               elif $uid == "pg-router-source-failure-rate"
+               then { type: "gt", params: [0.5] }
                else { type: "gt", params: [0] } end))' >/dev/null ||
-    fail "$uid: condition C must be a single gt 0 threshold (lt 1 for pg-router-liveness-down) over refIds A, B, C"
+    fail "$uid: condition C must be a single gt 0 threshold (lt 1 for pg-router-liveness-down, gt 0.5 for pg-router-source-failure-rate) over refIds A, B, C"
 done
 
 work="$(mktemp -d)"

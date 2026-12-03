@@ -14,6 +14,8 @@ tests:
   - name: age over 4h for 30m fires, warning, by role
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_listener_oldest_pending_age_seconds{role="pg2-escalation-triager",job="pg-router"}
         values: "0+60x400"
     alert_rule_test:
@@ -30,6 +32,8 @@ tests:
   - name: ages at or below 4h, and a slow item that drains, never fire
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       # The highest healthy-role observation (about 2.2 h), held for the whole run.
       - series: pg_router_listener_oldest_pending_age_seconds{role="review",job="pg-router"}
         values: "7994x400"
@@ -47,12 +51,14 @@ tests:
   - name: only the role over the threshold fires
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_listener_oldest_pending_age_seconds{role="pg2-escalation-triager",job="pg-router"}
         values: "21737x400"
       - series: pg_router_listener_oldest_pending_age_seconds{role="review",job="pg-router"}
         values: "7994x400"
     alert_rule_test:
-      - eval_time: 60m
+      - eval_time: 100m
         alertname: pg-router-listener-oldest-pending
         exp_alerts:
           - exp_labels:
@@ -62,6 +68,8 @@ tests:
   - name: no series never fires
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_liveness{job="pg-router"}
         values: "1x400"
     alert_rule_test:
@@ -72,6 +80,8 @@ tests:
   - name: repo-verify at its normal ceiling (check interval + cap) does not fire
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_listener_oldest_pending_age_seconds{role="repo-verify",job="pg-router"}
         values: "33600x400"
     alert_rule_test:
@@ -82,10 +92,12 @@ tests:
   - name: repo-verify over 10h for 31m fires, warning
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_listener_oldest_pending_age_seconds{role="repo-verify",job="pg-router"}
         values: "36001x400"
     alert_rule_test:
-      - eval_time: 31m
+      - eval_time: 100m
         alertname: pg-router-listener-oldest-pending
         exp_alerts:
           - exp_labels:
@@ -95,10 +107,12 @@ tests:
   - name: review at 14401 s for 31m still fires on the default bar
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_listener_oldest_pending_age_seconds{role="review",job="pg-router"}
         values: "14401x400"
     alert_rule_test:
-      - eval_time: 31m
+      - eval_time: 100m
         alertname: pg-router-listener-oldest-pending
         exp_alerts:
           - exp_labels:

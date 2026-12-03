@@ -9,7 +9,7 @@ import (
 // for 33 h on 2026-10-31/11-02 and only the generic failure-rate rule fired.
 const (
 	wantCapacityAbsentExpr = `absent_over_time(ccpool_pool_capacity[10m]) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)`
-	wantNoLaunchExpr       = `max((min_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) > 0 and count_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) >= 200) * on(type) group_left(role) pg_router_binding_info unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1)) unless on() (sum(count_over_time(ccpool_launch_outcome_total[2h])) > 0)`
+	wantNoLaunchExpr       = `max((min_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) > 0 and count_over_time(pg_router_queue_depth{type=~"review[.]ready|feedback[.]ready|work[.]ready|drain[.][a-z0-9]+|escalated[.][a-z0-9]+"}[2h]) >= 200) * on(type) group_left(role) pg_router_binding_info unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1)) unless on() (sum(count_over_time(ccpool_launch_outcome_total[2h])) > 0) unless on() (max(count_over_time(pg_router_queue_depth[2h])) < 96)`
 )
 
 func TestCcpoolDarkRules(t *testing.T) {

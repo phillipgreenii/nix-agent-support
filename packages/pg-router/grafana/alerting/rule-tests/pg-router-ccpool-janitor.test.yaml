@@ -143,6 +143,8 @@ tests:
   - name: deadline fires after three runs in a row hit it, not after two or when one run completed
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_deadline_hit
         values: "0 0 1 1 1 1 1 1 1 1"
       - series: ccpool_janitor_last_run_seconds
@@ -162,6 +164,8 @@ tests:
   - name: deadline does not fire when a run in the window completed
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_deadline_hit
         values: "1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0"
     alert_rule_test:
@@ -172,6 +176,10 @@ tests:
   - name: idle fires when one pass errors on every run, labelled by pass
     interval: 10m
     input_series:
+      # The case steps every 10m; each step carries the twenty 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "20x150"
       - series: ccpool_janitor_pass_errors{pass="sample_pass"}
         values: "1x20"
       - series: ccpool_janitor_pass_errors{pass="orphan_reconcile"}
@@ -190,6 +198,8 @@ tests:
   - name: idle does not fire when a pass errors only now and then
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_pass_errors{pass="sample_pass"}
         values: "1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0"
     alert_rule_test:
@@ -200,6 +210,10 @@ tests:
   - name: idle fires when nothing is reclaimed for 6h while the pool has no free slot
     interval: 10m
     input_series:
+      # The case steps every 10m; each step carries the twenty 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "20x150"
       - series: ccpool_janitor_reclaimed{pass="closed_bead_reconcile"}
         values: "0x80"
       - series: ccpool_janitor_reclaimed{pass="orphan_reconcile"}
@@ -219,6 +233,8 @@ tests:
   - name: idle does not fire on a healthy janitor that reclaims, or on an idle pool with free slots
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_reclaimed{pass="closed_bead_reconcile"}
         values: "0x30 1 0x60"
       - series: ccpool_pool_capacity{pool="p",dim="free"}
@@ -233,6 +249,10 @@ tests:
   - name: stagnant fires when a pass keeps an unexamined candidate over 2h, not while it advances
     interval: 10m
     input_series:
+      # The case steps every 10m; each step carries the twenty 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "20x150"
       # sample_pass: the oldest unexamined age grows every run (stuck), so it crosses 7200.
       - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="sample_pass"}
         values: "0+600x60"
@@ -258,6 +278,8 @@ tests:
   - name: stagnant stays quiet when ages reset and on a host without the gauge
     interval: 10m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
       - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="sample_pass"}
         values: "0+600x10 0x80"
       - series: unrelated_metric

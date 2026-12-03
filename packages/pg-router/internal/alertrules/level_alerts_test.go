@@ -27,8 +27,8 @@ var levelAlerts = []struct {
 }{
 	{
 		"pg-router-sensor-stale",
-		`(max by (sensor)(pg_router_sensor_last_observed_age_seconds > bool 600) and on() ` + awakeExpr + `) or (vector(0) unless on() ` + awakeExpr + `)`,
-		"for: 5m", "noDataState: Alerting",
+		`(max by (sensor)(pg_router_sensor_last_observed_age_seconds > bool 600) and on() ` + awakeExpr + `) or ((vector(1) unless on() (count(pg_router_sensor_last_observed_age_seconds) > 0)) and on() ` + awakeExpr + `) or vector(0)`,
+		"for: 5m", "noDataState: OK",
 	},
 	{
 		"pg-router-resource-held-nonbest",
@@ -47,7 +47,7 @@ var levelAlerts = []struct {
 	},
 	{
 		"pg-router-sensor-pull-failing",
-		`(sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)`,
+		`(sum by (sensor)(increase(pg_router_sensor_pull_failures_total[15m])) / sum by (sensor)(increase(pg_router_sensor_pull_total[15m])) > 0.3) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[15m:1m]) >= 8)`,
 		"for: 5m", "noDataState: OK",
 	},
 	{
@@ -89,9 +89,11 @@ func TestLevelAlerts(t *testing.T) {
 	}
 }
 
-// A sleeping laptop must not page the sensor-stale rule even though no data alerts: the
-// expression returns a 0 sample while the host sleeps (an empty result would read as no
-// data), and its first branch is gated on the same self-scrape condition the liveness rule uses.
+// A sleeping laptop must not page the sensor-stale rule: the expression returns a 0 sample while
+// the host sleeps (an empty result would read as no data), and its sensor branch and its absence
+// branch are each gated on the same self-scrape condition the liveness rule uses. The absence of
+// every sensor series while the host is awake is the second branch (a constant 1), so the rule
+// keeps noDataState: OK.
 func TestSensorStaleIsGatedOnAwake(t *testing.T) {
 	r := ruleBlock(t, "pg-router-sensor-stale")
 	live := unquoteExpr(ruleExpr(t, ruleBlock(t, "pg-router-liveness-down")))
@@ -99,10 +101,10 @@ func TestSensorStaleIsGatedOnAwake(t *testing.T) {
 		t.Fatalf("test bug: the liveness rule no longer carries the self-scrape gate %q", awakeExpr)
 	}
 	if got := strings.Count(unquoteExpr(ruleExpr(t, r)), awakeExpr); got != 2 {
-		t.Errorf("sensor-stale carries the self-scrape gate %d times, want 2 (the gate and the asleep branch)", got)
+		t.Errorf("sensor-stale carries the self-scrape gate %d times, want 2 (the sensor branch and the absence branch)", got)
 	}
-	if !strings.Contains(r, "noDataState: Alerting") {
-		t.Error("sensor-stale must alert on no data while the host is awake")
+	if !strings.Contains(r, "noDataState: OK") {
+		t.Error("sensor-stale keeps noDataState: OK: a gated rule's absence is written into the expression")
 	}
 }
 

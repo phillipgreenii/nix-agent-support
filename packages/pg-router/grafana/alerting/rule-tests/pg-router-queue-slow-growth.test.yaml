@@ -23,6 +23,8 @@ tests:
   - name: arrivals at twice the completion rate with a held backlog fire after the floor plus for
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.025x1440"
       - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
@@ -47,6 +49,8 @@ tests:
   - name: a lane that keeps up (arrivals equal completions) never fires, whatever its backlog
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.025x1440"
       - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
@@ -65,6 +69,8 @@ tests:
   - name: a ratio of 1.39, under the 1.5 bar, does not fire
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.025x1440"
       - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
@@ -79,6 +85,8 @@ tests:
   - name: a backlog under the floor of 5 does not fire even at twice the completion rate
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.025x1440"
       - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
@@ -93,6 +101,8 @@ tests:
   - name: fewer than 6 arrivals in the window never fires, whatever the ratio
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       # 0.002 per scrape is 1.44 events per 6h, with no completions at all.
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.002x1440"
@@ -106,6 +116,8 @@ tests:
   - name: arrivals with no completions series at all fire (a consumer that never completes anything)
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.025x1440"
       - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
@@ -121,6 +133,8 @@ tests:
   - name: only the growing type fires, a neighbour that keeps up stays quiet
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
         values: "0+0.025x1440"
       - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
@@ -151,6 +165,8 @@ tests:
   - name: events the queue retired unconsumed and the source re-emitted count once, a lane whose distinct arrivals keep up never fires
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       # 1.5 distinct arrivals an hour (0.0125 per scrape) and as many completions, plus a
       # retire-and-re-emit pair every 2.5 scrapes (0.2 per scrape, 24 an hour: a decline storm).
       # In 6h the enqueues read 153 against 9 completions (17 times), the net arrivals 9.
@@ -177,6 +193,8 @@ tests:
   - name: real growth still fires with the same churn on top of it
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       # 3 distinct arrivals an hour (0.025 per scrape) against 1.5 completions an hour (ratio 2),
       # with the same 24 retire-and-re-emit pairs an hour on top.
       - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
@@ -202,6 +220,8 @@ tests:
   - name: a laptop sleep needs an hour of fresh scrapes before the condition can hold again
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       # 3h of the lane growing at twice the completion rate (the alert fires at 2h30m), a 3h
       # sleep with no scrapes at all, then the same lane again. The depth floor needs 108 of the
       # last hour's 120 scrapes, so nothing fires for the first 54 minutes after the wake
@@ -248,6 +268,8 @@ tests:
   - name: arrivals at 113 an hour against a drain of 64 an hour fire
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
         values: "0+0.941667x1440"
       - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}
@@ -268,6 +290,8 @@ tests:
   - name: arrivals at 130 an hour against a drain of 64 an hour fire
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
         values: "0+1.083333x1440"
       - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}
@@ -288,6 +312,8 @@ tests:
   - name: arrivals at 113 an hour on a large standing backlog still fire, the shape pg-router-queue-depth-growing cannot see
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       # A backlog of 400 hides this growth from the ratio term of pg-router-queue-depth-growing
       # (see rule-tests/pg-router-queue-depth-growing.test.yaml); this rule has no ratio
       # against the backlog, only a floor of 5, so it fires. The two rules are complementary by
@@ -310,6 +336,8 @@ tests:
   - name: issue.changed arrivals equal to completions at 64 an hour (steady state) never fire
     interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
       - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
         values: "0+0.533333x1440"
       - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}

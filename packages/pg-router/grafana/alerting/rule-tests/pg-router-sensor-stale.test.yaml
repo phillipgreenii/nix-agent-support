@@ -46,6 +46,9 @@ tests:
         exp_samples:
           - labels: 'raw:pg_router_sensor_stale{sensor="host-sensor"}'
             value: 0
+          # The label-less `or vector(0)` arm: a constant, so a gated-off rule never reads as NoData.
+          - labels: "raw:pg_router_sensor_stale"
+            value: 0
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-router-sensor-stale
@@ -83,15 +86,27 @@ tests:
         alertname: pg-router-sensor-stale
         exp_alerts: []
 
-  - name: a running host with no sensor series at all returns an empty result (NoData, which alerts)
+  - name: a running host with no sensor series at all returns 1 (the absence is in the expression) and fires
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x120"
     promql_expr_test:
+      # noDataState is OK: the absence while the host runs is the label-less 1 of the second arm.
       - expr: raw:pg_router_sensor_stale
         eval_time: 30m
-        exp_samples: []
+        exp_samples:
+          - labels: "raw:pg_router_sensor_stale"
+            value: 1
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-router-sensor-stale
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: pg-router-sensor-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
 
   # Wake: the host slept from 10m to 40m with the sensor aged past 600; the self-scrape resumes at
   # 40m. The gate opens about 4m later and `for` restarts there, so it fires 5m after that.

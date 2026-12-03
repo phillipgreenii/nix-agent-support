@@ -1,0 +1,496 @@
+# promtool unit tests for the host-sleep contract of pg-router's alert rules (the `sleep_class`
+# annotation and the checks that read it). Run by the flake check test-pg-router-alert-rules,
+# which generates rules.yml next to this file: each rule's refId A wrapped as `alert: <uid>` with
+# `expr: (<A>) <op> <threshold>`, the rule's `for` and labels.
+#
+# Two kinds of case, by the rule's class:
+#
+#   staleness and rate: a sleep case. The condition holds, then `up{job="prometheus"}` and the series
+#   the rule reads go missing together (Prometheus scrapes nothing while the host sleeps), then both
+#   come back. The rule must stay quiet inside the gap and for the first minutes after the wake,
+#   while its gate is still closed. Every series has a 30s step, the self-scrape interval the gates
+#   assume (the 5m gates need 8 samples, which a coarser step cannot hold).
+#
+#   persistent: a gap case. The condition holds, the series has a gap of 7m or more (a sleep), and
+#   the rule fires after the gap. A window of 15m or more, or keepFiringFor in Grafana, carries the
+#   value across a gap; promtool does not model keepFiringFor, so a rule without a long window
+#   resolves in the gap here and fires again after `for` once the series is back.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: queue-slow-growth stays quiet through a sleep that interrupts a firing growth and for 20m after the wake
+    # Growth at twice the completion rate with a held backlog fires from about 3h; the host sleeps from 4h40m to 7h40m.
+    # The 1h gate needs 60 up samples (30m of dense scrape) after the wake.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x560 _x360 1x300"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x560 _x360 23.025+0.025x300"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x560 _x360 11.5125+0.0125x300"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x560 _x360 8x300"
+    alert_rule_test:
+      - eval_time: 370m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 465m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 480m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+
+  - name: triager-failures fires once the 1h gate is open and for 30m has passed
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x600"
+      - series: pg_router_failures_total{class="handler-error",reason="triager-failure",role="pg2-escalation-triager",job="pg-router"}
+        values: "0+1x600"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-triager-failures
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: pg-router-triager-failures
+        exp_alerts:
+          - exp_labels:
+              role: pg2-escalation-triager
+              severity: warning
+
+  - name: triager-failures stays quiet through a sleep and for 20m after the wake
+    # The counter keeps rising across the wake, as retries bunched at a wake do.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_failures_total{class="handler-error",reason="triager-failure",role="pg2-escalation-triager",job="pg-router"}
+        values: "0+1x240 _x360 601+1x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-triager-failures
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-triager-failures
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-triager-failures
+        exp_alerts: []
+
+  - name: source-failure-rate fires on a failing source once its series cover the hour
+    # One failure and 1.5 samples a step: ratio 0.67 (above 0.5), 120 failures an hour (at least 3).
+    interval: 30s
+    input_series:
+      - series: pg_router_source_failures_total{source="s1",job="pg-router"}
+        values: "0+1x600"
+      - series: pg_router_source_duration_seconds_count{source="s1",job="pg-router"}
+        values: "0+1.5x600"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-source-failure-rate
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-router-source-failure-rate
+        exp_alerts:
+          - exp_labels:
+              source: s1
+              severity: warning
+
+  - name: source-failure-rate stays quiet through a sleep and for 20m after the wake
+    # A failing source, then a sleep. The coverage gate wants 50 samples of the duration counter in the hour,
+    # which the hour after a long sleep cannot hold for 25m.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_source_failures_total{source="s1",job="pg-router"}
+        values: "0+1x240 _x360 601+1x300"
+      - series: pg_router_source_duration_seconds_count{source="s1",job="pg-router"}
+        values: "0+1.5x240 _x360 901.5+1.5x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-source-failure-rate
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-source-failure-rate
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-source-failure-rate
+        exp_alerts: []
+
+  - name: source-backoff fires once the 1h gate is open and for 30m has passed
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x600"
+      - series: pg_router_source_backoff_total{source="s1",job="pg-router"}
+        values: "0+1x600"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-source-backoff
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: pg-router-source-backoff
+        exp_alerts:
+          - exp_labels:
+              source: s1
+              severity: warning
+
+  - name: source-backoff stays quiet through a sleep and for 20m after the wake
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_source_backoff_total{source="s1",job="pg-router"}
+        values: "0+1x240 _x360 601+1x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-source-backoff
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-source-backoff
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-source-backoff
+        exp_alerts: []
+
+  - name: role-stalled stays quiet through a sleep and for 20m after the wake
+    # A stuck role (age 2000 s, five unsuccessful offers, recent offers), then a sleep. The coverage gate wants 50 age
+    # samples in the last hour: 20m after the wake there are 40.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
+        values: "2000x240 _x360 2000x300"
+      - series: pg_router_role_unsuccessful_since_progress{role="worker",job="pg-router"}
+        values: "5x240 _x360 5x300"
+      - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
+        values: "0+1x240 _x360 601+1x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-role-stalled
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-role-stalled
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-role-stalled
+        exp_alerts: []
+
+  - name: role-busy-long stays quiet through a sleep and for 20m after the wake
+    # A role busy past 4h (age 20000 s) with recent offers, then a sleep; the same 50-sample coverage gate.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_role_last_progress_age_seconds{role="worker",job="pg-router"}
+        values: "20000x240 _x360 20000x300"
+      - series: pg_router_role_busy_since_progress{role="worker",job="pg-router"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
+        values: "0+1x240 _x360 601+1x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-role-busy-long
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-role-busy-long
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-role-busy-long
+        exp_alerts: []
+
+  - name: janitor-idle fires once the 1h gate is open and for 30m has passed
+    # The pass has errored on every run.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x600"
+      - series: ccpool_janitor_pass_errors{pass="p"}
+        values: "1x600"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts:
+          - exp_labels:
+              pass: p
+              severity: warning
+
+  - name: janitor-idle stays quiet through a sleep and for 20m after the wake
+    # The pass has errored on every run before the sleep.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: ccpool_janitor_pass_errors{pass="p"}
+        values: "1x240 _x360 1x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+
+  - name: janitor-stagnant fires once the 1h gate is open and for 30m has passed
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x600"
+      - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="p"}
+        values: "8000x600"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts:
+          - exp_labels:
+              pass: p
+              severity: warning
+
+  - name: janitor-stagnant stays quiet through a sleep and for 20m after the wake
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="p"}
+        values: "8000x240 _x360 8000x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts: []
+
+  - name: no-launch-while-queued stays quiet through a sleep and for 20m after the wake
+    # Three events queued for 3h30m with no launches (the rule fires), then a sleep of 4h30m. After the wake the
+    # queue series covers 20m of the 2h window, below the 96 samples the gate asks for.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x420 _x540 1x300"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "3x420 _x540 3x300"
+      - series: pg_router_binding_info{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "1x420 _x540 1x300"
+    alert_rule_test:
+      - eval_time: 345m
+        alertname: pg-router-ccpool-no-launch-while-queued
+        exp_alerts: []
+      - eval_time: 485m
+        alertname: pg-router-ccpool-no-launch-while-queued
+        exp_alerts: []
+      - eval_time: 500m
+        alertname: pg-router-ccpool-no-launch-while-queued
+        exp_alerts: []
+
+  - name: listener-oldest-pending stays quiet through a sleep and for 20m after the wake
+    # An item pending for over 4h, then a sleep: the age is wall-clock, so the first evaluations after a wake see it even larger.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_listener_oldest_pending_age_seconds{role="review",job="pg-router"}
+        values: "20000x240 _x360 20000x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-listener-oldest-pending
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-listener-oldest-pending
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-listener-oldest-pending
+        exp_alerts: []
+
+  - name: role-side-effect-failing stays quiet through a sleep and for 20m after the wake
+    # Failed side-effect calls with no ok, then a sleep; the calls bunched at the wake must not fire inside the 1h gate.
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240 _x360 1x300"
+      - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
+        values: "0+1x240 _x360 601+1x300"
+    alert_rule_test:
+      - eval_time: 210m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+      - eval_time: 305m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+      - eval_time: 320m
+        alertname: pg-router-role-side-effect-failing
+        exp_alerts: []
+
+  - name: source-persistent-failure fires, survives a 10m sleep gap and fires again after it
+    # The age (an awake clock: it does not grow in a sleep) stays over 1800 s. Fires at 5m, the series is gone for 10m from 30m,
+    # and the rule fires again 5m after it is back.
+    interval: 30s
+    input_series:
+      - series: pg_router_source_last_success_age_seconds{source="s1",job="pg-router"}
+        values: "5000x60 _x20 5000x100"
+      - series: pg_router_source_expected_interval_seconds{source="s1",job="pg-router"}
+        values: "600x60 _x20 600x100"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts:
+          - exp_labels:
+              source: s1
+              severity: warning
+      - eval_time: 50m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts:
+          - exp_labels:
+              source: s1
+              severity: warning
+
+  - name: producer-load-backoff fires, survives a 10m sleep gap and fires again after it
+    # The 30m average carries the backoff across a 10m gap, so the rule keeps firing inside it (62m) and after it.
+    interval: 30s
+    input_series:
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "1x120 _x20 1x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-producer-load-backoff
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pg-router
+      - eval_time: 62m
+        alertname: pg-router-producer-load-backoff
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pg-router
+      - eval_time: 80m
+        alertname: pg-router-producer-load-backoff
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pg-router
+
+  - name: janitor-deadline fires, survives a 10m sleep gap and fires again after it
+    # Every run hits its deadline; the 35m windows carry the value across a 10m gap.
+    interval: 30s
+    input_series:
+      - series: ccpool_janitor_deadline_hit
+        values: "1x120 _x20 1x120"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-router-ccpool-janitor-deadline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 62m
+        alertname: pg-router-ccpool-janitor-deadline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 80m
+        alertname: pg-router-ccpool-janitor-deadline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+
+  - name: janitor-list-timeout fires, survives a 10m sleep gap and fires again after it
+    # Every list sweep is over 55 s; the 6h and 1h windows carry the value across a 10m gap.
+    interval: 30s
+    input_series:
+      - series: ccpool_janitor_phase_seconds{pass="closed_bead_reconcile",role="a",phase="list"}
+        values: "60x600 _x20 60x120"
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: pg-router-ccpool-janitor-list-timeout
+        exp_alerts:
+          - exp_labels:
+              pass: closed_bead_reconcile
+              severity: warning
+      - eval_time: 310m
+        alertname: pg-router-ccpool-janitor-list-timeout
+        exp_alerts:
+          - exp_labels:
+              pass: closed_bead_reconcile
+              severity: warning
+      - eval_time: 340m
+        alertname: pg-router-ccpool-janitor-list-timeout
+        exp_alerts:
+          - exp_labels:
+              pass: closed_bead_reconcile
+              severity: warning
+
+  - name: resource-held-nonbest fires, survives a 8m sleep gap and fires again after it
+    # Held below best for 6h; the 10m window carries an 8m gap, and keepFiringFor: 15m carries a longer one in Grafana.
+    interval: 30s
+    input_series:
+      - series: pg_router_resource_level{resource="cpu",job="pg-router"}
+        values: "1x800 _x16 1x100"
+    alert_rule_test:
+      - eval_time: 380m
+        alertname: pg-router-resource-held-nonbest
+        exp_alerts:
+          - exp_labels:
+              resource: cpu
+              severity: warning
+      - eval_time: 410m
+        alertname: pg-router-resource-held-nonbest
+        exp_alerts:
+          - exp_labels:
+              resource: cpu
+              severity: warning
+
+  - name: role-paused-long fires, survives a 8m sleep gap and fires again after it
+    # Paused for over 4h; the 10m window carries an 8m gap, and keepFiringFor: 15m carries a longer one in Grafana.
+    interval: 30s
+    input_series:
+      - series: pg_router_role_paused{role="worker",job="pg-router"}
+        values: "1x520 _x16 1x60"
+    alert_rule_test:
+      - eval_time: 255m
+        alertname: pg-router-role-paused-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+      - eval_time: 275m
+        alertname: pg-router-role-paused-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+
+  - name: override-left fires, survives a 10m sleep gap and fires again after it
+    # Fires after 12h. The rule has no window: promtool resolves it in the 10m gap and it fires again after another 12h
+    # (Grafana carries it through the gap with keepFiringFor: 15m).
+    interval: 30s
+    input_series:
+      - series: pg_router_resource_level_override_active{resource="router",job="pg-router"}
+        values: "1x1500 _x20 1x1500"
+      - series: pg_router_resource_level_lease_remaining_seconds{resource="router",job="pg-router"}
+        values: "3600x1500 _x20 3600x1500"
+    alert_rule_test:
+      - eval_time: 740m
+        alertname: pg-router-override-left
+        exp_alerts:
+          - exp_labels:
+              resource: router
+              severity: warning
+      - eval_time: 1490m
+        alertname: pg-router-override-left
+        exp_alerts:
+          - exp_labels:
+              resource: router
+              severity: warning

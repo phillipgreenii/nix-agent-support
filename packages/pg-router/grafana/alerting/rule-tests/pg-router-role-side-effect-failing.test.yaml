@@ -15,13 +15,15 @@ tests:
   - name: three or more failures per hour and no ok fires after 30m, labelled with role, site and callee
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
         values: "0+1x240"
     alert_rule_test:
       - eval_time: 25m
         alertname: pg-router-role-side-effect-failing
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 100m
         alertname: pg-router-role-side-effect-failing
         exp_alerts:
           - exp_labels:
@@ -33,6 +35,8 @@ tests:
   - name: one ok call inside the hour does not fire
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
         values: "0+1x240"
       # a single ok call, at minute 5
@@ -49,6 +53,8 @@ tests:
   - name: the router paused does not fire
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="not_found",job="pg-router"}
         values: "0+1x240"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
@@ -61,6 +67,8 @@ tests:
   - name: fewer than three failures in the hour does not fire
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="timeout",job="pg-router"}
         values: "0+1x1 1x239"
     alert_rule_test:
@@ -71,6 +79,8 @@ tests:
   - name: an ok series for a different site does not mask a failing site
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.announce",callee="pg-router",reason="exit_nonzero",job="pg-router"}
         values: "0+1x240"
       - series: pg_router_role_side_effect_calls_total{role="announce",site="pr-sweep.other",callee="pg-router",reason="ok",job="pg-router"}
@@ -88,6 +98,8 @@ tests:
   - name: empty input stays OK
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x1500"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
         values: "0x240"
     alert_rule_test:

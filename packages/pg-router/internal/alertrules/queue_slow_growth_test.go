@@ -37,7 +37,7 @@ const (
 	growthDone     = `sum by (type) (increase(pg_router_throughput_total[6h]))`
 
 	// wantGrowthExpr MUST equal the expr of rule pg-router-queue-slow-growth.
-	wantGrowthExpr = `(` + growthArrivals + ` > 1.5 * ` + growthDone + ` or ` + growthArrivals + ` unless on(type) ` + growthDone + `) and on(type) ` + growthArrivals + ` >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108`
+	wantGrowthExpr = `(` + growthArrivals + ` > 1.5 * ` + growthDone + ` or ` + growthArrivals + ` unless on(type) ` + growthDone + `) and on(type) ` + growthArrivals + ` >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)`
 )
 
 // growthCond models the expression at instant t. increase() over a counter is the
