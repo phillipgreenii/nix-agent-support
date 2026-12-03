@@ -92,14 +92,7 @@ halting the land at FF-0a.`,
 					Isolation: isolation, Actor: actor, Session: session,
 				})
 			if err != nil {
-				fmt.Fprintln(cmd.ErrOrStderr(), "pb:", err)
-				if errors.Is(err, drain.ErrGwmMaxReached) {
-					os.Exit(exitGwmMaxReached)
-				}
-				if errors.Is(err, drain.ErrConflict) {
-					os.Exit(exitConflict)
-				}
-				os.Exit(1)
+				os.Exit(isolateRefusal(cmd, err, asJSON))
 			}
 			if out.Warning != "" {
 				// Exit stays 0 (the bead IS isolated) but the diagnosis is loud on
@@ -129,4 +122,19 @@ halting the land at FF-0a.`,
 	_ = cmd.MarkFlagRequired("bead")
 	_ = cmd.MarkFlagRequired("repo")
 	return cmd
+}
+
+// isolateRefusal reports a refused isolate (the refusal line on stdout, the
+// message on stderr) and returns the process exit code. Exit codes are not
+// renumbered by the refusal line.
+func isolateRefusal(cmd *cobra.Command, err error, asJSON bool) int {
+	printRefusal(cmd.OutOrStdout(), err, asJSON)
+	fmt.Fprintln(cmd.ErrOrStderr(), "pb:", err)
+	switch {
+	case errors.Is(err, drain.ErrGwmMaxReached):
+		return exitGwmMaxReached
+	case errors.Is(err, drain.ErrConflict):
+		return exitConflict
+	}
+	return 1
 }

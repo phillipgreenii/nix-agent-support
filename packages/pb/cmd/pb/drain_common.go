@@ -1,9 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
+
+	"github.com/phillipgreenii/pb/internal/drain"
 )
 
 // strictBeadIDRe is the bead-id shape of the newer drain verbs: no leading
@@ -33,4 +37,19 @@ func kvLine(pairs ...[2]string) string {
 		parts = append(parts, kv(p[0], p[1]))
 	}
 	return strings.Join(parts, " ") + "\n"
+}
+
+// printRefusal writes the refusal line of a refused isolate or release BEFORE
+// the process exits non-zero: outcome=refused reason=<r> next=<n> (or one JSON
+// object with the same fields). Success output never goes through it.
+func printRefusal(w io.Writer, err error, asJSON bool) {
+	ref := drain.Refuse(err)
+	if asJSON {
+		_ = json.NewEncoder(w).Encode(struct {
+			Outcome string `json:"outcome"`
+			drain.Refusal
+		}{"refused", ref})
+		return
+	}
+	fmt.Fprint(w, kvLine([2]string{"outcome", "refused"}, [2]string{"reason", ref.Reason}, [2]string{"next", ref.Next}))
 }

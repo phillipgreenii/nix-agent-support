@@ -275,6 +275,8 @@ func isolateGwm(ctx context.Context, r run.Runner, repo string, p Params, res Re
 			switch ge.code {
 			case 21, 22: // held by someone else / branch checked out elsewhere
 				return res, fmt.Errorf("%w: %v", ErrConflict, ge)
+			case 25: // lease-lost that could not be recovered
+				return res, fmt.Errorf("%w: %v", ErrLeaseLost, ge)
 			}
 			return res, fmt.Errorf("%w: %v", ErrGwmRefused, ge)
 		}

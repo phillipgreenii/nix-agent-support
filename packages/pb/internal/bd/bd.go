@@ -322,7 +322,7 @@ func (c Client) UpdateDefer(ctx context.Context, dir, id, deferUntil, actor stri
 // Comment appends a comment to issue id.
 func (c Client) Comment(ctx context.Context, dir, id, text, actor string) error {
 	res, err := c.R.Run(ctx, "bd",
-		[]string{"-C", dir, "comment", id, text, "--actor", actor},
+		append(dirArgs(dir), "comment", id, text, "--actor", actor),
 		run.Options{Env: bdEnv()})
 	if err != nil {
 		return wrapErr("bd comment", res, err)

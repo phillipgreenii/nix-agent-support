@@ -49,6 +49,7 @@ const (
 	// App-specific codes (exitcode.AppMin to exitcode.AppMax).
 	exitGwmMaxReached      = 12 // pb drain isolate: pg-gwm has no free worktree slot (transient)
 	exitLeaseLost          = 25 // pb drain renew: the lease is lost (pg-gwm's own lease-lost code)
+	exitContainerStuck     = 26 // pb drain container-hit: route to STUCK, claim held
 	exitNoteFailed         = 20 // pb drain reclaim: worktree removed, bead note not written
 	exitChildMayBeWorkable = 21 // pb gate attach-verified-child: child not proven un-workable
 	exitNonConforming      = 22 // pb unstick marker --check: a marker does not conform

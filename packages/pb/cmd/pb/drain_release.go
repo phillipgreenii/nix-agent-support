@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 
 	"github.com/phillipgreenii/pb/internal/drain"
@@ -48,13 +49,10 @@ it, or run "pb drain reclaim", which expires the lease); 2 usage error.`,
 			}
 			out, err := drain.Release(context.Background(), run.CLIRunner{},
 				drain.ReleaseParams{RepoPath: repo, BeadID: bead, Landing: landed})
-			if out.Outcome != "" {
-				if asJSON {
-					_ = json.NewEncoder(cmd.OutOrStdout()).Encode(out)
-				} else {
-					fmt.Fprintf(cmd.OutOrStdout(), "outcome=%s branch=%s isolation=%s\n",
-						out.Outcome, out.Branch, out.Isolation)
-				}
+			if err != nil {
+				printRefusal(cmd.OutOrStdout(), err, asJSON)
+			} else if out.Outcome != "" {
+				printRelease(cmd.OutOrStdout(), out, asJSON)
 			}
 			if errors.Is(err, drain.ErrReleaseDirty) {
 				return fmt.Errorf("%w: save the work or run pb drain reclaim", err)
@@ -70,4 +68,14 @@ it, or run "pb drain reclaim", which expires the lease); 2 usage error.`,
 	_ = cmd.MarkFlagRequired("repo")
 	_ = cmd.MarkFlagRequired("landed")
 	return cmd
+}
+
+// printRelease renders the success output of a release; it is unchanged by the
+// refusal line, which only a failing release prints.
+func printRelease(w io.Writer, out drain.ReleaseResult, asJSON bool) {
+	if asJSON {
+		_ = json.NewEncoder(w).Encode(out)
+		return
+	}
+	fmt.Fprintf(w, "outcome=%s branch=%s isolation=%s\n", out.Outcome, out.Branch, out.Isolation)
 }

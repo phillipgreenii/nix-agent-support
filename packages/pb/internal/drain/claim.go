@@ -2,6 +2,7 @@ package drain
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -15,6 +16,13 @@ const (
 	ClaimClaimed      = "claimed"       // a bead is claimed and cleared the container probe
 	ClaimContainerHit = "container-hit" // claimed, but it is a container: the caller still holds the claim
 	ClaimEmpty        = "empty"         // no non-template candidate
+	// ClaimUnprobed: the claim succeeded but the probe read failed; the caller
+	// still HOLDS the claim and must release it.
+	ClaimUnprobed = "claimed-unprobed"
+	// ClaimNone, ClaimNeverDecomposed and ClaimNotMine are the --descendant-of outcomes.
+	ClaimNone            = "none"
+	ClaimNeverDecomposed = "never-decomposed"
+	ClaimNotMine         = "not-mine"
 )
 
 // DefaultExcludeLabels are the labels whose beads are never drain work: the
@@ -36,8 +44,19 @@ type ClaimParams struct {
 	ReadyArgs []string // extra `bd ready` flags (NARROWING filters only)
 	Skip      []string // ids not to claim (released earlier this session)
 	Retries   int      // attempts of the list+claim sequence (default 3)
-	Backoff   time.Duration
-	Sleep     func(time.Duration) // nil: time.Sleep
+	// Typed narrowing (each only narrows; the built-in exclusions stay).
+	Labels   []string // --label, repeatable (AND)
+	Priority string   // --priority ("" = unset)
+	Parent   string   // --parent
+	Type     string   // --type
+	// Descendant: claim a descendant of this epic, which the actor must hold; the
+	// epic is released once the descendant is claimed (or none is found).
+	Descendant string
+	// Scratchpad (validated by the caller): the actor's container-hit state is
+	// cleared on any outcome other than container-hit.
+	Scratchpad string
+	Backoff    time.Duration
+	Sleep      func(time.Duration) // nil: time.Sleep
 }
 
 // ClaimResult is the outcome of ClaimNext.
@@ -51,7 +70,14 @@ type ClaimResult struct {
 	Note     string        `json:"note,omitempty"`  // container-hit, check note: the notes verbatim
 	Children []bd.ChildRef `json:"children,omitempty"`
 	Bead     *bd.FullBead  `json:"bead,omitempty"` // claimed: the understand projection source
+	// Epic and EpicReleased (yes | no | failed) are set by a --descendant-of call.
+	Epic         string `json:"epic,omitempty"`
+	EpicReleased string `json:"epic_released,omitempty"`
 }
+
+// ErrEpicReleaseFailed: the descendant claim stands but giving the epic back
+// failed (CLI exit 1); the caller releases it by hand.
+var ErrEpicReleaseFailed = errors.New("claimed, but releasing the epic failed")
 
 // ClaimNext is the drain CLAIM step: preview the ready candidates with the
 // drain filters, skip templates (a claimed template is permanently stranded:
@@ -60,6 +86,14 @@ type ClaimResult struct {
 // transient bd error) restarts the whole sequence from the list step; the same
 // claim is never re-issued unchanged.
 func ClaimNext(ctx context.Context, r run.Runner, p ClaimParams) (ClaimResult, error) {
+	res, err := claimNext(ctx, r, p)
+	if p.Scratchpad != "" && res.Outcome != ClaimContainerHit && p.Actor != "" {
+		_ = ClearHits(p.Scratchpad, p.Actor)
+	}
+	return res, err
+}
+
+func claimNext(ctx context.Context, r run.Runner, p ClaimParams) (ClaimResult, error) {
 	if p.Actor == "" {
 		return ClaimResult{}, fmt.Errorf("claim-next needs an actor")
 	}
@@ -72,7 +106,57 @@ func ClaimNext(ctx context.Context, r run.Runner, p ClaimParams) (ClaimResult, e
 	}
 	c := bd.Client{R: r}
 	args := []string{"--exclude-label", strings.Join(DefaultExcludeLabels, ","), "--exclude-type", "epic"}
+	for _, l := range p.Labels {
+		args = append(args, "--label", l)
+	}
+	if p.Priority != "" {
+		args = append(args, "--priority", p.Priority)
+	}
+	if p.Type != "" {
+		args = append(args, "--type", p.Type)
+	}
+	parent := p.Parent
+	if p.Descendant != "" {
+		parent = p.Descendant
+	}
+	if parent != "" {
+		args = append(args, "--parent", parent)
+	}
 	args = append(args, p.ReadyArgs...)
+
+	epicRes := func(res ClaimResult, err error) (ClaimResult, error) { return res, err }
+	if p.Descendant != "" {
+		e, err := c.ShowFull(ctx, p.Dir, p.Descendant)
+		if err != nil {
+			return ClaimResult{ID: p.Descendant, Epic: p.Descendant, EpicReleased: "no"}, err
+		}
+		if e.Status != "in_progress" || e.Assignee != p.Actor {
+			return ClaimResult{Outcome: ClaimNotMine, ID: p.Descendant, Epic: p.Descendant, EpicReleased: "no"}, ErrNotMine
+		}
+		kids, err := c.Children(ctx, p.Dir, p.Descendant)
+		if err != nil {
+			return ClaimResult{ID: p.Descendant, Epic: p.Descendant, EpicReleased: "no"}, err
+		}
+		if len(kids) == 0 {
+			return ClaimResult{Outcome: ClaimNeverDecomposed, ID: p.Descendant, Epic: p.Descendant, EpicReleased: "no"}, nil
+		}
+		epicRes = func(res ClaimResult, err error) (ClaimResult, error) {
+			res.Epic = p.Descendant
+			rerr := c.Update(ctx, p.Dir, p.Descendant, bd.UpdateOpts{
+				Status: "open", ClearAssignee: true, IfAssignee: p.Actor, IfAssigneeSet: true, Actor: p.Actor,
+			})
+			if rerr != nil {
+				res.EpicReleased = "failed"
+				if err == nil {
+					err = fmt.Errorf("%w: %v (run: bd update %s --status open --assignee \"\" --if-assignee %s --actor %s)",
+						ErrEpicReleaseFailed, rerr, p.Descendant, p.Actor, p.Actor)
+				}
+				return res, err
+			}
+			res.EpicReleased = "yes"
+			return res, err
+		}
+	}
 	skip := map[string]bool{}
 	for _, id := range p.Skip {
 		skip[id] = true
@@ -97,6 +181,9 @@ func ClaimNext(ctx context.Context, r run.Runner, p ClaimParams) (ClaimResult, e
 			break
 		}
 		if id == "" {
+			if p.Descendant != "" {
+				return epicRes(ClaimResult{Outcome: ClaimNone, Attempts: attempt}, nil)
+			}
 			return ClaimResult{Outcome: ClaimEmpty, Attempts: attempt}, nil
 		}
 		if err := c.ClaimBead(ctx, p.Dir, id, p.Actor); err != nil {
@@ -105,9 +192,16 @@ func ClaimNext(ctx context.Context, r run.Runner, p ClaimParams) (ClaimResult, e
 		}
 		res, err := probe(ctx, c, p.Dir, id)
 		res.Attempts = attempt
-		return res, err
+		if err != nil {
+			res.Outcome = ClaimUnprobed
+		}
+		return epicRes(res, err)
 	}
-	return ClaimResult{}, fmt.Errorf("claim-next: %d attempts failed: %w", p.Retries, lastErr)
+	res := ClaimResult{Outcome: "error", Attempts: p.Retries}
+	if p.Descendant != "" {
+		res.ID, res.Epic, res.EpicReleased = p.Descendant, p.Descendant, "no"
+	}
+	return res, fmt.Errorf("claim-next: %d attempts failed: %w", p.Retries, lastErr)
 }
 
 // probe reads the claimed bead and runs the container guard: the container-note
