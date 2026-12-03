@@ -2399,6 +2399,9 @@
                     root = ./claude-marketplace;
                     fileset = ./claude-marketplace/pb;
                   };
+                  # The fifth source of the version token: the one Go file holding the
+                  # constant `pb drain brief` prints.
+                  drainBriefVersionGo = ./packages/pb/internal/drain/brief.go;
                 in
                 pkgs.runCommand "test-pb-drain-brief-diet"
                   {
@@ -2411,6 +2414,7 @@
                   }
                   ''
                     export PBD_PB_DIR="${drainBriefDietSrc}/pb"
+                    export PBD_BRIEF_VERSION_GO="${drainBriefVersionGo}"
                     bats --verbose-run ${./tests/pb-drain-brief-diet.bats}
                     touch $out
                   '';

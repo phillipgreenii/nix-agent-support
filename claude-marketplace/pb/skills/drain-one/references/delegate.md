@@ -59,7 +59,7 @@ Read in full when step 4 of `SKILL.md` applies. `ID`, `<work-branch>` and the in
      `$HOME/.local/share/pgii-marketplaces/phillipgreenii-nix-agent-support-marketplace-local/pb/agents/drain-implementer.md`
      with `$HOME` expanded (Read needs an absolute path; MUST NOT `readlink -f` it):
 
-     `Standing constraints version drain-sc-v1: if your agent definition lacks the line "Standing constraints version: drain-sc-v1", Read <AGENT-FILE> first and follow its Standing constraints and Report block; if that Read fails, report stuck and change nothing.`
+     `Standing constraints version drain-sc-v2: if your agent definition lacks the line "Standing constraints version: drain-sc-v2", Read <AGENT-FILE> first and follow its Standing constraints and Report block; if that Read fails, report stuck and change nothing.`
 
    The sentence heals version skew across a `pn workspace apply` (ADR 0132). The brief MUST NOT
    restate the standing constraints or the report format, MUST NOT ask for mutation testing

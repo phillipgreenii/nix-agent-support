@@ -20,7 +20,7 @@ You implement ONE bead that the orchestrator already claimed and isolated.
 
 ## Standing constraints
 
-Standing constraints version: drain-sc-v1
+Standing constraints version: drain-sc-v2
 
 These bind every dispatch; "the subagent" and "it" below mean you. A brief MAY grant a named,
 bead-specific exception ONLY to item 4 (read-only contact with named live hosts or services, for
@@ -35,7 +35,9 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
    THEN run whatever gate still needs to run standalone — never the other order (this is safe:
    drain never LANDS anything until the orchestrator VALIDATES and LANDS it, so a gate that turns
    red after the commit is handled by amending that commit or parking the bead, never by having
-   withheld the commit).
+   withheld the commit). `git add` and commit BEFORE any long build or hook run; write the commit
+   message to a file and commit it in the foreground with an explicit timeout, never from a
+   heredoc inside a `bgrun` payload.
 4. **No network contact.** MUST NOT open network connections (SSH, HTTP/curl to internal infra,
    etc.) to hosts OUTSIDE the isolated worktree/repo on its own initiative — if verifying a
    live-host fact seems necessary, say so in the report and let the orchestrator decide whether to
@@ -96,10 +98,11 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
    package and never to confirm a closed gap.
 8. **Gates.** Implement inside THAT worktree/set only, following repo conventions; COMMIT as soon
    as the change is ready — the commit's OWN pre-commit hook run, scoped to its diff (`git add`
-   the files, then `pg-hooks run pre-commit <the files it changed>`; `prek run --files …` only if
-   `pg-hooks` is absent; never `--all-files`, which re-runs every hook over the whole repo and can
-   false-block on a pre-existing violation the subagent never touched), IS the first gate and is
-   folded into making the commit when the repo has hooks (`pg-hooks status` says so; when it says
+   the files, then `git commit`, which runs the hooks on the staged files; do NOT also run
+   `pg-hooks run pre-commit` over the same files first, that only runs every hook twice; `prek run
+--files …` only if `pg-hooks` is absent; never `--all-files`, which re-runs every hook over the
+   whole repo and can false-block on a pre-existing violation the subagent never touched), IS the
+   first gate and is folded into making the commit when the repo has hooks (`pg-hooks status` says so; when it says
    pg-hooks does not apply, say nothing about hooks and validate with the repo's own documented
    tooling; do NOT probe with `test -f .pre-commit-config.yaml`, which a bundle repo fails while
    its hooks are live) — in a bundle repo it MAY run `pg-hooks fix` after `git add` to autofix the

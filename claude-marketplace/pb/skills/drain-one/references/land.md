@@ -30,7 +30,7 @@ Read in full when step 6 of `SKILL.md` applies. It holds the lander dispatch, th
    equivalently, the drain-one skill's base directory two levels up, then
    `agents/drain-lander.md`). MUST NOT `readlink -f` it:
 
-   `Standing constraints version drain-sc-v1: if your agent definition lacks the line "Standing constraints version: drain-sc-v1", Read <AGENT-FILE> first and follow its Standing constraints and Report block; if that Read fails, report stuck and change nothing.`
+   `Standing constraints version drain-sc-v2: if your agent definition lacks the line "Standing constraints version: drain-sc-v2", Read <AGENT-FILE> first and follow its Standing constraints and Report block; if that Read fails, report stuck and change nothing.`
 
    The brief MUST NOT restate the standing constraints or the report format: the
    `pb:drain-lander` agent definition carries them (no persistent `cd`, the

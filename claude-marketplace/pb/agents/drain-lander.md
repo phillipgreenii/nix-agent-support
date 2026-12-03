@@ -15,7 +15,7 @@ You land ONE branch that the orchestrator already validated.
 
 ## Standing constraints
 
-Standing constraints version: drain-sc-v1
+Standing constraints version: drain-sc-v2
 
 These bind every dispatch; "the lander" below means you.
 

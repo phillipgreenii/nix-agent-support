@@ -8,6 +8,8 @@
 # Environment:
 #   PBD_PB_DIR  path to the pb plugin root (holds agents/ and skills/); set by the flake check, and
 #               defaults to the plugin in this checkout when unset (the commit-time bats hook)
+#   PBD_BRIEF_VERSION_GO  path to the Go file holding the BriefVersion constant of `pb drain brief`
+#               (the fifth source of the version token); same defaulting
 
 setup() {
   PBD_PB_DIR="${PBD_PB_DIR:-$BATS_TEST_DIRNAME/../claude-marketplace/pb}"
@@ -15,9 +17,18 @@ setup() {
     echo "PBD_PB_DIR does not exist: $PBD_PB_DIR" >&2
     return 1
   }
+  PBD_BRIEF_VERSION_GO="${PBD_BRIEF_VERSION_GO:-$BATS_TEST_DIRNAME/../packages/pb/internal/drain/brief.go}"
+  [ -f "$PBD_BRIEF_VERSION_GO" ] || {
+    echo "PBD_BRIEF_VERSION_GO does not exist: $PBD_BRIEF_VERSION_GO" >&2
+    return 1
+  }
   work="$BATS_TEST_TMPDIR/pb"
   cp -R "$PBD_PB_DIR" "$work"
   chmod -R u+w "$work"
+  # A private copy of the Go constant file, so a mutant never touches the source tree.
+  brief_go="$BATS_TEST_TMPDIR/brief.go"
+  cp "$PBD_BRIEF_VERSION_GO" "$brief_go"
+  chmod u+w "$brief_go"
 }
 
 IMPL=agents/drain-implementer.md
@@ -74,7 +85,8 @@ check_impl_constraints() {
   has_all "$(section "$1/$IMPL" 'Standing constraints')" \
     'bgwait NAME --timeout 540' 'timeout: 600000' 'CLAUDE_CODE_TMPDIR' 'GOFLAGS=-modcacherw' \
     'pg-go-mutate' 'bd claim' 'bd close' 'bd create' 'bd dep' 'pb gate create' '--all-files' \
-    'until grep -q' 'no exceptions' 'persistent' 'NOT release the bead' 'NOT clean up its own'
+    'until grep -q' 'no exceptions' 'persistent' 'NOT release the bead' 'NOT clean up its own' \
+    'heredoc inside a `bgrun` payload' 'do NOT also run'
 }
 
 check_impl_report() {
@@ -93,7 +105,14 @@ check_lander() {
 
 check_version() {
   local root="$1" toks tok f line
-  toks="$(cd "$root" && grep -ohE 'drain-sc-v[0-9]+' "$IMPL" "$LANDER" "$DELEGATE" "$LAND" | sort -u)"
+  toks="$( (
+    cd "$root" && grep -ohE 'drain-sc-v[0-9]+' "$IMPL" "$LANDER" "$DELEGATE" "$LAND"
+    grep -ohE 'BriefVersion = "drain-sc-v[0-9]+"' "${BRIEF_GO:-$brief_go}" | grep -oE 'drain-sc-v[0-9]+'
+  ) | sort -u)"
+  [ -n "$(grep -E 'BriefVersion = "drain-sc-v[0-9]+"' "${BRIEF_GO:-$brief_go}")" ] || {
+    echo "no BriefVersion constant in the Go source"
+    return 1
+  }
   [ "$(printf '%s\n' "$toks" | grep -c .)" -eq 1 ] || {
     echo "version tokens disagree: $toks"
     return 1
@@ -204,10 +223,24 @@ check_moved() {
 }
 
 @test "version mutant: bumping only the quoted token in land.md is caught" {
-  replace "$work/$LAND" '"Standing constraints version: drain-sc-v1"' '"Standing constraints version: drain-sc-v2"'
+  replace "$work/$LAND" '"Standing constraints version: drain-sc-v2"' '"Standing constraints version: drain-sc-v3"'
   run check_version "$work"
   [ "$status" -ne 0 ]
   [[ "$output" == *"disagree"* ]]
+}
+
+@test "version mutant: changing only the Go BriefVersion constant is caught" {
+  replace "$brief_go" 'BriefVersion = "drain-sc-v2"' 'BriefVersion = "drain-sc-v9"'
+  run check_version "$work"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"disagree"* ]]
+}
+
+@test "version mutant: removing the Go BriefVersion constant is caught" {
+  replace "$brief_go" 'BriefVersion = ' 'BriefVer = '
+  run check_version "$work"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no BriefVersion constant"* ]]
 }
 
 @test "version mutant: deleting the Read clause is caught" {
