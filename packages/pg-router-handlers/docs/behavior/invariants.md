@@ -347,9 +347,14 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     (1845.5 s / 20 creates, 2026-12-01, host load average 58) and under load longer than the
     two minutes that still bound the short verbs `renew`, `release` and `expire`. The
     `events` row carries the timeout;
+  - a lease that pg-gwm grants (or renews) for a worktree whose directory does not exist is a
+    capacity decline too, never a handler error: the handler checks the path after the lease call,
+    asks pg-gwm to expire the lease (and carries on when that is refused, for example as still
+    being prepared), and declines; pg-gwm retires the abandoned record (`INV-GWM-7`,
+    `INV-GWM-30`), so the next attempt is leased a fresh slot and nothing pages or repeats;
   - `low-disk` is an `ErrLowDisk` decline;
   - `name-held` is an internal error;
-  - `ref-unresolvable`, `broken` and any other refusal are a dispatch failure, which runs the
+  - `ref-unresolvable`, `broken` (pg-gwm's own refusal) and any other refusal are a dispatch failure, which runs the
     role's `onDispatchFail` action.
 - **`INV-CCH-16`** — when a ccpool-backed handler session runs under `permissionMode=dontAsk`, the
   prompt the handler sends it MUST carry, ahead of the role's task text, a code-owned notice (not

@@ -180,7 +180,13 @@ func (m *Manager) reserve(ctx context.Context, r LeaseRequest, mayReclaim bool) 
 		lk.PruneTombstones(m.Cfg.TombstoneRetention.D, now)
 	}
 
-	if holder, _ := lk.FindName(r.Name, now); holder != nil {
+	holder, _ := lk.FindName(r.Name, now)
+	if holder != nil && m.retireAbandonedPreparing(ctx, lk, holder, now) {
+		// The record that held the name was abandoned: it is broken and its lease
+		// dropped (committed under this lock), so the name is free for a fresh slot.
+		holder = nil
+	}
+	if holder != nil {
 		if r.OrRenew {
 			rec, err := m.orRenewLive(ctx, lk, holder, r)
 			if err != nil {
@@ -297,6 +303,38 @@ func (m *Manager) orRenewLive(ctx context.Context, lk *state.Locked, w *state.Wo
 			fmt.Sprintf("lease %q was renewed; the branch arguments were ignored and the worktree stays on %s", r.Name, cur))
 	}
 	return rec, nil
+}
+
+// retireAbandonedPreparing marks w broken and drops its lease when w is still
+// recorded as preparing (or creating), no command holds its operation hold (its
+// creator is gone) and its directory is missing: such a record can never finish,
+// and handing its path to a caller would hand over a directory that does not
+// exist. It commits under the caller's lock and reports whether it retired w.
+func (m *Manager) retireAbandonedPreparing(ctx context.Context, lk *state.Locked, w *state.Worktree, now time.Time) bool {
+	if w.Status != state.Preparing && w.Status != state.Creating {
+		return false
+	}
+	if _, err := os.Lstat(w.Path); err == nil || !errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	if !m.creatorDead(ctx, *w) {
+		return false
+	}
+	return m.retireAbandoned(lk, w, "the command that was preparing it died and its directory is missing: "+w.Path, now) == nil
+}
+
+// retireAbandoned marks w broken with reason and drops its lease.
+func (m *Manager) retireAbandoned(lk *state.Locked, w *state.Worktree, reason string, now time.Time) error {
+	ev := state.Event{Kind: "broken", WorktreeID: w.ID, Outcome: "error", Details: map[string]any{"reason": reason}}
+	if w.Lease != nil {
+		ev.LeaseID, ev.Name, ev.Owner = w.Lease.ID, w.Lease.Name, w.Lease.Owner
+	}
+	w.Status, w.Reason, w.Lease, w.StatusSince = state.Broken, reason, nil, now
+	if err := lk.Commit(); err != nil {
+		return err
+	}
+	m.event(ev)
+	return nil
 }
 
 // refuseMissingDir is the directory check before a lease is granted on, or

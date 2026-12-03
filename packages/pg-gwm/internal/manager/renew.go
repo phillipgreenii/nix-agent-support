@@ -288,11 +288,21 @@ func (m *Manager) Expire(ctx context.Context, k LeaseKey) (Record, error) {
 		return Record{}, err
 	}
 	if w.Status == state.Preparing {
-		e := ErrBusy("")
-		e.Message = fmt.Sprintf("lease %s is still being prepared", w.Lease.ID)
-		e.Hint = "retry when the lease call has returned"
-		e.Details["lease_id"] = w.Lease.ID
-		return Record{}, e
+		if !m.creatorDead(ctx, *w) {
+			e := ErrBusy("")
+			e.Message = fmt.Sprintf("lease %s is still being prepared", w.Lease.ID)
+			e.Hint = "retry when the lease call has returned"
+			e.Details["lease_id"] = w.Lease.ID
+			return Record{}, e
+		}
+		// Its creator is gone, so it will never finish: retire it (broken, lease
+		// dropped) rather than refuse, or nothing could ever end this lease.
+		leaseID, name, owner := w.Lease.ID, w.Lease.Name, w.Lease.Owner
+		if err := m.retireAbandoned(lk, w, "the command that was preparing it died; its lease was expired", m.now()); err != nil {
+			return Record{}, err
+		}
+		m.event(state.Event{Kind: "expire", WorktreeID: w.ID, LeaseID: leaseID, Name: name, Owner: owner, Outcome: "ok"})
+		return m.record(*w, ""), nil
 	}
 	now := m.now()
 	w.Lease.Expiry = &now

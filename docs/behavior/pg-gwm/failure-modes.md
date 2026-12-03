@@ -77,7 +77,9 @@ Extensions:
   outcome is recorded under the lock again. A worktree so marked MUST NOT be chosen by any other lease
   or reap. `info` and `list` MUST report it as it is. A `renew` or `release` of a lease whose worktree is
   `reclaiming` MUST fail with `lease-lost`; of a lease that is `preparing`, `renew` MUST succeed and
-  `release` MUST fail with `busy`.
+  `release` MUST fail with `busy`. `expire` of a `preparing` lease MUST fail with `busy` only while a
+  command still works on it; once its creator is gone (`INV-GWM-30`) `expire` MUST succeed by marking
+  the record `broken` and dropping the lease, so the lease can always be ended and its name freed.
 - **`INV-GWM-30`** <!-- uuid: a1ee5da0-76bd-4058-8557-4ac6a2e1c8a3 --> — A worktree left `preparing`,
   `creating` or `reclaiming` with no command still working on it, or whose directory is missing while
   git still registers it, MUST be marked `broken`. "No command still working on it" MUST be decided by a

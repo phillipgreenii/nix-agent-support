@@ -490,8 +490,8 @@ func TestLeaseWorktree_missingDirectoryIsRefusedNotDispatched(t *testing.T) {
 	if err == nil || wt != "" {
 		t.Fatalf("a missing slot directory must refuse the dispatch, got wt=%q err=%v", wt, err)
 	}
-	if !errors.Is(err, gwm.ErrBroken) || !strings.Contains(err.Error(), missing) {
-		t.Errorf("error must be a broken-worktree refusal naming the slot path, got %v", err)
+	if !errors.Is(err, ErrPoolAtCapacity) || errors.Is(err, gwm.ErrBroken) || !strings.Contains(err.Error(), missing) {
+		t.Errorf("error must be a retryable decline (not a handler error) naming the slot path, got %v", err)
 	}
 	if h.run.gwm.on {
 		t.Error("a refused lease must not be recorded as held")
@@ -501,6 +501,22 @@ func TestLeaseWorktree_missingDirectoryIsRefusedNotDispatched(t *testing.T) {
 	}
 	if ev := h.events(t); !strings.Contains(ev, missing) {
 		t.Errorf("events row must show the slot path, got %s", ev)
+	}
+}
+
+// pg-gwm refuses to expire a lease still recorded as preparing; the dispatch
+// must still decline as retryable, never fail as a handler error.
+func TestLeaseWorktree_missingDirectoryWithRefusedExpireStillDeclines(t *testing.T) {
+	h := newGWMHarness(t, false)
+	missing := filepath.Join(t.TempDir(), "pristine-wt-2")
+	h.run.deps.StatDir = nil
+	h.gwm.On(gwmByVerb("lease")).Return(cmdruntest.Out(
+		`{"id":"w-2","lease_id":"l-2","worktree_path":"` + missing + `","branch":"pg-router/bd-1","name":"worker/bd-1","head":"h","renewed":true}`,
+	))
+	h.gwm.On(gwmByVerb("expire")).Return(cmdrun.Result{Code: 9, Stdout: []byte(gwmEnvelope("busy", "retry", `{}`))})
+	_, _, err := h.run.leaseWorktree(context.Background(), h.dispatchCtx(), h.role.CCPool)
+	if !errors.Is(err, ErrPoolAtCapacity) {
+		t.Fatalf("err = %v, want a retryable decline", err)
 	}
 }
 

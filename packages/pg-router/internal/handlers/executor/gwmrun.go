@@ -39,6 +39,11 @@ type gwmState struct {
 	lost      atomic.Bool
 }
 
+// errLeasedDirMissing marks a lease whose directory is gone. It is a retryable
+// decline, like a full pool: pg-gwm retires the abandoned record, so the next
+// attempt leases a fresh slot.
+var errLeasedDirMissing = errors.New("leased worktree directory is gone")
+
 func (r *ccpoolRun) gwmOn() bool { return r.gwm.on }
 
 // useGWM reports whether this dispatch leases its worktree from pg-gwm.
@@ -72,7 +77,7 @@ func (r *ccpoolRun) leaseWorktree(ctx context.Context, d DispatchContext, cc *ro
 		if xerr := r.deps.GWM.Expire(context.WithoutCancel(ctx), key); xerr != nil && !leaseOver(xerr) {
 			slog.Warn("could not expire the lease on a missing worktree", "lease", l.LeaseID, "path", l.Path, "err", xerr)
 		}
-		missing := fmt.Errorf("%w: leased worktree directory %s is missing: %v", gwm.ErrBroken, l.Path, serr)
+		missing := fmt.Errorf("%w: leased worktree directory %s is missing: %v", errLeasedDirMissing, l.Path, serr)
 		slog.Warn("dispatch declined: leased worktree directory is missing", "role", d.Role.Name, "bead", d.Item.ID, "path", l.Path, "err", serr)
 		res, mapped := r.mapGWMRefusal(ctx, d, cc, missing)
 		return "", res, mapped
@@ -113,6 +118,8 @@ func (r *ccpoolRun) mapGWMRefusal(ctx context.Context, d DispatchContext, cc *ro
 	}
 	level, wrapped := "warn", error(nil)
 	switch {
+	case errors.Is(err, errLeasedDirMissing):
+		wrapped = fmt.Errorf("%w: isolation %s: %v", ErrPoolAtCapacity, d.Item.ID, err)
 	case errors.Is(err, gwm.ErrMaxReached), errors.Is(err, gwm.ErrBusy), errors.Is(err, gwm.ErrBranchInUse):
 		wrapped = fmt.Errorf("%w: %v", ErrPoolAtCapacity, err)
 	case te != nil:
