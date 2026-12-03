@@ -76,6 +76,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: staleness
           summary: "pg-connector-issue-jira daemon has been down for over 2 minutes"
           description: "pg_connector_issue_jira_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted (pg2-nxukx8). Every pg-connector Jira call is answered unavailable meanwhile. Check the launchd entry for the daemon and read daemon.log.jsonl in its state directory."
         data:
@@ -128,6 +129,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-connector-issue-jira: a configured query has had no whole-query success for over 25 minutes"
           description: "query_last_success_age_seconds for at least one configured query has been above 1500 seconds (5 x the default query_ttl_default of 300 s, so a short throttle pause does not page) for over 5 minutes: its refreshes keep failing or are starved, so callers read stale rows. The query label names it. Check budget pauses (pg_connector_issue_jira_governor_paused), auth, and daemon.log.jsonl and events.jsonl."
         data:
@@ -140,7 +142,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (query) (pg_connector_issue_jira_query_last_success_age_seconds) unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)
+              expr: max by (query) (pg_connector_issue_jira_query_last_success_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -180,6 +182,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
           description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
         data:
@@ -224,11 +227,13 @@ groups:
         title: pg-connector-issue-jira change settle is holding
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-issue-jira: change rows have been waiting to settle without draining for over 15 minutes"
           description: "The change settle pending gauge has stayed above 0 for a trailing 10 minutes, sustained for 5 minutes (the settle timeout is 30 s by default, so pending rows normally drain in well under a minute): rows are held and consumers' reads are going back to origin. Check Jira reachability, the budget pause state (pg_connector_issue_jira_governor_paused) and daemon.log.jsonl."
         data:
@@ -272,11 +277,13 @@ groups:
         title: pg-connector-issue-jira tracked set is over its size
         condition: C
         for: 10m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-issue-jira is tracking more than __TRACKED_SET_ALERT_SIZE__ entities"
           description: "The daemon tracks more than __TRACKED_SET_ALERT_SIZE__ entities across all classes (its configured tracked_set_alert_size) for over 10 minutes, so the set it keeps fresh is larger than the size it was configured and measured for and refreshes cost more Jira calls than planned. See pg_connector_issue_jira_tracked_entities by class for which class is growing."
         data:
@@ -315,11 +322,13 @@ groups:
         title: pg-connector-issue-jira change rows without a kind
         condition: C
         for: 2m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-issue-jira has change rows without a kind"
           description: "pg_connector_issue_jira_change_rows_without_kind is above 0 for over 2 minutes: the change detector wrote rows that carry no kind, so consumers cannot route them. Any non-zero value is a defect; read daemon.log.jsonl and the change feed rows."
         data:
@@ -378,6 +387,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
           description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
         data:
@@ -430,6 +440,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira moved its store aside or refused to start in the last 10 minutes"
           description: 'The daemon logged store_moved_aside or store_refused in the last 10 minutes: its store was corrupt or unmigratable and was moved aside and recreated (the cache is rebuilt from scratch), or the store schema is newer than this binary (a downgrade) and the daemon refused to start. Inspect the lines with {service_name="pg-connector-issue-jira-daemon"} | json | change=~"store_moved_aside|store_refused" and read the cause, found_version and supported_version fields.'
         data:
@@ -477,6 +488,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira daemon: Jira rejected the credential within the last 15 minutes"
           description: 'The pg-connector-issue-jira daemon saw an authentication failure (a 401/403 from Jira, error_code unauthenticated) at least once in the last 15 minutes, so every Jira panel it feeds is empty or stale. Rotate the zr-jira keychain item, then restart the daemon. Inspect the events with {service_name="pg-connector-issue-jira-daemon"} | json | failure_class="auth" and read error.'
         data:
@@ -523,6 +535,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira daemon has been failing as unavailable for over 10 minutes"
           description: 'The pg-connector-issue-jira daemon has answered unavailable (not counting throttling) in every 5 minute window for over 10 minutes -- pjira is missing or failing, or Jira is unreachable or answering 5xx. Inspect the events with {service_name="pg-connector-issue-jira-daemon"} | json | error_code="unavailable" and read error.'
         data:
@@ -571,6 +584,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira daemon is being rate limited by Jira (HTTP 429)"
           description: 'Jira answered HTTP 429 to the pg-connector-issue-jira daemon more than twice in the last 10 minutes, sustained for 5 minutes, so Jira panels and attention data are going stale. Something is polling Jira too often. Inspect the events with {service_name="pg-connector-issue-jira-daemon"} | json | failure_class="rate_limited" and read op, purpose and group.'
         data:
@@ -619,11 +633,13 @@ groups:
         title: pg-connector-issue-jira origin budget is below its floor
         condition: C
         for: 5m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-issue-jira: Jira's remaining burst allowance has averaged below the floor for 15 minutes"
           description: "pg_connector_issue_jira_origin_headroom (Jira's X-RateLimit-Remaining minus the daemon's rate_reserve_requests floor, 20 by default) averaged below 0 over 10 minutes and stayed there for 5 minutes: other traffic on the shared tenant is using most of its burst allowance, so the governor refuses requests below the floor and callers read stale rows. Read origin_remaining, origin_limit and origin_near_limit, the status op's rate_limit block, and events.jsonl (remaining on each origin row); reduce other Jira polling or lower rate_reserve_requests only with that evidence."
         data:

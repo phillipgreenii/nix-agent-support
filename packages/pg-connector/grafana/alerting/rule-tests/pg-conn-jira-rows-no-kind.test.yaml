@@ -26,8 +26,8 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
-      # Back to 0 from 7m on.
-      - eval_time: 12m
+      # Back to 0 from 7m on; keepFiringFor 15m holds the alert until about 21m.
+      - eval_time: 30m
         alertname: pg-conn-jira-rows-no-kind
         exp_alerts: []
 
@@ -70,3 +70,20 @@ tests:
       - eval_time: 30m
         alertname: pg-conn-jira-rows-no-kind
         exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while the value is 1 keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_change_rows_without_kind{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60 _x10 1x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 72m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts:
+          - exp_labels:
+              severity: warning

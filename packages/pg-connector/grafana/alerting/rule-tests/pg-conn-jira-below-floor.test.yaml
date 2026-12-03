@@ -38,7 +38,8 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
-      - eval_time: 30m
+      # Recovered from 22m; keepFiringFor 15m holds the alert until about 37m.
+      - eval_time: 45m
         alertname: pg-conn-jira-below-floor
         exp_alerts: []
 
@@ -94,3 +95,20 @@ tests:
       - eval_time: 30m
         alertname: pg-conn-jira-below-floor
         exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while below the floor keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_origin_headroom{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "-10x60 _x10 -10x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-below-floor
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 72m
+        alertname: pg-conn-jira-below-floor
+        exp_alerts:
+          - exp_labels:
+              severity: warning

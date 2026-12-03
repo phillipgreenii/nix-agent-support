@@ -1,29 +1,32 @@
 # promtool unit tests for the pg-conn-github-query-stale alert. Run by the flake check
 # test-pg-connector-github-alert-rules, which generates rules.yml next to this file: the Grafana
 # rule's refId A wrapped as `alert: <uid>` with
-# `expr: (max by (query) (pg_connector_github_query_last_success_age_seconds)) > 240`, the rule's
-# `for: 10m` and labels, plus a recording rule `wrapped:<uid with _>` over the same expression.
+# `expr: (max by (query) (pg_connector_github_query_last_success_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 240`,
+# the rule's `for: 10m` and labels, plus a recording rule `wrapped:<uid with _>` over the same expression.
 #
-# Time model: one sample per 1m scrape, the Prometheus name of the catalog, the label `query` plus
-# the collector's service_name and job. A firing alert carries the `by` label (query) plus
-# severity; job and service_name are aggregated away.
+# Time model: one sample per 30s scrape (the awake gate needs 8 of the 10 self-scrape samples of 5m,
+# so a 1m interval could never open it), the Prometheus name of the catalog, the label `query` plus
+# the collector's service_name and job, and `up{job="prometheus"}` for the gate. A firing alert
+# carries the `by` label (query) plus severity; job and service_name are aggregated away.
 rule_files:
   - rules.yml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: an age above 240 held for the 10m for fires with the query label and severity
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "300x60"
+        values: "300x160"
     alert_rule_test:
-      # Pending since 0, not yet through `for`.
+      # Pending since the gate opens (4m), not yet through `for`.
       - eval_time: 9m
         alertname: pg-conn-github-query-stale
         exp_alerts: []
-      - eval_time: 12m
+      - eval_time: 16m
         alertname: pg-conn-github-query-stale
         exp_alerts:
           - exp_labels:
@@ -31,12 +34,14 @@ tests:
               severity: warning
 
   - name: an age of exactly 240 (the 2 x 120 s bar) and 239 never fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "240x60"
+        values: "240x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="mine",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "239x60"
+        values: "239x160"
     promql_expr_test:
       - expr: count(wrapped:pg_conn_github_query_stale)
         eval_time: 40m
@@ -47,12 +52,14 @@ tests:
         exp_alerts: []
 
   - name: an age of 241, just over the bar, fires after the for
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "241x60"
+        values: "241x160"
     alert_rule_test:
-      - eval_time: 12m
+      - eval_time: 16m
         alertname: pg-conn-github-query-stale
         exp_alerts:
           - exp_labels:
@@ -60,11 +67,13 @@ tests:
               severity: warning
 
   - name: a breach shorter than the 10m for never fires
-    interval: 1m
+    interval: 30s
     input_series:
-      # 300 for the scrapes at 0m..7m (8 samples, pending until 7m), then fresh again.
+      - series: up{job="prometheus"}
+        values: "1x160"
+      # 300 for the scrapes at 0m..7m (15 samples, pending from the gate opening), then fresh again.
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "300x7 10x60"
+        values: "300x14 10x120"
     alert_rule_test:
       - eval_time: 7m
         alertname: pg-conn-github-query-stale
@@ -77,14 +86,16 @@ tests:
         exp_alerts: []
 
   - name: only the stale query fires, a fresh neighbour stays quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "500x60"
+        values: "500x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="mine",service_name="pg-connector-github",job="pg-connector-github"}
-        values: "30x60"
+        values: "30x160"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-conn-github-query-stale
         exp_alerts:
           - exp_labels:
@@ -92,14 +103,16 @@ tests:
               severity: warning
 
   - name: the max by (query) folds duplicate series of one query (two scrape targets) into one alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="a"}
-        values: "100x60"
+        values: "100x160"
       - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="b"}
-        values: "400x60"
+        values: "400x160"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-conn-github-query-stale
         exp_alerts:
           - exp_labels:
@@ -107,11 +120,38 @@ tests:
               severity: warning
 
   - name: an absent series gives no alert (noDataState is OK for this rule)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x160"
       - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
-        values: "1x60"
+        values: "1x160"
     alert_rule_test:
       - eval_time: 30m
+        alertname: pg-conn-github-query-stale
+        exp_alerts: []
+
+  - name: a sleep (the self-scrape and the age gauge both gone for 20m) never fires, inside the gap or in the 5m after the wake
+    interval: 30s
+    input_series:
+      # The rule is pending from the gate opening and fires at about 14m. The host sleeps from 10m to
+      # 30m: the age gauge keeps its stamp-based value (300) on the first scrape after the wake,
+      # which without the gate would be an instant false alert. The gate reopens at 34m and the for
+      # starts again, so nothing fires before 44m.
+      - series: up{job="prometheus"}
+        values: "1x20 _x40 1x100"
+      - series: pg_connector_github_query_last_success_age_seconds{query="team",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "300x20 _x40 900x100"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-conn-github-query-stale
+        exp_alerts: []
+      - eval_time: 31m
+        alertname: pg-conn-github-query-stale
+        exp_alerts: []
+      - eval_time: 33m
+        alertname: pg-conn-github-query-stale
+        exp_alerts: []
+      - eval_time: 40m
         alertname: pg-conn-github-query-stale
         exp_alerts: []

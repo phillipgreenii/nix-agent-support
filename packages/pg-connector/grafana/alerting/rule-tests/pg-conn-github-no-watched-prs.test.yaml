@@ -128,3 +128,22 @@ tests:
       - eval_time: 60m
         alertname: pg-conn-github-no-watched-prs
         exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while nothing is watched keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x50 _x10 0x30"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x50 _x10 3x30"
+    alert_rule_test:
+      - eval_time: 56m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 62m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts:
+          - exp_labels:
+              severity: warning

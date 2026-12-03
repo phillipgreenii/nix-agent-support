@@ -229,3 +229,24 @@ tests:
       - eval_time: 60m
         alertname: pg-conn-github-tracked-set
         exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while over 0.8 of the limit keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_tracked_entities{class="members",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "700x50 _x10 700x30"
+      - series: pg_connector_github_tracked_entities{class="other_open",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "150x50 _x10 150x30"
+      - series: pg_connector_github_tracked_limit{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1000x50 _x10 1000x30"
+    alert_rule_test:
+      - eval_time: 56m
+        alertname: pg-conn-github-tracked-set
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 62m
+        alertname: pg-conn-github-tracked-set
+        exp_alerts:
+          - exp_labels:
+              severity: warning

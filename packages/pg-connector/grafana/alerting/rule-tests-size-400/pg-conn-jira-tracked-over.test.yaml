@@ -33,7 +33,7 @@ tests:
           - exp_labels:
               severity: warning
       # 170 in total from 14m on.
-      - eval_time: 25m
+      - eval_time: 40m
         alertname: pg-conn-jira-tracked-over
         exp_alerts: []
 

@@ -131,3 +131,20 @@ tests:
       - eval_time: 55m
         alertname: pg-conn-jira-auth-degraded
         exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while degraded keeps the alert firing, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60 _x10 1x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_labels:
+              severity: error
+      - eval_time: 72m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_labels:
+              severity: error

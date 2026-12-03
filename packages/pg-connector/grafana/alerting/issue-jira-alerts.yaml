@@ -78,6 +78,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira: Jira rejected the credential within the last 15 minutes"
           description: 'pg-connector-issue-jira saw an authentication failure (a 401/403 from Jira, or `pjira auth-status` not OK) at least once in the last 15 minutes, so every Jira panel it feeds is empty or stale. Run `pjira auth-status` and refresh the API token in pjira''s secret source. Inspect the events with {service_name="pg-connector-issue-jira"} | json | failure_class="auth" and read error or auth_state.'
         data:
@@ -125,6 +126,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira has been failing as unavailable for over 10 minutes"
           description: 'pg-connector-issue-jira has answered unavailable (not counting throttling) in every 5 minute window for over 10 minutes -- pjira is missing or failing, or Jira is unreachable or answering 5xx. Inspect the events with {service_name="pg-connector-issue-jira"} | json | error_code="unavailable" and read error.'
         data:
@@ -169,6 +171,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-issue-jira is being rate limited by Jira (HTTP 429)"
           description: 'Jira answered HTTP 429 to pg-connector-issue-jira more than twice in the last 10 minutes, sustained for 5 minutes, so Jira panels and attention data are going stale. Something is polling Jira too often (pg-router, pg-desk or SwiftBar). Inspect the events with {service_name="pg-connector-issue-jira"} | json | failure_class="rate_limited" and read op and error.'
         data:

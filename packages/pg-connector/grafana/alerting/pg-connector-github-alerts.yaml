@@ -74,6 +74,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          sleep_class: staleness
           summary: "pg-connector-github daemon has been down for over 2 minutes"
           description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted (pg2-nxukx8). Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
         data:
@@ -122,6 +123,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-connector-github: a configured query has not refreshed successfully for over 10 minutes"
           description: "query_last_success_age_seconds for at least one configured query has been above 240 seconds (2 x the largest default query_ttl, 120 s) for over 10 minutes: its refreshes keep failing or are starved, so callers read stale rows. The query label names it. Check budget pauses (pg_connector_github_governor_paused), auth, and daemon.log.jsonl."
         data:
@@ -134,7 +136,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (query) (pg_connector_github_query_last_success_age_seconds)
+              expr: max by (query) (pg_connector_github_query_last_success_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -169,6 +171,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "pg-connector-github spent more than 4000 GraphQL points in the last hour"
           description: "The daemon's GraphQL spend over the trailing hour is above 4000 points, the cutover value of graphql_points_per_hour. See pg_connector_github_budget_spent by purpose and group for what is spending it; the governor should be pausing refreshes at the cap, so a sustained breach means the cap is not holding or the configured cap is lower than this rule's literal."
         data:
@@ -181,7 +184,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: sum(increase(pg_connector_github_budget_spent{bucket="graphql"}[1h]))
+              expr: sum(increase(pg_connector_github_budget_spent{bucket="graphql"}[1h])) unless on() (max(count_over_time(pg_connector_github_budget_spent{bucket="graphql"}[1h])) < 48)
           - refId: B
             datasourceUid: __expr__
             model:
@@ -212,6 +215,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-github interactive queue has been overdue by more than 30 seconds for over 5 minutes"
           description: "The oldest overdue interactive request has been waiting more than 30 seconds for over 5 minutes, so interactive pg-connector calls are slow. Check pg_connector_github_governor_paused (a budget pause starves the queue), pg_connector_github_queue_depth and request duration, and daemon.log.jsonl."
         data:
@@ -264,6 +268,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-connector-github: a change consumer has had an unacknowledged row for over 15 minutes"
           description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_github_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
         data:
@@ -324,6 +329,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "pg-connector-github: over 20 percent of change settles failed or timed out in the last 30 minutes"
           description: "More than 20 percent of pg_connector_github_change_settle increases over 30 minutes had a result other than settled (failed or timeout), with at least 3 non-settled results, while the host stayed awake for the whole window. A timed-out settle still appends its change row, and the awaited groups are expired when the change is detected whatever the settle result, so consumers' reads may go back to origin until the groups refresh. Check GitHub reachability, gh auth, the budget pause state and daemon.log.jsonl."
         data:
@@ -376,6 +382,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: event
           summary: "pg-connector-github moved its store aside or refused to start in the last 10 minutes"
           description: 'The daemon logged store_moved_aside or store_refused in the last 10 minutes: its store was corrupt or unmigratable and was moved aside and recreated (the cache is rebuilt from scratch), or the store schema is newer than this binary (a downgrade) and the daemon refused to start. Inspect the lines with {service_name="pg-connector-github"} | json | change=~"store_moved_aside|store_refused" and read the cause, found_version and supported_version fields.'
         data:
@@ -431,11 +438,13 @@ groups:
         title: pg-connector-github tracked set or governor backlog is growing
         condition: C
         for: 30m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-github: the tracked set is near its configured limit or growing fast, or the governor backlog is high"
           description: "For over 30 minutes at least one of: the tracked set (pg_connector_github_tracked_entities, classes members and other_open) is above 0.8 of pg_connector_github_tracked_limit; it grew by more than 0.1 of the limit in a day while above 0.5 of it; or pg_connector_github_governor_backlog (queued tasks due now that have not gone out) summed over the classes is above 500. The limit caps and evicts nothing, so a breach means keep-alive refreshes will outgrow the budget. Compare the members and other_open series (`pg-connector pr inspect <id>...` answers tracked and watched for one PR), raise tracked_set_limit only after checking why the set grew, and read pg_connector_github_governor_paused for a budget pause. Suppressed while a pg-router router pause is active."
         data:
@@ -482,11 +491,13 @@ groups:
         title: pg-connector-github watches no PR while anchors are open
         condition: C
         for: 30m
+        keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-connector-github watches no pull request although open anchors exist"
           description: "pg_connector_github_watched_entities has been 0 for over 30 minutes while pg_desk_pr_open_anchors (PRs that have an open anchor) is above 0: the marking step has not watched any of them, so their changes are not tracked. Run `pg-connector pr inspect <id>...` over the open-anchor PRs (its counts line reports how many are watched), then rerun the marking step. Suppressed while a pg-router router pause is active."
         data:
@@ -558,6 +569,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-github: over 5 percent of requests in the last hour failed as unavailable"
           description: 'More than 5 percent of the requests the pg-connector-github daemon answered in the last hour (with at least 50 answered) failed with error_code unavailable: a per-op call budget is being exceeded (a killed gh or origin call, often under host load), or GitHub or the network is failing. The daemon baseline is about 0.3 percent. Inspect the failures with {service_name="pg-connector-github"} | json | kind="request" | error_code="unavailable" and read the op and error fields; check host load before raising a budget.'
         data:

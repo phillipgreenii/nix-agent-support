@@ -75,6 +75,7 @@ groups:
         labels:
           severity: error
         annotations:
+          sleep_class: event
           summary: "pg-connector-thread-slack: claude or the Slack MCP reported an authentication failure within the last 15 minutes"
           description: 'pg-connector-thread-slack saw an authentication failure from claude -p at least once in the last 15 minutes, so every Slack thread panel it feeds is empty or stale. Run `claude` interactively and check `/login` and `/mcp` (the Slack server may need re-authentication). Inspect the events with {service_name="pg-connector-thread-slack"} | json | failure_class="auth" and read the error field.'
         data:
@@ -143,6 +144,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: event
           summary: "pg-connector-thread-slack failed as unavailable 3 or more times within the last 90 minutes"
           description: 'pg-connector-thread-slack answered unavailable (not counting authentication failures) 3 or more times within the last 90 minutes. It is polled about every 30 minutes, so that is roughly three failing polls in a row -- claude is missing or failing, the Slack MCP is not configured or not answering, a spend limit was hit, or the model is not returning the requested JSON. A single failed poll does not alert; the alert clears within 90 minutes of the last failure. Inspect the events with {service_name="pg-connector-thread-slack"} | json | error_code="unavailable" and read failure_stage and error.'
         data:

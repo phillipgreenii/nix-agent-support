@@ -128,3 +128,26 @@ tests:
       - eval_time: 90m
         alertname: pg-conn-github-spend-over-cap
         exp_alerts: []
+
+  - name: a long sleep (80m of battery gaps) never fires, inside the gap or in the 10m after the wake (the coverage gate is closed)
+    interval: 1m
+    input_series:
+      # The rule is rewritten as `... unless on() (max(count_over_time(<graphql series>[1h])) < 48)`:
+      # fewer than 48 samples in the hour (40 percent of the 120 a 30s scrape gives) closes the gate.
+      # 64 a minute until the sleep at 30m, then the counter resumes after 80m with all the spend of
+      # the gap in one step (5120 more): the 1h increase right after the wake is far over 4000, but the
+      # window holds only a handful of samples.
+      - series: up{job="prometheus"}
+        values: "1x30 _x80 1x80"
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+64x30 _x80 7040+64x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+      - eval_time: 112m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+      - eval_time: 118m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
