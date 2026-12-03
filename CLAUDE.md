@@ -378,6 +378,16 @@ While a file is missing the wrapper (`dashboard-start.sh`) logs one line and exi
 creates the files and never overwrites. Read `home/programs/hermes/README.md`; checks:
 `test-hermes-dashboard-init` and the opt-in `integration-checks.hermes-dashboard-login`.
 
+Observability (`observability.logDir`, `observability.otlpEndpoint`): the managed scope carries the OTLP
+export, the gateway-health export and a `post_tool_call` hook (`hermes-tool-call-log`); `hermes-decision-record`
+and `hermes-usage-export` are on the user's PATH. All three write JSONL under `logDir/<source>/`, and
+`darwin/modules/hermes` (which follows the HM flag like the pg-task-focus module) registers the same
+paths as log sources, plus Hermes's own `errors.log` raw, and the rule file
+`home/programs/hermes/alerting/hermes-alerts.yaml` (series named as the collector's
+UnderscoreEscapingWithoutSuffixes translation spells them). A new rule uid must also be classified in the
+deployment's probe registration. Checks: `test-hermes-darwin-module`, `test-hermes-observability`,
+`test-hermes-alert-rules`.
+
 ### pg-repo-runner alerts and dashboard
 
 `darwin/modules/pg-repo-runner` registers `packages/pg-repo-runner/grafana/alerting/alerts.yaml` (seven rules over
