@@ -12,6 +12,7 @@ import (
 	"github.com/phillipgreenii/beads-exporter/internal/failure"
 	"github.com/phillipgreenii/beads-exporter/internal/metrics"
 	"github.com/phillipgreenii/beads-exporter/internal/queue"
+	"github.com/phillipgreenii/x/scrapesnap/scrapetest"
 )
 
 func mustQueue(t *testing.T, name string, args ...string) queue.Queue {
@@ -390,18 +391,14 @@ func TestScrapeNeverBlocksAndSeesThePreviousSnapshot(t *testing.T) {
 	c, mp := newCollector(clock, dbs, nil)
 	mp.Init(context.Background(), dbs)
 	c.RunPass(context.Background(), PassMain)
-	before := len(c.Snapshot().Samples())
-	if before == 0 {
+	if len(c.Snapshot().Samples()) == 0 {
 		t.Fatal("no samples after the first cycle")
 	}
 
-	block := make(chan struct{})
-	entered := make(chan struct{})
-	var once sync.Once
+	gate := scrapetest.NewGate(t)
 	ad.onCall = func(name string) error {
 		if name == "list" {
-			once.Do(func() { close(entered) })
-			<-block
+			return gate.Hold(context.Background())
 		}
 		return nil
 	}
@@ -410,20 +407,19 @@ func TestScrapeNeverBlocksAndSeesThePreviousSnapshot(t *testing.T) {
 		c.RunPass(context.Background(), PassMain)
 		close(done)
 	}()
-	<-entered
+	t.Cleanup(func() { gate.Release(); <-done })
 
-	got := make(chan int, 1)
-	go func() { got <- len(c.Snapshot().Samples()) }()
-	select {
-	case n := <-got:
-		if n != before {
-			t.Fatalf("scrape during a cycle saw %d samples, want the previous snapshot's %d", n, before)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("scrape blocked on a running cycle")
-	}
-	close(block)
-	<-done
+	scrapetest.CollectNotBlocked(
+		t, func(context.Context) ([]string, error) {
+			var names []string
+			for _, s := range c.Snapshot().Samples() {
+				names = append(names, s.Family)
+			}
+			return names, nil
+		}, gate,
+		scrapetest.WithHangGuard(5*time.Second),
+		scrapetest.WantSeries(metrics.FamExporterUp),
+	)
 }
 
 func TestInterruptedRunRecordsNothing(t *testing.T) {
