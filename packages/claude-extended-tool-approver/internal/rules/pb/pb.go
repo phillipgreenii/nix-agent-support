@@ -23,6 +23,9 @@
 //	drain isolate               --bead V --repo V --json --actor V --isolation V --session V --git-timeout V
 //	drain reclaim               --bead V --repo V --actor V --branch V --git-timeout V --json
 //	drain claim-next            --actor V --dir V --ready-arg V --skip V --retries V --json
+//	                            --descendant-of V --label V --priority V --parent V --type V
+//	                            --scratchpad V
+//	drain container-hit         --bead V --actor V --scratchpad V --dir V --json
 //	drain release               --bead V --repo V --landed V --json
 //	drain start                 --scratchpad V --detail V --prime --dir V --json
 //	drain show                  --bead V --actor V --probe --design --dir V --json
@@ -40,13 +43,14 @@
 //
 // NOT approved (abstain): any other verb or flag (notably gate check
 // --stale-handler, --stale-after, --last-n, --strict, pb completion, pb help), a
-// positional operand, a glued --flag=value, an end-of-options "--", a missing or
+// positional operand, a glued --flag=value (except --ready-arg=--label|priority|parent|type=V on claim-next), an end-of-options "--", a missing or
 // dash-leading flag value, an absolute-path executable, and any leaf with a
 // redirection, process substitution, heredoc or live expansion.
 package pb
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
@@ -111,6 +115,11 @@ var leaves = map[string]spec{
 	"drain claim-next": {
 		"--actor": true, "--dir": true, "--ready-arg": true, "--skip": true,
 		"--retries": true, "--json": false,
+		"--descendant-of": true, "--label": true, "--priority": true,
+		"--parent": true, "--type": true, "--scratchpad": true,
+	},
+	"drain container-hit": {
+		"--bead": true, "--actor": true, "--scratchpad": true, "--dir": true, "--json": false,
 	},
 	"drain start": {
 		"--scratchpad": true, "--detail": true, "--prime": false, "--dir": true, "--json": false,
@@ -148,7 +157,14 @@ var leaves = map[string]spec{
 // a quoted sentence ('two words') reaches it as one space-bearing token that
 // plain() alone would approve; these verbs take ids, paths and closed words
 // only, so a value with whitespace is free text and abstains.
-var tokenOnly = map[string]bool{"drain start": true, "drain show": true, "drain renew": true}
+var tokenOnly = map[string]bool{
+	"drain start": true, "drain show": true, "drain renew": true,
+	"drain container-hit": true, "drain claim-next": true,
+}
+
+// readyArgGlued matches the glued narrowing form --ready-arg=--label=x: only
+// the four typed narrowing flags of bd ready, each with a plain token value.
+var readyArgGlued = regexp.MustCompile(`^--ready-arg=--(label|priority|parent|type)=[A-Za-z0-9._,:+-]+$`)
 
 var groups = map[string]bool{"drain": true, "gate": true, "unstick": true}
 
@@ -178,6 +194,9 @@ func classify(args []string) (string, bool) {
 			return "", false
 		}
 		if isHelp(a) {
+			continue
+		}
+		if path == "drain claim-next" && readyArgGlued.MatchString(a) {
 			continue
 		}
 		takesValue, known := flags[a]

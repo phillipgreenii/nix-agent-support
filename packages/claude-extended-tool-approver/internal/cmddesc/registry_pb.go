@@ -115,6 +115,8 @@ func pbDrainClaimNext() CommandSchema {
 	s := pbLeaf("drain claim-next", map[string]FlagSpec{
 		"--actor": literal1, "--dir": literal1, "--ready-arg": literal1,
 		"--skip": literal1, "--retries": literal1, "--json": inert,
+		"--descendant-of": literal1, "--label": literal1, "--priority": literal1,
+		"--parent": literal1, "--type": literal1, "--scratchpad": literal1,
 	})
 	s.Provenance = "pb drain claim-next --help (pb built from packages/pb, cmd/pb/drain_claim_next.go, 2026-12-01)"
 	return s
@@ -149,6 +151,16 @@ func pbDrainRenew() CommandSchema {
 		"--bead": literal1, "--repo": literal1, "--isolation": literal1, "--json": inert,
 	})
 	s.Provenance = "pb drain renew --help (pb built from packages/pb, cmd/pb/drain_renew.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainContainerHit is `pb drain container-hit` (the container-guard response).
+func pbDrainContainerHit() CommandSchema {
+	s := pbLeaf("drain container-hit", map[string]FlagSpec{
+		"--bead": literal1, "--actor": literal1, "--scratchpad": literal1,
+		"--dir": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain container-hit --help (pb built from packages/pb, cmd/pb/drain_container_hit.go, 2026-12-03)"
 	return s
 }
 
@@ -223,11 +235,12 @@ var pbSchema = CommandSchema{
 			// reclaim` (pg2-v3hsj). It post-dates the pb binary the other leaves
 			// were verified against, so its flags come from the source-built
 			// `pb drain reclaim --help` (packages/pb).
-			"reclaim":    pbDrainReclaim(),
-			"claim-next": pbDrainClaimNext(),
-			"start":      pbDrainStart(),
-			"show":       pbDrainShow(),
-			"renew":      pbDrainRenew(),
+			"reclaim":       pbDrainReclaim(),
+			"claim-next":    pbDrainClaimNext(),
+			"start":         pbDrainStart(),
+			"show":          pbDrainShow(),
+			"renew":         pbDrainRenew(),
+			"container-hit": pbDrainContainerHit(),
 			"release": pbLeaf("drain release", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1,
 				"--landed": literal1, "--json": inert,

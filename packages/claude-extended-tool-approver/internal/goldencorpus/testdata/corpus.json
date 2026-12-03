@@ -9031,6 +9031,139 @@
     "notes": "Pin: a quoted value with a space is free text and must not approve."
   },
   {
+    "case": "pb_plugin_pb_drain_container_hit",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain container-hit --bead example-1 --actor sess-1-drain --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain container guard: the whole hit response in one call."
+  },
+  {
+    "case": "pb_plugin_pb_drain_claim_next_descendant",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain claim-next --actor sess-1-drain --descendant-of example-e --label a --priority 2 --type task --scratchpad /tmp/claude-1/-proj/11111111-2222-4333-8444-555555555555/drain"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the epic drill-down and typed narrowing flags."
+  },
+  {
+    "case": "pb_plugin_pb_drain_claim_next_ready_arg_glued",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain claim-next --actor sess-1-drain --ready-arg=--label=x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "The glued narrowing form of --ready-arg is approved (typed narrowing flags only)."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_claim_next_ready_arg_glued_other_flag",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain claim-next --actor sess-1-drain --ready-arg=--assignee=x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a glued --ready-arg value outside the four typed narrowing flags must not approve."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_claim_next_ready_arg_glued_substitution",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain claim-next --actor sess-1-drain --ready-arg=--label=$(id)"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a command substitution in a glued --ready-arg value must not approve."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_claim_next_free_text_label",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain claim-next --actor sess-1-drain --label \"two words\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a quoted value with a space is free text and must not approve."
+  },
+  {
+    "case": "pb_plugin_pin_pb_drain_container_hit_free_text_actor",
+    "tags": ["pb-plugin-instructed", "pin"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain container-hit --bead example-1 --actor \"an actor\" --scratchpad /tmp/s"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: a quoted value with a space is free text and must not approve."
+  },
+  {
     "case": "pb_plugin_pb_actor_drain",
     "tags": ["pb-plugin-instructed", "pg2-28vjm"],
     "tool_input": {
