@@ -24,7 +24,7 @@ moves to the bottom of the mod lines. The `displayName` and `title` manifest key
 
 An empty string does not clear the row: the prefix still draws, a bare "⚠ pgd:". The documented
 clear is `$.ui.status(undefined)` (the typings declare `status: (text: string | undefined) => void`
-and say `undefined` removes the row). **Docs only**: this comes from the typings, not verified live.
+and say `undefined` removes the row). **Verified live 2026-12-03**: the row is removed.
 
 Consequence: the status line is for short, focused alerts only, and one plugin SHOULD own all of
 them as one line it fits itself.
@@ -89,7 +89,7 @@ Consequence: the model button applies directly; the effort and wrap-up buttons p
 Partly verified live. `$.env.set` on fixed string-literal names is visible to later child processes
 and to `!` shell commands; a headless run set and unset both a made-up name and `AWS_PROFILE` with
 no denial, and an interactive `!` command saw a made-up name. `AWS_PROFILE` was not tried
-interactively. A model-run Bash call was not directly confirmed (open item below).
+interactively. A model-run Bash call seeing it was confirmed live 2026-12-03.
 
 Consequence: an assume action can set a fixed list of variables.
 
@@ -183,26 +183,27 @@ them.
 - Whether `$.fs` reads `.git/HEAD` and the `.git` worktree pointer file as expected.
 - Whether a contributed button press can run an action (data cannot carry a callback; a command name
   or event may be needed).
-- A model-run Bash call seeing a variable from `$.env.set`.
 - Whether the plugin store is safe under concurrent writers from many sessions, and how fresh one
   session's write is for another.
-- Whether OTLP over `$.http.fetch` is allowed under the managed web policy, and what first-class mod
-  telemetry would take.
+- What first-class mod telemetry would take. (OTLP over `$.http.fetch` to a non-loopback endpoint is
+  allowed under the managed web policy: observed 2026-12-03.)
 - Whether a rename can be detected by hooking the built-in `/rename` command, which would let the
   name refresh on demand and not on a timer.
 - Whether the `PromptHint` or `SessionMode` sites accept a colored multi-row tree (not needed for
   this design).
-- Verify live that `$.ui.status(undefined)` removes the status row (docs only so far).
 - The assume expiry source and whether the four variables suffice, the wrap-up command text, and the
   alert thresholds. The plugin name `pgd` (operator ruling 2026-11-06) is accepted for now and MAY
   change later; bead links are deferred until a target exists.
 
-Still unverified live as of 2026-11-12 (an agent session could not start tmux or `claude`, so none of
-these was driven): `$.ui.status(undefined)` clearing the row, a model-run Bash call seeing
-`$.env.set`, cross-plugin tabs, and OTLP to a non-loopback endpoint. The 200k marker and limit
-colors at a real reading of 80 percent or more need a real session over that size, and a real
-drain-beads run showing its mode button spans many turns; neither is something a throwaway session
-reproduces.
+Verified live on 2026-12-03 (Claude Code 2.1.333, scratch interactive sessions in a private tmux):
+`$.ui.status(undefined)` removes the row, a model-run Bash call sees a variable set by `$.env.set`,
+cross-plugin pane tabs share one tab strip, OTLP over `$.http.fetch` to a non-loopback https
+endpoint is allowed, `reviewDecision` reads `APPROVED` and `REVIEW_REQUIRED` on real PRs, and the
+session-mode button draws for drain-beads and wrap-up records.
+
+Still open and needing real use: the 200k marker and limit colors at a real reading of 80 percent or
+more (a session over that size). Whether the 5 s session-mode poll redraws in the middle of a long
+turn was not isolated.
 
 ## Spike results
 
@@ -225,14 +226,14 @@ date.
 
 ### Clearing the status row
 
-- result: docs only, not observed live. The typings declare `$.ui.status` as
+- result: verified live 2026-12-03 on 2.1.333: `undefined` removes the row with no bare prefix
+  left. The typings declare `$.ui.status` as
   `(text: string | undefined) => void` and say `undefined` removes the row. An empty string sets an
   empty row, so the engine still draws the prefix: a bare "⚠ pgd:".
 - version: typings bundled with 2.1.318
 - date: 2026-11-09
 - consequence: the `pgd` alert hook calls `$.ui.status(undefined)` when no alert is true, and always
-  sends one call on the first render after a load. Whether `undefined` really removes the row is an
-  open item above.
+  sends one call on the first render after a load.
 
 ### Render hook: strings, images and mermaid fences
 

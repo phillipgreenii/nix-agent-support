@@ -875,15 +875,15 @@ review".
 
 - Whether a contributed button press can run an action (data cannot carry a
   callback; a command name or event may be needed).
-- A model-run Bash call seeing a variable from `$.env.set` (not driven as of
-  2026-11-12: an agent session could not start tmux or `claude`).
-- That `$.ui.status(undefined)` clears the row, and that tabs from two
-  different plugins coexist (same reason).
+- Verified live 2026-12-03 (Claude Code 2.1.333): a model-run Bash call sees a
+  variable from `$.env.set`; `$.ui.status(undefined)` clears the row; tabs from
+  two different plugins share one strip; OTLP over `$.http.fetch` to a
+  non-loopback https endpoint is allowed; the session-mode button draws for
+  drain-beads and wrap-up records.
 - The 200k marker and limit colors at a real reading of 80 percent or more
-  (need a real session over that size), and a real drain-beads run showing its
-  mode button (spans many turns).
-- Whether OTLP over `$.http.fetch` is allowed under the managed web policy, and
-  what first-class mod telemetry would take.
+  (need a real session over that size), and whether the session-mode poll
+  redraws mid-turn.
+- What first-class mod telemetry would take.
 - Whether the `PromptHint` or `SessionMode` sites accept a colored multi-row
   tree (not needed for this design), and which of them keeps drawing while the
   band is collapsed (the alert row's width source).
