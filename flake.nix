@@ -19462,7 +19462,7 @@
               # the terminal flake.
               test-pg-connector-github-hm-launchd =
                 let
-                  r = import ./tests/pg-connector-github-hm-launchd.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-connector-github-hm-launchd.nix { inherit lib pkgs launchdBackgroundBand; };
                   fakeGh = pkgs.runCommand "fake-gh" { } ''
                     mkdir -p $out/bin
                     cp ${./packages/pg-connector/cmd/pg-connector-github/internal/serve/testdata/fake-gh.sh} $out/bin/gh
@@ -19590,7 +19590,9 @@
               # launchd registration itself is only proven at the terminal flake.
               test-pg-connector-issue-jira-hm-launchd =
                 let
-                  r = import ./tests/pg-connector-issue-jira-hm-launchd.nix { inherit lib pkgs; };
+                  r = import ./tests/pg-connector-issue-jira-hm-launchd.nix {
+                    inherit lib pkgs launchdBackgroundBand;
+                  };
                   binary = "${r.live.package}/bin/pg-connector-issue-jira";
                 in
                 pkgs.runCommand "pg-connector-issue-jira-hm-launchd"

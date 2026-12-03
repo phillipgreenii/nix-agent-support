@@ -8,9 +8,13 @@
 #
 # Scenario builders come from tests/pg-connector-home-render.nix (`harness`).
 # All values are EXAMPLE values.
-{ lib, pkgs }:
+{
+  lib,
+  pkgs,
+  launchdBackgroundBand,
+}:
 let
-  inherit (import ./pg-connector-home-render.nix { inherit lib pkgs; }) harness;
+  inherit (import ./pg-connector-home-render.nix { inherit lib pkgs launchdBackgroundBand; }) harness;
   inherit (harness)
     evaluateWith
     githubRegistry
