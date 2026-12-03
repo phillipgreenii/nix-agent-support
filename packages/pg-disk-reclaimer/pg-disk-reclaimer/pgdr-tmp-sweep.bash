@@ -222,12 +222,18 @@ pgdr_tmp_capture() {
     pgdr_tmp_log "refusing: lsof printed nothing (liveness unknown)"
     return 2
   fi
-  _PGDR_LSOF="$(printf '%s\n' "$lsof_out" | sed -n 's/^n//p')"
+  # Only open files under the root can match a unit, so the (often MB-sized)
+  # list is cut to those lines here: every later per-unit match then scans a
+  # few lines, not the whole machine's open files.
+  _PGDR_LSOF="$(printf '%s\n' "$lsof_out" | sed -n 's/^n//p' | grep -F -- "${_PGDR_TMP_ROOT:-/}" || true)"
   _PGDR_LSOF=$'\n'"$_PGDR_LSOF"$'\n'
   if [ "$liveness" = claude-session ]; then
     _PGDR_LIVE_UUIDS="$(printf '%s\n' "$_PGDR_PS" | pgdr_tmp_uuid_tokens)"
     _PGDR_LIVE_UUIDS=$'\n'"$_PGDR_LIVE_UUIDS"$'\n'
   fi
+  # The same cut for argv: a unit path can only occur in a line that names the
+  # root (physical or as given). The uuid tokens above were taken from every line.
+  _PGDR_PS="$(printf '%s\n' "$_PGDR_PS" | grep -F -e "${_PGDR_TMP_ROOT:-/}" -e "${_PGDR_ROOT_GIVEN:-/}" || true)"
   return 0
 }
 
@@ -266,6 +272,10 @@ pgdr_tmp_has_special() {
   [ -n "$out" ]
 }
 
+# A uuid-shaped substring (case-insensitive hex); the cheap screen before the exact
+# token test of pgdr_tmp_uuid_tokens.
+_PGDR_UUID_SHAPE='[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}'
+
 # pgdr_tmp_live UNIT NAME: true when a liveness guard keeps the unit.
 pgdr_tmp_live() {
   local u="${1:-}" name="${2:-}" logical tok
@@ -273,13 +283,23 @@ pgdr_tmp_live() {
   if [ "${_PGDR_ROOT_GIVEN:-}" != "${_PGDR_TMP_ROOT:-}" ]; then
     logical="${_PGDR_ROOT_GIVEN%/}${u#"$_PGDR_TMP_ROOT"}"
   fi
-  if [[ $_PGDR_PS == *"$u"* ]] || [[ $_PGDR_PS == *"$logical"* ]]; then
-    return 0
+  # Under a directory no process argv or open file names (_PGDR_COLD_DIR, from
+  # pgdr_tmp_cold_dir), no unit can match by path: skip the two scans of the
+  # captured text, which are large when agents' command lines mention the root.
+  if [ -z "${_PGDR_COLD_DIR:-}" ] || [ "${u%/*}" != "$_PGDR_COLD_DIR" ]; then
+    if [[ $_PGDR_PS == *"$u"* ]] || [[ $_PGDR_PS == *"$logical"* ]]; then
+      return 0
+    fi
+    if [[ $_PGDR_LSOF == *$'\n'"$u"$'\n'* ]] || [[ $_PGDR_LSOF == *$'\n'"$u"/* ]]; then
+      return 0
+    fi
   fi
-  if [[ $_PGDR_LSOF == *$'\n'"$u"$'\n'* ]] || [[ $_PGDR_LSOF == *$'\n'"$u"/* ]]; then
-    return 0
-  fi
-  if [ "${_PGDR_LIVENESS:-}" = claude-session ] && [ "${#name}" -ge 36 ]; then
+  # The tokenizer below is three process forks, so a name that cannot hold a
+  # uuid at all (a 64-hex build cache file name is 36+ characters long) is
+  # screened out with a bash regex first: ~100k such units made the sweep outrun
+  # its time limit. Any name holding a uuid token matches the screen.
+  if [ "${_PGDR_LIVENESS:-}" = claude-session ] && [ "${#name}" -ge 36 ] &&
+    [[ $name =~ $_PGDR_UUID_SHAPE ]]; then
     while IFS= read -r tok; do
       [ -n "$tok" ] || continue
       if [[ $_PGDR_LIVE_UUIDS == *$'\n'"$tok"$'\n'* ]]; then
@@ -311,6 +331,51 @@ pgdr_tmp_children() {
   done < <(find "${1:-}" -mindepth 1 -maxdepth 1 -print0 2>/dev/null)
 }
 
+# pgdr_tmp_cold_dir DIR: sets _PGDR_COLD_DIR to DIR when no captured process argv
+# and no captured open file mentions DIR (physical or as given), else to "". A
+# unit's path contains its parent's path, so such a parent has no path-live unit.
+pgdr_tmp_cold_dir() {
+  local d="${1:-}" logical
+  logical="${_PGDR_ROOT_GIVEN%/}${d#"$_PGDR_TMP_ROOT"}"
+  _PGDR_COLD_DIR=""
+  if [[ $_PGDR_PS == *"$d"* ]] || [[ $_PGDR_PS == *"$logical"* ]] || [[ $_PGDR_LSOF == *"$d"* ]]; then
+    return 0
+  fi
+  _PGDR_COLD_DIR="$d"
+}
+
+# pgdr_tmp_busy_scan DIR: ONE find over DIR's whole subtree records which of its
+# immediate children hold (or are) something fresh, a socket or a FIFO, into
+# _PGDR_BUSY (newline-wrapped child names) and sets _PGDR_BUSY_DIR to DIR. Judging
+# the units of a directory one by one costs two find runs per unit, which for a
+# scratch tree of ~100k tiny files (go build caches) took over half an hour; this
+# is one run per directory. Fail closed: when find fails, every child is busy.
+pgdr_tmp_busy_scan() {
+  local d="${1:-}" p rel
+  _PGDR_BUSY=$'\n'
+  _PGDR_BUSY_DIR="$d"
+  _PGDR_BUSY_FAIL=0
+  while IFS= read -r -d '' p; do
+    rel="${p#"$d"/}"
+    case "$_PGDR_BUSY" in *$'\n'"${rel%%/*}"$'\n'*) continue ;; esac
+    _PGDR_BUSY+="${rel%%/*}"$'\n'
+  done < <(find "$d" -mindepth 1 \( -mmin "-$_PGDR_IDLE" -o -type s -o -type p \) -print0 2>/dev/null || printf 'FAIL\0')
+  case "$_PGDR_BUSY" in *$'\n'FAIL$'\n'*) _PGDR_BUSY_FAIL=1 ;; esac
+}
+
+# pgdr_tmp_busy UNIT: true when UNIT is fresh or holds a socket or FIFO (or that
+# cannot be told). Uses the batched scan when UNIT's parent is the scanned dir.
+pgdr_tmp_busy() {
+  local u="${1:-}"
+  if [ -n "${_PGDR_BUSY_DIR:-}" ] && [ "${u%/*}" = "$_PGDR_BUSY_DIR" ]; then
+    [ "$_PGDR_BUSY_FAIL" -eq 1 ] && return 0
+    case "$_PGDR_BUSY" in *$'\n'"${u##*/}"$'\n'*) return 0 ;; esac
+    return 1
+  fi
+  pgdr_tmp_has_special "$u" && return 0
+  pgdr_tmp_fresh "$u" "$_PGDR_IDLE"
+}
+
 # pgdr_tmp_unit UNIT: judge, and in apply mode remove, one unit. Returns 0 when
 # the unit was removed (or, in dry mode, would be), 1 when it is kept. Reads and
 # updates the counters of pgdr_tmp_sweep (bash dynamic scope).
@@ -331,12 +396,8 @@ pgdr_tmp_unit() {
     n_kept=$((n_kept + 1))
     return 1
   fi
-  if pgdr_tmp_has_special "$u"; then
-    [ -z "${PGDR_TMP_SWEEP_VERBOSE:-}" ] || pgdr_tmp_log "keep (socket or FIFO): $(pgdr_tmp_flat "$u")"
-    n_kept=$((n_kept + 1))
-    return 1
-  fi
-  if pgdr_tmp_fresh "$u" "$_PGDR_IDLE"; then
+  if pgdr_tmp_busy "$u"; then
+    [ -z "${PGDR_TMP_SWEEP_VERBOSE:-}" ] || pgdr_tmp_log "keep (fresh, socket or FIFO): $(pgdr_tmp_flat "$u")"
     n_kept=$((n_kept + 1))
     return 1
   fi
@@ -422,6 +483,7 @@ pgdr_tmp_sweep() {
   local LC_ALL=C
   local _PGDR_MODE="${1:-}" _PGDR_ROOT_GIVEN="${2:-}" marker="${3:-}" base="${4:-}"
   local _PGDR_IDLE="${5:-}" depth="${6:-}" _PGDR_LIVENESS="${7:-}"
+  local _PGDR_COLD_DIR="" _PGDR_BUSY="" _PGDR_BUSY_DIR="" _PGDR_BUSY_FAIL=0
   local _PGDR_TMP_ROOT="" _PGDR_PS="" _PGDR_LSOF="" _PGDR_LIVE_UUIDS=""
   local -a _PGDR_K0=() _PGDR_K1=() _PGDR_K2=() _PGDR_K3=()
   local n_removed=0 n_kept=0 n_skipped=0 n_failed=0 n_dirs=0 n_seq=0 rc
@@ -522,6 +584,8 @@ pgdr_tmp_sweep() {
         pre2="$(pgdr_tmp_idle_pre "$k2")"
         kept2=0
         pgdr_tmp_children "$k2" 3
+        pgdr_tmp_busy_scan "$k2"
+        pgdr_tmp_cold_dir "$k2"
         for k3 in ${_PGDR_K3[@]+"${_PGDR_K3[@]}"}; do
           case "${k3##*/}" in .sweeping.*)
             kept2=$((kept2 + 1))
@@ -534,6 +598,8 @@ pgdr_tmp_sweep() {
             pgdr_tmp_unit "$k3" || kept2=$((kept2 + 1))
           fi
         done
+        _PGDR_BUSY_DIR=""
+        _PGDR_COLD_DIR=""
         pgdr_tmp_dir_done "$k2" "$pre2" "$kept2" || kept1=$((kept1 + 1))
       else
         kept1=$((kept1 + 1))

@@ -65,6 +65,13 @@ contract; in short:
   never followed or removed. The root's marker and every `.sweeping.*` name are never
   candidates; at depth 1 a top-level `claude-*` entry is skipped unconditionally (a
   safeguard in case Claude's tree is ever pointed at `build_tmp`).
+- Cost is bounded per directory, not per unit: at depth 3 one `find` per
+  `<a>/<b>` directory records which units are fresh or hold a socket or FIFO, the
+  captured `ps`/`lsof` text is cut to lines naming the root and only scanned for a
+  directory it mentions, and the uuid screen for a session name is a bash regex
+  before the tokenizer (three forks) runs. A scratch tree holding ~300k Go build
+  cache files (`go-build-*`) once made the item outrun its 1800 s limit on every
+  scheduled run, so it was killed before it freed anything; the verdicts are unchanged.
 - The root guard refuses (exit 2, nothing removed) unless the root is an absolute,
   non-symlink directory owned by the user, at least three path components deep, not
   `$HOME` or an ancestor of it, with the asserted basename, mode `0700` and its marker file.

@@ -1106,3 +1106,62 @@ jobpath() {
   [[ $output != *"refusing"* ]]
   listed "$ROOT/oldfile"
 }
+
+@test "claude-code-tmp: many depth-3 units in one directory are judged with a bounded number of find runs, and the verdicts are unchanged" {
+  need_ps
+  mkclaude
+  local i real
+  real="$(command -v find)"
+  mkdir -p "$ROOT/claude-1/proj"
+  for i in $(seq 1 40); do
+    mkdir "$ROOT/claude-1/proj/u$i"
+    : >"$ROOT/claude-1/proj/u$i/f"
+  done
+  mkfifo "$ROOT/claude-1/proj/u7/p"
+  age "$ROOT/claude-1" 100000
+  touch "$ROOT/claude-1/proj/u3/f"
+  touch "$ROOT/claude-1/proj/u9"
+  # every find run is logged; a per-unit judge would run find several times per unit
+  shim find "echo x >>'$FX/find.count'; exec '$real' \"\$@\""
+  SWEEP_PATH="$SHIM:$PATH" csweep dry 60
+  [ "$status" -eq 0 ]
+  [ "$(wc -l <"$FX/find.count")" -le 20 ]
+  listed "$ROOT/claude-1/proj/u1"
+  listed "$ROOT/claude-1/proj/u40"
+  refute listed "$ROOT/claude-1/proj/u3"
+  refute listed "$ROOT/claude-1/proj/u7"
+  refute listed "$ROOT/claude-1/proj/u9"
+  : >"$FX/find.count"
+  SWEEP_PATH="$SHIM:$PATH" csweep apply 60
+  [ "$status" -eq 0 ]
+  # apply re-checks each REMOVED unit once after the quarantine rename (38 here)
+  [ "$(wc -l <"$FX/find.count")" -le 60 ]
+  [ ! -e "$ROOT/claude-1/proj/u1" ]
+  [ -d "$ROOT/claude-1/proj/u3" ]
+  [ -p "$ROOT/claude-1/proj/u7/p" ]
+  [ -e "$ROOT/claude-1/proj/u9" ]
+}
+
+@test "claude-code-tmp: a live process's argv path or open file keeps only its own unit among many in one directory" {
+  need_python
+  need_ps
+  mkclaude
+  local i
+  mkdir -p "$ROOT/claude-1/proj"
+  for i in 1 2 3; do
+    mkdir "$ROOT/claude-1/proj/u$i"
+    : >"$ROOT/claude-1/proj/u$i/f"
+  done
+  age "$ROOT/claude-1" 100000
+  spawn "$ROOT/claude-1/proj/u2"
+  (cd "$ROOT/claude-1/proj/u3" && holder) >/dev/null 2>&1 &
+  echo $! >>"$PIDS"
+  for _ in $(seq 1 300); do
+    lsof -n -w -d cwd -Fn 2>/dev/null | grep -qxF "n$ROOT/claude-1/proj/u3" && break
+  done
+  csweep dry 60
+  [ "$status" -eq 0 ]
+  listed "$ROOT/claude-1/proj/u1"
+  refute listed "$ROOT/claude-1/proj/u2"
+  refute listed "$ROOT/claude-1/proj/u3"
+}
