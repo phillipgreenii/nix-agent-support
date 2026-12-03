@@ -18,6 +18,7 @@
     ./modules/pg-rescue
     ./modules/pg-desk-serve
     ./modules/pg-task-focus
+    ./modules/hermes
     ./modules/pg-keep-awake
     ./modules/pg-origin-guard
     ./modules/pg-review

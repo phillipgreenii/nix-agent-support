@@ -1,0 +1,202 @@
+# Hermes unified-alerting rules (design 7.10), registered by darwin/modules/hermes through
+# phillipgreenii.observability.alertRuleFiles. Delivery is Grafana's notification policy.
+#
+# METRIC NAMES. Hermes exports its gateway-health gauges over OTLP with dotted names
+# (`hermes.gateway.up`, `hermes.cron.scheduler.heartbeat_age_seconds`, `hermes.cron.jobs.overdue`;
+# agent/monitoring/gateway_health_export.py). The local collector's prometheusremotewrite exporter
+# runs with translation_strategy UnderscoreEscapingWithoutSuffixes (nix-support-apps,
+# darwin/services/otelcol/config.yaml.nix), the strategy every OTLP metric in these repos arrives
+# under (see packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml): dots become
+# underscores and NO unit suffix or `_total` is added. So the series are
+#   hermes.gateway.up                                 -> hermes_gateway_up
+#   hermes.cron.scheduler.heartbeat_age_seconds       -> hermes_cron_scheduler_heartbeat_age_seconds
+#   hermes.cron.jobs.overdue                          -> hermes_cron_jobs_overdue
+# (the second keeps its own `_seconds`; nothing is appended to it). Hermes declares no unit on
+# these gauges.
+#
+# SLEEPING HOSTS (the ruling behind the pg-connector daemon-down rule, rule-tests/ of that
+# package): a sleeping host must never read as the service being down. Every
+# metric rule is gated on Prometheus's own self-scrape, `sum_over_time(up{job="prometheus"}[5m])
+# >= 8` (at least 8 of the 10 samples a 30s scrape leaves in 5m); Prometheus is suspended with the
+# host, so asleep (or in a DarkWake) the expression is empty and Grafana reads NoData as OK.
+#
+# TESTS. check-alert-rules.sh of packages/pg-connector/grafana wraps refId A of each Prometheus
+# rule as a Prometheus alert and runs rule-tests/<uid>.test.yaml under `promtool test rules`; the
+# Loki rule runs its pipeline under `logcli --stdin` over rule-tests/loki/<uid>.positive.jsonl and
+# .negative.jsonl (check-loki-rules.sh, same directory). Flake check test-hermes-alert-rules.
+#
+# The folder "Daemon Health" converges BY TITLE (never pin a folderUid: Grafana alerting
+# provisioning ignores it, grafana/grafana#125079).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: hermes
+    folder: Daemon Health
+    interval: 1m
+    rules:
+      - uid: hermes-gateway-down
+        title: Hermes gateway down
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "The Hermes gateway reports itself down, or has stopped reporting, for over 5 minutes"
+          description: "hermes_gateway_up (OTLP gauge hermes.gateway.up) has been 0, or has gone missing while the host is awake, for over 5 minutes: the gateway process is down, wedged or cannot reach the local collector. Check the com.phillipg.hermes-gateway launchd job (launchctl list) and the last lines of the launchd log directory under hermes-launchd in the state directory, and read agent.log and errors.log under HERMES_HOME/logs. The agent restarts it on exit; a loop here means a startup failure."
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              expr: '(min(hermes_gateway_up) < 1 or absent(hermes_gateway_up) - 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+
+      - uid: hermes-cron-heartbeat-stale
+        title: Hermes cron scheduler heartbeat stale
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "The Hermes cron scheduler has not ticked for over 5 minutes"
+          description: "hermes_cron_scheduler_heartbeat_age_seconds (OTLP gauge hermes.cron.scheduler.heartbeat_age_seconds) has been above 300 seconds for over 5 minutes while the gateway is reporting: the ticker thread is stuck or dead, so no scheduled job runs (the wake-gated checks included). The scheduler ticks about once a minute. Restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway, as the operator) and read errors.log under HERMES_HOME/logs."
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              expr: 'max(hermes_cron_scheduler_heartbeat_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [300]
+
+      - uid: hermes-cron-jobs-overdue
+        title: Hermes cron jobs overdue
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "At least one Hermes cron job has been overdue for over 10 minutes"
+          description: "hermes_cron_jobs_overdue (OTLP gauge hermes.cron.jobs.overdue) has been above 0 for over 10 minutes while the gateway is reporting: an enabled job is past its next run time plus its grace period, so a scheduled check did not run. Run `hermes cron list` as the user Hermes runs as to see which job, and read errors.log under HERMES_HOME/logs."
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              expr: 'max(hermes_cron_jobs_overdue) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+
+      # A lapsed Claude login. The DirectSDK plugin raises ClaudeCodeLoggedOut on every turn while
+      # the login is out, so the MODEL CANNOT WRITE ANYTHING in that state: no decision record, no
+      # reply. The line this rule reads is therefore written by Hermes's own logger (agent code,
+      # no model turn) into HERMES_HOME/logs/errors.log, the raw log source `hermes-errors`
+      # (darwin/modules/hermes), when the provider call fails. The three alternatives are the
+      # exception's class name, the plugin's logged-out hint and the pooled-login wording of the
+      # same terminal reason. rule-tests/loki holds a line of each shape.
+      - uid: hermes-claude-login-lapsed
+        title: Hermes Claude login lapsed
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hermes cannot reach its model: the Claude login it runs under has lapsed"
+          description: 'Hermes logged ClaudeCodeLoggedOut (the Claude Code login has no usable credentials) in its errors.log in the last 10 minutes, sustained for 2 minutes. Every Hermes turn fails while this lasts, so Hermes cannot tell the operator itself and no decision record is written. Run `claude auth login` as the user Hermes runs as (with the same CLAUDE_CONFIG_DIR the gateway agent is configured with), then confirm with a message to Hermes. Inspect with {service_name="hermes-errors"} |~ "ClaudeCodeLoggedOut".'
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="hermes-errors"} |~ "ClaudeCodeLoggedOut|has no usable login in the environment Hermes runs it in|Claude login signed out" [10m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]

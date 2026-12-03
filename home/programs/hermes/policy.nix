@@ -211,8 +211,21 @@ rec {
       # The password hash and the session secret are NEVER rendered here (the store is world
       # readable); the dashboard agent exports them from 0600 files.
       dashboard ? null,
+      # Base URL of the OTLP/HTTP endpoint Hermes exports its traces and its gateway-health gauges
+      # to (monitoring.export.otlp and monitoring.gateway_health_export), or null for no export.
+      otlpEndpoint ? null,
+      # The post_tool_call shell hook's command line (the tool-call log writer), or null for none.
+      toolCallHookCommand ? null,
     }:
     lib.optionalAttrs (terminalCwd != null) { terminal.cwd = terminalCwd; }
+    // lib.optionalAttrs (toolCallHookCommand != null) {
+      hooks.post_tool_call = [
+        {
+          command = toolCallHookCommand;
+          timeout = 10;
+        }
+      ];
+    }
     // lib.optionalAttrs (dashboard != null) {
       dashboard = {
         public_url = dashboard.publicUrl;
@@ -255,7 +268,16 @@ rec {
       };
       security.allow_lazy_installs = false;
       updates.check = false;
-      monitoring.install_id = installId;
+      monitoring = {
+        install_id = installId;
+      }
+      // lib.optionalAttrs (otlpEndpoint != null) {
+        export.otlp = {
+          enabled = true;
+          endpoint = otlpEndpoint;
+        };
+        gateway_health_export.enabled = true;
+      };
       hooks_auto_accept = hooksAutoAccept;
     };
 

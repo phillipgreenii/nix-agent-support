@@ -1,0 +1,118 @@
+# promtool unit tests for the hermes-gateway-down alert. Run by the flake check
+# test-hermes-alert-rules through packages/pg-connector/grafana/check-alert-rules.sh, which wraps
+# the Grafana rule's refId A as `alert: <uid>` with `expr: (<A>) < 1`, the rule's `for: 5m` and its
+# labels. The series names are the Prometheus names after the collector's OTLP translation (dots to
+# underscores, no suffix): hermes.gateway.up is hermes_gateway_up.
+#
+# Time model: 30s steps. A dense self-scrape opens the sleep gate at about 4m, so a condition
+# present from the start fires at about 9m (gate plus the 5m `for`). `_` is an absent sample.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: gateway up of 0 on a running host fires with severity critical only
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: hermes-gateway-down
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+
+  - name: gateway up of 1 stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+
+  - name: gateway up absent while other Hermes series arrive (the gauge stopped) fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_cron_jobs_overdue{service_name="hermes",job="hermes"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: hermes-gateway-down
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+
+  - name: gateway up goes stale mid-run (process killed) fires after the staleness window and the for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+      # last sample at 4.5m, gone from 9.5m (5m lookback), held 5m
+      - eval_time: 17m
+        alertname: hermes-gateway-down
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+
+  - name: a single scrape of 0 shorter than the for never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x20 0x2 1x100"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+
+  # The host sleeps: Prometheus is suspended, and the gauge goes stale with it. Nothing may fire,
+  # however long it lasts.
+  - name: sleeping host (self-scrape and gauge both gone) does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x20 _x200"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: hermes-gateway-down
+        exp_alerts: []
+
+  - name: dark wake (sparse self-scrape) with the gauge at 0 does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: hermes-gateway-down
+        exp_alerts: []

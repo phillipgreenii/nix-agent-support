@@ -20,6 +20,8 @@
 let
   cfg = config.phillipgreenii.programs.hermes;
   policy = import ./policy.nix { inherit lib; };
+  obsData = import ./observability.nix { inherit lib; };
+  obs = cfg.observability;
 
   # hermes-official-plugins at a pinned commit (a fixed-output fetch: no import from derivation).
   officialPlugins = pkgs.fetchFromGitHub {
@@ -34,8 +36,35 @@ let
   # gates the attribute (see home/programs/pg-assistants).
   hasLaunchdRegistry = options.phillipgreenii.programs ? launchdServices;
 
+  # The three commands that write the observability logs. Each takes its file from the one
+  # `observability.logDir` option through observability.nix (the same data the system-scope
+  # module registers as log sources); the environment variable only moves the directory for the
+  # checks, whose sandbox has no state directory.
+  obsPath = lib.makeBinPath [
+    pkgs.jq
+    pkgs.coreutils
+    pkgs.bash
+  ];
+  obsFile = name: ''"''${${obsData.logDirEnv}:-${obs.logDir}}/${obsData.relFile name}"'';
+  toolCallHook = pkgs.writeShellScriptBin "hermes-tool-call-log" ''
+    export PATH=${obsPath}:$PATH
+    exec bash ${./tool-call-log.sh} --log-file ${obsFile "tool-calls"} "$@"
+  '';
+  decisionRecord = pkgs.writeShellScriptBin "hermes-decision-record" ''
+    export PATH=${obsPath}:$PATH
+    export ACTIONS=${lib.escapeShellArg (lib.concatStringsSep " " obsData.decisionActions)}
+    exec bash ${./decision-record.sh} --log-file ${obsFile "decisions"} "$@"
+  '';
+  usageExport = pkgs.writeShellScriptBin "hermes-usage-export" ''
+    exec ${pkgs.python3}/bin/python3 -I ${./usage_export.py} \
+      --db ${lib.escapeShellArg "${cfg.hermesHome}/state.db"} \
+      --log-file ${obsFile "usage"} "$@"
+  '';
+
   managedConfig = policy.mkManagedConfig {
     inherit (cfg) installId hooksAutoAccept;
+    inherit (obs) otlpEndpoint;
+    toolCallHookCommand = "${toolCallHook}/bin/hermes-tool-call-log";
     extraDeny = cfg.extraDenyEntries;
     terminalCwd = cfg.hermesHome;
     dashboard = if cfg.dashboard.enable then { inherit (cfg.dashboard) publicUrl username; } else null;
@@ -300,6 +329,46 @@ in
       };
     };
 
+    observability = {
+      logDir = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.xdg.stateHome}/hermes-observability";
+        defaultText = lib.literalExpression ''"''${config.xdg.stateHome}/hermes-observability"'';
+        description = ''
+          Absolute directory of the JSONL logs Hermes's own tooling writes: the tool-call log (the
+          post_tool_call hook), the decision records (`hermes-decision-record`) and the token and
+          cache figures (`hermes-usage-export`), one subdirectory per log source. The system-scope
+          companion module registers exactly these as log sources.
+        '';
+      };
+
+      otlpEndpoint = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = "http://127.0.0.1:4318";
+        description = ''
+          Base URL of the OTLP/HTTP endpoint Hermes exports its traces and gateway-health gauges to
+          (`monitoring.export.otlp` and `monitoring.gateway_health_export` in the managed scope);
+          Hermes appends the signal path. The default is the local collector's loopback address.
+          Null turns the export off.
+        '';
+      };
+
+      logSources = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        readOnly = true;
+        description = ''
+          The log sources the system-scope module registers (`path`, `format`, `serviceName`),
+          derived from `logDir` and `hermesHome`; exposed for that module and the checks.
+        '';
+      };
+
+      commands = lib.mkOption {
+        type = lib.types.attrsOf lib.types.package;
+        readOnly = true;
+        description = "The tool-call hook, `hermes-decision-record` and `hermes-usage-export`; exposed for checks.";
+      };
+    };
+
     activateScript = lib.mkOption {
       type = lib.types.path;
       readOnly = true;
@@ -323,6 +392,15 @@ in
     {
       phillipgreenii.programs.hermes = {
         activateScript = activate;
+        observability = {
+          logSources = obsData.mkLogSources {
+            inherit (obs) logDir;
+            inherit (cfg) hermesHome;
+          };
+          commands = {
+            inherit toolCallHook decisionRecord usageExport;
+          };
+        };
         dashboard.initCommand = initCommand;
         inherit seedConfig;
         managedDir =
@@ -344,7 +422,12 @@ in
       };
     }
     (lib.mkIf cfg.enable {
-      home.packages = [ cfg.package ] ++ lib.optional cfg.dashboard.enable initCommand;
+      home.packages = [
+        cfg.package
+        decisionRecord
+        usageExport
+      ]
+      ++ lib.optional cfg.dashboard.enable initCommand;
       assertions = [
         {
           assertion = cfg.installId != null && cfg.installId != "";
@@ -367,6 +450,10 @@ in
               && lib.hasPrefix "/" cfg.dashboard.sessionSecretFile
             );
           message = "phillipgreenii.programs.hermes.dashboard needs publicUrl set and absolute passwordHashFile and sessionSecretFile while enabled.";
+        }
+        {
+          assertion = lib.hasPrefix "/" obs.logDir;
+          message = "phillipgreenii.programs.hermes.observability.logDir must be an absolute path.";
         }
         {
           assertion = !isDarwin || hasLaunchdRegistry;

@@ -1,0 +1,88 @@
+# promtool unit tests for the hermes-cron-heartbeat-stale alert, wrapped by check-alert-rules.sh as
+# `alert: <uid>` with `expr: (<A>) > 300` and `for: 5m`. The series is the Prometheus name of the
+# OTLP gauge hermes.cron.scheduler.heartbeat_age_seconds (dots to underscores, nothing appended).
+#
+# Time model: 30s steps; the sleep gate opens at about 4m, so a stale heartbeat present from the
+# start fires at about 9m.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a heartbeat age above 300 seconds fires after the gate and the for, severity critical
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_cron_scheduler_heartbeat_age_seconds{service_name="hermes",job="hermes"}
+        values: "900x120"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+
+  - name: a healthy heartbeat (ticks about once a minute) stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_cron_scheduler_heartbeat_age_seconds{service_name="hermes",job="hermes"}
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts: []
+
+  - name: exactly 300 seconds is not stale
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_cron_scheduler_heartbeat_age_seconds{service_name="hermes",job="hermes"}
+        values: "300x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts: []
+
+  - name: a stale reading shorter than the for (a wake after sleep, then a tick) never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_cron_scheduler_heartbeat_age_seconds{service_name="hermes",job="hermes"}
+        values: "20x20 4000x4 20x100"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts: []
+
+  - name: sleeping host (self-scrape and the age series both gone after healthy readings) does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x200"
+      - series: hermes_cron_scheduler_heartbeat_age_seconds{service_name="hermes",job="hermes"}
+        values: "20x20 _x200"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts: []
+
+  - name: the gauge absent (gateway down) is the gateway-down rule's job, not this one
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: hermes-cron-heartbeat-stale
+        exp_alerts: []

@@ -5,7 +5,7 @@ HERMES_SITE pointing at its site-packages. HERMES_MANAGED_DIR is the rendered di
 HERMES_HOME is a throwaway home whose user config.yaml sets values that conflict with every
 managed key, so a value that survives from the user file is a managed-scope failure.
 
-argv: <searxng-url> <install-id>
+argv: <searxng-url> <install-id> <otlp-endpoint> <tool-call-hook-command>
 """
 
 import json
@@ -15,7 +15,7 @@ import sys
 
 site.addsitedir(os.environ["HERMES_SITE"])
 
-searxng_url, install_id = sys.argv[1], sys.argv[2]
+searxng_url, install_id, otlp_endpoint, hook_command = sys.argv[1:5]
 
 from hermes_cli.config import load_config  # noqa: E402
 from hermes_cli.managed_scope import load_managed_env, get_managed_dir  # noqa: E402
@@ -50,6 +50,9 @@ expected = {
     "security.allow_lazy_installs": False,
     "updates.check": False,
     "monitoring.install_id": install_id,
+    "monitoring.export.otlp.enabled": True,
+    "monitoring.export.otlp.endpoint": otlp_endpoint,
+    "monitoring.gateway_health_export.enabled": True,
     "hooks_auto_accept": True,
 }
 
@@ -77,6 +80,13 @@ if not deny or deny != managed_deny:
     failures.append("approvals.deny: user list replaced the managed list (%r)" % (deny,))
 if deny and "git push*" not in deny:
     failures.append("approvals.deny lacks the git push entry")
+
+# the hook is Hermes's own parse of the merged config: exactly the managed one, not the user's
+from agent.shell_hooks import iter_configured_hooks  # noqa: E402
+
+specs = [h for h in iter_configured_hooks(cfg) if h.event == "post_tool_call"]
+if [h.command for h in specs] != [hook_command]:
+    failures.append("post_tool_call hooks: %r, want only %r" % ([h.command for h in specs], hook_command))
 
 if load_managed_env().get("SEARXNG_URL") != searxng_url:
     failures.append("managed .env SEARXNG_URL: %r" % (load_managed_env(),))

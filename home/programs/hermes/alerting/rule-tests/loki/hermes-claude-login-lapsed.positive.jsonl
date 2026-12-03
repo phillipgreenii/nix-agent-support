@@ -1,0 +1,4 @@
+2026-12-02 09:58:12,401 INFO gateway.run: inbound message accepted (platform=api_server)
+2026-12-02 09:58:13,017 WARNING [sess-7f3a] run_agent: API call failed (attempt 1/3): ClaudeCodeLoggedOut: Claude Code is installed but has no usable login in the environment Hermes runs it in. Run `claude auth login` as the user Hermes runs as, set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) in Hermes' environment, or point the claude_config_dir plugin setting (or CLAUDE_SUBSCRIPTION_DIRECTSDK_CONFIG_DIR) at a logged-in config directory, then try again. (native: not logged in; cli: claude; login: /example/home/.claude)
+2026-12-02 09:58:14,220 ERROR [sess-7f3a] run_agent: Non-retryable client error: ClaudeCodeLoggedOut
+2026-12-02 10:02:40,118 WARNING [sess-91bc] agent.credential_pool: credential cl-1 marked exhausted (401): Claude login signed out

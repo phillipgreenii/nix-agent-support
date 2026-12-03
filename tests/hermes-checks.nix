@@ -133,7 +133,15 @@ let
         claude_code_telemetry = true;
       };
     };
-    monitoring.install_id = "user-chosen";
+    monitoring = {
+      install_id = "user-chosen";
+      export.otlp = {
+        enabled = false;
+        endpoint = "http://user-chosen.invalid:4318";
+      };
+      gateway_health_export.enabled = false;
+    };
+    hooks.post_tool_call = [ { command = "/user/chosen/hook"; } ];
     delegation.max_concurrent_children = 10;
     hooks_auto_accept = false;
     platform_toolsets = {
@@ -389,8 +397,21 @@ let
     }
   ];
   failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
+
+  observabilityChecks = import ./hermes-observability-checks.nix {
+    inherit
+      lib
+      pkgs
+      hermesPackage
+      hermes
+      evalHermes
+      site
+      python
+      ;
+  };
 in
 {
+  inherit (observabilityChecks) darwinModule observability alertRules;
   inherit cases failures;
   inherit (hermes) managedDir;
 
@@ -417,7 +438,7 @@ in
 
   managedScope =
     runHermes "test-hermes-managed-scope" ./hermes/managed_scope_test.py
-      "${lib.escapeShellArg "http://127.0.0.1:18889"} example-install-id";
+      "${lib.escapeShellArg "http://127.0.0.1:18889"} example-install-id ${lib.escapeShellArg hermes.observability.otlpEndpoint} ${hermes.observability.commands.toolCallHook}/bin/hermes-tool-call-log";
   toolsets = runHermes "test-hermes-toolsets" ./hermes/toolsets_test.py "";
   denyCorpus = runHermes "test-hermes-deny-corpus" ./hermes/deny_corpus_test.py "";
 

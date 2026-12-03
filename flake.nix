@@ -14225,6 +14225,12 @@
               test-hermes-toolsets = hermesChecks.toolsets;
               test-hermes-deny-corpus = hermesChecks.denyCorpus;
               test-hermes-enforce-policy = hermesChecks.enforce;
+              # Observability (design 7.10): the system-scope companion's gates and registrations,
+              # the tool-call hook / decision-record writer / usage export against the real Hermes
+              # and the registered log-source globs, and the alert rules (promtool, logcli).
+              test-hermes-darwin-module = hermesChecks.darwinModule;
+              test-hermes-observability = hermesChecks.observability;
+              test-hermes-alert-rules = hermesChecks.alertRules;
 
               # The gateway's launchd registration and the activation script. Eval cases
               # (tests/hermes-hm-launchd.nix, the shared registry stub) pin the entry, then the
