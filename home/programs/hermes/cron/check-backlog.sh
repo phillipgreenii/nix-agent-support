@@ -5,12 +5,12 @@
 
 if [ -n "$TRACKER_ROOT" ]; then
   if try "bd list escalated" bd -C "$TRACKER_ROOT" list --label escalated --json; then
-    ids="$(jitems '[(.data // .)[]? | .id] | sort | join(", ")')"
+    ids="$(jitems '[(.data? // .)[]? | .id] | sort | join(", ")')"
     [ -z "$ids" ] || finding "escalated beads open: $ids"
   fi
   for label in $HUMAN_LABELS; do
     if try "bd list $label" bd -C "$TRACKER_ROOT" list --label "$label" --json; then
-      ids="$(jitems '[(.data // .)[]? | .id] | sort | join(", ")')"
+      ids="$(jitems '[(.data? // .)[]? | .id] | sort | join(", ")')"
       [ -z "$ids" ] || finding "beads labelled $label: $ids"
     fi
   done

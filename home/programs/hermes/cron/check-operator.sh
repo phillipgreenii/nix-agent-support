@@ -4,12 +4,12 @@
 
 if try "pg-desk open" pg-desk open --json; then
   n="$(jcount <<<"$OUT")"
-  [ "$n" = 0 ] || finding "pg-desk lists open items (review requests, replies owed)"
+  [ "$n" = 0 ] || finding "the desk lists open items (review requests, replies owed)"
 fi
 
 if try "pg-desk attention list" pg-desk attention list --json; then
   n="$(jcount <<<"$OUT")"
-  [ "$n" = 0 ] || finding "pg-desk lists items needing attention"
+  [ "$n" = 0 ] || finding "the desk lists items needing attention"
 fi
 
 try "pg-desk focus show" pg-desk focus show --no-store --json || true

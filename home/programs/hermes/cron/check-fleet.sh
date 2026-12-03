@@ -17,7 +17,7 @@ if try "ccpool capacity" ccpool capacity --json; then
 fi
 
 if try "ccpool list" ccpool list --json; then
-  bad="$(jitems '[(.data // .)[]? | select(.status | IN("blocked", "stuck", "errored", "failed")) | (.name // .session_id)] | sort | join(", ")')"
+  bad="$(jitems '[(.data? // .)[]? | select(.status | IN("blocked", "stuck", "errored", "failed")) | (.name // .session_id)] | sort | join(", ")')"
   [ -z "$bad" ] || finding "ccpool sessions blocked or failed: $bad"
 fi
 

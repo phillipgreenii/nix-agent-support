@@ -235,10 +235,10 @@ expect_quiet "watchers fresh escalated" check-watchers
 # --- operator
 reset o1
 w pg-desk_open '[{"id":"pr-1"}]'
-expect_wake "operator open items" check-operator "pg-desk lists open items"
+expect_wake "operator open items" check-operator "the desk lists open items"
 reset o2
 w pg-desk_attention_list '{"items":[{"id":"a1"}]}'
-expect_wake "operator attention" check-operator "pg-desk lists items needing attention"
+expect_wake "operator attention" check-operator "the desk lists items needing attention"
 reset o3
 w pg-connector_calendar_list 'standup 09:30'
 expect_wake "operator meeting" check-operator "standup 09:30"
@@ -322,7 +322,7 @@ run usage-export
 grep -q wakeAgent "$work/out" && fail "a failed export still printed a gate"
 
 # --- the commands the scripts called: only read-only forms, bd ready never, pg-desk always --json
-reset calls
+reset callcheck
 for job in check-fleet check-system check-backlog check-watchers check-operator; do run "$job"; done
 cat "$FIX/calls.log" >"$work/calls"
 ! grep -E '^bd .*\bready\b' "$work/calls" || fail "a script called bd ready"

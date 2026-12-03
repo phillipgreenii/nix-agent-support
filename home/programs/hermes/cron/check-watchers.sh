@@ -17,7 +17,7 @@ done
 
 # stale_ids MAX_SECONDS: the ids in $OUT whose created_at is older than the limit.
 stale_ids() {
-  jq -r --argjson max "$1" '[(.data // .)[]? | select((now - (.created_at | sub("\\.[0-9]+"; "") | fromdateiso8601)) > $max) | .id] | sort | join(", ")' <<<"$OUT" 2>/dev/null || true
+  jq -r --argjson max "$1" '[(.data? // .)[]? | select((now - (.created_at | sub("\\.[0-9]+"; "") | fromdateiso8601)) > $max) | .id] | sort | join(", ")' <<<"$OUT" 2>/dev/null || true
 }
 
 if [ -n "$TRACKER_ROOT" ]; then

@@ -18,6 +18,7 @@
 }:
 let
   inherit (hermes) cron;
+  noCtx = builtins.unsafeDiscardStringContext;
 
   exampleScript = pkgs.writeText "example-job.sh" ''
     echo "example finding"
@@ -108,8 +109,8 @@ let
         cron.jobs.self-review.schedule == "0 9 * * 1"
         && lib.hasInfix "${hermes.hermesHome}/skills" cron.jobs.self-review.prompt
         && lib.hasInfix "hermes insights" cron.jobs.self-review.prompt
-        && cron.jobs.self-review.tokenFloorPerDay > 1385
-        && cron.jobs.self-review.tokenFloorPerDay < 1386;
+        && cron.jobs.self-review.tokenFloorPerDay > 1384
+        && cron.jobs.self-review.tokenFloorPerDay < 1385;
     }
     {
       name = "the intervals are options: a deployment's interval changes the schedule and the floor";
@@ -201,9 +202,9 @@ let
           a = baseConfig.home.activation.hermesCron;
         in
         a.deps == [ "hermesHome" ]
-        && lib.hasInfix (toString cron.reconcileScript) a.text
-        && lib.hasInfix "HERMES_CRON_SPEC=${toString cron.spec}" a.text
-        && lib.hasInfix "${hermes.package}/bin/hermes" a.text;
+        && lib.hasInfix (noCtx (toString cron.reconcileScript)) (noCtx a.text)
+        && lib.hasInfix "HERMES_CRON_SPEC=${noCtx (toString cron.spec)}" (noCtx a.text)
+        && lib.hasInfix "${noCtx (toString hermes.package)}/bin/hermes" (noCtx a.text);
     }
     {
       name = "the README records every job's cadence with the token floor formula";
