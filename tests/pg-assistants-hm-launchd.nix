@@ -370,6 +370,13 @@ let
       };
     };
   };
+  badSupervision = case darwin {
+    assistants = two;
+    supervision = {
+      interval = "1m";
+      quotaInterval = "30s";
+    };
+  };
   overWindow = case darwin {
     assistants = two // {
       example-b = exampleB // {
@@ -433,6 +440,17 @@ let
           window = "24h";
         };
       };
+    };
+  };
+  supervisionOverride = case darwin {
+    assistants = two // {
+      example-b = exampleB // {
+        idleAfter = "45m";
+      };
+    };
+    supervision = {
+      interval = "30s";
+      quotaInterval = "10m";
     };
   };
   quotaOf = c: (builtins.elemAt (settingsOf c).assistant 1).quota or null;
@@ -555,6 +573,7 @@ let
         "grace"
         "paths"
         "restart"
+        "supervision"
         "tick"
       ];
     globalDefaults =
@@ -563,6 +582,11 @@ let
         s.grace == {
           interrupt = "5m";
           kill = "2m";
+        }
+      &&
+        s.supervision == {
+          interval = "1m";
+          quota_interval = "5m";
         }
       &&
         s.blocks == {
@@ -590,6 +614,17 @@ let
     # an array of tables, ordered by id
     assistantsAreAList = builtins.length s.assistant == 2 && a.id == "example-a" && b.id == "example-b";
     # ---- an assistant's quota ------------------------------------------------
+    supervisionOverridden =
+      (settingsOf supervisionOverride).supervision == {
+        interval = "30s";
+        quota_interval = "10m";
+      };
+    # a null idleAfter renders no idle_after; a set one renders it
+    idleAfterRenderedOnlyWhenSet =
+      !(a ? idle_after)
+      && !(b ? idle_after)
+      && (builtins.elemAt (settingsOf supervisionOverride).assistant 1).idle_after == "45m"
+      && !((builtins.elemAt (settingsOf supervisionOverride).assistant 0) ? idle_after);
     quotaOmittedByDefault = !(b ? quota) && !(a ? quota);
     quotaRendered =
       quotaOf withQuota == {
@@ -733,6 +768,7 @@ in
     trustText = (trustEntry on).text;
     # rendered but NOT checked: what `config check` must reject
     uncheckedBadEffort = (opts badEffort).internal.configUnchecked;
+    uncheckedBadSupervision = (opts badSupervision).internal.configUnchecked;
     uncheckedOverWindow = (opts overWindow).internal.configUnchecked;
     uncheckedDuplicateCwd = (opts duplicateCwd).internal.configUnchecked;
     # the module's own build-time check: the checked file of a bad rendering

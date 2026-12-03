@@ -7,7 +7,7 @@
 }:
 
 # pg-assistants: the minimal supervisor for permanent Claude Code assistants
-# (ADR 0128). This module renders the daemon's config.toml from the options
+# (ADR 0134). This module renders the daemon's config.toml from the options
 # below, checks it at build time with the real `pg-assistants config check`
 # (strict: any problem fails the build), installs the tool through the per-user
 # profile (an assistant runs `pg-assistants exit` from its Bash tool, so the
@@ -140,6 +140,7 @@ let
       // lib.optionalAttrs (a.context.window != null) { inherit (a.context) window; };
     }
     // lib.optionalAttrs (a.tick != null) { inherit (a) tick; }
+    // lib.optionalAttrs (a.idleAfter != null) { idle_after = a.idleAfter; }
     // lib.optionalAttrs (a.env != { }) { inherit (a) env; }
     // lib.optionalAttrs (a.allowedReads != [ ]) {
       allowed_tools = map readRule a.allowedReads;
@@ -162,6 +163,10 @@ let
     blank_env = lib.unique (cfg.sessionBlankEnv ++ daemonOnlyEnv);
     grace = {
       inherit (cfg.grace) interrupt kill;
+    };
+    supervision = {
+      inherit (cfg.supervision) interval;
+      quota_interval = cfg.supervision.quotaInterval;
     };
     blocks = {
       inherit (cfg.blocks) nudge interrupt kill;
@@ -317,9 +322,21 @@ let
           example = "5m";
           description = ''
             This assistant's own reconcile interval (a Go duration); null uses
-            the global `tick`. An assistant that should poll less often gets a
-            longer tick: after it exits, its next session starts on its next
-            tick.
+            the global `tick`. The tick paces starts and restarts only: after
+            the assistant exits, its next session starts on its next tick.
+            Supervision (the ladder, exit requests, liveness) runs on
+            `supervision.interval`, or this tick when that is shorter.
+          '';
+        };
+        idleAfter = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "30m";
+          description = ''
+            How long this assistant may show no activity before its status
+            reads idle (a Go duration, at least its effective supervision
+            interval); null renders nothing and the daemon derives the larger
+            of twice the assistant's tick and the supervision interval.
           '';
         };
         env = lib.mkOption {
@@ -439,7 +456,7 @@ in
       pg-assistants: a minimal supervisor that keeps permanent Claude Code
       assistants running, each in its own session on the `tmux -L pg-assistants`
       server, and recycles each session through a nudge, interrupt, kill ladder
-      as its context or the account's usage blocks fill (ADR 0128). Renders
+      as its context or the account's usage blocks fill (ADR 0134). Renders
       `config.toml` (checked at build time), installs the command, pre-trusts the
       assistants' directories and, on darwin, registers the daemon as a
       keep-alive launchd user agent through
@@ -461,7 +478,12 @@ in
       '';
     };
 
-    tick = durationOption "1m" "The global reconcile interval; an assistant MAY override it.";
+    tick = durationOption "1m" "The global interval that paces session starts and restarts; an assistant MAY override it.";
+
+    supervision = {
+      interval = durationOption "1m" "How often the supervisor looks at every running session (ladder steps, exit requests, liveness).";
+      quotaInterval = durationOption "5m" "How often the account's usage blocks are read; at least `supervision.interval`.";
+    };
 
     grace = {
       interrupt = durationOption "5m" "Time from a nudge to the interrupt, on every ladder.";
