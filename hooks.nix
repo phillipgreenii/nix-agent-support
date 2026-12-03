@@ -18,6 +18,7 @@ let
     run-unit-tests-hook-pkg
     pg-connector-filesets-hook-pkg
     golangci-hook-entry
+    pg-go-vet-hook-entry
     prevent-main-rebase-hook-script
     ;
 in
@@ -62,6 +63,11 @@ in
     # touched modules are linted; the full per-module lint stays in the
     # checks.<system>.<module>-golangci derivations.
     golangci-lint = golangci-hook-entry pkgs;
+
+    # The whole-module scrapepath checker (pg-go-vet ./...) from nix-repo-base,
+    # run in each packages/* Go module a commit touches; blocks on any finding.
+    # Agent-support has no CI, so this hook is how it gets the checker.
+    pg-go-vet = pg-go-vet-hook-entry pkgs;
 
     # Each pg-connector binary's nix fileset is generated from its Go import
     # graph (packages/pg-connector/gen-filesets.sh -> filesets/<binary>.nix).
@@ -847,6 +853,8 @@ in
       no-reexec-test-doubles = "check";
       pg-connector-filesets = "check";
       pg-desk-alert-rules-test = "check";
+      # Runs `pg-go-vet ./...` (no fixes): verifies only.
+      pg-go-vet = "check";
       pg-disk-reclaimer-pty-test = "check";
       pg-disk-reclaimer-tmp-sweep-test = "check";
       prevent-main-rebase = "check";

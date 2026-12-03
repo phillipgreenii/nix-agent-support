@@ -767,6 +767,8 @@ The workspace-wide convention for Go daemons (the opt-in pprof endpoint standard
 this repo. Its operator runbook is `docs/go-daemon-profiling-runbook.md` in the same repo, and the
 decision record is `docs/adr/0034-opt-in-pprof-endpoint-for-go-daemons.md` there.
 
+The metrics (scrape) path rule, enforced here by the `pg-go-vet` hook and the `<module>-golangci` checks, is under "Metrics path requirements" in that same `docs/go-daemons.md`.
+
 ---
 
 ## Markdown Authoring Conventions

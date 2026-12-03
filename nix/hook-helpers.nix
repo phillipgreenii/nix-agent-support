@@ -119,6 +119,16 @@
       files = "^packages/.*(\\.go$|(^|/)go\\.(mod|sum)$)";
     };
 
+  # The pg-go-vet hook from nix-repo-base (mkPgGoVetHook), narrowed to the
+  # `packages/*` Go modules like golangci-hook-entry. Shared with
+  # tests/golangci-hook-scoping.bats so the hook and its test cannot diverge.
+  pg-go-vet-hook-entry =
+    pkgs:
+    (phillipgreenii-nix-base.lib.mkPgGoVetHook { inherit pkgs; })
+    // {
+      files = "^packages/.*(\\.go$|(^|/)go\\.(mod|sum)$)";
+    };
+
   # pg2-i5t0k: the `prevent-main-rebase` pre-rebase hook's shell text
   # (used below as the `phillipgreenii.pre-commit.extraHooks` entry, and
   # again -- unchanged -- as `checks.<system>.test-prevent-main-rebase-hook`'s

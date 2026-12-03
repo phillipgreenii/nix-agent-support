@@ -895,6 +895,7 @@
         run-unit-tests-hook-pkg
         pg-connector-filesets-hook-pkg
         golangci-hook-entry
+        pg-go-vet-hook-entry
         prevent-main-rebase-hook-script
         ;
 
@@ -1386,6 +1387,9 @@
                     inherit src modRoot;
                     gomod2nixToml = ./packages + "/${module}/gomod2nix.toml";
                     config = ./.golangci.yml;
+                    # The whole-module scrapepath checker; P6 later makes this the
+                    # mkGoLint default. goLintTagged is left as is until then.
+                    checkTools = [ pkgs._agentSupportGoBuilders.pgGoVet ];
                   };
                 };
 
@@ -2060,6 +2064,8 @@
                     ];
                     HOOK = hook.entry;
                     FILES_REGEX = hook.files;
+                    VET_HOOK = (pg-go-vet-hook-entry pkgs).entry;
+                    VET_FILES_REGEX = (pg-go-vet-hook-entry pkgs).files;
                     GO_MINOR = lib.versions.majorMinor pkgs.go.version;
                   }
                   ''

@@ -82,3 +82,111 @@ run_hook() {
   [[ ! "scripts/tool/main.go" =~ $FILES_REGEX ]]
   [[ ! "packages/moda/README.md" =~ $FILES_REGEX ]]
 }
+
+# --- pg-go-vet hook entry (flake.nix pg-go-vet-hook-entry) -------------------
+# The same scoping assertions against the REAL pg-go-vet in a throwaway repo
+# with a clean and a bad module under packages/ and a local-replace stub of
+# github.com/phillipgreenii/x. Env: VET_HOOK, VET_FILES_REGEX.
+
+vet_setup() {
+  [[ -n "${VET_HOOK-}" ]] || skip "VET_HOOK comes from the flake check golangci-hook-scoping"
+  export GOFLAGS=-mod=mod
+  vrepo="$work/vrepo"
+  mkdir -p "$vrepo/stubs/x/scrapesnap/scrapetest" "$vrepo/packages/vgood" "$vrepo/packages/vbad"
+  git -C "$vrepo" init -q -b main
+  git -C "$vrepo" config user.email t@example.com
+  git -C "$vrepo" config user.name t
+  printf 'module github.com/phillipgreenii/x\n\ngo 1.26\n' >"$vrepo/stubs/x/go.mod"
+  cat >"$vrepo/stubs/x/scrapesnap/scrapetest/scrapetest.go" <<'GO'
+package scrapetest
+
+import (
+	"net/http"
+	"testing"
+)
+
+func ScrapeNotBlocked(t testing.TB, h http.Handler, path string, opts ...any) {}
+GO
+  for m in vgood vbad; do
+    printf 'module example.com/%s\n\ngo 1.26\n\nrequire github.com/phillipgreenii/x v0.0.0\n\nreplace github.com/phillipgreenii/x => ../../stubs/x\n' "$m" >"$vrepo/packages/$m/go.mod"
+  done
+  cat >"$vrepo/packages/vgood/good.go" <<'GO'
+package vgood
+
+import "net/http"
+
+func handler(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("ok")) }
+
+func Mux() *http.ServeMux {
+	m := http.NewServeMux()
+	m.HandleFunc("GET /metrics", handler)
+	return m
+}
+GO
+  cat >"$vrepo/packages/vgood/scrape_test.go" <<'GO'
+package vgood
+
+import (
+	"testing"
+
+	"github.com/phillipgreenii/x/scrapesnap/scrapetest"
+)
+
+func TestScrape(t *testing.T) { scrapetest.ScrapeNotBlocked(t, Mux(), "/metrics") }
+GO
+  cat >"$vrepo/packages/vbad/bad.go" <<'GO'
+package vbad
+
+import (
+	"net/http"
+	"os/exec"
+)
+
+func handler(w http.ResponseWriter, r *http.Request) {
+	out, _ := exec.Command("git", "status").Output()
+	_, _ = w.Write(out)
+}
+
+func Mux() *http.ServeMux {
+	m := http.NewServeMux()
+	m.HandleFunc("GET /metrics", handler)
+	return m
+}
+GO
+  git -C "$vrepo" add -A
+  git -C "$vrepo" commit -q -m base
+}
+
+run_vet_hook() {
+  cd "$vrepo" || return 1
+  # shellcheck disable=SC2086
+  run $VET_HOOK "$@"
+}
+
+@test "pg-go-vet: fails with a scrapepath diagnostic on a staged bad module" {
+  vet_setup
+  run_vet_hook packages/vbad/bad.go
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"scrapepath:"* ]]
+}
+
+@test "pg-go-vet: passes on a clean module" {
+  vet_setup
+  run_vet_hook packages/vgood/good.go
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"scrapepath:"* ]]
+}
+
+@test "pg-go-vet: an untouched bad module is not checked" {
+  vet_setup
+  run_vet_hook packages/vgood/good.go
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"vbad"* ]]
+}
+
+@test "pg-go-vet: files regex selects Go files under packages/ only" {
+  [[ -n "${VET_FILES_REGEX-}" ]] || skip "VET_FILES_REGEX comes from the flake check"
+  [[ "packages/moda/g.go" =~ $VET_FILES_REGEX ]]
+  [[ "packages/moda/go.mod" =~ $VET_FILES_REGEX ]]
+  [[ ! "scripts/tool/main.go" =~ $VET_FILES_REGEX ]]
+}
