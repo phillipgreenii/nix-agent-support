@@ -405,7 +405,21 @@ func (f *fakeGit) Unsaved(_ context.Context, dir string) (provision.Unsaved, err
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return provision.Unsaved{Files: f.unsavedFiles(dir), Unreachable: f.orphans[realPath(dir)]}, nil
+	files := f.unsavedFiles(dir)
+	only := len(files) > 0
+	for _, n := range files {
+		if _, tracked := f.tracked[n]; !tracked || exists(filepath.Join(dir, n)) {
+			only = false
+		}
+	}
+	return provision.Unsaved{Files: files, Unreachable: f.orphans[realPath(dir)], OnlyDeletions: only}, nil
+}
+
+func (f *fakeGit) Locked(_ context.Context, dir string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w := f.wt(dir)
+	return w != nil && w.locked, nil
 }
 
 // Preserve records the work as a branch and leaves the worktree clean, as the

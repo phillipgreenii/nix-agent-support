@@ -36,6 +36,10 @@ type Unsaved struct {
 	// Blocker is non-empty for a merge, rebase or cherry-pick in progress,
 	// or a submodule change; it names the reason.
 	Blocker string
+	// OnlyDeletions is true when Files is non-empty and every file is a
+	// tracked file deleted from the working tree: nothing modified, staged
+	// or untracked.
+	OnlyDeletions bool
 }
 
 // Any reports whether anything would be lost: files, unreachable commits, or
@@ -61,6 +65,8 @@ type Provisioner interface {
 	// Preserve commits every change (never ignored files) to a new branch
 	// created at the current head. message is the commit body.
 	Preserve(ctx context.Context, dir, branch, message string) error
+	// Locked reports whether git holds a lock on the worktree.
+	Locked(ctx context.Context, dir string) (bool, error)
 	// Unlock removes the worktree's lock.
 	Unlock(ctx context.Context, dir string) error
 	// Remove deletes the worktree; it refuses while the worktree is locked.

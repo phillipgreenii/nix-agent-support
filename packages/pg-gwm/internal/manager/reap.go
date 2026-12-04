@@ -82,6 +82,9 @@ type reaper struct {
 	res     ReapResult
 	errored bool
 	late    bool // the deadline passed
+	// retryUntil ends the retry step's share of the reap deadline; zero means
+	// no bound (a reap without a deadline).
+	retryUntil time.Time
 	// standbyHold releases the operation hold of the standby being created.
 	standbyHold func()
 }
@@ -436,11 +439,19 @@ func (r *reaper) retryBroken() {
 		r.fail("%v", err)
 		return
 	}
+	if !r.o.Deadline.IsZero() {
+		r.retryUntil = m.nowWall().Add(r.o.Deadline.Sub(m.nowWall()) / retryShareDen)
+		defer func() { r.retryUntil = time.Time{} }()
+	}
 	for _, w := range st.Worktrees {
 		if w.Status != state.Broken {
 			continue
 		}
 		if r.stop() {
+			return
+		}
+		if !r.retryUntil.IsZero() && !m.nowWall().Before(r.retryUntil) {
+			r.warn("retry step used its share of the reap deadline; the remaining broken worktrees wait for the next reap")
 			return
 		}
 		r.res.Broken = append(r.res.Broken, w.ID)
@@ -455,6 +466,10 @@ func (r *reaper) retryBroken() {
 	}
 }
 
+// retryShareDen makes the retry step's share of the remaining reap deadline
+// 1/retryShareDen, so one stuck retry cannot starve the create step.
+const retryShareDen = 2
+
 // removeWithin is preserveAndRemove bounded by reap-item-timeout, so one slow
 // removal cannot use up the whole reap deadline. A removal that outlasts the
 // bound reports gitrun.ErrTimedOut, which settleRetry treats as slow git: the
@@ -468,12 +483,20 @@ func (r *reaper) removeWithin(w state.Worktree) error {
 		ictx, cancel = context.WithTimeout(dctx, limit.D)
 	}
 	defer cancel()
+	parentCtx := ictx
+	if !r.retryUntil.IsZero() {
+		var rcancel context.CancelFunc
+		ictx, rcancel = context.WithTimeout(ictx, max(r.retryUntil.Sub(r.m.nowWall()), 0))
+		defer rcancel()
+	}
 	item := *r
 	item.ctx = ictx
 	err := item.preserveAndRemove(w)
 	if err != nil && ictx.Err() != nil && r.ctx.Err() == nil {
 		started := removalStarted(err)
-		if deadlineHit() {
+		if !deadlineHit() && parentCtx.Err() == nil {
+			err = fmt.Errorf("removing %s outlasted the retry step's share of the reap deadline: %w", w.ID, gitrun.ErrTimedOut)
+		} else if deadlineHit() {
 			r.late = true
 			err = fmt.Errorf("removing %s outlasted the reap deadline: %w", w.ID, gitrun.ErrTimedOut)
 		} else {
@@ -515,6 +538,18 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 	// A removal that already unlocked the worktree may have been killed
 	// partway: what it deleted is not work, and any work was preserved
 	// before it began, so the retry goes straight to removal.
+	// A record an older build wrote has no such flag: an unlocked worktree
+	// whose only change is deleted tracked files is the same half-removed
+	// tree (a leased or pooled worktree is locked).
+	if !m.neverLeased(w) && !w.RemovalStarted {
+		half, err := m.halfRemoved(r.ctx, w)
+		if err != nil {
+			return err
+		}
+		if half {
+			w.RemovalStarted = true
+		}
+	}
 	if !m.neverLeased(w) && !w.RemovalStarted {
 		if _, err := m.preserveIfNeeded(r.ctx, w); err != nil {
 			return err

@@ -980,3 +980,120 @@ func TestLeaseStatusTimeoutDoesNotBreakWorktree(t *testing.T) {
 		t.Errorf("retry leased %s, want the same worktree %s", rec2.ID, rec.ID)
 	}
 }
+
+// An unlocked worktree with no removal_started flag (an older build's
+// half-removed tree) whose only changes are deleted tracked files is removed
+// without preserving; the deletions are not work.
+func TestReapBrokenRetryOfUnflaggedHalfRemovedWorktreeRemovesWithoutPreserving(t *testing.T) {
+	e := newFakeEnv(t)
+	e.commitFile("tracked.txt", "one\n")
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	w, _ := e.worktreeOf(rec.ID)
+	e.seed(func(st *state.State) { st.Worktrees[0].Status, st.Worktrees[0].Lease = state.Broken, nil })
+	if err := e.m.Prov.Unlock(t.Context(), w.Path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(w.Path, "tracked.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	res := e.mustReap(ReapOptions{})
+	if _, ok := e.worktreeOf(rec.ID); ok || exists(w.Path) || len(res.Removed) != 1 {
+		t.Errorf("retry: res=%+v present=%v", res, ok)
+	}
+	if b := e.fake.branchesWithPrefix("pg-gwm/dirty-reaped-"); len(b) != 0 {
+		t.Errorf("preserved branches: %v", b)
+	}
+}
+
+// Real unsaved work in an unlocked broken worktree (a modified tracked file,
+// or an untracked file next to the deletions) is still preserved.
+func TestReapBrokenRetryOfUnlockedWorktreeWithRealWorkStillPreserves(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		touch func(dir string) error
+	}{
+		{"modified", func(d string) error { return os.WriteFile(filepath.Join(d, "tracked.txt"), []byte("two\n"), 0o644) }},
+		{"untracked beside deletion", func(d string) error {
+			if err := os.Remove(filepath.Join(d, "tracked.txt")); err != nil {
+				return err
+			}
+			return os.WriteFile(filepath.Join(d, "mine.txt"), []byte("x\n"), 0o644)
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newFakeEnv(t)
+			e.commitFile("tracked.txt", "one\n")
+			rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+			w, _ := e.worktreeOf(rec.ID)
+			e.seed(func(st *state.State) { st.Worktrees[0].Status, st.Worktrees[0].Lease = state.Broken, nil })
+			if err := e.m.Prov.Unlock(t.Context(), w.Path); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.touch(w.Path); err != nil {
+				t.Fatal(err)
+			}
+			e.mustReap(ReapOptions{})
+			if b := e.fake.branchesWithPrefix("pg-gwm/dirty-reaped-"); len(b) != 1 {
+				t.Errorf("preserved branches = %v, want one", b)
+			}
+		})
+	}
+}
+
+// slowStep advances the fake clock by step on every Remove.
+type slowStep struct {
+	provision.Provisioner
+	e    *env
+	step time.Duration
+}
+
+func (s *slowStep) Remove(ctx context.Context, dir string) error {
+	s.e.now = s.e.now.Add(s.step)
+	return s.Provisioner.Remove(ctx, dir)
+}
+
+// The retry step may use only a share of the reap deadline: after one retry
+// spends it, the other broken worktree waits for the next reap and the reap is
+// not reported late.
+func TestReapRetryStepStopsAtItsShareOfTheDeadline(t *testing.T) {
+	e := newFakeEnv(t)
+	a := e.mustLease(LeaseRequest{Name: "a", Owner: "o"})
+	b := e.mustLease(LeaseRequest{Name: "b", Owner: "o"})
+	e.breakAll()
+	e.m.Prov = &slowStep{Provisioner: e.m.Prov, e: e, step: 6 * time.Minute}
+
+	res := e.mustReap(ReapOptions{Deadline: e.now.Add(10 * time.Minute)})
+	_, okA := e.worktreeOf(a.ID)
+	_, okB := e.worktreeOf(b.ID)
+	if okA == okB {
+		t.Fatalf("exactly one worktree should remain: a=%v b=%v res=%+v", okA, okB, res)
+	}
+	if res.Outcome == ReapDeadline {
+		t.Errorf("outcome = %s, want the deadline left unreported", res.Outcome)
+	}
+}
+
+// One stuck retry is cut at the retry share, not the whole deadline, and is
+// left for the next reap.
+func TestReapRetryStepBoundsOneStuckRetry(t *testing.T) {
+	e := newFakeEnv(t)
+	a := e.mustLease(LeaseRequest{Name: "a", Owner: "o"})
+	e.breakAll()
+	e.m.Prov = slowRemove{Provisioner: e.m.Prov, slowPath: a.WorktreePath}
+
+	start := time.Now()
+	res := e.mustReap(ReapOptions{Deadline: e.now.Add(4 * time.Second)})
+	if took := time.Since(start); took > 3*time.Second {
+		t.Errorf("reap took %s; the stuck retry used the whole deadline", took)
+	}
+	if _, ok := e.worktreeOf(a.ID); !ok {
+		t.Error("the stuck worktree was dropped")
+	}
+	if res.Outcome == ReapDeadline {
+		t.Errorf("outcome = %s", res.Outcome)
+	}
+	if !strings.Contains(strings.Join(res.Warnings, "\n"), "share of the reap deadline") {
+		t.Errorf("warnings = %v", res.Warnings)
+	}
+}

@@ -231,6 +231,7 @@ func (w *Worktree) Unsaved(ctx context.Context, dir string) (Unsaved, error) {
 	recs := strings.Split(out, "\x00")
 	files := map[string]bool{}
 	var blockers []string
+	onlyDeleted := true
 	for i := 0; i < len(recs); i++ {
 		r := recs[i]
 		if len(r) < 3 {
@@ -239,6 +240,7 @@ func (w *Worktree) Unsaved(ctx context.Context, dir string) (Unsaved, error) {
 		switch r[0] {
 		case '?':
 			files[r[2:]] = true
+			onlyDeleted = false
 		case '1', '2', 'u':
 			nf := map[byte]int{'1': 9, '2': 10, 'u': 11}[r[0]]
 			f := strings.SplitN(r, " ", nf)
@@ -246,6 +248,9 @@ func (w *Worktree) Unsaved(ctx context.Context, dir string) (Unsaved, error) {
 				continue
 			}
 			files[f[nf-1]] = true
+			if r[0] != '1' || f[1] != ".D" {
+				onlyDeleted = false
+			}
 			if r[0] == '2' {
 				i++ // the rename's original path
 				if i < len(recs) {
@@ -261,6 +266,7 @@ func (w *Worktree) Unsaved(ctx context.Context, dir string) (Unsaved, error) {
 		u.Files = append(u.Files, f)
 	}
 	sort.Strings(u.Files)
+	u.OnlyDeletions = len(files) > 0 && onlyDeleted
 	gd, err := w.gitTrimNoIndex(ctx, dir, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return u, err
@@ -362,6 +368,25 @@ func (w *Worktree) Unlock(ctx context.Context, dir string) error {
 	return err
 }
 
+// Locked reports whether git worktree list shows dir as locked.
+func (w *Worktree) Locked(ctx context.Context, dir string) (bool, error) {
+	out, err := w.gitNoIndex(ctx, w.repo, "worktree", "list", "--porcelain")
+	if err != nil {
+		return false, err
+	}
+	want := realPath(dir)
+	in := false
+	for _, line := range strings.Split(out, "\n") {
+		switch {
+		case strings.HasPrefix(line, "worktree "):
+			in = realPath(strings.TrimPrefix(line, "worktree ")) == want
+		case in && (line == "locked" || strings.HasPrefix(line, "locked ")):
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Remove deletes the worktree, bounded by createTimeout. A single --force still refuses a locked
 // worktree, so the caller unlocks first.
 func (w *Worktree) Remove(ctx context.Context, dir string) error {
@@ -445,4 +470,11 @@ func FreeBytes(path string) (uint64, error) {
 		return 0, err
 	}
 	return uint64(s.Bavail) * uint64(s.Bsize), nil //nolint:gosec // block counts are non-negative
+}
+
+func realPath(p string) string {
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return filepath.Clean(p)
 }

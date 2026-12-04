@@ -84,6 +84,24 @@ type untouched struct{ err error }
 func (u untouched) Error() string   { return u.err.Error() }
 func (u untouched) Unwrap() []error { return []error{u.err, errUntouched} }
 
+// halfRemoved reports whether w is a worktree whose removal was killed
+// partway by an older build that recorded no removal_started flag: git no
+// longer holds its lock and the only changes are deleted tracked files, with
+// no commit unique to it and no operation in progress. Real unsaved work
+// (a modified or untracked file, a commit no branch reaches) is never
+// reported as half-removed.
+func (m *Manager) halfRemoved(ctx context.Context, w state.Worktree) (bool, error) {
+	locked, err := m.Prov.Locked(ctx, w.Path)
+	if err != nil || locked {
+		return false, err
+	}
+	un, err := m.Prov.Unsaved(ctx, w.Path)
+	if err != nil {
+		return false, err
+	}
+	return un.OnlyDeletions && len(un.Unreachable) == 0 && un.Blocker == "", nil
+}
+
 // preserveIfNeeded saves w's unsaved work on a preserved branch before the
 // worktree is reclaimed or handed out. It holds no lock while git runs and
 // takes the repository lock only to record the result. It returns the branch

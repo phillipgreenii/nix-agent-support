@@ -97,7 +97,10 @@ Extensions:
   reap deadline) and leave it unlocked with tracked files deleted; the manager MUST record that the
   removal started, even when the failure was a git timeout, and the next retry MUST NOT preserve such a
   worktree (any unsaved work was preserved before that removal began) but go straight to removal, so the
-  deleted files are never saved as a branch of deletions and no preserved branch appears. A missing directory
+  deleted files are never saved as a branch of deletions and no preserved branch appears. A record that lacks that flag (written by an older build) MUST be
+  treated the same way when its worktree is no longer locked and its only changes are deleted tracked
+  files, with no modified, staged or untracked file, no unreachable commit and no operation in progress;
+  a worktree with any real unsaved work is still preserved. A missing directory
   MUST be handled by unlocking, pruning its registration and dropping its record, never by deleting a
   branch. When `worktree-root` itself is missing, reap MUST change nothing in that repository and warn.
 - **`INV-GWM-31`** <!-- uuid: 890a6355-fead-4a95-9821-dbaf85814f3b --> — Every repository operation
@@ -118,7 +121,10 @@ Extensions:
   user configuration and every repository in which a lease has been made (the manager MUST record each
   such repository in a user-level registry), single-flight per repository and bounded by a deadline,
   and MUST record each run. The deadline MUST bind git that is already running: a creation, the wait
-  for the creation hold and a retry removal MUST end when the deadline passes (the worktree being
+  for the creation hold and a retry removal MUST end when the deadline passes. The retry step of a reap MUST use
+  at most half of the time left to the deadline when the step began: it MUST end a retry that outlasts that
+  share (left for the next reap as slow git, not as a late reap) and start no further retry after it, so one stuck
+  retry cannot starve the create step (the worktree being
   created is then recorded `broken` and retried by the next run, and the repository's outcome is
   `deadline`), so that one slow repository cannot delay the records of the others or its own next
   record past the stale-reaper alert's threshold. The deadline plus the reaper interval plus git's

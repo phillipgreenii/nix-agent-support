@@ -168,6 +168,8 @@ func Run(t *testing.T, newProv func(t *testing.T, repo *gitfixture.Repo) provisi
 		{"switch hook policy", testSwitchHookPolicy},
 		{"clean", testClean},
 		{"unsaved files", testUnsavedFiles},
+		{"unsaved only deletions", testUnsavedOnlyDeletions},
+		{"locked", testLocked},
 		{"unsaved unreachable", testUnsavedUnreachable},
 		{"unsaved merge", testUnsavedMerge},
 		{"unsaved submodule", testUnsavedSubmodule},
@@ -306,6 +308,44 @@ func testUnsavedFiles(t *testing.T, e *env) {
 	}
 	if u.Blocker != "" || len(u.Unreachable) != 0 {
 		t.Errorf("unexpected blocker or unreachable: %+v", u)
+	}
+}
+
+func testUnsavedOnlyDeletions(t *testing.T, e *env) {
+	dir := e.create("wt1")
+	if err := os.Remove(filepath.Join(dir, "a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	u, err := e.p.Unsaved(t.Context(), dir)
+	if err != nil || !u.OnlyDeletions || strings.Join(u.Files, ",") != "a.txt" {
+		t.Fatalf("one deleted tracked file: %+v, %v", u, err)
+	}
+	e.write(dir, "new.txt", "n")
+	if u, err = e.p.Unsaved(t.Context(), dir); err != nil || u.OnlyDeletions {
+		t.Fatalf("deletion beside an untracked file: %+v, %v", u, err)
+	}
+	if err := os.Remove(filepath.Join(dir, "new.txt")); err != nil {
+		t.Fatal(err)
+	}
+	e.write(dir, "a.txt", "dirty\n")
+	if u, err = e.p.Unsaved(t.Context(), dir); err != nil || u.OnlyDeletions {
+		t.Fatalf("modified file: %+v, %v", u, err)
+	}
+	if u, err = e.p.Unsaved(t.Context(), e.create("wt2")); err != nil || u.OnlyDeletions {
+		t.Fatalf("clean tree: %+v, %v", u, err)
+	}
+}
+
+func testLocked(t *testing.T, e *env) {
+	dir := e.create("wt1")
+	if locked, err := e.p.Locked(t.Context(), dir); err != nil || !locked {
+		t.Fatalf("created worktree: locked=%v, %v", locked, err)
+	}
+	if err := e.p.Unlock(t.Context(), dir); err != nil {
+		t.Fatal(err)
+	}
+	if locked, err := e.p.Locked(t.Context(), dir); err != nil || locked {
+		t.Fatalf("unlocked worktree: locked=%v, %v", locked, err)
 	}
 }
 
