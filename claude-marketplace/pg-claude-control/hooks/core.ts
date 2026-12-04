@@ -5,7 +5,7 @@
 export const MAX_LINE_BYTES = 512
 export const ID_WINDOW = 256
 export const REQUEST_LOG_LINES = 1000
-export const RESPAWN_MAX_TRIES = 5
+export const RESPAWN_MAX_PAUSE_MS = 300_000
 export const RESPAWN_RESET_MS = 60_000
 export const DEFAULT_ALLOW = ['exit', 'clear', 'compact']
 export const VERBS = ['submit', 'interrupt', 'run', 'read', 'usage', 'ping'] as const
@@ -137,20 +137,20 @@ export class IdWindow {
 }
 
 export interface RespawnDecision {
-  giveUp: boolean
   pauseMs: number
   consecutive: number
 }
 
-/** Counts consecutive listener failures; a listener that ran RESPAWN_RESET_MS resets the count. */
+/** Counts consecutive listener failures; a listener that ran RESPAWN_RESET_MS resets the count.
+ * The listener is always respawned: the pause doubles from 500 ms up to RESPAWN_MAX_PAUSE_MS. */
 export class RespawnCounter {
   private consecutive = 0
 
   onExit(ranMs: number): RespawnDecision {
     if (ranMs >= RESPAWN_RESET_MS) this.consecutive = 0
     this.consecutive++
-    const pauseMs = Math.min(500 * 2 ** (this.consecutive - 1), 15_000)
-    return { giveUp: this.consecutive > RESPAWN_MAX_TRIES, pauseMs, consecutive: this.consecutive }
+    const pauseMs = Math.min(500 * 2 ** (this.consecutive - 1), RESPAWN_MAX_PAUSE_MS)
+    return { pauseMs, consecutive: this.consecutive }
   }
 }
 

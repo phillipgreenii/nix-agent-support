@@ -113,10 +113,6 @@ export const register: Register = on => {
         if (refused || code === 20) return // inbox directory refused: nothing to respawn into
         const d = c.respawn.onExit((await io.now()) - t0)
         await c.event(io, 'listener.exit', { ...diag, tries: d.consecutive })
-        if (d.giveUp) {
-          await c.event(io, 'listener.gave_up', { ...diag, tries: d.consecutive })
-          return
-        }
         await $.clock.sleep(d.pauseMs)
       }
     })()

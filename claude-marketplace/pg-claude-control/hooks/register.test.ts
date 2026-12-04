@@ -21,12 +21,19 @@ async function run(scripts: Piece[][]) {
   }) as any)
   let spawns = 0
   let sleeps = 0
+  const pauses: number[] = []
   const rejections: unknown[] = []
   const onRej = (r: unknown) => rejections.push(r)
   process.on('unhandledRejection', onRej)
   const $ = {
     env: { get: async (k: string) => (k === 'PG_CLAUDE_CONTROL_STATE_DIR' ? '/tmp/pgcc-register-test' : undefined) },
-    clock: { now: () => Date.now(), sleep: async () => void sleeps++ },
+    clock: {
+      now: () => Date.now(),
+      sleep: async (ms: number) => {
+        sleeps++
+        pauses.push(ms)
+      },
+    },
     fs: { read: async () => '', write: async () => undefined },
     process: {
       run: async (argv: string[], init?: { stdin?: string }) => {
@@ -56,7 +63,7 @@ async function run(scripts: Piece[][]) {
   await handlers['session.start']($, { sessionId: 's' }, async (e: unknown) => e)
   await new Promise(r => setTimeout(r, 200))
   process.off('unhandledRejection', onRej)
-  return { spawns, sleeps, rejections, events }
+  return { spawns, sleeps, pauses, rejections, events }
 }
 
 test('a listener that refuses the inbox directory is not respawned', async () => {
@@ -80,7 +87,7 @@ test('a listener that exits otherwise is respawned after the pause', async () =>
   assert.equal(r.spawns, 2)
 })
 
-test('listener exit and gave_up events carry the pid, exit code and a bounded stderr tail', async () => {
+test('listener exit events carry the pid, exit code and a bounded stderr tail', async () => {
   const noisy = (n: number): Piece[] => [
     { stream: 'stderr', text: 'listener_started: 4242\n' },
     ...Array.from({ length: 8 }, (_, i): Piece => ({ stream: 'stderr', text: `line ${i}${'x'.repeat(n)}\n` })),
@@ -89,20 +96,29 @@ test('listener exit and gave_up events carry the pid, exit code and a bounded st
   ]
   const r = await run(Array.from({ length: 6 }, () => noisy(400)))
   const exits = r.events.filter(e => e.event === 'listener.exit')
-  const gave = r.events.filter(e => e.event === 'listener.gave_up')
   assert.equal(exits.length, 6)
-  assert.equal(gave.length, 1)
-  assert.equal(gave[0].pid, '4242')
-  assert.equal(gave[0].exit, 3)
-  assert.equal(gave[0].tries, 6)
-  assert.ok(gave[0].stderrTail.length <= 1024)
-  assert.ok(gave[0].stderrTail.endsWith('partial no newline'))
-  assert.ok(gave[0].stderrTail.split('\n').length <= 5)
+  const last = exits[5]
+  assert.equal(last.pid, '4242')
+  assert.equal(last.exit, 3)
+  assert.equal(last.tries, 6)
+  assert.ok(last.stderrTail.length <= 1024)
+  assert.ok(last.stderrTail.endsWith('partial no newline'))
+  assert.ok(last.stderrTail.split('\n').length <= 5)
 })
 
 test('a listener ended by a signal records the signal and a null exit code', async () => {
   const r = await run(Array.from({ length: 6 }, () => [{ code: null, signal: 'SIGTERM' }] as Piece[]))
-  const gave = r.events.filter(e => e.event === 'listener.gave_up')
-  assert.equal(gave[0].exit, null)
-  assert.equal(gave[0].signal, 'SIGTERM')
+  const exits = r.events.filter(e => e.event === 'listener.exit')
+  assert.equal(exits[5].exit, null)
+  assert.equal(exits[5].signal, 'SIGTERM')
+})
+
+test('a listener that keeps exiting is respawned past the sixth exit, with no pause above 5 minutes', async () => {
+  const r = await run(Array.from({ length: 12 }, () => [{ code: 1 }] as Piece[]))
+  assert.deepEqual(r.rejections, [])
+  assert.equal(r.events.filter(e => e.event === 'listener.gave_up').length, 0)
+  assert.ok(r.spawns > 7) // the sixth exit no longer ends the respawning
+  assert.ok(r.pauses.length > 6)
+  assert.ok(r.pauses.every(p => p <= 300_000))
+  assert.ok(r.pauses.some(p => p > 15_000)) // the pause grows past the old 15 s cap
 })

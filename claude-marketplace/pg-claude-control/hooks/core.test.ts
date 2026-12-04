@@ -133,21 +133,23 @@ test('state directory resolution order', () => {
   assert.equal(resolveStateDir({ home: '/h' }), '/h/.local/state/pg-claude-control')
 })
 
-test('the respawn counter counts consecutive failures, gives up after 5 and resets after 60 s of running', () => {
+test('the respawn counter never gives up, grows the pause to a 5 minute cap and resets after 60 s of running', () => {
   const r = new RespawnCounter()
-  for (let i = 1; i <= 5; i++) {
+  let prev = 0
+  for (let i = 1; i <= 40; i++) {
     const d = r.onExit(100)
-    assert.equal(d.giveUp, false)
     assert.equal(d.consecutive, i)
+    assert.ok(d.pauseMs >= prev) // the pause never shrinks
+    assert.ok(d.pauseMs <= 300_000) // and never exceeds 5 minutes
+    prev = d.pauseMs
   }
-  assert.equal(r.onExit(100).giveUp, true)
+  assert.equal(prev, 300_000) // the cap is reached
   const r2 = new RespawnCounter()
-  for (let i = 0; i < 4; i++) r2.onExit(100)
-  assert.equal(r2.onExit(60_000).consecutive, 1) // ran 60 s: the count restarts
-  for (let i = 0; i < 4; i++) assert.equal(r2.onExit(100).giveUp, false)
-  const d = r2.onExit(100)
-  assert.equal(d.giveUp, true)
-  assert.ok(d.pauseMs > r.onExit(60_000).pauseMs) // the pause grows
+  const first = r2.onExit(100).pauseMs
+  for (let i = 0; i < 9; i++) r2.onExit(100)
+  const reset = r2.onExit(60_000) // ran 60 s: the count restarts
+  assert.equal(reset.consecutive, 1)
+  assert.equal(reset.pauseMs, first)
 })
 
 test('run: only the allowlist runs; others are refused and logged', async () => {

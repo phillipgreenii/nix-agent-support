@@ -22,7 +22,7 @@ disabled, only control through it is lost.
 <state>/inbox/payloads/     mode 0700; payload files mode 0600
 <state>/ends/<session-id>.<unix-ms>.json   one per session.end (schema/session-end.schema.json)
 <state>/requests.jsonl      last 1,000 requests: {ts, id, verb, outcome}
-<state>/events.jsonl        append-only: listener.gave_up, inbox_dir_refused, request_rejected,
+<state>/events.jsonl        append-only: listener.exit, inbox_dir_refused, request_rejected,
                             reply_failed, listener_error
 ```
 
@@ -72,8 +72,8 @@ is valid.
 ## Listener recovery
 
 A deleted FIFO, or one replaced by another file, is recreated within one to three seconds. A killed
-listener is respawned up to 5 consecutive failures with a growing pause, then `listener.gave_up` is
-logged; a listener that ran 60 s resets the count. When the parent Claude dies the listener removes
+listener is always respawned, with a pause that doubles from 500 ms up to a cap of 5 minutes and is
+logged in each `listener.exit` event; a listener that ran 60 s resets the pause. When the parent Claude dies the listener removes
 its FIFO and exits within 3 seconds. Where `test -ef /dev/fd/3` cannot identify the FIFO (macOS's
 fdescfs reports another device number), the health check uses `test -p` alone.
 
