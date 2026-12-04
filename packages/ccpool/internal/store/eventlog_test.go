@@ -58,3 +58,41 @@ func TestTransition_noEventLog_isNoOp(t *testing.T) {
 		t.Fatalf("Transition without event log: %v", err)
 	}
 }
+
+// An errored transition stores its reason on the row and carries it on the
+// event; the next transition clears the row's reason.
+func TestTransitionWithError_storesAndLogsReason(t *testing.T) {
+	ctx := context.Background()
+	events := filepath.Join(t.TempDir(), "events.jsonl")
+	el, err := eventlog.Open(events)
+	if err != nil {
+		t.Fatalf("eventlog.Open: %v", err)
+	}
+	st, err := Open(":memory:", &clock.Fake{T: time.Unix(1000, 0).UTC()}, WithEventLog(el))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	mustInsert(t, st, "a", "csid-a")
+
+	const why = "authentication_failed: Login reached its time limit"
+	if _, err := st.TransitionWithError(ctx, "a", Errored, "csid-a", "/p/a.jsonl", why); err != nil {
+		t.Fatalf("TransitionWithError: %v", err)
+	}
+	row, _, _ := st.GetByExternalID(ctx, "a")
+	if row.State != Errored || row.ErrorReason != why {
+		t.Errorf("row = %+v, want errored with reason %q", row, why)
+	}
+	evs, _ := eventlog.Read(events)
+	if len(evs) != 1 || evs[0].Error != why {
+		t.Errorf("events = %+v, want one carrying error %q", evs, why)
+	}
+
+	if _, err := st.Transition(ctx, "a", Working, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	row, _, _ = st.GetByExternalID(ctx, "a")
+	if row.ErrorReason != "" {
+		t.Errorf("reason %q survived the next transition", row.ErrorReason)
+	}
+}

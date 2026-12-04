@@ -666,3 +666,19 @@ func TestInputsAndResult_carryRegistryVerdict(t *testing.T) {
 		t.Errorf("Registry.Activity = %v, want Active (mirrored from Inputs)", res.Registry.Activity)
 	}
 }
+
+// A settled errored row carries its recorded reason onto the Result; no other
+// state does.
+func TestClassify_errorReasonFromRow(t *testing.T) {
+	const staticPane = "❯ ready for input\n  -- INSERT --"
+	row := store.Session{State: store.Errored, ErrorReason: "authentication_failed: expired"}
+	in := Inputs{Name: "a", Live: true, Frame1: staticPane, Frame2: staticPane, Frame3: staticPane, NumFrames: 3, Row: row}
+	if got := Classify(in); got.State != Error || got.ErrorReason != row.ErrorReason {
+		t.Errorf("got %+v, want error with reason %q", got, row.ErrorReason)
+	}
+	row.State = store.Idle
+	in.Row = row
+	if got := Classify(in); got.ErrorReason != "" {
+		t.Errorf("idle result carried reason %q", got.ErrorReason)
+	}
+}

@@ -65,17 +65,18 @@ func copyTree(src, dst string) error {
 // fakeCcpool is the seam fake. Its capacity never exits 20; start and reply
 // can.
 type fakeCcpool struct {
-	capacity   ccpool.Capacity
-	capErrs    []error // per capacity call; nil entries succeed
-	capCalls   int
-	startErr   error
-	replyErrs  []error  // per reply call; nil entries succeed
-	finals     []string // final message per turn (index = turn number)
-	unknownFor int      // result polls that report unknown before the answer
-	emptyFor   int      // result polls that report done with an empty message before the answer
-	pending    bool     // the turn never finishes
-	state      string
-	onReply    func(n int, prompt string)
+	capacity    ccpool.Capacity
+	capErrs     []error // per capacity call; nil entries succeed
+	capCalls    int
+	errorReason string // what ErrorReason reports for an errored session
+	startErr    error
+	replyErrs   []error  // per reply call; nil entries succeed
+	finals      []string // final message per turn (index = turn number)
+	unknownFor  int      // result polls that report unknown before the answer
+	emptyFor    int      // result polls that report done with an empty message before the answer
+	pending     bool     // the turn never finishes
+	state       string
+	onReply     func(n int, prompt string)
 
 	started   []ccpool.StartOpts
 	prompts   []string
@@ -131,6 +132,10 @@ func (f *fakeCcpool) State(context.Context, string) (string, error) {
 		return ccpool.StateWorking, nil
 	}
 	return f.state, nil
+}
+
+func (f *fakeCcpool) ErrorReason(context.Context, string) (string, error) {
+	return f.errorReason, nil
 }
 
 func (f *fakeCcpool) Cancel(_ context.Context, id string) error {
@@ -385,6 +390,18 @@ func TestErroredSessionFailsTheRun(t *testing.T) {
 	}
 	if len(e.fake.closed) == 0 {
 		t.Error("session not closed")
+	}
+}
+
+func TestErroredSessionFailureQuotesTheReason(t *testing.T) {
+	e := setupCcpool(t, ccCfg, 0)
+	e.fake.finals = []string{""}
+	e.fake.unknownFor = 100
+	e.fake.state = ccpool.StateError
+	e.fake.errorReason = "authentication_failed: Login reached its time limit · Please run /login"
+	_, err := e.runLens(t)
+	if err == nil || !strings.Contains(err.Error(), "the analyst turn errored: authentication_failed: Login reached its time limit") {
+		t.Fatalf("%v", err)
 	}
 }
 

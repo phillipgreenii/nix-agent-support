@@ -142,6 +142,9 @@ func renderState(res state.Result) string {
 	// text is the best-available last assistant message — there is no structured
 	// error extractor yet (a dedicated extractor is future work); this is honest
 	// and additive.
+	if res.State == state.Error && res.ErrorReason != "" {
+		fmt.Fprintf(&b, " error_reason=%s", firstLine(res.ErrorReason))
+	}
 	if res.LastText != "" {
 		switch res.State {
 		case state.Idle:
@@ -174,6 +177,8 @@ type stateJSON struct {
 	LastKnown string `json:"last_known,omitempty"`
 	LastReply string `json:"last_reply,omitempty"`
 	LastError string `json:"last_error,omitempty"`
+	// ErrorReason is why the session errored (hook-set); emitted only for error.
+	ErrorReason string `json:"error_reason,omitempty"`
 	// Question is the AskUserQuestion text; emitted only for waiting-for-human
 	// (the hook-set signal, pg2-7a5b).
 	Question string `json:"question,omitempty"`
@@ -200,6 +205,7 @@ func renderStateJSON(res state.Result) ([]byte, error) {
 		v.LastReply = res.LastText
 	case state.Error:
 		v.LastError = res.LastText
+		v.ErrorReason = res.ErrorReason
 	case state.WaitingForHuman:
 		v.Question = res.Question
 	}

@@ -400,6 +400,9 @@ func (a *CcpoolAnalyst) await(ctx context.Context, s *State, id, turn string, de
 			}
 			switch state {
 			case ccpool.StateError:
+				if why, rerr := cl.ErrorReason(ctx, id); rerr == nil && strings.TrimSpace(why) != "" {
+					return "", fmt.Errorf("the analyst turn errored: %s", strings.Join(strings.Fields(why), " "))
+				}
 				return "", errors.New("the analyst turn errored")
 			case ccpool.StateWaitingForHuman:
 				return "", errors.New("the analyst session is waiting for input")

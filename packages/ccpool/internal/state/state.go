@@ -72,6 +72,10 @@ type Result struct {
 	// (Row.PendingQuestion, set by the `ask` hook) — no resolver/IO — so Classify
 	// sets it directly and it stays pure (pg2-7a5b).
 	Question string
+	// ErrorReason is why the session errored (the StopFailure hook's error
+	// class and detail, for example "authentication_failed: ..."), populated
+	// ONLY when State is Error, straight from the row (no IO).
+	ErrorReason string
 	// RegistryFound / Registry mirror the gathered registry signal onto the
 	// result so downstream consumers (the pg2-yukh ingestion guard) can reuse
 	// the same verdict ccpool classified with, without re-reading the registry.
@@ -242,6 +246,7 @@ func Classify(in Inputs) Result {
 	}
 	if in.Row.State == store.Errored {
 		res.State = Error
+		res.ErrorReason = in.Row.ErrorReason
 		return res
 	}
 	if in.Row.State == store.Starting {

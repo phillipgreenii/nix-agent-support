@@ -66,6 +66,10 @@ type Session struct {
 	CloseReason string
 	// ClosedAt is the unix time CloseReason was stamped; 0 when unset.
 	ClosedAt int64
+	// ErrorReason is why the session entered the errored state, as the
+	// StopFailure hook reported it ("authentication_failed: Login reached its
+	// time limit"); "" for every other state (migration 013).
+	ErrorReason string
 }
 
 // TurnStatus is a fire-and-forget turn's lifecycle: pending at emit, resolved

@@ -127,6 +127,9 @@ type Client interface {
 	Result(ctx context.Context, turnID string) (text string, st ResultStatus, err error)
 	// State returns the session's reconciled state (one of the State words).
 	State(ctx context.Context, externalID string) (string, error)
+	// ErrorReason is why an errored session errored (ccpool's error_reason,
+	// else the last error text); "" when ccpool reports none.
+	ErrorReason(ctx context.Context, externalID string) (string, error)
 	Cancel(ctx context.Context, externalID string) error
 	Close(ctx context.Context, externalID, reason string) error
 }
@@ -279,6 +282,25 @@ func (c CLI) State(ctx context.Context, externalID string) (string, error) {
 		return "", fmt.Errorf("ccpool state: decode: %w", err)
 	}
 	return st.State, nil
+}
+
+// ErrorReason implements Client.
+func (c CLI) ErrorReason(ctx context.Context, externalID string) (string, error) {
+	out, err := c.run(ctx, "state", "--json", externalID)
+	if err != nil {
+		return "", err
+	}
+	var st struct {
+		ErrorReason string `json:"error_reason"`
+		LastError   string `json:"last_error"`
+	}
+	if err := json.Unmarshal([]byte(out), &st); err != nil {
+		return "", fmt.Errorf("ccpool state: decode: %w", err)
+	}
+	if st.ErrorReason != "" {
+		return st.ErrorReason, nil
+	}
+	return st.LastError, nil
 }
 
 // Cancel implements Client.

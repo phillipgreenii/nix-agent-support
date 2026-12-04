@@ -34,6 +34,22 @@ type hookPayload struct {
 	// Reason is populated for the SessionEnd `end` event: clear | resume | logout
 	// | prompt_input_exit | other.
 	Reason string `json:"reason"`
+	// Error and ErrorDetails are populated for the StopFailure `fail` event: the
+	// error class (authentication_failed, rate_limit, ...) and its message.
+	Error        string `json:"error"`
+	ErrorDetails string `json:"error_details"`
+}
+
+// errorReason joins the StopFailure error class and detail into the reason
+// stored on the row and shown by `ccpool state`; "" when the payload has none.
+func (p hookPayload) errorReason() string {
+	switch {
+	case p.Error != "" && p.ErrorDetails != "":
+		return p.Error + ": " + p.ErrorDetails
+	case p.Error != "":
+		return p.Error
+	}
+	return p.ErrorDetails
 }
 
 // askToolInput is the AskUserQuestion tool_input shape (claude 2.1.177): a list of
@@ -191,7 +207,11 @@ func handleHookN(event string, stdin io.Reader, st *store.Store, envExternalID s
 			return nil
 		}
 	}
-	prior, err := st.Transition(ctx, externalID, to, p.SessionID, p.TranscriptPath)
+	errReason := ""
+	if event == "fail" {
+		errReason = p.errorReason()
+	}
+	prior, err := st.TransitionWithError(ctx, externalID, to, p.SessionID, p.TranscriptPath, errReason)
 	if err != nil {
 		return fmt.Errorf("transition %q: %w", externalID, err)
 	}

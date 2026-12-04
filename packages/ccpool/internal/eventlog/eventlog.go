@@ -57,6 +57,7 @@ type Event struct {
 	To      string `json:"to,omitempty"`
 	UUID    string `json:"uuid,omitempty"`
 	LineRef string `json:"line_ref,omitempty"` // optional claude-session/transcript ref
+	Error   string `json:"error,omitempty"`    // why the session errored (transition into errored only)
 
 	// Input fields.
 	Action string `json:"action,omitempty"` // e.g. "escape-burst", "paste", "enter", "clear-input"
@@ -112,12 +113,18 @@ func (l *Logger) Append(e Event) error {
 // RFC3339Nano UTC. lineRef is the optional claude-session/transcript ref.
 // Nil-safe no-op.
 func (l *Logger) Transition(ts time.Time, name, from, to, uuid, lineRef string) error {
+	return l.TransitionWithError(ts, name, from, to, uuid, lineRef, "")
+}
+
+// TransitionWithError is Transition plus the reason the session errored.
+// Nil-safe no-op.
+func (l *Logger) TransitionWithError(ts time.Time, name, from, to, uuid, lineRef, errorReason string) error {
 	if l == nil {
 		return nil
 	}
 	return l.Append(Event{
 		Ts: stamp(ts), Name: name, Kind: "transition",
-		From: from, To: to, UUID: uuid, LineRef: lineRef,
+		From: from, To: to, UUID: uuid, LineRef: lineRef, Error: errorReason,
 	})
 }
 

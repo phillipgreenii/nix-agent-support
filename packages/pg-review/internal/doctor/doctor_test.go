@@ -50,8 +50,9 @@ func (f *fakeCcpool) Result(context.Context, string) (string, ccpool.ResultStatu
 	}
 	return f.reply, ccpool.ResultDone, nil
 }
-func (f *fakeCcpool) State(context.Context, string) (string, error) { return "idle", nil }
-func (f *fakeCcpool) Cancel(context.Context, string) error          { return nil }
+func (f *fakeCcpool) State(context.Context, string) (string, error)       { return "idle", nil }
+func (f *fakeCcpool) ErrorReason(context.Context, string) (string, error) { return "", nil }
+func (f *fakeCcpool) Cancel(context.Context, string) error                { return nil }
 func (f *fakeCcpool) Close(_ context.Context, id, reason string) error {
 	f.closed = append(f.closed, id)
 	f.reasons = append(f.reasons, reason)

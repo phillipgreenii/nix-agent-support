@@ -150,6 +150,25 @@ func TestHook_fail_setsErrored(t *testing.T) {
 	}
 }
 
+// The StopFailure payload's error class and detail become the row's reason, so
+// `ccpool state --json` can tell an expired login from any other error.
+func TestHook_fail_recordsErrorReason(t *testing.T) {
+	st, _ := openTestStore(t)
+	ctx := context.Background()
+	if err := st.Insert(ctx, store.Session{ExternalID: "ext-alpha", ClaudeSessionID: "csid-x", State: store.Working}); err != nil {
+		t.Fatal(err)
+	}
+	payload := `{"session_id":"csid-x","transcript_path":"/p/csid-x.jsonl","hook_event_name":"StopFailure","error":"authentication_failed","error_details":"Login reached its time limit · Please run /login"}`
+	if err := handleHook("fail", strings.NewReader(payload), st, ""); err != nil {
+		t.Fatalf("handleHook fail: %v", err)
+	}
+	got, _, _ := st.GetByExternalID(ctx, "ext-alpha")
+	want := "authentication_failed: Login reached its time limit · Please run /login"
+	if got.State != store.Errored || got.ErrorReason != want {
+		t.Errorf("row = %+v, want errored with reason %q", got, want)
+	}
+}
+
 func TestHook_notify_setsNeedsInput(t *testing.T) {
 	st, _ := openTestStore(t)
 	ctx := context.Background()

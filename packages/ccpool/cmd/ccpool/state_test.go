@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -213,5 +214,30 @@ func TestRenderStateJSON_omitempty(t *testing.T) {
 				t.Errorf("json %s question present=%v, want %v", s, got, tc.wantQKey)
 			}
 		})
+	}
+}
+
+// An errored session's reason appears in state --json (and the one-line form),
+// and only for the error state.
+func TestRenderState_errorReason(t *testing.T) {
+	const why = "authentication_failed: Login reached its time limit"
+	res := state.Result{Name: "a", State: state.Error, Live: true, LastKnown: store.Errored, ErrorReason: why}
+	b, err := renderStateJSON(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got stateJSON
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ErrorReason != why {
+		t.Errorf("error_reason = %q in %s, want %q", got.ErrorReason, b, why)
+	}
+	if line := renderState(res); !strings.Contains(line, "error_reason="+"authentication_failed: Login reached its time limit") {
+		t.Errorf("line %q lacks the reason", line)
+	}
+	res.State = state.Idle
+	if b, _ := renderStateJSON(res); strings.Contains(string(b), "error_reason") {
+		t.Errorf("idle json %s must not carry error_reason", b)
 	}
 }

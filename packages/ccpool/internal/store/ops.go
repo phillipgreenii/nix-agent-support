@@ -10,7 +10,7 @@ import (
 // cols is the non-id column order shared by Insert and the scanRow projection.
 // id is auto-assigned by SQLite, so it is read back separately (SELECT prepends
 // it) and never written by Insert.
-const cols = `external_id, claude_session_id, name, cwd, transcript_path, state, generation, created_at, last_activity_at, tmux_session, model, flags, pending_question, retry_count, retry_window_started_at, close_reason, closed_at`
+const cols = `external_id, claude_session_id, name, cwd, transcript_path, state, generation, created_at, last_activity_at, tmux_session, model, flags, pending_question, retry_count, retry_window_started_at, close_reason, closed_at, error_reason`
 
 // selectCols prepends the surrogate id so scanRow can populate Session.ID.
 const selectCols = `id, ` + cols
@@ -21,7 +21,7 @@ func scanRow(sc interface{ Scan(...any) error }) (Session, error) {
 	var name sql.NullString
 	err := sc.Scan(&s.ID, &s.ExternalID, &csid, &name, &s.CWD, &s.TranscriptPath, &s.State, &s.Generation,
 		&s.CreatedAt, &s.LastActivityAt, &s.TmuxSession, &s.Model, &s.Flags, &s.PendingQuestion,
-		&s.RetryCount, &s.RetryWindowStartedAt, &s.CloseReason, &s.ClosedAt)
+		&s.RetryCount, &s.RetryWindowStartedAt, &s.CloseReason, &s.ClosedAt, &s.ErrorReason)
 	s.ClaudeSessionID = csid.String
 	s.Name = name.String
 	return s, err
@@ -47,10 +47,10 @@ func (s *Store) Insert(ctx context.Context, in Session) error {
 	// claude_session_id and name are nullable; bind NULL when empty so the UNIQUE
 	// constraint on claude_session_id does not collide across rows that have none.
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO sessions (`+cols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		`INSERT INTO sessions (`+cols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		in.ExternalID, nullString(in.ClaudeSessionID), nullString(in.Name), in.CWD, in.TranscriptPath, in.State, in.Generation,
 		in.CreatedAt, in.LastActivityAt, in.TmuxSession, in.Model, in.Flags, in.PendingQuestion,
-		in.RetryCount, in.RetryWindowStartedAt, in.CloseReason, in.ClosedAt)
+		in.RetryCount, in.RetryWindowStartedAt, in.CloseReason, in.ClosedAt, in.ErrorReason)
 	if err != nil {
 		return fmt.Errorf("insert %q: %w", in.ExternalID, err)
 	}
@@ -114,6 +114,13 @@ func (s *Store) List(ctx context.Context) ([]Session, error) {
 // last_activity_at to now, and (when non-empty) updates claude_session_id and
 // transcript_path. Returns the prior state (for the hook's notifier edge-trigger).
 func (s *Store) Transition(ctx context.Context, externalID string, to State, claudeSessionID, transcriptPath string) (State, error) {
+	return s.TransitionWithError(ctx, externalID, to, claudeSessionID, transcriptPath, "")
+}
+
+// TransitionWithError is Transition plus the reason the session errored. The
+// reason is stored in error_reason and carried on the transition event; every
+// transition rewrites it, so a non-error transition (empty reason) clears it.
+func (s *Store) TransitionWithError(ctx context.Context, externalID string, to State, claudeSessionID, transcriptPath, errorReason string) (State, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
@@ -139,9 +146,10 @@ func (s *Store) Transition(ctx context.Context, externalID string, to State, cla
 			last_activity_at = ?,
 			claude_session_id = CASE WHEN ? <> '' THEN ? ELSE claude_session_id END,
 			transcript_path = CASE WHEN ? <> '' THEN ? ELSE transcript_path END,
-			pending_question = CASE WHEN ? THEN '' ELSE pending_question END
+			pending_question = CASE WHEN ? THEN '' ELSE pending_question END,
+			error_reason = ?
 		WHERE external_id = ?`,
-		to, now, claudeSessionID, claudeSessionID, transcriptPath, transcriptPath, clearQuestion, externalID)
+		to, now, claudeSessionID, claudeSessionID, transcriptPath, transcriptPath, clearQuestion, errorReason, externalID)
 	if err != nil {
 		return "", fmt.Errorf("transition %q: %w", externalID, err)
 	}
@@ -151,7 +159,7 @@ func (s *Store) Transition(ctx context.Context, externalID string, to State, cla
 	// Record the transition to the append-only event log (nil-safe no-op when no
 	// log is wired). Uses the store's injected clock so a fake clock yields a
 	// deterministic ts; transcriptPath is the optional claude-session line ref.
-	_ = s.events.Transition(s.clock.Now(), externalID, string(prior), string(to), claudeSessionID, transcriptPath)
+	_ = s.events.TransitionWithError(s.clock.Now(), externalID, string(prior), string(to), claudeSessionID, transcriptPath, errorReason)
 	return prior, nil
 }
 
