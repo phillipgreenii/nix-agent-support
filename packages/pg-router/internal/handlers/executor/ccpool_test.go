@@ -889,6 +889,54 @@ func TestPlanPriorSessions(t *testing.T) {
 	}
 }
 
+// TestPlanPriorSessions_idleWaitingOnBackgroundAgent: a re-offer absorbs an
+// idle orchestrator that waits on a running background agent (a daemon restart
+// while a drain orchestrator waits on its subagent), and still declines every
+// other idle session, or one whose bead is closed or that is torn down.
+func TestPlanPriorSessions_idleWaitingOnBackgroundAgent(t *testing.T) {
+	const name = "pg-router-review-zr-c"
+	mk := func(mod func(*ccpool.Session)) ccpool.Session {
+		s := ccpool.Session{
+			ExternalID: "idle", Name: name, Live: true, State: ccpool.StateIdle,
+			TranscriptPath: "/t/idle.jsonl", Meta: planMeta("evt-1", time.Minute),
+		}
+		if mod != nil {
+			mod(&s)
+		}
+		return s
+	}
+	cases := []struct {
+		name    string
+		s       ccpool.Session
+		waiting bool
+		bead    string
+		want    priorVerdict
+	}{
+		{"idle, waiting on a background agent, bead open: absorb", mk(nil), true, "in_progress", verdictAbsorb},
+		{"idle, lease expired (dead handler), waiting: absorb", mk(func(s *ccpool.Session) { s.Meta = planMeta("evt-1", -time.Minute) }), true, "in_progress", verdictAbsorb},
+		{"idle, no background agent, lease held: decline", mk(nil), false, "in_progress", verdictDecline},
+		{"idle, waiting, bead closed: decline", mk(nil), true, "closed", verdictDecline},
+		{"idle, waiting, torn down: never absorbed", mk(func(s *ccpool.Session) { s.CloseReason = "operator" }), true, "in_progress", verdictDecline},
+		{"idle, waiting, another event: decline", mk(func(s *ccpool.Session) { s.Meta = planMeta("evt-0", time.Minute) }), true, "in_progress", verdictDecline},
+		{"idle, waiting, not live: not absorbed", mk(func(s *ccpool.Session) { s.Live = false }), true, "in_progress", verdictDecline},
+		{"idle, no transcript path: decline", mk(func(s *ccpool.Session) { s.TranscriptPath = "" }), true, "in_progress", verdictDecline},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sbd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-c": {tc.bead}}}
+			cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{tc.s}}}
+			e := newExec(cc, sbd, fastCfg())
+			e.deps.Now = func() time.Time { return planNow }
+			e.deps.BackgroundAgents = func(string) bool { return tc.waiting }
+			d := DispatchContext{Role: reviewRole(fastCfg()), Item: item.Item{ID: "zr-c"}, EventID: "evt-1"}
+			got := e.planPriorSessions(context.Background(), d, name)
+			if got.verdict != tc.want {
+				t.Fatalf("verdict = %v, want %v (plan %+v)", got.verdict, tc.want, got)
+			}
+		})
+	}
+}
+
 // TestDispatch_sessionInFlight_declinesWithoutMutation: a dispatch that finds
 // another event's turn in progress declines with ErrSessionInFlight and touches
 // nothing: no launch, no send, no close, no session metadata, no bead write.

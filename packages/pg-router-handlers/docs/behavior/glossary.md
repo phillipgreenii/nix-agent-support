@@ -51,7 +51,8 @@ Realization gaps for the build's one remaining residual.
   later dispatch declines, and after that a later dispatch runs in a fresh session (`INV-CCH-17`,
   `INV-CCH-30`).
 - **Absorb** — a dispatch waiting on an earlier session's turn in progress as its own instead of
-  launching a fresh session; allowed only for the same event, a session nobody has closed and a
+  launching a fresh session; allowed only for the same event, a session nobody has closed (its turn
+  in progress, or idle while waiting on a running background agent) and a
   bead not yet closed, and the one exception to a fresh session (`INV-CCH-30`).
 
 - **Item context** — the three variables the handler sets for every payload of both backing kinds

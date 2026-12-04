@@ -62,6 +62,11 @@ The rule is `INV-CCH-30` in `packages/pg-router-ccpool-handler/docs/behavior/inv
    dispatch sends the session nothing and measures its budget from the original launch, which is
    honest here because it is the same attempt still running: a stop it triggers is the stop the
    attempt's own watchdog would have made.
+   Amendment (2026-12-04): an `idle` live session whose last turn ended with a background agent
+   still running and not silent (a drain orchestrator waiting on its subagent) is also absorbed, on
+   the same conditions. After a daemon restart the new daemon had declined such a session, counted
+   the role idle while the session held the pool slot, offered and declined every other queued bead
+   at capacity, and fired the queue-stalled alert for the whole run.
 4. **Any other attempt in flight is declined.** A session still being launched, one whose turn has
    ended (or whose session has died) while its handler still holds the lease, one for another event or
    an event that cannot be compared, one someone closed while it still runs and one whose bead is

@@ -198,7 +198,7 @@ func (r *ccpoolRun) takeOverForAbsorb(ctx context.Context, existing ccpool.Sessi
 		if s.ExternalID != existing.ExternalID {
 			continue
 		}
-		if !absorbable(s, eventID) {
+		if !r.absorbableOrWaiting(s, eventID) {
 			slog.Info("absorb: session was closed, reclaimed or settled while taking over; declining",
 				"session", s.ExternalID, "close_reason", s.CloseReason, "state", string(s.State), "live", s.Live)
 			return ccpool.Session{}, false, nil

@@ -98,6 +98,12 @@ type Deps struct {
 	// InFlightToolCall). Only the close-or-release END test asks (INV-CCH-28,
 	// bead pg2-r4ig2); the post-completion quiet checks never do.
 	InFlight func(transcriptPath string, now time.Time) bool
+	// BackgroundAgents reports whether the session behind a transcript ended its
+	// last turn with a background agent still running (nil => the transcript's
+	// pendingBackgroundAgentCount, claude-transcript PendingBackgroundAgents). It
+	// lets a re-offer absorb an idle orchestrator waiting on a subagent
+	// (INV-CCH-30).
+	BackgroundAgents func(transcriptPath string) bool
 	// LockDir is the directory holding the per-session flocks that serialize an
 	// absorbing dispatch against the orphan reconcile (sessionlock, bead
 	// pg2-g2u9m, INV-CCH-18): <handler state dir>/locks. Empty disables the lock

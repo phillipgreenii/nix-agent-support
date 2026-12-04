@@ -1053,8 +1053,18 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     wait and run are timed from its real start and not from the re-offer. A dispatch that launches
     its own session, and an absorbed session that recorded no launch time (one an older build
     launched), MUST reply with no `startedAt`.
+  - **Also absorbed: an idle orchestrator waiting on a background agent.** A live session that
+    ccpool reads as `idle` is still at work when its last turn ended with a background agent
+    running (a drain orchestrator waits on its subagent this way) and that agent is not silent. A
+    dispatch MUST absorb such a session on the same conditions as above (same event id, not closed
+    or being torn down, bead not closed), whether or not a handler still holds its lease. Declining
+    it would count the role as idle while the session holds the pool slot, so every other queued
+    bead would be offered and declined at capacity and the queue-stalled alert would fire for the
+    whole run, and the dispatch result would never be recorded. An idle session with no running
+    background agent is not absorbed.
   - **Any other attempt in flight: decline.** A dispatch that finds an attempt in flight it may not
-    absorb (one still being launched; one whose turn has ended, or whose session has died, while its
+    absorb (one still being launched; one whose turn has ended, with no background agent running,
+    or whose session has died, while its
     handler still holds the lease; one for another event, or for an event it cannot compare because
     either side records no event id; one that someone has closed while it still runs; one whose
     bead is already closed) MUST NOT absorb it and MUST NOT launch a session beside it. It declines

@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	ct "github.com/phillipgreenii/claude-transcript"
 	"github.com/phillipgreenii/pg-failsig"
 	"github.com/phillipgreenii/pg-router/api/participant"
 	"github.com/phillipgreenii/pg-router/internal/handlers/beads"
@@ -1270,6 +1271,39 @@ func absorbable(s ccpool.Session, eventID string) bool {
 	return turnInProgress(s) && eventID != "" && s.Meta[ccpool.MetaKeyEventID] == eventID && !tornDown(s)
 }
 
+// backgroundAgentRecency bounds how long a subagent transcript may stay
+// unwritten before its orchestrator stops counting as waiting on it (the same
+// bound ccpool's own reaper uses).
+const backgroundAgentRecency = 15 * time.Minute
+
+// waitingOnBackgroundAgent reports whether the session behind transcriptPath
+// ended its last turn with a background agent still running and not silent.
+func (r *ccpoolRun) waitingOnBackgroundAgent(transcriptPath string) bool {
+	if transcriptPath == "" {
+		return false
+	}
+	if r.deps.BackgroundAgents != nil {
+		return r.deps.BackgroundAgents(transcriptPath)
+	}
+	return ct.PendingBackgroundAgents(transcriptPath, r.deps.clock(), backgroundAgentRecency)
+}
+
+// idleWaitingAbsorbable reports whether s is an orchestrator that ended its
+// turn to wait on a running background agent: live, idle, recording the same
+// non-empty event id, not torn down, and its transcript showing a pending
+// background agent. Such a session is still at work although ccpool reads it as
+// idle, so it is absorbable like a turn in progress (INV-CCH-30). Bead aside.
+func (r *ccpoolRun) idleWaitingAbsorbable(s ccpool.Session, eventID string) bool {
+	return s.Live && s.State == ccpool.StateIdle && eventID != "" &&
+		s.Meta[ccpool.MetaKeyEventID] == eventID && !tornDown(s) &&
+		r.waitingOnBackgroundAgent(s.TranscriptPath)
+}
+
+// absorbableOrWaiting is absorbable plus the idle-waiting-on-a-background-agent case.
+func (r *ccpoolRun) absorbableOrWaiting(s ccpool.Session, eventID string) bool {
+	return absorbable(s, eventID) || r.idleWaitingAbsorbable(s, eventID)
+}
+
 // leftover reports whether s is a session nobody supervises and no turn uses:
 // live, still starting or ready, and no longer supervised (its lease expired,
 // or, carrying none, it has outlived the launch window): a launch whose handler
@@ -1322,7 +1356,7 @@ func (r *ccpoolRun) planPriorSessions(ctx context.Context, d DispatchContext, di
 			continue
 		}
 		switch {
-		case absorbable(s, d.EventID):
+		case r.absorbableOrWaiting(s, d.EventID):
 			candidates = append(candidates, s)
 		case inFlight(s, clk):
 			busy = append(busy, s)
