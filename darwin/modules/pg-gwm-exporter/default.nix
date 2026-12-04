@@ -96,24 +96,34 @@ in
         };
       };
 
-      # The binary logs plain text (not the jsonl contract), so the launchd
-      # stdout and stderr files are a raw source; the registry requires an entry
-      # for every launchd service with log collection on.
-      observability.logSources.pg-gwm-exporter = {
-        path = "${stateDir}/launchd-*.log";
-        format = "raw";
-      };
+      observability = {
+        # The binary logs plain text (not the jsonl contract), so the launchd
+        # stdout and stderr files are a raw source; the registry requires an entry
+        # for every launchd service with log collection on.
+        logSources.pg-gwm-exporter = {
+          path = "${stateDir}/launchd-*.log";
+          format = "raw";
+        };
 
-      # Working signal (nix-support-apps ADR 0041, option a): the
-      # pg-gwm-exporter-down rule in the pg-gwm alert file watches
-      # up{job="pg-gwm"}; the job name is the attribute name below.
-      # That file, the dashboard and the probe registration of its uids are
-      # wired by the machine (the rule files are not added here, so a machine
-      # that registers them keeps one copy).
-      observability.metricsTargets.pg-gwm = {
-        inherit (cfg) port;
-        scrapeInterval = "60s";
-        servedBy = "pg-gwm-exporter";
+        # Working signal (nix-support-apps ADR 0041, option a): the
+        # pg-gwm-exporter-down rule in the pg-gwm alert file watches
+        # up{job="pg-gwm"}; the job name is the attribute name below.
+        # That file, the dashboard and the probe registration of its uids are
+        # wired by the machine (the rule files are not added here, so a machine
+        # that registers them keeps one copy).
+        metricsTargets.pg-gwm = {
+          inherit (cfg) port;
+          scrapeInterval = "60s";
+          servedBy = "pg-gwm-exporter";
+        };
+
+        # The pg-gwm dashboard's "Current leases" table reads serve's GET /leases
+        # (JSON, same loopback port) through this Infinity datasource; its panel
+        # uses a relative URL, so the port lives only here. The registry option
+        # is declared by nix-support-apps' observability module.
+        infinityDatasources.pg-gwm-infinity = {
+          inherit (cfg) port;
+        };
       };
     };
   };

@@ -2872,6 +2872,7 @@
                       ${./packages/pg-connector/grafana/pg-connector-github.json} \
                       ${./packages/pg-connector/grafana/pg-connector-issue-jira.json} \
                       ${./packages/pg-disk-reclaimer/grafana/pg-disk-reclaimer.json} \
+                      ${./packages/pg-gwm/grafana/pg-gwm.json} \
                       ${./packages/pg-rescue/grafana/pg-rescue-runs.json} \
                       ${./packages/pg-repo-runner/grafana/pg-repo-runner.json} \
                       ${./packages/pg-task-focus/grafana/pg-task-focus.json} \
@@ -9637,6 +9638,11 @@
                                     type = lib.types.attrsOf lib.types.attrs;
                                     default = { };
                                   };
+                                  # Stub of nix-support-apps' Infinity datasource registry.
+                                  infinityDatasources = lib.mkOption {
+                                    type = lib.types.attrsOf lib.types.attrs;
+                                    default = { };
+                                  };
                                   alertRuleFiles = lib.mkOption {
                                     type = lib.types.listOf lib.types.path;
                                     default = [ ];
@@ -9671,7 +9677,8 @@
                     c:
                     c.phillipgreenii.system.launchdServices.userAgents == { }
                     && c.phillipgreenii.observability.metricsTargets == { }
-                    && c.phillipgreenii.observability.logSources == { };
+                    && c.phillipgreenii.observability.logSources == { }
+                    && c.phillipgreenii.observability.infinityDatasources == { };
 
                   ua = enabled.phillipgreenii.system.launchdServices.userAgents.pg-gwm-exporter;
                   uaRooted = rooted.phillipgreenii.system.launchdServices.userAgents.pg-gwm-exporter;
@@ -9699,6 +9706,13 @@
                 assert lib.hasInfix "--addr 127.0.0.1:9999" uaRooted.script;
                 assert !(lib.hasInfix "--root" uaRooted.script);
                 assert rooted.phillipgreenii.observability.metricsTargets.pg-gwm.port == 9999;
+                # The dashboard's "Current leases" table reads /leases through this
+                # Infinity datasource, on the exporter's own port.
+                assert
+                  enabled.phillipgreenii.observability.infinityDatasources == {
+                    pg-gwm-infinity.port = 9148;
+                  };
+                assert rooted.phillipgreenii.observability.infinityDatasources.pg-gwm-infinity.port == 9999;
                 assert
                   enabled.phillipgreenii.observability.logSources.pg-gwm-exporter == {
                     path = "/Users/tester/.local/state/pg-gwm-exporter/launchd-*.log";

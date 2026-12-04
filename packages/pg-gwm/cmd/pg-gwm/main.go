@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/phillipgreenii/pg-gwm/internal/gitrun"
 	"github.com/phillipgreenii/pg-gwm/internal/state"
@@ -33,6 +34,17 @@ type app struct {
 	// counters and label count refusals once a repository is open.
 	counters state.Counters
 	label    string
+	// now is the clock of serve's collector and /leases route; nil means
+	// time.Now. Tests inject one so lease ages and statuses are fixed.
+	now func() time.Time
+}
+
+// clock is the app's current time.
+func (a *app) clock() time.Time {
+	if a.now != nil {
+		return a.now()
+	}
+	return time.Now()
 }
 
 func newApp(stdout, stderr io.Writer) *app {
@@ -54,7 +66,7 @@ commands:
   preserved prune [--older-than D] [--dry-run]
   config check [--config PATH]   validate the configuration file
   completion <bash|zsh>
-  serve    [--addr 127.0.0.1:9148]   loopback /metrics
+  serve    [--addr 127.0.0.1:9148]   loopback /metrics and /leases
   version
 
 serve opens the opt-in pprof endpoint only when ` + pprofEnv + ` is set (absolute unix-socket path or loopback host:port).`

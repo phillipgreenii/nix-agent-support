@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"regexp"
 	"strings"
@@ -73,5 +74,68 @@ func TestExportedNamesRejectsUnknownSeries(t *testing.T) {
 	}
 	if names["pg_gwm_collector_not_a_series"] {
 		t.Error("an unexported series counted as exported")
+	}
+}
+
+// The dashboard's Current leases table colours every status the exporter
+// knows, so a new status cannot show uncoloured.
+func TestLeasesTableMapsEveryStatus(t *testing.T) {
+	b, err := os.ReadFile("../../grafana/pg-gwm.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dash struct {
+		Panels []struct {
+			ID          int `json:"id"`
+			FieldConfig struct {
+				Overrides []struct {
+					Matcher struct {
+						Options string `json:"options"`
+					} `json:"matcher"`
+					Properties []struct {
+						ID    string          `json:"id"`
+						Value json.RawMessage `json:"value"`
+					} `json:"properties"`
+				} `json:"overrides"`
+			} `json:"fieldConfig"`
+		} `json:"panels"`
+	}
+	if err := json.Unmarshal(b, &dash); err != nil {
+		t.Fatal(err)
+	}
+	mapped := map[string]bool{}
+	for _, p := range dash.Panels {
+		if p.ID != 12 {
+			continue
+		}
+		for _, o := range p.FieldConfig.Overrides {
+			if o.Matcher.Options != "Status" {
+				continue
+			}
+			for _, prop := range o.Properties {
+				if prop.ID != "mappings" {
+					continue
+				}
+				var ms []struct {
+					Options map[string]json.RawMessage `json:"options"`
+				}
+				if err := json.Unmarshal(prop.Value, &ms); err != nil {
+					t.Fatal(err)
+				}
+				for _, m := range ms {
+					for k := range m.Options {
+						mapped[k] = true
+					}
+				}
+			}
+		}
+	}
+	for _, s := range Statuses {
+		if !mapped[s] {
+			t.Errorf("the Current leases table (panel 12) has no colour mapping for status %q", s)
+		}
+	}
+	if len(mapped) != len(Statuses) {
+		t.Errorf("panel 12 maps %d statuses, the exporter knows %d", len(mapped), len(Statuses))
 	}
 }

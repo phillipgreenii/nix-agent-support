@@ -13,6 +13,288 @@
   "refresh": "1m",
   "panels": [
     {
+      "id": 12,
+      "type": "table",
+      "title": "Current leases",
+      "description": "Every managed worktree of every registered repository, one row each, from the exporter's GET /leases. Rows come live from the exporter's last collection pass (see Data as of); Status and Time left are computed when the panel loads, so a lease that expired since then reads lease-expired. Rows keep the exporter's order: lease-expired, broken, leased, then the transient and idle statuses, soonest expiry first.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 10
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "pg-gwm-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "pg-gwm-infinity"
+          },
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url": "/leases",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "records",
+          "columns": [
+            {
+              "selector": "repo",
+              "text": "Repo",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "Name",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "Status",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "Owner",
+              "type": "string"
+            },
+            {
+              "selector": "branch",
+              "text": "Branch",
+              "type": "string"
+            },
+            {
+              "selector": "lease_acquired",
+              "text": "Acquired",
+              "type": "timestamp"
+            },
+            {
+              "selector": "lease_expiration",
+              "text": "Expires",
+              "type": "timestamp"
+            },
+            {
+              "selector": "expires_in_seconds",
+              "text": "Time left",
+              "type": "number"
+            },
+            {
+              "selector": "lease_age_seconds",
+              "text": "Age",
+              "type": "number"
+            },
+            {
+              "selector": "worktree_path",
+              "text": "Path",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "lease-expired": {
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "broken": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "leased": {
+                        "color": "green",
+                        "index": 2
+                      },
+                      "preparing": {
+                        "color": "blue",
+                        "index": 3
+                      },
+                      "creating": {
+                        "color": "blue",
+                        "index": 4
+                      },
+                      "reclaiming": {
+                        "color": "purple",
+                        "index": 5
+                      },
+                      "released": {
+                        "color": "#808080",
+                        "index": 6
+                      },
+                      "available": {
+                        "color": "#808080",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time left"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "noValue",
+                "value": "no expiry"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Age"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Repo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Name"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Data as of",
+      "description": "When the exporter last completed a collection pass: the Current leases rows are this old.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "pg_gwm_collector_last_success_timestamp_seconds * 1000",
+          "instant": true,
+          "range": false,
+          "legendFormat": "last collection"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow"
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 1,
       "type": "timeseries",
       "title": "Worktrees by status",
@@ -23,7 +305,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 10,
         "w": 12,
         "h": 8
       },
@@ -57,7 +339,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 10,
         "w": 6,
         "h": 8
       },
@@ -91,7 +373,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 0,
+        "y": 10,
         "w": 6,
         "h": 8
       },
@@ -125,7 +407,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 18,
         "w": 8,
         "h": 8
       },
@@ -159,7 +441,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 8,
+        "y": 18,
         "w": 8,
         "h": 8
       },
@@ -193,7 +475,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 8,
+        "y": 18,
         "w": 8,
         "h": 8
       },
@@ -230,14 +512,14 @@
       "id": 7,
       "type": "timeseries",
       "title": "Reap removed and kept",
-      "description": "Worktrees removed and kept by reap, per hour.",
+      "description": "Worktrees removed and kept by reap, per hour. window: fixed - rolling hour, sparse events.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 26,
         "w": 8,
         "h": 8
       },
@@ -274,14 +556,14 @@
       "id": 8,
       "type": "timeseries",
       "title": "Refusals by error",
-      "description": "Refused commands in the last hour, by error name. pg-gwm-max-reached-rate fires on more than 5 max-reached refusals an hour: raise max, or run pg-gwm list and pg-gwm reap to free worktrees.",
+      "description": "Refused commands in the last hour, by error name. pg-gwm-max-reached-rate fires on more than 5 max-reached refusals an hour: raise max, or run pg-gwm list and pg-gwm reap to free worktrees. window: fixed - rolling hour, the max-reached-rate alert window.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 8,
-        "y": 16,
+        "y": 26,
         "w": 8,
         "h": 8
       },
@@ -308,14 +590,14 @@
       "id": 9,
       "type": "timeseries",
       "title": "Lease phase p50 and p95",
-      "description": "Time a lease spends waiting, creating and switching.",
+      "description": "Time a lease spends waiting, creating and switching. window: fixed - 30-minute window, sparse lease events.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 16,
-        "y": 16,
+        "y": 26,
         "w": 8,
         "h": 8
       },
@@ -359,7 +641,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 34,
         "w": 12,
         "h": 8
       },
@@ -403,7 +685,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 34,
         "w": 12,
         "h": 8
       },

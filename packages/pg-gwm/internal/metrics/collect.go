@@ -75,7 +75,7 @@ func (c Collector) Collect(ctx context.Context) Snapshot {
 		ctx, cancel = context.WithTimeout(ctx, c.GitBudget)
 		defer cancel()
 	}
-	snap := Snapshot{Version: c.Version, ConfigValid: true}
+	snap := Snapshot{Version: c.Version, ConfigValid: true, CollectedAt: now}
 	cfg, err := config.Load(c.ConfigPath)
 	if err != nil {
 		cfg, snap.ConfigValid = config.File{}, false
@@ -136,6 +136,7 @@ func (c Collector) Collect(ctx context.Context) Snapshot {
 		r.Preserved = c.preserved(ctx, rp.Main)
 		if st, err := state.Open(rp.CommonDir).ReadUnlocked(); err == nil {
 			r.HaveState = true
+			r.Entries = st.Worktrees
 			r.Worktrees = map[string]int{}
 			for _, w := range st.Worktrees {
 				eff := w.Effective(now)

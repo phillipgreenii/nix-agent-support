@@ -47,7 +47,7 @@
 
 `pg-gwm config check --config {{path/to/config.toml}}`
 
-- Serve the Prometheus metrics on a loopback port:
+- Serve the Prometheus metrics (`/metrics`) and every repository's current leases as JSON (`/leases`) on a loopback port:
 
 `pg-gwm serve --addr {{127.0.0.1:9148}}`
 

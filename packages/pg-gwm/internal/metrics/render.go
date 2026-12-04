@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/phillipgreenii/pg-gwm/internal/state"
 )
@@ -54,6 +55,9 @@ type Repo struct {
 	Broken         int
 	LastReapAge    *float64
 	Counters       *state.RepoCounters
+	// Entries are the worktree records of state.json as read (only when
+	// HaveState), kept for the exporter's /leases route; Render ignores them.
+	Entries []state.Worktree
 }
 
 // Snapshot is everything one scrape exports.
@@ -66,6 +70,8 @@ type Snapshot struct {
 	// Unmanaged is the last audit count of worktrees that are neither
 	// pg-gwm-managed nor excepted; nil when no audit has written a count.
 	Unmanaged *int
+	// CollectedAt is the collector clock at the start of the pass.
+	CollectedAt time.Time
 }
 
 func num(f float64) string { return strconv.FormatFloat(f, 'g', -1, 64) }

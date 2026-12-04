@@ -40,6 +40,7 @@ func (a *app) collector(budget time.Duration) metrics.Collector {
 		ReaperPath:    state.ReaperPath(),
 		UnmanagedPath: state.UnmanagedPath(),
 		Git:           a.git,
+		Now:           a.now,
 	}
 }
 
@@ -52,10 +53,13 @@ func (a *app) snapshotPoller(interval, timeout, budget time.Duration) *scrapesna
 }
 
 // metricsHandler serves /metrics from the Poller's last snapshot and its
-// freshness series. It never rediscovers repositories, reads files or runs
-// git: before the first successful pass only the freshness series are served.
+// freshness series, and /leases (leasesHandler) from the same snapshot. Neither
+// route rediscovers repositories, reads files or runs git: before the first
+// successful pass /metrics serves only the freshness series and /leases a 503.
+// A method other than GET answers 405.
 func (a *app) metricsHandler(p *scrapesnap.Poller[metrics.Snapshot]) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /leases", a.leasesHandler(p))
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		if snap, ok := p.Holder().Load(); ok {

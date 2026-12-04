@@ -152,12 +152,15 @@ Extensions:
   `INV-GWM-23`, `INV-GWM-24`, `INV-GWM-30`, `INV-GWM-32`. The counterparty is `ACTOR-REAPER`.
 - **`INTF-GWM-OPS`** <!-- uuid: 66e0b90f-5c51-4526-8896-90703917cd55 --> — what the operator reads:
   `list`, `preserved list`, the event log, the metrics and alerts of `INV-GWM-33` (served by the
-  exporter, `pg-gwm serve`, on a loopback `/metrics` port) and the reaper record `reaper.json` (the
-  last run's start, end and worst outcome, and each repository's entry; the age of its last success
-  feeds the stale-reaper alert). The exporter MUST answer inside the scraper's timeout under host
-  load: it serves the file-derived values first and bounds its git-derived values (preserved
-  branches) to 60 percent of the scrape timeout (the `X-Prometheus-Scrape-Timeout-Seconds` header,
-  10 seconds when absent), omitting what does not finish. The stale-reaper alert MUST NOT fire on a
+  exporter, `pg-gwm serve`, on a loopback port at `/metrics`), the current leases of every registered
+  repository (served by the same exporter at `/leases`, `INV-GWM-35`) and the reaper record
+  `reaper.json` (the last run's start, end and worst outcome, and each repository's entry; the age of
+  its last success feeds the stale-reaper alert). The exporter MUST answer inside the scraper's
+  timeout under host load: it collects in the background, once a minute, and both routes answer from
+  the last completed collection, so a request never waits on git or a state file. A collection pass
+  is bounded (50 seconds, of which git-derived values such as preserved branches may use 40); a pass
+  that outlives its bound is abandoned and the previous collection keeps being served, and the
+  exporter's own last-success time shows how old it is. The stale-reaper alert MUST NOT fire on a
   missed scrape alone: it reads each age over the last 5 minutes, so it fires only when an age is
   over 1800 seconds or no sample exists in that whole window. What MUST
-  hold: `INV-GWM-33`, `INV-GWM-34`. The counterparty is `ACTOR-OPERATOR`.
+  hold: `INV-GWM-33`, `INV-GWM-34`, `INV-GWM-35`. The counterparty is `ACTOR-OPERATOR`.

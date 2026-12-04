@@ -235,6 +235,21 @@ manager does not manage reports the pseudo-status `unmanaged`.
   MUST print `{schema_version, error: {name, code, message, hint, details}}` on standard output, where
   `details` carries the facts named in the catalog. `lease --wait <d>` MUST wait up to d for a release
   or an expiry before refusing with `max-reached`. Exit code 1 MUST mean only an unexpected error.
+- **`INV-GWM-35`** <!-- uuid: 0864dead-ef81-4c52-9ebc-906b0558e9dd --> — The exporter (`pg-gwm serve`)
+  MUST answer `GET /leases`, on its loopback port only, with one JSON object holding every managed
+  worktree of every registered repository: `schema_version` (the same rule as `INV-GWM-2`),
+  `collected_at` (when the data was collected), `records` and `repo_errors`. Each record MUST be the
+  record of `INV-GWM-4` without `head`, by design, since the exporter runs no git when answering; plus
+  `lease_acquired` (when the lease was taken), `lease_age_seconds` and `expires_in_seconds` (negative
+  once overdue). Status and the two ages MUST be computed when the request is answered, so an expiry
+  that passed since the collection reads `lease-expired`. A value with no lease or no expiry MUST be
+  `null`; `records` and `repo_errors` MUST be arrays, empty when there is nothing. Records MUST be
+  ordered by status (`lease-expired`, `broken`, `leased`, `preparing`, `creating`, `reclaiming`,
+  `released`, `available`), then by `expires_in_seconds` with no expiry last, then by worktree id. A
+  repository that cannot be opened MUST appear in `repo_errors` as `unreachable`, and one whose state
+  cannot be read as `state-unreadable`, while the other repositories' records are still returned.
+  Before the first collection it MUST answer 503 with `{"error": "no snapshot yet"}`; another method
+  MUST answer 405.
 
 ## The command interface
 
@@ -253,7 +268,8 @@ manager does not manage reports the pseudo-status `unmanaged`.
   - `config check [--config <path>]`: prints the configuration findings and exits 2 on any error;
     with `--config` it checks that file alone (no repository lookups), without it the user
     configuration and the findings that need the machine
-  - `serve [--addr <host:port>]` (the loopback metrics exporter), `version`, `completion <shell>`
+  - `serve [--addr <host:port>]` (the loopback exporter: `/metrics`, and `/leases` of `INV-GWM-35`),
+    `version`, `completion <shell>`
 
   What crosses out: the record of `INV-GWM-4` (a JSON object, or a list of them for `list` and
   `reap`), or a refusal from the catalog below. What MUST hold: `INV-GWM-1` to `INV-GWM-14`. The

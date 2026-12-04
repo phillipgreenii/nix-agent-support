@@ -40,13 +40,20 @@ func rfc3339(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 
 // record renders w, whose head commit is head, as a Record.
 func (m *Manager) record(w state.Worktree, head string) Record {
+	return RecordOf(w, m.Repo.Label, head, m.now())
+}
+
+// RecordOf renders w of the repository labelled label, whose head commit is
+// head, as a Record with its status as of now. It is the one record builder:
+// the commands and the exporter's /leases route both use it.
+func RecordOf(w state.Worktree, label, head string, now time.Time) Record {
 	r := Record{
 		ID:           w.ID,
 		WorktreePath: w.Path,
-		Repo:         m.Repo.Label,
+		Repo:         label,
 		Branch:       strPtr(w.Branch),
 		Head:         head,
-		Status:       w.Effective(m.now()),
+		Status:       w.Effective(now),
 		Metadata:     map[string]string{},
 		CreatedAt:    rfc3339(w.CreatedAt),
 		Managed:      true,
