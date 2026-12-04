@@ -4,6 +4,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fetchGitHead, parseGitHead, registerGitHeadHooks, startGitHead } from './gitHead'
 import { setOptions } from './options'
+import { setCompactionClock, startCompaction, currentCompactionNote } from './compaction'
 import { initSources, readCached } from './source'
 import { fakeClock, stubHost } from './testkit'
 import { DEFAULT_OPTIONS } from './types'
@@ -91,4 +92,30 @@ test('gitHead is fetched at most once per 10 seconds, and again after turn.compl
   hooks['session.compact'](undefined, {}, (e: unknown) => e)
   await clock.advance(0)
   expect(heads()).toBe(3)
+})
+
+// The engine can skip pgd's session.compact hook (an earlier plugin answers the event first), so
+// every turn.complete must read the marker itself: a compaction in the running process shows within
+// one turn.
+test('every turn.complete re-reads the compaction marker, so a skipped session.compact still shows the note', async () => {
+  const NOW = Date.UTC(2026, 10, 12, 12, 0, 0)
+  const path = '/home/u/.claude/projects/-work-repo/sess-1.compaction.json'
+  const clock = fakeClock()
+  const s = stubHost({ '/work/repo/.git/HEAD': HEAD_BRANCH })
+  setOptions(DEFAULT_OPTIONS)
+  initSources(s.host, { now: clock.now, setTimer: clock.setTimer })
+  setCompactionClock(() => NOW)
+  startCompaction(s.host)
+  const hooks: Record<string, (...a: unknown[]) => unknown> = {}
+  registerGitHeadHooks((name: string, fn: (...a: unknown[]) => unknown) => {
+    hooks[name] = fn
+  })
+  hooks['turn.complete'](undefined, {}, (e: unknown) => e) // first turn: no marker yet
+  await clock.advance(0)
+  expect(currentCompactionNote()).toBe(undefined)
+  // a compaction happens; the session.compact hook is never called
+  s.files.set(path, JSON.stringify({ ts: Math.floor((NOW - 120_000) / 1000), trigger: 'manual' }))
+  hooks['turn.complete'](undefined, {}, (e: unknown) => e)
+  await clock.advance(0)
+  expect(currentCompactionNote()).toBe('↻2m')
 })

@@ -11,7 +11,6 @@ import {
   formatAge,
   markerPath,
   parseMarker,
-  readCompactionOnce,
   refreshCompaction,
   setCompactionClock,
   startCompaction,
@@ -68,7 +67,7 @@ test('a present marker is read into the cached source and shows a note', async (
   expect(currentCompactionNote()).toBe('↻14m')
 })
 
-test('the first turn.complete read picks up a marker after a restart, and registration reads nothing', async () => {
+test('a turn.complete read picks up a marker after a restart, and registration reads nothing', async () => {
   const sh = stubHost({ [PATH]: marker(60_000) })
   initSources(sh.host, fakeClock())
   setOptions(DEFAULT_OPTIONS)
@@ -77,7 +76,7 @@ test('the first turn.complete read picks up a marker after a restart, and regist
   await settle()
   expect(sh.calls).toEqual([])
   expect(readCached('compactionMarker')).toBe(undefined)
-  readCompactionOnce()
+  refreshCompaction()
   await settle()
   expect(currentCompactionNote()).toBe('↻1m')
 })

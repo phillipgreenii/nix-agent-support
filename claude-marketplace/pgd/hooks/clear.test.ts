@@ -3,7 +3,6 @@
 // other end reason changes nothing.
 import { expect, test } from 'claude-code/testing'
 import { CLEAR_RETRY_DELAYS_MS, registerClearHooks } from './clear'
-import { readCompactionOnce } from './compaction'
 import { infoSpec, loadSessionFacts, resetSessionFacts } from './info-modal'
 import { captureLimits, flushLimitsCapture, initLimitsCapture } from './limits-capture'
 import { setOptions } from './options'
@@ -183,17 +182,6 @@ test('the status.jsonl capture starts over: the new session file holds only its 
   expect(last.path).toBe('/cfg/projects/-work-r/new-id.status.jsonl')
   expect(last.text.trim().split('\n')).toHaveLength(1)
   expect(last.text).toContain('"session_id":"new-id"')
-})
-
-test('a clear lets the next turn read the compaction marker again, so a never-seen id still heals', async () => {
-  const { hook, $, fetches } = setup()
-  readCompactionOnce() // the first turn.complete of the old session spent the one-time read
-  await settle()
-  expect(fetches.compactionMarker).toBe(1)
-  await hook($, END, async () => ({}))
-  readCompactionOnce()
-  await settle()
-  expect(fetches.compactionMarker).toBe(2)
 })
 
 test('a clear makes the Info modal read the session id again', async () => {

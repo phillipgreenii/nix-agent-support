@@ -1,4 +1,4 @@
-import { COMPACTION_ID, refreshCompaction, resetCompactionRead } from './compaction'
+import { COMPACTION_ID, refreshCompaction } from './compaction'
 import { resetSessionFacts } from './info-modal'
 import { resetLimitsCapture } from './limits-capture'
 import { pgdEnabled } from './options'
@@ -36,7 +36,6 @@ const ID_KEYED = [SESSION_NAME_ID, 'sessionMode', COMPACTION_ID] as const
 export function clearSessionValues(reason?: string): void {
   resetSessionName()
   resetLimitsCapture()
-  resetCompactionRead()
   resetSessionFacts()
   for (const id of SESSION_SCOPED) clearValue(id)
   if (reason === 'resume') clearValue('effort')

@@ -11,8 +11,8 @@ import type { ModApi } from './types'
 //  - Path: the facade has no transcript path, so the directory is derived the way Claude Code names
 //    it: <claude config dir or ~/.claude>/projects/<cwd with every non-alphanumeric character
 //    replaced by "-">. A marker that is not found there leaves the value undefined (no note).
-//  - Reads: event-driven, never polled and no timer: one read at the first turn.complete and one after each
-//    session.compact (this process sees its own compactions). A missing file is a value (absent),
+//  - Reads: event-driven, never polled and no timer: one read at every turn.complete and one after each
+//    session.compact (the turn read covers a session.compact the engine skipped). A missing file is a value (absent),
 //    not a failure, and a malformed or zero-byte file is also absent.
 //  - Window: the note is shown while the marker's age is below COMPACTION_WINDOW_MS (30 minutes,
 //    the default window of the old status line). The cached value is not cleared at the end of
@@ -79,24 +79,12 @@ export function startCompaction(_host: ModApi): void {
     feeds: ['band', 'modal'],
     fetch: ({ host: h }) => fetchCompaction(h),
   })
-  readOnce = false
 }
 
-// The first turn.complete reads the marker (so a restart or resume shows the note); later calls do
-// nothing. Registration itself makes no host call.
-let readOnce = false
-export function readCompactionOnce(): void {
-  if (readOnce) return
-  readOnce = true
-  refresh(COMPACTION_ID)
-}
-
-// A new session id (/clear, /resume) has its own marker: let the next turn.complete read it again.
-export function resetCompactionRead(): void {
-  readOnce = false
-}
-
-// After a compaction ran: read the marker now (forced past the throttle).
+// Read the marker now (forced past the throttle). Every turn.complete calls it, so a restart, a
+// resume or a new session id shows the note at the first turn, and a compaction whose
+// session.compact hook the engine skipped (an earlier plugin answered the event first) still shows
+// within one turn. Registration itself makes no host call. Also called after each session.compact.
 export function refreshCompaction(): void {
   refresh(COMPACTION_ID, { force: true })
 }
