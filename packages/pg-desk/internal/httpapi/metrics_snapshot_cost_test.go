@@ -51,14 +51,9 @@ func TestMetricsScrapePerformsZeroDatabaseQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A first scrape waits at most the first-snapshot bound (5 s), which a loaded
-	// or -race host can exceed, so wait until the snapshot is really published.
-	deadline := time.Now().Add(2 * time.Minute)
-	for !strings.Contains(scrapeBody(t, h), "pg_desk_metrics_snapshot_age_seconds") {
-		if time.Now().After(deadline) {
-			t.Fatal("no snapshot published")
-		}
-	}
+	// A scrape before the first snapshot answers at once without it, so wait
+	// until the snapshot is really published.
+	scrapeBodyWhenReady(t, h)
 	before := cnt.Queries()
 	for i := 0; i < 20; i++ {
 		body := scrapeBody(t, h)
@@ -157,7 +152,7 @@ func TestHandlerServesThroughTheReadOnlyPool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := scrapeBody(t, h)
+	body := scrapeBodyWhenReady(t, h)
 	if !strings.Contains(body, "pg_desk_watched_entities") || !strings.Contains(body, "pg_desk_metrics_snapshot_age_seconds") {
 		t.Fatalf("catalog incomplete through the read pool:\n%s", body)
 	}

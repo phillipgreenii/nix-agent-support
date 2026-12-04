@@ -12,8 +12,8 @@ serves the last snapshot, so scrape latency does not depend on host load or on t
 sharing the database. A failed build keeps the last good snapshot and lets its age grow. Staleness is
 visible in `pg_desk_metrics_snapshot_age_seconds` (seconds since the served snapshot was built),
 `pg_desk_metrics_snapshot_compute_duration_seconds` (a histogram of build times) and
-`pg_desk_metrics_snapshot_errors_total`. A scrape arriving before the first snapshot exists waits at
-most 5 seconds, then returns only the snapshot-state families (no age series yet).
+`pg_desk_metrics_snapshot_errors_total`. A scrape arriving before the first snapshot exists does not
+wait: it returns at once with only the snapshot-state families (no age series yet).
 
 The build reads narrow data: `Store.ListEntityFlow` (the flow columns, served from the covering index
 `entity_flow`, never the facts column, which is nearly all of the table), `Store.ChangeKindCountsAll`

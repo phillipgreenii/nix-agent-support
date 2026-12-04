@@ -106,7 +106,7 @@ func TestSnapshotBuild_HungCollectorStillCompletesWithinTimeout(t *testing.T) {
 		hang := make(chan struct{})
 		slow := newBounded("slow", func() (int, error) { <-hang; return 1, nil })
 		src := gathererFunc(func() { _, _ = slow() })
-		g := newSnapshotGatherer(src, 15*time.Second, 5*time.Second)
+		g := newSnapshotGatherer(src, 15*time.Second)
 		start := time.Now()
 		g.refresh()
 		if d := time.Since(start); d != collectorTimeout {
@@ -121,7 +121,7 @@ func TestSnapshotBuild_HungCollectorStillCompletesWithinTimeout(t *testing.T) {
 func TestScrapeHandler_NotBlockedByHeldRebuild(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		src := &fakeSource{}
-		g := newSnapshotGatherer(src, 15*time.Second, 5*time.Second)
+		g := newSnapshotGatherer(src, 15*time.Second)
 		h := scrapeHandler(g, scrapeTimeout)
 		g.refresh() // snapshot exists
 		src.delay.Store(int64(time.Hour))

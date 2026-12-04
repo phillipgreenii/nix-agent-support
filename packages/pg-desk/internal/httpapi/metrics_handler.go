@@ -44,7 +44,7 @@ func newMetricsHandler(ctx context.Context, st *store.Store, cfg *config.Config,
 		if every <= 0 {
 			every = snapshotInterval
 		}
-		sg := newSnapshotGatherer(registry, every, snapshotFirstWait)
+		sg := newSnapshotGatherer(registry, every)
 		sg.Start(snapshotCtx)
 		gatherer = sg
 	}

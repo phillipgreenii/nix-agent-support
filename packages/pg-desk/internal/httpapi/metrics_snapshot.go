@@ -17,10 +17,6 @@ var (
 	// --metrics-snapshot-interval, WithMetricsSnapshotInterval). Scrapes never trigger a collection; they read the last
 	// snapshot, so scrape latency is independent of host load.
 	snapshotInterval = 30 * time.Second
-	// snapshotFirstWait bounds how long a scrape arriving before the first
-	// snapshot exists waits for it. After it, the scrape is answered with
-	// only the snapshot-state metrics (no age gauge yet, errors visible).
-	snapshotFirstWait = 5 * time.Second
 )
 
 // snapshot is one immutable result of the catalog build. A new one replaces
@@ -43,20 +39,18 @@ type snapshot struct {
 // compute is single-flight by construction: a build slower than the interval
 // delays the next, it never overlaps it.
 type snapshotGatherer struct {
-	src       prometheus.Gatherer
-	interval  time.Duration
-	firstWait time.Duration
+	src      prometheus.Gatherer
+	interval time.Duration
 
-	cur   atomic.Pointer[snapshot]
-	ready chan struct{} // closed on the first snapshot
+	cur atomic.Pointer[snapshot]
 
 	duration prometheus.Histogram
 	errs     prometheus.Counter
 	meta     prometheus.Gatherer
 }
 
-func newSnapshotGatherer(src prometheus.Gatherer, interval, firstWait time.Duration) *snapshotGatherer {
-	g := &snapshotGatherer{src: src, interval: interval, firstWait: firstWait, ready: make(chan struct{})}
+func newSnapshotGatherer(src prometheus.Gatherer, interval time.Duration) *snapshotGatherer {
+	g := &snapshotGatherer{src: src, interval: interval}
 	g.duration = prometheus.NewHistogram(prometheus.HistogramOpts{
 		Name:    "pg_desk_metrics_snapshot_compute_duration_seconds",
 		Help:    "How long one background /metrics snapshot build took.",
@@ -124,19 +118,14 @@ func (g *snapshotGatherer) refresh() {
 		}
 	}
 	g.cur.Store(&snapshot{fams: fams, at: time.Now()})
-	if first {
-		close(g.ready)
-	}
 }
 
 // Gather returns the cached snapshot plus the snapshot-state families. It
-// never collects and never touches the store: before the first snapshot it
-// waits at most firstWait.
+// never collects, never touches the store and never waits: before the first
+// snapshot exists it answers at once with only the snapshot-state families (no
+// age series yet), so retrieval of exported information is not tied to the
+// scrape call.
 func (g *snapshotGatherer) Gather() ([]*dto.MetricFamily, error) {
-	select {
-	case <-g.ready:
-	case <-time.After(g.firstWait):
-	}
 	cur := g.cur.Load()
 	meta, err := g.meta.Gather()
 	if err != nil {

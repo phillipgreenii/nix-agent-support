@@ -53,7 +53,7 @@ func gaugeVal(t *testing.T, g prometheus.Gatherer, name string) (float64, bool) 
 func TestSnapshotGatherer_ServesCacheAndAges(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		src := &fakeSource{}
-		g := newSnapshotGatherer(src, 15*time.Second, 5*time.Second)
+		g := newSnapshotGatherer(src, 15*time.Second)
 		ctx, cancel := context.WithCancel(context.Background())
 		g.Start(ctx)
 		synctest.Wait()
@@ -80,16 +80,16 @@ func TestSnapshotGatherer_ServesCacheAndAges(t *testing.T) {
 	})
 }
 
-func TestSnapshotGatherer_FirstScrapeDoesNotHang(t *testing.T) {
+func TestSnapshotGatherer_FirstScrapeReturnsImmediatelyNotReady(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		src := &fakeSource{}
 		src.delay.Store(int64(time.Hour))
-		g := newSnapshotGatherer(src, 15*time.Second, 5*time.Second)
+		g := newSnapshotGatherer(src, 15*time.Second)
 		ctx, cancel := context.WithCancel(context.Background())
 		g.Start(ctx)
 		start := time.Now()
 		fams, err := g.Gather()
-		if err != nil || time.Since(start) != 5*time.Second {
+		if err != nil || time.Since(start) != 0 {
 			t.Fatalf("err=%v waited=%v", err, time.Since(start))
 		}
 		for _, f := range fams {
@@ -106,7 +106,7 @@ func TestSnapshotGatherer_FirstScrapeDoesNotHang(t *testing.T) {
 func TestSnapshotGatherer_FailingRefreshKeepsSnapshotAndShowsAge(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		src := &fakeSource{}
-		g := newSnapshotGatherer(src, 15*time.Second, 5*time.Second)
+		g := newSnapshotGatherer(src, 15*time.Second)
 		ctx, cancel := context.WithCancel(context.Background())
 		g.Start(ctx)
 		synctest.Wait()
@@ -153,7 +153,7 @@ func (f *gatedSource) Gather() ([]*dto.MetricFamily, error) {
 // runs in real time: the scrapetest helper must not run inside a synctest bubble.
 func TestSnapshotGatherer_SlowRefreshDoesNotBlockScrape(t *testing.T) {
 	gate := scrapetest.NewGate(t, scrapetest.HoldFrom(2))
-	g := newSnapshotGatherer(&gatedSource{gate: gate}, 20*time.Millisecond, time.Second)
+	g := newSnapshotGatherer(&gatedSource{gate: gate}, 20*time.Millisecond)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	g.Start(ctx)
@@ -177,7 +177,7 @@ func TestNewHandler_WithMetricsSnapshotServesCachedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := scrapeBody(t, h)
+	body := scrapeBodyWhenReady(t, h)
 	requireLines(t, body, `pg_desk_pr_open_anchors 0`)
 	if !strings.Contains(body, "pg_desk_metrics_snapshot_age_seconds") {
 		t.Fatalf("missing age gauge:\n%s", body)
@@ -187,7 +187,7 @@ func TestNewHandler_WithMetricsSnapshotServesCachedCatalog(t *testing.T) {
 func TestSnapshotGatherer_AgeRisesOnFailureAndResetsAfterSuccess(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		src := &fakeSource{}
-		g := newSnapshotGatherer(src, 30*time.Second, 5*time.Second)
+		g := newSnapshotGatherer(src, 30*time.Second)
 		ctx, cancel := context.WithCancel(context.Background())
 		g.Start(ctx)
 		synctest.Wait()
@@ -225,7 +225,7 @@ func TestSnapshotGatherer_AgeRisesOnFailureAndResetsAfterSuccess(t *testing.T) {
 }
 
 func TestSnapshotComputeDuration_HasEdgesBetween2_5And5(t *testing.T) {
-	g := newSnapshotGatherer(&fakeSource{}, 15*time.Second, 5*time.Second)
+	g := newSnapshotGatherer(&fakeSource{}, 15*time.Second)
 	g.duration.Observe(3.99)
 	fams, _ := g.meta.Gather()
 	var edges []float64
@@ -245,5 +245,22 @@ func TestSnapshotComputeDuration_HasEdgesBetween2_5And5(t *testing.T) {
 	}
 	if !has[3] || !has[4] {
 		t.Fatalf("edges %v lack 3 and 4", edges)
+	}
+}
+
+// scrapeBodyWhenReady scrapes until the first snapshot is published: a scrape
+// before it answers at once with only the snapshot-state families.
+func scrapeBodyWhenReady(t testing.TB, h http.Handler) string {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Minute)
+	for {
+		body := scrapeBody(t, h)
+		if strings.Contains(body, "pg_desk_metrics_snapshot_age_seconds") {
+			return body
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("no snapshot published")
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
