@@ -87,9 +87,11 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
     decline above. The `minFreeBytes` setting is retained only so existing configurations still
     load. A role with worktree isolation dispatched with no pg-gwm client configured MUST fail the
     dispatch as an accepted failure (see the next bullet) and MUST create no directory.
-    The janitor census gauges `ccpool_worktree_count` and `ccpool_worktree_bytes` are KEPT: they
-    measure leftover legacy checkouts under the configured worktree directory, which the
-    leftover sweeps and the `reclaim-interrupted` subcommand still handle.
+    The handler has no worktree-directory setting any more, and the janitor no longer counts or
+    sizes worktrees: the `worktree_dir` configuration key, the `PG_ROUTER_WORKTREE_DIR`
+    variable, the `reclaim-interrupted` subcommand and the `ccpool_worktree_*` gauges are gone. A
+    configuration that still sets the `[pool].worktree_dir` key MUST be rejected at load (an
+    unknown `[pool]` key is never silently ignored), and the variable is ignored.
   - **Any other isolation failure.** A non-low-disk failure to prepare per-bead isolation (a
     per-bead worktree defect, before any session exists) is NOT a decline. It is an accepted failure
     (exit `1`) that adds no label to the bead and sets no `human`, and it counts as unsuccessful in
@@ -293,8 +295,10 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   `<role>/<bead>`, which the teardown MUST release by that name (and expire when `pg-gwm` reports
   the tree dirty) and MUST NOT remove with `git worktree remove`: each role holds its own
   worktree, so no peer session shares it and no live-process check applies. Only a session whose
-  row carries a lease id is torn down this way; a session without one (in flight when leasing was
-  introduced) is torn down the old way. The `pg-router/<bead>` anchor branch is then deleted only
+  row carries a lease id is torn down this way; a session without one (a `none`, `path`,
+  `workforest` or `bead-worktree` session, or one in flight when leasing was introduced) owns no
+  worktree the handler may remove, so its record is purged in one step and its working directory is
+  left alone. The `pg-router/<bead>` anchor branch is then deleted only
   when no worktree holds it and it has no commit the canonical clone's HEAD lacks. A release that
   fails leaves the two-phase purge pending (`INV-CCH-20`) to retry; a lease that is not found,
   lost or already released counts as released; and a session whose supervision lease (`INV-CCH-18`) has not expired is left to
@@ -480,20 +484,17 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   (`INV-GWM-23`, `INV-GWM-24`). See ADR 0126 (which supersedes the worktree-keyed sweep of ADR 0084
   and ADR 0117).
 
-- **`INV-CCH-20`** — a session's pool record MUST NOT be deleted until its per-bead worktree has
-  been removed or confirmed gone; an interrupted removal MUST be retried by the next reconcile of
+- **`INV-CCH-20`** — a session's pool record MUST NOT be deleted until its `pg-gwm` worktree lease
+  has been released or confirmed over; a failed release MUST be retried by the next reconcile of
   the same pool; until then the record is being torn down and MUST NOT be absorbed
   (`INV-CCH-30`). The handler
-  therefore tears a session in a per-bead linked worktree down in two phases: it closes the record
-  without purging, removes the worktree (from the repository root) and its anchor branch, and only
-  then purges the record. A worktree directory that no longer exists, or one under the worktree
-  directory that git no longer knows as a worktree, counts as gone (the husk is deleted and git's
-  stale registrations pruned). A session whose working directory is not such a worktree (no
+  therefore tears a leased session down in two phases: it marks the record `purge_pending`, closes
+  it without purging, releases the lease by name (expiring it when `pg-gwm` reports the tree dirty)
+  and deletes the anchor branch when that is safe, and only then purges the record. A lease that is
+  not found, lost or already released counts as released. A session that holds no lease (no
   isolation, an unrelated path, or a `bead-worktree` session's drain worktree, which is never
-  removed, `INV-CCH-39`) is purged in one step, as is a session whose worktree another
-  live session of the pool still uses (`INV-CCH-15`; any state, since a redispatch for the bead
-  reuses the directory): the record is purged and the worktree and its
-  anchor branch are kept. A failed or interrupted removal leaves the record in place. Each
+  removed, `INV-CCH-39`) is purged in one step and its working directory is kept. A failed release
+  leaves the record in place. Each
   closed-bead reconcile of the pool (a janitor run, or a dispatch at capacity pressure,
   `INV-CCH-41`) MUST first retry at most one such record, whether or not its
   session is still live (a live one that is not `starting`, `ready` or `working` is closed again
@@ -501,9 +502,8 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   closed-bead reconcile) nor reclaimed as an orphan (`INV-CCH-18`) in the same pass. The
   Bound: the next closed-bead
   reconcile of the same pool; a record with no
-  transcript can be pruned by the pool's own reaper first. Not covered, accepted: the retry removes
-  one worktree per reconcile, so a backlog drains over several runs. Bead `pg2-kqegi`; closes the gap in
-  which a purge-first teardown left a half-removed worktree no record led to (`pg2-me0t1`).
+  transcript can be pruned by the pool's own reaper first. Not covered, accepted: the retry finishes
+  one record per reconcile, so a backlog drains over several runs.
   - **Paced removal.** Removing a worktree MUST NOT unlink its files at full speed, because each
     unlink and rmdir is a filesystem event for every listener on the host (measured 2026-11-04:
     about 284,000 events from two monorepo worktrees, and every delete method emits the same count).
@@ -1399,8 +1399,7 @@ changes a core gate or `INV-LIFE-2`.
       exactly as they were. Because every teardown path (the closed-bead and
       stale-session reconciles, the `purge_pending` retry, `INV-CCH-20`) runs for sessions of every role
       without knowing the role's isolation, the type is stamped on the session row at dispatch
-      (`pgrouter.keep_worktree`); a row carrying it is purged and its directory is never removed, even
-      when the directory lies under the handler's worktree directory. The dispatch-end cleanup, the
+      (`pgrouter.keep_worktree`); a row carrying it is purged and its directory is never removed. The dispatch-end cleanup, the
       abandoned-worktree reclaim and the orphan reconcile are scoped to the `worktree` isolation and never act on it; a
       `drain/<bead>` worktree is not.
     - **Access is NOT enforced read-only.** The session is an ordinary session and can write in the
@@ -1483,17 +1482,8 @@ changes a core gate or `INV-LIFE-2`.
     list phase (the session list is killed at 60 seconds). Their thresholds and the steps to take
     are in `docs/runbooks/ccpool-janitor-progress-alerts.md` of the repository.
   - **Self-description.** The janitor also publishes information about the handler's own system,
-    through the same gauge emitter and best effort. (1) **Worktree census.** After a run's outcome,
-    duration and heartbeat gauges are settled, the janitor MUST scan the handler's worktree
-    directory once per distinct directory (roles that share one directory MUST NOT multiply the
-    count) and publish the number of worktrees (`ccpool_worktree_count`), their summed apparent
-    size (`ccpool_worktree_bytes`), whether the scan was cut short by its entry cap of two million
-    or its time budget (`ccpool_worktree_scan_truncated`, in which case the bytes are a lower
-    bound) and the scan's duration (`ccpool_worktree_census_seconds`), none with labels. The scan
-    runs on its own time budget, the lesser of 180 seconds and 540 seconds minus the time since the
-    process started, and MUST NOT share or be able to expire the run's own deadline: it MUST NOT
-    change the run's outcome, the deadline gauge or the last-success time, and its duration is not
-    part of the run duration. A dry run does not scan. (2) **Build information.** Every run that
+    through the same gauge emitter and best effort. **Build information.** After a run's outcome,
+    duration and heartbeat gauges are settled, every run that
     was not skipped MUST publish `ccpool_build_info` with value 1 for two components: label
     `component="pg-router-handler-ccpool"` with the handler's own stamped version (`dev` when
     unstamped) and `component="ccpool"` with the output of `ccpool version`, read once per run

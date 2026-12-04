@@ -235,7 +235,6 @@ enabled = false
 	}
 	cfg := config.Default()
 	cfg.RepoRoot = p.repoRoot
-	cfg.WorktreeDir = filepath.Join(sb.root, "wt")
 	cfg.PollInterval = 50 * time.Millisecond
 	cfg.MaxWait = 30 * time.Second
 	cfg.LeaseTTL = time.Minute

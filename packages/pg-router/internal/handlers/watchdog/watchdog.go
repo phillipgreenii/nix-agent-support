@@ -65,9 +65,9 @@ type Watchdog struct {
 	// records nothing. It never alters Budget: budgets stay fixed. When the count
 	// reaches the threshold escalate labels the bead escalated (a triage role's
 	// own stop goes to human instead), bead pg2-cty80.
-	BudgetStopEscalateAfter int
-	RepoRoot, WorktreeDir   string
-	ReminderMsg, WrapUpMsg  string
+	BudgetStopEscalateAfter   int
+	RepoRoot, SessionWorktree string
+	ReminderMsg, WrapUpMsg    string
 	// Git is no longer read by this package's own hard-stop sequence
 	// (terminal/safeToReset migrated onto x/gitclient's Cleaner+Locator
 	// roles, bead pg2-ljyaj -- see terminal.go's openGit). The field stays

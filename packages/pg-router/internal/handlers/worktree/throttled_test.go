@@ -16,6 +16,8 @@ import (
 	"github.com/phillipgreenii/x/jsonllogger/jsonlloggertest"
 
 	"github.com/phillipgreenii/x/gitclient"
+	"github.com/phillipgreenii/x/gitfixture"
+	"github.com/phillipgreenii/x/gittest"
 )
 
 // recorder is a Removal whose pauses are recorded, never slept, and whose
@@ -176,6 +178,19 @@ func TestMoveToTrash_isOneRenameBesideTheTree(t *testing.T) {
 }
 
 // ---- real git ----
+
+// newCommittedRepo returns the root of a hermetic fixture repository
+// (x/gittest: allowlisted child env, fixture HOME, GIT_CEILING_DIRECTORIES, no
+// ambient GIT_DIR/GIT_WORK_TREE), checked out on main with one empty commit so
+// HEAD resolves.
+func newCommittedRepo(t *testing.T) string {
+	t.Helper()
+	repo := gittest.New(t, gitfixture.RepoOptions{InitialBranch: "main"})
+	if _, err := repo.Commit(context.Background(), "init", nil); err != nil {
+		t.Fatalf("fixture initial commit: %v", err)
+	}
+	return repo.Dir
+}
 
 type realRepo struct {
 	repo, wtDir string

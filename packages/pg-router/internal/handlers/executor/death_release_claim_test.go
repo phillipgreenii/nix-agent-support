@@ -50,7 +50,6 @@ func TestDispatch_deathReleasesClaim(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := fastCfg()
-			cfg.WorktreeDir = t.TempDir()
 			role := noBudget(reviewRole(cfg))
 			role.CCPool.OnFailure = tc.onFailure
 			display := role.DisplayName(cfg.SessionPrefix, "bead-1")
@@ -125,7 +124,6 @@ func (b refuseUpdateBD) Run(ctx context.Context, args ...string) (string, error)
 // the bead sat in_progress under the dead session for 23 h.
 func TestDispatch_deathReleaseFailureIsSurfaced(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := noBudget(reviewRole(cfg))
 	display := role.DisplayName(cfg.SessionPrefix, "bead-1")
 	dead := ccpool.Session{

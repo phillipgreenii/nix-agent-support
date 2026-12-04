@@ -28,7 +28,7 @@ import (
 // exit 0, exit 9 is a busy decline with reason command-busy, any other failure
 // an error reply carrying the stderr tail).
 //
-// Handler-wide settings (RepoRoot, WorktreeDir, SelfLogin for the argv
+// Handler-wide settings (RepoRoot, SelfLogin for the argv
 // templates, and the event log directory) come from the same launch config JSON
 // the ccpool handler reads: --config, or PG_ROUTER_CCPOOL_HANDLER_CONFIG. The
 // env var name is reused so one wrapper and one config file serve both

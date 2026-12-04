@@ -69,7 +69,6 @@ func TestDispatch_unexplainedDeath_logsUsageLimitReading(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			logs := captureLog(t)
 			cfg := fastCfg()
-			cfg.WorktreeDir = t.TempDir()
 			role := noBudget(reviewRole(cfg))
 			display := role.DisplayName(cfg.SessionPrefix, "bead-1")
 			dead := ccpool.Session{

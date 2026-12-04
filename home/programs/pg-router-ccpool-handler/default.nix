@@ -554,42 +554,6 @@ let
     )
   ) ccpoolRolesWithOwnPool;
 
-  # pg-disk-reclaimer item for the "<worktreeDir>-interrupted" holding area
-  # (the sibling directory an interrupted checkout's recovery manifest and patch
-  # are written to). The handler's own `reclaim-interrupted` subcommand owns the
-  # rule: an entry is removed ONLY when its manifest exists and either the patch
-  # is empty and the recorded status clean, or the patch is already in the
-  # branch tip (git patch-id --stable). Entries without a readable manifest, and
-  # any entry the rule cannot evaluate, are kept and reported. The dry run lists
-  # each entry with the rule or the reason; the real run removes exactly the
-  # listed REMOVE entries.
-  interruptedWorktreeDir = "${cfg.launchConfig.worktreeDir}-interrupted";
-  interruptedReclaimArgs = lib.concatStringsSep " " [
-    "--dir"
-    (lib.escapeShellArg interruptedWorktreeDir)
-    "--repo"
-    (lib.escapeShellArg cfg.launchConfig.repoRoot)
-  ];
-  interruptedReclaimRegistryEntry = {
-    id = "pg-router-ccpool-handler-interrupted-worktrees";
-    description = "pg-router-ccpool-handler's interrupted-checkout holding area: removes only entries whose recovery manifest proves nothing is lost";
-    path = interruptedWorktreeDir;
-    displayCommand = "${ccpoolAdapterBin} reclaim-interrupted ${interruptedReclaimArgs}";
-    displayTimeoutSeconds = 180;
-    sizeCommand = "${ccpoolAdapterBin} reclaim-interrupted ${interruptedReclaimArgs} --size-kb";
-    sizeKind = "estimate";
-    sizeMethod = "manifest-and-patch-bytes";
-    sizeBasis = "Sum of the manifest and patch file sizes of the entries the rule would remove, rounded up per entry; an entry holds only those two files.";
-    variants = [
-      {
-        aggressiveness = 2;
-        variantDescription = "remove an interrupted-checkout entry only when its manifest proves nothing is lost (empty patch with clean status, or patch already in the branch tip by git patch-id --stable); keep every other entry";
-        dryRunCommand = "${ccpoolAdapterBin} reclaim-interrupted ${interruptedReclaimArgs}";
-        removeCommand = "${ccpoolAdapterBin} reclaim-interrupted ${interruptedReclaimArgs} --apply";
-      }
-    ];
-  };
-
   # mkRegisterExec renders the `register` invocation shared by periodicDrain's
   # timer-triggered heartbeat and daemon's boot-time announcement below --
   # this module's ONLY systemd-facing action (Task 5.12; `phillipgreenii-nix-
@@ -1132,7 +1096,7 @@ let
   defaultAllowedTools = "Read,Edit,Write,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git checkout:*),Bash(git switch:*),Bash(git branch:*),Bash(git worktree:*),Bash(git rev-parse:*),Bash(git fetch:*),Bash(bd:*),Bash(nix flake check:*),Bash(nix fmt:*),Bash(pg-connector issue show:*),Bash(pg-connector issue comment:*),Bash(pg-connector issue update:*),Bash(pg-connector issue close:*),Bash(ccpool list:*),Bash(ccpool state:*),Bash(ccpool reply:*),Bash(ccpool tail:*)";
 
   # launchConfigFile (this bead, pg2-qsred: home-manager module has no
-  # launch-config surface, so real dispatch fails on empty WorktreeDir).
+  # launch-config surface).
   # Renders `launchConfig` into the on-disk JSON shape
   # internal/rolefile/rolefile.go's `LoadConfig` decodes
   # DIRECTLY into `internal/config.Config` (`json.Unmarshal(data, &c)` where
@@ -1165,7 +1129,6 @@ let
       // {
         inherit (cfg.launchConfig)
           repoRoot
-          worktreeDir
           beadsPrefix
           permissionMode
           autonomous
@@ -2148,18 +2111,6 @@ in
           `socket`/`id` convention above).
         '';
       };
-      worktreeDir = lib.mkOption {
-        type = lib.types.str;
-        description = ''
-          WorktreeDir in the launch config -- the parent directory fresh
-          per-item git worktrees are created under (worktree isolation, the
-          default). `internal/config.Default()` hardcodes this to `""` with
-          no fallback: every real dispatch using worktree isolation fails
-          with `mkdir worktree dir: mkdir : no such file or directory` until
-          a deployment supplies this (the bug this bead, pg2-qsred, fixes).
-          No default -- deployment-specific.
-        '';
-      };
       beadsPrefix = lib.mkOption {
         type = lib.types.str;
         default = "";
@@ -2267,7 +2218,7 @@ in
         example = 26843545600;
         description = ''
           MinFreeBytes in the launch config: the free space, in bytes, the
-          volume holding `worktreeDir` must keep before the handler creates a
+          volume holding the worktrees must keep before the handler creates a
           NEW per-bead worktree; below it the handler declines the dispatch
           (reason `low-disk`). A worktree that already exists is reused without
           the check. `0` disables the check. `null` (the default) omits the key,
@@ -2469,7 +2420,7 @@ in
         (`internal/rolefile/rolefile.go`'s `LoadConfig`, which
         decodes it DIRECTLY into `internal/config.Config` -- see that
         struct's own field docs and `launchConfig` above). `null` when
-        `enable` is false: `repoRoot`/`worktreeDir` above have no default, so
+        `enable` is false: `repoRoot` above has no default, so
         unconditionally forcing this file's content regardless of `enable`
         would throw "used but not defined" for any consumer that merely
         imports this module without enabling it -- gating on `enable` instead
@@ -2739,8 +2690,8 @@ in
           lib.optionalAttrs cfg.pool.enable { handler = poolConfigFile; }
           // lib.mapAttrs poolConfigFileFor ccpoolRolesWithOwnPool;
         # launchConfigFile: this bead, pg2-qsred. `null` when disabled --
-        # see that option's own doc comment for why (repoRoot/worktreeDir
-        # have no default, so this branch must stay unforced while
+        # see that option's own doc comment for why (repoRoot
+        # has no default, so this branch must stay unforced while
         # disabled).
         launchConfigFile = if cfg.enable then launchConfigFile else null;
         # poolMetrics.script: bead pg2-mr0sl.
@@ -2756,8 +2707,6 @@ in
       ]
       # The worktree-isolation dispatch leases its worktree through pg-gwm.
       ++ lib.optional (lib.any usesWorktreeIsolation (lib.attrValues ccpoolRoles)) pkgs.pg-gwm;
-
-      phillipgreenii.programs.pg-disk-reclaimer.registryEntries = [ interruptedReclaimRegistryEntry ];
 
       # pool activation (pg2-1p4yp): bootstrap the dedicated pool dir through
       # a REAL `ccpool` invocation BEFORE installing our own config.toml over

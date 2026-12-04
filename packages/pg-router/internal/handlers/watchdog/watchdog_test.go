@@ -94,7 +94,7 @@ func tokBudget(maxTok budget.Limit) budget.Budget {
 func newWD(r usage.Reader, cc ccpool.Runner, bd *recBD, b budget.Budget) *Watchdog {
 	return &Watchdog{
 		Reader: r, CC: cc, BD: bd, Budget: b,
-		RepoRoot: "/repo", WorktreeDir: "/wt",
+		RepoRoot: "/repo", SessionWorktree: "/wt",
 		ReminderMsg: "near limit", WrapUpMsg: "wrap up now",
 		Git: noopGit{}, Now: func() time.Time { return time.Unix(0, 0) }, Poll: time.Millisecond,
 	}

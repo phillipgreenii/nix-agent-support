@@ -129,7 +129,6 @@ func (h *sweepHarness) bind(t *testing.T) {
 	t.Cleanup(func() { _ = lw.Close() })
 	cfg := config.Default()
 	cfg.RepoRoot = h.repo
-	cfg.WorktreeDir = wtDir
 	cfg.SessionPrefix = "pg-router-"
 	h.nowFixed = time.Now()
 	h.deps = executor.Deps{CC: h.cc, BD: &dtest.OrphanBD{}, Cfg: cfg, Log: lw, Now: func() time.Time { return h.nowFixed }}

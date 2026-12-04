@@ -217,7 +217,6 @@ func fastCfg(t testing.TB) config.Config {
 	// SAFETY: never the real ~/.local/state worktree dir — keep worktree.Ensure's
 	// MkdirAll inside an isolated throwaway path. t.TempDir is removed
 	// automatically when the test (and its subtests) finish.
-	c.WorktreeDir = t.TempDir()
 	return c
 }
 

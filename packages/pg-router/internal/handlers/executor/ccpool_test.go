@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
@@ -895,7 +894,6 @@ func TestPlanPriorSessions(t *testing.T) {
 // nothing: no launch, no send, no close, no session metadata, no bead write.
 func TestDispatch_sessionInFlight_declinesWithoutMutation(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := reviewRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 	other := ccpool.Session{
@@ -934,7 +932,6 @@ func TestDispatch_sessionInFlight_declinesWithoutMutation(t *testing.T) {
 // pg2-oq6cy behavior this replaces).
 func TestDispatch_leftover_closedThenReplaced(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 	stuck := ccpool.Session{
@@ -998,7 +995,6 @@ func TestDispatch_leftover_reReadUnderLock(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := cfg
-			cfg.WorktreeDir = t.TempDir()
 			bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-c": {"in_progress", "closed"}}}
 			cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{stuck}, tc.reRead, {{ExternalID: "att-2", Name: display, Live: true, State: ccpool.StateWorking}}}}
 			deps := newExec(cc, bd, cfg).deps
@@ -1028,7 +1024,6 @@ func TestDispatch_leftover_reReadUnderLock(t *testing.T) {
 // closed is an error of this dispatch, never a launch beside it.
 func TestDispatch_leftover_closeFails_launchesNothing(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 	stuck := ccpool.Session{
@@ -1055,7 +1050,6 @@ func TestDispatch_leftover_closeFails_launchesNothing(t *testing.T) {
 // session or launching beside a handler that may still be settling it.
 func TestDispatch_absorb_turnEndedWhileTakingOver_declines(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 	turn := ccpool.Session{
@@ -1104,7 +1098,6 @@ func TestDispatch_unreadablePool_declinesWithItsOwnSentinel(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := cfg
-			cfg.WorktreeDir = t.TempDir()
 			deps := newExec(tc.cc, &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-c": {"in_progress"}}}, cfg).deps
 			deps.ExternalID = "att-2"
 			deps.LockDir = t.TempDir()
@@ -1144,7 +1137,6 @@ func (b *showCountBD) Run(ctx context.Context, args ...string) (string, error) {
 // fail with "session exited before completing".
 func TestDispatch_reDispatchAfterHandlerClose_launchesFreshSession(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 	old := ccpool.Session{
@@ -1187,7 +1179,6 @@ func TestDispatch_reDispatchAfterHandlerClose_launchesFreshSession(t *testing.T)
 // keeps the head-advance case that bead pg2-pq2ej verifies.
 func TestDispatch_reDispatchSameEventAfterHeadAdvance_launchesFreshSession(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := reviewRole(cfg)
 	role.CCPool.Budget = budget.Budget{} // no watchdog: this test is about which row is chosen
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
@@ -1227,7 +1218,6 @@ func TestDispatch_reDispatchSameEventAfterHeadAdvance_launchesFreshSession(t *te
 // session of its own (INV-CCH-17, INV-CCH-30).
 func TestDispatch_sameEventSameHead_settledRow_launchesFreshSession(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := reviewRole(cfg)
 	role.CCPool.Budget = budget.Budget{}
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
@@ -1267,7 +1257,6 @@ func TestDispatch_sameEventSameHead_settledRow_launchesFreshSession(t *testing.T
 // exceeded".
 func TestDispatch_sameEventSameHead_afterHandback_launchesFreshSession(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	cfg.BudgetTime = time.Hour // finite: an absorbed row launched five hours ago is over budget
 	role := reviewRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
@@ -1310,7 +1299,6 @@ func TestDispatch_sameEventSameHead_afterHandback_launchesFreshSession(t *testin
 // every retry).
 func TestDispatch_deadNameMatch_createsFreshSession(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 
@@ -1670,7 +1658,6 @@ func dispatchWorker(t *testing.T, cc *dtest.FakeCC, bd *dtest.ScriptBD, cfg conf
 // dispatchWorkerRole is dispatchWorker for a caller-supplied worker role.
 func dispatchWorkerRole(t *testing.T, cc *dtest.FakeCC, bd *dtest.ScriptBD, cfg config.Config, role roles.Role, ext string) (participant.Report, error) {
 	t.Helper()
-	cfg.WorktreeDir = t.TempDir() // isolate the per-bead worktree to a throwaway dir
 	d := DispatchContext{Role: role, Item: item.Item{ID: "zr-w"}}
 	deps := newExec(cc, bd, cfg).deps
 	deps.ExternalID = ext
@@ -1694,7 +1681,6 @@ func TestDispatch_worktreeIsolationWithoutGWM_isAHardErrorAndCreatesNothing(t *t
 	for _, typ := range []string{"", "worktree"} {
 		t.Run("type="+typ, func(t *testing.T) {
 			cfg := fastCfg()
-			cfg.WorktreeDir = filepath.Join(t.TempDir(), "legacy-worktrees")
 			bd := &dtest.ScriptBD{}
 			cc := &dtest.FakeCC{}
 			role := workerRole(cfg)
@@ -1716,9 +1702,6 @@ func TestDispatch_worktreeIsolationWithoutGWM_isAHardErrorAndCreatesNothing(t *t
 			if errors.Is(err, ErrLowDisk) || errors.Is(err, ErrPoolAtCapacity) {
 				t.Fatalf("a missing pg-gwm client is not a decline: %v", err)
 			}
-			if _, statErr := os.Stat(cfg.WorktreeDir); !errors.Is(statErr, fs.ErrNotExist) {
-				t.Errorf("no directory may be created under the worktree dir; stat err = %v", statErr)
-			}
 			if len(cc.Ensured) != 0 || len(opener.WTM.Calls) != 0 || len(bd.Updates) != 0 {
 				t.Errorf("nothing may be launched, created or mutated; ensured=%v wtm=%v updates=%v", cc.Ensured, opener.WTM.Calls, bd.Updates)
 			}
@@ -1732,7 +1715,6 @@ func TestDispatch_worktreeIsolationWithoutGWM_isAHardErrorAndCreatesNothing(t *t
 // user.name (the operator).
 func TestDispatch_exportsRoleActorAsBeadsActor(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress", "closed"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateWorking}}}}
 	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
@@ -1755,7 +1737,6 @@ func TestDispatch_exportsRoleActorAsBeadsActor(t *testing.T) {
 // with no unclaim/human on success.
 func TestDispatch_reviewRole_completeOnClose(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-rv": {"in_progress", "closed"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-review-zr-rv", Live: true, State: ccpool.StateWorking}}}}
 	d := DispatchContext{
@@ -1876,7 +1857,6 @@ func TestDispatch_sendFailWorkerLeave_noVerb(t *testing.T) {
 
 func TestDispatch_sendFailFeedbackUnclaim_unclaimed(t *testing.T) {
 	cfg := fastCfg() // feedback on_dispatch_fail = unclaim
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{}
 	cc := &dtest.FakeCC{SendErr: dtest.ErrSend, ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-feedback-zr-c", Live: true, State: ccpool.StateReady}}}}
 	d := DispatchContext{Role: feedbackRole(cfg), Item: item.Item{ID: "zr-c"}}
@@ -1896,7 +1876,6 @@ func TestDispatch_sendFailFeedbackUnclaim_unclaimed(t *testing.T) {
 // context-less model. The session did nothing, so NO other bead may be touched.
 func TestDispatch_droppedNudge_handsBackNoOtherBeadTouched(t *testing.T) {
 	cfg := fastCfg() // worker on_dispatch_fail = leave
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{}
 	cc := &dtest.FakeCC{SendErr: ccpool.ErrPromptNotIngested, ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateReady}}}}
 	res, err := dispatchWorker(t, cc, bd, cfg, "pg-router-worker-zr-w")
@@ -1925,7 +1904,6 @@ func TestDispatch_droppedNudge_handsBackNoOtherBeadTouched(t *testing.T) {
 // context-less guess WOULD reach for; none may be touched.
 func TestRegression_droppedNudge_noWriteToOtherBead_pg2yukh(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	// The incident's tempting targets — present in the store but must stay untouched.
 	bd := &dtest.ScriptBD{
 		StatusSeq: map[string][]string{
@@ -2137,7 +2115,6 @@ func TestDispatch_waitFailWorkerTimeout_escalated(t *testing.T) {
 // session's own outcome.
 func TestDispatch_redeliveryDuringTurn_absorbsIntoExistingSession(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 	running := ccpool.Session{
@@ -2183,7 +2160,6 @@ func TestDispatch_redeliveryDuringTurn_absorbsIntoExistingSession(t *testing.T) 
 func TestDispatch_redeliveryAfterSettle_launchesFreshSession(t *testing.T) {
 	cfg := fastCfg()
 	cfg.PollInterval = beadShowActiveEvery // every poll reads the bead, so the scripted lists below line up
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "zr-c")
 
@@ -2232,7 +2208,6 @@ func TestDispatch_redeliveryAfterSettle_launchesFreshSession(t *testing.T) {
 func TestDispatch_watchdogHardStop_unclaimed(t *testing.T) {
 	cfg := fastCfg()
 	cfg.BudgetTokens = 1000 // finite cap so the ramp trips it
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, TranscriptPath: "/t", CWD: "/repo"}}}}
 	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
@@ -2284,7 +2259,6 @@ func TestDispatch_watchdogHardStop_unclaimed(t *testing.T) {
 // bead's own scope, but this dispatch-level fix must not violate it.
 func TestDispatch_needsInputTimeout_doesNotRemoveWorktree(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-c": {"in_progress"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-feedback-zr-c", Live: true, State: ccpool.StateNeedsInput}}}}
 	d := DispatchContext{Role: feedbackRole(cfg), Item: item.Item{ID: "zr-c"}}
@@ -2430,7 +2404,6 @@ func TestRenderNudge_notDontAsk_omitsProtectedPathNotice(t *testing.T) {
 func launchEnvMeta(t *testing.T, sessionEnv map[string]string, it item.Item) (env, meta map[string]string) {
 	t.Helper()
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := feedbackRole(cfg)
 	role.SessionEnv = sessionEnv
 	display := role.DisplayName(cfg.SessionPrefix, it.ID)

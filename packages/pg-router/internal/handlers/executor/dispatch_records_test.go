@@ -153,7 +153,6 @@ func TestCommandDispatch_nilLogIsFine(t *testing.T) {
 // sessionEnv entries, values included, once Ensure returned ready.
 func TestDispatch_writesDispatchStart_launched(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress", "closed"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateWorking}}}}
 	role := workerRole(cfg)
@@ -190,7 +189,6 @@ func TestDispatch_writesDispatchStart_launched(t *testing.T) {
 func launchedStartRecord(t *testing.T, model, effort string) map[string]any {
 	t.Helper()
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress", "closed"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateWorking}}}}
 	role := workerRole(cfg)

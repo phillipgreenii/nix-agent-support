@@ -12,7 +12,9 @@ import (
 
 // Context is the interpolation surface available to every prompt template.
 type Context struct {
-	Item        item.Item
+	Item item.Item
+	// WorktreeDir is the session's own worktree (the pg-gwm lease a ccpool role
+	// runs in); it is empty for a command role, which has no worktree.
 	WorktreeDir string
 	SkillMD     string
 	SelfLogin   string

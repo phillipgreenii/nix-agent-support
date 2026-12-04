@@ -30,7 +30,7 @@ import (
 // exit 0, a pre-accept decline is exit 9 with the reason and kind in the reply
 // body, any other failure an error reply and exit 1.
 //
-// Handler-wide settings (RepoRoot, WorktreeDir, SessionPrefix, the pool-wide
+// Handler-wide settings (RepoRoot, SessionPrefix, the pool-wide
 // budget thresholds, the origin probe and the event log directory) come from the
 // launch config JSON: --config, or PG_ROUTER_CCPOOL_HANDLER_CONFIG. The env var
 // name is shared so one wrapper and one config file serve every adapter. The role

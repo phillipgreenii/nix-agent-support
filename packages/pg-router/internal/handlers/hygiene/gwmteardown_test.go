@@ -62,7 +62,7 @@ func TestReconcileReleasesByName(t *testing.T) {
 		f.On(gwmVerb("release")).Return(cmdrun.Result{})
 		cc := &fakeCC{}
 		s := gwmRow("zr-k", wt)
-		if !tp.closeSession(t.Context(), cc, h.opener, h.repo, h.wtDir, s, false) {
+		if !tp.closeSession(t.Context(), cc, h.opener, h.repo, s) {
 			t.Fatal("the row must be purged")
 		}
 		rel := gwmArgs(f, "release")
@@ -84,7 +84,7 @@ func TestReconcileReleasesByName(t *testing.T) {
 		h.git(h.repo, "branch", "pg-router/zr-m")
 		tp, f := useGWMFake(t, h.repo)
 		f.On(gwmVerb("release")).Return(cmdrun.Result{})
-		if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, h.wtDir, gwmRow("zr-m", h.wtDir+"/gone"), false) {
+		if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, gwmRow("zr-m", h.wtDir+"/gone")) {
 			t.Fatal("the row must be purged")
 		}
 		if h.branchExists("zr-m") {
@@ -98,7 +98,7 @@ func TestReconcileReleasesByName(t *testing.T) {
 		h.git(h.repo, "worktree", "remove", "--force", wt)
 		tp, f := useGWMFake(t, h.repo)
 		f.On(gwmVerb("release")).Return(cmdrun.Result{})
-		if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, h.wtDir, gwmRow("zr-u", wt), false) {
+		if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, gwmRow("zr-u", wt)) {
 			t.Fatal("the row must be purged")
 		}
 		if !h.branchExists("zr-u") {
@@ -110,7 +110,7 @@ func TestReconcileReleasesByName(t *testing.T) {
 		tp, f := useGWMFake(t, h.repo)
 		f.On(gwmVerb("release")).Return(gwmRefusal(23, "dirty"))
 		f.On(gwmVerb("expire")).Return(cmdrun.Result{})
-		if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, h.wtDir, gwmRow("zr-d", h.wtDir+"/gone"), false) {
+		if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, gwmRow("zr-d", h.wtDir+"/gone")) {
 			t.Fatal("the row must be purged")
 		}
 		exp := gwmArgs(f, "expire")
@@ -120,17 +120,17 @@ func TestReconcileReleasesByName(t *testing.T) {
 	})
 }
 
-func TestSessionWithoutGWMLeaseTearsDownTheLegacyWay(t *testing.T) {
+func TestSessionWithoutGWMLeaseIsPurgedAndItsWorktreeLeftAlone(t *testing.T) {
 	h := newSweepHarness(t)
 	wt := h.leak("zr-l")
 	tp, f := useGWMFake(t, h.repo) // no rule: any pg-gwm call fails the test
 	s := gwmRow("zr-l", wt)
 	delete(s.Meta, ccpool.MetaKeyGWMLease)
-	if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, h.wtDir, s, false) {
+	if !tp.closeSession(t.Context(), &fakeCC{}, h.opener, h.repo, s) {
 		t.Fatal("the row must be purged")
 	}
-	if h.exists(wt) || h.branchExists("zr-l") {
-		t.Error("a legacy session's worktree and anchor branch are removed the old way")
+	if !h.exists(wt) || !h.branchExists("zr-l") {
+		t.Error("a session with no lease owns no worktree this handler may remove: the tree and its anchor branch stay")
 	}
 	if n := len(f.Calls()); n != 0 {
 		t.Errorf("pg-gwm calls = %d, want 0", n)
@@ -146,7 +146,7 @@ func TestPurgePendingReleaseFails(t *testing.T) {
 
 	f.On(gwmVerb("release")).Nth(1).Return(cmdrun.Result{Code: 1, Stderr: []byte("boom")})
 	cc := &fakeCC{}
-	purged, attempted := tp.retryPurgePending(t.Context(), cc, h.opener, h.repo, h.wtDir, nil, []ccpool.Session{s}, s)
+	purged, attempted := tp.retryPurgePending(t.Context(), cc, h.opener, h.repo, nil, s)
 	if purged || !attempted {
 		t.Fatalf("purged=%v attempted=%v, want a failed attempt", purged, attempted)
 	}
@@ -158,7 +158,7 @@ func TestPurgePendingReleaseFails(t *testing.T) {
 
 	// not-found counts as a completed release step.
 	f.On(gwmVerb("release")).Return(gwmRefusal(4, "not-found"))
-	purged, attempted = tp.retryPurgePending(t.Context(), cc, h.opener, h.repo, h.wtDir, nil, []ccpool.Session{s}, s)
+	purged, attempted = tp.retryPurgePending(t.Context(), cc, h.opener, h.repo, nil, s)
 	if !purged || !attempted {
 		t.Fatalf("after not-found: purged=%v attempted=%v, want purged", purged, attempted)
 	}

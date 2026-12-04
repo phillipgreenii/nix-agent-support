@@ -60,10 +60,10 @@ const exampleHeader = `# pg-router configuration — repo-local at <RepoRoot>/.p
 # 'pg-router config --show' prints, per role, the resolved command, its
 # survives_shutdown value and the role object exactly as it is sent.
 #
-# Pool-wide scalars (budgets, model, worktree_dir, ...) come from PG_ROUTER_*
+# Pool-wide scalars (budgets, model, ...) come from PG_ROUTER_*
 # env vars and an optional [pool] section; this file defines roles + queries. Where
 # both a PG_ROUTER_* env var and a [pool] key set the same scalar, [pool] (this file)
-# wins — e.g. [pool].worktree_dir overrides PG_ROUTER_WORKTREE_DIR. In general,
+# wins — e.g. [pool].self_login overrides PG_ROUTER_SELF_LOGIN. In general,
 # [pool] wins over PG_ROUTER_* env, which wins over the built-in default.
 #
 # The router pause (INV-LIFE-2) is NOT configured here: it is the durable

@@ -105,7 +105,6 @@ type staleHarness struct {
 	br     dtest.FakeBR
 	sess   ccpool.Session
 	latest func(string) (time.Time, bool)
-	wtDir  string // handler cfg.WorktreeDir ("" = single-phase teardown)
 }
 
 // newStaleHarness: a not-live needs_input session, bead closed, idle 10 days,
@@ -140,7 +139,7 @@ func (h *staleHarness) run() int {
 	guard := newStaleSessionGuard(h.open.Open, staleRepo, staleSessionMinIdle,
 		func() time.Time { return time.Unix(staleNow, 0) }, h.latest)
 	return reconcileStaleDefaultPoolSessions(context.Background(), h.cc, h.open.Open, h.br,
-		stalePrefix, staleRepo, h.wtDir, nil, guard)
+		stalePrefix, staleRepo, nil, guard)
 }
 
 func (h *staleHarness) wantClosed() {
@@ -173,19 +172,16 @@ func (h *staleHarness) wantPreserved() {
 // ---- close branches ----
 
 // The incident shape: not-live needs_input, bead closed, idle >7d, worktree
-// absent. Two-phase teardown (the CWD is under the handler worktree dir) must
-// end in a purge.
-func TestStaleDefaultPool_closesAbsentWorktree_twoPhase(t *testing.T) {
+// absent. A row with no lease is purged in a single phase.
+func TestStaleDefaultPool_closesAbsentWorktree_singlePhase(t *testing.T) {
 	h := newStaleHarness(t)
-	root := t.TempDir()
-	h.wtDir = filepath.Join(root, "worktrees")
-	h.sess.CWD = filepath.Join(h.wtDir, "zr-done") // never created
+	h.sess.CWD = filepath.Join(t.TempDir(), "worktrees", "zr-done") // never created
 	h.wantClosed()
-	if len(h.cc.MetaSets) != 1 {
-		t.Errorf("two-phase teardown must mark purge_pending first; meta=%v", h.cc.MetaSets)
+	if len(h.cc.MetaSets) != 0 {
+		t.Errorf("a row with no lease needs no purge_pending marker; meta=%v", h.cc.MetaSets)
 	}
-	if len(h.cc.ClosedPurge) != 2 || h.cc.ClosedPurge[0] || !h.cc.ClosedPurge[1] {
-		t.Errorf("want non-purge close then purge; got %v", h.cc.ClosedPurge)
+	if len(h.cc.ClosedPurge) != 1 || !h.cc.ClosedPurge[0] {
+		t.Errorf("want one purge close; got %v", h.cc.ClosedPurge)
 	}
 }
 
@@ -200,8 +196,8 @@ func TestStaleDefaultPool_closesCleanPushedWorktree(t *testing.T) {
 	h.open.wm.hasUp = true
 	h.open.wm.aheadUp = 0
 	h.wantClosed()
-	if len(h.open.Removed) != 1 {
-		t.Errorf("the clean pushed worktree is removed with the session; removed=%v", h.open.Removed)
+	if len(h.open.Removed) != 0 {
+		t.Errorf("the worktree is not this handler's to remove; removed=%v", h.open.Removed)
 	}
 }
 
@@ -371,7 +367,7 @@ func TestStaleDefaultPool_listFailureIsSoft(t *testing.T) {
 	cc := &fakeCC{listErr: errors.New("ccpool down")}
 	guard := newStaleSessionGuard((&fakeWorktreeOpener{}).Open, staleRepo, staleSessionMinIdle, nil, nil)
 	if n := reconcileStaleDefaultPoolSessions(context.Background(), cc, (&fakeWorktreeOpener{}).Open, dtest.FakeBR{},
-		stalePrefix, staleRepo, "", nil, guard); n != 0 {
+		stalePrefix, staleRepo, nil, guard); n != 0 {
 		t.Fatalf("n=%d, want 0", n)
 	}
 }
@@ -395,7 +391,7 @@ func TestStaleDefaultPool_mixedPass(t *testing.T) {
 	h.cc = &fakeCC{ListSeq: [][]ccpool.Session{{fresh, open, stale}}}
 	guard := newStaleSessionGuard(h.open.Open, staleRepo, staleSessionMinIdle,
 		func() time.Time { return time.Unix(staleNow, 0) }, h.latest)
-	n := reconcileStaleDefaultPoolSessions(context.Background(), h.cc, h.open.Open, h.br, stalePrefix, staleRepo, "", nil, guard)
+	n := reconcileStaleDefaultPoolSessions(context.Background(), h.cc, h.open.Open, h.br, stalePrefix, staleRepo, nil, guard)
 	if n != 1 || len(h.cc.Closed) != 1 || h.cc.Closed[0] != staleSessionID {
 		t.Fatalf("only the stale closed-bead row may close; n=%d closed=%v", n, h.cc.Closed)
 	}
@@ -411,7 +407,7 @@ func TestReconcileClosedBeadSessions_unguardedPassIsUnchanged(t *testing.T) {
 		Meta:           map[string]string{ccpool.MetaKeyBead: "zr-done"},
 	}}}}
 	br := dtest.FakeBR{Out: map[string]string{"show zr-done --json": `{"status":"closed"}`}}
-	if n := reconcileClosedBeadSessions(context.Background(), cc, (&fakeWorktreeOpener{}).Open, br, stalePrefix, staleRepo, "", nil); n != 1 {
+	if n := reconcileClosedBeadSessions(context.Background(), cc, (&fakeWorktreeOpener{}).Open, br, stalePrefix, staleRepo, nil); n != 1 {
 		t.Fatalf("role-pool pass must still close it; n=%d", n)
 	}
 }

@@ -290,7 +290,7 @@ func (r *commandRun) runPayload(ctx context.Context, argv, env []string, lock *s
 // command role can reference {{.BeadID}} etc. An element with no template actions
 // renders to itself.
 func (r *commandRun) renderArgv(argv []string, d DispatchContext) ([]string, error) {
-	pctx := prompt.Context{Item: d.Item, WorktreeDir: r.deps.Cfg.WorktreeDir, SelfLogin: r.deps.Cfg.SelfLogin, RepoRoot: r.deps.Cfg.RepoRoot}
+	pctx := prompt.Context{Item: d.Item, SelfLogin: r.deps.Cfg.SelfLogin, RepoRoot: r.deps.Cfg.RepoRoot}
 	out := make([]string, 0, len(argv))
 	for _, a := range argv {
 		t, err := prompt.Parse("argv", a)

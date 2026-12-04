@@ -92,7 +92,6 @@ func newGWMHarness(t *testing.T, readOnly bool) *gwmHarness {
 	t.Helper()
 	cfg := fastCfg()
 	cfg.RepoRoot = gwmRoot
-	cfg.WorktreeDir = t.TempDir()
 	h := &gwmHarness{gwm: cmdruntest.New(t), git: &gitScript{head: "deadbeef"}, cc: &dtest.FakeCC{}}
 	h.log = filepath.Join(t.TempDir(), "events.jsonl")
 	lw, err := eventlog.New(h.log)

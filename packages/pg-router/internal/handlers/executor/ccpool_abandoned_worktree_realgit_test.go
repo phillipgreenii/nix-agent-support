@@ -159,7 +159,6 @@ func newRealGitHarness(t *testing.T) *realGitHarness {
 
 	cfg := fastCfg()
 	cfg.RepoRoot = repo.Dir
-	cfg.WorktreeDir = h.wtDir
 	bd := &dtest.ScriptBD{Show: map[string]string{realGitBead: `{"id":"` + realGitBead + `","status":"open","labels":[]}`}}
 	h.role = workerRole(cfg)
 	h.run = &ccpoolRun{deps: newExec(&dtest.FakeCC{}, bd, cfg).deps}

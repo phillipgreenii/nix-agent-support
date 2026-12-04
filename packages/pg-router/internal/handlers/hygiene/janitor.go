@@ -87,19 +87,6 @@ type janitorPasses struct {
 	// handlerVersion is the handler binary's stamped version for the
 	// build_info gauge; empty reports dev.
 	handlerVersion string
-	// now is the clock the census budget is measured on; nil is time.Now.
-	now func() time.Time
-	// censusMaxBudget and censusMaxEntries override the census bounds (a test);
-	// zero selects the defaults.
-	censusMaxBudget  time.Duration
-	censusMaxEntries int
-}
-
-func (p janitorPasses) clock() time.Time {
-	if p.now != nil {
-		return p.now()
-	}
-	return time.Now()
 }
 
 // prodJanitorPasses wires the janitor's passes to the package's reconcile and
@@ -109,10 +96,10 @@ func (s Sweeper) prodJanitorPasses() janitorPasses {
 	return janitorPasses{
 		handlerVersion: s.Version,
 		closedBead: func(ctx context.Context, role roles.Role, cfg config.Config, deps executor.Deps) int {
-			return s.ports.withRemoveTimeout(cfg).reconcileClosedBeadSessions(withResume(ctx, deps.LockDir, rolePool(role)), deps.CC, worktree.GitOpener, deps.BD, cfg.SessionPrefix, cfg.RepoRoot, cfg.WorktreeDir, newTranscriptQuietCheck(cfg.WorktreeQuietWindow, nil, nil))
+			return s.ports.reconcileClosedBeadSessions(withResume(ctx, deps.LockDir, rolePool(role)), deps.CC, worktree.GitOpener, deps.BD, cfg.SessionPrefix, cfg.RepoRoot, newTranscriptQuietCheck(cfg.WorktreeQuietWindow, nil, nil))
 		},
 		defaultPool: func(ctx context.Context, cfg config.Config) int {
-			return s.ports.withRemoveTimeout(cfg).reconcileDefaultPool(ctx, cfg)
+			return s.ports.reconcileDefaultPool(ctx, cfg)
 		},
 		orphan: func(ctx context.Context, role roles.Role, cfg config.Config, deps executor.Deps) int {
 			reclaimed, stopped := reconcileOrphanSessions(ctx, role, deps, s.env(orphanEnv{
@@ -399,7 +386,6 @@ func serveJanitor(ctx context.Context, stdout io.Writer, opts janitorOptions, mk
 	lockDir := sessionlock.Dir(stateDir)
 	log := handlerstate.NewEventLog(cfg)
 	started := time.Now()
-	clockStart := passes.clock()
 
 	lock, err := sessionlock.TryLock(lockDir, janitorLockKey)
 	if err != nil {
@@ -509,7 +495,6 @@ func serveJanitor(ctx context.Context, stdout io.Writer, opts janitorOptions, mk
 	fmt.Fprintf(stdout, "janitor: outcome=%s elapsed=%s roles=%d pools=%d reclaimed=%d\n", outcome, elapsed.Round(time.Millisecond), len(jroles), len(poolDone), reclaimed)
 	if passes.emit != nil {
 		emitBuildInfo(ctx, passes)
-		emitCensus(ctx, passes, jroles, passes.clock().Sub(clockStart))
 	}
 	flushGauges(ctx, passes.flush)
 	return participant.ExitOK

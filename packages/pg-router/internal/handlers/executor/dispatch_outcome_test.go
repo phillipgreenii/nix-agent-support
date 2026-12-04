@@ -203,7 +203,6 @@ func TestCommandDispatch_payloadThatCannotStartWritesStartThenFailure(t *testing
 // "completed" naming the session, after its dispatch_start.
 func TestDispatch_ccpoolSuccessWritesOneDispatchEnd(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"zr-w": {"in_progress", "closed"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateWorking}}}}
 	log, path := newTestLog(t)
@@ -249,7 +248,6 @@ func dispatchKindsInOrder(t *testing.T, path string) []string {
 // dispatch_end.
 func TestDispatch_ccpoolSessionDeathWritesOneDispatchResult(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := noBudget(reviewRole(cfg))
 	display := role.DisplayName(cfg.SessionPrefix, "bead-1")
 	dead := ccpool.Session{
@@ -292,7 +290,6 @@ func TestDispatch_ccpoolSessionDeathWritesOneDispatchResult(t *testing.T) {
 // send failed) still writes exactly one outcome: the dispatch_result failure record.
 func TestDispatch_ccpoolSendFailureWritesOneDispatchResult(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	bd := &dtest.ScriptBD{}
 	cc := &dtest.FakeCC{SendErr: dtest.ErrSend, ListSeq: [][]ccpool.Session{{{ExternalID: "pg-router-worker-zr-w", Live: true, State: ccpool.StateReady}}}}
 	log, path := newTestLog(t)

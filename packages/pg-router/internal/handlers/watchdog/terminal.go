@@ -71,7 +71,7 @@ func (w *Watchdog) terminal(ctx context.Context, sessionName, beadID string, be 
 	// Phillip, 2026-12-02: "if a worktree is managed by pg-gwm, then only it should
 	// deal with clean up. the watchdog will not affect a pg-gwm managed worktree.").
 	// The reset and clean would discard unsaved work that pg-gwm preserves.
-	if row.Meta[ccpool.MetaKeyGWMLease] == "" && safeToReset(ctx, wt, w.RepoRoot, w.WorktreeDir) {
+	if row.Meta[ccpool.MetaKeyGWMLease] == "" && safeToReset(ctx, wt, w.RepoRoot, w.SessionWorktree) {
 		octx, ocancel := context.WithTimeout(ctx, gitCallTimeout)
 		defer ocancel()
 		if client, err := openGit(octx, wt); err == nil {
@@ -300,9 +300,9 @@ func (w *Watchdog) sessionRow(ctx context.Context, externalID string) ccpool.Ses
 }
 
 // safeToReset returns true only when path is a real git worktree root, distinct
-// from repoRoot, inside worktreeDir. Symlink-resolved, boundary-checked (never a
+// from repoRoot, inside sessionWorktree. Symlink-resolved, boundary-checked (never a
 // prefix-string match). On ANY uncertainty it returns false (no-op = safe).
-func safeToReset(ctx context.Context, path, repoRoot, worktreeDir string) bool {
+func safeToReset(ctx context.Context, path, repoRoot, sessionWorktree string) bool {
 	if path == "" {
 		return false
 	}
@@ -314,13 +314,13 @@ func safeToReset(ctx context.Context, path, repoRoot, worktreeDir string) bool {
 	if err == nil && rp == rr {
 		return false // never the monorepo
 	}
-	wd, err := filepath.EvalSymlinks(worktreeDir)
+	wd, err := filepath.EvalSymlinks(sessionWorktree)
 	if err != nil {
 		return false
 	}
 	rel, err := filepath.Rel(wd, rp)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
-		return false // outside worktreeDir
+		return false // outside sessionWorktree
 	}
 	// backstop: must be a worktree ROOT (toplevel == path), not REPO_ROOT.
 	// x/gitclient's Locator role (Toplevel = `rev-parse --show-toplevel`)
@@ -374,7 +374,7 @@ func (g OSGit) Run(ctx context.Context, dir string, args ...string) error {
 // supervision lease expired and whose time budget is exhausted (bead
 // pg2-g2u9m, INV-CCH-18). The caller owns the "should this stop fire" decision
 // and the single-terminal guarantee (it holds the per-session lock and
-// re-checked the lease); w needs BD, CC, Log, RepoRoot, WorktreeDir (the
+// re-checked the lease); w needs BD, CC, Log, RepoRoot, SessionWorktree (the
 // session's own worktree, which safeToReset requires to be a worktree root) and
 // BudgetStopEscalateAfter. w.ClaimTerminal is not consulted -- nothing races.
 // The worktree is NOT removed here; the caller removes it afterwards under its

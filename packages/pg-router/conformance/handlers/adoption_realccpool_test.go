@@ -235,7 +235,6 @@ enabled = false
 	// config.Default().
 	launchCfg := map[string]any{
 		"RepoRoot":            filepath.Join(root, "work"),
-		"WorktreeDir":         filepath.Join(root, "wt"),
 		"PollInterval":        int64(50 * time.Millisecond),
 		"LeaseTTL":            int64(adoptLeaseTTL),
 		"WorktreeQuietWindow": int64(100 * time.Millisecond),

@@ -15,26 +15,22 @@ func testPorts() teardownPorts { return teardownPorts{} }
 // pass without naming the ports; a test that substitutes one calls the method
 // on its own teardownPorts value.
 
-func closeSession(ctx context.Context, cc ccpool.Runner, open worktree.Opener, repoRoot, worktreeDir string, s ccpool.Session, keepWorktree bool) bool {
-	return testPorts().closeSession(ctx, cc, open, repoRoot, worktreeDir, s, keepWorktree)
+func closeSession(ctx context.Context, cc ccpool.Runner, open worktree.Opener, repoRoot string, s ccpool.Session) bool {
+	return testPorts().closeSession(ctx, cc, open, repoRoot, s)
 }
 
-func closeSessionAndWorktree(ctx context.Context, cc ccpool.Runner, open worktree.Opener, repoRoot, worktreeDir string, s ccpool.Session) bool {
-	return testPorts().closeSessionAndWorktree(ctx, cc, open, repoRoot, worktreeDir, s)
+func closeSinglePhase(ctx context.Context, cc ccpool.Runner, s ccpool.Session) bool {
+	return testPorts().closeSinglePhase(ctx, cc, s)
 }
 
-func closeSinglePhase(ctx context.Context, cc ccpool.Runner, open worktree.Opener, repoRoot string, s ccpool.Session, keepWorktree bool) bool {
-	return testPorts().closeSinglePhase(ctx, cc, open, repoRoot, s, keepWorktree)
+func finishPurge(ctx context.Context, cc ccpool.Runner, open worktree.Opener, repoRoot string, s ccpool.Session) bool {
+	return testPorts().finishPurge(ctx, cc, open, repoRoot, s)
 }
 
-func finishPurge(ctx context.Context, cc ccpool.Runner, open worktree.Opener, repoRoot, worktreeDir string, s ccpool.Session, keepWorktree bool) bool {
-	return testPorts().finishPurge(ctx, cc, open, repoRoot, worktreeDir, s, keepWorktree)
+func reconcileClosedBeadSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot string, quiet quietCheck) int {
+	return testPorts().reconcileClosedBeadSessions(ctx, cc, open, br, prefix, repoRoot, quiet)
 }
 
-func reconcileClosedBeadSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot, worktreeDir string, quiet quietCheck) int {
-	return testPorts().reconcileClosedBeadSessions(ctx, cc, open, br, prefix, repoRoot, worktreeDir, quiet)
-}
-
-func reconcileStaleDefaultPoolSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot, worktreeDir string, quiet quietCheck, guard sessionGuard) int {
-	return testPorts().reconcileStaleDefaultPoolSessions(ctx, cc, open, br, prefix, repoRoot, worktreeDir, quiet, guard)
+func reconcileStaleDefaultPoolSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot string, quiet quietCheck, guard sessionGuard) int {
+	return testPorts().reconcileStaleDefaultPoolSessions(ctx, cc, open, br, prefix, repoRoot, quiet, guard)
 }

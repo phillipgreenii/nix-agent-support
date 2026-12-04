@@ -112,7 +112,6 @@ func TestDispatch_dispatchUnclaim_releaseIsGuardedAndRefusalLogged(t *testing.T)
 // sees (run) separate from the ScriptBD that records it (rec).
 func dispatchWorkerWithBD(t *testing.T, cc *dtest.FakeCC, run beads.Runner, rec *dtest.ScriptBD, cfg config.Config, role roles.Role, ext string) (participant.Report, error) {
 	t.Helper()
-	cfg.WorktreeDir = t.TempDir()
 	d := DispatchContext{Role: role, Item: item.Item{ID: "zr-w"}}
 	deps := newExec(cc, rec, cfg).deps
 	deps.BD = run

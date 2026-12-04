@@ -1528,7 +1528,7 @@ func (r *ccpoolRun) workerWaitWithWatchdog(ctx context.Context, d DispatchContex
 		// Per-bead budget-stop counter (pg2-6akgz); 0 = disabled.
 		BudgetStopEscalateAfter: d.Role.CCPool.BudgetStopEscalateAfter,
 		RepoRoot:                r.deps.Cfg.RepoRoot,
-		WorktreeDir:             worktreeDir, // the per-bead worktree the worker ran in (pg2-yukh)
+		SessionWorktree:         worktreeDir, // the per-bead worktree the worker ran in (pg2-yukh)
 		Start:                   start,       // zero = now; an absorbed session passes its recorded launch time
 		ReminderMsg:             r.deps.Cfg.ReminderMsg,
 		WrapUpMsg:               r.deps.Cfg.WrapUpMsg,

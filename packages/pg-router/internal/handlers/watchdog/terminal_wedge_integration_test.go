@@ -192,7 +192,7 @@ func TestTerminal_boundsWedgedReset(t *testing.T) {
 	bd := &recBD{}
 	wd := newWD(&fakeReader{seq: []usage.Snapshot{{}}}, cc, bd, tokBudget(1000))
 	wd.RepoRoot = "/does/not/exist"
-	wd.WorktreeDir = filepath.Dir(repo)
+	wd.SessionWorktree = filepath.Dir(repo)
 
 	start := time.Now()
 	wd.terminal(context.Background(), "s", "zr-1", &BudgetError{})

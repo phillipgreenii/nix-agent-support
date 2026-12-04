@@ -108,7 +108,6 @@ func TestDispatch_budgetStopAtThresholdOne_escalatesBeforeUnclaim(t *testing.T) 
 		t.Run(tc.role, func(t *testing.T) {
 			cfg := fastCfg()
 			cfg.BudgetTokens = 1000
-			cfg.WorktreeDir = t.TempDir()
 			bd := &labelBD{inner: &dtest.ScriptBD{StatusSeq: map[string][]string{"pg2-x": {"in_progress"}}}}
 			ext := "pg-router-" + tc.role + "-pg2-x"
 			cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{{ExternalID: ext, Live: true, TranscriptPath: "/t", CWD: "/repo"}}}}

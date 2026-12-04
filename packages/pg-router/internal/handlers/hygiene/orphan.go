@@ -17,6 +17,7 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/usage"
 	"github.com/phillipgreenii/pg-router/internal/handlers/watchdog"
 	"github.com/phillipgreenii/pg-router/internal/handlers/worktree"
+	"github.com/phillipgreenii/x/gitclient"
 )
 
 // Orphan reconcile (bead pg2-g2u9m, INV-CCH-18).
@@ -381,7 +382,7 @@ func stopActiveOrphan(ctx context.Context, role roles.Role, deps executor.Deps, 
 		Role: role.Name, Pool: cc.PoolDir,
 		BudgetStopEscalateAfter: cc.BudgetStopEscalateAfter,
 		RepoRoot:                deps.Cfg.RepoRoot,
-		WorktreeDir:             s.CWD, // the orphan's own worktree, which safeToReset requires
+		SessionWorktree:         s.CWD, // the orphan's own worktree, which safeToReset requires
 	}
 	slog.Info("orphan reconcile: over-budget orphan; running the hard stop", "session", s.ExternalID, "bead", beadID,
 		"role", role.Name, "state", string(s.State), "elapsed", elapsed, "budget", limit)
@@ -474,4 +475,63 @@ func removeOrphanWorktree(ctx context.Context, role roles.Role, deps executor.De
 	}
 	slog.Info("orphan reconcile: worktree removed", "session", s.ExternalID, "worktree", s.CWD)
 	deleteAnchorBranch(ctx, env.open, deps.Cfg.RepoRoot, s.ExternalID, s.Meta[ccpool.MetaKeyBead])
+}
+
+// deleteAnchorBranch removes s's own throwaway pg-router/<beadID> anchor
+// branch (worktree.Ensure's own doc comment: "a dedicated branch
+// pg-router/<beadID>") now that the orphan reconcile has confirmed its
+// worktree is gone. x/gitclient's RemoveWorktree runs only `git worktree
+// remove` and never touches the branch (bead pg2-ci75j's root cause) --
+// without this call, the branch is orphaned in repoRoot forever, exactly the
+// ~100+-stray-branch state pg2-ci75j found in the ZR monorepo at its other
+// two call sites.
+//
+// Deliberately reopens the gitclient at repoRoot rather than reusing the
+// worktree.Opener result the caller already holds: that manager was opened
+// at s.CWD, which RemoveWorktree just removed, so it can no longer spawn git
+// at all -- a branch is a repo-level ref that must be deleted from a still-
+// existing checkout, the same anchor worktree.Ensure itself used to create
+// the branch in the first place (internal/worktree/worktree.go's Ensure
+// opens repoRoot, not the not-yet-created worktree path, to create it).
+//
+// beadID comes from the session's own pgrouter.bead metadata
+// (ccpool.MetaKeyBead) -- the SAME source beadAlreadyClosed above already
+// trusts for this session's bead identity, rather than re-deriving one from
+// s.CWD's basename. An empty beadID (an older session dispatched before
+// pg2-5sirm's meta round-trip, or a non-"worktree"-isolation stray this
+// sweep still matched by prefix alone) is a no-op: "pg-router/" alone is not
+// a real branch, and there is nothing safe to delete.
+//
+// These are pg-router's own internal per-dispatch anchor branches, reset at
+// HEAD on every dispatch (worktree.Ensure's own ResetBranch/-B) -- never a
+// user branch with independent value -- so once the worktree is confirmed
+// removed the branch has fully served its purpose. Most are never merged
+// into anything, so deletion uses force (`git branch -D`) rather than plain
+// `-d`, which would refuse constantly for exactly that reason.
+//
+// Fails soft exactly like RemoveWorktree above: any error here (open
+// failure, the branch already gone, a client that isn't a BranchManager, a
+// transient git error) is logged and left for the next sweep, never
+// escalated -- an orphaned branch costs disk, not correctness.
+func deleteAnchorBranch(ctx context.Context, open worktree.Opener, repoRoot, externalID, beadID string) {
+	if beadID == "" {
+		return
+	}
+	branch := "pg-router/" + beadID
+	root, err := open(ctx, repoRoot)
+	if err != nil {
+		slog.Warn("teardown: branch delete: open repo root failed (left for next sweep)",
+			"session", externalID, "branch", branch, "err", err)
+		return
+	}
+	bm, ok := root.(gitclient.BranchManager)
+	if !ok {
+		return
+	}
+	if err := bm.DeleteBranch(ctx, branch, true); err != nil {
+		slog.Warn("teardown: branch delete failed (left for next sweep)",
+			"session", externalID, "branch", branch, "err", err)
+		return
+	}
+	slog.Info("teardown: branch deleted", "session", externalID, "branch", branch)
 }

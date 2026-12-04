@@ -61,16 +61,13 @@ import (
 // for this handler's roles, which is how the original zr-50s7h.2 incident
 // (bursty review/feedback dispatch) surfaced in the first place.
 //
-// Two-phase teardown (bead pg2-kqegi, INV-CCH-20): a closed-bead session in a
-// per-bead linked worktree is purged only AFTER its worktree is removed
-// (closeSession), and this pass first retries one row whose earlier teardown was
-// interrupted (retryPurgePending, purgepending.go). worktreeDir is the handler's
-// cfg.WorktreeDir; empty keeps every teardown single-phase.
+// Two-phase teardown (INV-CCH-20): a closed-bead session on a pg-gwm lease is
+// purged only AFTER its lease is released (closeSession), and this pass first retries one row whose earlier teardown was
+// interrupted (retryPurgePending, purgepending.go).
 //
-// Reuses closeSessionAndWorktree and beadAlreadyClosed (preshutdown.go) for
-// the actual purge (worktree removal AND its own pg-router/<beadID> anchor
-// branch delete, bead pg2-ci75j via pg2-tpa18) and the bead-status check
-// respectively — the SAME fail-closed bd lookup the removed shutdown sweep's own
+// Reuses closeSession and beadAlreadyClosed (preshutdown.go) for
+// the actual purge (lease release and merged anchor-branch delete) and the
+// bead-status check respectively — the SAME fail-closed bd lookup the removed shutdown sweep's own
 // shutdown-time sweep already uses. Returns the number of sessions actually
 // closed.
 //
@@ -88,8 +85,8 @@ import (
 // transcript or subagent transcripts were written within the configured
 // window is skipped this sweep (idle-with-running-subagents, pg2-9fwft) and
 // retried by the next one. nil disables the guard.
-func (tp teardownPorts) reconcileClosedBeadSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot, worktreeDir string, quiet quietCheck) (closed int) {
-	return tp.reconcileClosedBeadSessionsGuarded(ctx, cc, open, br, prefix, repoRoot, worktreeDir, quiet, newWorkPreservingGuard(open, repoRoot), "reconcile: list failed")
+func (tp teardownPorts) reconcileClosedBeadSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot string, quiet quietCheck) (closed int) {
+	return tp.reconcileClosedBeadSessionsGuarded(ctx, cc, open, br, prefix, repoRoot, quiet, newWorkPreservingGuard(open, repoRoot), "reconcile: list failed")
 }
 
 // newWorkPreservingGuard is the role-pool guard: the clean-and-pushed part of the
@@ -114,7 +111,7 @@ type sessionGuard func(ctx context.Context, s ccpool.Session) (ok bool, reason s
 // optional guard (see sessionGuard) and the log line used when the pool cannot
 // be listed. reconcileStaleDefaultPoolSessions (stalesession.go) uses it to
 // widen the sweep to the default pool safely.
-func (tp teardownPorts) reconcileClosedBeadSessionsGuarded(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot, worktreeDir string, quiet quietCheck, guard sessionGuard, listFailMsg string) (closed int) {
+func (tp teardownPorts) reconcileClosedBeadSessionsGuarded(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot string, quiet quietCheck, guard sessionGuard, listFailMsg string) (closed int) {
 	sessions, err := cc.List(ctx)
 	if err != nil {
 		slog.Warn(listFailMsg, "err", err)
@@ -135,7 +132,7 @@ func (tp teardownPorts) reconcileClosedBeadSessionsGuarded(ctx context.Context, 
 		if attemptedOne {
 			continue // left for the next pass: at most one retry per pass
 		}
-		purged, attempted := tp.retryPurgePending(ctx, cc, open, repoRoot, worktreeDir, quiet, sessions, s)
+		purged, attempted := tp.retryPurgePending(ctx, cc, open, repoRoot, quiet, s)
 		if purged {
 			closed++
 		}
@@ -174,7 +171,7 @@ func (tp teardownPorts) reconcileClosedBeadSessionsGuarded(ctx context.Context, 
 			return closed // cut: the cursor stays on the last finished candidate
 		}
 		counts.examined()
-		closed += tp.reconcileOneClosedBead(ctx, cc, open, br, repoRoot, worktreeDir, quiet, guard, sessions, s)
+		closed += tp.reconcileOneClosedBead(ctx, cc, open, br, repoRoot, quiet, guard, s)
 		if resumable && ctx.Err() == nil {
 			cursor.save(s.ExternalID)
 			finishedAny = true
@@ -194,7 +191,7 @@ func (tp teardownPorts) reconcileClosedBeadSessionsGuarded(ctx context.Context, 
 }
 
 // reconcileOneClosedBead examines one candidate and returns 1 when it closed it.
-func (tp teardownPorts) reconcileOneClosedBead(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, repoRoot, worktreeDir string, quiet quietCheck, guard sessionGuard, sessions []ccpool.Session, s ccpool.Session) int {
+func (tp teardownPorts) reconcileOneClosedBead(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, repoRoot string, quiet quietCheck, guard sessionGuard, s ccpool.Session) int {
 	if !beadAlreadyClosed(ctx, br, s) {
 		return 0
 	}
@@ -208,7 +205,7 @@ func (tp teardownPorts) reconcileOneClosedBead(ctx context.Context, cc ccpool.Ru
 		slog.Info("reconcile: session transcript still active; deferring", "session", s.ExternalID)
 		return 0
 	}
-	if tp.closeSession(ctx, cc, open, repoRoot, worktreeDir, s, worktreeInUseByPeer(sessions, s)) {
+	if tp.closeSession(ctx, cc, open, repoRoot, s) {
 		return 1
 	}
 	return 0
@@ -223,28 +220,6 @@ func (tp teardownPorts) reconcileOneClosedBead(ctx context.Context, cc ccpool.Ru
 // so it must never race a session that might still be doing something.
 func reconcilableState(s ccpool.SessionState) bool {
 	return s == ccpool.StateIdle || s == ccpool.StateNeedsInput
-}
-
-// worktreeInUseByPeer reports whether another session in sessions is still
-// actively using s's working directory (pg2-u3t04 / pg2-aqpqx). A per-bead
-// worktree path is keyed by bead id alone (worktree.Ensure), so every role's
-// session for one bead (review, feedback, ...) shares it: purging one idle
-// closed-bead session must not delete the directory out from under a peer
-// that is starting, ready or working. A peer that is itself idle/needs_input
-// is not protected here: the same sweep reclaims it on the same terms.
-func worktreeInUseByPeer(sessions []ccpool.Session, s ccpool.Session) bool {
-	if s.CWD == "" {
-		return false
-	}
-	for _, o := range sessions {
-		if o.ExternalID == s.ExternalID || !o.SharesCheckout(s) || !o.Live {
-			continue
-		}
-		if !reconcilableState(o.State) && o.State != ccpool.StateErrored {
-			return true
-		}
-	}
-	return false
 }
 
 // quietCheck reports whether s has had no transcript activity recently

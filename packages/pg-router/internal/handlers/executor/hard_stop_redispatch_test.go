@@ -168,7 +168,6 @@ func (c *storeCC) opsOn(id string) []string {
 func TestDispatch_budgetHardStop_thenRedispatchLaunchesFreshSession(t *testing.T) {
 	cfg := fastCfg()
 	cfg.BudgetTokens = 1000 // finite cap so the usage ramp trips it; the 25m time budget stays on
-	cfg.WorktreeDir = t.TempDir()
 	role := reviewRole(cfg)
 	d := DispatchContext{
 		Role: role, EventID: "review.ready:zr-c",

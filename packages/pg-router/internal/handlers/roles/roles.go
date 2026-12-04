@@ -129,8 +129,7 @@ type CCPoolConfig struct {
 // behavior (a fresh per-item git worktree off RepoRoot) — so an existing config
 // that never sets this is unaffected.
 type IsolationConfig struct {
-	// Type is one of: "" / "worktree" (create-or-reuse a git worktree at
-	// <WorktreeDir>/<itemID> off RepoRoot — the default), "none" (no isolation;
+	// Type is one of: "" / "worktree" (a pg-gwm worktree lease off RepoRoot — the default), "none" (no isolation;
 	// WORKSPACE_ROOT = RepoRoot), "path" (create-or-reuse one fixed configured
 	// directory, see Path), or "workforest" (create-or-reuse a coordinated
 	// multi-repo set keyed by item id), or "bead-worktree" (look at an existing

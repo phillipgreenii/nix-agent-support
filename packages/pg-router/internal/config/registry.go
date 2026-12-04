@@ -72,9 +72,8 @@ type fileShape struct {
 }
 
 type poolTOML struct {
-	SelfLogin   string      `toml:"self_login"`
-	WorktreeDir string      `toml:"worktree_dir"`
-	Budget      *budgetTOML `toml:"budget"`
+	SelfLogin string      `toml:"self_login"`
+	Budget    *budgetTOML `toml:"budget"`
 	// Retry is the pool-wide DEFAULT handler retry cadence (INV-FAIL-2,
 	// pg2-0c8yz), overlaid by a per-role [role.retry] table. Absent: the Go-level
 	// default (backoff.Default()).
@@ -423,7 +422,7 @@ func (r *Registry) decodeRoleSet(path, configDir string, c *Config) (roles.RoleS
 	if err != nil {
 		return nil, fmt.Errorf("decode %s: %w", path, err)
 	}
-	if err := checkUndecodedKeys(md, "levels", "resource"); err != nil {
+	if err := checkUndecodedKeys(md, "levels", "resource", "pool"); err != nil {
 		return nil, fmt.Errorf("decode %s: %w", path, err)
 	}
 	lc, err := buildLevelsConfig(shape.Levels)
@@ -438,13 +437,6 @@ func (r *Registry) decodeRoleSet(path, configDir string, c *Config) (roles.RoleS
 	c.Resources = resources
 	if shape.Pool.SelfLogin != "" {
 		c.SelfLogin = shape.Pool.SelfLogin
-	}
-	// [pool].worktree_dir overlays after the env overlay in Load(), so config
-	// (repo) takes precedence over PG_ROUTER_WORKTREE_DIR (env, global). An absent
-	// key leaves the env/default value intact.
-	if shape.Pool.WorktreeDir != "" {
-		slog.Warn(worktreeDirDeprecation, "source", "[pool].worktree_dir")
-		c.WorktreeDir = shape.Pool.WorktreeDir
 	}
 	for key, val := range map[string]string{
 		"operator_paused_path": shape.Pool.OperatorPausedPath,
@@ -704,7 +696,7 @@ func buildMonitorSubsets(mts []monitorTOML) (map[string][]string, error) {
 }
 
 // decodeGlobalBudget reads the XDG-global config file and applies ONLY its
-// [pool].budget over c (budget-only scope: self_login, worktree_dir, [[role]] and
+// [pool].budget over c (budget-only scope: self_login, [[role]] and
 // every other key are intentionally ignored — roles/scalars stay repo-local +
 // built-in per spec C). A present-but-malformed file is a hard error, matching
 // decodeRoleSet. Caller stats the path first; this assumes the file exists.

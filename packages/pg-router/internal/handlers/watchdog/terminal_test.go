@@ -32,7 +32,7 @@ func TestSafeToReset_guard(t *testing.T) {
 	}
 	// outside worktreeDir -> never
 	if safeToReset(ctx, "/somewhere/else", repo, filepath.Join(repo, "wt")) {
-		t.Error("must refuse a path outside WorktreeDir")
+		t.Error("must refuse a path outside SessionWorktree")
 	}
 	// non-existent / not-a-worktree -> never (safe no-op)
 	if safeToReset(ctx, filepath.Join(repo, "wt", "ghost"), repo, filepath.Join(repo, "wt")) {
@@ -219,7 +219,7 @@ func TestTerminal_resetsOnlyAWorktreeNoGWMLeaseHolds(t *testing.T) {
 			cc := &fakeCC{}
 			wd := newWD(&fakeReader{seq: []usage.Snapshot{{}}}, cc, &recBD{}, tokBudget(1000))
 			wd.RepoRoot = filepath.Join(t.TempDir(), "no-such-repo") // never the worktree itself
-			wd.WorktreeDir = fx.Dir
+			wd.SessionWorktree = fx.Dir
 			cc.list = []ccpool.Session{{ExternalID: "s", CWD: fx.Dir, Meta: tc.meta}}
 			wd.terminal(context.Background(), "s", "zr-1", &BudgetError{})
 			_, err := os.Stat(stray)

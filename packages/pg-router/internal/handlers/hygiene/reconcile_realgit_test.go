@@ -48,7 +48,7 @@ func TestReconcileClosedBeadSessions_realGitKeepsUnpushedOrDirtyWork(t *testing.
 				Meta:       map[string]string{ccpool.MetaKeyBead: "zr-done"},
 			}}}}
 			br := dtest.FakeBR{Out: map[string]string{"show zr-done --json": `{"status":"closed"}`}}
-			n := reconcileClosedBeadSessions(context.Background(), cc, h.opener, br, "pg-router-", h.repo, "", nil)
+			n := reconcileClosedBeadSessions(context.Background(), cc, h.opener, br, "pg-router-", h.repo, nil)
 			if c.wantKept {
 				if n != 0 || len(cc.Closed) != 0 {
 					t.Fatalf("session holding work must be kept; n=%d closed=%v", n, cc.Closed)

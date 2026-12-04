@@ -1,7 +1,6 @@
 package hygiene
 
 import (
-	"context"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -12,19 +11,13 @@ import (
 
 	"github.com/phillipgreenii/x/jsonllogger/jsonlloggertest"
 
-	"github.com/phillipgreenii/x/gitclient"
-
 	"github.com/phillipgreenii/pg-router/internal/handlers/ccpool"
 )
 
-// closeSinglePhase calls RemoveWorktree(s.CWD, force) for any session it purges,
-// whatever the role's isolation type (bead pg2-96ogzy, R5). A role with `path`
-// isolation runs in a directory that is not a git repository, so the teardown
-// MUST find no worktree to remove and MUST NOT touch the repository a
-// worktree-isolation role would have used. Proven here against real git: the
-// opener is the production shape (gitclient.New over the fixture's hermetic
-// environment, ceilinged at the fixture root so the search for a repository
-// cannot leave it).
+// closeSinglePhase purges the row and removes nothing, whatever the role's
+// isolation type. A role with `path` isolation runs in a directory that is not a
+// git repository, so the teardown MUST NOT touch it nor the repository a
+// worktree-isolation role would have used. Proven here against real git.
 func TestCloseSinglePhase_pathIsolationNonGitCwdRemovesNothing(t *testing.T) {
 	h := newSweepHarness(t)
 	// A linked worktree and its branch that must survive: another role's work.
@@ -37,20 +30,6 @@ func TestCloseSinglePhase_pathIsolationNonGitCwdRemovesNothing(t *testing.T) {
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	open := func(ctx context.Context, dir string) (gitclient.WorktreeManager, error) {
-		c, err := gitclient.New(
-			ctx, dir,
-			gitclient.WithHome(h.homeDir),
-			gitclient.WithoutInherited("SSH_AUTH_SOCK"),
-			gitclient.WithCeiling(h.fixture),
-			gitclient.WithEnv("GIT_CONFIG_NOSYSTEM", "1"),
-		)
-		if err != nil {
-			return nil, err
-		}
-		return c, nil
-	}
-
 	lg, buf := jsonlloggertest.New(t)
 	old := slog.Default()
 	slog.SetDefault(lg)
@@ -58,7 +37,7 @@ func TestCloseSinglePhase_pathIsolationNonGitCwdRemovesNothing(t *testing.T) {
 
 	cc := &fakeCC{}
 	s := ccpool.Session{ExternalID: "pg2-split-triager-pg2-x", State: ccpool.StateIdle, CWD: cwd}
-	if !closeSinglePhase(t.Context(), cc, open, h.repo, s, false) {
+	if !closeSinglePhase(t.Context(), cc, s) {
 		t.Fatal("closeSinglePhase = false, want true: the row was purged")
 	}
 
@@ -77,8 +56,8 @@ func TestCloseSinglePhase_pathIsolationNonGitCwdRemovesNothing(t *testing.T) {
 	if strings.Contains(buf.String(), `"level":"warn"`) {
 		t.Errorf("a non-git cwd must tear down without a warning; log:\n%s", buf.String())
 	}
-	if !strings.Contains(buf.String(), "no worktree to remove") {
-		t.Errorf("teardown must report there is no worktree to remove; log:\n%s", buf.String())
+	if !strings.Contains(buf.String(), "not this handler's to remove") {
+		t.Errorf("teardown must report it leaves the directory; log:\n%s", buf.String())
 	}
 }
 
@@ -97,7 +76,7 @@ func TestTeardown_beadWorktreeSessionNeverRemovesTheFoundWorktree(t *testing.T) 
 		for _, keep := range []bool{true, false} {
 			name := where + "/row marked bead-worktree"
 			if !keep {
-				name = where + "/unmarked row (negative control: the removal is real)"
+				name = where + "/unmarked non-leased row (nothing is removed either)"
 			}
 			t.Run(name, func(t *testing.T) {
 				h := base.forRow(t)
@@ -120,7 +99,7 @@ func TestTeardown_beadWorktreeSessionNeverRemovesTheFoundWorktree(t *testing.T) 
 				s := ccpool.Session{ExternalID: "pg-router-triager-bead-1", State: ccpool.StateIdle, CWD: dir, Meta: meta}
 				cc := &fakeCC{ListSeq: [][]ccpool.Session{{s}}}
 
-				if !closeSession(t.Context(), cc, h.opener, h.repo, h.wtDir, s, false) {
+				if !closeSession(t.Context(), cc, h.opener, h.repo, s) {
 					t.Fatal("closeSession = false, want true: the row was purged")
 				}
 				if len(cc.ClosedPurge) == 0 || !cc.ClosedPurge[len(cc.ClosedPurge)-1] {
@@ -133,15 +112,13 @@ func TestTeardown_beadWorktreeSessionNeverRemovesTheFoundWorktree(t *testing.T) 
 				}
 				_, statErr := os.Stat(filepath.Join(dir, "uncommitted.txt"))
 				listed := strings.Contains(string(list), "worktree "+dir+"\n")
-				if keep {
-					if statErr != nil || !listed {
-						t.Errorf("the found worktree must be left untouched: stat=%v listed=%v\n%s", statErr, listed, list)
-					}
-					if ok, err := h.client(h.repo).RefExists(t.Context(), "refs/heads/"+branch); err != nil || !ok {
-						t.Errorf("branch %s must survive: %v", branch, err)
-					}
-				} else if statErr == nil || listed {
-					t.Errorf("negative control: without the marker the worktree must be force-removed (single-phase) or removed (two-phase); stat=%v listed=%v", statErr, listed)
+				// Neither a bead-worktree row nor an unmarked, non-leased row owns a worktree
+				// this handler may remove: the teardown purges the row and leaves the tree.
+				if statErr != nil || !listed {
+					t.Errorf("the found worktree must be left untouched: stat=%v listed=%v\n%s", statErr, listed, list)
+				}
+				if ok, err := h.client(h.repo).RefExists(t.Context(), "refs/heads/"+branch); err != nil || !ok {
+					t.Errorf("branch %s must survive: %v", branch, err)
 				}
 			})
 		}
@@ -163,7 +140,7 @@ func TestTeardown_beadWorktreeMarkerHonouredByFinishPurgeAndClosedBeadReconcile(
 		},
 	}
 	cc := &fakeCC{}
-	if !finishPurge(t.Context(), cc, h.opener, h.repo, h.wtDir, s, false) {
+	if !finishPurge(t.Context(), cc, h.opener, h.repo, s) {
 		t.Fatal("finishPurge = false, want the row purged")
 	}
 	if _, err := os.Stat(dir); err != nil {
@@ -172,7 +149,7 @@ func TestTeardown_beadWorktreeMarkerHonouredByFinishPurgeAndClosedBeadReconcile(
 
 	s.Meta = map[string]string{ccpool.MetaKeyBead: "bead-2", ccpool.MetaKeyKeepWorktree: "1"}
 	cc = &fakeCC{ListSeq: [][]ccpool.Session{{s}}}
-	if n := reconcileClosedBeadSessions(t.Context(), cc, h.opener, dtest.FakeBR{Out: map[string]string{"show bead-2 --json": `{"status":"closed"}`}}, "pg-router-", h.repo, h.wtDir, nil); n != 1 {
+	if n := reconcileClosedBeadSessions(t.Context(), cc, h.opener, dtest.FakeBR{Out: map[string]string{"show bead-2 --json": `{"status":"closed"}`}}, "pg-router-", h.repo, nil); n != 1 {
 		t.Fatalf("closed-bead reconcile closed %d, want 1", n)
 	}
 	if _, err := os.Stat(dir); err != nil {

@@ -3,7 +3,6 @@ package executor
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,9 +14,9 @@ import (
 )
 
 // testCfg builds a minimal config.Config carrying only what the isolation
-// strategies read (RepoRoot, WorktreeDir).
-func testCfg(repoRoot, worktreeDir string) config.Config {
-	return config.Config{RepoRoot: repoRoot, WorktreeDir: worktreeDir}
+// strategies read (RepoRoot).
+func testCfg(repoRoot string) config.Config {
+	return config.Config{RepoRoot: repoRoot}
 }
 
 // fakeWTM records every CreateWorktree call newIsolation's worktree strategy
@@ -75,9 +74,8 @@ func (c *fakeCmd) Run(_ context.Context, argv []string) ([]byte, error) {
 // it and creates nothing.
 func TestNewIsolation_worktreeIsRefusedWithoutGWM(t *testing.T) {
 	dir := t.TempDir()
-	worktreeDir := filepath.Join(dir, "worktrees")
 	g := &fakeGitOpener{}
-	deps := Deps{Cfg: testCfg(dir, worktreeDir), GitOpener: g.Open}
+	deps := Deps{Cfg: testCfg(dir), GitOpener: g.Open}
 
 	for _, typ := range []string{"", "worktree"} {
 		got, err := newIsolation(roles.IsolationConfig{Type: typ}, deps).Ensure(context.Background(), "bead-1")
@@ -88,13 +86,10 @@ func TestNewIsolation_worktreeIsRefusedWithoutGWM(t *testing.T) {
 	if len(g.calls) != 0 || len(g.wtm.calls) != 0 {
 		t.Fatalf("nothing may be opened or created; opens=%v wtm=%v", g.calls, g.wtm.calls)
 	}
-	if _, err := os.Stat(worktreeDir); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("the worktree dir must not be created: %v", err)
-	}
 }
 
 func TestNewIsolation_none(t *testing.T) {
-	deps := Deps{Cfg: testCfg("/repo-root", "/worktrees")}
+	deps := Deps{Cfg: testCfg("/repo-root")}
 	got, err := newIsolation(roles.IsolationConfig{Type: "none"}, deps).Ensure(context.Background(), "bead-1")
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +102,7 @@ func TestNewIsolation_none(t *testing.T) {
 func TestNewIsolation_path(t *testing.T) {
 	dir := t.TempDir()
 	scratch := filepath.Join(dir, "scratch", "nested")
-	deps := Deps{Cfg: testCfg("/repo-root", "/worktrees")}
+	deps := Deps{Cfg: testCfg("/repo-root")}
 	got, err := newIsolation(roles.IsolationConfig{Type: "path", Path: scratch}, deps).Ensure(context.Background(), "bead-1")
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +125,7 @@ func TestNewIsolation_path(t *testing.T) {
 }
 
 func TestNewIsolation_workforestCreatesWhenAbsent(t *testing.T) {
-	deps := Deps{Cfg: testCfg("/repo-root", "/worktrees")}
+	deps := Deps{Cfg: testCfg("/repo-root")}
 	cmd := &fakeCmd{outputs: map[string]string{
 		"pn workspace info --json":           `{"root":"/home/tcadmin/workspace"}`,
 		"pn workspace workforest list":       "no coordinated workforest sets\n",
@@ -157,7 +152,7 @@ func TestNewIsolation_workforestCreatesWhenAbsent(t *testing.T) {
 }
 
 func TestNewIsolation_workforestReusesWhenPresent(t *testing.T) {
-	deps := Deps{Cfg: testCfg("/repo-root", "/worktrees")}
+	deps := Deps{Cfg: testCfg("/repo-root")}
 	cmd := &fakeCmd{outputs: map[string]string{
 		"pn workspace info --json":     `{"root":"/home/tcadmin/workspace"}`,
 		"pn workspace workforest list": "bead-1\thomelab,nix-agent-support\n",
@@ -179,7 +174,7 @@ func TestNewIsolation_workforestReusesWhenPresent(t *testing.T) {
 }
 
 func TestNewIsolation_unknownTypeFails(t *testing.T) {
-	deps := Deps{Cfg: testCfg("/repo-root", "/worktrees")}
+	deps := Deps{Cfg: testCfg("/repo-root")}
 	_, err := newIsolation(roles.IsolationConfig{Type: "bogus"}, deps).Ensure(context.Background(), "bead-1")
 	if err == nil {
 		t.Fatal("unknown isolation type must fail Ensure rather than silently pick a strategy")

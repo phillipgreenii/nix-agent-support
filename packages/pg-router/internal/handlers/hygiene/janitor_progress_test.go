@@ -29,7 +29,7 @@ func TestProgress_closedBeadCounters(t *testing.T) {
 	}}
 	c := &passCounts{Pass: passClosedBead}
 	ctx := withCounts(context.Background(), c)
-	n := reconcileClosedBeadSessions(ctx, cc, (&fakeWorktreeOpener{}).Open, br, "pg-router-", "/repo/root", "", nil)
+	n := reconcileClosedBeadSessions(ctx, cc, (&fakeWorktreeOpener{}).Open, br, "pg-router-", "/repo/root", nil)
 	c.finish(n)
 	if c.Candidates != 2 || c.Examined != 2 || c.Removed != 1 || c.Kept != 1 || c.Unexamined != 0 {
 		t.Errorf("closed-bead counters = %+v, want 2 candidates, 2 examined, 1 removed, 1 kept", c)

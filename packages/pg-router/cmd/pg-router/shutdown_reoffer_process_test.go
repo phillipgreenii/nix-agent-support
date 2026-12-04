@@ -222,7 +222,6 @@ func (h *reofferHarness) startRouter() *router {
 		"PG_ROUTER_CONFIG=" + h.configPath,
 		"PG_ROUTER_GLOBAL_CONFIG=" + filepath.Join(h.base, "no-such-global-config.toml"),
 		"PG_ROUTER_LOG_DIR=" + h.logDir,
-		"PG_ROUTER_WORKTREE_DIR=" + filepath.Join(h.base, "worktrees"),
 		"PG_ROUTER_POLL_INTERVAL=1",
 		"PG_ROUTER_METRICS_ADDR=" + h.metrics,
 	}

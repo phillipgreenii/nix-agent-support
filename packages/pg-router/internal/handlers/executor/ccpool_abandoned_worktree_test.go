@@ -63,10 +63,9 @@ type abandonedHarness struct {
 func newAbandonedHarness(t *testing.T, cc ccpool.Runner, role func(config.Config) roles.Role) *abandonedHarness {
 	t.Helper()
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	h := &abandonedHarness{
 		cfg:    cfg,
-		wt:     filepath.Join(cfg.WorktreeDir, "zr-w"),
+		wt:     filepath.Join(t.TempDir(), "zr-w"),
 		opener: &dtest.NoopGitOpener{},
 		role:   role(cfg),
 	}
@@ -153,7 +152,7 @@ func TestRun_sessionEnsureFails_nonWorktreeIsolation_removesNothing(t *testing.T
 		t.Run(typ, func(t *testing.T) {
 			cc := &dtest.FakeCC{EnsureErr: errors.New("ccpool new: did not reach ready")}
 			h := newAbandonedHarness(t, cc, workerRole)
-			h.role.CCPool.Isolation = roles.IsolationConfig{Type: typ, Path: filepath.Join(h.cfg.WorktreeDir, "scratch")}
+			h.role.CCPool.Isolation = roles.IsolationConfig{Type: typ, Path: filepath.Join(t.TempDir(), "scratch")}
 
 			_ = h.dispatch(context.Background())
 			if anyRemoveCall(h.opener) || anyDeleteBranchCall(h.opener) {

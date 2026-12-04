@@ -294,11 +294,7 @@ func TestAdmission_rowWithoutLeaseIsNeverAnOrphan(t *testing.T) {
 // closed-bead reconcile before capacity, the default-pool pass or the lock GC.
 func TestAdmission_dispatchRunsOnlyTheOrphanUnitBeforeCapacity(t *testing.T) {
 	t.Setenv("CCPOOL_POOL", "")
-	wtDir := filepath.Join(t.TempDir(), "worktrees")
-	if err := os.MkdirAll(filepath.Join(wtDir, "zr-leaked"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	msgs := sweepDispatch(t, worktreeRoleCfg(`"poolDir":"`+t.TempDir()+`",`), `,"WorktreeDir":"`+wtDir+`"`)
+	msgs := sweepDispatch(t, worktreeRoleCfg(`"poolDir":"`+t.TempDir()+`",`), ``)
 	for _, m := range msgs {
 		switch m {
 		case "reconcile: list failed", "reconcile: list failed (default pool)":

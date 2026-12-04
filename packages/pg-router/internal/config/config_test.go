@@ -179,9 +179,6 @@ func TestLoadWith_ignoresProcessEnvironment(t *testing.T) {
 	if want := filepath.Join(repo, ".pg-router", "config.toml"); c.ConfigPath != want {
 		t.Errorf("ConfigPath = %q, want the naive %q", c.ConfigPath, want)
 	}
-	if !strings.HasPrefix(c.WorktreeDir, home) {
-		t.Errorf("WorktreeDir = %q, want it under the injected HOME %q", c.WorktreeDir, home)
-	}
 }
 
 // TestLoadWith_honorsInjectedEnvAndGitCommonDir pins the positive side: the
@@ -715,61 +712,21 @@ func TestLoad_envOverrides(t *testing.T) {
 	}
 }
 
-// WorktreeDir layers Default() -> PG_ROUTER_WORKTREE_DIR (env, global) ->
-// [pool].worktree_dir (config, repo). Config is the highest priority.
-func TestLoad_worktreeDir_configWinsOverEnv(t *testing.T) {
-	t.Setenv("PG_ROUTER_WORKTREE_DIR", "/env/wt")
+// The retired worktree directory key is rejected at load (an unknown [pool] key
+// is never silently ignored), and the retired environment variable is ignored.
+func TestLoad_worktreeDir_keyRejected(t *testing.T) {
 	writeCfg(t, "[pool]\nworktree_dir = \"/config/wt\"\n")
-	c, err := Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.WorktreeDir != "/config/wt" {
-		t.Errorf("WorktreeDir = %q, want /config/wt ([pool].worktree_dir must override the env var)", c.WorktreeDir)
+	_, err := Load()
+	if err == nil || !strings.Contains(err.Error(), "pool.worktree_dir") {
+		t.Fatalf("err = %v, want an unknown-key error naming pool.worktree_dir", err)
 	}
 }
 
-// The worktree directory key and variable are still accepted (the nix side sets
-// both until its companion change lands) but deprecated: each use warns, and
-// leaving them unset warns about nothing.
-func TestLoad_worktreeDir_acceptedWithDeprecationWarning(t *testing.T) {
-	var buf strings.Builder
-	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
-	t.Cleanup(func() { slog.SetDefault(prev) })
-
+func TestLoad_worktreeDir_envIgnored(t *testing.T) {
 	t.Setenv("PG_ROUTER_WORKTREE_DIR", "/env/wt")
-	writeCfg(t, "[pool]\nworktree_dir = \"/config/wt\"\n")
-	if _, err := Load(); err != nil {
-		t.Fatalf("both settings must still be accepted: %v", err)
-	}
-	for _, src := range []string{"PG_ROUTER_WORKTREE_DIR", "[pool].worktree_dir"} {
-		if !strings.Contains(buf.String(), "deprecated") || !strings.Contains(buf.String(), src) {
-			t.Errorf("want a deprecation warning naming %q; log:\n%s", src, buf.String())
-		}
-	}
-
-	buf.Reset()
-	t.Setenv("PG_ROUTER_WORKTREE_DIR", "")
 	writeCfg(t, "[pool]\n")
 	if _, err := Load(); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(buf.String(), "worktree_dir") {
-		t.Errorf("no warning expected when unset; log:\n%s", buf.String())
-	}
-}
-
-// A [pool] table that omits worktree_dir must NOT clobber the env value.
-func TestLoad_worktreeDir_envWhenConfigOmitsKey(t *testing.T) {
-	t.Setenv("PG_ROUTER_WORKTREE_DIR", "/env/wt")
-	writeCfg(t, "[pool]\nself_login = \"someone\"\n")
-	c, err := Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.WorktreeDir != "/env/wt" {
-		t.Errorf("WorktreeDir = %q, want /env/wt (absent [pool].worktree_dir must not override the env var)", c.WorktreeDir)
+		t.Fatalf("the retired variable must be ignored: %v", err)
 	}
 }
 

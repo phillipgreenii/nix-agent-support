@@ -1,6 +1,6 @@
 // Package worktree holds the git-worktree helpers pg-router's hygiene sweeps and
 // teardown paths still use: the throttled opener and remover, the bounded
-// removal helpers and the interrupted-checkout reclaim. It no longer creates
+// removal helpers. It no longer creates
 // worktrees: a role's checkout is leased from pg-gwm (ADR 0126), so the former
 // per-bead creator (Ensure) and its creation-only helpers were deleted.
 package worktree

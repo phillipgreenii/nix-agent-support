@@ -2681,10 +2681,6 @@
                     "ccpool_reap_closures_total"
                     "ccpool_reap_phantom_pruned_total"
                     "ccpool_build_info"
-                    "ccpool_worktree_count"
-                    "ccpool_worktree_bytes"
-                    "ccpool_worktree_scan_truncated"
-                    "ccpool_worktree_census_seconds"
                   ];
                 in
                 pkgs.runCommand "test-ccpool-pools-dashboard" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -11589,12 +11585,12 @@
               # same `roleFile.CCPool.Budget` shape the handler decodes, that an empty
               # `roles` attrset still resolves to a harmless empty result, and, extended
               # for pg2-qsred, that the `launchConfig`/`launchConfigFile` option renders
-              # a real repoRoot/worktreeDir plus a couple of overridden scalars
+              # a real repoRoot plus a couple of overridden scalars
               # correctly, that every other field matches
               # `internal/config.Default()`'s own values when left untouched, and that
               # `launchConfigFile` resolves to `null` (never throws "used but not
-              # defined") when the module is disabled, since `repoRoot`/`worktreeDir`
-              # carry no default.
+              # defined") when the module is disabled, since `repoRoot`
+              # carries no default.
               test-pg-router-ccpool-handler-module =
                 let
                   inherit (import ./tests/pg-router-ccpool-handler-eval-hm.nix { inherit lib pkgs llm-agents; })
@@ -11831,7 +11827,6 @@
                       roles = { };
                       launchConfig = {
                         repoRoot = "/tmp/pg2-vsepbz-repo";
-                        worktreeDir = "/tmp/pg2-vsepbz-repo/.worktrees";
                         model = m;
                       };
                     }).phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile;
@@ -11965,7 +11960,6 @@
                     # the janitor script names the launch config (--config).
                     launchConfig = {
                       repoRoot = "/tmp/pg2-fx5x0l.4-janitor-repo";
-                      worktreeDir = "/tmp/pg2-fx5x0l.4-janitor-repo/.worktrees";
                     };
                   };
                   poolMetricsScript =
@@ -12001,7 +11995,6 @@
                       roles = { };
                       launchConfig = {
                         repoRoot = "/tmp/pg2-fx5x0l.4-repo";
-                        worktreeDir = "/tmp/pg2-fx5x0l.4-repo/.worktrees";
                         declineReconcileMinIntervalSeconds = 5;
                       };
                     }).phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile;
@@ -12013,7 +12006,6 @@
                       roles = { };
                       launchConfig = {
                         repoRoot = "/tmp/minfree-repo";
-                        worktreeDir = "/tmp/minfree-repo/.worktrees";
                         minFreeBytes = 26843545600;
                       };
                     }).phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile;
@@ -12023,7 +12015,6 @@
                       roles = { };
                       launchConfig = {
                         repoRoot = "/tmp/minfree-repo";
-                        worktreeDir = "/tmp/minfree-repo/.worktrees";
                         minFreeBytes = 0;
                       };
                     }).phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile;
@@ -12086,13 +12077,13 @@
                   # launchConfig / launchConfigFile (this bead, pg2-qsred):
                   # disabled -- launchConfigFile must resolve to `null`
                   # rather than throwing "used but not defined", even though
-                  # `launchConfig.repoRoot`/`worktreeDir` have no default and
+                  # `launchConfig.repoRoot` has no default and
                   # are left completely unset here (acceptance criterion:
                   # importing this module without enabling it stays inert).
                   disabledModule = evalHM { enable = false; };
 
                   # launchConfig with real-shaped override values (a
-                  # repoRoot/worktreeDir, plus a couple of non-default
+                  # repoRoot, plus a couple of non-default
                   # scalars) -- proves the rendered JSON both carries the
                   # overrides and decodes correctly against the real Go
                   # `loadConfig`/`internal/config.Config` (checked directly
@@ -12103,7 +12094,6 @@
                     roles = { };
                     launchConfig = {
                       repoRoot = "/tmp/pg2-qsred-repo";
-                      worktreeDir = "/tmp/pg2-qsred-repo/.worktrees";
                       permissionMode = "plan";
                       # originProbe (pg2-4gi2c): one watched origin plus
                       # non-default scalars, proving the rendered JSON
@@ -12126,25 +12116,20 @@
                   # launchConfig with every OTHER field left at its default --
                   # proves those defaults render into the JSON and match
                   # `internal/config.Default()`'s own values exactly (only
-                  # repoRoot/worktreeDir are set, since those two have no
-                  # default of their own).
+                  # repoRoot is set, since it has no default of its own).
                   defaultLaunchConfig = evalHM {
                     enable = true;
                     roles = { };
                     launchConfig = {
                       repoRoot = "/tmp/pg2-qsred-repo-default";
-                      worktreeDir = "/tmp/pg2-qsred-repo-default/.worktrees";
                     };
                   };
                   defaultLaunchConfigFile =
                     defaultLaunchConfig.phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile;
 
-                  # The handler no longer registers a worktree pool with
-                  # pg-disk-reclaimer (pg-gwm owns its worktrees); the enabled
-                  # module contributes exactly one entry, for the
-                  # "<worktreeDir>-interrupted" holding area, whose dry run and
-                  # removal both run the handler's `reclaim-interrupted`
-                  # subcommand against that directory and the repo root.
+                  # The handler registers nothing with pg-disk-reclaimer
+                  # (pg-gwm owns its worktrees and the interrupted-checkout
+                  # holding area is gone).
                   worktreeReclaimEntries = withLaunchConfig.phillipgreenii.programs.pg-disk-reclaimer.registryEntries;
 
                   # disabled -- must contribute NO registry entry (zero
@@ -12997,7 +12982,7 @@
                         # internal/config.Config (no wrapper struct, unlike
                         # roleFile above).
                         [ "$(jq -r .repoRoot "$launchConfigFile")" = /tmp/pg2-qsred-repo ]
-                        [ "$(jq -r .worktreeDir "$launchConfigFile")" = /tmp/pg2-qsred-repo/.worktrees ]
+                        [ "$(jq -r 'has("worktreeDir")' "$launchConfigFile")" = false ]
                         [ "$(jq -r .permissionMode "$launchConfigFile")" = plan ]
                         # prTool is retired (bead pg2-k9vmd): the launch config no longer renders it.
                         [ "$(jq -r 'has("prTool")' "$launchConfigFile")" = false ]
@@ -13031,8 +13016,8 @@
                         [ "$(jq -r '.originProbe.origins | length' "$defaultLaunchConfigFile")" -eq 0 ]
                         [ "$(jq -r '.originProbe.failureThreshold' "$defaultLaunchConfigFile")" -eq 2 ]
 
-                        # defaultLaunchConfigFile: every field but repoRoot/
-                        # worktreeDir matches internal/config.Default()'s own
+                        # defaultLaunchConfigFile: every field but repoRoot
+                        # matches internal/config.Default()'s own
                         # values exactly.
                         [ "$(jq -r .permissionMode "$defaultLaunchConfigFile")" = dontAsk ]
                         [ "$(jq -r 'has("prTool")' "$defaultLaunchConfigFile")" = false ]
@@ -13356,7 +13341,7 @@
                   == false;
                 # launchConfigFile (this bead, pg2-qsred): disabled resolves
                 # to null rather than throwing -- proves the module stays
-                # inert (repoRoot/worktreeDir never forced) for a consumer
+                # inert (repoRoot never forced) for a consumer
                 # that imports it without enabling it.
                 assert disabledModule.phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile == null;
                 # pool (pg2-1p4yp): disabled by default -- no
@@ -13472,16 +13457,7 @@
                 assert wrapMessageNames npBadHandlerFired "np-bad" "absolute path";
                 assert wrapMessageNames npDefaultPoolFired "np-stray" "default pool";
                 assert wrapMessageNames npSharedPoolFired "np-without-spec" "/tmp/pg2-12gr4-10-shared";
-                assert builtins.length worktreeReclaimEntries == 1;
-                assert
-                  (builtins.head worktreeReclaimEntries).id == "pg-router-ccpool-handler-interrupted-worktrees";
-                assert (builtins.head worktreeReclaimEntries).path == "/tmp/pg2-qsred-repo/.worktrees-interrupted";
-                assert lib.hasInfix
-                  "reclaim-interrupted --dir /tmp/pg2-qsred-repo/.worktrees-interrupted --repo /tmp/pg2-qsred-repo"
-                  (builtins.head worktreeReclaimEntries).displayCommand;
-                assert lib.all (
-                  v: lib.hasInfix " --apply" v.removeCommand && !lib.hasInfix "--apply" v.dryRunCommand
-                ) (builtins.head worktreeReclaimEntries).variants;
+                assert worktreeReclaimEntries == [ ];
                 # disabled module: zero behavior change (no registry entry
                 # contributed at all).
                 assert disabledWorktreeReclaimEntries == [ ];
@@ -13625,9 +13601,9 @@
                           onFailure = "unclaim";
                           onDispatchFail = "leave";
                           promptBody = "k17 live fixture prompt";
-                          # No isolation: the default (a git worktree under a
-                          # worktreeDir) would need a real repo and a worktree dir,
-                          # and the run fails there, before reaching ccpool.
+                          # No isolation: the default (a pg-gwm worktree lease)
+                          # would need a real repo and a gwm client, and the run
+                          # fails there, before reaching ccpool.
                           # WORKSPACE_ROOT = the launch config's repoRoot instead.
                           isolation.type = "none";
                           pool = {

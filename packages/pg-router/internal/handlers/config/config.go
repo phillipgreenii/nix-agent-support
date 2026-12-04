@@ -47,9 +47,6 @@ type Config struct {
 	// beads store. Mirrors packages/pg-router/internal/config.Config's
 	// same-named field.
 	BeadsPrefix string
-	// WorktreeDir is the parent directory fresh per-item git worktrees are
-	// created under (worktree isolation, the default).
-	WorktreeDir string
 	// MaxWait bounds how long a ccpool session may run before it is
 	// considered stuck (waitDone's deadline). It is the FLOOR of that
 	// deadline: a role with a time budget waits max(MaxWait, budget.time +
@@ -108,7 +105,7 @@ type Config struct {
 	// not. 0 means the default; negative is rejected. Default 10 minutes.
 	WorktreeRemoveTimeout time.Duration
 	// MinFreeBytes is the free-space floor, in bytes, on the volume holding
-	// WorktreeDir that a dispatch needs before it may CREATE a per-bead
+	// the worktrees that a dispatch needs before it may CREATE a per-bead
 	// worktree (INV-CCH-8). Below it the dispatch declines with reason low-disk
 	// and creates nothing. 0 disables the check. Default
 	// DefaultMinFreeBytes. JSON key minFreeBytes.
@@ -464,7 +461,6 @@ func MergeAllowedTools(base string, extra []string) string {
 // says effort "max" and no model. A role that sets neither takes these values.
 func Default() Config {
 	return Config{
-		WorktreeDir:                 "",
 		BeadsPrefix:                 "",
 		MaxWait:                     1800 * time.Second,
 		PollInterval:                10 * time.Second,

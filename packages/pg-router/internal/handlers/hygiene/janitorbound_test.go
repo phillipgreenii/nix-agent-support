@@ -142,13 +142,13 @@ func TestReconcileClosedBead_resumesAfterACutInsteadOfRestarting(t *testing.T) {
 
 	ctx1, cancel1 := context.WithCancel(context.Background())
 	bd1 := &countingBD{cancel: cancel1, after: 40}
-	reconcileClosedBeadSessions(withResume(ctx1, lockDir, "pool"), cc, open, bd1, "pg-router-", "/repo", "", nil)
+	reconcileClosedBeadSessions(withResume(ctx1, lockDir, "pool"), cc, open, bd1, "pg-router-", "/repo", nil)
 	if len(bd1.calls) != 40 {
 		t.Fatalf("run 1 examined %d candidates, want it to stop between candidates at the cut (40)", len(bd1.calls))
 	}
 
 	bd2 := &countingBD{}
-	reconcileClosedBeadSessions(withResume(context.Background(), lockDir, "pool"), cc, open, bd2, "pg-router-", "/repo", "", nil)
+	reconcileClosedBeadSessions(withResume(context.Background(), lockDir, "pool"), cc, open, bd2, "pg-router-", "/repo", nil)
 	// The candidate in flight when run 1 was cut is repeated; the other 39 are not.
 	if len(bd2.calls) != 41 || bd2.calls[0] != bd1.calls[39] {
 		t.Fatalf("run 2 examined %d starting at %v, want 41 starting at the cut candidate %v", len(bd2.calls), bd2.calls[:1], bd1.calls[39])
@@ -166,7 +166,7 @@ func TestReconcileClosedBead_resumesAfterACutInsteadOfRestarting(t *testing.T) {
 
 	// Without a cut a whole pool of 80 is examined in one run.
 	bd3 := &countingBD{}
-	reconcileClosedBeadSessions(withResume(context.Background(), lockDir, "pool"), cc, open, bd3, "pg-router-", "/repo", "", nil)
+	reconcileClosedBeadSessions(withResume(context.Background(), lockDir, "pool"), cc, open, bd3, "pg-router-", "/repo", nil)
 	if len(bd3.calls) != 80 {
 		t.Errorf("an uncut run examined %d, want 80", len(bd3.calls))
 	}
@@ -176,7 +176,7 @@ func TestReconcileClosedBead_withoutResumeStillStopsBetweenCandidates(t *testing
 	cc := &fakeCC{ListSeq: [][]ccpool.Session{eightySessions()}}
 	ctx, cancel := context.WithCancel(context.Background())
 	bd := &countingBD{cancel: cancel, after: 10}
-	reconcileClosedBeadSessions(ctx, cc, (&fakeWorktreeOpener{}).Open, bd, "pg-router-", "/repo", "", nil)
+	reconcileClosedBeadSessions(ctx, cc, (&fakeWorktreeOpener{}).Open, bd, "pg-router-", "/repo", nil)
 	if len(bd.calls) != 10 {
 		t.Errorf("examined %d after the cut, want 10", len(bd.calls))
 	}
@@ -203,13 +203,13 @@ func TestReconcileClosedBead_stepsPastACandidateThatAloneOutlastsTheShare(t *tes
 
 	ctx1, cancel1 := context.WithCancel(context.Background())
 	bd1 := &countingBD{cancel: cancel1, after: 1} // cut inside the first candidate
-	reconcileClosedBeadSessions(withResume(ctx1, lockDir, "pool"), cc, open, bd1, "pg-router-", "/repo", "", nil)
+	reconcileClosedBeadSessions(withResume(ctx1, lockDir, "pool"), cc, open, bd1, "pg-router-", "/repo", nil)
 	if len(bd1.calls) != 1 {
 		t.Fatalf("run 1 examined %d, want 1", len(bd1.calls))
 	}
 
 	bd2 := &countingBD{}
-	reconcileClosedBeadSessions(withResume(context.Background(), lockDir, "pool"), cc, open, bd2, "pg-router-", "/repo", "", nil)
+	reconcileClosedBeadSessions(withResume(context.Background(), lockDir, "pool"), cc, open, bd2, "pg-router-", "/repo", nil)
 	if len(bd2.calls) != 79 || bd2.calls[0] == bd1.calls[0] {
 		t.Fatalf("run 2 examined %d starting at %v, want 79 starting after the slow candidate %v", len(bd2.calls), bd2.calls[:1], bd1.calls[0])
 	}

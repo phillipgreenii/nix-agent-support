@@ -28,7 +28,6 @@ import (
 // touches the old row and never budget-stops.
 func TestDispatch_closedLegacyRow_launchesFresh(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	cfg.BudgetTime = time.Hour // the old row launched five hours ago is over budget
 	role := reviewRole(cfg)
 	display := role.DisplayName(cfg.SessionPrefix, "bead-1")
@@ -116,7 +115,6 @@ func TestCleanupWorktree_openFailureOtherThanGone_stillWarns(t *testing.T) {
 // close event (pg2-92rfu).
 func TestDispatch_absorbedTurnClosedByItsHandler_deathBranch_closesOnce(t *testing.T) {
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	role := noBudget(reviewRole(cfg))
 	display := role.DisplayName(cfg.SessionPrefix, "bead-1")
 	turn := ccpool.Session{

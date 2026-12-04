@@ -137,7 +137,7 @@ func (p poolReconciler) ReconcileClosedBeads(ctx context.Context) (executor.Reco
 		return executor.ReconcileOutcome{Skipped: true}, nil
 	}
 	t0 := time.Now()
-	closed := p.sweeper.ports.withRemoveTimeout(p.cfg).reconcileClosedBeadSessions(ctx, p.deps.CC, worktree.GitOpener, p.deps.BD, p.cfg.SessionPrefix, p.cfg.RepoRoot, p.cfg.WorktreeDir, newTranscriptQuietCheck(p.cfg.WorktreeQuietWindow, nil, nil))
+	closed := p.sweeper.ports.reconcileClosedBeadSessions(ctx, p.deps.CC, worktree.GitOpener, p.deps.BD, p.cfg.SessionPrefix, p.cfg.RepoRoot, newTranscriptQuietCheck(p.cfg.WorktreeQuietWindow, nil, nil))
 	recordSweepPass("dispatch", p.role.Name, "closed_bead_reconcile", closed, time.Since(t0), p.deps)
 	if closed > 0 {
 		slog.Info("dispatch: reconciled sessions with closed beads under capacity pressure", "closed", closed)

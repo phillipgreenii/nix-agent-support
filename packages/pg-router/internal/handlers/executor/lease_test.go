@@ -106,7 +106,6 @@ func leaseDeps(t *testing.T, cc ccpool.Runner, bd interface {
 }, cfg config.Config, clk *dtest.ManualClock,
 ) Deps {
 	t.Helper()
-	cfg.WorktreeDir = t.TempDir()
 	deps := newExec(&dtest.FakeCC{}, &dtest.ScriptBD{}, cfg).deps
 	deps.CC = cc
 	deps.BD = bd

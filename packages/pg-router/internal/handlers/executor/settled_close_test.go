@@ -116,7 +116,6 @@ func noBudget(role roles.Role) roles.Role {
 // a manual clock the caller can also read.
 func dispatchWith(t *testing.T, cc ccpool.Runner, bd *dtest.ScriptBD, cfg config.Config, role roles.Role, ext string, clk *dtest.ManualClock) (participant.Report, error) {
 	t.Helper()
-	cfg.WorktreeDir = t.TempDir()
 	d := DispatchContext{Role: role, Item: item.Item{ID: "zr-w"}}
 	deps := newExec(&dtest.FakeCC{}, bd, cfg).deps
 	deps.CC = cc
@@ -246,7 +245,6 @@ func TestSettledClose_unexplainedDeathClosesRow_redeliveryLaunchesFresh(t *testi
 	it := item.Item{ID: "zr-w", Metadata: map[string]any{"head_sha": "h1"}}
 	dispatch := func(role roles.Role, ext string, now time.Time) error {
 		cfg := cfg
-		cfg.WorktreeDir = t.TempDir()
 		deps := newExec(&dtest.FakeCC{}, bd, cfg).deps
 		deps.CC, deps.ExternalID = cc, ext
 		clk := &dtest.ManualClock{T: now}
@@ -358,7 +356,6 @@ func TestSettledClose_budgetStopAddsNoSecondClose(t *testing.T) {
 	}
 	cc.transcript = "/t"
 	clk := &dtest.ManualClock{T: time.Unix(0, 0)}
-	cfg.WorktreeDir = t.TempDir()
 	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
 	deps := newExecCC(cc, bd, cfg).deps
 	deps.ExternalID = "sess-1"

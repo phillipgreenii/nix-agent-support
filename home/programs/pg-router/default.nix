@@ -237,12 +237,11 @@ let
     # pg2-h63eu. The shared handler command variables are gone too: every role
     # names its own handler in `[[role]]`, pg2-12gr4.10.18.)
     # handlerConfig: threads PG_ROUTER_CCPOOL_HANDLER_CONFIG, the handler
-    # participant's OWN launch/isolation config (RepoRoot/WorktreeDir/
+    # participant's OWN launch/isolation config (RepoRoot/
     # BeadsPrefix, --config/PG_ROUTER_CCPOOL_HANDLER_CONFIG in
     # pg-router-ccpool-handler's own internal/config), into this systemd
     # unit's Environment, like the other optional variables. Without this, the handler process falls back to its own
-    # Default() (WorktreeDir: ""), and every dispatch fails at worktree
-    # creation (`mkdir : no such file or directory`) before any real work
+    # Default() (RepoRoot: ""), and every dispatch fails before any real work
     # starts.
     ++ lib.optional (handlerConfig != null) "PG_ROUTER_CCPOOL_HANDLER_CONFIG=${handlerConfig}"
     # handlerCcpoolPool (pg2-1p4yp): sets CCPOOL_POOL directly in pg-router
@@ -427,14 +426,14 @@ in
         default = null;
         description = ''
           PG_ROUTER_CCPOOL_HANDLER_CONFIG override: a path to the handler
-          participant's own launch/isolation config (RepoRoot/WorktreeDir/
+          participant's own launch/isolation config (RepoRoot/
           BeadsPrefix/etc — `pg-router-ccpool-handler`'s own
           `--config`/`PG_ROUTER_CCPOOL_HANDLER_CONFIG`), typically
           `phillipgreenii.programs.pg-router-ccpool-handler.launchConfigFile`
           (interpolated to a string, since this option is a plain string, not a package). `null`
           leaves it unset — the handler process falls back to its own
-          Default() (an empty WorktreeDir), so every dispatch needing
-          isolation fails at worktree creation.
+          Default() (an empty RepoRoot), so every dispatch needing
+          isolation fails.
         '';
       };
       handlerCcpoolPool = lib.mkOption {

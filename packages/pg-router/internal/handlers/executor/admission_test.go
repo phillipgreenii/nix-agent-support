@@ -82,7 +82,6 @@ var (
 func admissionRun(t *testing.T, rec *Admission, caps ...ccpool.Capacity) (*ccpoolRun, *seqCapCC, DispatchContext) {
 	t.Helper()
 	cfg := fastCfg()
-	cfg.WorktreeDir = t.TempDir()
 	cc := &seqCapCC{FakeCC: &dtest.FakeCC{EnsureErr: errors.New("stop here: launch fails")}, caps: caps}
 	e := newExec(cc.FakeCC, &dtest.ScriptBD{}, cfg)
 	e.deps.CC = cc
