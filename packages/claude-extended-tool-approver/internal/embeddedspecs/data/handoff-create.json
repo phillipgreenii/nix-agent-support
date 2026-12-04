@@ -10,10 +10,10 @@
         "source": "handoff-create --help: \"handoff-create: Create a handoff bead correctly (type, P0, title, body, metadata, labels)\""
       },
       "stdin": {
-        "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
+        "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
       },
       "stdout": {
-        "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
+        "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
       },
       "unknownFlag": {
         "source": "handoff-create --help: full option listing reviewed; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
@@ -29,7 +29,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "handoff-create --help: \"--body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\""
+          "source": "handoff-create --help: \"--body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\""
         }
       },
       "--attended": {
@@ -53,7 +53,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "handoff-create --help: \"--body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\""
+          "source": "handoff-create --help: \"--body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\""
         }
       },
       "--body-file": {
@@ -65,7 +65,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "handoff-create --help: \"--body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\""
+          "source": "handoff-create --help: \"--body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\""
         }
       },
       "--help": {
@@ -89,7 +89,19 @@
           "kind": "none"
         },
         "citation": {
-          "source": "handoff-create --help: \"--body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\""
+          "source": "handoff-create --help: \"--body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\""
+        }
+      },
+      "--needs-human": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "handoff-create --help: \"--needs-human Label the handoff `human`: the operator must resume it personally and that cannot stand alone as a bead.\""
         }
       },
       "--session-id": {
@@ -175,7 +187,7 @@
         }
       },
       "citation": {
-        "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\""
+        "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\""
       }
     },
     "implicitEffects": [
@@ -186,7 +198,7 @@
         },
         "target": "beads",
         "citation": {
-          "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]\" -- documents the command whose implicit effect (target \"beads\", role \"remote:tracker-write\") is derived from this synopsis"
+          "source": "handoff-create --help: \"Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT --body-file FILE [--needs-human] [--label L]... [--actor ID] [--bd-dir DIR]\" -- documents the command whose implicit effect (target \"beads\", role \"remote:tracker-write\") is derived from this synopsis"
         }
       }
     ],

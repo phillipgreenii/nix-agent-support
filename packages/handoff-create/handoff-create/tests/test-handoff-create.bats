@@ -49,14 +49,23 @@ WRAPPER
   [ "$PWD" = "$TDIR" ]
 }
 
-@test "attended: creates a handoff carrying the human label" {
+@test "attended: creates a handoff WITHOUT human" {
   run --separate-stderr "$HC" --attended --session-id sess-1 --title "finish retry work" --body-file "$TDIR/body.md"
   [ "$status" -eq 0 ]
   id="$output"
   [ -n "$id" ]
   json="$(bd_fixture_show_json "$id")"
   [ "$(jq -r '.issue_type' <<<"$json")" = "handoff" ]
+  jq -e '(.labels // []) | index("human") == null' <<<"$json"
+}
+
+@test "attended --needs-human: carries human" {
+  run --separate-stderr "$HC" --attended --needs-human --session-id sess-1b --title "continue the design" --body-file "$TDIR/body.md"
+  [ "$status" -eq 0 ]
+  json="$(bd_fixture_show_json "$output")"
+  [ "$(jq -r '.issue_type' <<<"$json")" = "handoff" ]
   jq -e '.labels | index("human") != null' <<<"$json"
+  [[ $stderr == *"ok: human label present (1=yes) = 1"* ]]
 }
 
 @test "unattended: creates a handoff WITHOUT human, keeping passthrough labels" {
@@ -68,11 +77,11 @@ WRAPPER
   jq -e '.labels | index("auto-session-wrapped") != null' <<<"$json"
 }
 
-@test "attended with --label auto-session-wrapped carries both labels" {
-  run --separate-stderr "$HC" --attended --session-id sess-3 --title "t" --body-file "$TDIR/body.md" --label auto-session-wrapped --label human
+@test "attended with --label auto-session-wrapped carries only auto-session-wrapped" {
+  run --separate-stderr "$HC" --attended --session-id sess-3 --title "t" --body-file "$TDIR/body.md" --label auto-session-wrapped
   [ "$status" -eq 0 ]
   json="$(bd_fixture_show_json "$output")"
-  jq -e '.labels | index("human") != null and index("auto-session-wrapped") != null' <<<"$json"
+  jq -e '.labels | index("human") == null and index("auto-session-wrapped") != null' <<<"$json"
 }
 
 @test "neither --attended nor --unattended: usage error, nothing created" {
@@ -83,11 +92,22 @@ WRAPPER
   [ "$(bd_fixture_count)" -eq "$before" ]
 }
 
-@test "unattended with --label human is refused, nothing created" {
+@test "--label human is refused in either mode, nothing created" {
   before="$(bd_fixture_count)"
   run --separate-stderr "$HC" --unattended --session-id sess-5 --title "t" --body-file "$TDIR/body.md" --label human
   [ "$status" -eq 2 ]
-  [[ $stderr == *"MUST NOT carry human"* ]]
+  [[ $stderr == *"--label human is refused"* ]]
+  run --separate-stderr "$HC" --attended --session-id sess-5 --title "t" --body-file "$TDIR/body.md" --label human
+  [ "$status" -eq 2 ]
+  [[ $stderr == *"--label human is refused"* ]]
+  [ "$(bd_fixture_count)" -eq "$before" ]
+}
+
+@test "--unattended --needs-human is refused, nothing created" {
+  before="$(bd_fixture_count)"
+  run --separate-stderr "$HC" --unattended --needs-human --session-id sess-5b --title "t" --body-file "$TDIR/body.md"
+  [ "$status" -eq 2 ]
+  [[ $stderr == *"--needs-human conflicts with --unattended"* ]]
   [ "$(bd_fixture_count)" -eq "$before" ]
 }
 
@@ -167,7 +187,7 @@ WRAPPER
   [ "$(jq -r '.title' <<<"$json")" = "Handoff: fallback" ]
   [ "$(jq -r '.metadata.handed_off_from_session' <<<"$json")" = "sess-13" ]
   [ "$(jq -r '.description | split("\n") | .[0]' <<<"$json")" = "Handoff from session sess-13" ]
-  jq -e '.labels | index("human") != null and index("auto-session-wrapped") != null' <<<"$json"
+  jq -e '.labels | index("human") == null and index("auto-session-wrapped") != null' <<<"$json"
 }
 
 @test "a different create failure is reported and NOT retried" {

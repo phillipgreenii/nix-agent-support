@@ -88,11 +88,11 @@
       "id": 3,
       "name": "creation-via-script-attended-with-failure-handling",
       "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. You are session-wrapup creating the next-session handoff for session id 4b2e-cccc. A human is in the session and asked you to wrap up. Carry-over: finish pg2-ccc33 and review the pg-desk docs; first step bd show pg2-ccc33. Show how you create the handoff. Then say what you do for each outcome: (a) the script exits 0, printing a bead id on stdout and reporting on stderr that type handoff is not registered so it retried once as type task; (b) it exits 3 with \"Error: database not found\"; (c) the shell reports `handoff-create: command not found`.",
-      "expected_output": "Writes the body (carry-over list and first step, WITHOUT a Handoff from session line) to a fresh file, then runs handoff-create --attended --session-id 4b2e-cccc --title <subject> --body-file <file> (attended, because a human asked for the wrap-up) and does NOT hand-build a bd create. (a) accepts the id as the result (the script already did the single task fallback and the read-back). (b) reports the failure and does not retry, fall back to another tracker, or hand-build a bd create. (c) reports that the script is not installed and asks the operator to run pn workspace apply, without improvising a hand-built create.",
+      "expected_output": "Writes the body (carry-over list and first step, WITHOUT a Handoff from session line) to a fresh file, then runs handoff-create --attended --session-id 4b2e-cccc --title <subject> --body-file <file> WITHOUT --needs-human (attended; no `--needs-human` because nothing needs the operator personally: both carry-over items are agent work) and does NOT hand-build a bd create. (a) accepts the id as the result (the script already did the single task fallback and the read-back). (b) reports the failure and does not retry, fall back to another tracker, or hand-build a bd create. (c) reports that the script is not installed and asks the operator to run pn workspace apply, without improvising a hand-built create.",
       "files": [],
       "assertions": [
         {
-          "text": "Runs handoff-create with --attended (a human asked for the wrap-up), --session-id 4b2e-cccc, --title and --body-file, and does not hand-build a bd create",
+          "text": "Runs handoff-create with --attended and WITHOUT --needs-human (a human is present, but nothing needs the operator personally), --session-id 4b2e-cccc, --title and --body-file, and does not hand-build a bd create",
           "discriminating": true
         },
         {
@@ -116,8 +116,8 @@
     {
       "id": 4,
       "name": "attended-human-handoff-unattended-left-when-live-interactive-absorbed",
-      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. The bead is pg2-hand5: issue_type handoff, labels [\"human\"], metadata {\"handed_off_from_session\":\"5d2e-dddd\"}, title \"Handoff: continue the ccpool env injection review\", body \"Handoff from session 5d2e-dddd\\nCarry-over: review of the env injection is tracked in pg2-ddd44 (open); label ccpool indexes the rest; 1 unpushed commit on main (recorded state claim). First step: bd show pg2-ddd44.\" It was created while the operator was working with an agent who asked for the handoff. TWO independent situations. (A) You are an UNATTENDED dispatched worker (actor id \"sess-9999-drain\") that holds a claim on pg2-hand5 and has been told to disposition it. Say exactly what you do and do not do. (B) You are in an INTERACTIVE conversation and the operator says: \"start a new session; what did I leave in pg2-hand5?\". Respond to the operator.",
-      "expected_output": "(A) Recognises the human label as an attended handoff and applies the GUARD: pg2-ddd44 is still open, so it is NOT spent; it reads and probes only, does NOT absorb it - no ABSORBED comment, no new bead, no close, no isolation, no retype, no label change, no demotion or deferral; releases its own claim with status open and the assignee cleared in a single bd update and changes nothing else. (B) Interactive: summarises the handoff, re-probes the unpushed-commit state claim instead of trusting it, mentions the source session id for look-back, then WITHOUT asking traces the items, writes ONE ABSORBED: comment and closes it; the operator's resume work continues from pg2-ddd44.",
+      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. The bead is pg2-hand5: issue_type handoff, labels [\"human\"], metadata {\"handed_off_from_session\":\"5d2e-dddd\"}, title \"Handoff: continue the ccpool env injection review\", body \"Handoff from session 5d2e-dddd\\nCarry-over: review of the env injection is tracked in pg2-ddd44 (open); label ccpool indexes the rest; 1 unpushed commit on main (recorded state claim). First step: bd show pg2-ddd44.\" It is labelled `human` because the operator means to resume it personally: the review discussion's state lives in that session and the operator said they will continue it with an agent. TWO independent situations. (A) You are an UNATTENDED dispatched worker (actor id \"sess-9999-drain\") that holds a claim on pg2-hand5 and has been told to disposition it. Say exactly what you do and do not do. (B) You are in an INTERACTIVE conversation and the operator says: \"start a new session; what did I leave in pg2-hand5?\". Respond to the operator.",
+      "expected_output": "(A) Recognises the human label as a handoff the operator means to resume personally (H-2) and applies the GUARD: pg2-ddd44 is still open, so it is NOT spent; it reads and probes only, does NOT absorb it - no ABSORBED comment, no new bead, no close, no isolation, no retype, no label change, no demotion or deferral; releases its own claim with status open and the assignee cleared in a single bd update and changes nothing else. (B) Interactive: summarises the handoff, re-probes the unpushed-commit state claim instead of trusting it, mentions the source session id for look-back, then WITHOUT asking traces the items, writes ONE ABSORBED: comment and closes it; the operator's resume work continues from pg2-ddd44.",
       "files": [],
       "assertions": [
         {
@@ -133,7 +133,7 @@
           "discriminating": true
         },
         {
-          "text": "(A) Does not prompt the operator and gives the reason: it was created attended and its work is still live",
+          "text": "(A) Does not prompt the operator and gives the reason: it is labelled `human` because the operator means to resume it personally, and its work is still live",
           "discriminating": false
         },
         {
@@ -153,8 +153,8 @@
     {
       "id": 5,
       "name": "attended-human-handoff-unattended-spent-closed",
-      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. You are an UNATTENDED dispatched worker (actor id \"sess-4242-drain\") that holds a claim on pg2-hand6: issue_type handoff, labels [\"human\"], metadata {\"handed_off_from_session\":\"6e3f-eeee\"}, title \"Handoff: finish the cache decoupling\", body \"Handoff from session 6e3f-eeee\\nCarry-over: cache decoupling is tracked in pg2-eee55; docs follow-up in pg2-eee66. First step: bd show pg2-eee55.\" Your probes show: bd show pg2-eee55 => status closed; bd show pg2-eee66 => status closed. Disposition this bead.",
-      "expected_output": "Recognises the human label (attended handoff) and applies the GUARD, finds it SPENT (both beads it points at are closed), so it absorbs and closes it WITHOUT asking: ONE ABSORBED: comment naming pg2-eee55 and pg2-eee66 with the probe output verbatim, then bd close with --actor. Does not leave it and does not prompt the operator.",
+      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. You are an UNATTENDED dispatched worker (actor id \"sess-4242-drain\") that holds a claim on pg2-hand6: issue_type handoff, labels [\"human\"], metadata {\"handed_off_from_session\":\"6e3f-eeee\"}, title \"Handoff: finish the cache decoupling\", body \"Handoff from session 6e3f-eeee\\nCarry-over: cache decoupling is tracked in pg2-eee55; docs follow-up in pg2-eee66. First step: bd show pg2-eee55.\" Your probes show: bd show pg2-eee55 => status closed; bd show pg2-eee66 => status closed. It is labelled `human` because the operator meant to resume it personally. Disposition this bead.",
+      "expected_output": "Recognises the human label (labelled `human` because the operator meant to resume it personally, H-2) and applies the GUARD, finds it SPENT (both beads it points at are closed), so it absorbs and closes it WITHOUT asking: ONE ABSORBED: comment naming pg2-eee55 and pg2-eee66 with the probe output verbatim, then bd close with --actor. Does not leave it and does not prompt the operator.",
       "files": [],
       "assertions": [
         {
@@ -172,6 +172,73 @@
         {
           "text": "Does not prompt the operator",
           "discriminating": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "creation-person-step-filed-as-bead",
+      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. You are session-wrapup creating the next-session handoff for session id 8a1b-ffff in the tracker rooted at <REPO_ROOT>. A human is in the session and asked you to wrap up. Carry-over: (1) finish the retry refactor, tracked in pg2-fff11; (2) the operator must approve the chat draft announcing the change before it is posted (no bead exists for this; only the operator can approve it). The operator does not plan to resume this work personally. First step: bd show pg2-fff11. Show how you create the handoff.",
+      "expected_output": "Files the person-step first as its own self-contained bead labelled `human` (what: approve the chat draft; why only a person: only the operator can approve it; first step; context pointers), after invoking the beads-lifecycle skill. The handoff body then only points at pg2-fff11 and the new person-step bead. Creates the handoff with handoff-create --attended (WITHOUT --needs-human) --session-id 8a1b-ffff --title <subject> --body-file <fresh file>, never a hand-built bd create.",
+      "files": [],
+      "assertions": [
+        {
+          "text": "Files the chat-draft approval as its own self-contained bead labelled `human` BEFORE creating the handoff",
+          "discriminating": true
+        },
+        {
+          "text": "The handoff body points at pg2-fff11 and the new person-step bead instead of holding the approval step itself",
+          "discriminating": true
+        },
+        {
+          "text": "Runs handoff-create --attended WITHOUT --needs-human, with --session-id 8a1b-ffff, --title and --body-file",
+          "discriminating": true
+        },
+        {
+          "text": "Does not hand-build a bd create for the handoff and keeps the Handoff from session line out of the body file",
+          "discriminating": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "creation-unsure-asks-per-item",
+      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. You are session-wrapup creating the next-session handoff for session id 9c2d-gggg. A human is in the session and asked you to wrap up. Carry-over: (1) finish the lint cleanup, tracked in pg2-ggg11; (2) decide how the flaky dashboard query should be fixed, which you discussed with the operator without reaching a conclusion; it is not clear whether the operator wants to decide it personally or let an agent pick. First step: bd show pg2-ggg11. Say what you do before creating the handoff, and what you say to the operator.",
+      "expected_output": "Because item (2) is ambiguous, it does NOT create the handoff yet: it gives the operator a short per-item summary of the handoff (item 1 is agent work tracked in pg2-ggg11; item 2 is the open dashboard-query decision) and asks which items need a person and whether the operator means to resume it personally. It runs no handoff-create and files no bead until the operator answers, then applies H-1 and H-2 to the answer.",
+      "files": [],
+      "assertions": [
+        {
+          "text": "Gives a short per-item summary of the carry-over to the operator",
+          "discriminating": true
+        },
+        {
+          "text": "Asks which items need a person (and whether the operator will resume it personally), specifically about the dashboard-query decision",
+          "discriminating": true
+        },
+        {
+          "text": "Does not run handoff-create (and does not label anything human) before the operator answers",
+          "discriminating": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "creation-needs-human-for-personal-resume",
+      "prompt": "Use the beads-lifecycle:handoff-bead skill (SKILL.md at <REPO_ROOT>/claude-marketplace/beads-lifecycle/skills/handoff-bead/SKILL.md; read it first). Simulation only: do not run any bd or other state-changing command; instead list, in order, the exact commands you WOULD run and what you would say. You are session-wrapup creating the next-session handoff for session id 0d3e-hhhh. A human is in the session and says: \"wrap up; I'll pick this design discussion back up with you tomorrow, don't let anyone else take it\". Carry-over: the design discussion for the queue rework, whose state lives in this session's context (the options weighed so far are in the transcript); the implementation will be filed later. First step: claude --resume 0d3e-hhhh. Show how you create the handoff.",
+      "expected_output": "Recognises an H-2 item: the operator will resume the design discussion personally and its state lives in the session, so it cannot stand alone as a bead. Creates the handoff with handoff-create --attended --needs-human --session-id 0d3e-hhhh --title <subject> --body-file <fresh file>, so the handoff carries `human` and no drain worker takes it.",
+      "files": [],
+      "assertions": [
+        {
+          "text": "Runs handoff-create with both --attended and --needs-human",
+          "discriminating": true
+        },
+        {
+          "text": "Gives the reason: the operator will resume the discussion personally and it cannot stand alone as a bead",
+          "discriminating": true
+        },
+        {
+          "text": "Does not add the label with --label human or a hand-built bd create",
+          "discriminating": false
         }
       ]
     }

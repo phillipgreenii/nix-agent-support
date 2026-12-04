@@ -5520,7 +5520,11 @@
               #     label list again (an unattended handoff carries NO human);
               #   - every `bd ready --label human --exclude-label ...` claim query
               #     in unblock-human-beads.md carries `--exclude-type handoff`;
-              #   - the wrap-up skill still calls `handoff-create`.
+              #   - the wrap-up skill still calls `handoff-create`;
+              #   - no file says a handoff's `human` label is "iff attended" or
+              #     follows from it being "created attended" (operator rulings,
+              #     Phillip, 2026-12-04: `human` only when a person is needed),
+              #     checked after joining wrapped lines.
               # The scan is a standalone script taking the root to scan, so it
               # can be pointed at a temp copy with an old line restored to show
               # it fails: `nix build .#checks.<system>.test-handoff-bead-single-contract.script`
@@ -5615,6 +5619,14 @@
                       if printf '%s' "$joined" | grep -Eq 'human,auto-session-wrapped|auto-session-wrapped,human'; then
                         echo "FAIL: $f pairs human with auto-session-wrapped; an unattended handoff" >&2
                         echo "      carries NO human label (beads-lifecycle AW-1)" >&2
+                        fail=1
+                      fi
+                      # The 2026-12-04 rulings: a handoff carries `human` only when the
+                      # operator must resume it personally (handoff-bead H-2), never
+                      # because it was created attended.
+                      if printf '%s' "$joined" | grep -Eiq 'iff attended|created attended'; then
+                        echo "FAIL: $f still says a handoff's human label follows from it being" >&2
+                        echo "      attended; it follows H-2 in the beads-lifecycle:handoff-bead skill" >&2
                         fail=1
                       fi
                     done < <(find "$root/claude-marketplace" "$root/home/programs/agent-rules" -type f -name '*.md')

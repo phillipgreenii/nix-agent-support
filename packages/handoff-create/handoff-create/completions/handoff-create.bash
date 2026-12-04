@@ -19,7 +19,7 @@ _handoff_create() {
   esac
 
   if [[ $cur == -* ]]; then
-    mapfile -t COMPREPLY < <(compgen -W "--attended --unattended --session-id --title --body-file --label --actor --bd-dir --help -h --version -v" -- "$cur")
+    mapfile -t COMPREPLY < <(compgen -W "--attended --unattended --needs-human --session-id --title --body-file --label --actor --bd-dir --help -h --version -v" -- "$cur")
   fi
 }
 

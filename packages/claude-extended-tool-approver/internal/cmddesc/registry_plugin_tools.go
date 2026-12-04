@@ -140,8 +140,8 @@ var wtdoneSchema = CommandSchema{
 // ---- handoff-create (packages/handoff-create) ---------------------------
 
 // handoffCreateSchema: `handoff-create (--attended|--unattended)
-// --session-id ID --title TEXT --body-file FILE [--label L]... [--actor ID]
-// [--bd-dir DIR]` — one `bd create` (P0 handoff bead) plus a read-back. A
+// --session-id ID --title TEXT --body-file FILE [--needs-human] [--label L]...
+// [--actor ID] [--bd-dir DIR]` — one `bd create` (P0 handoff bead) plus a read-back. A
 // beads bookkeeping write, plus a read of --body-file (copied into the bead
 // body, so held to the path-read policy, as the old engine's
 // handoffCreatePathIssue did) and of --bd-dir (the tracker root handed to
@@ -150,7 +150,7 @@ var handoffCreateSchema = CommandSchema{
 	Name:       "handoff-create",
 	Provenance: "handoff-create --help ('Create a handoff bead correctly'), this host 2026-10-05",
 	Flags: map[string]FlagSpec{
-		"--attended": inert, "--unattended": inert,
+		"--attended": inert, "--unattended": inert, "--needs-human": inert,
 		"--session-id": literal1, "--title": literal1, "--label": literal1, "--actor": literal1,
 		"--body-file": {Arity: ArityOne, Operand: PathRead},
 		"--bd-dir":    {Arity: ArityOne, Operand: PathRead},

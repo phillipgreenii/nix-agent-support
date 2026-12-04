@@ -195,6 +195,10 @@ handoff doc instead (see the note at the end of this phase).
   `bd create --title="..." --description="why this exists + what to do" --type=task|bug|feature -p <0-4>`.
 - **File unfinished work.** If an in-scope task is partially done, leave a bead describing
   what's left (or update the existing one's notes), so the next session starts from truth.
+- **Person-steps get their own bead.** Every carry-over item that needs a person lives in its own
+  self-contained bead, per **H-1** in `beads-lifecycle:handoff-bead` (invoke `beads-lifecycle`
+  before applying `human`, as the always-on rule requires). This applies to auto-trigger runs too;
+  only the handoff's own `human` label (H-2) is attended-only.
 
 This phase only closes and creates beads; it never CLAIMS one (a bead merely created in the
 operator's name is acceptable). If a wrap-up step ever does claim or re-claim a bead
@@ -459,6 +463,7 @@ WITHOUT the `Handoff from session ...` line (the script adds it):
 - Repo / worktree: <path or branch to check out>
 - State: <branch ahead of main by N, PR #NN open, gates red, etc.>
 - First step: <the concrete next action>
+- Person-steps: <bead ids>
 
 ## Watch out for
 
@@ -470,18 +475,20 @@ Then create the bead, choosing the mode:
 ```bash
 # a human is in this session and asked for or approved the wrap-up
 handoff-create --attended --session-id "<this-session-id>" --title "<short description of the work>" --body-file "<body-file>"
+# the same, when the operator must resume it personally and that cannot stand alone as a bead (H-2)
+handoff-create --attended --needs-human --session-id "<this-session-id>" --title "<short description of the work>" --body-file "<body-file>"
 # no human present (auto-trigger run, ran out of context, any agent-initiated wrap-up)
 handoff-create --unattended --session-id "<this-session-id>" --title "<short description of the work>" --body-file "<body-file>"
 ```
 
-- **Mode.** Pass `--attended` when a human is in the session and asked for or approved the wrap-up
-  (the bead is then labelled `human`, so no drain agent picks it up before the operator starts the
-  next session); pass `--unattended` otherwise (no `human` label, so a drain agent MAY pick it
-  up). An **auto-trigger** run is always `--unattended`. The policy and its provenance (operator
-  ruling, 2026-10-02) live in the `beads-lifecycle:handoff-bead` skill.
+- **Mode.** Pass `--attended` when a human is in the session and asked for or approved the wrap-up,
+  `--unattended` otherwise; an **auto-trigger** run is always `--unattended`. The mode records
+  whether a human is present and gates `--needs-human`; it adds no label. Whether the handoff
+  carries `human` follows H-1..H-3 in the `beads-lifecycle:handoff-bead` skill, which also holds
+  the rulings and their provenance.
 - `<this-session-id>` is this run's real, observed session id (the same id used for `--actor`) —
   never fabricated. The script verifies, per **BF-4**, that the type, `Handoff:` title prefix,
-  first body line, and `handed_off_from_session` metadata (and `human` iff attended) landed, and
+  first body line, and `handed_off_from_session` metadata (and `human` iff `--needs-human`) landed, and
   falls back to type `task` ONCE if the database does not register `handoff`. It prints the new id
   on stdout (use it for `session-mode set-status finished --handoff-bead <id>`); a non-zero exit
   MUST be reported, not worked around with a hand-built `bd create`.
@@ -596,16 +603,24 @@ push obligation (**U-1**/**U-2**).
   before the `handoff` type existed — an open `Handoff:`- or `Resume:`-titled task. On a refresh,
   point it at THIS session: `bd update <id> --set-metadata
 handed_off_from_session=<this-session-id>` and the first body line `Handoff from session
-<this-session-id>`, keeping the prior brief as a dated entry. A refresh never removes labels; an
-  ATTENDED refresh of a handoff that lacks `human` adds it (`bd update <id> --add-label human`),
-  and an unattended refresh leaves `human` exactly as found.
+<this-session-id>`, keeping the prior brief as a dated entry. An attended refresh sets `human`
+  per H-2: it adds it (`bd update <id> --add-label human`) when an H-2 item exists, and it MAY
+  remove a `human` label when no H-2 item remains. Removal is one `bd update <id> --remove-label
+human` with a comment quoting the evidence (the operator's H-3 answer, or the statement that no
+  H-2 item remains) and citing the 2026-12-04 rulings; invoke `beads-lifecycle` first. It MUST NOT
+  remove `human` when the body or comments record an operator ruling that the operator will resume
+  it, and MUST NOT touch `human-focus` or `human-focus-required`. An unattended refresh leaves
+  `human` as found. A refresh never removes other labels.
 - **Leave a P0 whenever work carries over.** Deferred, blocked, or unfinished in-scope work — or
   discovered work you mean to resume next — means there's a next session; capture it as the
   single P0 handoff bead (linking the rest). Skip the P0 only when nothing carries over at all. When
   unsure, write it.
 - **Retire the P0 you consumed.** A handoff bead is one-shot: when you consume one, follow
   `beads-lifecycle:handoff-bead` (it owns the absorb-and-close procedure and its trace) and close it
-  without asking the operator, rather than leaving it at P0 or demoting it. See "Lifecycle: the P0 is one-shot".
+  without asking the operator, rather than leaving it at P0 or demoting it. Absorb and close,
+  BEFORE creating a new handoff, every handoff from an EARLIER session that this session consumed.
+  A handoff this thread's own earlier wrap-up created is REFRESHED (the "Re-running is safe" rule
+  above), not closed. See "Lifecycle: the P0 is one-shot".
 - **No-beads repos use the markdown handoff doc.** Everywhere these rules say "file/close/update a
   bead" or "leave a P0," a no-beads repo does the markdown-handoff-doc equivalent (see "Markdown
   handoff doc (no-beads repos)"). The intent — one durable, committed front door, updated in place

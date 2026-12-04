@@ -118,11 +118,13 @@ hc_check() {
   fi
 }
 
-# hc_readback <id> <expected-type> <title> <session-id> <attended 0|1> [label...]
+# hc_readback <id> <expected-type> <title> <session-id> <needs_human 0|1> [label...]
 # (BF-4): `bd show` the new bead and compare. Prints one `ok:`/`MISMATCH:`
 # line per check on stderr. Returns 0 when every check holds, 4 otherwise.
+# needs_human is 1 iff the caller passed --needs-human: `human` MUST be present
+# iff it is 1 (the attended/unattended mode no longer adds the label).
 hc_readback() {
-  local id="$1" want_type="$2" want_title="$3" sid="$4" attended="$5"
+  local id="$1" want_type="$2" want_title="$3" sid="$4" needs_human="$5"
   shift 5
   local show norm got want_first label
   HC_BAD=0
@@ -163,7 +165,7 @@ hc_readback() {
   else
     got=0
   fi
-  hc_check "human label present (1=yes)" "$attended" "$got"
+  hc_check "human label present (1=yes)" "$needs_human" "$got"
 
   [[ $HC_BAD -eq 0 ]] || return 4
   return 0

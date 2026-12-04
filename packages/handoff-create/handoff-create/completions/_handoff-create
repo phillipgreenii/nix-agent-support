@@ -3,8 +3,9 @@
 _arguments \
   '(-h --help)'{-h,--help}'[Show help message]' \
   '(-v --version)'{-v,--version}'[Show version information]' \
-  '(--unattended)--attended[A human is in the session: label the handoff human]' \
-  '(--attended)--unattended[No human present: no human label, a drain agent may pick it up]' \
+  '(--unattended)--attended[A human is in the session (adds no label; allows --needs-human)]' \
+  '(--attended --needs-human)--unattended[No human present (adds no label; --needs-human is refused)]' \
+  '(--unattended)--needs-human[Label the handoff human: the operator must resume it personally]' \
   '--session-id[Source session id]:session id:' \
   '--title[Subject of the handoff]:title:' \
   '--body-file[File holding the carry-over body]:file:_files' \

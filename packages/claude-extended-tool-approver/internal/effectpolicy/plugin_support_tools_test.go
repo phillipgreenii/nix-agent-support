@@ -25,6 +25,7 @@ var supportToolForms = []supportToolForm{
 	{"integrate-branch-support --facts", evalcontract.Approve, ""},
 	{"session-mode set-status finished --handoff-bead pg2-abc12", evalcontract.Approve, ""},
 	{"handoff-create --attended --session-id sess-1 --title subject --body-file /tmp/body.md", evalcontract.Approve, ""},
+	{"handoff-create --attended --needs-human --session-id sess-1 --title subject --body-file /tmp/body.md", evalcontract.Approve, ""},
 	{"hand-to-human pg2-abc12", evalcontract.Approve, ""},
 	{"hand-to-human pg2-abc12 --actor sess-1 --also-remove needs-split-review", evalcontract.Approve, ""},
 	{"hand-to-human pg2-abc12 --backend pg-connector-issue-beads-pg2", evalcontract.Approve, ""},

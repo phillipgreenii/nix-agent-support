@@ -93,17 +93,17 @@ stub_show() {
   [ "$(jq -r .first_line <<<"$env_out")" = "Handoff from session s" ]
 }
 
-@test "hc_readback passes on both shapes when everything matches (attended)" {
-  issue="$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '["human","auto-session-wrapped"]')"
+@test "hc_readback passes on both shapes when everything matches (needs-human)" {
+  issue="$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '["human"]')"
   for shape in envelope bare; do
     stub_show "$shape" "$issue"
-    run --separate-stderr hc_readback tst-1 handoff "Handoff: x" s 1 human auto-session-wrapped
+    run --separate-stderr hc_readback tst-1 handoff "Handoff: x" s 1 human
     [ "$status" -eq 0 ]
     [[ $stderr != *MISMATCH* ]]
   done
 }
 
-@test "hc_readback passes on both shapes when everything matches (unattended, task fallback)" {
+@test "hc_readback passes on both shapes when everything matches (no needs-human, task fallback)" {
   issue="$(issue_json task 'Handoff: x' 'Handoff from session s' s '[]')"
   for shape in envelope bare; do
     stub_show "$shape" "$issue"
@@ -119,15 +119,15 @@ stub_show() {
     "first line|$(issue_json handoff 'Handoff: x' 'Something else' s '[]')|handoff|0"
     "metadata|$(issue_json handoff 'Handoff: x' 'Handoff from session s' other '[]')|handoff|0"
     "priority|$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '[]' 2)|handoff|0"
-    "human missing when attended|$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '[]')|handoff|1"
-    "human present when unattended|$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '["human"]')|handoff|0"
+    "human missing when needs_human=1|$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '[]')|handoff|1"
+    "human present when needs_human=0|$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '["human"]')|handoff|0"
   )
-  local c name issue want_type attended shape
+  local c name issue want_type needs_human shape
   for c in "${cases[@]}"; do
-    IFS='|' read -r name issue want_type attended <<<"$c"
+    IFS='|' read -r name issue want_type needs_human <<<"$c"
     for shape in envelope bare; do
       stub_show "$shape" "$issue"
-      run --separate-stderr hc_readback tst-1 "$want_type" "Handoff: x" s "$attended"
+      run --separate-stderr hc_readback tst-1 "$want_type" "Handoff: x" s "$needs_human"
       [ "$status" -eq 4 ] || {
         echo "case '$name' ($shape): expected 4 got $status" >&2
         return 1
@@ -135,6 +135,13 @@ stub_show() {
       [[ $stderr == *MISMATCH* ]]
     done
   done
+}
+
+@test "hc_readback fails (4) when needs_human=0 but the bead reads back with human" {
+  stub_show envelope "$(issue_json handoff 'Handoff: x' 'Handoff from session s' s '["human"]')"
+  run --separate-stderr hc_readback tst-1 handoff "Handoff: x" s 0
+  [ "$status" -eq 4 ]
+  [[ $stderr == *"MISMATCH: human label present (1=yes): wanted '0' got '1'"* ]]
 }
 
 @test "hc_readback fails (4) when a requested passthrough label is missing" {

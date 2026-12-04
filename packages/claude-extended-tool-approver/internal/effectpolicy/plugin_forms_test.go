@@ -145,6 +145,7 @@ var pluginForms = []pluginForm{
 	{"beads-lifecycle", "rg -uu -in 'operator ruled|superseded' -g '*artifact*' <ROOT>", evalcontract.Approve, ""},
 	{"beads-lifecycle", "handoff-create --unattended --session-id sess-1 --title \"subject\" --body-file /tmp/body.md --label auto-session-wrapped", evalcontract.Approve, ""},
 	{"beads-lifecycle", "handoff-create --attended --session-id sess-1 --title \"subject\" --body-file /tmp/body.md", evalcontract.Approve, ""},
+	{"beads-lifecycle", "handoff-create --attended --needs-human --session-id sess-1 --title \"subject\" --body-file /tmp/body.md", evalcontract.Approve, ""},
 	{"beads-lifecycle", "bd comment pg2-abc12 \"ABSORBED: item => pg2-def34\"", evalcontract.Approve, ""},
 	{"beads-lifecycle", "bd close pg2-abc12 --reason \"handoff absorbed\" --actor sess-1", evalcontract.Approve, ""},
 	{"beads-lifecycle", "bd show pg2-abc12 --json | jq -r '(if type==\"object\" and has(\"data\") then .data else . end) | .[0] | \"\\(.issue_type)\\t\\(.metadata.handed_off_from_session // \"\")\"'", evalcontract.Approve, ""},

@@ -3341,6 +3341,18 @@ func TestSafecmds_HandoffCreate(t *testing.T) {
 			`handoff-create --unattended --session-id abc --title t --body-file /tmp/b.md --actor abc-wrapup --bd-dir /home/user/project`,
 			hookio.Approve,
 		},
+		{
+			"attended with --needs-human (the operator will resume it personally)",
+			`handoff-create --attended --needs-human --session-id abc --title "continue the design" --body-file /tmp/body.md`,
+			hookio.Approve,
+		},
+		{
+			// The script, not the approver, refuses this pairing (exit 2,
+			// nothing created): the flag is still inside the flag surface.
+			"--needs-human with --unattended is left to the script",
+			`handoff-create --unattended --needs-human --session-id abc --title t --body-file /tmp/b.md`,
+			hookio.Approve,
+		},
 		{"help", `handoff-create --help`, hookio.Approve},
 		{
 			"body-file outside any readable zone",

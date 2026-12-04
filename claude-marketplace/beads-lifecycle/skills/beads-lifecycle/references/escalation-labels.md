@@ -13,9 +13,10 @@
   these roles, and MUST NOT write `human-focus` (a historical spelling that is read, never
   written). `human-focus-required` MAY be added, together with `human`, to mark a bead that
   needs the operator interactively.
-- **LV-2** Planned operator work (verify, checkpoint, decision and handoff beads) MUST carry
-  `human` ONLY. `attention` MUST be applied only at an escalation hand-off, never to planned
-  work: it is what puts a bead on the operator's attention list.
+- **LV-2** Planned operator work (verify, checkpoint and decision beads, and a handoff bead that
+  carries `human` per **H-2** in `beads-lifecycle:handoff-bead`) MUST carry `human` ONLY.
+  `attention` MUST be applied only at an escalation hand-off, never to planned work: it is what
+  puts a bead on the operator's attention list.
 - **LV-3** To hand a bead to the operator because automation could not resolve it, an agent MUST
   use the `hand-to-human` command and MUST NOT hand-write the labels:
 

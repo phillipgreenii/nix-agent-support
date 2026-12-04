@@ -1305,7 +1305,7 @@ var findPatternFlags = map[string]bool{
 // argument loop: anything else is a `die "unknown argument"` usage error, and
 // the `--flag=value` glued spelling is not accepted either).
 var handoffCreateBoolFlags = map[string]bool{
-	"--attended": true, "--unattended": true,
+	"--attended": true, "--unattended": true, "--needs-human": true,
 	"-h": true, "--help": true, "-v": true, "--version": true,
 }
 

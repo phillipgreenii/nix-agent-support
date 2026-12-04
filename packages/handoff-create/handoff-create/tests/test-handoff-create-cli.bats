@@ -120,10 +120,29 @@ assert_no_bd_call() { [ ! -s "$BD_CALL_LOG" ]; }
   assert_no_bd_call
 }
 
-@test "--label human with --unattended is refused before bd is called" {
+@test "--label human is refused in attended mode before bd is called" {
+  run --separate-stderr "$HC" --attended --session-id s1 --title subj --body-file "$TEST_DIR/body.md" --label human
+  [ "$status" -eq 2 ]
+  [[ $stderr == *"--label human is refused: use --needs-human"* ]]
+  assert_no_bd_call
+}
+
+@test "--label human is refused in unattended mode before bd is called" {
   run --separate-stderr "$HC" --unattended --session-id s1 --title subj --body-file "$TEST_DIR/body.md" --label human
   [ "$status" -eq 2 ]
-  [[ $stderr == *"MUST NOT carry human"* ]]
+  [[ $stderr == *"--label human is refused: use --needs-human"* ]]
+  assert_no_bd_call
+}
+
+@test "--needs-human with --unattended is refused before bd is called" {
+  run --separate-stderr "$HC" --unattended --needs-human --session-id s1 --title subj --body-file "$TEST_DIR/body.md"
+  [ "$status" -eq 2 ]
+  [[ $stderr == *"--needs-human conflicts with --unattended"* ]]
+  assert_no_bd_call
+  # flag order does not matter
+  run --separate-stderr "$HC" --needs-human --unattended --session-id s1 --title subj --body-file "$TEST_DIR/body.md"
+  [ "$status" -eq 2 ]
+  [[ $stderr == *"--needs-human conflicts with --unattended"* ]]
   assert_no_bd_call
 }
 
@@ -134,18 +153,36 @@ assert_no_bd_call() { [ ! -s "$BD_CALL_LOG" ]; }
   assert_no_bd_call
 }
 
-@test "attended flow on the envelope shape: create passes -l human, id on stdout" {
+@test "--help documents --needs-human" {
+  run "$HC" --help
+  [ "$status" -eq 0 ]
+  [[ $output == *"--needs-human"* ]]
+  assert_no_bd_call
+}
+
+@test "attended flow on the envelope shape: create passes NO -l human, id on stdout" {
   export BD_SHIM_SHOW_JSON
-  BD_SHIM_SHOW_JSON="$(jq -cn --argjson i "$(shim_issue handoff '["human"]')" '{data:[$i], schema_version:1}')"
+  BD_SHIM_SHOW_JSON="$(jq -cn --argjson i "$(shim_issue handoff '[]')" '{data:[$i], schema_version:1}')"
   run --separate-stderr "$HC" --attended --session-id s1 --title subj --body-file "$TEST_DIR/body.md" --bd-dir "$TEST_DIR"
   [ "$status" -eq 0 ]
   [ "$output" = "shim-1" ]
   create_line="$(grep -E '(^| )create( |$)' "$BD_CALL_LOG")"
   [[ $create_line == "-C $TEST_DIR create -t handoff -p 0 --title Handoff: subj "* ]]
-  [[ $create_line == *"-l human"* ]]
+  [[ $create_line != *"-l human"* ]]
   [[ $create_line == *"--actor s1"* ]]
   [[ $create_line == *'--metadata {"handed_off_from_session":"s1"}'* ]]
   grep -qE '^-C .* show shim-1 --json$' "$BD_CALL_LOG"
+}
+
+@test "--attended --needs-human passes -l human, id on stdout" {
+  export BD_SHIM_SHOW_JSON
+  BD_SHIM_SHOW_JSON="$(jq -cn --argjson i "$(shim_issue handoff '["human"]')" '{data:[$i], schema_version:1}')"
+  run --separate-stderr "$HC" --attended --needs-human --session-id s1 --title subj --body-file "$TEST_DIR/body.md"
+  [ "$status" -eq 0 ]
+  [ "$output" = "shim-1" ]
+  create_line="$(grep -E '(^| )create( |$)' "$BD_CALL_LOG")"
+  [[ $create_line == *"-l human"* ]]
+  [[ $stderr == *"ok: human label present (1=yes) = 1"* ]]
 }
 
 @test "unattended flow on the bare-array shape: no human label on the create" {
@@ -162,12 +199,21 @@ assert_no_bd_call() { [ ! -s "$BD_CALL_LOG" ]; }
 @test "read-back disagreement: exit 4, the bead id is named, stdout stays empty" {
   export BD_SHIM_SHOW_JSON
   BD_SHIM_SHOW_JSON="$(jq -cn --argjson i "$(shim_issue handoff '[]')" '[$i]')"
-  # attended asked for human, the shim's bead has none
+  # --needs-human asked for human, the shim's bead has none
+  run --separate-stderr "$HC" --attended --needs-human --session-id s1 --title subj --body-file "$TEST_DIR/body.md"
+  [ "$status" -eq 4 ]
+  [ -z "$output" ]
+  [[ $stderr == *"MISMATCH: human label present"* ]]
+  [[ $stderr == *"shim-1"* ]]
+}
+
+@test "read-back disagreement: an attended create without --needs-human that reads back human exits 4" {
+  export BD_SHIM_SHOW_JSON
+  BD_SHIM_SHOW_JSON="$(jq -cn --argjson i "$(shim_issue handoff '["human"]')" '[$i]')"
   run --separate-stderr "$HC" --attended --session-id s1 --title subj --body-file "$TEST_DIR/body.md"
   [ "$status" -eq 4 ]
   [ -z "$output" ]
-  [[ $stderr == *"MISMATCH"* ]]
-  [[ $stderr == *"shim-1"* ]]
+  [[ $stderr == *"MISMATCH: human label present"* ]]
 }
 
 @test "unregistered type: one retry as task, both creates identical but for the type" {

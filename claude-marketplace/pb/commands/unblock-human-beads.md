@@ -58,8 +58,8 @@ for "a person is the blocker" is `human`, and a bead the escalation path could n
 carries `human` + `attention` (written in one call by the `hand-to-human` command). The READ set
 `HUMAN_LABELS` is `attention`, `human-focus`, `human-focus-required`, `human`; the queues below
 select on `human` and `human-focus-required` because every handed-off bead carries `human`.
-Planned operator work (verify, checkpoint, decision and handoff beads) stays `human` only, with
-no `attention`; a hand-off the escalation path could not resolve is written ONLY through
+Planned operator work (verify, checkpoint and decision beads, and a handoff bead that carries
+`human` per H-2 in `beads-lifecycle:handoff-bead`) stays `human` only, with no `attention`; a hand-off the escalation path could not resolve is written ONLY through
 `hand-to-human`, never by hand. A RELEASE below strips `attention` together with `human`
 (`attention` is in the drain queues' exclude list, so a released bead that kept it would stay
 out of the drain pool); removing a label that is absent is a no-op.
@@ -152,13 +152,13 @@ reads as an EMPTY result for whatever step invoked this sequence (Goal/terminati
 template as a last resort.
 
 **Handoff exclusion — every claim and list query carries `--exclude-type handoff`.** A bead of
-type `handoff` created ATTENDED is labelled `human` on purpose (the operator, working with an
-agent, asked for the handoff and wants to continue it with an agent; ruling of 2026-10-02, bead
-`pg2-2xfbi`, recorded in the `beads-lifecycle:handoff-bead` skill), so it WOULD match
+type `handoff` that carries `human` is labelled because the operator must resume it personally
+(H-2, the operator rulings of 2026-12-04 recorded in the `beads-lifecycle:handoff-bead` skill,
+which superseded the 2026-10-02 ruling that labelled every attended handoff), so it WOULD match
 `--label human`. This command MUST NOT take it: every `bd ready` / `bd list` query this command
 uses to source work (the claim query, the goal-check query, the specific-id confirmation query)
 MUST include `--exclude-type handoff`, as shown in the commands in this file. Arguments MAY NOT
-remove it. An UNATTENDED handoff carries no `human` label and is `/drain-beads`' to absorb. A
+remove it. A handoff without `human` is `/drain-beads`' to absorb. A
 `human` handoff is protected from both queues only while it is unconsumed; a SPENT one is closed
 by the `beads-lifecycle:handoff-bead` skill without asking (class 2 below).
 
@@ -716,9 +716,9 @@ is handled: invoke it and follow its handling (trace, file what traces nowhere, 
 the trace comment, close, never asking the operator). This command restates none of it. An ambiguous bead is NOT a handoff
 (the skill says so), and this command does not retype beads either way. `/drain-beads`
 claims with `--exclude-label human`, and this command's claim query excludes type `handoff`
-(`--exclude-type handoff`, provenance `pg2-2xfbi`), so NEITHER queue claims a typed handoff: an
-unattended one (no `human` label) is drain's to absorb, an attended one (`human`) is the
-operator's to continue with an agent. What can still reach this class is a bead that is
+(`--exclude-type handoff`), so NEITHER queue claims a typed handoff: one without `human` is
+drain's to absorb; one with `human` is the operator's to resume. What can still reach this class
+is a bead that is
 unmistakably a handoff (per the skill) but not typed `handoff`; it carries `human`, because
 everything this command claims does. The skill's GUARD governs it (operator ruling of 2026-11-01,
 recorded in the skill: close any resolved handoff without asking): read-only, re-probe and trace

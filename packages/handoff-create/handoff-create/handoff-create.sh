@@ -24,7 +24,8 @@ show_help() {
 handoff-create: Create a handoff bead correctly (type, P0, title, body, metadata, labels)
 
 Usage: handoff-create (--attended | --unattended) --session-id ID --title TEXT
-                      --body-file FILE [--label L]... [--actor ID] [--bd-dir DIR]
+                      --body-file FILE [--needs-human] [--label L]...
+                      [--actor ID] [--bd-dir DIR]
 
 Creates a P0 bead of type `handoff` whose title is `Handoff: TEXT`, whose body
 starts `Handoff from session ID` followed by the contents of FILE, and whose
@@ -33,13 +34,12 @@ metadata carries {"handed_off_from_session":"ID"}. It then reads the bead back
 
 Required:
   --attended | --unattended
-      No default: the caller MUST decide.
+      No default: the caller MUST decide whether a human is in the session.
+      The mode adds no label; it only gates --needs-human.
         --attended    a human is in the session and asked for or approved the
-                      handoff. The bead is labelled `human`, so no drain agent
-                      picks it up before the operator starts the next session.
+                      handoff. --needs-human is allowed.
         --unattended  no human is present (out of context, an auto-trigger run,
-                      any agent-initiated handoff). The bead gets NO `human`
-                      label, so a drain agent MAY pick it up.
+                      any agent-initiated handoff). --needs-human is refused.
   --session-id ID   The source session id (this run's real, observed id).
   --title TEXT      The subject. A leading `Handoff:` is not doubled.
   --body-file FILE  The carry-over body (pointers to beads and labels, and a
@@ -47,9 +47,13 @@ Required:
                     for you; do not write it.
 
 Options:
+  --needs-human     Label the handoff `human`: the operator must resume it
+                    personally and that cannot stand alone as a bead. Most
+                    handoffs need no `human`: file each person-step as its own
+                    bead and point at it. Refused with --unattended.
   --label L         Extra label (repeatable), for example auto-session-wrapped.
-                    `human` is controlled by --attended/--unattended, so
-                    --label human with --unattended is refused.
+                    `human` is set only by --needs-human, so --label human is
+                    refused in either mode.
   --actor ID        Actor for the audit trail. Default: the session id.
   --bd-dir DIR      Tracker root to run bd against (bd -C DIR). Default: the
                     caller's current directory.
@@ -71,6 +75,8 @@ Exit status:
 
 Examples:
   handoff-create --attended --session-id "$SID" --title "finish pg-router retry" --body-file /tmp/body.md
+  handoff-create --attended --needs-human --session-id "$SID" --title "continue the retry design" \
+    --body-file /tmp/body.md
   handoff-create --unattended --session-id "$SID" --title "finish pg-router retry" \
     --body-file /tmp/body.md --label auto-session-wrapped
 
@@ -84,6 +90,7 @@ TITLE_TEXT=""
 BODY_FILE=""
 ACTOR=""
 HC_BD_DIR=""
+NEEDS_HUMAN=0
 LABELS=()
 
 while [[ $# -gt 0 ]]; do
@@ -91,6 +98,10 @@ while [[ $# -gt 0 ]]; do
   -h | --help)
     show_help
     exit 0
+    ;;
+  --needs-human)
+    NEEDS_HUMAN=1
+    shift
     ;;
   --attended | --unattended)
     [[ -z $MODE || $MODE == "${1#--}" ]] || die "--attended and --unattended are mutually exclusive"
@@ -127,19 +138,22 @@ if [[ -n $HC_BD_DIR && ! -d $HC_BD_DIR ]]; then
 fi
 [[ -n $ACTOR ]] || ACTOR="$SESSION_ID"
 
-ATTENDED=0
-[[ $MODE == attended ]] && ATTENDED=1
+# The mode records whether a human is present; it adds no label. `human` on a
+# handoff means the operator must resume it personally (the handoff-bead
+# skill's H-2), which only --needs-human asserts and only an attended run can.
+if [[ $NEEDS_HUMAN -eq 1 && $MODE == unattended ]]; then
+  die "--needs-human conflicts with --unattended: only an operator who will resume the handoff personally makes it need \`human\`; file person-steps as their own beads"
+fi
 
-# The final label set: `human` iff attended, then the passthrough labels
-# (de-duplicated). `human` passed by hand under --unattended is refused rather
-# than silently dropped, so the caller learns the policy.
+# The final label set: `human` iff --needs-human, then the passthrough labels
+# (de-duplicated). `human` passed by hand is refused in either mode rather than
+# silently dropped, so the caller learns the one spelling.
 ALL_LABELS=()
-[[ $ATTENDED -eq 1 ]] && ALL_LABELS+=(human)
+[[ $NEEDS_HUMAN -eq 1 ]] && ALL_LABELS+=(human)
 for label in ${LABELS[@]+"${LABELS[@]}"}; do
   [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]] || die "invalid --label '$label' (letters, digits, and . _ : / - only)"
   if [[ $label == human ]]; then
-    [[ $ATTENDED -eq 1 ]] || die "--label human conflicts with --unattended: an unattended handoff MUST NOT carry human"
-    continue
+    die "--label human is refused: use --needs-human (attended only) when the operator must resume the handoff personally"
   fi
   dup=0
   for have in ${ALL_LABELS[@]+"${ALL_LABELS[@]}"}; do
@@ -184,7 +198,7 @@ fi
 
 NEW_ID="$(hc_parse_id "$HC_OUT")" || die "bd create succeeded but its output is not a bead id: '$HC_OUT'" 4
 
-if hc_readback "$NEW_ID" "$TYPE" "$TITLE" "$SESSION_ID" "$ATTENDED" ${ALL_LABELS[@]+"${ALL_LABELS[@]}"}; then
+if hc_readback "$NEW_ID" "$TYPE" "$TITLE" "$SESSION_ID" "$NEEDS_HUMAN" ${ALL_LABELS[@]+"${ALL_LABELS[@]}"}; then
   readback_rc=0
 else
   readback_rc=$?
