@@ -83,7 +83,11 @@ if [ "${#files[@]}" -eq 0 ]; then
   whole_tree=1
   while IFS= read -r f; do files+=("$f"); done < <(
     find . \( -name .git -o -name .worktrees -o -path ./.claude/worktrees -o -name vendor -o -name testdata -o -name node_modules \) -prune \
-      -o -type f -name '*_test.go' -print | sed 's|^\./||' | sort
+      -o -type f -name '*_test.go' -print | sed 's|^\./||' | sort |
+      # Prefilter in ONE batched grep: the per-file loop below spawns several
+      # processes per file, which cost ~60 s over the repo's ~3300 test files on a
+      # loaded host. Only files naming the env var reach the loop.
+      xargs grep -lE -- "$name_re" 2>/dev/null || true
   )
 fi
 
