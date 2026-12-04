@@ -140,8 +140,8 @@ session_mode_validate_state() {
 # jq -n --arg. DETAIL is omitted entirely when empty (never written as ""),
 # and is truncated to a hard cap of 40 chars with a trailing … when longer —
 # the mechanical backstop; the primary defense is the caller passing an
-# already-short summary (see the drain-beads.md / unblock-human-beads.md
-# "Keeping detail short" instruction).
+# already-short summary (drain-beads.md passes `--detail <token>`: ONE plain
+# token of at most 24 characters, no spaces).
 #
 # HANDOFF_BEAD_ID is optional (an omitted 6th argument is treated as empty,
 # via bash's "${6:-}" default) and follows the same omit-when-empty pattern
