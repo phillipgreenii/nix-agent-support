@@ -32,12 +32,19 @@
 # sample at all (Prometheus did not scrape while asleep); both used to page though the reaper was
 # healthy. The expression is
 #   (<ages> and on() <settled>) or ((vector(1801) unless on() (count(<ages>) > 0)) and on() <settled>) or vector(0)
-# where <settled> is Prometheus's own self-scrape being dense for the last 10 minutes:
-#   min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8
+# where <settled> is Prometheus's own self-scrape being dense for the last 18 minutes:
+#   min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8
 # Every minute of the last 10 must see at least 8 of the 10 samples a 30 second scrape interval
-# leaves in 5 minutes, so the gate opens about 14 minutes after a wake (4 for the first window to fill,
-# then the 10 minute settling window, one reaper interval of 600 seconds, so the reaper has had one run
-# since the wake before a wall-clock age counts). The sum(...) or vector(0) wrapper makes a missing
+# leaves in 5 minutes, so the gate opens about 22 minutes after a wake (4 for the first window to fill,
+# then the 18 minute settling window). Post-wake timing constraint: the settling window MUST cover
+# deadline + git's 30-second stop grace + the 600-second reaper interval (about 20.5 minutes with
+# --deadline 10m), so the first run that starts after the wake has reaped before a wall-clock age
+# counts. A run that straddles a sleep is the worst case: the run deadline and git's stop grace do not
+# count sleep, so it ends up to deadline + grace after the wake, and launchd starts the next run one
+# interval after that end; the fast repositories keep their pre-sleep records, aged through the whole
+# sleep, until that next run. A 10 minute window (gate open about 14 minutes after a wake) let such a
+# straddling run page for repositories it had already reaped. An operator who raises --deadline MUST
+# keep gate opening (4 + window) at or above deadline + 30 s + 600 s, so also widen the window. The sum(...) or vector(0) wrapper makes a missing
 # series count as 0 inside the subquery. While the host sleeps, or has just woken, <settled> is empty
 # and the last branch returns a single 0 sample: Normal, not NoData. The earlier gate, the
 # host-activity "user full wake" timestamps newer than its last-sleep timestamp, read asleep for most
@@ -81,7 +88,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)) or vector(0)'
+              expr: '(max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:

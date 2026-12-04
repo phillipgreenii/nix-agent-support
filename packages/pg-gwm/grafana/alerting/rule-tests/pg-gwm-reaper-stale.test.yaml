@@ -8,12 +8,12 @@ evaluation_interval: 1m
 
 # The rule's noDataState is OK (pinned by check-alert-rules.sh): a reaper that never ran leaves no
 # series at all, and the expression itself turns that absence into 1801 while the host is settled.
-# The host-running gate is Prometheus's own self-scrape being dense for the last 10 minutes:
-# `min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8`. At a 30s
-# scrape a dense `1x<n>` series passes 8 samples in 5m at its 4m mark and the 10 minute settling window
-# is full 14 minutes after it starts, so the gate opens about 14m after a dense start. Every case
-# carries a dense self-scrape from 0 unless it says otherwise, so the cases that expect a fire eval
-# after 14m. All series have a 30s interval; ages grow one second per second (+30 per sample).
+# The host-running gate is Prometheus's own self-scrape being dense for the last 18 minutes:
+# `min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8`. At a 30s
+# scrape a dense `1x<n>` series passes 8 samples in 5m at its 4m mark and the 18 minute settling window
+# is full 22 minutes after it starts (the window is 18m), so the gate opens about 22m after a dense
+# start. Every case carries a dense self-scrape from 0 unless it says otherwise, so the cases that
+# expect a fire eval after 22m. All series have a 30s interval; ages grow one second per second (+30 per sample).
 tests:
   - name: a last success older than 1800 seconds fires
     interval: 30s
@@ -172,8 +172,8 @@ tests:
         exp_alerts: []
 
   # Wake: the host slept until 50m (self-scrape gone), the age is still the pre-sleep wall-clock one.
-  # The gate opens about 14m after the dense self-scrape resumes (the 4m window fill plus the
-  # 10 minute settling window, one reaper interval), so the age counts again only at about 64m.
+  # The gate opens about 22m after the dense self-scrape resumes (the 4m window fill plus the
+  # 18 minute settling window), so the age counts again only at about 72m.
   - name: just woken, within the settling window, a stale wall-clock age does not fire
     interval: 30s
     input_series:
@@ -186,13 +186,37 @@ tests:
       - eval_time: 55m
         alertname: pg-gwm-reaper-stale
         exp_alerts: []
-      # 12m after the wake: the 10 minute window is not yet full.
-      - eval_time: 62m
+      # 20m after the wake: the 18 minute window is not yet full.
+      - eval_time: 70m
         alertname: pg-gwm-reaper-stale
         exp_alerts: []
-      # 16m after the wake: the gate is open, so the age counts again.
-      - eval_time: 66m
+      # 24m after the wake: the gate is open, so the age counts again.
+      - eval_time: 74m
         alertname: pg-gwm-reaper-stale
         exp_alerts:
           - exp_labels:
               severity: warning
+
+  # 2026-12-03 00:43Z: a reaper run straddled the sleep, so the first post-wake run started
+  # deadline + grace + one 600 s interval after the wake. A fast repository's last-reap age kept
+  # growing through the gap and was well over 1800 s when the gate opened, but it was already
+  # reaped by the run about to land. Here: dense self-scrape to 10m, sleep from 10m to 40m (gap in
+  # both series), wake at 40m (the age resumes at 2400 s), the first post-wake reap at 60m
+  # (deadline 10m + 600 s after the wake, grace left out) resets the age. A 10 minute window opened
+  # the gate at 54m and fired at 59m; the 18 minute window opens it at 62m, after the reap.
+  - name: a run straddling a sleep does not fire for a repository reaped by the first post-wake run
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x60 1x300"
+      - series: pg_gwm_last_reap_age_seconds{repo="r-aaaaaa"}
+        values: "0+30x19 _x60 2400+30x39 0+30x200"
+    alert_rule_test:
+      # Just before the first post-wake reap: the age is 3540 s, the gate is still closed.
+      - eval_time: 59m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      # After the reap the age is fresh and the gate is open.
+      - eval_time: 63m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
