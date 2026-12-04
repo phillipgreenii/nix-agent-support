@@ -14,7 +14,7 @@ const orphanReadLagUID = "pg-desk-issue-orphan-read-lag"
 
 // wantOrphanReadLagExpr MUST equal the expr of rule pg-desk-issue-orphan-read-lag
 // (the approach of watched_source_observed_test.go).
-const wantOrphanReadLagExpr = `(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (` + orphanBackoffRecent + `)) or (vector(0) and on() (` + orphanBackoffRecent + `))` + outcomeGuard
+var wantOrphanReadLagExpr = gated5(`(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (` + orphanBackoffRecent + `)) or (vector(0) and on() (` + orphanBackoffRecent + `))` + outcomeGuard)
 
 // orphanBackoffRecent is true while pg-router's host-load backoff gauge was set
 // at any point in the last 10 minutes.
@@ -58,11 +58,11 @@ func TestOrphanReadLagFiresAboveThirtyMinutesAndClears(t *testing.T) {
 
 func TestOrphanReadLagNoDataAlertsOnlyWhilePgDeskIsUp(t *testing.T) {
 	nd := outcomeNoDataState(t, orphanReadLagUID)
-	if nd != "Alerting" {
-		t.Fatalf("noDataState = %q, want Alerting", nd)
+	if nd != "OK" {
+		t.Fatalf("noDataState = %q, want OK", nd)
 	}
-	if _, noData := outcomeFiring(evalOutcomeExpr(nil, true), orphanReadLagBoundSeconds, nd); !noData {
-		t.Error("liveness up and no series did not alert")
+	if _, noData := outcomeFiring(evalOutcomeExpr(nil, true), orphanReadLagBoundSeconds, nd); noData {
+		t.Error("liveness up and no series alerted: the host-sleep gate maps NoData to Normal")
 	}
 	got, noData := outcomeFiring(evalOutcomeExpr(nil, false), orphanReadLagBoundSeconds, nd)
 	if len(got) != 0 || noData {
@@ -153,7 +153,7 @@ func TestOrphanReadLagIgnoresAgeGrownUnderRouterBackoff(t *testing.T) {
 	if got, _ := outcomeFiring(evalOrphanExpr(grown, true, false), orphanReadLagBoundSeconds, nd); len(got) != 1 {
 		t.Errorf("failing orphan without backoff: firing = %v, want one backend", got)
 	}
-	if _, noData := outcomeFiring(evalOrphanExpr(nil, true, false), orphanReadLagBoundSeconds, nd); !noData {
-		t.Error("series missing with pg-desk up and no backoff did not alert")
+	if _, noData := outcomeFiring(evalOrphanExpr(nil, true, false), orphanReadLagBoundSeconds, nd); noData {
+		t.Error("series missing with pg-desk up and no backoff alerted: the host-sleep gate maps NoData to Normal")
 	}
 }

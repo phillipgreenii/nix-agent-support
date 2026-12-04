@@ -80,3 +80,31 @@ tests:
       - eval_time: 30m
         alertname: pg-desk-sweep-bound-violated
         exp_alerts: []
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_sweep_bound_violated{type="issue",tier="local",job="pg-desk"}
+        values: "1x24 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_labels:
+              type: issue
+              tier: local
+              severity: warning
+      - eval_time: 32m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_labels:
+              type: issue
+              tier: local
+              severity: warning
+      - eval_time: 40m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_labels:
+              type: issue
+              tier: local
+              severity: warning

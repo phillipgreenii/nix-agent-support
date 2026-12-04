@@ -14,15 +14,17 @@ evaluation_interval: 1m
 
 tests:
   - name: transient failures at one a minute fire, labelled by stage and class
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x130 0+0.5x241"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 80m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts:
           - exp_labels:
@@ -31,16 +33,18 @@ tests:
               severity: warning
 
   - name: each class is its own alert instance
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x130 0+0.5x241"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="hydrate_error",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x130 0+0.5x241"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_partial",job="pg-desk"}
-        values: "0x120"
+        values: "_x130 0x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts:
           - exp_labels:
@@ -53,58 +57,83 @@ tests:
               severity: warning
 
   - name: the hard classes are not this rule's
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x130 0+0.5x241"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x130 0+0.5x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []
 
   - name: a few failures an hour (below the rate) are quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x375"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
-        values: "0x20 2x20 4x80"
+        values: "_x130 0x41 2x41 4x161"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []
-      - eval_time: 100m
+      - eval_time: 165m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []
 
   - name: healthy zero-filled series are quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
-        values: "0x120"
+        values: "_x130 0x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []
 
   - name: empty input is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
       - series: unrelated_metric{job="other"}
-        values: "1x120"
+        values: "_x130 1x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []
 
   - name: router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x130 0+0.5x241"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x120"
+        values: "_x130 1x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+
+  - name: a 40m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x80 1x139"
+      - series: pg_desk_pr_lane_runs_total{stage="decide",class="transient",job="pg-desk"}
+        values: "_x20 0+0.5x219"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+      - eval_time: 53m
         alertname: pg-desk-pr-lane-failure-rate
         exp_alerts: []

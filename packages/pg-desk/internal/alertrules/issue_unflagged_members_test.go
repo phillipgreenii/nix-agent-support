@@ -15,7 +15,7 @@ import (
 )
 
 // wantUnflaggedExpr MUST equal the expr of rule pg-desk-issue-unflagged-members.
-const wantUnflaggedExpr = `max by (backend) (pg_desk_issue_unflagged_members)` + outcomeGuard
+var wantUnflaggedExpr = gated5(`max by (backend) (pg_desk_issue_unflagged_members)` + outcomeGuard)
 
 const unflaggedUID = "pg-desk-issue-unflagged-members"
 
@@ -40,11 +40,11 @@ func TestIssueUnflaggedMembersFiresOnAnyNonZeroCountAndClears(t *testing.T) {
 
 func TestIssueUnflaggedMembersNoDataAlertsOnlyWhilePgDeskIsUp(t *testing.T) {
 	nd := outcomeNoDataState(t, unflaggedUID)
-	if nd != "Alerting" {
-		t.Fatalf("noDataState = %q, want Alerting", nd)
+	if nd != "OK" {
+		t.Fatalf("noDataState = %q, want OK", nd)
 	}
-	if _, noData := outcomeFiring(evalOutcomeExpr(nil, true), 0, nd); !noData {
-		t.Error("liveness up and no series did not alert")
+	if _, noData := outcomeFiring(evalOutcomeExpr(nil, true), 0, nd); noData {
+		t.Error("liveness up and no series alerted: the host-sleep gate maps NoData to Normal")
 	}
 	got, noData := outcomeFiring(evalOutcomeExpr(nil, false), 0, nd)
 	if len(got) != 0 || noData {

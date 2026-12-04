@@ -1,0 +1,24 @@
+# promtool unit tests for the pg-desk-liveness-down alert. Run by the flake check
+# test-pg-desk-alert-rules through grafana/check-alert-rules.sh, which generates rules.yml next to
+# this file: the Grafana rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) <op> <threshold>`,
+# the rule's `for` and labels, plus a recording rule `wrapped:<uid with _>`.
+#
+# Time model: 30s series (the self-scrape gate needs 8 samples of up{job="prometheus"} in 5m).
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: pg-desk-liveness-down
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-liveness-down
+        exp_alerts: []

@@ -104,7 +104,7 @@ func laneIsApply(in []focusSample) bool {
 var focusRules = []focusRule{
 	{
 		uid:       "pg-desk-focus-pending-beads-age",
-		expr:      `max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)`,
+		expr:      gated5(`max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)`),
 		forText:   "10m",
 		forDur:    10 * time.Minute,
 		threshold: 1800,

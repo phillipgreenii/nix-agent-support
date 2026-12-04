@@ -14,121 +14,152 @@ evaluation_interval: 1m
 
 tests:
   - name: an old reading while the lane applies fires after 10m, not before
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
-        values: "4000x120"
+        values: "_x10 4000x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x10 1x241"
     promql_expr_test:
       - expr: count(wrapped:pg_desk_pr_stale_anchor)
-        eval_time: 20m
+        eval_time: 25m
         exp_samples:
           - labels: "{}"
             value: 1
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 10m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: the duplicate job series of the same gauge are one alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
-        values: "4000x120"
+        values: "_x10 4000x241"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk-legacy"}
-        values: "4000x120"
+        values: "_x10 4000x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x10 1x241"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: in plan mode the same reading is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
-        values: "72000x120"
+        values: "_x10 72000x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "1x120"
+        values: "_x10 1x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []
 
   - name: with the mode gauge absent it is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
-        values: "72000x120"
+        values: "_x10 72000x241"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []
 
   - name: a healthy reading (0, and exactly at the threshold) is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x253"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
-        values: "0x60 3600x60"
+        values: "_x10 0x121 3600x121"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x10 1x241"
     alert_rule_test:
-      - eval_time: 50m
+      - eval_time: 55m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []
-      - eval_time: 115m
+      - eval_time: 120m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []
 
   - name: empty input is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
       - series: unrelated_metric{job="other"}
-        values: "1x120"
+        values: "_x10 1x241"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []
 
   - name: router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
       - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
-        values: "4000x120"
+        values: "_x10 4000x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x10 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x10 1x241"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x120"
+        values: "_x10 1x241"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
+        alertname: pg-desk-pr-stale-anchor
+        exp_alerts: []
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_pr_stale_anchor_oldest_age_seconds{job="pg-desk"}
+        values: "_x20 5000x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-pr-stale-anchor
+        exp_alerts: []
+      - eval_time: 43m
         alertname: pg-desk-pr-stale-anchor
         exp_alerts: []

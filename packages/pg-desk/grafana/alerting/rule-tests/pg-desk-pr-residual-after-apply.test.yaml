@@ -14,97 +14,126 @@ evaluation_interval: 1m
 
 tests:
   - name: an apply-mode residual older than an hour fires after 15m, not before
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply",job="pg-desk"}
-        values: "4000x60"
+        values: "_x10 4000x121"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="plan",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="off",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
     promql_expr_test:
       - expr: count(wrapped:pg_desk_pr_residual_after_apply)
-        eval_time: 20m
+        eval_time: 25m
         exp_samples:
           - labels: "{}"
             value: 1
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 15m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: plan-mode series are ignored however large
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="plan",job="pg-desk"}
-        values: "999999x60"
+        values: "_x10 999999x121"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="off",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
       - series: pg_desk_pr_lane_residual_prs{mode="plan",job="pg-desk"}
-        values: "400x60"
+        values: "_x10 400x121"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
 
   - name: only a plan-mode series present is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="plan",job="pg-desk"}
-        values: "999999x60"
+        values: "_x10 999999x121"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
 
   - name: a healthy apply lane (0, and exactly at the threshold) is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply",job="pg-desk"}
-        values: "0x30 3600x30"
+        values: "_x10 0x61 3600x61"
     alert_rule_test:
-      - eval_time: 25m
+      - eval_time: 30m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
-      - eval_time: 55m
+      - eval_time: 60m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
 
   - name: empty input is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: unrelated_metric{job="other"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
 
   - name: router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply",job="pg-desk"}
-        values: "4000x60"
+        values: "_x10 4000x121"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []
 
   - name: a residual that clears before 15m never fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply",job="pg-desk"}
-        values: "4000x10 0x50"
+        values: "_x10 4000x21 0x101"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 45m
+        alertname: pg-desk-pr-residual-after-apply
+        exp_alerts: []
+
+  - name: a 40m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x80 1x139"
+      - series: pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply",job="pg-desk"}
+        values: "_x20 5000x219"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-desk-pr-residual-after-apply
+        exp_alerts: []
+      - eval_time: 53m
         alertname: pg-desk-pr-residual-after-apply
         exp_alerts: []

@@ -24,10 +24,10 @@
 #   T7  (the sweep-bound and watch-listing rules) the scope: both read issue and thread only
 #   T8  (retired with the lookup-ceiling rule, pg2-eclw3j.9; the number is not reused)
 #   T9  (the ingest-failed, watched-source-not-observed, unflagged-members and orphan-read-lag rules) each uid exists once, at most 40 characters, with noDataState:
-#       Alerting guarded by pg-desk liveness: the expression carries the branch that answers 0
-#       while pg-desk is down (so liveness-down speaks alone and NoData alerts only with pg-desk
-#       up), and the rule has the T5 shape. It is NOT an outcome rule: noDataState is Alerting and
-#       there is no router pause guard (an empty result would alert).
+#       OK (the host-sleep gate empties the result while the host sleeps) with the pg-desk
+#       liveness guard: the expression carries the branch that answers 0 while pg-desk is down
+#       (so liveness-down speaks alone). The rule has the T5 shape. It is NOT an outcome rule:
+#       there is no router pause guard.
 #   T10 (only when the delete-only file is given; PR lane refactor P9b) the deleteRules file is
 #       apiVersion 1 with no groups key, each entry has orgId 1, the uids are exactly the five
 #       retired sync_error rules (each once), none of them is still a rule of alerts.yaml, and the
@@ -94,7 +94,7 @@ stale_gate='and on() (pg_desk_pr_lane_mode{mode="apply"} == 1)'
 scoped_uids=("pg-desk-sweep-bound-violated" "pg-desk-watch-listing-degraded")
 scope='type=~"issue|thread"'
 
-# The failed-ingest rule (T9): noDataState Alerting, guarded by pg-desk liveness.
+# The failed-ingest rule (T9): noDataState OK (the host-sleep gate empties the result), guarded by pg-desk liveness.
 ingest_uid="pg-desk-ingest-failed-old"
 # The two Jira-half outcome rules (watched source not observed, unflagged members) and the orphan-read-lag rule carry the same
 # noDataState Alerting liveness-guarded shape and are checked by T9 as well.
@@ -113,9 +113,13 @@ retired_uids=(
 )
 absence='pg_desk_liveness == 1 unless on() pg_desk_pr_unhydrated'
 
-# expr_of <json> <uid>: refId A's expression of one rule ("" when absent).
+# expr_of <json> <uid>: refId A's expression of one rule ("" when absent), without the host-sleep
+# awake gate that a staleness or rate rule carries as the right operand of its outermost
+# `and on()` (sleep_class, docs/alert-host-sleep.md): `(<inner>) and on() (<gate>)` reads as <inner>,
+# so the pins below keep pinning the rule's own expression. alert-contract-check sleep owns the gate.
 expr_of() {
-  jq -r --arg uid "$2" '[.groups[]?.rules[]? | select(.uid == $uid)][0] | (.data // [])[] | select(.refId == "A") | .model.expr // empty' <<<"$1"
+  jq -r --arg uid "$2" '[.groups[]?.rules[]? | select(.uid == $uid)][0] | (.data // [])[] | select(.refId == "A") | .model.expr // empty
+    | if test("^\\(.*\\) and on\\(\\) \\((sum_over_time|min_over_time)\\(.*\\) >= (8|60)\\)$") then sub("^\\((?<i>.*)\\) and on\\(\\) \\((sum_over_time|min_over_time)\\(.*\\) >= (8|60)\\)$"; "\(.i)") else . end' <<<"$1"
 }
 
 # lint <alerts.yaml>: prints RULE-Tn lines to stderr, returns 1 when any fired.
@@ -226,8 +230,8 @@ lint() {
         echo "RULE-T9: uid $ingest_uid is longer than Grafana's 40-character cap" >&2
         status=1
       fi
-      if ! jq -e --arg uid "$ingest_uid" '.groups[].rules[] | select(.uid == $uid) | .noDataState == "Alerting"' <<<"$json" >/dev/null; then
-        echo "RULE-T9: $ingest_uid: noDataState is not Alerting (a missing series with pg-desk up is a failure)" >&2
+      if ! jq -e --arg uid "$ingest_uid" '.groups[].rules[] | select(.uid == $uid) | .noDataState == "OK"' <<<"$json" >/dev/null; then
+        echo "RULE-T9: $ingest_uid: noDataState is not OK (the host-sleep gate empties the result while the host sleeps, and OK maps NoData to Normal)" >&2
         status=1
       fi
       expr="$(expr_of "$json" "$ingest_uid")"
@@ -364,8 +368,8 @@ for uid in "${scoped_uids[@]}"; do
     "$(expr_path "$uid") |= sub(\"type=~\\\"issue\\|thread\\\",?\"; \"\")"
 done
 for ingest_uid in "${liveness_guarded_uids[@]}"; do
-  negative T9 "$ingest_uid: noDataState differs (OK)" \
-    "($(rule_of "$ingest_uid") | .noDataState) = \"OK\""
+  negative T9 "$ingest_uid: noDataState differs (Alerting)" \
+    "($(rule_of "$ingest_uid") | .noDataState) = \"Alerting\""
   negative T9 "$ingest_uid: the pg-desk liveness guard removed from the expression" \
     "$(expr_path "$ingest_uid") |= sub(\" or [(]vector[(]0[)] and on[(][)] absent.*\$\"; \"\")"
 done

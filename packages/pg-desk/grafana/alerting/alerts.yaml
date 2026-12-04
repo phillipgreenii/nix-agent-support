@@ -36,20 +36,24 @@ groups:
       # Liveness: pg_desk_liveness reports 1 whenever pg-desk serve answers
       # a scrape (internal/metrics/metrics.go's MetricLiveness -- the
       # OTel-native successor to the old hand-written `pg_desk_up 1`).
-      # noDataState: Alerting for the same reason as pg-router's own
-      # liveness rule -- once pg-desk-serve is enabled, an absent series
-      # means the process itself is down or unreachable, which is the
-      # failure this rule exists to catch, not a benign "nobody's watching"
-      # absence.
+      # noDataState: OK, with the absence written into the expression
+      # (host sleep, sleep_class staleness): `1 - min(pg_desk_liveness)` is
+      # above 0 while the process reports 0, and `vector(1) and on()
+      # absent(pg_desk_liveness)` answers 1 once the series is gone, which
+      # is the failure this rule exists to catch (an unreachable process).
+      # The whole value sits behind the Prometheus self-scrape gate, so a
+      # sleeping host (no scrape, so no series) is not read as a dead
+      # pg-desk-serve; the gate returning nothing is NoData, which maps to OK.
       - uid: pg-desk-liveness-down
         title: pg-desk-serve liveness is down
         condition: C
         for: 5m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: critical
         annotations:
+          sleep_class: staleness
           summary: "pg-desk-serve liveness has been down for over 5 minutes"
           description: "pg_desk_liveness has reported 0, or gone missing from Prometheus entirely, for over 5 minutes -- pg-desk-serve's /metrics endpoint is unreachable. Check the com.phillipg.pg-desk-serve LaunchAgent."
         data:
@@ -62,7 +66,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: pg_desk_liveness
+              expr: '((1 - min(pg_desk_liveness)) or (vector(1) and on() absent(pg_desk_liveness))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -78,8 +82,8 @@ groups:
               expression: B
               conditions:
                 - evaluator:
-                    type: lt
-                    params: [1]
+                    type: gt
+                    params: [0]
 
       # Pipeline-liveness backlog-equivalent: pg_desk_dashboard_stale is
       # pg-desk's own explicit 0=fresh/1=stale flag over meta.last_heartbeat (it
@@ -132,6 +136,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-desk-serve's dashboard snapshot has been stale for over 10 minutes"
           description: 'pg_desk_dashboard_stale has reported 1 for over 10 minutes -- the served snapshot has not been refreshed within its configured staleAfterSeconds bound. See pg_desk_dashboard_age_seconds for the actual age in seconds. This rule is suppressed while a pg-router router pause is active (pg_router_resource_level{resource="router"} == 1), because a pause deliberately stops the desk-heartbeat dispatch, and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks stop the heartbeat too; if it fires, neither was in force.'
         data:
@@ -144,7 +149,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: pg_desk_dashboard_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)
+              expr: '(pg_desk_dashboard_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -196,6 +201,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "One or more pg-desk sources have been stale for over 10 minutes"
           description: "pg_desk_sources_stale has reported at least 1 for over 10 minutes -- a source has no successful origin fetch within its stale-after bound, or has never succeeded. See pg_desk_source_age_seconds{source} for ages (a never-succeeded source has no series) and `pg-desk freshness` for the per-source report. Retired/abandoned ghost rows are not counted. Suppressed while a pg-router router pause is active, and while a pg-router host-load backoff was set in the last 10 minutes (no poll ran)."
         data:
@@ -208,7 +214,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)
+              expr: '((pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -259,10 +265,12 @@ groups:
         condition: C
         for: 15m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-desk sweep bound violated for type {{ $labels.type }}, tier {{ $labels.tier }}"
           description: "pg_desk_sweep_bound_violated has read 1 for type {{ $labels.type }}, tier {{ $labels.tier }} for over 15 minutes -- active_count / sweep.max_per_poll x poll_interval exceeds the tier's age (tier=remote: sweep.max_age; tier=local: sweep.reconcile_age), so the sweep falls behind and some active entities go longer than that age between refreshes. Only types with an age sweep carry the series (the issue type has none, so it never fires this rule). Run `pg-desk doctor --router-config <path>` for the inputs, then raise sweep.max_per_poll, lengthen the age, or shorten the poll interval."
         data:
@@ -339,11 +347,12 @@ groups:
         title: pg-desk has a failed-ingest entry older than 30 minutes
         condition: C
         for: 10m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-desk backend {{ $labels.backend }} has a failed-ingest entry older than 30 minutes, or cannot count its entries"
           description: "pg_desk_ingest_failed_oldest_age_seconds has read over 1800 seconds for backend {{ $labels.backend }} for over 10 minutes (the oldest feed row pg-desk could not hydrate is still failing every retry), or the series is missing while pg-desk is up (the store cannot answer). Run `pg-desk doctor` for the entries and their last errors; pg_desk_ingest_failed counts them. The threshold is fixed at 1800 seconds; hydration.ingest_failed_max_age governs doctor only. A pg-router host-load backoff in the last 10 minutes exempts the rule, because no retry ran."
         data:
@@ -356,7 +365,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+              expr: '((max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -402,11 +411,12 @@ groups:
         title: pg-desk has not observed a watched source for over a day
         condition: C
         for: 10m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-desk backend {{ $labels.backend }} has not observed a watched query for over a day, or cannot read its observations"
           description: "pg_desk_watched_source_observed_age_seconds has read over 86400 seconds for backend {{ $labels.backend }} for over 10 minutes (the oldest watched query of that backend has no successful feed observation or complete listing, and no orphan read, for a day), or the series is missing while pg-desk is up (the store cannot answer). A watched open issue of that backend may differ from the tracker."
         data:
@@ -419,7 +429,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"} and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"})) or (vector(0) and on() absent(pg_desk_liveness == 1))
+              expr: '(max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"} and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"})) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -457,11 +467,12 @@ groups:
         title: pg-desk holds watched-query members that are not flagged watched
         condition: C
         for: 10m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-desk backend {{ $labels.backend }} holds members of its watched queries that are not flagged watched, or cannot read the count"
           description: "pg_desk_issue_unflagged_members has been non-zero for backend {{ $labels.backend }} for over 10 minutes (two consecutive polls), or the series is missing while pg-desk is up. Members whose baseline has been open under one day are excluded; a member pg-desk does not hold is not counted."
         data:
@@ -474,7 +485,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max by (backend) (pg_desk_issue_unflagged_members) or (vector(0) and on() absent(pg_desk_liveness == 1))
+              expr: '(max by (backend) (pg_desk_issue_unflagged_members) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -521,11 +532,12 @@ groups:
         title: pg-desk has not read an orphaned watched issue for over 30 minutes
         condition: C
         for: 10m
-        noDataState: Alerting
+        noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "pg-desk has a watched issue of backend {{ $labels.backend }} that no watched query holds and that has not been read successfully for over 30 minutes, or cannot read the series"
           description: "pg_desk_oldest_orphan_read_age_seconds has read over 1800 seconds for backend {{ $labels.backend }} for over 10 minutes (the oldest orphan has had no successful read for 30 minutes: its reads fail, or hydration.orphan_max_per_poll is too small for the number of orphans; a pg-router host-load backoff in the last 10 minutes exempts it, because no poll ran), or the series is missing while pg-desk is up (the store cannot answer)."
         data:
@@ -538,7 +550,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+              expr: '((max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -596,6 +608,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "A selected focus row has had no bead for over 30 minutes"
           description: "The PR lane is in apply mode, and the oldest focus row that is selected, live and has no bead (reason=unminted) has waited over 1800 seconds for 10 minutes. The decider role that mints focus beads is unbound, still in plan mode, or failing. Run `pg-desk doctor` for the focus block, then check the router's focus role binding and mode. Exempt while a pg-router host-load backoff was set in the last 10 minutes (no poll ran, so no change event reached the decider)."
         data:
@@ -608,7 +621,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)
+              expr: '(max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -632,10 +645,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "A selected focus row's bead is held"
           description: "At least one item in the current plan has a held focus bead (deferred, marker struck or unassigned) although its source is not terminal, for over 30 minutes. The plan and the bead disagree: re-select the item or release the bead. Run `pg-desk focus show` and `pg-desk doctor`."
         data:
@@ -672,10 +687,12 @@ groups:
         condition: C
         for: 1h
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "A removed focus item still has an open, unclaimed bead"
           description: "At least one item removed from the plan (annotation none or absent) still has an open, unclaimed focus bead for over an hour, so a worker can claim work the operator dropped. The decider's hold did not run: check the focus role binding and mode. Run `pg-desk doctor`."
         data:
@@ -712,10 +729,12 @@ groups:
         condition: C
         for: 15m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "Focus plan rows and focus_selected annotations disagree"
           description: "A plan row has no matching focus_selected annotation (row_without_annotation) or an annotation names a period with no row (annotation_without_row) for over 15 minutes, so a select was interrupted between its row and its annotation write. Re-run `pg-desk focus select` for the period to repair it."
         data:
@@ -752,10 +771,12 @@ groups:
         condition: C
         for: 1h
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "A finished focus item's bead is still open"
           description: "At least one plan row whose source is terminal (merged or closed PR, done issue) still has an open, unclaimed focus bead for over an hour. The issue-closed listener is missing or its decider role is still in plan mode. Check the router's closed-listener binding and the role's mode."
         data:
@@ -795,10 +816,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "A watch query's last listing was not complete"
           description: "At least one configured watch query has a persisted listing status of degraded or failed for over 30 minutes, so the watch sets (and the focus candidate set built on them) may be incomplete. Run `pg-desk focus show` for the coverage header and check the connector that serves the query."
         data:
@@ -835,10 +858,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "The focus rank is silently degraded"
           description: "A tracker format change has been silently degrading the rank for over 30 minutes: due values that do not parse (unparseable_due) or Jira issues with no status category (status_category_absent). The input label of pg_desk_focus_rank_degraded_inputs names which; run `pg-desk focus explain` on an affected item. The other inputs (age_fallback, unblocks_unavailable, unmapped_priority) are standing conditions that are non-zero in normal operation and are dashboard-only, not alerted."
         data:
@@ -880,10 +905,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "The focus role's issue.changed consumer is over 500 changes behind"
           description: "The lag of the pg-router issue change-log consumer (highest issue change sequence minus the consumer cursor) has exceeded 500 for over 30 minutes, so the focus decider is not keeping up with issue changes. The 500 threshold is provisional: the operator checkpoint sets the final budget from the measured decider cost. Exempt while a pg-router host-load backoff was set in the last 10 minutes (the feed was not polled)."
         data:
@@ -935,10 +962,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "The pr annotation feed (consumer annotations:pr-lane) is over 50 changes behind"
           description: "pg_desk_consumer_lag for type pr and consumer annotations:pr-lane (highest pr change sequence minus the consumer cursor) has exceeded 50 for over 30 minutes, so annotation changes (hide, unhide, wip, annotate, suppress, feedback, force-review) are not reaching the pr-change role: the desk-pr-annotations query is failing or never runs. An empty poll is a success to the router source alerts, so this lag is the only signal of a stuck feed. The verb advances its cursor past the rows it scanned, so a feed that runs keeps the lag near 0 even when most pr rows are hydrations. The 50 threshold is provisional. Suppressed while a pg-router router pause is active (the query does not run then, so lag grows on purpose), and while a pg-router host-load backoff was set in the last 10 minutes (the poll was skipped)."
         data:
@@ -1008,10 +1037,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: warning
         annotations:
+          sleep_class: persistent
           summary: "pg-desk lists PRs that no hydration has ever written, or cannot count them"
           description: 'pg_desk_pr_unhydrated (open, not hidden, not inactive, version 0) has been above 0 for over 30 minutes, or has no series while pg-desk is up (the store cannot answer: not migrated to schema 2, or the read failed). The PR lane is not running or not hydrating: see the pr lane line of pg-desk status and doctor, and pg_desk_pr_unhydrated_oldest_age_seconds for how long the oldest has waited. This rule is suppressed while a pg-router router pause is active (pg_router_resource_level{resource="router"} == 1).'
         data:
@@ -1082,6 +1113,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "A PR has had actions left in its plan after apply for over an hour"
           description: 'pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply"} has exceeded 3600 for 15 minutes: at least one PR still has an action in its plan after the lane applied it (a missing anchor or a missing review, fix-ci or conflict item). Run the composed command in plan mode for the PR (the run record names it), then `pg-desk pr show` and `pg-desk pr history`. This rule reads mode=apply only and is suppressed while a pg-router router pause is active.'
         data:
@@ -1094,7 +1126,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'max(pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply"}) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(max(pg_desk_pr_lane_residual_oldest_age_seconds{mode="apply"}) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1130,6 +1162,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "An anchor has stayed open for over an hour on a PR the store shows as merged or closed"
           description: "pg_desk_pr_stale_anchor_oldest_age_seconds has exceeded 3600 for 10 minutes while the lane is in apply mode: at least one open anchor belongs to a PR that the store shows merged or closed, so the lane did not close it. Run `pg-desk pr show <id>` for the PR and the composed command in plan mode to see what the decider would do; pg_desk_pr_stale_anchors is the count. Suppressed while a pg-router router pause is active."
         data:
@@ -1142,7 +1175,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'max(pg_desk_pr_stale_anchor_oldest_age_seconds) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(max(pg_desk_pr_stale_anchor_oldest_age_seconds) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1177,6 +1210,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: staleness
           summary: "A PR with an open anchor has not been hydrated for over 7 days"
           description: "pg_desk_pr_open_anchor_oldest_hydration_age_seconds has exceeded 604800 for 30 minutes while the lane is in apply mode: a PR that has an open anchor, and that the store still shows as open, was last hydrated over 7 days ago. A lost or failed hydration of its merged or closed state leaves the store saying open. Run `pg-desk pr refresh <id>` for the oldest PRs. The 7 day threshold is provisional and is set from the measured hydration cadence at the plan-period checkpoint. Suppressed while a pg-router router pause is active."
         data:
@@ -1189,7 +1223,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'max(pg_desk_pr_open_anchor_oldest_hydration_age_seconds) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(max(pg_desk_pr_open_anchor_oldest_hydration_age_seconds) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1232,6 +1266,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "The PR lane recorded an unauthenticated or decide_failed run in the last 10 minutes"
           description: 'pg_desk_pr_lane_runs_total{class="unauthenticated"} or {class="decide_failed"} (stage {{ $labels.stage }}, class {{ $labels.class }}) increased in the last 10 minutes. unauthenticated: the connector has no valid credentials, so nothing hydrates; decide_failed: the decider itself failed on a PR. Run the composed command by hand in plan mode for the PR named in the run record (pr-change-runs.jsonl). Suppressed while a pg-router router pause is active.'
         data:
@@ -1244,7 +1279,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '((sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class=~"unauthenticated|decide_failed"}[10m])) > 0) or (sum by (stage, class) (pg_desk_pr_lane_runs_total{class=~"unauthenticated|decide_failed"}) > 0 unless sum by (stage, class) (max_over_time(pg_desk_pr_lane_runs_total{class=~"unauthenticated|decide_failed"}[24h] offset 10m)))) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(((sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class=~"unauthenticated|decide_failed"}[10m])) > 0) or (sum by (stage, class) (pg_desk_pr_lane_runs_total{class=~"unauthenticated|decide_failed"}) > 0 unless sum by (stage, class) (max_over_time(pg_desk_pr_lane_runs_total{class=~"unauthenticated|decide_failed"}[24h] offset 10m)))) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1280,6 +1315,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "More than 5 PR lane runs failed in the last hour (stage {{ $labels.stage }}, class {{ $labels.class }})"
           description: 'sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class!~"unauthenticated|decide_failed"}[1h])) has exceeded 5 for 15 minutes for stage {{ $labels.stage }}, class {{ $labels.class }}. transient is the only signal that a delivery failed every router attempt; not_found, degraded, unhydrated, hydrate_error and decide_partial name what failed. Read pr-change-runs.jsonl for the PRs, then run the composed command by hand in plan mode. Suppressed while a pg-router router pause is active.'
         data:
@@ -1292,7 +1328,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: 'sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class!~"unauthenticated|decide_failed"}[1h])) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class!~"unauthenticated|decide_failed"}[1h])) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[1h:1m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1324,6 +1360,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "PR hydrations are failing or repeatedly degraded"
           description: 'More than 5 PR hydrations failed or came back degraded in the last 30 minutes (pg_desk_hydration_failures_total{type="pr"}), or pg_desk_repeated_degraded_entities{type="pr"} is above 0, for 15 minutes. Run `pg-desk pr refresh <id>` for a PR in the run record and read its class line. Suppressed while a pg-router router pause is active.'
         data:
@@ -1336,7 +1373,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '((sum(increase(pg_desk_hydration_failures_total{type="pr"}[30m])) > 5) or (max(pg_desk_repeated_degraded_entities{type="pr"}) > 0)) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(((sum(increase(pg_desk_hydration_failures_total{type="pr"}[30m])) > 5) or (max(pg_desk_repeated_degraded_entities{type="pr"}) > 0)) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1369,6 +1406,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "Issue hydrations are failing or repeatedly degraded"
           description: 'More than 5 issue hydrations failed or came back degraded in the last 30 minutes (pg_desk_hydration_failures_total{type="issue"}), or pg_desk_repeated_degraded_entities{type="issue"} is above 0, for 15 minutes. Check the Jira daemon (pg-conn-jira-* alerts), its config hash against the running pg-desk, and the pg-desk poll log for the failing issue keys. Suppressed while a pg-router router pause is active.'
         data:
@@ -1381,7 +1419,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '((sum(increase(pg_desk_hydration_failures_total{type="issue"}[30m])) > 5) or (max(pg_desk_repeated_degraded_entities{type="issue"}) > 0)) unless on() (pg_router_resource_level{resource="router"} == 1)'
+              expr: '(((sum(increase(pg_desk_hydration_failures_total{type="issue"}[30m])) > 5) or (max(pg_desk_repeated_degraded_entities{type="issue"}) > 0)) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)'
           - refId: B
             datasourceUid: __expr__
             model:
@@ -1425,6 +1463,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          sleep_class: rate
           summary: "The pr-change role was dispatched in the last hour but no PR was hydrated"
           description: 'pg_router_throughput_total{role="pr-change"} increased in the last hour while pg_desk_hydrations_total{type="pr"} did not: the role is dispatched but its hydrate stage never ran. Run the composed command by hand in plan mode for one PR, and check the role definition and the lock directory. An own-origin skip (an annotation write by the decider itself coming back through the annotation feed) is a dispatch without a hydration; that is safe only because each skip follows a run that hydrated the PR. Suppressed while a pg-router router pause is active, and while pg_desk_hydrations_total{type="pr"} has fewer than 50 samples in the hour (the host was asleep and pg-desk was scraped too sparsely to prove the counter flat; a missing counter still fires).'
         data:
@@ -1484,10 +1523,12 @@ groups:
         condition: C
         for: 30m
         noDataState: OK
+        keepFiringFor: 15m
         execErrState: Error
         labels:
           severity: info
         annotations:
+          sleep_class: persistent
           summary: "A hidden PR has an open anchor"
           description: "pg_desk_pr_open_anchors_hidden_finished has been above 0 for 30 minutes: at least one merged or closed PR carrying the hidden annotation still has an open anchor. The decider runs the closure rule for a hidden PR once it is merged or closed, so the anchor should have closed; check the pg-decider lane for a failure on that PR, or close the anchor by hand. A hidden PR that is still open is not counted. Low severity; suppressed while a pg-router router pause is active."
         data:

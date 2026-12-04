@@ -73,3 +73,25 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
+        values: "600x39 _x10 600x40"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-desk-focus-consumer-lag
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 47m
+        alertname: pg-desk-focus-consumer-lag
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 55m
+        alertname: pg-desk-focus-consumer-lag
+        exp_alerts:
+          - exp_labels:
+              severity: warning

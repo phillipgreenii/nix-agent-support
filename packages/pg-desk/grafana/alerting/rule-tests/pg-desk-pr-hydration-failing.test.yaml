@@ -13,80 +13,107 @@ evaluation_interval: 1m
 
 tests:
   - name: PR hydration failures at one a minute fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
       - series: pg_desk_hydration_failures_total{type="pr",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x70 0+0.5x241"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 50m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 65m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: a repeated-degraded PR fires on its own gauge
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
       - series: pg_desk_repeated_degraded_entities{type="pr",job="pg-desk"}
-        values: "2x120"
+        values: "_x70 2x241"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 45m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 65m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: issue and thread hydration trouble is not this rule's
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
       - series: pg_desk_hydration_failures_total{type="issue",job="pg-desk"}
-        values: "0+5x120"
+        values: "_x70 0+2.5x241"
       - series: pg_desk_repeated_degraded_entities{type="thread",job="pg-desk"}
-        values: "9x120"
+        values: "_x70 9x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 65m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []
 
   - name: a few failures (below the rate) and a healthy gauge are quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x313"
       - series: pg_desk_hydration_failures_total{type="pr",job="pg-desk"}
-        values: "0x20 3x100"
+        values: "_x70 0x41 3x201"
       - series: pg_desk_repeated_degraded_entities{type="pr",job="pg-desk"}
-        values: "0x120"
+        values: "_x70 0x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 65m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []
-      - eval_time: 100m
+      - eval_time: 135m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []
 
   - name: empty input is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
       - series: unrelated_metric{job="other"}
-        values: "1x120"
+        values: "_x70 1x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 65m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []
 
   - name: router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
       - series: pg_desk_hydration_failures_total{type="pr",job="pg-desk"}
-        values: "0+1x120"
+        values: "_x70 0+0.5x241"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x120"
+        values: "_x70 1x241"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 65m
+        alertname: pg-desk-pr-hydration-failing
+        exp_alerts: []
+
+  - name: a 40m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x80 1x139"
+      - series: pg_desk_hydration_failures_total{type="pr",job="pg-desk"}
+        values: "_x20 0+0.5x219"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-desk-pr-hydration-failing
+        exp_alerts: []
+      - eval_time: 53m
         alertname: pg-desk-pr-hydration-failing
         exp_alerts: []

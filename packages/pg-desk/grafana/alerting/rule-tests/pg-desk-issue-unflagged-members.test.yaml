@@ -16,19 +16,21 @@ evaluation_interval: 1m
 
 tests:
   - name: a non-zero count held for two polls fires per backend, a zero count does not
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
-        values: "3x60"
+        values: "_x10 3x121"
       - series: pg_desk_issue_unflagged_members{backend="jira-b",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 10m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts:
           - exp_labels:
@@ -36,24 +38,28 @@ tests:
               severity: warning
 
   - name: a count that is non-zero for one poll only does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
-        values: "0x10 2x4 0x45"
+        values: "_x10 0x21 2x9 0x91"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts: []
 
   - name: the duplicate job series of one backend is one alert instance
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk-legacy"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts:
           - exp_labels:
@@ -61,28 +67,32 @@ tests:
               severity: warning
 
   - name: the alert clears when the members are flagged
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
-        values: "3x20 0x40"
+        values: "_x10 3x41 0x81"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts:
           - exp_labels:
               backend: jira-a
               severity: warning
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts: []
 
   - name: pg-desk down (no series at all) is quiet, the liveness rule speaks
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: unrelated_metric{job="other"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-issue-unflagged-members
         exp_alerts: []
 
@@ -100,3 +110,20 @@ tests:
         exp_samples:
           - labels: "{}"
             value: 0
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_issue_unflagged_members{backend="b",job="pg-desk"}
+        values: "_x20 3x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []

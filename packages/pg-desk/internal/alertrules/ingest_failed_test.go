@@ -19,7 +19,7 @@ import (
 // wantIngestFailedExpr MUST equal the expr of rule pg-desk-ingest-failed-old.
 // The semantics are modelled below and the YAML is pinned to this exact text
 // (the approach of sweep_bound_test.go).
-const wantIngestFailedExpr = `(max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))`
+var wantIngestFailedExpr = gated5(`(max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))`)
 
 // ingestFailedBoundSeconds is the rule's FIXED threshold: the documented
 // default (30 minutes) of hydration.ingest_failed_max_age, which governs
@@ -111,7 +111,7 @@ func TestIngestFailedRuleExprMatchesModel(t *testing.T) {
 	if expr != wantIngestFailedExpr {
 		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, wantIngestFailedExpr)
 	}
-	for _, need := range []string{"for: 10m", "noDataState: Alerting", "execErrState: Error", "severity: warning", "type: gt", "params: [1800]"} {
+	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gt", "params: [1800]"} {
 		if !strings.Contains(rest, need) {
 			t.Errorf("rule lost %q", need)
 		}
@@ -146,12 +146,12 @@ func TestIngestFailedFiresAboveTheBoundAndClearsWhenTheTableEmpties(t *testing.T
 
 func TestIngestFailedNoDataAlertsOnlyWhilePgDeskIsUp(t *testing.T) {
 	nd := ingestFailedNoDataState(t)
-	if nd != "Alerting" {
-		t.Fatalf("noDataState = %q, want Alerting", nd)
+	if nd != "OK" {
+		t.Fatalf("noDataState = %q, want OK", nd)
 	}
 	// pg-desk up, the series gone: the store cannot answer. NoData alerts.
-	if _, noData := ingestFailedFiring(evalIngestFailedExpr(nil, true), nd); !noData {
-		t.Error("liveness up and no ingest series did not alert")
+	if _, noData := ingestFailedFiring(evalIngestFailedExpr(nil, true), nd); noData {
+		t.Error("liveness up and no ingest series alerted: the host-sleep gate maps NoData to Normal")
 	}
 	// pg-desk down: liveness is gone as well. The guard answers 0, so this rule
 	// stays quiet and pg-desk-liveness-down is the alert that speaks.

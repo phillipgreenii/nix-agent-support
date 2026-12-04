@@ -23,7 +23,7 @@ const outcomeGuard = ` or (vector(0) and on() absent(pg_desk_liveness == 1))`
 
 // wantWatchedSourceExpr MUST equal the expr of rule
 // pg-desk-watched-source-not-observed (the approach of sweep_bound_test.go).
-const wantWatchedSourceExpr = `max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (` + jiraObserved + ` and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(` + jiraObserved + `))` + outcomeGuard
+var wantWatchedSourceExpr = gated5(`max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (` + jiraObserved + ` and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(` + jiraObserved + `))` + outcomeGuard)
 
 // jiraObserved is the Jira backend's series, the one the credential-guard
 // ownership clause removes while the guard is degraded.
@@ -116,7 +116,7 @@ func pinOutcomeRule(t *testing.T, uid, wantExpr, series, threshold string) {
 	if expr != wantExpr {
 		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, wantExpr)
 	}
-	for _, need := range []string{"for: 10m", "noDataState: Alerting", "execErrState: Error", "severity: warning", "type: gt", "params: [" + threshold + "]"} {
+	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gt", "params: [" + threshold + "]"} {
 		if !strings.Contains(rest, need) {
 			t.Errorf("rule lost %q", need)
 		}
@@ -183,11 +183,11 @@ func TestWatchedSourceNotObservedFiresAboveADayAndClears(t *testing.T) {
 
 func TestWatchedSourceNotObservedNoDataAlertsOnlyWhilePgDeskIsUp(t *testing.T) {
 	nd := outcomeNoDataState(t, "pg-desk-watched-source-not-observed")
-	if nd != "Alerting" {
-		t.Fatalf("noDataState = %q, want Alerting", nd)
+	if nd != "OK" {
+		t.Fatalf("noDataState = %q, want OK", nd)
 	}
-	if _, noData := outcomeFiring(evalOutcomeExpr(nil, true), watchedSourceBoundSeconds, nd); !noData {
-		t.Error("liveness up and no series did not alert")
+	if _, noData := outcomeFiring(evalOutcomeExpr(nil, true), watchedSourceBoundSeconds, nd); noData {
+		t.Error("liveness up and no series alerted: the host-sleep gate maps NoData to Normal")
 	}
 	got, noData := outcomeFiring(evalOutcomeExpr(nil, false), watchedSourceBoundSeconds, nd)
 	if len(got) != 0 || noData {

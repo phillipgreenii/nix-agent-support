@@ -16,42 +16,46 @@ evaluation_interval: 1m
 
 tests:
   - name: unauthenticated stepping from 0 to 1 fires at once, with no hold, and resolves after the window
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x173"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
-        values: "0x10 1x60"
+        values: "_x30 0x21 1x121"
     alert_rule_test:
-      - eval_time: 9m
+      - eval_time: 24m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
-      - eval_time: 12m
+      - eval_time: 27m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts:
           - exp_labels:
               stage: hydrate
               class: unauthenticated
               severity: warning
-      - eval_time: 40m
+      - eval_time: 55m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   - name: decide_failed stepping from 0 to 1 fires at once, with no hold, and resolves after the window
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x173"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk"}
-        values: "0x10 1x60"
+        values: "_x30 0x21 1x121"
     alert_rule_test:
-      - eval_time: 9m
+      - eval_time: 24m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
-      - eval_time: 12m
+      - eval_time: 27m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts:
           - exp_labels:
               stage: decide
               class: decide_failed
               severity: warning
-      - eval_time: 40m
+      - eval_time: 55m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
@@ -59,49 +63,55 @@ tests:
   # equal samples is 0, so the second branch (a series above 0 with no sample ten minutes earlier)
   # carries it.
   - name: a first-ever unauthenticated series starting at 1 fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x151"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
-        values: "1x60"
+        values: "_x30 1x121"
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 20m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts:
           - exp_labels:
               stage: hydrate
               class: unauthenticated
               severity: warning
-      - eval_time: 25m
+      - eval_time: 40m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   # Regression (pg2-0q93a4): an old decide_failed count flat at 3 whose scrape target is down for 25
   # minutes reappears at 3 with no sample ten minutes earlier; it is not new and must not fire.
   - name: a decide_failed series flat at 3 that reappears after a 25 minute scrape gap does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x203"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk"}
-        values: "3x30 _x25 3x30"
+        values: "_x30 3x61 _x50 3x61"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 35m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
-      - eval_time: 56m
+      - eval_time: 71m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
-      - eval_time: 60m
+      - eval_time: 75m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   - name: the duplicate job series of one event are one alert per stage and class
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x173"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk"}
-        values: "0x10 3x60"
+        values: "_x30 0x21 3x121"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk-legacy"}
-        values: "0x10 3x60"
+        values: "_x30 0x21 3x121"
     alert_rule_test:
-      - eval_time: 12m
+      - eval_time: 27m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts:
           - exp_labels:
@@ -110,59 +120,84 @@ tests:
               severity: warning
 
   - name: other classes however fast they rise do not fire it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x151"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
-        values: "0+5x60"
+        values: "_x30 0+2.5x121"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="not_found",job="pg-desk"}
-        values: "0+5x60"
+        values: "_x30 0+2.5x121"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_partial",job="pg-desk"}
-        values: "0+5x60"
+        values: "_x30 0+2.5x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 45m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   - name: healthy zero-filled series are quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x151"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
-        values: "0x60"
+        values: "_x30 0x121"
       - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk"}
-        values: "0x60"
+        values: "_x30 0x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 45m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   - name: a series that stopped rising long ago is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x151"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
-        values: "7x60"
+        values: "_x30 7x121"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 55m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   - name: empty input is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x151"
       - series: unrelated_metric{job="other"}
-        values: "1x60"
+        values: "_x30 1x121"
     alert_rule_test:
-      - eval_time: 12m
+      - eval_time: 27m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []
 
   - name: router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x271"
       - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
-        values: "0x10 1x60"
+        values: "_x30 0x21 1x121"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x120"
+        values: "_x30 1x241"
     alert_rule_test:
-      - eval_time: 12m
+      - eval_time: 27m
+        alertname: pg-desk-pr-lane-hard-failure
+        exp_alerts: []
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_pr_lane_runs_total{stage="decide",class="unauthenticated",job="pg-desk"}
+        values: "_x20 0+0.5x199"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: pg-desk-pr-lane-hard-failure
+        exp_alerts: []
+      - eval_time: 43m
         alertname: pg-desk-pr-lane-hard-failure
         exp_alerts: []

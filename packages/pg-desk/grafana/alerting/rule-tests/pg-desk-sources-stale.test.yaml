@@ -12,15 +12,17 @@ evaluation_interval: 1m
 
 tests:
   - name: a stale source fires after 10m
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 10m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
@@ -28,14 +30,16 @@ tests:
               severity: warning
 
   - name: a router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
@@ -43,32 +47,36 @@ tests:
   # (backoff gauge 1 from minute 4 to 39). Without the exemption it fires at minute 18; with it the
   # rule is quiet through minute 49.
   - name: a source stale only under a router backoff does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x135"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "0x7 1x53"
+        values: "_x10 0x15 1x107"
       - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "0x4 1x36 0x20"
+        values: "_x10 0x9 1x73 0x41"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 50m
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
   - name: a source still stale once the backoff window has passed fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "1x5 0x55"
+        values: "_x10 1x11 0x111"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 15m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
@@ -78,24 +86,26 @@ tests:
   # The host's hourly maintenance sleep leaves 7m holes in the scrape. keepFiringFor 15m (carried
   # into the wrapped rule as keep_firing_for) bridges them, so one lasting staleness is one alert.
   - name: a stale source with 7-minute scrape gaps every 65 minutes stays firing
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x515"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "1x57 _x7 1x57 _x7 1x57 _x7 1x57"
+        values: "_x10 1x115 _x14 1x115 _x14 1x115 _x14 1x115"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
               job: pg-desk
               severity: warning
-      - eval_time: 61m
+      - eval_time: 66m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
               job: pg-desk
               severity: warning
-      - eval_time: 130m
+      - eval_time: 135m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
@@ -105,30 +115,34 @@ tests:
   # Jira's age is past 900 s and its credential guard is degraded: auth-degraded owns the outage,
   # so a count of 1 (Jira alone) is subtracted away and nothing fires.
   - name: only Jira stale while its guard is degraded does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
-        values: "2000x60"
+        values: "_x10 2000x121"
       - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
   - name: a second stale source beside a degraded Jira still fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "2x60"
+        values: "_x10 2x121"
       - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
-        values: "2000x60"
+        values: "_x10 2000x121"
       - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
@@ -136,18 +150,35 @@ tests:
               severity: warning
 
   - name: Jira stale with a healthy guard still fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
-        values: "2000x60"
+        values: "_x10 2000x121"
       - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
-        values: "0x60"
+        values: "_x10 0x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
               job: pg-desk
               severity: warning
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_sources_stale{job="pg-desk"}
+        values: "_x20 2x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-sources-stale
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-sources-stale
+        exp_alerts: []

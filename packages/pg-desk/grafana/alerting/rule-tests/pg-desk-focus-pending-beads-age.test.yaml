@@ -13,31 +13,35 @@ evaluation_interval: 1m
 
 tests:
   - name: an old unminted row fires in apply mode
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "2400x60"
+        values: "_x10 2400x121"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 10m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: outside apply mode it is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "2400x60"
+        values: "_x10 2400x121"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
 
@@ -45,37 +49,58 @@ tests:
   # Without the exemption it passes 1800 at minute 30 and the alert fires at minute 41; with it
   # the rule is quiet through minute 49.
   - name: an age grown only under a router backoff does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x135"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "0+60x60"
+        values: "_x10 0+30x121"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "0x4 1x36 0x20"
+        values: "_x10 0x9 1x73 0x41"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 40m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 50m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
 
   - name: a row still unminted once the backoff window has passed fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "2400x60"
+        values: "_x10 2400x121"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "1x5 0x55"
+        values: "_x10 1x11 0x111"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 15m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts:
           - exp_labels:
               severity: warning
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
+        values: "_x20 5000x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-focus-pending-beads-age
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-focus-pending-beads-age
+        exp_alerts: []

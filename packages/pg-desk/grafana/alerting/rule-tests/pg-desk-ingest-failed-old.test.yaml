@@ -16,19 +16,21 @@ evaluation_interval: 1m
 
 tests:
   - name: an old entry fires per backend after the hold, a younger one does not
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "2400x60"
+        values: "_x10 2400x121"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-b",job="pg-desk"}
-        values: "600x60"
+        values: "_x10 600x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 10m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-ingest-failed-old
         exp_alerts:
           - exp_labels:
@@ -36,14 +38,16 @@ tests:
               severity: warning
 
   - name: the duplicate job series of one backend is one alert instance
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "2400x60"
+        values: "_x10 2400x121"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk-legacy"}
-        values: "2400x60"
+        values: "_x10 2400x121"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-ingest-failed-old
         exp_alerts:
           - exp_labels:
@@ -51,17 +55,19 @@ tests:
               severity: warning
 
   - name: an age growing past the bound fires, exactly the bound does not
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "0x10 1801x50"
+        values: "_x10 0x21 1801x101"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-b",job="pg-desk"}
-        values: "1800x60"
+        values: "_x10 1800x121"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-ingest-failed-old
         exp_alerts:
           - exp_labels:
@@ -69,40 +75,46 @@ tests:
               severity: warning
 
   - name: the alert clears when the table empties
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "2400x20 0x40"
+        values: "_x10 2400x41 0x81"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-ingest-failed-old
         exp_alerts:
           - exp_labels:
               backend: jira-a
               severity: warning
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
 
   - name: an empty table (age 0) is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
 
   - name: pg-desk down (no series at all) is quiet, the liveness rule speaks
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: unrelated_metric{job="other"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
 
@@ -126,43 +138,64 @@ tests:
   # exemption the age passes 1800 at minute 30 and the alert fires at minute 41; with it the
   # rule stays quiet through minute 49 and the exemption is a label-less 0, never NoData.
   - name: an age grown only under a router backoff does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x135"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "0+60x60"
+        values: "_x10 0+30x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "0x4 1x36 0x20"
+        values: "_x10 0x9 1x73 0x41"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 40m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 50m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
     promql_expr_test:
       - expr: (max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
-        eval_time: 45m
+        eval_time: 50m
         exp_samples:
           - labels: "{}"
             value: 0
 
   # The backoff ended long ago and the entry is still failing: a genuinely stuck entry fires.
   - name: a stuck entry fires once the backoff window has passed
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_ingest_failed_oldest_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "2400x60"
+        values: "_x10 2400x121"
       - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "1x5 0x55"
+        values: "_x10 1x11 0x111"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 15m
         alertname: pg-desk-ingest-failed-old
         exp_alerts: []
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-ingest-failed-old
         exp_alerts:
           - exp_labels:
               backend: jira-a
               severity: warning
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_ingest_failed_oldest_age_seconds{backend="b",job="pg-desk"}
+        values: "_x20 5000x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-ingest-failed-old
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-ingest-failed-old
+        exp_alerts: []

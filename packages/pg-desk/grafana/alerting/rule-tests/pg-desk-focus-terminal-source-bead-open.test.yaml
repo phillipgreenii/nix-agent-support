@@ -1,0 +1,33 @@
+# promtool unit tests for the pg-desk-focus-terminal-source-bead-open alert. Run by the flake check
+# test-pg-desk-alert-rules through grafana/check-alert-rules.sh, which generates rules.yml next to
+# this file: the Grafana rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) <op> <threshold>`,
+# the rule's `for` and labels, plus a recording rule `wrapped:<uid with _>`.
+#
+# Time model: 1m series.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_focus_divergence{kind="terminal_source_bead_open",job="pg-desk"}
+        values: "1x69 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: pg-desk-focus-terminal-source-bead-open
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 77m
+        alertname: pg-desk-focus-terminal-source-bead-open
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+      - eval_time: 85m
+        alertname: pg-desk-focus-terminal-source-bead-open
+        exp_alerts:
+          - exp_labels:
+              severity: warning

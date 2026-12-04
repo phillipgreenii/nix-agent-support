@@ -16,19 +16,21 @@ evaluation_interval: 1m
 
 tests:
   - name: an observation older than a day fires per backend after the hold, a younger one does not
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "100000x60"
+        values: "_x10 100000x121"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-b",job="pg-desk"}
-        values: "43200x60"
+        values: "_x10 43200x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 5m
+      - eval_time: 10m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts:
           - exp_labels:
@@ -36,14 +38,16 @@ tests:
               severity: warning
 
   - name: the duplicate job series of one backend is one alert instance
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "100000x60"
+        values: "_x10 100000x121"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-a",job="pg-desk-legacy"}
-        values: "100000x60"
+        values: "_x10 100000x121"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 25m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts:
           - exp_labels:
@@ -51,17 +55,19 @@ tests:
               severity: warning
 
   - name: exactly one day is quiet, one second over fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "0x10 86401x50"
+        values: "_x10 0x21 86401x101"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-b",job="pg-desk"}
-        values: "86400x60"
+        values: "_x10 86400x121"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts:
           - exp_labels:
@@ -69,40 +75,46 @@ tests:
               severity: warning
 
   - name: the alert clears when the source is observed again
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "100000x20 30x40"
+        values: "_x10 100000x41 30x81"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 20m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts:
           - exp_labels:
               backend: jira-a
               severity: warning
-      - eval_time: 40m
+      - eval_time: 45m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts: []
 
   - name: a fresh deployment (age 0) is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_watched_source_observed_age_seconds{backend="jira-a",job="pg-desk"}
-        values: "0x60"
+        values: "_x10 0x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts: []
 
   - name: pg-desk down (no series at all) is quiet, the liveness rule speaks
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: unrelated_metric{job="other"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts: []
 
@@ -125,27 +137,29 @@ tests:
   # backend's series is removed from the expression; any other backend still fires, and a healthy
   # guard (gauge 0) or an absent gauge leaves Jira firing.
   - name: the Jira backend is quiet while the credential guard is degraded, another backend still fires, Jira fires when the guard is healthy
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira",job="pg-desk"}
-        values: "100000x60"
+        values: "_x10 100000x121"
       - series: pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-beads-zr",job="pg-desk"}
-        values: "100000x60"
+        values: "_x10 100000x121"
       - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector-issue-jira-daemon"}
-        values: "1x30 _x30"
+        values: "_x10 1x61 _x60"
       - series: pg_connector_issue_jira_auth_degraded{reason="none",job="pg-connector-issue-jira-daemon"}
-        values: "_x30 0x30"
+        values: "_x10 _x60 0x61"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 25m
+      - eval_time: 30m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts:
           - exp_labels:
               backend: pg-connector-issue-beads-zr
               severity: warning
       # The guard recovers at 30m with Jira still unobserved: it fires after the 10m for.
-      - eval_time: 50m
+      - eval_time: 55m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts:
           - exp_labels:
@@ -156,21 +170,40 @@ tests:
               severity: warning
 
   - name: with only the Jira backend present and the guard degraded the expression answers 0, never NoData
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
       - series: pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira",job="pg-desk"}
-        values: "100000x60"
+        values: "_x10 100000x121"
       - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector-issue-jira-daemon"}
-        values: "1x60"
+        values: "_x10 1x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x60"
+        values: "_x10 1x121"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 35m
         alertname: pg-desk-watched-source-not-observed
         exp_alerts: []
     promql_expr_test:
       - expr: max by (backend) (pg_desk_watched_source_observed_age_seconds unless on(backend) (pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"} and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) or (vector(0) and on() (max(pg_connector_issue_jira_auth_degraded) > 0) and on() count(pg_desk_watched_source_observed_age_seconds{backend="pg-connector-issue-jira"})) or (vector(0) and on() absent(pg_desk_liveness == 1))
-        eval_time: 30m
+        eval_time: 35m
         exp_samples:
           - labels: "{}"
             value: 0
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_watched_source_observed_age_seconds{backend="b",job="pg-desk"}
+        values: "_x20 100000x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-watched-source-not-observed
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-watched-source-not-observed
+        exp_alerts: []

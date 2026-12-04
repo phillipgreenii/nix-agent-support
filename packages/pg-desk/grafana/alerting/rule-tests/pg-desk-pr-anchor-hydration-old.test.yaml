@@ -14,121 +14,152 @@ evaluation_interval: 1m
 
 tests:
   - name: an old reading while the lane applies fires after 30m, not before
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
-        values: "605200x120"
+        values: "_x62 605200x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x62 1x241"
     promql_expr_test:
       - expr: count(wrapped:pg_desk_pr_anchor_hydration_old)
-        eval_time: 40m
+        eval_time: 71m
         exp_samples:
           - labels: "{}"
             value: 1
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 51m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []
-      - eval_time: 40m
+      - eval_time: 71m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: the duplicate job series of the same gauge are one alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
-        values: "605200x120"
+        values: "_x62 605200x241"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk-legacy"}
-        values: "605200x120"
+        values: "_x62 605200x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x62 1x241"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 71m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts:
           - exp_labels:
               severity: warning
 
   - name: in plan mode the same reading is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
-        values: "12096000x120"
+        values: "_x62 12096000x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "1x120"
+        values: "_x62 1x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 71m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []
 
   - name: with the mode gauge absent it is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
-        values: "12096000x120"
+        values: "_x62 12096000x241"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 71m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []
 
   - name: a healthy reading (0, and exactly at the threshold) is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x305"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
-        values: "0x60 604800x60"
+        values: "_x62 0x121 604800x121"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x62 1x241"
     alert_rule_test:
-      - eval_time: 50m
+      - eval_time: 81m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []
-      - eval_time: 115m
+      - eval_time: 146m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []
 
   - name: empty input is quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
       - series: unrelated_metric{job="other"}
-        values: "1x120"
+        values: "_x62 1x241"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 71m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []
 
   - name: router pause suppresses it
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
       - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
-        values: "605200x120"
+        values: "_x62 605200x241"
       - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "0x120"
+        values: "_x62 0x241"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "1x120"
+        values: "_x62 1x241"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "1x120"
+        values: "_x62 1x241"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+
+  - name: a 70m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x140 1x139"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x20 1x279"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x20 700000x279"
+    alert_rule_test:
+      - eval_time: 43m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+      - eval_time: 83m
         alertname: pg-desk-pr-anchor-hydration-old
         exp_alerts: []

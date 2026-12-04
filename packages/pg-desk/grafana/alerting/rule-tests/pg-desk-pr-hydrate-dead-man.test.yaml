@@ -160,3 +160,20 @@ tests:
       - eval_time: 25m
         alertname: pg-desk-pr-hydrate-dead-man
         exp_alerts: []
+
+  - name: a 40m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x80 1x139"
+      - series: pg_router_throughput_total{type="pr.changed",role="pr-change",job="pg-router"}
+        values: "0+0.5x19 _x80 20+0.5x139"
+      - series: pg_desk_hydrations_total{type="pr",job="pg-desk"}
+        values: "50x19 _x80 50x139"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
+      - eval_time: 53m
+        alertname: pg-desk-pr-hydrate-dead-man
+        exp_alerts: []
