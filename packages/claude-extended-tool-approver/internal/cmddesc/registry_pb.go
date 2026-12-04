@@ -165,6 +165,58 @@ func pbDrainContainerHit() CommandSchema {
 	return s
 }
 
+// pbDrainVerifyLanded is `pb drain verify-landed` (read-only landing check).
+func pbDrainVerifyLanded() CommandSchema {
+	s := pbLeaf("drain verify-landed", map[string]FlagSpec{
+		"--repo": literal1, "--sha": literal1, "--pr": literal1, "--slug": literal1,
+		"--branch": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain verify-landed --help (pb built from packages/pb, cmd/pb/drain_verify_landed.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainBrief is `pb drain brief` (prints the pointer brief; free text only
+// through --note-file, a path).
+func pbDrainBrief() CommandSchema {
+	s := pbLeaf("drain brief", map[string]FlagSpec{
+		"--role": literal1, "--bead": literal1, "--repo": literal1, "--worktree": literal1,
+		"--branch": literal1, "--doc": literal1, "--precommit": literal1, "--leased": inert,
+		"--set": inert, "--note-file": literal1, "--triager-answer": inert,
+		"--release-policy": literal1, "--push-authority": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain brief --help (pb built from packages/pb, cmd/pb/drain_brief.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainStampCheck is `pb drain stamp-check` (read-only stamp comparison).
+func pbDrainStampCheck() CommandSchema {
+	s := pbLeaf("drain stamp-check", map[string]FlagSpec{
+		"--bead": literal1, "--dir": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain stamp-check --help (pb built from packages/pb, cmd/pb/drain_stamp.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainStampRefuse is `pb drain stamp-refuse` (defers and releases a packet
+// whose stamp check refused).
+func pbDrainStampRefuse() CommandSchema {
+	s := pbLeaf("drain stamp-refuse", map[string]FlagSpec{
+		"--bead": literal1, "--repo": literal1, "--actor": literal1, "--branch": literal1,
+		"--docket-comment": literal1, "--dir": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain stamp-refuse --help (pb built from packages/pb, cmd/pb/drain_stamp.go, 2026-12-03)"
+	return s
+}
+
+// pbDrainLandStatus is `pb drain land-status` (read-only pg-git-lander status).
+func pbDrainLandStatus() CommandSchema {
+	s := pbLeaf("drain land-status", map[string]FlagSpec{
+		"--bead": literal1, "--repo": literal1, "--branch": literal1, "--json": inert,
+	})
+	s.Provenance = "pb drain land-status --help (pb built from packages/pb, cmd/pb/drain_land_status.go, 2026-12-03)"
+	return s
+}
+
 // pbGroup builds a pb verb group (`drain`, `gate`): only -h/--help of its own,
 // the leaves below it carry the real flags.
 func pbGroup(name string, subs map[string]CommandSchema) CommandSchema {
@@ -242,6 +294,11 @@ var pbSchema = CommandSchema{
 			"show":          pbDrainShow(),
 			"renew":         pbDrainRenew(),
 			"container-hit": pbDrainContainerHit(),
+			"verify-landed": pbDrainVerifyLanded(),
+			"brief":         pbDrainBrief(),
+			"stamp-check":   pbDrainStampCheck(),
+			"stamp-refuse":  pbDrainStampRefuse(),
+			"land-status":   pbDrainLandStatus(),
 			"release": pbLeaf("drain release", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1,
 				"--landed": literal1, "--json": inert,

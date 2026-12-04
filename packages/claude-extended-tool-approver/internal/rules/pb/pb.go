@@ -31,6 +31,13 @@
 //	drain start                 --scratchpad V --detail V --prime --dir V --json
 //	drain show                  --bead V --actor V --probe --design --dir V --json
 //	drain renew                 --bead V --repo V --isolation V --json
+//	drain verify-landed         --repo V --sha V --pr V --slug V --branch V --json
+//	drain brief                 --role V --bead V --repo V --worktree V --branch V --doc V
+//	                            --precommit V --leased --set --note-file V --triager-answer
+//	                            --release-policy V --push-authority V --json
+//	drain stamp-check           --bead V --dir V --json
+//	drain stamp-refuse          --bead V --repo V --actor V --branch V --docket-comment V --dir V --json
+//	drain land-status           --bead V --repo V --branch V --json
 //	gate create                 --blocks V --repo V --commit V --commits V --reason V --json
 //	gate check                  --dry-run --json
 //	gate attach-verified-child  --impl V --title V --gate V --actor V --reason V --json
@@ -133,6 +140,20 @@ var leaves = map[string]spec{
 	"drain renew": {
 		"--bead": true, "--repo": true, "--isolation": true, "--json": false,
 	},
+	"drain verify-landed": {
+		"--repo": true, "--sha": true, "--pr": true, "--slug": true, "--branch": true, "--json": false,
+	},
+	"drain brief": {
+		"--role": true, "--bead": true, "--repo": true, "--worktree": true, "--branch": true,
+		"--doc": true, "--precommit": true, "--leased": false, "--set": false, "--note-file": true,
+		"--triager-answer": false, "--release-policy": true, "--push-authority": true, "--json": false,
+	},
+	"drain stamp-check": {"--bead": true, "--dir": true, "--json": false},
+	"drain stamp-refuse": {
+		"--bead": true, "--repo": true, "--actor": true, "--branch": true,
+		"--docket-comment": true, "--dir": true, "--json": false,
+	},
+	"drain land-status": {"--bead": true, "--repo": true, "--branch": true, "--json": false},
 	"gate create": {
 		"--blocks": true, "--repo": true, "--commit": true, "--commits": true,
 		"--reason": true, "--json": false,
@@ -162,6 +183,8 @@ var leaves = map[string]spec{
 var tokenOnly = map[string]bool{
 	"drain start": true, "drain show": true, "drain renew": true,
 	"drain container-hit": true, "drain claim-next": true, "drain reclaim": true,
+	"drain verify-landed": true, "drain brief": true, "drain stamp-check": true,
+	"drain stamp-refuse": true, "drain land-status": true,
 }
 
 // readyArgGlued matches the glued narrowing form --ready-arg=--label=x: only

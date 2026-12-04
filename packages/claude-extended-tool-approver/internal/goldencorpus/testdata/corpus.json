@@ -151424,5 +151424,176 @@
     },
     "expected_verdict": "approve",
     "notes": "L-6 out-link guard: an -o link strictly inside a swept unit is allowed."
+  },
+  {
+    "case": "pb_plugin_pb_drain_verify_landed",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain verify-landed --repo /repo --sha abc1234 --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain land step: read-only ancestry check of the lander's SHA."
+  },
+  {
+    "case": "pb_plugin_pb_drain_verify_landed_pr",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain verify-landed --pr 7 --slug example/repo --repo /repo --branch drain/example-1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain land step: PR mode verifies an open draft."
+  },
+  {
+    "case": "pb_plugin_pb_drain_brief",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain brief --role implementer --bead example-1 --repo /repo --worktree /repo/.worktrees/example-1 --branch drain/example-1 --doc /repo/docs/a.md --precommit bundle --leased --note-file /tmp/note.txt --triager-answer --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain delegate step: the pointer brief; free text only via --note-file."
+  },
+  {
+    "case": "pb_plugin_pb_drain_stamp_check",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain stamp-check --bead example-1 --dir /repo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain delegate step: the curation stamp comparison."
+  },
+  {
+    "case": "pb_plugin_pb_drain_stamp_refuse",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain stamp-refuse --bead example-1 --repo /repo --actor sess-1-drain --branch drain/example-1 --docket-comment auto --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain stamp refusal: defer, release and note the docket."
+  },
+  {
+    "case": "pb_plugin_pb_drain_land_status",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain land-status --bead example-1 --repo /repo --branch drain/example-1 --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Instructed by the drain land step: pg-git-lander status for the work branch."
+  },
+  {
+    "case": "pb_drain_brief_free_text_note_not_approve",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain brief --role lander --bead example-1 --repo /repo --worktree /repo/w --note \"two words\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: --note is not a flag; free text only goes through --note-file."
+  },
+  {
+    "case": "pb_drain_stamp_refuse_unmodeled_flag_not_approve",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain stamp-refuse --bead example-1 --repo /repo --actor sess-1-drain --status open"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: an unmodeled flag (a status override) must not approve."
+  },
+  {
+    "case": "pb_drain_land_status_unmodeled_flag_not_approve",
+    "tags": ["pb-plugin-instructed"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pb drain land-status --bead example-1 --repo /repo --abort"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: the verb never aborts; an unmodeled flag must not approve."
   }
 ]
