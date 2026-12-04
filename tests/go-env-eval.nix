@@ -58,12 +58,19 @@ let
       ];
     }).config;
 
-  fileText =
+  # The file home-manager renders is a derivation (`keyValueFormat.generate`), so
+  # reading its contents would be import-from-derivation (a build during
+  # evaluation). Render the same `K=V` lines from `programs.go.env`, the value
+  # home-manager feeds that generator, and check separately that the platform's
+  # file entry is the enabled one and carries a source.
+  fileText = c: lib.generators.toKeyValue { } (lib.filterAttrs (_: v: v != "") c.programs.go.env);
+
+  fileWired =
     c:
     let
       f = if isDarwin then c.home.file.${envFileKey} else c.xdg.configFile."go/env";
     in
-    builtins.readFile f.source;
+    f.enable && f ? source;
 
   on = evalWith { };
   three = evalWith { phillipgreenii.programs.go-env.parallelism = 5; };
@@ -73,6 +80,10 @@ let
   noToolchain = evalWith { phillipgreenii.programs.go-env.toolchain = null; };
 
   cases = [
+    {
+      name = "enabled: the platform's Go env file entry is enabled and has a source";
+      ok = fileWired on;
+    }
     {
       name = "home/default.nix imports the go-env module";
       ok = lib.elem ../home/programs/go-env (import ../home/default.nix { }).imports;

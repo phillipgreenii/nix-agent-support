@@ -132,7 +132,10 @@ let
   agents = c: c.phillipgreenii.programs.launchdServices.userAgents;
   agent = c: (agents c).pg-gwm-reaper;
   has = needle: hay: lib.hasInfix needle hay;
-  toml = c: builtins.readFile c.xdg.configFile."pg-gwm/config.toml".source;
+  # The rendered file is a build output (checked by `pg-gwm config check`), so
+  # reading it would be import-from-derivation; cases read the repos table it is
+  # generated from. test-pg-gwm-hm's build step checks the file itself.
+  repos = c: c.phillipgreenii.programs.pg-gwm.repos;
 
   cases = [
     {
@@ -202,8 +205,8 @@ let
       ok = noRegistryC.home.packages != [ ] && agents linuxC == { };
     }
     {
-      name = "the rendered TOML has [repos.\"/x\"] with min = 2";
-      ok = has "[repos.\"/x\"]" (toml defaultC) && has "min = 2" (toml defaultC);
+      name = "the repos table has /x with min = 2, and the config file is installed";
+      ok = (repos defaultC)."/x".min == 2 && defaultC.xdg.configFile ? "pg-gwm/config.toml";
     }
     {
       name = "the package, completion and tldr page are installed";

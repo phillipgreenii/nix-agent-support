@@ -453,7 +453,9 @@ let
     {
       name = "the managed .env carries only the SearXNG URL, the redaction pin and the telemetry pins";
       ok =
-        builtins.readFile "${hermes.managedDir}/.env"
+        # managedDir is a build output, so reading its .env would be import-from-derivation;
+        # the text the module copies into it is policy.mkManagedEnv's, called with the same value.
+        policy.mkManagedEnv { inherit (hermes) searxngUrl; }
         == "SEARXNG_URL=http://127.0.0.1:18889\nHERMES_REDACT_SECRETS=true\nANONYMIZED_TELEMETRY=false\nPHOTON_TELEMETRY=false\n";
     }
     {

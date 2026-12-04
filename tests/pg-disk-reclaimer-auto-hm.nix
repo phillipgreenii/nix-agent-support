@@ -162,20 +162,35 @@ let
       spoolDir = "/example/spool";
     };
   };
+  # Rendered files are derivations; reading one is import-from-derivation. The
+  # content cases below compare the file's store path with the path of the same
+  # value rendered by the same generator (equal name and value give equal paths,
+  # no build needed), and read values from the options the module renders from.
   telemetryFile = c: c.xdg.configFile."pg-disk-reclaimer/telemetry.toml".source;
+  tomlOf = v: (pkgs.formats.toml { }).generate "pg-disk-reclaimer-telemetry.toml" v;
+  registryEntriesOf =
+    c:
+    map (lib.filterAttrs (
+      _name: value: value != null
+    )) c.phillipgreenii.programs.pg-disk-reclaimer.registryEntries;
 
   agents = c: c.phillipgreenii.programs.launchdServices.userAgents;
   agent = c: (agents c).pg-disk-reclaimer-auto;
   failedAssertions = c: lib.filter (a: !a.assertion) c.assertions;
   messages = c: map (a: a.message) (failedAssertions c);
   has = needle: hay: lib.hasInfix needle hay;
-  registryJson =
-    c: builtins.fromJSON (builtins.readFile c.xdg.configFile."pg-disk-reclaimer/registry.json".source);
+  registryJson = registryEntriesOf;
   ids = c: map (i: i.id) (registryJson c);
   item = c: id: lib.findFirst (i: i.id == id) null (registryJson c);
   levels = c: id: map (v: v.aggressiveness) (item c id).variants;
 
   cases = [
+    {
+      name = "the registry file is the JSON rendering of the registry entries";
+      ok =
+        defaultC.xdg.configFile."pg-disk-reclaimer/registry.json".source
+        == (pkgs.formats.json { }).generate "pg-disk-reclaimer-registry.json" (registryEntriesOf defaultC);
+    }
     {
       name = "auto is off by default: no agent, no failure";
       ok = agents defaultC == { } && failedAssertions defaultC == [ ];
@@ -302,16 +317,14 @@ let
       name = "telemetry on renders enabled = true and leaves the spool directory to the tool default";
       ok =
         let
-          t = builtins.fromTOML (builtins.readFile (telemetryFile telemetryC));
+          t = telemetryFile telemetryC;
         in
-        t == {
-          enabled = true;
-        };
+        t == tomlOf { enabled = true; };
     }
     {
       name = "telemetry.spoolDir renders spool_dir";
       ok =
-        (builtins.fromTOML (builtins.readFile (telemetryFile telemetryDirC))) == {
+        telemetryFile telemetryDirC == tomlOf {
           enabled = true;
           spool_dir = "/example/spool";
         };
