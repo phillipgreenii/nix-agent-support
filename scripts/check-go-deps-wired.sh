@@ -35,7 +35,9 @@ fi
 mapfile -t wired < <(bash "${root}/update-locks.sh" --list-go-modules | sort)
 
 for mod in "${modules[@]}"; do
-  if ! printf '%s\n' "${wired[@]}" | grep -Fxq -- "${mod}"; then
+  # Not `printf | grep -q`: grep exits at its first match, printf then takes SIGPIPE, and
+  # pipefail turns that into a bogus "not refreshed" finding (flaky under load).
+  if ! grep -Fxq -- "${mod}" <<<"$(printf '%s\n' "${wired[@]}")"; then
     problems+=("${mod}: gomod2nix.toml present but not refreshed by update-locks.sh")
   fi
   wrapper="${root}/packages/${mod}/update-deps.sh"

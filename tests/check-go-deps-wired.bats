@@ -47,6 +47,22 @@ mod() {
   [[ "$stderr" != *"alpha:"* ]]
 }
 
+# Regression: `printf ... | grep -q` under `set -o pipefail` fails when grep exits on its
+# first match while printf still has output to write (SIGPIPE), which reported a wired
+# module ("alpha") as unwired whenever the host was loaded. A long update-locks.sh listing
+# (well past the pipe buffer) makes that race deterministic: the only acceptable findings
+# are the bogus extra names, never a wired module.
+@test "a long wired-module listing does not make a wired module look unwired" {
+  cat >"$ROOT/update-locks.sh" <<SH
+#!$BASH
+for t in "\$(dirname "\$0")"/packages/*/gomod2nix.toml; do basename "\$(dirname "\$t")"; done
+seq -f 'zz-extra-%g' 1 6000
+SH
+  run --separate-stderr bash "$SCRIPT" "$ROOT" 1.26.8
+  [[ "$stderr" != *"alpha:"* ]]
+  [[ "$stderr" != *"beta:"* ]]
+}
+
 @test "uniform directives that differ from the pinned version fail" {
   run --separate-stderr bash "$SCRIPT" "$ROOT" 1.26.9
   [ "$status" -eq 1 ]
