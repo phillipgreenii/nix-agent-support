@@ -20,6 +20,7 @@ func TestDecideStageTable(t *testing.T) {
 		row       string // "" means no row
 		force     bool
 		changed   bool
+		back      bool // a removed path is on disk again
 		newest    time.Time
 		checkedAt time.Time
 	}
@@ -39,8 +40,9 @@ func TestDecideStageTable(t *testing.T) {
 		{name: "live, no row", in: facts{live: true}, stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest", "checked"}},
 		{name: "live, settled row clears", in: facts{live: true, row: StageSettled}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest"}},
 		{name: "live, held row clears", in: facts{live: true, row: StageHeld}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"newest"}},
-		{name: "removed reappears and then settles", in: facts{row: store.StageRemoved, newest: old}, clear: "path_reappeared", proceed: true, stage: StageQuiet, wantRead: []string{"newest"}},
-		{name: "removed reappears but is still fresh", in: facts{row: store.StageRemoved, newest: fresh}, clear: "path_reappeared", stage: StageQuiet, skipped: "quiet age below settle.after"},
+		{name: "removed reappears and then settles", in: facts{row: store.StageRemoved, back: true, newest: old}, clear: "path_reappeared", proceed: true, stage: StageQuiet, wantRead: []string{"newest"}},
+		{name: "removed reappears but is still fresh", in: facts{row: store.StageRemoved, back: true, newest: fresh}, clear: "path_reappeared", stage: StageQuiet, skipped: "quiet age below settle.after"},
+		{name: "removed with no path back stays removed", in: facts{row: store.StageRemoved}, stage: store.StageRemoved, skipped: "removed", noReads: []string{"changed", "newest"}},
 		{name: "removal pending skips", in: facts{row: store.StageRemovalPending}, stage: store.StageRemovalPending, skipped: "removal or extract in progress", noReads: []string{"changed", "newest"}},
 		{name: "extracting skips", in: facts{row: store.StageExtracting}, stage: store.StageExtracting, skipped: "removal or extract in progress", noReads: []string{"changed", "newest"}},
 		{name: "settled and unchanged skips", in: facts{row: StageSettled}, stage: StageSettled, skipped: "settled", noReads: []string{"newest"}, wantRead: []string{"changed"}},
@@ -70,8 +72,9 @@ func TestDecideStageTable(t *testing.T) {
 					reads["changed"]++
 					return tc.in.changed
 				},
-				Newest:    func() time.Time { reads["newest"]++; return tc.in.newest },
-				CheckedAt: func() time.Time { reads["checked"]++; return tc.in.checkedAt },
+				PathReappeared: func() bool { reads["back"]++; return tc.in.back },
+				Newest:         func() time.Time { reads["newest"]++; return tc.in.newest },
+				CheckedAt:      func() time.Time { reads["checked"]++; return tc.in.checkedAt },
 			}
 			d := decideStage("s", f)
 			if d.Clear != tc.clear || d.Proceed != tc.proceed || d.WasHeld != tc.wasHeld {

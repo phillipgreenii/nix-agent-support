@@ -1208,6 +1208,14 @@ func (s *Settler) evaluate(ctx context.Context, c *conv, live bool, now time.Tim
 		Recheck:            s.cfg.Recheck,
 		ChangedSinceSettle: func() bool { return s.changedSinceSettle(c) },
 		Newest:             func() time.Time { return s.newest(ctx, c) },
+		PathReappeared: func() bool {
+			for _, f := range c.files {
+				if s.cfg.Copier.ReadOriginalPath(f) != "" {
+					return true
+				}
+			}
+			return false
+		},
 		CheckedAt: func() time.Time {
 			s.mu.Lock()
 			defer s.mu.Unlock()

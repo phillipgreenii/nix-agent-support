@@ -563,3 +563,18 @@ func TestQuarantinedFileCreatesNoPathRecordOrRename(t *testing.T) {
 		t.Fatalf("path records %v -> %v", before, after)
 	}
 }
+
+func TestRemovedStaysRemovedAcrossTheNextEvaluate(t *testing.T) {
+	e := newRemoveEnv(t, false)
+	e.oldSettled(5, removeAge+time.Hour)
+	if rep := e.remove(sess); len(rep.Removed) != 1 {
+		t.Fatalf("%+v", rep)
+	}
+	// The removal's own file-state change marks the Conversation dirty, so the
+	// next pass evaluates it; with no path back on disk it stays removed.
+	e.tick()
+	e.tick()
+	if got := e.stage(); got != store.StageRemoved {
+		t.Fatalf("stage after the next evaluate = %s, want removed", got)
+	}
+}

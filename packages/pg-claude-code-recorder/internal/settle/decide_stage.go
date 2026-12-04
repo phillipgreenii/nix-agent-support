@@ -24,6 +24,9 @@ type stageFacts struct {
 	ChangedSinceSettle func() bool
 	// Newest is the newest write time over the Conversation's files.
 	Newest func() time.Time
+	// PathReappeared reports whether any of the Conversation's files exists on
+	// disk again (read only for a row in stage removed).
+	PathReappeared func() bool
 	// CheckedAt is the time of the last settle attempt (zero when none).
 	CheckedAt func() time.Time
 }
@@ -57,6 +60,12 @@ func decideStage(session string, f stageFacts) stageDecision {
 	hasRow := f.HasRow
 	switch {
 	case hasRow && f.Row.Stage == store.StageRemoved:
+		if !f.PathReappeared() {
+			// Still removed: nothing is back on disk.
+			out.Stage, out.Skipped = store.StageRemoved, "removed"
+			d.Out = out
+			return d
+		}
 		// Removed to Quiet: a removed path reappeared.
 		d.Clear = "path_reappeared"
 		hasRow = false
