@@ -427,6 +427,142 @@ hits=<k> reason=<r> priority=<P> child_priority=<n|none> claim=<released|held> [
 | `11` | `not-mine`.                                 |
 | `26` | `stuck`: route to STUCK, the claim is HELD. |
 
+## `pb drain verify-landed`
+
+Read-only check that a landing happened, in place of the hand-run `git merge-base` and
+`gh pr view` commands.
+
+```
+pb drain verify-landed --repo <abs-path> --sha <sha> [--json]
+pb drain verify-landed --pr <n> --slug <owner/repo> [--repo <abs-path>] [--branch <work-branch>] [--json]
+```
+
+SHA mode resolves the primary branch as `pb drain isolate` does (config key
+`pgii-integrate-branch.primaryBranch`, then `origin/HEAD`, then `main`) and proves the commit is an
+ancestor of it. It proves ANCESTRY only: a stale SHA that is already on the primary branch verifies,
+and the verb does not prove the SHA carries this bead's change. PR mode verifies only an OPEN draft
+PR; with `--repo` and `--branch` it also reports the local branch head as `branch_head=`.
+
+First line: `verified=landed sha=<full> primary=<b>`, `verified=pr number=<n> state=OPEN draft=true
+head=<sha>` or `verified=no reason=<not-ancestor|unknown-sha|pr-not-open|pr-not-draft>
+[next=convert-to-draft]`.
+
+| Exit | Meaning                                                   |
+| ---- | --------------------------------------------------------- |
+| `0`  | Verified.                                                 |
+| `2`  | Usage.                                                    |
+| `3`  | `git` or `gh` unavailable.                                |
+| `27` | Not verified.                                             |
+| `28` | The PR is open but not a draft (`next=convert-to-draft`). |
+
+## `pb drain brief`
+
+Prints the pointer brief of one drain dispatch: the text the orchestrator hands the implementer or
+lander subagent.
+
+```
+pb drain brief --role <implementer|lander> --bead <id> --repo <abs> --worktree <abs> [--branch <b>]
+  [--doc <abs>]... [--precommit <bundle|stale|missing|broken|n/a>] [--leased] [--set]
+  [--note-file <abs>] [--triager-answer] [--release-policy <release|park>]
+  [--push-authority <none|branch|draft-pr>] [--json]
+```
+
+The brief names the bead, repo root, worktree (or set root with `--set`), the hook state when the
+commit gate is not in force, the docs and, for the implementer, how to build ONE check from a
+single-repo worktree. Free text enters only through `--note-file` (a flag value cannot carry a
+sentence through the approver). The last line is the fixed standing-constraints sentence on one
+physical line, naming the installed agent definition with `$HOME` expanded here; its version token is
+the Go constant `BriefVersion`, which `tests/pb-drain-brief-diet.bats` compares with the agent files
+and the two reference documents.
+
+A definition that lacks the current version line is skew: `skew=yes` goes to STDERR, the brief is
+still printed (the sentence heals the skew) and the exit is `0`. `--json` prints `{brief, agent_file,
+version, skew}`. The verb is read-only and deterministic.
+
+| Exit | Meaning                                        |
+| ---- | ---------------------------------------------- |
+| `0`  | Brief printed (skew or not).                   |
+| `2`  | Usage (including an unreadable `--note-file`). |
+| `4`  | The agent definition is not installed.         |
+
+## `pb drain stamp-check`
+
+Read-only: is a `plan-decompose` packet's curation stamp current against its docket?
+
+```
+pb drain stamp-check --bead <id> [--dir <path>] [--json]
+```
+
+Reads `metadata.pd_curated_rev` (a number or a string of digits; a float, an object or a
+non-numeric string is `malformed`; null or absent means not curated), then the parent's `pd_rev`,
+and compares them as numbers (10 is newer than 9). `pd_stale` on the packet also refuses.
+
+First line: `curated=no`, `curated=yes stamp=current pd_curated_rev=<n> pd_rev=<R> docket=<id>` or
+`curated=yes stamp=refused reason=<mismatch|stale|malformed|no-docket> pd_curated_rev=<n|?>
+pd_rev=<R|?> docket=<id|?> pd_stale=<set|unset>`.
+
+| Exit | Meaning                  |
+| ---- | ------------------------ |
+| `0`  | Not curated, or current. |
+| `2`  | Usage.                   |
+| `3`  | `bd` unavailable.        |
+| `4`  | Bead not found.          |
+| `29` | Stamp refused.           |
+
+## `pb drain stamp-refuse`
+
+Parks a packet whose stamp check refused.
+
+```
+pb drain stamp-refuse --bead <id> --repo <abs-canonical-clone> [--actor <actor>] [--branch <b>]
+  [--docket-comment <auto|skip>] [--dir <path>] [--json]
+```
+
+The ownership guard comes first: a bead assigned to anyone but `--actor` (or nobody) exits `11` and
+nothing is written. Then, in order: the worktree is reclaimed as `pb drain reclaim` does (a failure
+never blocks the park); ONE `bd update` sets `--status deferred` (never `open`; no label, no
+dependency) with the assignee cleared, guarded by `--if-assignee`, and `pd_stale=<docket pd_rev>`
+only when unset; the docket gets the comment `stamp check refused <id> (pd_curated_rev=<n>,
+pd_rev=<R>): reconcile owed (...)`, deduplicated on its full text (a new `pd_rev` posts again). No
+docket: `pd_stale` and the comment are skipped, the bead is still deferred and released, and the
+exit is `30`. Re-running is safe.
+
+First line: `outcome=deferred reclaim=<removed|none|kept-dirty|kept-commits|commented|failed>
+pd_stale=<set|kept|skipped> docket_comment=<posted|already|skipped|failed|no-docket> released=<yes|no>`.
+
+| Exit | Meaning                                                                               |
+| ---- | ------------------------------------------------------------------------------------- |
+| `0`  | Deferred, released and recorded.                                                      |
+| `1`  | The defer failed (`released=no`).                                                     |
+| `2`  | Usage.                                                                                |
+| `3`  | `bd` unavailable.                                                                     |
+| `4`  | Bead not found.                                                                       |
+| `11` | Not mine.                                                                             |
+| `30` | Deferred and released, but the docket comment or `pd_stale` is missing, or no docket. |
+
+## `pb drain land-status`
+
+Reports whether `pg-git-lander` holds a stopped land for the work branch.
+
+```
+pb drain land-status --bead <id> --repo <abs-canonical-clone> [--branch <b>] [--json]
+```
+
+Runs `pg-git-lander status <branch> --json --repo <repo>` (the branch is positional there; the
+default is `drain/<bead>`). The `next[]` entries of a stopped land are printed as given, one `next:
+<entry>` line each: the verb never composes continue or abort commands, the tool names its own. A
+lock held by a running land is information (`busy=yes`), never a stopped land.
+
+First line: `stopped=none busy=<yes|no>`, or `stopped=yes op=<id> operation=<land|rebase>
+branch=<b> stage=<s> reason="..."` followed by the `next:` lines.
+
+| Exit | Meaning                      |
+| ---- | ---------------------------- |
+| `0`  | No stopped land.             |
+| `2`  | Usage.                       |
+| `3`  | `pg-git-lander` unavailable. |
+| `31` | A stopped land exists.       |
+
 ## `pb drain claim-next`
 
 Selects, claims and probes the next ready bead, then prints the compact understand projection.
