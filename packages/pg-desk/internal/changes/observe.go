@@ -38,7 +38,8 @@ type TypeFlow struct {
 	// Repeated is RepeatedDegraded(Stats) restricted to entities that still
 	// exist: a stored entity row or a failed-ingest entry. A degraded run of
 	// an entity with neither can never be cleared by a successful hydration,
-	// so it is not reported.
+	// so it is not reported. A stored PR the age sweep never selects is dropped
+	// once its degraded run is older than the sweep bound.
 	Repeated map[string]DegradedEntity
 }
 
@@ -130,6 +131,7 @@ func Observe(ctx context.Context, st *store.Store, now time.Time, maxAge time.Du
 		addType(t)
 	}
 
+	var sweepable map[string]bool // read on first need
 	flow := Flow{Migrated: true, IngestFailed: len(failures)}
 	retryable := 0
 	for _, f := range failures {
@@ -171,9 +173,24 @@ func Observe(ctx context.Context, st *store.Store, now time.Time, maxAge time.Du
 			Stats:    stats,
 			Repeated: RepeatedDegraded(stats),
 		}
-		for id := range tf.Repeated {
+		for id, e := range tf.Repeated {
 			if !live[t+"\x00"+id] && !pendingIngest[id] {
 				delete(tf.Repeated, id)
+				continue
+			}
+			// A stored PR the age sweep never selects (no open anchor) is
+			// re-read only by a change event; once its degraded run is older
+			// than the sweep bound nothing is going to clear it, so it is no
+			// longer reported.
+			if t == "pr" && !pendingIngest[id] && agedOut(e.Since, now, maxAge) {
+				if sweepable == nil {
+					if sweepable, err = st.SweepablePRIDs(ctx); err != nil {
+						return Flow{}, err
+					}
+				}
+				if !sweepable[id] {
+					delete(tf.Repeated, id)
+				}
 			}
 		}
 		for _, k := range counts { // already sorted by (kind, origin)
@@ -227,4 +244,11 @@ func SweepInputsForTier(cfg *config.Config, tf TypeFlow, tier string) SweepInput
 		in.MaxAge = cfg.ReconcileAge()
 	}
 	return in
+}
+
+// agedOut reports whether a degraded run that began at since (RFC3339) is
+// older than maxAge at now. An unparseable time is never aged out.
+func agedOut(since string, now time.Time, maxAge time.Duration) bool {
+	t, err := time.Parse(time.RFC3339, since)
+	return err == nil && now.Sub(t) > maxAge
 }

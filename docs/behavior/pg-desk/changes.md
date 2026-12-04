@@ -744,7 +744,12 @@ the daemon's own kinds apply.
 - Each hydration is counted in the store's `meta` table (`change_flow.hydrations.<type>`,
   `change_flow.hydration_failures.<type>`, `change_flow.occ_retries.<type>`, and the per-entity
   `change_flow.degraded.<type>` set) for `status`, `doctor` and `/metrics`; an entity degraded in
-  two consecutive hydrations counts as repeatedly degraded.
+  two consecutive hydrations counts as repeatedly degraded. A degraded entry of a stored `pr` that the
+  PR age sweep can never select (no open anchor, or a hidden PR still stored as open) is dropped from
+  the reported repeated-degraded view once its degraded run began more than `sweep.max_age` ago: nothing
+  re-reads such a PR except a new change event, so the entry would otherwise hold
+  `pg_desk_repeated_degraded_entities{type="pr"}` above 0 for ever. A swept PR keeps being reported, and
+  the entry itself stays in the meta map until the PR next hydrates cleanly.
 - **Per-query listing status.** After every real (non-`--cached`) call, for each watched query the
   call consulted, `changes` writes the store `meta` key `change_flow.listing.<type>.<query>`
   holding the JSON `{"status": ..., "reason": ..., "at": ...}`: `status` is `ok`, `degraded` or

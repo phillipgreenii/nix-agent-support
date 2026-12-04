@@ -187,6 +187,24 @@ func (s *Store) SweepPRAnchors(ctx context.Context, now time.Time, maxAge, retry
 	return ids, nil
 }
 
+// SweepablePRIDs is the set of stored PRs the age sweep can ever select: a
+// stored row with an open anchor, other than a hidden PR still stored as open.
+// A stored PR outside it is never re-read on a clock, so nothing but a new
+// change event can clear its degraded entry.
+func (s *Store) SweepablePRIDs(ctx context.Context) (map[string]bool, error) {
+	prs, err := s.loadAnchorPRs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for id, p := range prs {
+		if p.present && (!p.hidden || p.closed) {
+			out[id] = true
+		}
+	}
+	return out, nil
+}
+
 // SweptPR is one PR the age sweep selected. Finished is true for a PR (hidden
 // or visible) whose stored row says merged or closed: re-hydrating it sends no
 // change event to the decider, so the sweep has to announce it instead.

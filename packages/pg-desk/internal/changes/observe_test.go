@@ -225,3 +225,36 @@ func TestObserveDropsRepeatedDegradedOfEntityNeverHydratedAgain(t *testing.T) {
 		}
 	}
 }
+
+// A stored PR with no open anchor is never re-read by the age sweep, so once
+// its degraded run is older than the sweep bound nothing can clear it: it
+// leaves the reported view. A fresh run of such a PR stays reported.
+func TestObserveDropsAgedRepeatedDegradedOfStoredPRWithoutAnchor(t *testing.T) {
+	st := seedObserve(t)
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		RecordHydration(ctx, st, "pr", "o/r#1", pipeline.EntityChangeResult{Degraded: "issue show"}, nil)
+	}
+	for _, tc := range []struct {
+		name   string
+		now    time.Time
+		maxAge time.Duration
+		want   bool
+	}{
+		{"run within the sweep bound stays", time.Now(), 6 * time.Hour, true},
+		{"run older than the sweep bound is dropped", time.Now().Add(7 * time.Hour), 6 * time.Hour, false},
+	} {
+		flow, err := Observe(ctx, st, tc.now, tc.maxAge)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tf := range flow.Types {
+			if tf.Type != "pr" {
+				continue
+			}
+			if _, ok := tf.Repeated["o/r#1"]; ok != tc.want {
+				t.Errorf("%s: Repeated = %+v, want kept=%v", tc.name, tf.Repeated, tc.want)
+			}
+		}
+	}
+}
