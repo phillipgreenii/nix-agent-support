@@ -111,7 +111,7 @@ check_sites() {
 @test "dispatch sites point at the rule" {
   run check_sites "$work"
   [ "$status" -eq 0 ]
-  sed -i.bak '0,/Which agent receives a drain dispatch/s//X/' "$work/skills/drain-one/references/delegate.md"
+  sed -i.bak 's/Which agent receives a drain dispatch/X/g' "$work/skills/drain-one/references/delegate.md"
   run check_sites "$work"
   [ "$status" -ne 0 ]
 }

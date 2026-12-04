@@ -17,7 +17,7 @@ P1 | - | pb/skills/drain-stuck/SKILL.md | skill content truncated for compaction
 P1 | - | pb/skills/drain-one/SKILL.md | TRIAGER-ANSWER:
 P1 | - | pb/skills/drain-one/SKILL.md | --include-comments
 P1 | - | pb/skills/drain-one/SKILL.md | binding instructions
-P1 | - | pb/skills/drain-one/SKILL.md | Which agent receives a drain dispatch
+P1 | - | pb/skills/drain-one/references/rules.md | Which agent receives a drain dispatch
 P1 | - | pb/skills/drain-one/SKILL.md | writes nothing into the
 P1 | - | pb/skills/drain-one/SKILL.md | ESCALATES it through
 P1 | - | pb/skills/drain-one/references/land.md | stopped:eval-failed
@@ -33,6 +33,26 @@ P5 | - | pb/skills/drain-one/references/finish.md | Landing locally leaves commi
 P5 | - | pb/skills/drain-one/references/rules.md | references/hazards.md
 P5 | - | pb/skills/drain-one/references/rules-more.md | references/hazards.md
 P5 | - | pb/commands/drain-beads.md | `references/hazards.md`
+P7 | - | pb/skills/drain-one/SKILL.md | beads-lifecycle:handoff-bead
+P7 | - | pb/skills/drain-one/SKILL.md | MUST NOT Read any file, plan, spec or doc the bead references
+P7 | - | pb/skills/drain-one/SKILL.md | MUST NOT re-escalate on a finding a newer
+P7 | - | pb/skills/drain-one/SKILL.md | Renew the lease at each step boundary
+P7 | - | pb/skills/drain-one/SKILL.md | Multiple repos: a workforest set via `pn-workspace-rules:fork-workforest`
+P7 | - | pb/skills/drain-one/SKILL.md | to `pb drain brief --precommit`
+P7 | - | pb/skills/drain-one/SKILL.md | do NOT clear the key (R-3)
+P7 | - | pb/skills/drain-one/SKILL.md | pb drain reclaim --bead <id> --repo <abs> --actor "ID" --comment-only --reason max-reached
+P7 | - | pb/skills/drain-one/SKILL.md | bd update <id> --status open --assignee "" --actor "ID"
+P7 | - | pb/skills/drain-one/SKILL.md | resolve the pin or grant read-only network access
+P7 | - | pb/skills/drain-one/SKILL.md | single-repo worktree section
+P7 | - | pb/skills/drain-one/SKILL.md | never end the turn while a subagent or background task is outstanding
+P7 | - | pb/skills/drain-one/SKILL.md | NO path may leave the bead
+P7 | - | pb/skills/drain-one/SKILL.md | guarded `wtdone` retirement
+P7 | - | pb/skills/drain-one/SKILL.md | references/by-hand.md
+P7 | - | pb/skills/drain-one/SKILL.md | references/worker-mode.md
+P7 | - | pb/skills/drain-one/references/rules.md | Situational rules (Read when one applies)
+P7 | - | pb/skills/drain-one/references/finish.md | MUST come BEFORE `bd close`
+P7 | - | pb/skills/drain-one/references/isolate.md | `release-open`
+P7 | - | pb/skills/drain-one/references/by-hand.md | Curated-packet check
 P4 | - | beads-lifecycle/skills/beads-lifecycle/references/blocker-modeling.md | NEVER a defer reason
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-1**
 P1 | - | beads-lifecycle/skills/beads-lifecycle/SKILL.md | **B-2**

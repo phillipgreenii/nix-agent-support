@@ -1,6 +1,22 @@
 # drain-one reference: FINISH rules (step 7)
 
-Read in full when a workforest set is being retired, when anything wants to force a teardown, or when a land left commits unpushed. `ID`, `<work-branch>` and the release policy are defined in `SKILL.md`.
+Read in full at step 7 of `SKILL.md`, before cleaning up or closing. `ID`, `<work-branch>` and the release policy are defined in `SKILL.md`.
+
+## What to do by status
+
+| Report status                       | Cleanup                                                                                                                                                                                       | Close or gate                                                                                                                   |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `done`, strategy `ff-merge-to-main` | pg-gwm path (`isolation=pg-gwm`): `pb drain release --bead <id> --repo <abs> --landed ff-merge`. Legacy path: the guarded `wtdone` retirement; a set: `pn-workspace-rules:cleanup-workforest` | `bd close <id> --reason "<short note>" --actor "ID"`                                                                            |
+| `done`, strategy `pull-request`     | KEEP the worktree and branch on the legacy path (the handler's PR-4: review feedback needs them); pg-gwm path: `pb drain release ... --landed pull-request` keeps the branch                  | the same `bd close`                                                                                                             |
+| `done-pending-apply-verification`   | the same cleanup as `done`                                                                                                                                                                    | `pb gate attach-verified-child` per `references/post-deploy-gate.md`: exit 0 then close; exit 5 or 21 means do NOT close, STUCK |
+
+`pb drain release` prints `outcome=released|none`: `none` (no lease) means the legacy cleanup applies. It never deletes a branch. A non-zero exit because the worktree holds unsaved work is not forced: save the work, or route to STUCK, whose RECLAIM expires the lease. Never run the legacy teardown for a pg-gwm worktree.
+
+The legacy teardown (`wtdone`, called by `ff-merge-to-main` and by `cleanup-workforest`) refuses, naming PIDs, while a process on its blocking allow-list (`claude`, `git`, shells, `python*`, editors, `go`, `nix`) is anchored in the worktree, such as this session's own shell. Do not force it: leave the worktree and branch in place and, if it recurs, route to STUCK.
+
+Closing a bead that carries the `worktree-review` label (the projection prints `labels:`): the cleanup `bd update ... --remove-label worktree-review` MUST come BEFORE `bd close`, because `bd close` accepts neither `--remove-label` nor `--priority` (W-6, `references/worktree-review.md` of `beads-lifecycle`).
+
+## Workforest teardown order
 
 - Land-then-teardown is ORDERED for a workforest set: every member repo MUST land
   before the set is retired, and the bead MUST NOT be closed while any member is
@@ -10,6 +26,9 @@ Read in full when a workforest set is being retired, when anything wants to forc
   NOT be used to force teardown past one: that discards work no other copy holds,
   and only an operator MAY authorize it. A member that cannot land leaves the set IN
   PLACE and routes to STUCK.
+
+## Unpushed commits
+
 - Landing locally leaves commits unpushed. That is expected and MUST NOT be reported:
   no heading, no probe output, no counts, no remediation path. In a `pn` workspace it never
   blocks a bead (build/apply use local-clone overrides) and MUST NOT park, defer, or

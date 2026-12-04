@@ -104,9 +104,9 @@ check_lander() {
 }
 
 check_version() {
-  local root="$1" toks tok f line
+  local root="$1" toks tok f
   toks="$( (
-    cd "$root" && grep -ohE 'drain-sc-v[0-9]+' "$IMPL" "$LANDER" "$DELEGATE" "$LAND"
+    cd "$root" && grep -ohE 'drain-sc-v[0-9]+' "$IMPL" "$LANDER"
     grep -ohE 'BriefVersion = "drain-sc-v[0-9]+"' "${BRIEF_GO:-$brief_go}" | grep -oE 'drain-sc-v[0-9]+'
   ) | sort -u)"
   [ -n "$(grep -E 'BriefVersion = "drain-sc-v[0-9]+"' "${BRIEF_GO:-$brief_go}")" ] || {
@@ -124,19 +124,22 @@ check_version() {
       return 1
     }
   done
+  # The fixed agent-pointer sentence is printed by `pb drain brief` (the Go source is the one copy),
+  # so the two references name the verb instead of carrying the sentence.
+  has_all "$(cat "$root/$DELEGATE")" 'pb drain brief --role implementer' || return 1
+  has_all "$(cat "$root/$LAND")" 'pb drain brief --role lander' || return 1
   for f in "$DELEGATE" "$LAND"; do
-    [ "$(grep -cF -- "$FIXED" "$root/$f")" -eq 1 ] || {
-      echo "$f: want exactly one fixed-sentence line"
+    if grep -qF -- "$FIXED" "$root/$f"; then
+      echo "$f: carries a copy of the fixed sentence"
       return 1
-    }
-    line="$(grep -F -- "$FIXED" "$root/$f")"
-    has_all "$line" 'lacks the line "Standing constraints version: drain-sc-v' \
-      'Read <AGENT-FILE> first' 'first and follow its Standing constraints' \
-      'if that Read fails, report stuck and change nothing.' || {
-      echo "$f: fixed sentence incomplete"
-      return 1
-    }
+    fi
   done
+  has_all "$(cat "${BRIEF_GO:-$brief_go}")" 'lacks the line "Standing constraints version: %[1]s"' \
+    'first and follow its Standing constraints and Report block' \
+    'if that Read fails, report stuck and change nothing.' || {
+    echo "the Go sentence is incomplete"
+    return 1
+  }
 }
 
 # The UNCURATED span of delegate.md, with the fixed-sentence line removed.
@@ -222,8 +225,8 @@ check_moved() {
   [ "$status" -eq 0 ]
 }
 
-@test "version mutant: bumping only the quoted token in land.md is caught" {
-  replace "$work/$LAND" '"Standing constraints version: drain-sc-v2"' '"Standing constraints version: drain-sc-v3"'
+@test "version mutant: bumping the version only in the lander definition is caught" {
+  replace "$work/$LANDER" 'Standing constraints version: drain-sc-v2' 'Standing constraints version: drain-sc-v3'
   run check_version "$work"
   [ "$status" -ne 0 ]
   [[ "$output" == *"disagree"* ]]
@@ -243,11 +246,25 @@ check_moved() {
   [[ "$output" == *"no BriefVersion constant"* ]]
 }
 
-@test "version mutant: deleting the Read clause is caught" {
-  strip "$work/$DELEGATE" 'Read <AGENT-FILE> first and '
+@test "version mutant: deleting the Read clause from the Go sentence is caught" {
+  strip "$brief_go" 'if that Read fails, report stuck and change nothing.'
   run check_version "$work"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"missing: Read <AGENT-FILE> first"* ]]
+  [[ "$output" == *"missing: if that Read fails"* ]]
+}
+
+@test "version mutant: dropping the brief verb from delegate.md is caught" {
+  strip "$work/$DELEGATE" 'pb drain brief --role implementer'
+  run check_version "$work"
+  [ "$status" -ne 0 ]
+  [ "$output" = "missing: pb drain brief --role implementer" ]
+}
+
+@test "version mutant: a pasted copy of the fixed sentence in land.md is caught" {
+  insert_after "$work/$LAND" '# drain-one reference: LAND' 'Standing constraints version drain-sc-v2: stale copy'
+  run check_version "$work"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"carries a copy of the fixed sentence"* ]]
 }
 
 @test "moved rules left the UNCURATED span; the shared statuses section stands outside it" {
@@ -293,7 +310,7 @@ check_moved() {
 check_split() {
   local d="$1/skills/drain-one/references" size
   size=$(($(wc -c <"$d/rules.md") + $(wc -c <"$d/delegate.md")))
-  [ "$size" -le 13000 ] || {
+  [ "$size" -le 8000 ] || {
     echo "core rules.md + delegate.md too large: $size"
     return 1
   }

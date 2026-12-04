@@ -148,10 +148,10 @@ mutant_dir() {
 
 @test "lint mutant: bare .data[0] in the curated-packet check is caught" {
   mutant_dir
-  mutate "$M/skills/drain-one/references/delegate.md" "${PRELUDE}[0].metadata.pd_curated_rev" ".data[0].metadata.pd_curated_rev"
+  mutate "$M/skills/drain-one/references/by-hand.md" "${PRELUDE}[0].metadata.pd_curated_rev" ".data[0].metadata.pd_curated_rev"
   run lint "$M"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"delegate.md"* ]]
+  [[ "$output" == *"by-hand.md"* ]]
 }
 
 @test "lint mutant: bare .data in the step 5 repeat-key probe is caught" {
@@ -195,8 +195,8 @@ mutant_dir() {
   [ "$output" = "tst-plain" ]
 }
 
-@test "delegate.md curated-packet check: non-null for a packet, null otherwise, same in both shapes" {
-  cmd="$(grab skills/drain-one/references/delegate.md "Curated-packet check" 2)"
+@test "by-hand.md curated-packet check: non-null for a packet, null otherwise, same in both shapes" {
+  cmd="$(grab skills/drain-one/references/by-hand.md "Curated-packet check" 2)"
   [ -n "$cmd" ]
   both_shapes "$cmd" id=tst-cur
   [ "$output" = "3" ]
@@ -204,8 +204,8 @@ mutant_dir() {
   [ "$output" = "null" ]
 }
 
-@test "delegate-curated.md stamp-refusal metadata read agrees in both shapes" {
-  cmd="$(grab skills/drain-one/references/delegate-curated.md "{parent, metadata}")"
+@test "by-hand.md stamp-refusal metadata read agrees in both shapes" {
+  cmd="$(grab skills/drain-one/references/by-hand.md "{parent, metadata}")"
   both_shapes "$cmd" id=tst-cur
   [ "$(jq -r '.metadata.pd_curated_rev' <<<"$output")" = "3" ]
 }
@@ -294,14 +294,14 @@ projection_has_both_comments() {
 }
 
 @test "drain-one UNDERSTAND projection prints every comment, identically in both shapes" {
-  cmd="$(grab skills/drain-one/SKILL.md "--json --include-comments | jq -r")"
+  cmd="$(grab skills/drain-one/references/by-hand.md "--json --include-comments | jq -r")"
   [[ "$cmd" == "bd show <id> --json --include-comments | jq -r "* ]]
   both_shapes "$cmd" id=tst-tri
   projection_has_both_comments
 }
 
 @test "projection mutant: dropping --include-comments loses the comments (the assertion bites)" {
-  cmd="$(grab skills/drain-one/SKILL.md "--json --include-comments | jq -r")"
+  cmd="$(grab skills/drain-one/references/by-hand.md "--json --include-comments | jq -r")"
   cmd="${cmd/ --include-comments/}"
   [[ "$cmd" != *"--include-comments"* ]]
   for shape in bare envelope; do

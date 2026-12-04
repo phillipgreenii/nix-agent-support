@@ -30,6 +30,9 @@ CONSUMERS=(
   pb/skills/drain-one/references/land.md
   pb/skills/drain-one/references/post-deploy-gate.md
   pb/skills/drain-one/references/delegate.md
+  pb/skills/drain-one/references/by-hand.md
+  pb/skills/drain-one/references/isolate.md
+  pb/skills/drain-one/references/worker-mode.md
   pb/skills/pb-gate-lifecycle/SKILL.md
   pb/commands/drain-beads.md
   pb/commands/unblock-human-beads.md
