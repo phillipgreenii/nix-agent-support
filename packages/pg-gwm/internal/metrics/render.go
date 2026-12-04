@@ -17,6 +17,11 @@ import (
 // Prefix is the metric namespace.
 const Prefix = "pg_gwm_"
 
+// FreshnessNS is the metric prefix of the background collector's freshness
+// series, which the exporter writes next to Render's output
+// (pg_gwm_collector_last_success_timestamp_seconds and its siblings).
+const FreshnessNS = "pg_gwm_collector"
+
 // Statuses are the worktree statuses a gauge series is always exported for, so
 // a status with no worktrees reads 0 instead of vanishing.
 var Statuses = []string{

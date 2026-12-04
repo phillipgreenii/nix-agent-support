@@ -1,12 +1,15 @@
 package metrics
 
 import (
+	"bytes"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/phillipgreenii/pg-gwm/internal/state"
+	"github.com/phillipgreenii/x/scrapesnap"
 )
 
 var metricToken = regexp.MustCompile(`pg_gwm_[a-z_]+`)
@@ -21,6 +24,10 @@ func exportedNames() map[string]bool {
 			LastReapAge: &age, Worktrees: map[string]int{}, Counters: &state.RepoCounters{},
 		}},
 	})
+	// The exporter also writes the collector's freshness series after Render.
+	var fresh bytes.Buffer
+	_ = scrapesnap.WriteFreshness(&fresh, FreshnessNS, scrapesnap.Freshness{LastSuccess: time.Unix(1, 0)})
+	out += fresh.String()
 	names := map[string]bool{}
 	for _, line := range strings.Split(out, "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -55,5 +62,16 @@ func TestGrafanaFilesOnlyReadExportedSeries(t *testing.T) {
 				t.Errorf("%s reads %s, which Render does not export", f, tok)
 			}
 		}
+	}
+}
+
+// The series list is not a wildcard: a token no one exports still fails.
+func TestExportedNamesRejectsUnknownSeries(t *testing.T) {
+	names := exportedNames()
+	if !names["pg_gwm_collector_last_success_timestamp_seconds"] {
+		t.Error("the collector freshness series are not counted as exported")
+	}
+	if names["pg_gwm_collector_not_a_series"] {
+		t.Error("an unexported series counted as exported")
 	}
 }

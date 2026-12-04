@@ -26,9 +26,6 @@ const (
 	// gitBudget is the share of a pass that git-derived values may use, so the
 	// file-derived gauges are always written before the pass ends.
 	gitBudget = 40 * time.Second
-	// freshnessNS is the metric prefix of the Poller's freshness series
-	// (pg_gwm_collector_last_success_timestamp_seconds and its siblings).
-	freshnessNS = "pg_gwm_collector"
 )
 
 // collector reads the configuration and the user-level state paths at
@@ -64,7 +61,7 @@ func (a *app) metricsHandler(p *scrapesnap.Poller[metrics.Snapshot]) http.Handle
 		if snap, ok := p.Holder().Load(); ok {
 			fmt.Fprint(w, metrics.Render(snap))
 		}
-		_ = scrapesnap.WriteFreshness(w, freshnessNS, p.Freshness())
+		_ = scrapesnap.WriteFreshness(w, metrics.FreshnessNS, p.Freshness())
 	})
 	return mux
 }
