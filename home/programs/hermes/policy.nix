@@ -257,6 +257,64 @@ rec {
     ];
     pg-claude-control = [ "" ];
     tmux = [ "send-keys" ];
+    # Read-only outside Hermes's own home: every pg-desk and pg-connector verb that writes
+    # (the store, the change-log cursors, the caches, a backend such as mail or an issue
+    # tracker). Enforced HERE, never by pg-desk's safe-verbs.txt, which is not a read-only
+    # list. The verbs run under the typed groups too (`pg-desk pr hide`), which the
+    # `<cmd> * <verb>*` form covers. The reads Hermes uses (focus show --no-store, attention
+    # list, calendar list, ...) are not listed. Regenerate by reading the two tools' cobra
+    # commands.
+    pg-desk = [
+      # triage-board annotations
+      "hide"
+      "unhide"
+      "wip"
+      "annotate"
+      "suppress"
+      "unsuppress"
+      "feedback set"
+      "link add"
+      "link remove"
+      # the daily focus plan (`focus show` stays allowed)
+      "focus select"
+      "focus pull"
+      "focus close"
+      "focus replan"
+      # change-feed cursors and consumer registrations
+      "changes"
+      "changes-ack"
+      "consumer forget"
+      # store writes and re-interpretation
+      "force-review"
+      "reinterpret"
+      "run"
+      "refresh"
+      "backfill-backend"
+      "lane-record"
+      "mark-inactive"
+      "heartbeat"
+    ];
+    pg-connector = [
+      "mail archive"
+      "mail unarchive"
+      "mail mark-read"
+      "mail mark-unread"
+      "issue create"
+      "issue comment"
+      "issue transition"
+      "issue update"
+      "issue close"
+      "pr review submit"
+      "pr refresh"
+      "ci rerun-failed"
+      # delta-ledger cursors, on every capability (`pr changes`, `issue changes`, ...)
+      "changes"
+      "changes-ack"
+      "cache clear"
+      "ledger clear"
+      "scm worktree add"
+      "scm worktree remove"
+    ];
     gh = [
       "pr create"
       "pr merge"
