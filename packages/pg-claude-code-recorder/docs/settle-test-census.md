@@ -1,0 +1,352 @@
+# Settle test census
+
+Census of the tests of `internal/settle`: which tests build a real store, copier, parser or file
+system, where each baseline test goes in the settle ports plan, and the measurement table every phase
+appends a row to. Everything between the census markers below is generated; nobody hand-edits it. The
+`## Measurements` section at the end is hand-appended, one row per phase or packet.
+
+## Commands
+
+Every command runs from `packages/pg-claude-code-recorder`.
+
+**(a) The census command.** It rewrites only the generated section below (live counts, destination
+breakdown, destination table) and leaves this header and the Measurements section as they are. A re-run
+keeps each baseline row (destination and subject) as phase 0 wrote it: tests added later are not rows of
+the table, and the live counts and the real count are recomputed.
+
+```bash
+go run ./scripts/settlecensus
+```
+
+Two runs give identical output (`go run ./scripts/settlecensus -stdout` prints the file without writing
+it, so `diff <(go run ./scripts/settlecensus -stdout) docs/settle-test-census.md` is empty after a run).
+The per-test subject judgement that rules 1, 3 and 4 need is the committed input
+`scripts/settlecensus/subjects.tsv` (test name, then `real:<category>`, `stage-decision` or
+`ledger-effects`).
+
+**(b) The tag-only test-listing commands.** A tag set is counted as the tests only that tag adds: the
+default list is subtracted from the `-tags T` list, so the five counts sum to the total and no test is
+counted twice. Default (the unit tier):
+
+```bash
+go test -list '.*' ./internal/settle | rg '^Test' | sort
+```
+
+Tag-only, for each T in `integration`, `crashsweep`, `lockorder`, `soak` (bash):
+
+```bash
+T=integration
+comm -13 <(go test -list '.*' ./internal/settle | rg '^Test' | sort) <(go test -list '.*' -tags "$T" ./internal/settle | rg '^Test' | sort)
+```
+
+```bash
+T=crashsweep
+comm -13 <(go test -list '.*' ./internal/settle | rg '^Test' | sort) <(go test -list '.*' -tags "$T" ./internal/settle | rg '^Test' | sort)
+```
+
+```bash
+T=lockorder
+comm -13 <(go test -list '.*' ./internal/settle | rg '^Test' | sort) <(go test -list '.*' -tags "$T" ./internal/settle | rg '^Test' | sort)
+```
+
+```bash
+T=soak
+comm -13 <(go test -list '.*' ./internal/settle | rg '^Test' | sort) <(go test -list '.*' -tags "$T" ./internal/settle | rg '^Test' | sort)
+```
+
+Append `| rg -c '^Test'` to a command for its count.
+
+**(c) The mechanical purity test of rule 2.** The closure of a test is the body of the test function
+plus the body of every function declared in package settle (test or non-test file) that a body in the
+set calls, by name or as a method resolved by the type checker, followed transitively. A call to a
+function declared outside package settle, a call through a function-typed value, and a call through an
+interface adds nothing. The program type-checks package settle with the test files of one tag set and
+prints each closure body (go/printer output of the body, no comments):
+
+```bash
+go run ./scripts/settlecensus -closure TestChangedAgainstTable
+go run ./scripts/settlecensus -closure TestCrashSweep -tags crashsweep
+```
+
+Condition (a) is this rg over the printed closure (no hit means (a) holds; a token match, so `os.` does
+not match `pos.`):
+
+```bash
+go run ./scripts/settlecensus -closure TestChangedAgainstTable | rg -P '(^|[^A-Za-z0-9_.])(os\.|fs\.|sql\.|store\.Open|store\.Store|copier\.|settletest\.|fsx\.|newEnv\b|newRemoveEnv\b)'
+```
+
+Condition (b) is applied by the program with `go/types` to every function in the closure (the receiver,
+each parameter and each result): it fails when the type is, or contains through a pointer, slice,
+array, map, channel, struct field or the parameters and results of a function type, a pointer to a type
+declared in `internal/store`, `internal/settletest`, `internal/copier` or `internal/fsx`, or a pointer to
+`Settler` or `Doctor`; or when it is an interface type other than `error` and `fmt.Stringer`. A value of
+a struct type declared in `internal/store` is plain. The `*testing.T`, `*testing.B` and `testing.TB`
+parameter of the test function itself is ignored. A test is pure when (a) and (b) both hold.
+
+**(d) The rg that fills the subject column.** For a row whose destination is `moves to core table`, the
+subject is `decideAfterCheck` when this rg matches the test's printed closure, otherwise `stage-edge`;
+every other row has `-`:
+
+```bash
+go run ./scripts/settlecensus -closure TestHeldToLive | rg -P 'hold\(|settleLocked|settleBytes|settleClone|check_passed|(?i:regen)'
+```
+
+## Choices the census states
+
+- **How a test is matched to the real helpers.** A test builds a real harness when its closure (the
+  transitive set above, not only its own body) matches this rg over the printed closure, so a call to
+  `newEnv`, `newRemoveEnv` or `store.Open` made by a helper counts:
+  `(^|[^A-Za-z0-9_.])(newEnv\b|newRemoveEnv\b|store\.Open|copier\.New|parser\.New|settletest\.)`. A test
+  whose only file-system use is `t.TempDir()` or plain `os` calls does not count by that alone. The
+  real count adds the tests of the real-OS-semantics group (`real:os-semantics` in the subjects file)
+  that do not match it, such as the lsof cancellation test.
+- **Destination rules.** First match wins, in the order of the plan: (1) `stays real` when the test
+  builds a real harness (or is `real:os-semantics`) and its subject is a "What stays real" category
+  (`real:` class, or any integration, crashsweep, lockorder or soak tagged test that builds a real
+  harness); (2) `already pure` when it builds none of those and the purity test holds; (3) `moves to
+core table` when its class is `stage-decision`; (4) `moves to fake` when its class is
+  `ledger-effects`; otherwise `unclassified`, which MUST be zero.
+- **Bucket of a multi-tag file.** A test is bucketed by its file: `default` when the file is part of the
+  default build, otherwise the first tag of the order `integration`, `crashsweep`, `lockorder`, `soak`
+  whose build includes the file (`clone_darwin_integration_test.go` is `integration && darwin` and
+  counts as `integration`; `removal_helpers_test.go`, `integration || crashsweep`, holds no test).
+- **Load-average command.** `uptime`, the first of the three load averages (1 minute), read immediately
+  before each timed run.
+- **Per-test sum.** The sum of the `(N.NNs)` figures that `go test -v -count=1 ./internal/settle` prints
+  for each top-level test, over the same run's `PASS`/`FAIL` lines (`rg -o '^--- (PASS|FAIL): \S+ \(([0-9.]+)s\)'`),
+  reported beside the package time of the `ok` line.
+- **Measurement.** Wall time is `nice -n 10 go test -p 4 -count=1 ./internal/settle/...` from this
+  directory, plain and with `-race`, one at a time in the background, with the shared build cache; the
+  baseline is re-run back to back with a phase. The count is the primary measure; a wall-time change
+  inside the load noise is reported as "no change shown".
+
+<!-- prettier-ignore-start -->
+<!-- census:begin (generated by scripts/settlecensus; do not hand-edit) -->
+
+### Live counts (tag-only, from the closure analysis)
+
+| tag set | tests |
+| --- | --- |
+| default | 127 |
+| integration | 56 |
+| crashsweep | 4 |
+| lockorder | 2 |
+| soak | 1 |
+| total | 190 |
+
+Real count (live, every test function): 158
+
+### Destination breakdown (baseline rows)
+
+| destination | rows |
+| --- | --- |
+| stays real | 79 |
+| already pure | 32 |
+| moves to core table | 13 |
+| moves to fake | 66 |
+| unclassified | 0 |
+
+unclassified: 0
+
+### Destination table
+
+| file | test | build tag | destination | subject |
+| --- | --- | --- | --- | --- |
+| barrier_test.go | TestArchiveFlushFailureRefusesRemovalAsDurabilityBarrier | default | stays real | - |
+| blocker_prefetch_test.go | TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall | default | moves to fake | - |
+| changed_against_test.go | TestChangedAgainstTable | default | already pure | - |
+| changed_since_settle_test.go | TestChangedSinceSettleRefreshAndRemoveNeverCallAllGenerations | default | already pure | - |
+| changed_since_settle_test.go | TestChangedSinceSettleSnapshotFilesReadNoGeneration | default | moves to fake | - |
+| changed_since_settle_test.go | TestChangedSinceSettleStoreErrorOrderingDifference | default | moves to fake | - |
+| check_pure_test.go | TestAppendOriginalFailure | default | already pure | - |
+| check_pure_test.go | TestHeldHasNewWrites | default | already pure | - |
+| check_pure_test.go | TestHeldRecheckNotDue | default | already pure | - |
+| check_pure_test.go | TestParseBehindFailure | default | already pure | - |
+| check_pure_test.go | TestQuietAgeReached | default | already pure | - |
+| check_pure_test.go | TestSnapshotFailure | default | already pure | - |
+| check_pure_test.go | TestTornFactStale | default | already pure | - |
+| check_pure_test.go | TestTornTailVerdict | default | already pure | - |
+| clone_darwin_integration_test.go | TestRealClonefileSettleRestoresSharedBlocks | integration | stays real | - |
+| counts_test.go | TestReconcileDetectsAndHealsDriftedCounts | default | moves to fake | - |
+| counts_test.go | TestReconcileMetersARescuedSession | default | moves to fake | - |
+| counts_test.go | TestRemovedSessionsWithNoFilesAreCountedFromStageRows | default | moves to fake | - |
+| counts_test.go | TestWakeKeepsTheStageGaugesCurrent | default | moves to fake | - |
+| crashpoints_test.go | TestCrashAtEveryRemovalPointConverges | crashsweep | stays real | - |
+| crashpoints_test.go | TestExtractCrashPointsConverge | crashsweep | stays real | - |
+| crashsweep_test.go | TestCrashSweep | crashsweep | stays real | - |
+| decide_stage_test.go | TestDecideStageTable | default | already pure | - |
+| dirty_test.go | TestConcurrentDirtyCallsAreSafe | default | moves to fake | - |
+| dirty_test.go | TestDirtyDropsAFileThatBelongsToNoConversation | default | moves to fake | - |
+| dirty_test.go | TestDirtyOnAKnownFileAddsExactlyItsSessionWithoutAStoreQuery | default | moves to fake | - |
+| dirty_test.go | TestDirtyOnAnUnknownFileRebuildsOnceThenResolves | default | moves to fake | - |
+| dirty_test.go | TestFileSessionFollowsAFileThatMovesBetweenConversations | default | moves to fake | - |
+| dirty_test.go | TestLiveChangedIsRememberedOnceAndSignals | default | moves to fake | - |
+| dirty_test.go | TestTakeDirtyRebuildCountsItsRunLockWait | default | moves to fake | - |
+| dirty_test.go | TestTenDirtyCallsForOneSessionLeaveOneEntry | default | moves to fake | - |
+| doctor_cycle_test.go | TestCycleDueAt | default | already pure | - |
+| doctor_cycle_test.go | TestJournalDueOnlyEveryJournalEvery | default | already pure | - |
+| doctor_deps_test.go | TestDoctorRollingCycleFromNarrowDependencies | default | moves to fake | - |
+| doctor_deps_test.go | TestDoctorRunsFromNarrowDependencies | default | moves to fake | - |
+| doctor_lastseen_test.go | TestDoctorReadsLastSeenWithoutRacingTick | default | moves to fake | - |
+| doctor_missing_test.go | TestMissingBytesRepairable | default | already pure | - |
+| doctor_missing_test.go | TestSourceMatchesManifest | default | already pure | - |
+| doctor_rolling_test.go | TestBytesPerSliceZeroKeepsTheSynchronousPath | default | moves to fake | - |
+| doctor_rolling_test.go | TestRollingCycleReplaysTheJournalOnlyEveryJournalEvery | default | moves to fake | - |
+| doctor_rolling_test.go | TestRollingCycleStampsTheJournalWhenOnlyOrphanRecordsDiffer | default | moves to fake | - |
+| doctor_rolling_test.go | TestRollingIdleSliceRunsTheIdleStepOncePerSlice | default | moves to fake | - |
+| doctor_rolling_test.go | TestRollingRequeuesOnceThenDrops | default | already pure | - |
+| doctor_test.go | TestDoctorCleanWritesResultFileAndGauges | default | moves to fake | - |
+| doctor_test.go | TestDoctorSeesAJournalThatDisagreesWithTheIndex | default | stays real | - |
+| due_test.go | TestDueHeapDuplicatesCollapse | default | already pure | - |
+| due_test.go | TestDueHeapEmpty | default | already pure | - |
+| due_test.go | TestDueHeapKindsAreIndependent | default | already pure | - |
+| due_test.go | TestDueHeapOrdering | default | already pure | - |
+| due_test.go | TestDueHeapPopAllDueLeavesRest | default | already pure | - |
+| due_test.go | TestDueHeapPopBoundaryInclusive | default | already pure | - |
+| due_test.go | TestDueHeapReplaceOnPush | default | already pure | - |
+| groups_incremental_test.go | TestGroupsIncrementalEqualsFullRebuildAcrossChanges | default | moves to fake | - |
+| groups_incremental_test.go | TestGroupsRebuildsFullyWhenTheTrackerReportsFull | default | moves to fake | - |
+| groups_incremental_test.go | TestOnlyGroupsFullReadsAllFilesAndPaths | default | already pure | - |
+| groups_tick_soak_test.go | TestSoakGroupsTickReadsOnlyWhatChanged | soak | stays real | - |
+| hash_alloc_test.go | TestHashReaderReusesItsBuffer | default | already pure | - |
+| lastseen_append_test.go | TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones | default | moves to fake | - |
+| lastseen_batch_test.go | TestLastSeenBatchedEqualsPerFileComputation | default | moves to fake | - |
+| lastseen_batch_test.go | TestLastSeenSkipsLiveAndUnchangedConversations | default | moves to fake | - |
+| lastseen_batch_test.go | TestNewestBatchesUncachedFiles | default | moves to fake | - |
+| lockorder_test.go | TestLockOrderDirtyAndLiveChangedTakeNoRunLock | lockorder | stays real | - |
+| lockorder_test.go | TestLockOrderRunThenCopierAndNoStall | lockorder | stays real | - |
+| model_sequence_test.go | TestModelSequence | crashsweep | stays real | - |
+| oracle_integration_test.go | TestEventLoopMatchesTheFullScan | integration | stays real | - |
+| oracle_integration_test.go | TestEventLoopMatchesTheFullScanOnSeededScripts | integration | stays real | - |
+| quarantine_gauge_cache_test.go | TestGaugeQuarantineDirsWalksRarelyAndAfterARemoval | default | stays real | - |
+| removal_caps_test.go | TestRemovalCap | default | already pure | - |
+| removal_due_test.go | TestRemovalDueBoundaries | default | already pure | - |
+| removal_due_test.go | TestRemoveOfNothingStillRecordsARun | default | moves to fake | - |
+| removal_gauge_approx_test.go | TestRemoveRefusesWhatTheApproximateGaugeCountsAsReady | default | moves to fake | - |
+| removal_gauge_wake_test.go | TestQuarantineRestoreRefreshesTheRemovalGaugesOnTheNextWake | default | moves to fake | - |
+| removal_gauge_wake_test.go | TestRemovalGaugesRefreshOnTheFiveMinuteTimer | default | moves to fake | - |
+| removal_gauge_wake_test.go | TestRemovalRefreshesTheGaugesOnceAndMatchesTheScan | default | moves to fake | - |
+| removal_gauge_wake_test.go | TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges | default | moves to fake | - |
+| remove_hash_gate_test.go | TestRemovalIgnoresTheBadLineRateAndTheArchiveReparsesIdentically | default | stays real | - |
+| remove_hash_gate_test.go | TestRemovalStillRefusesAHashMismatch | default | moves to fake | - |
+| remove_test.go | TestCloneModeRemovalWritesAndVerifiesTheArchiveFromTheClone | default | moves to fake | - |
+| remove_test.go | TestCrashAfterQuarantineWithANewProcessRestores | default | stays real | - |
+| remove_test.go | TestDryRunReportsSkipsWithCountsByReason | default | moves to fake | - |
+| remove_test.go | TestDryRunWorksWhileDisabledAndChangesNothing | default | moves to fake | - |
+| remove_test.go | TestExdevRefusesRemovalAndLeavesTheFileUntouched | default | stays real | - |
+| remove_test.go | TestFileCreatedAtTheOriginalPathIsNeverOverwritten | default | stays real | - |
+| remove_test.go | TestHardLinkedFileIsSkippedAndTheOtherLinkUntouched | default | stays real | - |
+| remove_test.go | TestHeldListsStableColumnsAndRemedy | default | moves to fake | - |
+| remove_test.go | TestHolderFoundRestoresTheFile | default | stays real | - |
+| remove_test.go | TestLiveProcessBlocksRemoval | default | moves to fake | - |
+| remove_test.go | TestNewWritesAfterPendingReturnToQuiet | default | moves to core table | decideAfterCheck |
+| remove_test.go | TestOrphanInTheQuarantineIsLoggedAndKept | default | stays real | - |
+| remove_test.go | TestQuarantineWriteThroughAHeldDescriptorRestores | default | stays real | - |
+| remove_test.go | TestQuarantinedFileCreatesNoPathRecordOrRename | default | moves to fake | - |
+| remove_test.go | TestRegistryNamingTheSessionBlocksRemoval | default | moves to fake | - |
+| remove_test.go | TestRemovalKeepsTheDocumentedOrderAndTheBytes | default | moves to fake | - |
+| remove_test.go | TestRemovalOffByDefaultAndTickNeverRemoves | default | moves to fake | - |
+| remove_test.go | TestRemovalThirtyDayBoundaryBothSides | default | moves to core table | decideAfterCheck |
+| remove_test.go | TestRemovedStaysRemovedAcrossTheNextEvaluate | default | moves to core table | decideAfterCheck |
+| remove_test.go | TestWhereBlockedByAndClear | default | moves to fake | - |
+| remove_test.go | TestWriteBetweenRehashAndUnlinkIsACountedRace | default | stays real | - |
+| remove_test.go | TestWriteThroughAHardLinkMadeAfterTheRenameIsDetected | default | stays real | - |
+| remove_unrecorded_test.go | TestRemovalIgnoresAStaleRecordedScratchpadFileThatChanged | default | moves to fake | - |
+| remove_unrecorded_test.go | TestRemovalLeavesAnUnrecordedScratchpadFileAndItsDirectory | default | moves to fake | - |
+| runlock_ctx_test.go | TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld | default | moves to fake | - |
+| runlock_yield_test.go | TestSlowRunLockWaitNamesTheHolder | default | moves to fake | - |
+| runlock_yield_test.go | TestYieldRunOnlyForQueuedCallersAfterTheSlice | default | moves to fake | - |
+| schedule_test.go | TestScheduleDecision | default | already pure | - |
+| sessionref_test.go | TestSettleReadsThroughSessionRefEqualTheTextSessionPath | default | moves to fake | - |
+| sessionref_test.go | TestSettleSessionRefQueryPlansSearchTheSessionRefIndex | default | stays real | - |
+| settle_test.go | TestByteSettleBoundaryAndIdenticalReads | default | stays real | - |
+| settle_test.go | TestCloneFullHashCatchesSameSizeSameTailEdit | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestCloneModeReclonesAndKeepsCopy | default | stays real | - |
+| settle_test.go | TestCloneModeSettleReportsPrivateSizeBeforeAndAfter | default | moves to fake | - |
+| settle_test.go | TestCloneWriteBetweenCheckAndCloneDiscards | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestGauges | default | moves to fake | - |
+| settle_test.go | TestHeldRecheckIntervalAndRelease | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestHeldToLive | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestLeftoverTemporaryArchiveIsRemoved | default | moves to fake | - |
+| settle_test.go | TestLiveProcessBlocks | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestLowSpaceDoesNotSettleEarlyAndNeverRemoves | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestLowSpaceDoesNotSettleEarlyInEventMode | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestNewWritesReturnToQuietAndTailIsAnotherSegment | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestOnDemandRecheck | default | moves to core table | decideAfterCheck |
+| settle_test.go | TestRegistryVersionsGoIntoTheSessionArchive | default | moves to fake | - |
+| settle_test.go | TestSafetyDefaultsDeleteNothingInClaudeDir | default | moves to fake | - |
+| settle_test.go | TestSessionOf | default | already pure | - |
+| settle_test.go | TestSettleOrderOnTheRecordingWrapper | default | moves to fake | - |
+| settle_test.go | TestTickRecordsPhaseDurations | default | moves to fake | - |
+| settle_test.go | TestUnparsedFileHolds | default | moves to core table | decideAfterCheck |
+| shutdown_test.go | TestDoctorTickStopsWhenContextDone | default | moves to fake | - |
+| shutdown_test.go | TestRemoveStopsBetweenCandidatesWhenContextDone | default | moves to fake | - |
+| shutdown_test.go | TestTickStopsBetweenConversationsWhenContextDone | default | moves to fake | - |
+| shutdown_test.go | TestWakeStopsBeforeEvaluatingWhenContextDone | default | moves to fake | - |
+| slow_integration_test.go | TestBacklogFactsMatchPerFileReaders | integration | stays real | - |
+| slow_integration_test.go | TestChangedSinceSettleEquivalentToTheAllGenerationsOracle | integration | stays real | - |
+| slow_integration_test.go | TestChangedSinceSettleWorkIsBoundedByTheConversation | integration | stays real | - |
+| slow_integration_test.go | TestCheckClausesFailOnTheirOwn | integration | stays real | - |
+| slow_integration_test.go | TestCrashBetweenArchiveFlushAndPendingRecordRemovesNothing | integration | stays real | - |
+| slow_integration_test.go | TestCrashPointsConverge | integration | stays real | - |
+| slow_integration_test.go | TestDoctorAndExtractAcceptALegacyManifestWithAShortStoredGeneration | integration | stays real | - |
+| slow_integration_test.go | TestDoctorDoesNotRestoreAnOutOfScopeFile | integration | stays real | - |
+| slow_integration_test.go | TestDoctorFindsACorruptCopyAndStartsANewGeneration | integration | stays real | - |
+| slow_integration_test.go | TestDoctorFindsAnArchiveThatDisagreesWithItsManifest | integration | stays real | - |
+| slow_integration_test.go | TestDoctorIgnoresACommitInFlight | integration | stays real | - |
+| slow_integration_test.go | TestDoctorReportsAnUnrecoverableMissingCopyAsANonCriticalNotice | integration | stays real | - |
+| slow_integration_test.go | TestDoctorRestoresAMissingSnapshotCopyFromAMatchingSource | integration | stays real | - |
+| slow_integration_test.go | TestDoctorRunRefreshesTheRemovalGaugesOnTheNextWake | integration | stays real | - |
+| slow_integration_test.go | TestDoctorRunTakesOverAnOpenCycleAndTheRollingTickStandsDown | integration | stays real | - |
+| slow_integration_test.go | TestDryRunRemoveYieldsRunLockInSlices | integration | stays real | - |
+| slow_integration_test.go | TestEveryFileStateWriteFeedsTheDirtySet | integration | stays real | - |
+| slow_integration_test.go | TestExtractRefusals | integration | stays real | - |
+| slow_integration_test.go | TestExtractResetsTheQuietAge | integration | stays real | - |
+| slow_integration_test.go | TestExtractRestoresByteExactAndRegistersSoTheCopierAttaches | integration | stays real | - |
+| slow_integration_test.go | TestExtractRestoresSubFilesAndSnapshotFiles | integration | stays real | - |
+| slow_integration_test.go | TestExtractToDirectoryNeverTouchesTheClaudeDirectory | integration | stays real | - |
+| slow_integration_test.go | TestLastCountsAreThePublishedGaugeFigures | integration | stays real | - |
+| slow_integration_test.go | TestLastSeenStatementCountIsConstant | integration | stays real | - |
+| slow_integration_test.go | TestLsofHoldersStopsStuckLsofOnCancel | integration | stays real | - |
+| slow_integration_test.go | TestMaxPerRunAndMaxPerHour | integration | stays real | - |
+| slow_integration_test.go | TestPollWakeWithNoDirtyWorkReadsNothing | integration | stays real | - |
+| slow_integration_test.go | TestRegistryQueryPlansStartFromTheSessionIndex | integration | stays real | - |
+| slow_integration_test.go | TestRemovalDueGaugesAndLastRun | integration | stays real | - |
+| slow_integration_test.go | TestRemovalGaugeRefreshStatementCountIsConstant | integration | stays real | - |
+| slow_integration_test.go | TestRemovalGaugesUpdateAfterARemovalDespiteTheCache | integration | stays real | - |
+| slow_integration_test.go | TestRemovalSucceedsWhileAReaderPinsTheWAL | integration | stays real | - |
+| slow_integration_test.go | TestRemovedToQuietWhenAPathReappears | integration | stays real | - |
+| slow_integration_test.go | TestRollingArchiveHashingUsesTheSameBudget | integration | stays real | - |
+| slow_integration_test.go | TestRollingCopyReclaimedUnderTheSliceIsSkippedGone | integration | stays real | - |
+| slow_integration_test.go | TestRollingCursorKeepsTheFindingsAcrossARestart | integration | stays real | - |
+| slow_integration_test.go | TestRollingCycleChecksEachFileOnceAndSurvivesARestart | integration | stays real | - |
+| slow_integration_test.go | TestRollingDoctorEqualsTheSynchronousOracle | integration | stays real | - |
+| slow_integration_test.go | TestRollingDropsAFindingWhenTheGenerationChangesBeforeTheRecheck | integration | stays real | - |
+| slow_integration_test.go | TestRollingNewCycleStartsWhenTheLastIsOlderThanIntervalMinusExpected | integration | stays real | - |
+| slow_integration_test.go | TestRollingProjectionAndGauges | integration | stays real | - |
+| slow_integration_test.go | TestRollingRepairsACorruptCopyWithANewGeneration | integration | stays real | - |
+| slow_integration_test.go | TestRollingSliceIsDeferredWhileTheCopierIsBehind | integration | stays real | - |
+| slow_integration_test.go | TestRollingSliceReleasesTheCopierLockBetweenFiles | integration | stays real | - |
+| slow_integration_test.go | TestSettleHashesEachFileOnce | integration | stays real | - |
+| slow_integration_test.go | TestSettleManifestRecordsTheStoredSizeOfASnapshotWhoseRowRecordsMore | integration | stays real | - |
+| slow_integration_test.go | TestSettledPrefilterMatchesPerStatementEvaluation | integration | stays real | - |
+| slow_integration_test.go | TestSettledPrefilterStatementCountIsConstant | integration | stays real | - |
+| slow_integration_test.go | TestSettledPrefilterUsesOneReadTransaction | integration | stays real | - |
+| slow_integration_test.go | TestTickReturnsStats | integration | stays real | - |
+| slow_integration_test.go | TestTickTimesTheRemovalPassAndRemoveDoesNot | integration | stays real | - |
+| slow_integration_test.go | TestTornTail | integration | stays real | - |
+| timer_test.go | TestTickWithRemovalOffNeverCallsTheTimer | default | moves to fake | - |
+| wake_integration_test.go | TestWakeCostDoesNotDependOnTheNumberOfSettledConversations | integration | stays real | - |
+| wake_phases_test.go | TestWakeReportsRunLockWaitInPhases | default | moves to fake | - |
+| wake_test.go | TestWakeReasonsAreCountedByTheirOwnTrigger | default | moves to fake | - |
+| wakework_test.go | TestLiveDiffSessions | default | already pure | - |
+| wakework_test.go | TestNotLiveSessions | default | already pure | - |
+| wakework_test.go | TestWakeReasons | default | already pure | - |
+
+<!-- census:end -->
+<!-- prettier-ignore-end -->
+
+## Measurements
+
+| phase or packet | total | unit tier | real_before | real_after | moved | added_real | added_other | contract_real | contract_fake | plain time | -race time | load average at start |
+| --------------- | ----- | --------- | ----------- | ---------- | ----- | ---------- | ----------- | ------------- | ------------- | ---------- | ---------- | --------------------- |
