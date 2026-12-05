@@ -114,7 +114,8 @@ in "Risks" MUST hold.
 ```go
 // StageBook is the stage and settle ledger: what stage a session is in and what was settled.
 type StageBook interface {
-	// Reads (8).
+	// Reads (8). A read takes no ctx, as the store's Reader reads take none today; the
+	// store adapter wraps the Reader and the fake has nothing to cancel.
 	Stage(session string) (StageRow, bool, error)
 	Stages(stages ...string) ([]StageRow, error)
 	SettledOf(session string) (SettledRow, bool, error)
@@ -122,18 +123,22 @@ type StageBook interface {
 	CopyOffsets() (map[FileGen]int64, error)
 	Generation(file int64, gen int) (GenRow, error) // ErrNotFound (settle's own sentinel) when absent
 	TornTailOf(file int64, gen int) (TornRow, bool, error)
-	ArchivedTo(session string) (int64, error)
+	ArchivedTo(file int64, gen int) (int64, error) // end of the archived range of one generation, 0 when none
 
-	// Intent-level writes (8). Each names its durability class; the adapter maps it to
-	// store.CommitCtx (journal) or store.CommitFullCtx (full flush) exactly as the call site does today.
+	// Intent-level writes (8). Every write takes the request ctx (the adapter passes it to
+	// store.CommitCtx or store.CommitFullCtx). The durability class is fixed per method, as the call
+	// sites fix it today, and only the two methods whose call sites use both classes take a
+	// Durability argument: ClearStage (journal in evaluate, full after an extract) and
+	// CommitRemovalPending (journal or full by call site). CommitHeld and both torn-tail commits are
+	// always journal; CommitExtracting, CommitSettled and CommitRemoved are always full.
 	ClearStage(ctx context.Context, session, reason string, at time.Time, d Durability) error
-	CommitHeld(ctx context.Context, session string, since time.Time, reason string, failures []Failure) error
-	CommitExtracting(ctx context.Context, session string, at time.Time, plan []byte) error // full
+	CommitHeld(ctx context.Context, session string, since time.Time, reason string, failures []Failure) error // journal
+	CommitExtracting(ctx context.Context, session string, at time.Time, plan []byte) error                    // full
 	CommitRemovalPending(ctx context.Context, session string, at time.Time, pending []byte, d Durability) error
 	CommitSettled(ctx context.Context, s SettledCommit) error // full flush: manifest, ranges, method
 	CommitRemoved(ctx context.Context, r RemovedCommit) error // full flush: pending list plus the path-close records, atomically
-	CommitTornReset(ctx context.Context, file int64, gen int, at time.Time) error
-	CommitTornFact(ctx context.Context, file int64, gen int, from, to int64, at time.Time) error
+	CommitTornReset(ctx context.Context, file int64, gen int, at time.Time) error                // journal
+	CommitTornFact(ctx context.Context, file int64, gen int, from, to int64, at time.Time) error // journal
 }
 
 // FileDirectory answers "what files does this session have, where, in which mode".
@@ -158,22 +163,126 @@ type ArchiveWriter interface {
 	// WriteArchive writes and verifies the archive segment (byte mode) or the temporary clone
 	// (clone mode) and returns what the commit needs. It does NOT commit and does NOT delete.
 	WriteArchive(ctx context.Context, c ConvFiles, mode SettleMode) (SettledCommit, error)
-	NewGeneration(f FileRow, reason string) error // copier.NewGenerationLocked
-	ReplaceCopy(f FileRow) error                  // copier.ReplaceCopyLocked, clone mode
+	NewGeneration(f FileRow, reason string) error // copier.NewGenerationLocked, from the original's path
+	// ReplaceCopy is copier.ReplaceCopyLocked, clone mode only: it swaps the temporary clone that
+	// WriteArchive returned in SettledCommit.Clones for the preserved copy of the generation.
+	ReplaceCopy(f FileRow, gen int, tmp string) error
 }
 type CopyRemover interface {
-	// RemoveCopies deletes (byte mode) or reclaims (copier.ReclaimLocked) the copy bytes the
-	// committed settle covers. The shell calls it AFTER CommitSettled.
-	RemoveCopies(ctx context.Context, session string, covered []FileGen) error
+	// RemoveCopies is copier.ReclaimLocked per covered generation, in the given order, and
+	// idempotent: it removes the copy file of a generation whose committed bytes are all archived
+	// and the stored bytes of an archived snapshot version. There is NO mode argument: the mode
+	// does not change the operation. Byte settle calls it after CommitSettled; clone settle never
+	// calls it (it replaces the copy through ReplaceCopy); removal and extract call it for the
+	// archived generations they finish.
+	RemoveCopies(ctx context.Context, covered []FileGen) error
 }
 ```
 
-`ConvFiles` (the session's `FileRow`s and the per-file relative paths), `SettleMode` (`Bytes` or
-`Clone`), `Durability` (`Journal` or `Full`), `StageRow`, `SettledRow`, `GenRow`, `TornRow`,
-`SettledCommit` and `RemovedCommit` are plain value types in `ports.go`, owned by `settle`. This is
+The value types are plain structs in `ports.go`, owned by `settle`, and defined in "The value
+types" below. `SettleMode` (`Bytes` or `Clone`) and `Durability` (`Journal` or `Full`) are string
+or int enums in the same file. This is
 the full method list: `StageBook` has 16 methods, and each is named by a current call site in
 `evaluate`, `hold`, `settleBytes`, `settleClone`, `check`, `Remove`, `Extract` or `Wake`. The
 `restore_conflict` hold in removal is a `CommitHeld`.
+
+The shell derives `covered` from data it already holds, never from a mode: after a byte settle it
+is the `FileGen` of each `RangeRec` in the committed `SettledCommit.Ranges`, in range order (the
+first element is where the `settle.partial-delete` fault point fires today); in removal and
+extract it is the distinct `{file, gen}` pairs of the session's archived ranges, skipping files of
+source `session-registry`, in range order, as `Remove` builds it today. A `FileGen` whose file is
+not among the session's files is skipped by the shell before the call (as `reclaim` skips it).
+
+### The value types
+
+Derived from the store row types and the current call sites; fields not listed here are not part
+of the port. Times are `time.Time` at the port (the adapter converts from and to the store's
+nanosecond integers). A type is added to `ports.go` in phase 2, except where noted.
+
+```go
+type FileGen struct { File int64; Gen int } // key of a generation; the map key of CopyOffsets
+
+type FileRow struct { // from store.File; Source and Mode as the store spells them
+	ID       int64
+	Source   string
+	Mode     string // "append", "snapshot" or "link"
+	CurGen   int    // generation of an append file, latest version of a snapshot file
+	LastSize int64
+	Link     string
+	State    string // "ok", "copy_mismatch" or "deleted"
+	Paths    []string // current paths (store CurrentPaths)
+}
+
+type StageRow struct { // from store.StageRow
+	Session string
+	Stage   string // "settled", "held", "extracting", "removal_pending" or "removed" (the store's constants)
+	Reason  string
+	Since   time.Time
+	Detail  string // the failures' JSON for a held row, the plan or pending bytes for the others
+}
+
+type SettledRow struct { // from store.Settled
+	Session  string
+	Seq      int
+	At       time.Time
+	Method   string // "bytes" or "clone"
+	Manifest []byte
+}
+
+type GenRow struct { // from store.Generation
+	File        int64
+	Gen         int
+	Method      string
+	Reason      string
+	Start       time.Time
+	CopyOffset  int64
+	ParseOffset int64
+	TailHash    uint64
+	TailLen     int
+}
+
+type TornRow struct { // from store.TornTail
+	File, Off, Len int64
+	Gen            int
+	At             time.Time
+}
+
+type Failure struct { // exists in settle.go today and is reused unchanged: the port does not copy it
+	File   int64  `json:"file"`
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+	Detail string `json:"detail,omitempty"`
+}
+
+type ConvFiles struct { // from the unexported conv: the session's files and the paths relative to the Claude directory
+	Session string
+	Files   []FileRow
+	Rel     map[int64]string // file id to relative path
+}
+
+type SettledCommit struct { // what CommitSettled writes and WriteArchive returns
+	Session  string
+	At       time.Time
+	Method   string          // "bytes" or "clone"
+	Manifest []byte          // the marshalled store.Manifest
+	Ranges   []RangeRec      // archived ranges (File, Gen, From, To, Seg); empty in clone mode
+	Clones   map[FileGen]string // clone mode: temporary clone path per generation, input of ReplaceCopy; never persisted
+}
+
+type RemovedCommit struct { // what CommitRemoved writes: one atomic full flush
+	Session    string
+	At         time.Time
+	Plan       []byte      // the removal plan JSON, the Val of the "removed" stage row
+	PathCloses []PathClose // one per current path of each removed file, as Remove builds them
+}
+
+type PathClose struct{ File int64; Path string }
+```
+
+`RangeRec` is the existing `store.RangeRec` shape (File, Gen, From, To, Seg), copied as a `settle`
+value so the port does not import the store. The file fields of
+`FileRow` that the store carries and the settle code does not read (`Dev`, `Ino`, `Birth`,
+`FirstHash`, `FirstSeen`, `DeletedNS`) are not ported.
 
 Decisions that the design settles:
 
@@ -182,11 +291,13 @@ Decisions that the design settles:
   not "a `Rec` with `T == TStage` and `State == "held"`". The adapter owns the `store.Rec` encoding,
   including `At: since` for an unchanged hold and the `Val` JSON of the failures, exactly as `hold`
   builds it today.
+- Context and durability are decided as the code does today: reads take no `ctx`; every write takes
+  the request `ctx`; `Durability` is an argument only of `ClearStage` and `CommitRemovalPending`.
 - `ClearStage` MUST be idempotent: clearing a session with no row is a no-op that returns nil. This is
   a contract-suite case. Its `reason` is not persisted by the real store (the stage row is deleted),
   so the contract cannot read it back; it is carried so the shell's `setReason` and the effect log see
   it. `Durability` is an argument because the same clear is journal-only in `evaluate` and a full
-  flush after an extract.
+  flush after an extract (`CommitRemovalPending` likewise, by call site in removal).
 - `FileDirectory` exposes `FileRow` as a small value type owned by `settle` (not `store.File`), so a
   test builds a file in one literal. The adapter converts from `store.File`.
 - `QuietFacts` is the only lazy-read port: `Newest` is called only on the branches that need it
@@ -280,17 +391,24 @@ stateDiagram-v2
     Check --> Held: check fails (decideAfterCheck)
 ```
 
-The second function's types, in the same style:
+The second function's types, in the same style. Phase ordering: `decideAfterCheck` lands in phase 1,
+before the `settle` value types exist (phase 2), so its types use the store types that
+`decideStage` already uses today (`store.StageRow`, `store.File`). Phase 2 retypes `Row` to
+`*StageRow` and `Regen` to `[]FileRow` as part of introducing those types, in the same commit group
+as the adapter, with the table test edited only for the type names. `Newest` is the value the shell
+reads through `QuietFacts.Newest` (the cheap fact of the shell, not a closure, because the check
+needs it unconditionally); `decideAfterCheck` does not compute quietness, it only carries it.
 
 ```go
 type CheckFacts struct {
-	Row      *StageRow  // the current stage row (nil when none): hold reads Stage, Reason, Detail, SinceNS
-	Fails     []Failure // from check; FailsJSON is its marshalled form
+	Row       *store.StageRow // the current stage row (nil when none): hold reads Stage, Reason, Detail, SinceNS
+	Fails     []Failure       // from check; FailsJSON is its marshalled form
 	FailsJSON string
-	Regen    []FileRow  // files whose full hash differs from the original's (clone mode)
-	WasHeld  bool
-	Clone    bool       // Copier.CloneMode()
-	Now      time.Time
+	Regen     []store.File // files whose full hash differs from the original's (clone mode)
+	WasHeld   bool
+	Clone     bool      // Copier.CloneMode()
+	Newest    time.Time // the shell's second newest read (settleLocked recomputes it for the check's quiet argument)
+	Now       time.Time
 }
 
 type CheckDecision struct {
@@ -354,10 +472,12 @@ The cases (each MUST pass on both):
    the same data;
 5. the manifest bytes round trip unchanged through `CommitSettled` and `SettledOf` (how a corrupt
    manifest is judged is `changedAgainst`, shell code, with its own pure test);
-6. `Generation` of an absent file and generation returns the port's `ErrNotFound` (a `settle`
-   sentinel; the store adapter maps `store.ErrNotFound` to it, and `changedAgainst`'s caller follows
-   in phase 4), and `Stage` of an absent session returns `ok == false`, not an
-   error.
+6. `Generation` returns the port's `ErrNotFound` (a `settle` sentinel; the store adapter maps
+   `store.ErrNotFound` to it, and `changedAgainst`'s caller follows in phase 4) whenever no row
+   exists for the `{file, gen}` pair: an absent file, and also a file that is present (placed
+   through the `Seeder`) whose generation was never put. The real store answers it with one
+   `WHERE file_id=? AND gen=?` query that returns no row, so the answer does not depend on the
+   file. `Stage` of an absent session returns `ok == false`, not an error.
 
 7. `CommitExtracting` and `CommitRemovalPending` round trip through `Stage` (stage, plan or pending
    bytes); `CommitTornReset` and `CommitTornFact` round trip through `TornTailOf`; `ArchivedTo` agrees
@@ -383,7 +503,9 @@ empty list, not an error.
 Admission rule by port. `StageBook` and `FileDirectory` carry state, so each fake method MUST have a
 contract case, and the fake is extended in the same commit as the suite. `QuietFacts`, `ArchiveWriter`
 and `CopyRemover` have no ledger state: their fakes are stateless recorders that return canned values
-and append to the effect log, so there is nothing to contract-test; their real adapters are covered by
+and append to the effect log, so there is nothing to contract-test, and the three recorders MUST NOT
+be required to pass any contract case (decided: none; each has one small unit test of its own in
+`settletest` that a call appends the expected `Call` entry and returns the canned value); their real adapters are covered by
 the real tier (the thin end-to-end settles, the removal real-OS tests). A fake of these three MUST NOT
 hold state beyond the canned answers and the log. Phase 3 builds the `StageBook` and `FileDirectory`
 fakes; phase 4a builds the `QuietFacts` recorder, 4b the effect-port recorders.
@@ -479,9 +601,34 @@ flowchart TD
   unit-tier baseline is the default-build subset.
 - Record the baseline: `go test -list '.*' ./internal/settle` count per tag set (default,
   `integration`, `crashsweep`, `lockorder`, `soak`), the real count, and wall time, plain and `-race`.
-- The census MUST output a per-test destination table (file, test name, destination: stays real,
-  moves to core table, moves to fake, or already pure). That table is the input of phase 5: phase 5
-  packets are defined as "one census-listed file group each".
+  A tag set is counted as tag-only, not default-plus-tag: `-tags integration` is run with the
+  default build's tests listed out of it (the tests that only the tag adds), so the five counts sum
+  to the 190 total and no test is counted twice. (The "Measurement per phase" command that lists
+  with a tag therefore subtracts the default list, or the census lists the tag-only set by its
+  `//go:build` line.)
+- The census MUST output a per-test destination table (file, test name, build tag, destination).
+  That table is the input of phase 5: phase 5 packets are defined as "one census-listed file group
+  each". The table is the file
+  `packages/pg-claude-code-recorder/docs/settle-test-census.md`, written by the phase 0 packet's
+  census command (the implementer runs it and commits its output; nobody hand-edits it, and a later
+  phase re-runs it to refresh it). Each test has exactly one destination, chosen by the first rule
+  that matches, in this order:
+  1. **stays real** if it builds a real store, copier, parser or file system AND its subject is one
+     of the "What stays real" categories (durability, crash or reopen, `faults.At`, rapid, real OS
+     semantics, the contract's real half, the two thin end-to-end settles, or a `lockorder`,
+     `soak` or `integration` tagged test);
+  2. **already pure** if it builds none of those (no `newEnv`, `newRemoveEnv`, `store.Open`, real
+     copier or parser) and calls only pure functions (`decideStage`, `quietAgeReached`,
+     `changedAgainst`, and the like): it stays as is and does not move;
+  3. **moves to core table** if its subject is a transition or decision of the stage machine or of
+     `decideAfterCheck` (a stage edge, held recheck, keep-since, regeneration, the quiet-age gate)
+     and any read it needs is a plain fact: it becomes a table row;
+  4. **moves to fake** otherwise, if everything it needs from the real harness is ledger reads and
+     the order of effects (ordering of writes and removals, wake work sets, counts and gauges that
+     read only through the ports).
+     A test that matches none of the four is a census failure: it is listed as `unclassified`, and the
+     packet MUST NOT finish until the count of `unclassified` is zero (by classification, or by a plan
+     amendment that adds a rule).
 - Acceptance: the census is committed and reproducible by one command; the baseline table is filled
   in; every settle test appears in the destination table exactly once.
 
@@ -535,8 +682,20 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   `Newest` adapters get distinct constructors (a run-lock one over the `seen` cache, a store-only one
   for the doctor, which MUST NOT take the run lock). Where `wake` and the counts read per-session
   ledger data in one read transaction today, this packet MUST either keep a batch read on `StageBook`
-  (for example `SettledAndOffsets(sessions)`, added by plan amendment against the 16-method limit) or
-  show by measurement that per-call reads do not regress the pass.
+  (the method is named `SettledAndOffsets(sessions []string) (map[string]SettledRow, map[FileGen]int64, error)`;
+  it is added by this plan against the 16-method limit, which becomes 17 only if the measurement
+  below fails) or show by measurement that per-call reads do not regress the pass. The decision
+  rule, using the plan's own method (count first, wall time secondary, each run alone, baseline back
+  to back, plain and `-race`): build the per-call version first, run the wake pass over a fixture of
+  at least 200 sessions (the packet records the size it picked), and compare the pass's wall time
+  and its read transaction count to the batch baseline. The noise width is measured, not assumed:
+  run the batch baseline twice back to back and take `band = |t1 - t2| / min(t1, t2)`. The
+  regression bound is `per-call time / batch time <= 1 + band`; a result inside the bound is
+  reported as "no regression shown", a result above it is a regression. Per-call reads are accepted
+  only when the time stays inside the bound in both the plain and the `-race` run AND the read
+  transactions per pass do not grow beyond what the batch version used. Otherwise keep the batch
+  method and add it as the 17th `StageBook`
+  method (the Risks limit is amended in the same commit).
 - **4b, settle and hold.** Add `ArchiveWriter` and `CopyRemover` and their adapters; move
   `settleLocked`, `settleBytes`, `settleClone`, `hold` and the torn-tail commits onto `CommitHeld`,
   `CommitSettled`, `CommitTornReset`, `CommitTornFact`, `WriteArchive`, `RemoveCopies`. The shell keeps
@@ -570,11 +729,14 @@ Method (the same in every phase, so the numbers are comparable to the baseline):
 
 - Count: `cd packages/pg-claude-code-recorder && go test -list '.*' ./internal/settle | rg -c '^Test'`
   for the unit-tier total (add `-tags <tag>` for each tagged tier; the `integration` run adds the
-  tests of that tag to the default ones), and the phase 0 census command for real-harness tests. Report both, plus the
+  tests of that tag to the default ones; subtract the default list to get the tag-only count the
+  baseline uses), and the phase 0 census command for real-harness tests. Report both, plus the
   per-destination breakdown (real, core table, fake).
 - Wall time: from `packages/pg-claude-code-recorder`, `nice -n 10 go test -p 4 -count=1
 ./internal/settle/...`, plain and `-race`, each run once at a time and in the background
-  (`bgrun`, `bgwait`), with a private `GOCACHE`. Record the 1-minute load average at the start of each
+  (`bgrun`, `bgwait`), with the shared build cache the environment exports as `GOCACHE` (a private
+  `GOCACHE` only after the documented cache error: "not in std", "cannot open file ... -d" or
+  missing `go-build` entries, and then once, for that run). Record the 1-minute load average at the start of each
   run, as the previous plan did, and write down the package time and the per-test sum.
 - Because host load changed measured times by 2 to 3 times in the previous plan, a phase result
   MUST be reported as a ratio against a baseline re-run on the same host at the same session
@@ -586,6 +748,18 @@ Method (the same in every phase, so the numbers are comparable to the baseline):
 Every phase reports plain and `-race` times (the validation requires both), each run alone, the
 baseline re-run immediately before it. The agent that finishes the phase records the "before" values
 (from the previous phase's report, re-run on the day) and the "after" values.
+
+Where it is recorded: in ONE place, the file
+`packages/pg-claude-code-recorder/docs/settle-test-census.md`, in a "Measurements" table at its end
+with one row per phase and packet (columns: phase or packet, total, unit tier, `real_before`,
+`real_after`, `moved`, plain time, `-race` time, load average at start). The phase 0 packet creates
+the table with the baseline row; each later packet appends its own row in its own commit. A packet's
+`real_before` is the `real_after` of the previous row of that table (never a re-count from memory),
+and its `real_after` is `real_before - moved` after the census is re-run, so the two must agree or
+the packet has a bug. The unit of `moved` is the TEST FUNCTION (one `func Test...` counts once,
+however many subtests or table rows it has): a test moved to a table row or the fake counts as one
+moved test, and a test that is split into several counts as one moved plus the new ones in the
+total. The packet report cites the row; it does not restate the numbers anywhere else.
 
 | Phase | Count reported                                                                | Expected direction                                    |
 | ----- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
