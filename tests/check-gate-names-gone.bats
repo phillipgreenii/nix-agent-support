@@ -191,3 +191,31 @@ pub() { run --separate-stderr "$PUB" --root "$A"; }
   PG_PUBLIC_REPO_MODE=loud run --separate-stderr "$PUB" --root "$A"
   [ "$status" -eq 2 ]
 }
+
+@test "public-repo: the default mode is enforce, so a hit with no flag exits 1" {
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  echo "acmecorp" >"$A/src/x.txt"
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --root "$A"
+  [ "$status" -eq 1 ]
+  [ "$output" = "src/x.txt:1" ]
+}
+
+@test "public-repo: a dangling symlink is not scanned and does not fail the check" {
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  echo "generic text" >"$A/src/x.txt"
+  ln -s "$BATS_TEST_TMPDIR/does-not-exist" "$A/src/dangling"
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --root "$A"
+  [ "$status" -eq 0 ]
+  [[ "$output" == passed:* ]]
+}
+
+@test "public-repo: an rg error on an unreadable file exits 3, neither a pass nor a hit" {
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  echo "generic text" >"$A/src/x.txt"
+  chmod 000 "$A/src/x.txt"
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --root "$A"
+  chmod 644 "$A/src/x.txt"
+  [ "$status" -eq 3 ]
+  [[ "$output" != passed:* ]]
+  [[ "$stderr" == *"scan failed"* ]]
+}

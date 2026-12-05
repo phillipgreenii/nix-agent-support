@@ -474,18 +474,17 @@ in
       require_serial = true;
     };
 
-    # public-repo-denylist: pre-land only, WARN mode. Runs the public-repo
+    # public-repo-denylist: pre-land only, ENFORCE mode. Runs the public-repo
     # check (scripts/check-public-repo-denylist.sh, regression guard
-    # tests/check-gate-names-gone.bats) so a person sees the hit count at land
-    # time without anything blocking; switch it to enforce once the tree is
-    # clean. Like go-work-vet it skips at commit time
+    # tests/check-gate-names-gone.bats); a hit blocks the land on a machine that
+    # has the denylist. Like go-work-vet it skips at commit time
     # (PG_TEST_RUNNER_TRANSIENT_FILE is set only by `pg-hooks run pre-land`;
     # PUBLIC_REPO_DENYLIST_RUN=1 forces a run by hand). The script itself skips
     # cleanly where the machine-local denylist file is absent. Invokes no nix.
     public-repo-denylist = {
       enable = true;
       name = "public-repo-denylist";
-      description = "pre-land only: warn (non-blocking) about denylisted tokens in the tree";
+      description = "pre-land only: fail on denylisted tokens in the tree";
       entry = "${
         pkgs.writeShellApplication {
           name = "public-repo-denylist-hook";
@@ -504,7 +503,7 @@ in
               # A commit-time run: this gate belongs to pg-hooks run pre-land.
               exit 0
             fi
-            exec bash ${./scripts/check-public-repo-denylist.sh} --warn --root "$(git rev-parse --show-toplevel)"
+            exec bash ${./scripts/check-public-repo-denylist.sh} --enforce --root "$(git rev-parse --show-toplevel)"
           '';
         }
       }/bin/public-repo-denylist-hook";

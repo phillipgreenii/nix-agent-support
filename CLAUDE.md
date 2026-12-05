@@ -38,9 +38,9 @@ in this workspace's local, uncommitted `CLAUDE.md` (see its "Workspace Policies"
 **Public-repo denylist check**: `scripts/check-public-repo-denylist.sh` reads a machine-local denylist
 file (never committed) and reports each tracked file and line holding a listed token. It has two modes:
 `--enforce` (the default, exit 1 on a hit) and `--warn` (also `PG_PUBLIC_REPO_MODE=warn`; prints the hits plus
-a `warning: N hit(s)` line and exits 0). The `public-repo-denylist` hook runs it in warn mode under
-`pg-hooks run pre-land` only, so a person sees the count at land time and nothing blocks; where the denylist
-file is absent it prints `skipped` (never `passed`). Once the tree is clean, switch the hook to enforce.
+a `warning: N hit(s)` line and exits 0). The `public-repo-denylist` hook runs it in enforce mode under
+`pg-hooks run pre-land` only, so a hit blocks a land; where the denylist
+file is absent it prints `skipped` (never `passed`). An rg failure during the scan exits 3, never a pass or a hit.
 Regression guard: `tests/check-gate-names-gone.bats`.
 
 **Mechanical guard**: ONE pre-commit hook, `identifier-allowlist` (`scripts/check-identifier-allowlist.sh`,

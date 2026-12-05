@@ -19,15 +19,16 @@
 # is given, by PG_PUBLIC_REPO_MODE=warn|enforce. A flag wins over the variable. In warn
 # mode a hit still prints its path:line lines, then a "warning: N hit(s) ..." line on
 # stderr, and the run exits 0 so nothing is blocked; skipped and passed output are the
-# same in both modes. The pre-land hook runs warn mode so a person sees the count at land
-# time; switch it to enforce once the tree is clean.
+# same in both modes. The pre-land hook runs enforce mode, so a hit blocks a land on a
+# machine that has the denylist.
 #
 # Usage: check-public-repo-denylist.sh [--warn|--enforce] [--root DIR]
 #        (default root: the current directory)
 #
 # Exits 0 when no token is found (prints "passed: ..."), when skipped, or on a hit in warn
 # mode; 1 on a hit in enforce mode, listing each hit as path:line (the token itself is not
-# printed); 2 on a usage error.
+# printed); 2 on a usage error; 3 when the scan itself failed (an rg error), in either mode.
+# Tracked paths with no readable content (dangling symlinks) are not scanned.
 set -euo pipefail
 
 root="$PWD"
@@ -92,7 +93,21 @@ else
     while IFS= read -r -d '' f; do printf '%s\0' "${f#./}"; done >"$files"
 fi
 
-out="$(cd "$root" && xargs -0 rg -n -i -F -f "$tokens" --no-heading --with-filename --color never -- <"$files" || true)"
+# A tracked path with no content to read (a dangling symlink) is dropped from the scan list
+# so it cannot raise a scan error; every other rg failure is fatal (exit 3) and is never
+# mistaken for a pass or a hit.
+existing="$(mktemp)"
+trap 'rm -f "$tokens" "$files" "$existing"' EXIT
+(cd "$root" && while IFS= read -r -d '' f; do
+  [ -e "$f" ] && printf '%s\0' "$f"
+done) <"$files" >"$existing"
+rc=0
+# shellcheck disable=SC2016  # the single-quoted script is expanded by the inner bash
+out="$(cd "$root" && xargs -0 bash -c 'rg -n -i -F -f "$0" --no-heading --with-filename --color never -- "$@" || [ "$?" -eq 1 ]' "$tokens" <"$existing")" || rc=$?
+if [ "$rc" -ne 0 ]; then
+  echo "check-public-repo-denylist: the scan failed (rg error, exit $rc); this is neither a pass nor a hit" >&2
+  exit 3
+fi
 if [ -n "$out" ]; then
   printf '%s\n' "$out" | cut -d: -f1,2
   n="$(printf '%s\n' "$out" | wc -l | tr -d ' ')"
@@ -103,4 +118,4 @@ if [ -n "$out" ]; then
   echo "check-public-repo-denylist: $n hit(s); the denylist file is $denylist" >&2
   exit 1
 fi
-echo "passed: no denylisted token in $(tr -cd '\0' <"$files" | wc -c | tr -d ' ') files (denylist file $denylist)"
+echo "passed: no denylisted token in $(tr -cd '\0' <"$existing" | wc -c | tr -d ' ') files (denylist file $denylist)"
