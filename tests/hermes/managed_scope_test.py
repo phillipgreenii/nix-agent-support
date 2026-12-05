@@ -76,6 +76,7 @@ expected = {
     "monitoring.export.otlp.endpoint": otlp_endpoint,
     "monitoring.gateway_health_export.enabled": True,
     "hooks_auto_accept": True,
+    "gateway.trust_env": False,
 }
 
 

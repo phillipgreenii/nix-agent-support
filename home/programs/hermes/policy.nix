@@ -406,6 +406,13 @@ rec {
         review_dispatch = false;
       };
       platform_toolsets = platformToolsets;
+      # The gateway's platform adapters never read an environment or system proxy
+      # (gateway.trust_env, default true: HTTP(S)_PROXY, NO_PROXY, SSL_CERT_FILE and the macOS
+      # system proxy). The Matrix adapter sends the bot's bearer token to the loopback homeserver,
+      # and that request must not go through a proxy. Only the platform adapters and
+      # send_message read this key (gateway/platforms/base.py gateway_trust_env); the model
+      # provider and every other gateway path are unaffected.
+      gateway.trust_env = false;
       # Subagents run on the DirectSDK provider like the main agent, and no fallback provider can
       # be added (lists replace the user's): with the main provider selected, "auto" auxiliary
       # routes refuse to guess another logged-in provider (agent.auxiliary_client
@@ -480,8 +487,28 @@ rec {
     PHOTON_TELEMETRY = "false";
     ANONYMIZED_TELEMETRY = "false";
   };
+  # `matrix` is null (no MATRIX_* value is rendered) or { homeserver; userId; allowedUsers; }: the
+  # loopback homeserver URL, the bot's full id and the operator's full id. The bot's access token,
+  # its device id and the room id are SECRETS or derived values read from 0600 files by the gateway
+  # wrapper (gateway-start.sh); none of them is ever rendered here. The managed .env loads last and
+  # wins over HERMES_HOME/.env, which the dashboard and the adapter's own setup write MATRIX_* to.
   mkManagedEnv =
-    { searxngUrl }:
+    {
+      searxngUrl,
+      matrix ? null,
+    }:
     "SEARXNG_URL=${searxngUrl}\nHERMES_REDACT_SECRETS=true\n"
-    + lib.concatStrings (lib.mapAttrsToList (k: v: "${k}=${v}\n") managedEnvTelemetry);
+    + lib.concatStrings (lib.mapAttrsToList (k: v: "${k}=${v}\n") managedEnvTelemetry)
+    + lib.optionalString (matrix != null) (
+      lib.concatStrings (
+        lib.mapAttrsToList (k: v: "${k}=${v}\n") {
+          MATRIX_HOMESERVER = matrix.homeserver;
+          MATRIX_USER_ID = matrix.userId;
+          MATRIX_ALLOWED_USERS = matrix.allowedUsers;
+          MATRIX_E2EE_MODE = "off";
+          MATRIX_REQUIRE_MENTION = "false";
+          MATRIX_THREAD_REQUIRE_MENTION = "false";
+        }
+      )
+    );
 }

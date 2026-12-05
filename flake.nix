@@ -14331,6 +14331,11 @@
               test-hermes-plugins = hermesChecks.plugins;
               test-hermes-deny-corpus = hermesChecks.denyCorpus;
               test-hermes-enforce-policy = hermesChecks.enforce;
+              # The Matrix channel: the managed .env over a conflicting user .env, the proxy pin and
+              # the adapter's dependencies with the package's own Python; and the deny list rejecting
+              # both init scripts as whole commands.
+              test-hermes-matrix = hermesChecks.matrixManaged;
+              test-hermes-matrix-deny = hermesChecks.matrixDeny;
               test-hermes-no-live-catalog = hermesChecks.noLiveCatalog;
               # Observability (design 7.10): the system-scope companion's gates and registrations,
               # the tool-call hook / decision-record writer / usage export against the real Hermes
@@ -14469,6 +14474,15 @@
                   gwDashArgs = lib.concatStringsSep " " (
                     lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}") gwDash.serviceConfig.EnvironmentVariables
                   );
+                  # the entry with Matrix enabled and the dashboard off, and with both enabled
+                  gwMatrixArgs = lib.concatStringsSep " " (
+                    lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}")
+                      (r.entryOf r.matrixOn).serviceConfig.EnvironmentVariables
+                  );
+                  gwBothArgs = lib.concatStringsSep " " (
+                    lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}")
+                      (r.entryOf r.matrixOnBoth).serviceConfig.EnvironmentVariables
+                  );
                 in
                 pkgs.runCommand "hermes-hm-launchd"
                   {
@@ -14600,6 +14614,61 @@
                     grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH=scrypt$example' "$dlog" || fail "the hash was not exported from its file"
                     grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_SECRET=c2VjcmV0LWV4YW1wbGUtMDEyMzQ1Njc4OWFiY2RlZg==' "$dlog" || fail "the secret was not exported from its file"
                     grep -qx 'HERMES_HOME=${r.hermesCfg.hermesHome}' "$dlog" || fail "the dashboard did not get the gateway's HERMES_HOME"
+
+                    # ---- the Matrix half of the gateway wrapper (Matrix on, dashboard off: it still runs)
+                    cat > "$work/gw-matrix.sh" <<'ENTRY'
+                    ${(r.entryOf r.matrixOn).script}ENTRY
+                    cat > "$work/gw-both.sh" <<'ENTRY'
+                    ${(r.entryOf r.matrixOnBoth).script}ENTRY
+                    mdir="$work/matrix"; mkdir -p "$mdir"
+                    mArgs=( ${gwMatrixArgs} )
+                    bArgs=( ${gwBothArgs} HERMES_DASHBOARD_PASSWORD_FILE="$cdir/hash" HERMES_DASHBOARD_SECRET_FILE="$cdir/secret" )
+                    gwmatrix() { # <script> <mArgs|bArgs> <log>
+                      local -n args=$2
+                      ( cd "$work/cwd" && env -i "''${args[@]}" HERMES_MATRIX_ACCESS_TOKEN_FILE="$mdir/access-token" \
+                          HERMES_MATRIX_DEVICE_ID_FILE="$mdir/device-id" HERMES_MATRIX_HOME_ROOM_FILE="$mdir/home-room" \
+                          FAKE_HERMES_LOG="$3" ${pkgs.bash}/bin/bash "$1" 2> "$3.err" )
+                    }
+                    # every file missing: one line, the gateway starts, nothing Matrix is exported
+                    gwmatrix "$work/gw-matrix.sh" mArgs "$work/m-absent.log"
+                    grep -qx 'argv: gateway run' "$work/m-absent.log" || fail "the gateway did not start with the Matrix files absent"
+                    ! grep -q '^MATRIX_' "$work/m-absent.log" || fail "a MATRIX_ value is exported while the files are absent"
+                    ! grep -q '^HERMES_MATRIX_' "$work/m-absent.log" || fail "the file-path variables reach the gateway"
+                    [ "$(wc -l < "$work/m-absent.log.err")" = 1 ] || { cat "$work/m-absent.log.err" >&2; fail "expected one line while the Matrix files are absent"; }
+                    grep -qF "$mdir/access-token" "$work/m-absent.log.err" || fail "the line does not name the missing file"
+                    # one file still missing: same
+                    printf 'example-token\n' > "$mdir/access-token"; printf 'EXAMPLEDEV\n' > "$mdir/device-id"
+                    gwmatrix "$work/gw-matrix.sh" mArgs "$work/m-partial.log"
+                    grep -qx 'argv: gateway run' "$work/m-partial.log" || fail "the gateway did not start with the room file absent"
+                    ! grep -q '^MATRIX_' "$work/m-partial.log" || fail "a MATRIX_ value is exported while a file is absent"
+                    [ "$(wc -l < "$work/m-partial.log.err")" = 1 ] || fail "expected one line while a Matrix file is absent"
+                    # all present: the values come from the files
+                    printf '!room:matrix.example.test\n' > "$mdir/home-room"
+                    gwmatrix "$work/gw-matrix.sh" mArgs "$work/m-present.log"
+                    grep -qx 'argv: gateway run' "$work/m-present.log" || fail "the gateway did not start with the Matrix files present"
+                    for want in MATRIX_ACCESS_TOKEN=example-token MATRIX_DEVICE_ID=EXAMPLEDEV \
+                      MATRIX_HOME_ROOM='!room:matrix.example.test' MATRIX_ALLOWED_ROOMS='!room:matrix.example.test' \
+                      MATRIX_FREE_RESPONSE_ROOMS='!room:matrix.example.test'; do
+                      grep -qxF "$want" "$work/m-present.log" || { cat "$work/m-present.log" >&2; fail "the gateway did not see $want"; }
+                    done
+                    ! grep -q '^HERMES_DASHBOARD' "$work/m-present.log" || fail "dashboard variables set with the dashboard off"
+                    [ ! -s "$work/m-present.log.err" ] || fail "output on stderr while the Matrix files exist"
+                    # Matrix and the dashboard together: both halves run
+                    gwmatrix "$work/gw-both.sh" bArgs "$work/m-both.log"
+                    grep -qx 'MATRIX_ACCESS_TOKEN=example-token' "$work/m-both.log" || fail "Matrix half missing with the dashboard on"
+                    grep -qx 'HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH=example-hash' "$work/m-both.log" || fail "dashboard half missing with Matrix on"
+
+                    # ---- the managed .env: the Matrix settings, and no secret; none while Matrix is off
+                    envOn=${r.matrixOn.phillipgreenii.programs.hermes.managedDir}/.env
+                    envOff=${r.hermesCfg.managedDir}/.env
+                    for want in MATRIX_HOMESERVER=http://127.0.0.1:6167 MATRIX_USER_ID=@bot:matrix.example.test \
+                      MATRIX_ALLOWED_USERS=@alice:matrix.example.test MATRIX_E2EE_MODE=off \
+                      MATRIX_REQUIRE_MENTION=false MATRIX_THREAD_REQUIRE_MENTION=false; do
+                      grep -qxF "$want" "$envOn" || { cat "$envOn" >&2; fail "managed .env lacks $want"; }
+                    done
+                    ! grep -qE '^MATRIX_(ACCESS_TOKEN|PASSWORD|DEVICE_ID|HOME_ROOM|ALLOWED_ROOMS|FREE_RESPONSE_ROOMS)=' "$envOn" || fail "a secret or derived Matrix value is in the managed .env"
+                    ! grep -q 'MATRIX' "$envOff" || fail "Matrix values rendered while Matrix is off"
+                    ! grep -rq 'example-token' ${r.matrixOn.phillipgreenii.programs.hermes.managedDir} || fail "a token value is in the managed scope"
                     touch $out
                   '';
 
@@ -14642,6 +14711,23 @@
                       grep -q "$p" plugins.txt || { cat plugins.txt >&2; fail "hermes does not list $p"; }
                     done
                     ${python} ${./tests/hermes/install_id_test.py} example-install-id
+                    # with Matrix enabled the real hermes reads the Matrix settings from the managed
+                    # scope, the gateway honours no environment proxy, and the adapter's dependencies
+                    # are in the package's interpreter
+                    HERMES_MANAGED_DIR=${r.matrixOn.phillipgreenii.programs.hermes.managedDir} ${python} -I -c '
+                    import os, site
+                    site.addsitedir(os.environ["HERMES_SITE"])
+                    from hermes_cli.managed_scope import load_managed_env
+                    from gateway.platforms.base import gateway_trust_env
+                    from plugins.platforms.matrix.adapter import matrix_deps_present
+                    env = load_managed_env()
+                    assert env.get("MATRIX_HOMESERVER") == "http://127.0.0.1:6167", env
+                    assert env.get("MATRIX_USER_ID") == "@bot:matrix.example.test", env
+                    assert env.get("MATRIX_ALLOWED_USERS") == "@alice:matrix.example.test", env
+                    assert "MATRIX_ACCESS_TOKEN" not in env, env
+                    assert gateway_trust_env() is False
+                    assert matrix_deps_present() is True
+                    ' || fail "the Matrix wiring is not honoured by the real hermes"
                     touch $out
                   '';
 

@@ -1,5 +1,6 @@
 # The Hermes package this module runs: llm-agents' hermes-agent with the `otlp` extra (SDK and
-# HTTP exporter, because runtime pip installs are off) and ONE source patch.
+# HTTP exporter and the Matrix adapter's dependencies, because runtime pip installs are off) and
+# ONE source patch.
 #
 # The patch: Hermes fetches its plugin catalog from the vendor's docs host whenever the dashboard
 # builds its plugins page (hermes_cli/plugin_catalog.py fetch_live_catalog, a module constant URL
@@ -24,4 +25,13 @@ in
 (hermes-agent.override { hermes-agent-unwrapped = unwrapped; }).withPythonPackages (ps: [
   ps.opentelemetry-sdk
   ps.opentelemetry-exporter-otlp-proto-http
+  # The Matrix adapter's imports (hermes `pm/extras.py` "matrix" extra: mautrix, asyncpg, aiosqlite,
+  # markdown, aiohttp_socks), because runtime pip installs are off. Plain mautrix, not
+  # mautrix[encryption]: end-to-end encryption is off (MATRIX_E2EE_MODE=off), so no libolm.
+  # matrix_deps_present() is the guard (test-hermes-matrix-import).
+  ps.mautrix
+  ps.asyncpg
+  ps.aiosqlite
+  ps.markdown
+  ps.aiohttp-socks
 ])

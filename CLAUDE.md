@@ -392,6 +392,13 @@ either way. Read `home/programs/hermes/README.md`; checks:
 `test-hermes-dashboard-init` and the opt-in `integration-checks.hermes-dashboard-login`,
 `hermes-gateway-login-present` and `hermes-gateway-login-absent`.
 
+`matrix.enable` wires the Matrix channel (`matrix.*` options, defaulting from the matrix-conduit module
+when it is declared and enabled): the non-secret `MATRIX_*` settings go in the managed `.env`, and
+`gateway-start.sh` (run whenever `dashboard.enable || matrix.enable`) exports the bot token, device id
+and room id from their 0600 files, logging one line and starting without Matrix when a file is missing.
+`policy.nix` pins `gateway.trust_env = false` and, with Matrix on, denies `matrix-conduit-init` and
+`hermes-matrix-init` as whole commands. Checks: `test-hermes-matrix`, `test-hermes-matrix-deny`.
+
 Gateway cron jobs (`cron.jobs`, reconciled by name at activation through the real `hermes cron`
 CLI): the old monitoring loop (six wake-gated checks, the egress check, the weekly self-review and
 the 17:00 daily digest) is retired; the built-in list is the `usage-export` job alone until the watch

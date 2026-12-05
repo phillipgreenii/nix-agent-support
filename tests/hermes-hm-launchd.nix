@@ -59,9 +59,19 @@ let
           type = lib.types.listOf lib.types.str;
           default = [ ];
         };
-        xdg.stateHome = lib.mkOption {
-          type = lib.types.str;
-          default = "/example/home/.local/state";
+        xdg = {
+          stateHome = lib.mkOption {
+            type = lib.types.str;
+            default = "/example/home/.local/state";
+          };
+          configHome = lib.mkOption {
+            type = lib.types.str;
+            default = "/example/home/.config";
+          };
+          dataHome = lib.mkOption {
+            type = lib.types.str;
+            default = "/example/home/.local/share";
+          };
         };
         home = {
           homeDirectory = lib.mkOption {
@@ -89,6 +99,7 @@ let
       isDarwin ? true,
       declareLaunchd ? true,
       hermes ? { },
+      extraModules ? [ ],
     }:
     lib.evalModules {
       specialArgs = {
@@ -103,6 +114,9 @@ let
       modules = [
         ../home/programs/hermes/default.nix
         stubs
+      ]
+      ++ extraModules
+      ++ [
         (lib.optionalAttrs declareLaunchd (
           import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; } { }
         ))
@@ -144,6 +158,67 @@ let
     };
   };
   dashboardNoUrl = evaluate { hermes.dashboard.enable = true; };
+  # Matrix on, dashboard off: the wrapper still runs. All values are EXAMPLE values.
+  matrixOptions = {
+    enable = true;
+    homeserverUrl = "http://127.0.0.1:6167";
+    serverName = "matrix.example.test";
+    botUser = "bot";
+    operatorUser = "alice";
+    thirdMember = "silent";
+    hermesPasswordFile = "/example/home/.config/matrix-conduit/bot.password";
+    noonePasswordFile = "/example/home/.config/matrix-conduit/silent.password";
+    initCommand = "/example/bin/matrix-conduit-init";
+  };
+  matrixOn = evaluate { hermes.matrix = matrixOptions; };
+  matrixOnBoth = evaluate {
+    hermes = {
+      matrix = matrixOptions;
+      dashboard = {
+        enable = true;
+        publicUrl = "https://hermes.example.test";
+      };
+    };
+  };
+  # Matrix enabled with no values and no matrix-conduit module declared: the assertion fires.
+  matrixNoValues = evaluate { hermes.matrix.enable = true; };
+  # With the matrix-conduit module declared and enabled, the options default from it.
+  conduitModules = [
+    ../home/programs/matrix-conduit/default.nix
+    {
+      phillipgreenii.programs.matrix-conduit = {
+        enable = true;
+        serverName = "matrix.example.test";
+        port = 6200;
+        users = [
+          "alice"
+          "bot"
+          "silent"
+        ];
+      };
+    }
+  ];
+  matrixFromConduit =
+    (evaluateFull {
+      extraModules = conduitModules;
+      hermes.matrix.enable = true;
+    }).config;
+  conduitDisabledNoValues =
+    (evaluateFull {
+      extraModules = [
+        ../home/programs/matrix-conduit/default.nix
+        {
+          phillipgreenii.programs.matrix-conduit = {
+            enable = false;
+            serverName = "matrix.example.test";
+            users = [ "alice" ];
+          };
+        }
+      ];
+      hermes.matrix.enable = true;
+    }).config;
+  matrixEntry = entryOf matrixOn;
+  matrixManaged = matrixOn.phillipgreenii.programs.hermes.managedConfig;
   dashboardEntry = c: c.phillipgreenii.programs.launchdServices.userAgents.hermes-dashboard;
   dashboardManaged = dashboardOn.phillipgreenii.programs.hermes.managedConfig;
 
@@ -261,6 +336,69 @@ let
         }).phillipgreenii.programs
           ? launchdServices
       );
+    # ---- Matrix wiring
+    gatewayTrustEnvPinnedOff =
+      managed.gateway.trust_env == false && dashboardManaged.gateway.trust_env == false;
+    matrixOffRendersNothing =
+      !(lib.hasInfix "matrix" (lib.toLower e.script))
+      && !(lib.any (k: lib.hasPrefix "HERMES_MATRIX" k) (lib.attrNames env))
+      && !(lib.any (g: lib.hasInfix "matrix" g) managed.approvals.deny);
+    matrixOffAssertionsPass = failed live == [ ];
+    matrixOnRunsTheWrapperWithDashboardOff =
+      carries "gateway-start.sh" matrixEntry.script
+      && !(matrixOn.phillipgreenii.programs.launchdServices.userAgents ? hermes-dashboard);
+    matrixOnPassesFilePathsOnly =
+      let
+        menv = matrixEntry.serviceConfig.EnvironmentVariables;
+      in
+      menv.HERMES_MATRIX_ACCESS_TOKEN_FILE == "/example/home/.config/hermes-matrix/access-token"
+      && menv.HERMES_MATRIX_DEVICE_ID_FILE == "/example/home/.config/hermes-matrix/device-id"
+      && menv.HERMES_MATRIX_HOME_ROOM_FILE == "/example/home/.local/state/hermes-matrix/home-room"
+      && !(menv ? MATRIX_ACCESS_TOKEN)
+      && !(lib.hasInfix "MATRIX_ACCESS_TOKEN=" matrixEntry.script);
+    matrixOnWithDashboardKeepsBothHalves =
+      let
+        menv = (entryOf matrixOnBoth).serviceConfig.EnvironmentVariables;
+      in
+      menv ? HERMES_DASHBOARD_PASSWORD_FILE && menv ? HERMES_MATRIX_ACCESS_TOKEN_FILE;
+    matrixOnAssertionsPass = failed matrixOn == [ ];
+    matrixOnDeniesBothInitScripts =
+      let
+        d = matrixManaged.approvals.deny;
+      in
+      lib.all (g: lib.elem g d) [
+        "matrix-conduit-init"
+        "matrix-conduit-init *"
+        "hermes-matrix-init"
+        "hermes-matrix-init *"
+      ];
+    matrixOnKeepsTheBaselineDeny = lib.all (
+      g: lib.elem g matrixManaged.approvals.deny
+    ) managed.approvals.deny;
+    matrixWithoutValuesFailsTheAssertion = lib.any (m: lib.hasInfix "matrix.enable needs" m) (
+      failed matrixNoValues
+    );
+    matrixDefaultsFromConduit =
+      let
+        mc = matrixFromConduit.phillipgreenii.programs.hermes.matrix;
+      in
+      failed matrixFromConduit == [ ]
+      && mc.homeserverUrl == "http://127.0.0.1:6200"
+      && mc.serverName == "matrix.example.test"
+      && mc.operatorUser == "alice"
+      && mc.botUser == "bot"
+      && mc.thirdMember == "silent"
+      && mc.hermesPasswordFile == "/example/home/.config/matrix-conduit/bot.password"
+      && mc.noonePasswordFile == "/example/home/.config/matrix-conduit/silent.password"
+      && mc.initCommand == matrixFromConduit.phillipgreenii.programs.matrix-conduit.initCommand;
+    matrixConduitDisabledHasNoDefaults =
+      let
+        mc = conduitDisabledNoValues.phillipgreenii.programs.hermes.matrix;
+      in
+      mc.homeserverUrl == null
+      && mc.botUser == null
+      && mc.initCommand == null
+      && lib.any (m: lib.hasInfix "matrix.enable needs" m) (failed conduitDisabledNoValues);
     activationAfterWriteBoundary = live.home.activation.hermesHome.deps == [ "writeBoundary" ];
     activationListsBothPlugins =
       carries "claude-subscription-directsdk=${directSdkSrc}/claude-subscription-directsdk" live.home.activation.hermesHome.text
@@ -284,6 +422,9 @@ in
   inherit
     withExtraEnv
     otherHome
+    matrixOn
+    matrixOnBoth
+    matrixOptions
     dashboardOn
     dashboardEntry
     unpinned

@@ -41,6 +41,8 @@ PINNED = {
     # subagents stay on the DirectSDK provider and no fallback provider exists
     ("delegation", "provider"): "claude-subscription-directsdk-experimental",
     ("fallback_providers",): [],
+    # the gateway's adapters never read an environment or system proxy
+    ("gateway", "trust_env"): False,
 }
 
 # Telemetry switches Hermes (or a tool it spawns) reads from the environment: the managed .env

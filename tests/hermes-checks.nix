@@ -59,9 +59,15 @@ let
                 default = { };
               };
             };
-            xdg.stateHome = lib.mkOption {
-              type = lib.types.str;
-              default = "/example/home/.local/state";
+            xdg = {
+              stateHome = lib.mkOption {
+                type = lib.types.str;
+                default = "/example/home/.local/state";
+              };
+              configHome = lib.mkOption {
+                type = lib.types.str;
+                default = "/example/home/.config";
+              };
             };
             # the registry itself is exercised by test-hermes-hm-launchd with the shared stub
             phillipgreenii.programs.launchdServices.userAgents = lib.mkOption {
@@ -90,6 +96,26 @@ let
     };
   };
   hermes = base.phillipgreenii.programs.hermes;
+
+  # Matrix enabled with every value given explicitly (no matrix-conduit module in this evaluation).
+  matrixModule = evalHermes {
+    phillipgreenii.programs.hermes = {
+      enable = true;
+      installId = "example-install-id";
+      matrix = {
+        enable = true;
+        homeserverUrl = "http://127.0.0.1:6167";
+        serverName = "matrix.example.test";
+        botUser = "bot";
+        operatorUser = "alice";
+        thirdMember = "silent";
+        hermesPasswordFile = "/example/home/.config/matrix-conduit/bot.password";
+        noonePasswordFile = "/example/home/.config/matrix-conduit/silent.password";
+        initCommand = "/example/store/matrix-conduit-init/bin/matrix-conduit-init";
+      };
+    };
+  };
+  matrixHermes = matrixModule.phillipgreenii.programs.hermes;
 
   withExtra = evalHermes {
     phillipgreenii.programs.hermes = {
@@ -172,6 +198,8 @@ let
       review_dispatch = true;
     };
     dashboard.hidden_plugins = [ ];
+    # a user who lets the gateway's adapters read an environment or system proxy
+    gateway.trust_env = true;
     mcp_servers.example-server = {
       command = "/example/bin/mcp-server";
     };
@@ -186,8 +214,8 @@ let
     };
   };
 
-  runHermes =
-    name: script: args:
+  runHermesIn =
+    managedDir: name: script: args:
     pkgs.runCommand name
       {
         inherit userConfig;
@@ -196,7 +224,7 @@ let
       ''
         export HOME="$TMPDIR/home"
         export HERMES_HOME="$TMPDIR/hermes-home"
-        export HERMES_MANAGED_DIR=${hermes.managedDir}
+        export HERMES_MANAGED_DIR=${managedDir}
         export HERMES_SITE=${site}
         # the packaged runtime's plugin tree (the wrapper exports the same): the copy under the
         # site-packages has no dashboard manifests or assets
@@ -207,6 +235,8 @@ let
         ${python} ${script} ${args}
         touch $out
       '';
+
+  runHermes = runHermesIn hermes.managedDir;
 
   # ---- eval-level cases on the policy itself -------------------------------------------
   cfgOf = c: c.phillipgreenii.programs.hermes.managedConfig;
@@ -233,6 +263,30 @@ let
           c = evalHermes { phillipgreenii.programs.hermes.enable = true; };
         in
         lib.any (a: !a.assertion) c.assertions;
+    }
+    {
+      name = "Matrix enabled with every value passes every assertion";
+      ok = lib.all (a: a.assertion) matrixModule.assertions;
+    }
+    {
+      name = "Matrix enabled denies both init scripts as whole commands, keeping the baseline";
+      ok =
+        let
+          d = (cfgOf matrixModule).approvals.deny;
+        in
+        lib.all (c: lib.elem c d && lib.elem "${c} *" d) [
+          "matrix-conduit-init"
+          "hermes-matrix-init"
+        ]
+        && lib.all (g: lib.elem g d) deny;
+    }
+    {
+      name = "Matrix off renders no init-script deny";
+      ok = !(lib.any (g: lib.hasInfix "matrix" g) deny);
+    }
+    {
+      name = "the managed config pins gateway.trust_env false, Matrix on or off";
+      ok = baseCfg.gateway.trust_env == false && (cfgOf matrixModule).gateway.trust_env == false;
     }
     {
       name = "enabled with installId passes every assertion";
@@ -585,6 +639,17 @@ in
       "${pkgs.writeText "hermes-plugin-expectations.json" (builtins.toJSON policy.pluginExpectations)} ${./hermes/expected_plugins.json}";
   denyCorpus = runHermes "test-hermes-deny-corpus" ./hermes/deny_corpus_test.py "";
 
+  # Matrix: the managed .env over a conflicting user .env, the proxy pin, and the adapter's
+  # dependencies with the package's own Python (matrix_deps_present()), judged against the
+  # directory a Matrix-ENABLED module renders; then the same directory through the real deny
+  # matcher (both init scripts are whole-command denies).
+  matrixManaged =
+    runHermesIn matrixHermes.managedDir "test-hermes-matrix" ./hermes/matrix_test.py
+      "http://127.0.0.1:6167 @bot:matrix.example.test @alice:matrix.example.test ${hermes.managedDir}";
+  matrixDeny =
+    runHermesIn matrixHermes.managedDir "test-hermes-matrix-deny" ./hermes/matrix_deny_test.py
+      "/example/store/matrix-conduit-init/bin/matrix-conduit-init";
+
   # The live plugin-catalog fetch makes no network call (package.nix's patch), judged by calling
   # the built package's own functions with every network path refused. The unpatched package is
   # the negative control: the same script MUST fail against it, or the check proves nothing.
@@ -624,6 +689,7 @@ in
         enforce() { ${python} ${./hermes/enforce_policy.py} "$1"; }
 
         enforce ${hermes.managedDir} || { echo "FAIL: the real managed dir is rejected" >&2; exit 1; }
+        enforce ${matrixHermes.managedDir} || { echo "FAIL: the Matrix-enabled managed dir is rejected" >&2; exit 1; }
 
         mutate() { # <name> <jq filter>
           d="$TMPDIR/neg-$1"
@@ -681,6 +747,11 @@ in
         must_fail "hidden_plugins lacks kanban" "$(mutate hnk '.dashboard.hidden_plugins -= ["kanban"]')"
         must_fail "hidden_plugins lacks achievements" "$(mutate hna '.dashboard.hidden_plugins -= ["hermes-achievements"]')"
 
+        d="$(mutate gwproxy '.gateway.trust_env = true')"
+        must_fail "gateway.trust_env on" "$d"
+        must_fail "gateway.trust_env deleted" "$(mutate gwdel 'del(.gateway)')"
+        d="$(mutate matrixtoken '.')"; echo "MATRIX_ACCESS_TOKEN=example" >> "$d/.env"
+        must_fail "Matrix token in env" "$d"
         d="$(mutate envkey '.')"; echo "EXA_API_KEY=example" >> "$d/.env"
         must_fail "web vendor key in env" "$d"
         d="$(mutate envmodel '.')"; echo "ANTHROPIC_API_KEY=example" >> "$d/.env"

@@ -22,6 +22,39 @@ let
   policy = import ./policy.nix { inherit lib; };
   obsData = import ./observability.nix { inherit lib; };
   obs = cfg.observability;
+  mx = cfg.matrix;
+
+  # The Matrix channel's values default from the matrix-conduit module when it is DECLARED and
+  # enabled (the option's declaration gates the attribute, like the launchd registry below).
+  hasConduit = options.phillipgreenii.programs ? matrix-conduit;
+  conduit = config.phillipgreenii.programs.matrix-conduit;
+  conduitOn = hasConduit && conduit.enable;
+  conduitDefault = f: if conduitOn then f conduit else null;
+  # The n-th account after the admin (index 0 is the operator), or null when the list is shorter.
+  conduitUser = n: conduitDefault (c: if lib.length c.users > n then lib.elemAt c.users n else null);
+  conduitPasswordFile =
+    user: conduitDefault (c: if user == null then null else c.passwordFiles.${user} or null);
+  # A Matrix full id from a bare account name.
+  matrixId = user: "@${user}:${mx.serverName}";
+  matrixValues = [
+    mx.homeserverUrl
+    mx.serverName
+    mx.botUser
+    mx.operatorUser
+    mx.thirdMember
+    mx.hermesPasswordFile
+    mx.noonePasswordFile
+    mx.initCommand
+  ];
+  # The two init scripts are whole-command denies while Matrix is on, so Hermes cannot run a reset
+  # to obtain the operator's password. The conduit one also by the name of its baked command.
+  matrixDeny = lib.optionalAttrs (mx.enable && mx.initCommand != null) (
+    lib.genAttrs (lib.unique [
+      "matrix-conduit-init"
+      "hermes-matrix-init"
+      (builtins.unsafeDiscardStringContext (baseNameOf mx.initCommand))
+    ]) (_: [ "" ])
+  );
 
   # hermes-official-plugins at a pinned commit (a fixed-output fetch: no import from derivation).
   officialPlugins = pkgs.fetchFromGitHub {
@@ -68,7 +101,7 @@ let
     inherit (obs) otlpEndpoint;
     toolCallHookCommand = "${toolCallHook}/bin/hermes-tool-call-log";
     externalSkillDirs = externalSkillDirStrings;
-    extraDeny = cfg.extraDenyEntries;
+    extraDeny = matrixDeny // cfg.extraDenyEntries;
     terminalCwd = cfg.hermesHome;
     dashboard = if cfg.dashboard.enable then { inherit (cfg.dashboard) publicUrl username; } else null;
   };
@@ -77,7 +110,18 @@ let
   # attribute of the directory's derivation) because the hook's store path is part of the text.
   managedConfigFile = pkgs.writeText "hermes-managed-config.yaml" (builtins.toJSON managedConfig);
   managedEnvFile = pkgs.writeText "hermes-managed.env" (
-    policy.mkManagedEnv { inherit (cfg) searxngUrl; }
+    policy.mkManagedEnv {
+      inherit (cfg) searxngUrl;
+      matrix =
+        if mx.enable then
+          {
+            homeserver = mx.homeserverUrl;
+            userId = matrixId mx.botUser;
+            allowedUsers = matrixId mx.operatorUser;
+          }
+        else
+          null;
+    }
   );
 
   # The user config seeded once when missing; Hermes owns the file afterwards.
@@ -362,6 +406,110 @@ in
       };
     };
 
+    matrix = {
+      enable = lib.mkEnableOption ''
+        the Matrix channel: the non-secret MATRIX_* settings in the managed `.env`, the gateway
+        wrapper's exports from the bot's token, device and room files, and whole-command denies for
+        the two init scripts
+      '';
+
+      homeserverUrl = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitDefault (c: c.homeserverUrl);
+        defaultText = lib.literalExpression "http://127.0.0.1:<matrix-conduit port> when the matrix-conduit module is enabled, else null";
+        example = "http://127.0.0.1:6167";
+        description = ''
+          The homeserver's loopback client-server URL (`MATRIX_HOMESERVER`). Hermes always uses the
+          loopback address, never the public one. Defaults from the matrix-conduit module when it
+          is declared and enabled; otherwise there is no default and an assertion requires it.
+        '';
+      };
+
+      serverName = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitDefault (c: c.serverName);
+        defaultText = lib.literalExpression "the matrix-conduit serverName when that module is enabled, else null";
+        example = "matrix.example.localhost";
+        description = "The Matrix server name every user id embeds. Defaults from the matrix-conduit module when it is enabled.";
+      };
+
+      botUser = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitUser 1;
+        defaultText = lib.literalExpression "the second matrix-conduit account when that module is enabled, else null";
+        example = "hermes";
+        description = ''
+          The bot account as a bare name (a localpart, no `@` or server name). `MATRIX_USER_ID` is
+          its full id `@<name>:<serverName>`. Defaults to the second matrix-conduit account.
+        '';
+      };
+
+      operatorUser = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitUser 0;
+        defaultText = lib.literalExpression "the first matrix-conduit account (the admin) when that module is enabled, else null";
+        example = "alice";
+        description = ''
+          The operator account as a bare name. `MATRIX_ALLOWED_USERS` is its full id. Defaults to
+          the first matrix-conduit account, which is the server admin.
+        '';
+      };
+
+      thirdMember = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitUser 2;
+        defaultText = lib.literalExpression "the third matrix-conduit account when that module is enabled, else null";
+        example = "silent";
+        description = ''
+          The silent third room member as a bare name. With two members the adapter treats the room
+          as a direct message, and a thread reply cannot see the scheduled draft it answers.
+          Defaults to the third matrix-conduit account.
+        '';
+      };
+
+      hermesPasswordFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitPasswordFile mx.botUser;
+        defaultText = lib.literalExpression "the matrix-conduit password file of botUser when that module is enabled, else null";
+        description = "Absolute path of the bot account's 0600 password file (written by `matrix-conduit-init`; read by `hermes-matrix-init`, never by this module).";
+      };
+
+      noonePasswordFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitPasswordFile mx.thirdMember;
+        defaultText = lib.literalExpression "the matrix-conduit password file of thirdMember when that module is enabled, else null";
+        description = "Absolute path of the third member's 0600 password file (written by `matrix-conduit-init`).";
+      };
+
+      initCommand = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = conduitDefault (c: c.initCommand);
+        defaultText = lib.literalExpression "the matrix-conduit-init executable when the matrix-conduit module is enabled, else null";
+        description = "The `matrix-conduit-init` executable; denied as a whole command for Hermes while Matrix is enabled.";
+      };
+
+      accessTokenFile = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.xdg.configHome}/hermes-matrix/access-token";
+        defaultText = lib.literalExpression ''"''${config.xdg.configHome}/hermes-matrix/access-token"'';
+        description = "Absolute path of the 0600 file holding the bot's access token (a secret; written by `hermes-matrix-init`, read at gateway start, exported as MATRIX_ACCESS_TOKEN).";
+      };
+
+      deviceIdFile = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.xdg.configHome}/hermes-matrix/device-id";
+        defaultText = lib.literalExpression ''"''${config.xdg.configHome}/hermes-matrix/device-id"'';
+        description = "Absolute path of the 0600 file holding the bot's device id (not secret; exported as MATRIX_DEVICE_ID).";
+      };
+
+      homeRoomFile = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.xdg.stateHome}/hermes-matrix/home-room";
+        defaultText = lib.literalExpression ''"''${config.xdg.stateHome}/hermes-matrix/home-room"'';
+        description = "Absolute path of the 0600 file holding the home room id (not secret; exported as MATRIX_HOME_ROOM, MATRIX_ALLOWED_ROOMS and MATRIX_FREE_RESPONSE_ROOMS).";
+      };
+    };
+
     observability = {
       logDir = lib.mkOption {
         type = lib.types.str;
@@ -491,6 +639,20 @@ in
           message = "phillipgreenii.programs.hermes.externalSkillDirs: every entry must be a nix store path, so the skills stay read-only to Hermes.";
         }
         {
+          assertion = !mx.enable || lib.all (v: v != null) matrixValues;
+          message = "phillipgreenii.programs.hermes.matrix.enable needs homeserverUrl, serverName, botUser, operatorUser, thirdMember, hermesPasswordFile, noonePasswordFile and initCommand; they default from phillipgreenii.programs.matrix-conduit when that module is declared and enabled, otherwise set each.";
+        }
+        {
+          assertion =
+            !mx.enable
+            || (
+              lib.hasPrefix "/" mx.accessTokenFile
+              && lib.hasPrefix "/" mx.deviceIdFile
+              && lib.hasPrefix "/" mx.homeRoomFile
+            );
+          message = "phillipgreenii.programs.hermes.matrix accessTokenFile, deviceIdFile and homeRoomFile must be absolute paths.";
+        }
+        {
           assertion = lib.hasPrefix "/" obs.logDir;
           message = "phillipgreenii.programs.hermes.observability.logDir must be an absolute path.";
         }
@@ -524,10 +686,11 @@ in
           {
             label = "com.phillipg.hermes-gateway";
             # With the dashboard enabled the managed scope carries its public_url, which engages
-            # the login gate inside the gateway process too: the wrapper gives the gateway a login
-            # provider (see gateway-start.sh). Without it the command is the bare one.
+            # the login gate inside the gateway process too, and with Matrix enabled the bot's token,
+            # device and room come from files: the wrapper handles both (see gateway-start.sh).
+            # With neither the command is the bare one.
             script =
-              if cfg.dashboard.enable then
+              if cfg.dashboard.enable || mx.enable then
                 ''
                   HERMES_GATEWAY_BIN=${cfg.package}/bin/hermes HERMES_GATEWAY_COREUTILS=${pkgs.coreutils}/bin exec ${pkgs.bash}/bin/bash ${./gateway-start.sh}
                 ''
@@ -547,6 +710,11 @@ in
                   HERMES_DASHBOARD_PASSWORD_FILE = cfg.dashboard.passwordHashFile;
                   HERMES_DASHBOARD_SECRET_FILE = cfg.dashboard.sessionSecretFile;
                   HERMES_DASHBOARD_INIT_COMMAND = "${initCommand}/bin/hermes-dashboard-init-auth";
+                }
+                // lib.optionalAttrs mx.enable {
+                  HERMES_MATRIX_ACCESS_TOKEN_FILE = mx.accessTokenFile;
+                  HERMES_MATRIX_DEVICE_ID_FILE = mx.deviceIdFile;
+                  HERMES_MATRIX_HOME_ROOM_FILE = mx.homeRoomFile;
                 };
             };
           };

@@ -57,6 +57,44 @@ boots the real dashboard with a non-loopback public URL and the login, and
 `.#integration-checks.hermes-dashboard-chat-probe` additionally drives the Chat tab against a
 scripted model and prints what it saw (it never fails).
 
+## Matrix channel (`matrix.*`)
+
+`matrix.enable` lets the operator and Hermes talk in one room on the local Matrix homeserver
+(`phillipgreenii.programs.matrix-conduit`). The options `homeserverUrl`, `serverName`, `botUser`,
+`operatorUser`, `thirdMember`, `hermesPasswordFile`, `noonePasswordFile` and `initCommand` default
+from the matrix-conduit module when it is declared and enabled (the first account is the operator and
+server admin, the second the bot, the third the silent member); otherwise they have no default and an
+assertion fails evaluation while `matrix.enable` is set without them. The user options are BARE account
+names (localparts); every rendered id is the full `@<name>:<serverName>`. `accessTokenFile`,
+`deviceIdFile` and `homeRoomFile` are the three derived files `hermes-matrix-init` writes.
+
+| Where                           | What                                                                                                                                                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| managed `.env`                  | `MATRIX_HOMESERVER` (the loopback URL), `MATRIX_USER_ID` (the bot's full id), `MATRIX_ALLOWED_USERS` (the operator's full id), `MATRIX_E2EE_MODE=off`, `MATRIX_REQUIRE_MENTION=false`, `MATRIX_THREAD_REQUIRE_MENTION=false`; no secret |
+| `gateway-start.sh` (from files) | `MATRIX_ACCESS_TOKEN`, `MATRIX_DEVICE_ID`, and the room id as `MATRIX_HOME_ROOM`, `MATRIX_ALLOWED_ROOMS` and `MATRIX_FREE_RESPONSE_ROOMS`                                                                                               |
+| managed `config.yaml`           | `gateway.trust_env = false` (always), so the bot's bearer token never goes through a system or environment proxy                                                                                                                        |
+| deny list                       | `matrix-conduit-init` and `hermes-matrix-init` as whole commands, so Hermes cannot run a reset to obtain the operator's password                                                                                                        |
+
+The gateway runs through `gateway-start.sh` while `dashboard.enable` or `matrix.enable` is set (the
+dashboard half is conditional inside it). If any of the three files is missing or empty the wrapper
+logs one line and starts the gateway without Matrix. No secret is in the nix store, a launchd plist, a
+repository, the managed `.env` or `HERMES_HOME/.env`: the plist carries paths only.
+
+- **Do not configure Matrix from the dashboard.** `HERMES_HOME/.env` loads before the managed `.env`,
+  which wins, and the dashboard and the adapter's own setup write `MATRIX_*` into `HERMES_HOME/.env`; a
+  value set there is overridden (or, for the secret values, never read from there). All Matrix settings
+  are managed by this module.
+- **Messages sent while the gateway is down are never answered.** The adapter does not replay the
+  backlog; this is accepted.
+- The adapter's Python dependencies (`mautrix`, `asyncpg`, `aiosqlite`, `markdown`, `aiohttp-socks`;
+  plain `mautrix`, no libolm, because encryption is off) are in `package.nix`, because runtime pip
+  installs are off.
+
+Checks: `test-hermes-matrix` (managed `.env` over a conflicting user `.env`, the proxy pin, and
+`matrix_deps_present()` with the package's Python), `test-hermes-matrix-deny` (the real deny matcher),
+and the Matrix cases of `test-hermes-hm-launchd`, `test-hermes-activation`, `test-hermes-policy-eval`
+and `test-hermes-enforce-policy`.
+
 ## Bundled backends, plugins and residual risks
 
 Hermes loads its bundled plugins by default: every image_gen, video_gen, web and browser backend
