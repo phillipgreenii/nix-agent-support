@@ -60,8 +60,9 @@ let
 
   failsAssertion = c: lib.any (a: !a.assertion) c.assertions;
 
-  # The built-in list: the token export and the watch job (the home-commit job is a later addition).
+  # The built-in list: the home commit, the token export and the watch job.
   expectedJobs = [
+    "home-commit"
     "usage-export"
     "watch"
   ];
@@ -127,8 +128,24 @@ let
         && lib.stringLength p < 120;
     }
     {
-      name = "the watch job delivers to matrix and the token export stays local";
-      ok = cron.jobs.watch.deliver == "matrix" && cron.jobs.usage-export.deliver == "local";
+      name = "the watch job delivers to matrix and the token export and the home commit stay local";
+      ok =
+        cron.jobs.watch.deliver == "matrix"
+        && cron.jobs.usage-export.deliver == "local"
+        && cron.jobs.home-commit.deliver == "local";
+    }
+    {
+      name = "the home commit never wakes the model, runs hourly and commits the hermes home";
+      ok =
+        let
+          j = cron.jobs.home-commit;
+          t = builtins.readFile j.script;
+        in
+        j.wakesPerDay == 0
+        && j.tokenFloorPerDay == 0
+        && j.schedule == "every 60m"
+        && lib.hasInfix "HOME_COMMIT_DIR=" t
+        && lib.hasInfix (lib.escapeShellArg hermes.hermesHome) t;
     }
     {
       name = "the watch options default to a 15 minute interval, a 30 minute lead and no marks";
@@ -312,6 +329,7 @@ let
     pkgs.gnused
     pkgs.gawk
     pkgs.diffutils
+    pkgs.git
     pkgs.bats
   ];
 in
@@ -372,6 +390,9 @@ in
 
         echo "--- the watch script against stub pg-desk and pg-connector"
         WATCH_SCRIPT=${scriptsDir}/watch.sh bats ${testDir}/cron_watch.bats
+
+        echo "--- the home-commit script against a throwaway git repository"
+        HOME_COMMIT_SCRIPT=${scriptsDir}/home-commit.sh bats ${testDir}/cron_home_commit.bats
 
         touch $out
       '';

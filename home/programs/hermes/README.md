@@ -287,8 +287,8 @@ phillipgreenii.programs.hermes.cron.jobs.weekly-note = {
 ### Built-in jobs, their cadence and token floor
 
 The old monitoring loop (six wake-gated checks, the weekly self-review and the 17:00 daily digest)
-was retired: it duplicated pg-router and was costly and noisy. The built-in list is the token export
-and the watch job.
+was retired: it duplicated pg-router and was costly and noisy. The built-in list is the token export,
+the watch job and the home-commit job.
 
 A minimal agent turn cost 9,694 tokens in the spike (9,255 main plus 439 title generation). A job's
 token floor is **wakes per day x 9,694**, the cost when every run wakes the model; a job that wakes
@@ -298,8 +298,17 @@ every 15 minutes is 96 x 9,694 = 930,624 tokens a day. No limit is set.
 | -------------- | ---------------- | -------------------------- | ------------------- | ------------------------------------------------ |
 | `usage-export` | every 60 minutes | 0 (never wakes)            | 0                   | appends token and cache figures to the usage log |
 | `watch`        | every 15 minutes | 96                         | 930,624             | pg-desk focus and attention, the calendar        |
+| `home-commit`  | every 60 minutes | 0 (never wakes)            | 0                   | the git repository at `hermesHome`               |
 
 - `usage-export`: `hermes-usage-export`, which appends the day's token and cache figures.
+- `home-commit`: `cron/home-commit.sh` commits the changes under the tracked paths of the git
+  repository at `hermesHome` (`cron.homeCommit.paths`, default `skills`, `SOUL.md` and `memories`;
+  `cron.homeCommit.schedule`, default every 60 minutes) with a message that lists the changed
+  files, so the repository's git history is the review trail for Hermes's own skill and `SOUL.md`
+  edits. It never wakes the model, delivers `local`, and Hermes gets no git allowance: the operator
+  reviews or reverts with ordinary git. Paths the repository's `.gitignore` excludes are never
+  added, and nothing changed means no commit. The script is generic (it commits the directory it is
+  given).
 - `watch`: `cron/watch.sh` reads `pg-desk focus show --no-store --json`, `pg-desk attention list
 --json` and `pg-connector calendar list` (all read-only), diffs them against a snapshot of
   stable keys in `HERMES_HOME/cron-state/watch`, and prints one line per change. It holds no
@@ -336,7 +345,7 @@ them at fixtures.
 `test-hermes-cron-eval` (options, assertions, activation wiring, this page's cadence record),
 `test-hermes-cron-scripts` (static rules over the built scripts, each with a negative fixture; the
 token export against a fake command; the watch script's bats suite against stub `pg-desk` and
-`pg-connector`), `test-hermes-cron-reconcile` (the real `hermes cron` CLI
+`pg-connector`; the home-commit bats suite against a throwaway git repository), `test-hermes-cron-reconcile` (the real `hermes cron` CLI
 against a throwaway `HERMES_HOME`: create, idempotence, edit, removal, jobs Hermes created itself,
 and the scheduler's own script containment check on the copied scripts).
 

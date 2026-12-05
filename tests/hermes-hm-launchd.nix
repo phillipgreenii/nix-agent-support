@@ -253,9 +253,12 @@ let
       in
       carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/example/other/claude " o.home.activation.hermesHome.text
       && carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/example/other/claude " o.home.activation.hermesCron.text;
-    # the job list is the watch job and the token export; only the watch job delivers to Matrix
+    # the job list is watch, usage-export and home-commit; only the watch job delivers to Matrix,
+    # and home-commit records wakesPerDay 0
+    cronHomeCommitNeverWakes = hcfg.cron.jobs.home-commit.wakesPerDay == 0;
     cronJobsAreWatchAndUsageExport =
       lib.sort lib.lessThan (lib.attrNames hcfg.cron.jobs) == [
+        "home-commit"
         "usage-export"
         "watch"
       ];

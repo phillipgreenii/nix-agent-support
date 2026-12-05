@@ -6,8 +6,8 @@
 }:
 
 # Gateway cron jobs for Hermes: the declaration option (`cron.jobs`), the activation step that
-# reconciles it through the real `hermes cron` CLI, and the built-in jobs (the token export and the
-# watch job).
+# reconciles it through the real `hermes cron` CLI, and the built-in jobs (the token export, the
+# watch job and the home-commit job).
 #
 # A job's SCRIPT may decide whether to wake the model: it prints {"wakeAgent": false} as its last
 # line when nothing needs attention, so a quiet run costs no tokens (cron/scheduler_prompt.py).
@@ -33,6 +33,7 @@ let
     pkgs.gnugrep
     pkgs.gnused
     pkgs.gawk
+    pkgs.git
   ];
 
   # `NAME` is baked from an option; HERMES_CHECK_<NAME> overrides it at run time (the checks use
@@ -54,6 +55,8 @@ let
 
       (bake "TRACKER_ROOT" (if chk.trackerRoot == null then "" else chk.trackerRoot))
       (bake "USAGE_EXPORT" "${obs.commands.usageExport}/bin/hermes-usage-export")
+      (bake "HOME_COMMIT_DIR" cfg.hermesHome)
+      (bake "HOME_COMMIT_PATHS" (lib.concatMapStrings (p: "${p}\n") cron.homeCommit.paths))
       (bake "LEAD_MINUTES" (toString wch.meetingLeadMinutes))
       (bake "MARKS" (lib.concatMapStrings (m: "${m.name} ${m.time}\n") wch.marks))
       ''
@@ -88,6 +91,19 @@ let
       prompt = "Load your keep-on-task skill and act on the change lines above.";
       deliver = "matrix";
       wakesPerDay = 1440 / wch.intervalMinutes;
+    };
+
+    # Commits the changes under the tracked paths of hermesHome (the git history is the review trail
+    # for Hermes's own skill and SOUL.md edits); it never wakes the model and delivers nothing.
+    home-commit = {
+      schedule = cron.homeCommit.schedule;
+      script = mkScript {
+        name = "home-commit";
+        body = ./cron/home-commit.sh;
+        withLib = false;
+      };
+      prompt = "Home commit: commits the changes under the tracked paths of the Hermes home repository (its script never wakes the model).";
+      wakesPerDay = 0;
     };
 
     # Runs the usage export; it never wakes the model.
@@ -216,7 +232,7 @@ in
     builtin.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Declare the built-in jobs: the token export and the watch job.";
+      description = "Declare the built-in jobs: the token export, the watch job and the home-commit job.";
     };
 
     checks = {
@@ -229,6 +245,23 @@ in
         type = lib.types.str;
         default = "every 60m";
         description = "How often the token export appends the day's figures.";
+      };
+    };
+
+    homeCommit = {
+      schedule = lib.mkOption {
+        type = lib.types.str;
+        default = "every 60m";
+        description = "How often the home-commit job commits changes under the tracked paths of `hermesHome`.";
+      };
+      paths = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "skills"
+          "SOUL.md"
+          "memories"
+        ];
+        description = "Paths, relative to `hermesHome`, the home-commit job commits (the paths the hermes-home repository tracks). Paths the repository's .gitignore excludes are never added.";
       };
     };
 

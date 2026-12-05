@@ -401,7 +401,9 @@ and room id from their 0600 files, logging one line and starting without Matrix 
 
 Gateway cron jobs (`cron.jobs`, reconciled by name at activation through the real `hermes cron`
 CLI): the old monitoring loop (six wake-gated checks, the egress check, the weekly self-review and
-the 17:00 daily digest) is retired; the built-in list is the `usage-export` job and the `watch` job
+the 17:00 daily digest) is retired; the built-in list is the `usage-export` job, the `home-commit` job
+(`cron/home-commit.sh`, hourly: commits changes under `skills`, `SOUL.md` and `memories` of `hermesHome`
+with a message listing the files, never wakes the model, delivers `local`) and the `watch` job
 (`cron/watch.sh`, every `cron.watch.intervalMinutes`, default 15: it reads pg-desk and pg-connector
 read-only, diffs against a snapshot, prints stable change lines or the quiet gate, and delivers to
 Matrix with a one-sentence prompt naming the `keep-on-task` skill; `cron.watch.marks` sets its daily
