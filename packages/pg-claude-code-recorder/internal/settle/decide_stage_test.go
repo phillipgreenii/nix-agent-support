@@ -40,6 +40,12 @@ func TestDecideStageTable(t *testing.T) {
 		{name: "live, no row", in: facts{live: true}, stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest", "checked"}},
 		{name: "live, settled row clears", in: facts{live: true, row: StageSettled}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"changed", "newest"}},
 		{name: "live, held row clears", in: facts{live: true, row: StageHeld}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"newest"}},
+		{name: "live, removed row clears with process and reads no fact", in: facts{live: true, row: store.StageRemoved}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"back", "changed", "newest", "checked"}},
+		{name: "live, removal pending row clears with process", in: facts{live: true, row: store.StageRemovalPending}, clear: "process", stage: StageLive, skipped: "live process", noReads: []string{"back", "changed", "newest", "checked"}},
+		{name: "live and forced still skips as live", in: facts{live: true, force: true}, stage: StageLive, skipped: "live process", noReads: []string{"back", "changed", "newest", "checked"}},
+		{name: "held, newest exactly at the hold, is not a new write", in: facts{row: StageHeld, newest: time.Unix(0, sinceNS)}, proceed: true, wasHeld: true, stage: StageQuiet},
+		{name: "held, newest one nanosecond after the hold, clears", in: facts{row: StageHeld, newest: time.Unix(0, sinceNS+1)}, clear: "new_writes", stage: StageQuiet, skipped: "quiet age below settle.after", noReads: []string{"checked"}},
+		{name: "held, recheck skip carries the held reason only", in: facts{row: StageHeld, newest: old, checkedAt: now.Add(-recheck + time.Nanosecond)}, stage: StageHeld, skipped: "held, recheck not due", reason: "held-reason", noReads: []string{"back"}},
 		{name: "removed reappears and then settles", in: facts{row: store.StageRemoved, back: true, newest: old}, clear: "path_reappeared", proceed: true, stage: StageQuiet, wantRead: []string{"newest"}},
 		{name: "removed reappears but is still fresh", in: facts{row: store.StageRemoved, back: true, newest: fresh}, clear: "path_reappeared", stage: StageQuiet, skipped: "quiet age below settle.after"},
 		{name: "removed with no path back stays removed", in: facts{row: store.StageRemoved}, stage: store.StageRemoved, skipped: "removed", noReads: []string{"changed", "newest"}},
@@ -92,6 +98,14 @@ func TestDecideStageTable(t *testing.T) {
 				if reads[r] == 0 {
 					t.Errorf("did not read %q", r)
 				}
+			}
+			// Laziness contract: the path fact is read only for a removed row of a
+			// session with no live process; the check time only for a held row.
+			if (tc.in.live || tc.in.row != store.StageRemoved) && reads["back"] != 0 {
+				t.Errorf("read the path fact %d times for a row that is not a removed one", reads["back"])
+			}
+			if (tc.in.live || tc.in.row != StageHeld) && reads["checked"] != 0 {
+				t.Errorf("read the check time %d times for a row that is not a held one", reads["checked"])
 			}
 			for r, n := range reads {
 				if n > 1 {
