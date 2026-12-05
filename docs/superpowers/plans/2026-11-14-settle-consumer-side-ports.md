@@ -459,6 +459,13 @@ type EffectLog struct{ Calls []Call }
 type FakeWorld struct{ Log *EffectLog; /* maps for stage rows, settled rows, files */ }
 ```
 
+Where each piece is declared (the phases compile in order): `Call` and the `EffectLog` type, with its
+two methods `Append(Call)` and `Snapshot() []Call` (a copy of `Calls`, in append order), are declared
+in `settletest` by phase 2b, together with `World`, because `World.Log` has the type `*EffectLog`.
+They carry no fake behavior: the real-store world leaves `Log` nil, and nothing in phase 2 appends.
+Phase 3 declares only `FakeWorld` and the in-memory fake backend, which fill and append to the
+`EffectLog` that phase 2b declared.
+
 What is logged: every `StageBook` write, every `ArchiveWriter` and `CopyRemover` method, and
 every `QuietFacts` method (so the laziness of facts and the order of reads against writes are
 assertable). Reads of `StageBook` and `FileDirectory` are NOT logged. A call is appended when it
@@ -533,8 +540,8 @@ The cases (each MUST pass on both):
    with the ranges written by `CommitSettled`.
 
 `World` is the value `factory(t)` returns: the ports under test, bundled so one factory serves both
-suites, declared in `settletest` (phase 2 declares it with the real-store backend and `Seeder`; phase 3
-adds the fake backend):
+suites, declared in `settletest` (phase 2b declares it with the real-store backend, `Seeder`, and the
+minimal `Call` and `EffectLog` types above; phase 3 adds only the fake backend):
 
 ```go
 type World struct {
@@ -778,7 +785,12 @@ flowchart TD
   `Settler` is not yet switched; the adapters are used only by the contract suite. Packet 2a introduces
   the value types and retypes `CheckFacts` (see "The second function's types"), so it touches
   `decide_check.go`, its test, and `settle.go` (the sites that build `CheckFacts`) besides the new files.
-  Packet 2b adds the real-store contract run.
+  Packet 2b adds the real-store contract run, and declares in `settletest` the `World` type, `Call`
+  and the `EffectLog` type with its `Append` and `Snapshot` methods (no fake behavior; see "The shared
+  effect-log fake").
+  Retyping `CheckFacts.Row` to `*StageRow` in 2a also changes the body of `decideAfterCheck`, which
+  reads `Row.SinceNS` for the keep-since rule and now reads `Row.Since` (a `time.Time`), not only the
+  table test's type names.
 - Add `RunStageBookContract`, `RunFileDirectoryContract`, the `Seeder` and their real-store run. The
   external `settle_test` package cannot reach the unexported helpers of `package settle`
   (`newEnv` and others); the contract test builds its own store, and phase 5 MUST export or duplicate
@@ -793,7 +805,8 @@ flowchart TD
 
 ### Phase 3: in-memory fake and the shared effect log
 
-- Add the fake for `StageBook` and `FileDirectory` (with its `Seeder`) and the `EffectLog`; run
+- Add the fake for `StageBook` and `FileDirectory` (with its `Seeder`), which fills the `EffectLog`
+  and `Call` types that phase 2b already declared; run
   `RunStageBookContract` and `RunFileDirectoryContract` against it.
 - Acceptance: both suites pass against the real store and the fake; the fake contains none of the forbidden
   durability constructs (the grep check in Risks); the fake has no method without a contract case; the measurement row satisfies
@@ -810,14 +823,23 @@ existing tests pass without edits (the real adapters are the default); the `faul
 `integration` and `lockorder` tiers pass unchanged; the operation list recorded by `fsx.Recorder` for a byte settle and
 a clone settle (and, from 4c, a removal and an extract) is identical before and after the sub-phase.
 
-- **4a, `QuietFacts` and the evaluate shell.** Add `QuietFacts` (both `Newest` adapters) and the
+- **4a, `QuietFacts` and the evaluate shell.** Moving `evaluate` onto `StageBook.Stage` retypes
+  `stageFacts.Row` from `store.StageRow` (with `SinceNS`) to the `settle` `StageRow` (with
+  `Since time.Time`); this packet owns that retype, the `SinceNS`-to-`Since` conversion at every use
+  (including the `heldHasNewWrites` call, which takes the held row's since time), and the type-name
+  edits of `decide_stage_test.go` (`decideStage` table test), in a separate test-edit commit.
+  The `QuietFacts` recorder built in this packet implements all three methods (`Newest`,
+  `OriginalSize`, `TailMatches`); only `Newest` is adapted in 4a, while `OriginalSize` and
+  `TailMatches` (called from `check` through `appendOriginalFailure`) move in 4b with `check`.
+  Add `QuietFacts` (both `Newest` adapters) and the
   `StageBook`/`FileDirectory` reads and `ClearStage` in `evaluate`, `wake` and `where`. The ledger reads
   of `changedAgainst` and its caller (`Stages`, `CopyOffsets`, `Generation`, the `ChangedSinceSettle`
   fact built in `evaluate`) and the ledger reads of the counts code (`ArchivedTo`, `TornTailOf` in
   `counts.go`) move in 4a, onto `StageBook`; `changedAgainst` itself stays a pure function of its
   `offset` closure. The two
   `Newest` adapters get distinct constructors (a run-lock one over the `seen` cache, a store-only one
-  for the doctor, which MUST NOT take the run lock). Where `wake` and the counts read per-session
+  for the doctor, which MUST NOT take the run lock; the store-only adapter has no consumer in this plan
+  because the doctor is out of scope, so it is constructed and unit-tested only). Where `wake` and the counts read per-session
   ledger data in one read transaction today, this packet MUST either keep a batch read on `StageBook`
   (the method is named `SettledAndOffsets(sessions []string) (map[string]SettledRow, map[FileGen]int64, error)`;
   it is added by this plan against the 16-method limit, which becomes 17 only if the measurement
@@ -839,7 +861,9 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   `settleLocked`, `settleBytes`, `settleClone`, `hold` and the torn-tail commits onto `CommitHeld`,
   `CommitSettled`, `CommitTornReset`, `CommitTornFact`, `WriteArchive`, `RemoveCopies`. The shell keeps
   the order and the lock. The ledger reads of `check` (`Generation`, `TornTailOf`, the torn-tail
-  reset and fact commits it makes) move in 4b onto `StageBook`; the `ArchivedTo` reads of the byte
+  reset and fact commits it makes) move in 4b onto `StageBook`, and the `QuietFacts` calls of `check`
+  (`OriginalSize` and `TailMatches`, through `appendOriginalFailure`) move onto the port in 4b;
+  `dirty.go` is not touched by any packet: it stays on the store and `Dirty` stays lock-free; the `ArchivedTo` reads of the byte
   archive code (`settleBytes` and the registry versions) stay inside the real `WriteArchive` adapter,
   not on the shell. `Config` gains optional overrides for `ArchiveWriter` and `CopyRemover` (nil means
   the real adapter over `Config.Copier`), so a test can supply a recorder.
