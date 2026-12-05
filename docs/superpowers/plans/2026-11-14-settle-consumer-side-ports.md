@@ -190,8 +190,19 @@ The shell derives `covered` from data it already holds, never from a mode: after
 is the `FileGen` of each `RangeRec` in the committed `SettledCommit.Ranges`, in range order (the
 first element is where the `settle.partial-delete` fault point fires today); in removal and
 extract it is the distinct `{file, gen}` pairs of the session's archived ranges, skipping files of
-source `session-registry`, in range order, as `Remove` builds it today. A `FileGen` whose file is
-not among the session's files is skipped by the shell before the call (as `reclaim` skips it).
+source `session-registry`, in range order, as `Remove` builds it today. No `StageBook` read returns
+a session's ranges, and none is added: the shell derives the pairs with a per-generation loop over
+reads that exist. For each file of `FileDirectory.FilesOf(session)` in the order returned (the
+store's file id order), skipping files whose `Source` is `session-registry`, it takes each
+generation `gen` from 1 up to `FileRow.CurGen` inclusive in ascending order, and the pair
+`{file, gen}` is covered when `StageBook.ArchivedTo(file, gen) > 0`; `Generation(file, gen)` is
+not needed for this (`ArchivedTo` answers 0 for a generation with no range). The resulting order,
+file then generation ascending, is the range order of the store (`Ranges` orders by offset within one
+generation). The `StageBook` stays at 16 methods and every limit in "Risks" is unchanged. The
+loop is introduced in packet 4c (removal and extract), which owns the `Remove` and `Extract` call
+sites; byte settle derives `covered` from its own committed ranges (above) and needs no read. The
+crash-recovery loop of `Recover` that reads `AllRanges` is not ported in this plan. A `FileGen` whose
+file is not among the session's files is skipped by the shell before the call (as `reclaim` skips it).
 
 ### The value types
 
@@ -436,9 +447,47 @@ One in-memory world implements the ports and appends every call that changes sta
 effect to a single ordered log, so cross-port order can be asserted without a real store.
 
 ```go
-type EffectLog struct{ Calls []Call } // Call{Port, Method, Session, Detail}
+// Call is one entry of the log. All four fields are plain strings so a test compares a whole
+// slice with one literal.
+type Call struct {
+	Port    string // the interface name, from the table below
+	Method  string // the Go method name, exactly as in the interface
+	Session string // the session argument; "" for a call that has none (see the table)
+	Detail  string // a stable, human-readable summary, one format per method (table below)
+}
+type EffectLog struct{ Calls []Call }
 type FakeWorld struct{ Log *EffectLog; /* maps for stage rows, settled rows, files */ }
 ```
+
+What is logged: every `StageBook` write, every `ArchiveWriter` and `CopyRemover` method, and
+every `QuietFacts` method (so the laziness of facts and the order of reads against writes are
+assertable). Reads of `StageBook` and `FileDirectory` are NOT logged. A call is appended when it
+is made, before it returns, whether or not it returns an error. `Session` is the session argument
+where the method has one, `ConvFiles.Session` for `WriteArchive`, and the empty string otherwise.
+`Detail` is space-separated `key=value` pairs in the order below; a time is
+`time.Time.UTC().Format(time.RFC3339Nano)`; `<d>` is `journal` or `full`; `<mode>` is `bytes` or
+`clone` (the string values of `Durability` and `SettleMode`); counts are decimal; a pair with no
+value is written `key=` (so `covered=` for an empty list). This table is the whole vocabulary:
+
+| Port            | Method                 | Session                 | Detail                                            |
+| --------------- | ---------------------- | ----------------------- | ------------------------------------------------- |
+| `StageBook`     | `ClearStage`           | the session             | `reason=<reason> durability=<d>`                  |
+| `StageBook`     | `CommitHeld`           | the session             | `since=<time> reason=<reason> failures=<n>`       |
+| `StageBook`     | `CommitExtracting`     | the session             | `at=<time> plan_bytes=<n>`                        |
+| `StageBook`     | `CommitRemovalPending` | the session             | `at=<time> pending_bytes=<n> durability=<d>`      |
+| `StageBook`     | `CommitSettled`        | `SettledCommit.Session` | `at=<time> method=<mode> ranges=<n> clones=<n>`   |
+| `StageBook`     | `CommitRemoved`        | `RemovedCommit.Session` | `at=<time> path_closes=<n>`                       |
+| `StageBook`     | `CommitTornReset`      | `""`                    | `file=<id> gen=<n> at=<time>`                     |
+| `StageBook`     | `CommitTornFact`       | `""`                    | `file=<id> gen=<n> from=<n> to=<n> at=<time>`     |
+| `ArchiveWriter` | `WriteArchive`         | `ConvFiles.Session`     | `mode=<mode> files=<n>`                           |
+| `ArchiveWriter` | `NewGeneration`        | `""`                    | `file=<id> reason=<reason>`                       |
+| `ArchiveWriter` | `ReplaceCopy`          | `""`                    | `file=<id> gen=<n> tmp=<tmp>`                     |
+| `CopyRemover`   | `RemoveCopies`         | `""`                    | `covered=<file>:<gen>,<file>:<gen>` in call order |
+| `QuietFacts`    | `Newest`               | `""`                    | `files=<n>`                                       |
+| `QuietFacts`    | `OriginalSize`         | `""`                    | `file=<id>`                                       |
+| `QuietFacts`    | `TailMatches`          | `""`                    | `file=<id> offset=<n>`                            |
+
+`Port` is the exact string in the first column and `Method` the exact string in the second.
 
 What it is for: asserting "ClearStage(new_writes) happens before the check, the archive is written
 before `CommitSettled`, copies are removed after `CommitSettled`" as an ordered slice. That ordering
@@ -623,7 +672,18 @@ flowchart TD
   to the 190 total and no test is counted twice. (The "Measurement per phase" command that lists
   with a tag therefore subtracts the default list, or the census lists the tag-only set by its
   `//go:build` line.)
-- The census MUST output a per-test destination table (file, test name, build tag, destination).
+- The census MUST output a per-test destination table with the columns file, test name, build tag,
+  destination and subject. The scope of the table is the tests present at the phase 0 baseline (the
+  190 above): tests that a later packet adds are not rows of it and are accounted for as
+  `added` in the Measurements table (see "Measurement per phase"); a later re-run keeps the
+  `destination` and `subject` of each baseline row as phase 0 wrote it. `subject` has a closed set of
+  values: `stage-edge`, `decideAfterCheck`, or `-` (not applicable). It is filled by one rule, applied
+  after the destination is chosen: a row whose destination is not `core table` gets `-`; for a
+  `core table` row the subject is `decideAfterCheck` when the test's closure (as defined in rule 2)
+  mentions any of `hold(`, `settleLocked`, `settleBytes`, `settleClone`, `check_passed` or a
+  case-insensitive `regen`, and otherwise `stage-edge`. The census file header states this rule's
+  exact `rg` command. Phase 1a claims the rows with subject `stage-edge` and phase 1b the rows with
+  subject `decideAfterCheck`; no other packet of the plan claims a row of destination `core table`.
   That table is the input of phase 5: phase 5 packets are defined as "one census-listed file group
   each". The table is the file
   `packages/pg-claude-code-recorder/docs/settle-test-census.md`, written by the phase 0 packet's
@@ -635,13 +695,27 @@ flowchart TD
      semantics, the contract's real half, the two thin end-to-end settles, or a `lockorder`,
      `soak` or `integration` tagged test);
   2. **already pure** if it builds none of those (no `newEnv`, `newRemoveEnv`, `store.Open`, real
-     copier or parser) and is pure by this mechanical test: its test file, and every non-test
-     function of package `settle` its body calls (transitively, one level of helper in the same
-     file), mention none of the identifiers `os.`, `fs.`, `sql.`, `store.Open`, `store.Store`,
-     `copier.`, `settletest.` and `fsx.`, and each such function takes and returns plain values (no
-     pointer receiver on `Settler`, `Doctor` or a store type). The census command applies it by a
-     stated `rg` over the test body and the called function bodies (the exact command is in the
-     census file header, below); two people running it classify identically. The set of pure
+     copier or parser) and is pure by this mechanical test. The scope is ONE set, the test's
+     closure: the body of the test function itself, plus the body of every function declared in
+     package `settle` (in a test or a non-test file) that a body in the set calls by name, followed
+     transitively without a depth limit (a call to a function or method declared outside package
+     `settle`, and a call through a function-typed value, adds nothing to the set; the closure
+     ends there). Both conditions are checked over that closure and over nothing else:
+     (a) no body in the closure mentions any of the identifiers `os.`, `fs.`, `sql.`, `store.Open`,
+     `store.Store`, `copier.`, `settletest.`, `fsx.`, `newEnv` and `newRemoveEnv` (a token match,
+     so `os.` does not match `pos.`); the test FILE as a whole is not scanned, so an unrelated test
+     in the same file does not disqualify this one; and
+     (b) every function in the closure, including the test function but ignoring its
+     `*testing.T`, `*testing.B` and `testing.TB` parameter, takes and returns plain values, defined
+     as: no parameter, no result and no receiver whose type is, or contains (through a pointer, slice,
+     array, map, channel, struct field, or the parameters and results of a function type), a pointer
+     to a type declared in package `store`, `settletest`, `copier` or `fsx`, or a pointer to
+     `Settler` or `Doctor`; and no parameter, result or receiver of interface type other than
+     `error` and `fmt.Stringer` (a value of a struct type declared in `store`, such as
+     `store.StageRow`, is plain). The census command applies it with the Go AST (a stated
+     `go run` program or `go vet`-style tool kept next to the census) plus a stated `rg` for (a);
+     the exact commands are in the census file header, below, and two people running them
+     classify identically. The set of pure
      functions at the time of writing (`decideStage`, `decideAfterCheck` once it exists,
      `quietAgeReached`, `heldHasNewWrites`, `heldRecheckNotDue`, `appendOriginalFailure`,
      `changedAgainst` with a value-returning `offset` closure, `tornFactStale`) is an example, not
@@ -668,8 +742,9 @@ flowchart TD
   (a) the exact census command (the script or `rg` pipeline that produces the destination table, with
   its arguments), (b) the exact tag-only test-listing commands for each tag set (for each tag `T` in
   `integration`, `crashsweep`, `lockorder`, `soak`: the `go test -list '.*' -tags T ./internal/settle`
-  run with the default list subtracted, for example by `comm -13` over the two sorted lists), and (c) the
-  mechanical purity test of rule 2. A later phase re-runs the header's commands unchanged to refresh the
+  run with the default list subtracted, for example by `comm -13` over the two sorted lists), (c) the
+  mechanical purity test of rule 2 (the closure program and the `rg` for its condition (a)), and (d)
+  the `rg` that fills the `subject` column. A later phase re-runs the header's commands unchanged to refresh the
   file and its "Measurements" table.
 - Acceptance: the census is committed and reproducible by one command; the header states the commands
   above; the baseline table is filled in; every settle test appears in the destination table exactly
@@ -683,16 +758,14 @@ flowchart TD
   above, add a row for any edge it lacks (the still-removed skip, the "process clear only with a row"
   case, the `Outcome.Reason` on a recheck skip, the laziness of `Newest`, `ChangedSinceSettle`,
   `PathReappeared` and `CheckedAt`), and record which tests, if any, still exercise the stage table
-  through a real store and move them (not copy them) to the table. This packet (1a) claims only tests
-  whose subject is a `decideStage` edge, by the census rows of destination `core table` whose subject
-  is a stage edge; a test is claimed by at most one packet of the plan.
+  through a real store and move them (not copy them) to the table. This packet (1a) claims only the census rows of destination `core table` with subject
+  `stage-edge`; a test is claimed by at most one packet of the plan.
 - Still to do: extract `decideAfterCheck(CheckFacts) CheckDecision` into `decide_check.go`;
   `settleLocked` and `hold` become shells over it. The shell keeps `setReason`, `checkedAt`, `Drain`
   and the lock, as in "The ports". Table tests cover the `Check` edges, the keep-since no-op hold
   and the regeneration and held-clears cases. No store, no clock, no copier. This packet (1b) claims
-  only tests whose subject is a `decideAfterCheck` case (a `Check` edge, keep-since, regeneration, held
-  clears), read from the census rows of destination `core table` with that subject; it MUST NOT claim a
-  test packet 1a claimed.
+  only the census rows of destination `core table` with subject `decideAfterCheck` (a `Check` edge,
+  keep-since, regeneration, held clears); it MUST NOT claim a test packet 1a claimed.
 - Acceptance: observable behavior is unchanged (the existing stage tests pass untouched); at least
   one table row per diagram edge; tests that only exercised the transition table through a real store
   are moved (not copied) to the table tests, and the moved count is recorded in the "Measurements"
@@ -714,7 +787,9 @@ flowchart TD
   hold; no production caller changed, and each adapter has a compile-time assertion
   (`var _ StageBook = (*storeBook)(nil)`) behind the exported constructors; the real-half contract run
   is in the external `settle_test` package. Packet 2b's measurement row satisfies
-  `real_after = real_before + added real tests` (the contract tests it adds that build a real store).
+  `real_after = real_before + added_real` (the test functions it adds that build a real store,
+  here `TestStageBookContract_Real` and the real run of the `FileDirectory` suite) and reports
+  `contract_real` (the number of contract cases, subtests, of both suites run against the real store).
 
 ### Phase 3: in-memory fake and the shared effect log
 
@@ -722,7 +797,10 @@ flowchart TD
   `RunStageBookContract` and `RunFileDirectoryContract` against it.
 - Acceptance: both suites pass against the real store and the fake; the fake contains none of the forbidden
   durability constructs (the grep check in Risks); the fake has no method without a contract case; the measurement row satisfies
-  `real_after = real_before` (the fake adds no real-harness test).
+  `real_after = real_before` (the fake adds no real-harness test function) and reports
+  `contract_real` and `contract_fake`. Contract cases are counted separately from `real`: the unit of
+  `real` is the test function, so a case (a subtest of the suite) that phase 3 adds to the shared
+  suite changes `contract_real` and `contract_fake` and never `real_after`.
 
 ### Phase 4: `Settler` on ports (three packets, in order)
 
@@ -767,7 +845,7 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   the real adapter over `Config.Copier`), so a test can supply a recorder.
 - **4c, removal and extract.** Move `Remove` and `Extract` onto `CommitRemovalPending`,
   `CommitRemoved`, `CommitExtracting`, the `restore_conflict` `CommitHeld` and `ClearStage` with the
-  right `Durability`. The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
+  right `Durability`. This packet introduces the per-generation `covered` loop of "The ports" (`FilesOf`, then `ArchivedTo` per generation; no new `StageBook` method). The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
   4c onto `StageBook`.
 
 ### Phase 5: migrate tests to the fake
@@ -818,24 +896,37 @@ baseline re-run immediately before it. The agent that finishes the phase records
 Where it is recorded: in ONE place, the file
 `packages/pg-claude-code-recorder/docs/settle-test-census.md`, in a "Measurements" table at its end
 with one row per phase and packet (columns: phase or packet, total, unit tier, `real_before`,
-`real_after`, `moved`, plain time, `-race` time, load average at start). The phase 0 packet creates
+`real_after`, `moved`, `added_real`, `added_other`, `contract_real`, `contract_fake`, plain time,
+`-race` time, load average at start). The phase 0 packet creates
 the table with the baseline row; each later packet appends its own row in its own commit. A packet's
 `real_before` is the `real_after` of the previous row of that table (never a re-count from memory),
-and its `real_after` is `real_before - moved` after the census is re-run, so the two must agree or
-the packet has a bug. The unit of `moved` is the TEST FUNCTION (one `func Test...` counts once,
+and its `real_after` is `real_before - moved + added_real` after the census is re-run, so the two must agree or
+the packet has a bug.
+The census scope and the `added` columns: the destination table covers only the tests present at the
+phase 0 baseline, and `real` counts every test function in the package at the time of the run that
+builds a real store, copier, parser or file system by the census's own test of that (so it includes added
+tests). A test function a packet adds (the contract runs, the fake and recorder unit tests of phases 3,
+4a and 4b, any other) is not classified by rules 1 to 4; the packet counts it in its own row:
+`added_real` for each added test function that builds a real store, copier, parser or file system
+(directly or through a helper, as in rule 2's closure) and `added_other` for every other added test
+function. `contract_real` and `contract_fake` are the numbers of contract cases (`t.Run` subtests of
+`RunStageBookContract` and `RunFileDirectoryContract`) that passed in the real run and the fake run
+of that row; they are never part of `real`, `moved`, `added_real` or `added_other`, and a row that
+does not run the suites writes `-` for them. `unclassified` is counted over baseline rows only and
+MUST reach zero in phase 0; added tests cannot make it nonzero. The unit of `moved` is the TEST FUNCTION (one `func Test...` counts once,
 however many subtests or table rows it has): a test moved to a table row or the fake counts as one
 moved test, and a test that is split into several counts as one moved plus the new ones in the
 total. The packet report cites the row; it does not restate the numbers anywhere else.
 
-| Phase | Count reported                                                                | Expected direction                                    |
-| ----- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 0     | 190 total (127 unit tier), real count by census                               | baseline, no change                                   |
-| 1     | table rows added; `real_after = real_before - moved`                          | real count falls by exactly the moved tests           |
-| 2     | contract cases (real half)                                                    | total up by the suite only; real count up by the same |
-| 3     | contract cases (real plus fake)                                               | total up slightly; real count unchanged               |
-| 4a-4c | real count unchanged (no test edits); recorded operation list identical       | no change; the order check is exact                   |
-| 5     | per packet `real_after = real_before - moved`; final count against the target | falls packet by packet                                |
-| 6     | final census, final times, ratio to the same-day baseline                     | at most 25 real tests, or an amendment                |
+| Phase | Count reported                                                                | Expected direction                                        |
+| ----- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 0     | 190 total (127 unit tier), real count by census                               | baseline, no change                                       |
+| 1     | table rows added; `real_after = real_before - moved`                          | real count falls by exactly the moved tests               |
+| 2     | `contract_real`; `real_after = real_before + added_real`                      | total up by the suite only; real count up by `added_real` |
+| 3     | `contract_real` and `contract_fake`; `real_after = real_before`               | total up slightly; real count unchanged                   |
+| 4a-4c | real count unchanged (no test edits); recorded operation list identical       | no change; the order check is exact                       |
+| 5     | per packet `real_after = real_before - moved`; final count against the target | falls packet by packet                                    |
+| 6     | final census, final times, ratio to the same-day baseline                     | at most 25 real tests, or an amendment                    |
 
 ## Validation per phase
 
