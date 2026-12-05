@@ -198,6 +198,16 @@ func (r *runner) write(ctx context.Context, a action.Action, finish finishFn) Ev
 		return finish(OutcomeFailed, "", fmt.Errorf("%s action has no target work item", a.Op))
 	}
 	id := *a.Target
+	if isHeldReviewClose(a) {
+		done, err := r.releaseHeldClaim(ctx, id)
+		if err != nil {
+			return finish(OutcomeFailed, id, err)
+		}
+		if done {
+			r.refresh(ctx, id)
+			return finish(OutcomeApplied, id, nil)
+		}
+	}
 	var args []string
 	switch a.Op {
 	case action.OpClose:

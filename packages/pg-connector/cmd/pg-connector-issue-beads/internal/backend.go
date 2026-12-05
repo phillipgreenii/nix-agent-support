@@ -530,11 +530,20 @@ func (b *Backend) Update(ctx context.Context, id string, fields issue.IssueUpdat
 		if !fields.ClearAssignee {
 			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: release_expired_claim requires clear_assignee")
 		}
+		if fields.ReleaseClaimFrom != "" {
+			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: release_claim_from and release_expired_claim are mutually exclusive")
+		}
 		guard, gerr := b.expiredClaimGuard(ctx, id, time.Now().UTC())
 		if gerr != nil {
 			return nil, gerr
 		}
 		args = append(args, guard...)
+	}
+	if fields.ReleaseClaimFrom != "" {
+		if !fields.ClearAssignee {
+			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: release_claim_from requires clear_assignee")
+		}
+		args = append(args, "--if-assignee", fields.ReleaseClaimFrom, "--if-status", "in_progress")
 	}
 	args = append(args, "--json", "--", id)
 	data, err := b.run(ctx, args...)

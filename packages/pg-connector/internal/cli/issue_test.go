@@ -240,6 +240,7 @@ func TestRun_IssueUpdate_ReleaseExpiredClaimReachesWire(t *testing.T) {
 	}{
 		{"set", []string{"issue", "update", "issue-1", "--status", "open", "--clear-assignee", "--release-expired-claim"}, `"release_expired_claim":true`},
 		{"unset", []string{"issue", "update", "issue-1", "--status", "open"}, `"release_expired_claim":false`},
+		{"claim-from", []string{"issue", "update", "issue-1", "--status", "open", "--clear-assignee", "--release-claim-from", "holder-9"}, `"release_claim_from":"holder-9"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			argvLog := filepath.Join(t.TempDir(), "argv.log")

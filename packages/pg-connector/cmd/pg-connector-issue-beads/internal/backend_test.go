@@ -1114,6 +1114,49 @@ func TestBackend_Update_ReleaseExpiredClaim_RequiresClearAssignee(t *testing.T) 
 	}
 }
 
+// TestBackend_Update_ReleaseClaimFrom_GuardsNamedHolderEvenWithLiveLease: the
+// caller names the holder it observed; the update carries the compare-and-swap
+// guard on that holder and in_progress whatever the lease says, and does no
+// pre-read.
+func TestBackend_Update_ReleaseClaimFrom_GuardsNamedHolderEvenWithLiveLease(t *testing.T) {
+	var updates [][]string
+	live := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+	b := New(releaseClaimRunner(live, &updates))
+	if _, err := b.Update(context.Background(), "tp-1", issue.IssueUpdateFields{
+		Status: "open", ClearAssignee: true, ReleaseClaimFrom: "holder-9",
+	}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if len(updates) != 1 {
+		t.Fatalf("update calls = %v, want exactly one", updates)
+	}
+	joined := strings.Join(updates[0], " ")
+	for _, want := range []string{"--if-assignee holder-9", "--if-status in_progress", "--assignee=", "--status open"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("update args = %q, missing %q", joined, want)
+		}
+	}
+}
+
+// TestBackend_Update_ReleaseClaimFrom_RejectsBadCombinations: the field needs
+// ClearAssignee and excludes ReleaseExpiredClaim, refused before any bd call.
+func TestBackend_Update_ReleaseClaimFrom_RejectsBadCombinations(t *testing.T) {
+	for name, f := range map[string]issue.IssueUpdateFields{
+		"no clear_assignee":    {Status: "open", ReleaseClaimFrom: "h"},
+		"with expired-release": {Status: "open", ClearAssignee: true, ReleaseClaimFrom: "h", ReleaseExpiredClaim: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fr := &fakeRunner{handle: func(args []string) (string, error) {
+				t.Fatalf("bd must not run, got %v", args)
+				return "", nil
+			}}
+			if _, err := New(fr).Update(context.Background(), "tp-1", f); err == nil {
+				t.Fatal("Update succeeded, want invalid_argument")
+			}
+		})
+	}
+}
+
 func TestBackend_Update_OmitsUnsetFields(t *testing.T) {
 	fr := &fakeRunner{handle: func(args []string) (string, error) {
 		for _, flag := range []string{"--set-metadata", "--add-label", "--remove-label", "--priority", "--title", "--description", "--status", "--assignee=", "--defer="} {

@@ -362,6 +362,17 @@ item for the current context, open or closed however it was closed, is never rec
   Every open `review-pr` item of the PR is closed as well, claimed or not, even one the view lists
   without the child shape, so a PR with several review items leaves none open. With the anchor and all
   children already closed the rule is `already handled`.
+- **A claimed review item.** bd refuses to close a bead whose assignee is another actor, and apply
+  never forces a close, so for a `review-pr` item that is `in_progress` under a holder the close
+  first releases the claim, then closes. The release re-reads the item live just before it and is
+  guarded on the holder it read and the `in_progress` status (`--if-assignee <holder>
+--if-status in_progress` at the tracker), so it writes nothing if the holder changed or finished
+  in between. A merged or closed PR makes the review moot; a live reviewer loses at most one turn.
+  When the guard refuses, apply reads the item again: closed means the item is applied without a
+  further close, no longer held means the close proceeds, and still held by someone else means the
+  action fails (partial apply) and the claim is left alone. An unheld item, or one whose live read
+  fails, is closed directly with no release. This covers only `review-pr` items; any other claimed
+  item still ends in the tracker's refusal.
 - **Children the PR does not link.** The rule plans closes only for what the view links to the PR. A
   child filed under the anchor that carries no `repo`/`pr_number` (a bead a review session filed) is not in the view, and bd refuses to close an anchor with an open
   child, or a bead another open bead blocks. So when apply reaches the first `all.closed` close of a

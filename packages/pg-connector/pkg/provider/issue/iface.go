@@ -85,6 +85,16 @@ type IssueUpdateFields struct {
 	// write is attempted unguarded and the tracker's own refusal comes back
 	// as the error. Ignored by a backend with no lease notion.
 	ReleaseExpiredClaim bool `json:"release_expired_claim,omitempty"`
+	// ReleaseClaimFrom, when non-empty together with ClearAssignee, names the
+	// holder the caller observed and takes the issue back from that holder
+	// whether or not its lease has expired, under a compare-and-swap guard on
+	// that holder and the in_progress status: a holder that changed or
+	// finished since the caller's read makes the tracker write nothing and
+	// the call fail, so the release never clobbers a state change. Unlike
+	// ReleaseExpiredClaim it takes a live holder's claim, so it is for a
+	// caller that has ruled the claimed work moot. Ignored by a backend with
+	// no claim notion.
+	ReleaseClaimFrom string `json:"release_claim_from,omitempty"`
 }
 
 // Provider is the issue capability's provider interface. A concrete
