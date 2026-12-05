@@ -55,6 +55,7 @@ func TestReviewPending_DispatchRoundTrip(t *testing.T) {
 	for _, k := range []string{
 		"review_id", "database_id", "state", "commit_sha", "stale", "body", "comments",
 		"comments_total", "comments_at_head", "reviewed_head", "extra_pending_reviews", "last_append",
+		"review_digest", "body_tool_generated", "tool_owned",
 	} {
 		if _, ok := rev[k]; !ok {
 			t.Errorf("review missing key %q: %s", k, raw)
@@ -63,7 +64,8 @@ func TestReviewPending_DispatchRoundTrip(t *testing.T) {
 	for k := range rev {
 		switch k {
 		case "review_id", "database_id", "url", "state", "commit_sha", "stale", "body", "comments",
-			"comments_total", "comments_at_head", "reviewed_head", "extra_pending_reviews", "last_append":
+			"comments_total", "comments_at_head", "reviewed_head", "extra_pending_reviews", "last_append",
+			"review_digest", "body_tool_generated", "tool_owned":
 		default:
 			t.Errorf("review carries undocumented key %q: %s", k, raw)
 		}
@@ -78,7 +80,7 @@ func TestReviewPending_DispatchRoundTrip(t *testing.T) {
 	}
 	for k := range c {
 		switch k {
-		case "id", "path", "line", "body", "original_commit":
+		case "id", "path", "line", "body", "original_commit", "tool_generated":
 		default:
 			t.Errorf("comment carries undocumented key %q: %v", k, c)
 		}

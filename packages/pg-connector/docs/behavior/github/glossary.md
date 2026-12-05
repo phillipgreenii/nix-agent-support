@@ -127,3 +127,8 @@ Inheritance follows `INV-20`: where this set needs a different meaning it takes 
   the reserve and the pauses (`INV-GH-BUDGET-1`, `INV-GH-BUDGET-5`).
 - **Metered pass-through** — an op the daemon performs against the origin itself, so the governor
   sees and limits its spend, but whose result it does not store (`INV-GH-BUDGET-4`).
+- **Tool marker** — the hidden marker on a review comment the tool wrote: `pg-fp` on a comment
+  `review_submit` writes, `pg-reply` on a reply written with `tool_reply`. Both reconcile the same way
+  (`INV-GH-FRESH-12`).
+- **Review digest** — the hash over a pending review's id, body and every comment id and body that
+  `review_submit` and `review_pending` return (`INV-GH-FRESH-12`).

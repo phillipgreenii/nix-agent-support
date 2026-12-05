@@ -111,6 +111,7 @@
   "cmd/pg-connector-github/internal/pending/fetcher.go"
   "cmd/pg-connector-github/internal/pending/flush.go"
   "cmd/pg-connector-github/internal/posted/classify.go"
+  "cmd/pg-connector-github/internal/posted/digest.go"
   "cmd/pg-connector-github/internal/posted/fingerprint.go"
   "cmd/pg-connector-github/internal/posted/section.go"
   "cmd/pg-connector-github/internal/posted/sidecar.go"

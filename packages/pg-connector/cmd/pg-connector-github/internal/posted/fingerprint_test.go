@@ -117,3 +117,41 @@ func TestExtractFingerprints_IgnoresMalformed(t *testing.T) {
 		}
 	}
 }
+
+func TestReplyMarkerAndExtractMarkedFingerprints(t *testing.T) {
+	a, b := ReplyFingerprint("t", "a"), ReplyFingerprint("t", "b")
+	if got := ReplyMarker(a); got != "<!-- pg-reply:"+a+" -->" {
+		t.Fatalf("ReplyMarker = %q", got)
+	}
+	text := strings.Join([]string{Marker(a), "middle", ReplyMarker(b), ReplyMarker(a)}, "\n")
+	if got := ExtractMarkedFingerprints(text); !reflect.DeepEqual(got, []string{a, b, a}) {
+		t.Fatalf("ExtractMarkedFingerprints = %v", got)
+	}
+	// The pg-fp-only extractor is unchanged: it does not see a pg-reply marker.
+	if got := ExtractFingerprints(ReplyMarker(a)); len(got) != 0 {
+		t.Fatalf("ExtractFingerprints saw a pg-reply marker: %v", got)
+	}
+}
+
+func TestHasReplyMarkerAndHasToolMarker(t *testing.T) {
+	fp := ReplyFingerprint("t", "x")
+	cases := []struct {
+		text        string
+		reply, tool bool
+	}{
+		{"", false, false},
+		{"plain", false, false},
+		{Marker(fp), false, true},
+		{ReplyMarker(fp), true, true},
+		{"<!-- pg-reply:xyz -->", false, false},
+		{"body\n" + ReplyMarker(fp) + "\n", true, true},
+	}
+	for _, c := range cases {
+		if got := HasReplyMarker(c.text); got != c.reply {
+			t.Errorf("HasReplyMarker(%q) = %t", c.text, got)
+		}
+		if got := HasToolMarker(c.text); got != c.tool {
+			t.Errorf("HasToolMarker(%q) = %t", c.text, got)
+		}
+	}
+}

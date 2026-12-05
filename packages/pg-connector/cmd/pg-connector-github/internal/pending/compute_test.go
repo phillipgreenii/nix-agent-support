@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/github"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/posted"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/pr"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
@@ -198,7 +199,7 @@ func TestComputeLastAppendPresentAndAbsent(t *testing.T) {
 	}
 }
 
-// The record carries none of the retired marker and digest fields on the wire.
+// The record carries exactly the documented keys on the wire, the authorship and digest fields included.
 func TestComputeRecordCarriesExactlyTheDocumentedKeys(t *testing.T) {
 	res := compute(t, &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{pendingRev(1, "head1", "s", pendingCmt("c", "head1"))}}, "", nil)
 	raw, err := json.Marshal(res)
@@ -215,6 +216,7 @@ func TestComputeRecordCarriesExactlyTheDocumentedKeys(t *testing.T) {
 		"review_id": true, "database_id": true, "url": true, "state": true, "commit_sha": true,
 		"stale": true, "body": true, "comments": true, "comments_total": true, "comments_at_head": true,
 		"reviewed_head": true, "extra_pending_reviews": true, "last_append": true,
+		"review_digest": true, "body_tool_generated": true, "tool_owned": true,
 	}
 	for k := range m.Review {
 		if !allowed[k] {
@@ -265,5 +267,78 @@ func TestDecodeStoredFixture(t *testing.T) {
 	}
 	if _, err := Decode([]byte("not json")); err == nil {
 		t.Error("Decode accepted garbage")
+	}
+}
+
+func toolCmt(id, body string) github.PendingReviewComment {
+	c := pendingCmt(id, "head1")
+	c.Body = body + "\n\n*Posted by pg-connector at head1.*\n" + posted.Marker(posted.PointFingerprint("a.go", "RIGHT", 3, body))
+	return c
+}
+
+func toolBody() string {
+	return posted.SectionOpen("0123456789abcdef0123") + "\nfindings\n" + posted.SectionClose
+}
+
+func TestComputeToolOwned(t *testing.T) {
+	foreignCmt := pendingCmt("foreign", "head1")
+	replyCmt := toolCmt("reply", "r")
+	replyCmt.Body = "r\n" + posted.ReplyMarker(posted.ReplyFingerprint("T", "r"))
+	cases := []struct {
+		name     string
+		data     *github.PendingReviewData
+		owned    bool
+		bodyTool bool
+		tools    []bool
+	}{
+		{"all tool", &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{
+			pendingRev(1, "head1", toolBody(), toolCmt("a", "one"), replyCmt),
+		}}, true, true, []bool{true, true}},
+		{"empty body, tool comments", &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{
+			pendingRev(1, "head1", "", toolCmt("a", "one")),
+		}}, true, true, []bool{true}},
+		{"foreign body text", &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{
+			pendingRev(1, "head1", "my own note\n\n"+toolBody(), toolCmt("a", "one")),
+		}}, false, false, []bool{true}},
+		{"foreign comment", &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{
+			pendingRev(1, "head1", toolBody(), toolCmt("a", "one"), foreignCmt),
+		}}, false, true, []bool{true, false}},
+		{"extra pending review", &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{
+			pendingRev(1, "head1", toolBody(), toolCmt("a", "one")),
+			pendingRev(2, "head1", toolBody(), toolCmt("b", "two")),
+		}}, false, true, []bool{true}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rev := compute(t, c.data, "", nil).Review
+			if rev.ToolOwned != c.owned || rev.BodyToolGenerated != c.bodyTool {
+				t.Fatalf("tool_owned = %t, body_tool_generated = %t; want %t, %t", rev.ToolOwned, rev.BodyToolGenerated, c.owned, c.bodyTool)
+			}
+			for i, want := range c.tools {
+				if rev.Comments[i].ToolGenerated != want {
+					t.Errorf("comment %d tool_generated = %t, want %t", i, rev.Comments[i].ToolGenerated, want)
+				}
+			}
+			if rev.ReviewDigest == "" {
+				t.Error("review_digest is empty")
+			}
+		})
+	}
+}
+
+// The digest the pending record carries changes on any edit to the body or to
+// a comment, and is the same digest review_submit returns for the same review.
+func TestComputeReviewDigestChangesOnEdit(t *testing.T) {
+	digest := func(body string, cs ...github.PendingReviewComment) string {
+		return compute(t, &github.PendingReviewData{HeadSHA: "head1", Reviews: []github.PendingReviewNode{pendingRev(1, "head1", body, cs...)}}, "", nil).Review.ReviewDigest
+	}
+	base := digest("b", pendingCmt("c1", "head1"))
+	if base != digest("b", pendingCmt("c1", "head1")) {
+		t.Fatal("digest must be stable")
+	}
+	edited := pendingCmt("c1", "head1")
+	edited.Body = "y"
+	if digest("b2", pendingCmt("c1", "head1")) == base || digest("b", edited) == base || digest("b", pendingCmt("c1", "head1"), pendingCmt("c2", "head1")) == base {
+		t.Fatal("an edit did not change the digest")
 	}
 }

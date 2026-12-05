@@ -2,6 +2,7 @@ package conversation
 
 import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/api"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/posted"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 )
 
@@ -67,5 +68,6 @@ func toSchemaComment(c api.Comment) schema.PRComment {
 		ReviewThreadID: c.ReviewThreadID,
 		Resolved:       c.Resolved,
 		ThreadOutdated: c.ThreadIsOutdated,
+		ToolReply:      posted.HasReplyMarker(c.Body),
 	}
 }

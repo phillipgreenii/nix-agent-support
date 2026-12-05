@@ -51,9 +51,12 @@ func newPrReviewSubmitCmd() *cobra.Command {
 			"The request is a JSON object {head_sha, body, comments} read from stdin, or from the file given " +
 			"with --from-file (an absolute path; the file is opened by this command, so it may live outside the " +
 			"working directory). Giving both, or a missing or unreadable file, is an invalid_argument error. " +
-			"A comment is a new point {path, line, side?, body} or a reply {thread_id, body}.\n\n" +
+			"A comment is a new point {path, line, side?, body} or a reply {thread_id, body, tool_reply?}; " +
+			"tool_reply (replies only) stamps the reply as the tool's own (the pg-reply marker instead of the pg-fp marker).\n\n" +
 			"The output's status is posted (a review was created), append (content was added to an existing " +
-			"review) or no_change (nothing needed writing); all three exit 0.",
+			"review) or no_change (nothing needed writing); all three exit 0. The output's review_digest hashes the " +
+			"whole pending review (body and every comment) as the run last read it; it is empty when there is no " +
+			"pending review. This command never submits the review.",
 		Args: cobra.ExactArgs(1),
 	}
 	backendFlag := addBackendFlag(cmd, "pin to exactly this backend, skipping the multi-instance try-each resolution policy")
@@ -154,6 +157,9 @@ func humanizeReviewSubmit(raw json.RawMessage) (string, error) {
 	if r.URL != "" {
 		s += "\n  review: " + r.URL
 	}
+	if r.ReviewDigest != "" {
+		s += "\n  review digest: " + r.ReviewDigest
+	}
 	if la := r.LastAppend; la != nil {
 		s += fmt.Sprintf("\n  last append: %s (+%d at %s)", la.At, la.Added, la.Head)
 	}
@@ -205,8 +211,12 @@ func humanizeReviewPending(raw json.RawMessage) (string, error) {
 	if la := rv.LastAppend; la != nil {
 		s += fmt.Sprintf("  last append: %s (+%d at %s)", la.At, la.Added, la.Head)
 	}
+	s += fmt.Sprintf("\n  tool owned: %t (body tool generated: %t)  review digest: %s", rv.ToolOwned, rv.BodyToolGenerated, rv.ReviewDigest)
 	for _, c := range rv.Comments {
 		s += fmt.Sprintf("\n    - %s:%d at %s", c.Path, c.Line, c.OriginalCommit)
+		if c.ToolGenerated {
+			s += " (tool)"
+		}
 	}
 	return s, nil
 }

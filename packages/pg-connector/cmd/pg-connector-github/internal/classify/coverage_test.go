@@ -52,7 +52,7 @@ var (
 	conversationPolicy = policy{"Comments": derived, "Reviews": derived, "Connections": excluded}
 	commentPolicy      = policy{
 		"Author": excluded, "Path": excluded, "Line": excluded, "ThreadID": excluded,
-		"ReviewThreadID": excluded, "ThreadOutdated": excluded,
+		"ReviewThreadID": excluded, "ThreadOutdated": excluded, "ToolReply": excluded,
 		"ID": derived, "Resolved": derived,
 		"Body": recorded,
 	}

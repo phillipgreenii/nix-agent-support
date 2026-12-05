@@ -96,7 +96,8 @@
 //	detail        mergeStateStatus
 //	conversation  connections (truncation report of the read); per comment:
 //	              author, path, line, thread_id, review_thread_id,
-//	              thread_outdated (line and outdated move with pushes); per
+//	              thread_outdated (line and outdated move with pushes),
+//	              tool_reply (read from the body, which is recorded); per
 //	              review: author, submitted_at, commit_oid
 //	runs          per run: url, provider, repo, pr_id, required, as_of, stale,
 //	              served_from, age_seconds, groups; per job: id, url

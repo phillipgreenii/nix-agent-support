@@ -36,6 +36,9 @@ type submitRun struct {
 	// came back landed or unconfirmed. The handler invalidates the pending group
 	// when it is true, whatever the run's outcome.
 	touched bool
+	// touchedReply is true once a reply item came back landed or unconfirmed, so
+	// the conversation group (which shows the thread) is stale as well.
+	touchedReply bool
 }
 
 // now is the run's clock as the RFC 3339 UTC string the result carries.
@@ -144,6 +147,7 @@ func (r *submitRun) once(ctx context.Context) (res pr.ReviewSubmitResult, again 
 			res.State = pr.StateNone
 		} else {
 			res.ReviewID, res.URL = target.ID, target.URL
+			res.ReviewDigest = reviewDigestOf(target)
 		}
 		res.AsOf = r.now()
 		return res, false, nil
@@ -242,6 +246,9 @@ func (r *submitRun) once(ctx context.Context) (res pr.ReviewSubmitResult, again 
 				// An unconfirmed item may have landed: the answer was lost.
 				if results[i].Landed || results[i].Reason == github.ReasonUnconfirmed {
 					r.touched = true
+					if toWrite[i].reply {
+						r.touchedReply = true
+					}
 				}
 			}
 		}
@@ -282,6 +289,7 @@ func (r *submitRun) once(ctx context.Context) (res pr.ReviewSubmitResult, again 
 	}
 
 	res.ReviewID, res.URL = finalRev.ID, finalRev.URL
+	res.ReviewDigest = reviewDigestOf(finalRev)
 	res.ExtraPendingReviews = max(len(final.Reviews)-1, 0)
 	res.Added = len(confirmed)
 	wrote := created || bodyConfirmed || len(confirmed) > 0
@@ -353,7 +361,11 @@ func (r *submitRun) writeBody(ctx context.Context, reviewID, head string) (dispo
 // writeItem renders one item for the write call: the request text, then the
 // attribution line and the hidden fingerprint marker.
 func (r *submitRun) writeItem(it submitItem, head string, a anchor) github.ReviewWriteItem {
-	body := it.body + "\n\n" + attribution(head) + "\n" + pgposted.Marker(it.fp)
+	marker := pgposted.Marker(it.fp)
+	if it.toolReply {
+		marker = pgposted.ReplyMarker(it.fp)
+	}
+	body := it.body + "\n\n" + attribution(head) + "\n" + marker
 	if it.reply {
 		return github.ReviewWriteItem{Body: body, ReplyToThreadID: it.threadID}
 	}

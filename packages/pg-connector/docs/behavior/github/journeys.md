@@ -34,7 +34,9 @@ set.
   `INV-GH-PROC-2`, `INV-GH-ERR-1`.)_
 - **`STORY-GH-6`** <!-- uuid: 83f0d773-ad2c-4d17-a75a-d715b2626db4 --> — As a **caller**, I want to save a pending review or
   rerun failed runs through the daemon safely, so that a retry after an outage creates no duplicate
-  and the next read reflects my write. _(→ `USECASE-GH-WRITE`; `INV-GH-FRESH-12`,
+  and the next read reflects my write; and I want the result to carry a digest of the whole pending
+  review and to say whether the review is entirely the tool's, so that I can tell it did not change
+  under me. _(→ `USECASE-GH-WRITE`; `INV-GH-FRESH-12`,
   `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`.)_
 
 **Change consumer (`ACTOR-GH-CONSUMER`)**
@@ -198,7 +200,10 @@ _Requires:_ `INV-GH-FRESH-12`, `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`, `INV-GH-FRE
    write's own preconditions.
 3. It performs the write at class 2.
 4. It marks the affected group stale and queues it at the write-invalidated class.
-5. It answers with the write's result; the next read of that group is current.
+5. It answers with the write's result (for `review_submit`, including the `review_digest` of the pending
+   review it last read; a reply written with `tool_reply` carries the `pg-reply` marker); the next read
+   of that group is current. A `review_submit` that wrote a reply also marks the conversation group
+   stale. `review_pending` reports whether the review is `tool_owned`.
 
 Extensions:
 

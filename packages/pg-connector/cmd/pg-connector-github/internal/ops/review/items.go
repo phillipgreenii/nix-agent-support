@@ -12,13 +12,14 @@ import (
 
 // submitItem is one distinct comment of a request, normalized.
 type submitItem struct {
-	fp       string
-	reply    bool
-	threadID string
-	path     string
-	line     int
-	side     string // "LEFT" or "RIGHT"; points only
-	body     string // normalized request text, without marker or attribution
+	fp        string
+	reply     bool
+	toolReply bool // a reply stamped with the pg-reply marker
+	threadID  string
+	path      string
+	line      int
+	side      string // "LEFT" or "RIGHT"; points only
+	body      string // normalized request text, without marker or attribution
 }
 
 // buildSubmitItems validates a request's comments and merges items that are
@@ -29,6 +30,7 @@ func buildSubmitItems(comments []pr.ReviewComment) ([]submitItem, error) {
 			fmt.Sprintf("review_submit: %d comments exceed the limit of %d per request", len(comments), maxRequestComments))
 	}
 	seen := map[string]bool{}
+	seenTool := map[string]bool{}
 	out := make([]submitItem, 0, len(comments))
 	for i, c := range comments {
 		var it submitItem
@@ -38,10 +40,14 @@ func buildSubmitItems(comments []pr.ReviewComment) ([]submitItem, error) {
 					fmt.Sprintf("review_submit: comment %d has a thread_id together with path or line; a reply carries only thread_id and body", i))
 			}
 			it = submitItem{
-				reply: true, threadID: thread, body: pgposted.NormalizeBody(c.Body),
+				reply: true, toolReply: c.ToolReply, threadID: thread, body: pgposted.NormalizeBody(c.Body),
 				fp: pgposted.ReplyFingerprint(thread, c.Body),
 			}
 		} else {
+			if c.ToolReply {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+					fmt.Sprintf("review_submit: comment %d has tool_reply on a new point; tool_reply is valid only on a thread reply (thread_id)", i))
+			}
 			if c.Path == "" || c.Line <= 0 {
 				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
 					fmt.Sprintf("review_submit: comment %d needs a path and a positive line (or a thread_id to reply)", i))
@@ -60,22 +66,37 @@ func buildSubmitItems(comments []pr.ReviewComment) ([]submitItem, error) {
 			}
 		}
 		if seen[it.fp] {
+			if seenTool[it.fp] != it.toolReply {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+					fmt.Sprintf("review_submit: comment %d repeats an earlier reply (same thread and body) with a different tool_reply", i))
+			}
 			continue
 		}
 		seen[it.fp] = true
+		seenTool[it.fp] = it.toolReply
 		out = append(out, it)
 	}
 	return out, nil
 }
 
-// hostFingerprints returns every comment fingerprint marker found on comments
+// reviewDigestOf is the whole-review digest of a pending review as read from
+// the host; the single function review_submit and review_pending share.
+func reviewDigestOf(rev *github.PendingReviewNode) string {
+	cs := make([]pgposted.DigestComment, len(rev.Comments))
+	for i, c := range rev.Comments {
+		cs[i] = pgposted.DigestComment{ID: c.ID, Body: c.Body}
+	}
+	return pgposted.ReviewDigest(rev.ID, rev.Body, cs)
+}
+
+// hostFingerprints returns every comment fingerprint marker (pg-fp or pg-reply) found on comments
 // the acting identity authored on the PR, in its pending reviews and its
 // submitted reviews.
 func hostFingerprints(data *github.PendingReviewData) map[string]bool {
 	out := map[string]bool{}
 	add := func(cs []github.PendingReviewComment) {
 		for _, c := range cs {
-			for _, fp := range pgposted.ExtractFingerprints(c.Body) {
+			for _, fp := range pgposted.ExtractMarkedFingerprints(c.Body) {
 				out[fp] = true
 			}
 		}

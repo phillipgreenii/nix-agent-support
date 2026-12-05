@@ -248,6 +248,10 @@ func (h *handler) submit(ctx context.Context, req pr.ReviewSubmitRequest) (pr.Re
 		// which invalidates nothing. A failure leaves the pending group to its
 		// TTL.
 		_ = h.deps.Engine.InvalidateAndQueue(context.WithoutCancel(ctx), req.ID, groups.Pending)
+		if run.touchedReply {
+			// A reply appears in the thread the conversation group shows.
+			_ = h.deps.Engine.InvalidateAndQueue(context.WithoutCancel(ctx), req.ID, groups.Conversation)
+		}
 	}
 	return res, runErr
 }

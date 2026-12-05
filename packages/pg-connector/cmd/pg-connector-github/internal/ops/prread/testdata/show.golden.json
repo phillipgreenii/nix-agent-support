@@ -19,13 +19,15 @@
       "id": "IC_1",
       "author": "phillipgreenii",
       "body": "top-level one",
-      "resolved": false
+      "resolved": false,
+      "tool_reply": false
     },
     {
       "id": "IC_2",
       "author": "review-bot",
       "body": "top-level two",
-      "resolved": false
+      "resolved": false,
+      "tool_reply": false
     },
     {
       "id": "RC_4",
@@ -35,7 +37,8 @@
       "line": 12,
       "thread_id": "RC_4",
       "review_thread_id": "PRRT_2",
-      "resolved": false
+      "resolved": false,
+      "tool_reply": false
     }
   ],
   "reviews": [
@@ -54,7 +57,8 @@
           "thread_id": "RC_3",
           "review_thread_id": "PRRT_1",
           "resolved": true,
-          "thread_outdated": true
+          "thread_outdated": true,
+          "tool_reply": false
         }
       ],
       "submitted_at": "2026-10-01T09:00:00Z",

@@ -134,7 +134,14 @@ import "encoding/json"
 // omitted when unset, so every version-14 consumer keeps decoding unchanged;
 // the bump follows this const's own rule that ANY field-shape change bumps the
 // version, additive or not.
-const PRSchemaVersion = 15
+//
+// Bumped 15 -> 16 by the tool-reply change, which added PRComment.ToolReply (a
+// boolean on every comment, pending and published: true when the comment body
+// carries the pg-reply marker the tool stamps on a reply it posts in its own
+// right). It is always emitted, so a consumer reads false rather than absent;
+// the bump follows this const's own rule that ANY field-shape change bumps the
+// version, additive or not.
+const PRSchemaVersion = 16
 
 // PRListFields is the authoritative set of schema.PR JSON field names the
 // cheap `list` populates (bead pg2-x3h8c.2). The list's batched search
@@ -376,6 +383,10 @@ type PRComment struct {
 	Resolved bool `json:"resolved"`
 	// ThreadOutdated is the outdated flag of the comment's review thread.
 	ThreadOutdated bool `json:"thread_outdated,omitempty"`
+	// ToolReply is true when the comment body carries the pg-reply marker: the
+	// tool posted it as a reply in its own right (pr reply, or a submit reply
+	// with tool_reply). The marker identifies the tool and carries no decision.
+	ToolReply bool `json:"tool_reply"`
 }
 
 // PRReview is one PR review summary. Its own inline/review-thread comments

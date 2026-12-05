@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/api"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/posted"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 )
 
@@ -108,5 +109,43 @@ func TestContentOf_ACommentWithoutAReviewIDStaysTopLevel(t *testing.T) {
 	got := contentOf(comments, &api.ReviewsResult{})
 	if len(got.Comments) != 1 || got.Comments[0].ID != "c1" || got.Comments[0].Path != "a.go" {
 		t.Errorf("comments = %+v, want c1 kept at the top level", got.Comments)
+	}
+}
+
+// TestContentOf_ToolReplyFollowsThePgReplyMarkerOnTopLevelAndReviewComments: a
+// comment carrying the pg-reply marker is tool_reply, on a top-level comment
+// and on a comment of a review (pending or submitted alike); a pg-fp marker or
+// no marker is not.
+func TestContentOf_ToolReplyFollowsThePgReplyMarkerOnTopLevelAndReviewComments(t *testing.T) {
+	fp := posted.ReplyFingerprint("PRRT_1", "answer")
+	comments := &api.CommentsResult{Comments: []api.Comment{
+		{ID: "top-tool", Body: "x\n" + posted.ReplyMarker(fp)},
+		{ID: "top-plain", Body: "x"},
+		{ID: "in-tool", Body: "y\n" + posted.ReplyMarker(fp), ReviewID: "PRR_pending"},
+		{ID: "in-fp", Body: "y\n" + posted.Marker(fp), ReviewID: "PRR_pending"},
+		{ID: "in-pub", Body: "z\n" + posted.ReplyMarker(fp), ReviewID: "PRR_pub"},
+	}}
+	reviews := &api.ReviewsResult{Reviews: []api.Review{
+		{ID: "PRR_pending", State: "PENDING"},
+		{ID: "PRR_pub", State: "COMMENTED"},
+	}}
+	got := contentOf(comments, reviews)
+	want := map[string]bool{"top-tool": true, "top-plain": false, "in-tool": true, "in-fp": false, "in-pub": true}
+	check := func(c schema.PRComment) {
+		if c.ToolReply != want[c.ID] {
+			t.Errorf("%s: ToolReply = %t, want %t", c.ID, c.ToolReply, want[c.ID])
+		}
+	}
+	for _, c := range got.Comments {
+		check(c)
+	}
+	for _, r := range got.Reviews {
+		for _, c := range r.Comments {
+			check(c)
+		}
+	}
+	raw, _ := json.Marshal(got.Comments[1])
+	if !strings.Contains(string(raw), `"tool_reply":false`) {
+		t.Errorf("tool_reply must be emitted on every comment: %s", raw)
 	}
 }

@@ -89,8 +89,8 @@ func TestAnnotations_SetFieldsWireNames(t *testing.T) {
 }
 
 func TestCurrentSchemaVersions_FollowTheAnnotationBumps(t *testing.T) {
-	if got := CurrentSchemaVersions["pr"]; got != 15 {
-		t.Errorf("pr = %d, want 15", got)
+	if got := CurrentSchemaVersions["pr"]; got != 16 {
+		t.Errorf("pr = %d, want 16", got)
 	}
 	if got := CurrentSchemaVersions["ci"]; got != 9 {
 		t.Errorf("ci = %d, want 9", got)

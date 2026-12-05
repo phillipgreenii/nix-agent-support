@@ -996,3 +996,55 @@ func TestRun_PrList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 		}
 	}
 }
+
+// TestReviewSubmitToolReplyAndDigestPassThrough: the CLI forwards a reply's
+// tool_reply flag in the wire args untouched and returns the op's review_digest
+// in the JSON output.
+func TestReviewSubmitToolReplyAndDigestPassThrough(t *testing.T) {
+	args, err := readReviewSubmitArgs(strings.NewReader(`{"head_sha":"abc","body":"","comments":[{"thread_id":"PRRT_1","body":"r","tool_reply":true}]}`), "pr-9", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs, ok := args["comments"].([]any)
+	if !ok || len(cs) != 1 {
+		t.Fatalf("comments = %+v", args["comments"])
+	}
+	if c := cs[0].(map[string]any); c["tool_reply"] != true {
+		t.Fatalf("tool_reply must reach the wire args: %+v", c)
+	}
+
+	writeOpAwareFakeBackend(t, "backend-rs-digest", map[string]string{
+		"review_submit": `{"protocolVersion":1,"schemaVersion":4,"result":{"review_id":"r1","state":"pending","head_sha":"abc","as_of":"t","status":"append","review_digest":"d1g3st"}}`,
+	}, `{}`)
+	writeConfigFor(t, "backend-rs-digest")
+	stdout, _, code := executePrWithStdin(t, `{"head_sha":"abc","body":"b"}`, []string{"pr", "review", "submit", "pr-1"})
+	if code != 0 {
+		t.Fatalf("exit code = %d; stdout=%s", code, stdout)
+	}
+	var resp scriptout.Response
+	if err := json.Unmarshal([]byte(stdout), &resp); err != nil {
+		t.Fatal(err)
+	}
+	var res prprov.ReviewSubmitResult
+	if err := json.Unmarshal(resp.Result, &res); err != nil {
+		t.Fatal(err)
+	}
+	if res.ReviewDigest != "d1g3st" {
+		t.Fatalf("review_digest = %q", res.ReviewDigest)
+	}
+}
+
+// TestHumanizeReviewPendingShowsAuthorship: the human view names tool_owned,
+// body_tool_generated, the digest and which comments are the tool's.
+func TestHumanizeReviewPendingShowsAuthorship(t *testing.T) {
+	raw := `{"pending":true,"head_sha":"h","as_of":"t","review":{"review_id":"r1","database_id":3,"state":"pending","commit_sha":"h","stale":false,"body":"b","comments_total":1,"comments_at_head":1,"reviewed_head":true,"extra_pending_reviews":0,"comments":[{"id":"c","path":"a.go","line":1,"body":"x","original_commit":"h","tool_generated":true}],"review_digest":"abc123","body_tool_generated":true,"tool_owned":true}}`
+	got, err := humanizeReviewPending(json.RawMessage(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"tool owned: true", "body tool generated: true", "review digest: abc123", "a.go:1 at h (tool)"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %q", want, got)
+		}
+	}
+}

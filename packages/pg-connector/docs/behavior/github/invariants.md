@@ -162,7 +162,12 @@ restated.
   stale and queue it at the write-invalidated class; a refresh that **started before** the write MUST
   NOT overwrite content stored after it and MUST NOT log a change from it. A client that retries after
   `unavailable` MUST NOT create a duplicate: a posted review comment already present MUST be
-  recognized as present, and a rerun of runs already re-running MUST be a no-op answer.
+  recognized as present (a comment of the acting identity holding either tool marker, `pg-fp` or
+  `pg-reply`, counts as present), and a rerun of runs already re-running MUST be a no-op answer.
+  A `review_submit` that wrote a reply MUST also mark the conversation group stale, because the
+  reply appears in the thread `show` reports. `review_submit` MUST NOT submit the review; its
+  result and `review_pending` MUST carry the whole-review `review_digest`, and `review_pending`
+  MUST report whether the review is entirely the tool's (`tool_owned`).
 - **`INV-GH-FRESH-13`** <!-- uuid: 2f0bc0e6-4dd0-43ee-9603-469cbc8a9b13 --> — A `show` answer, and every entity of a `list`
   answer, MUST state the PR's stored **watched flag** as `entity_meta.watched`, read from the entity
   row at answer time, so a caller learns whether a PR is watched from the daemon and not from a copy

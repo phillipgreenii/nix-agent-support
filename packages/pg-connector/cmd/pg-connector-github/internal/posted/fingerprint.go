@@ -13,7 +13,11 @@
 //	PointFingerprint(path, side string, line int, body string) string
 //	ReplyFingerprint(threadID, body string) string
 //	Marker(fp string) string                  // "<!-- pg-fp:<fp> -->"
-//	ExtractFingerprints(text string) []string // every marker in text, in order
+//	ExtractFingerprints(text string) []string // every pg-fp marker in text, in order
+//	ReplyMarker(fp string) string             // "<!-- pg-reply:<fp> -->"
+//	ExtractMarkedFingerprints(text string) []string // every pg-fp AND pg-reply marker, in order
+//	HasReplyMarker(text string) bool          // a pg-reply marker is present
+//	HasToolMarker(text string) bool           // either marker is present
 //	FingerprintLen                            // 16 hex characters
 //
 // Sidecar (sidecar.go):
@@ -117,4 +121,36 @@ func ExtractFingerprints(text string) []string {
 		out = append(out, m[1])
 	}
 	return out
+}
+
+// ReplyMarker is the hidden marker a tool-posted thread reply carries instead
+// of Marker: <!-- pg-reply:<fp> -->. It identifies the tool as the author and
+// carries no decision. It reconciles exactly like Marker.
+func ReplyMarker(fp string) string {
+	return "<!-- pg-reply:" + fp + " -->"
+}
+
+var replyMarkerRE = regexp.MustCompile(`<!-- pg-reply:([0-9a-f]{` + strconv.Itoa(FingerprintLen) + `}) -->`)
+
+var anyMarkerRE = regexp.MustCompile(`<!-- pg-(?:fp|reply):([0-9a-f]{` + strconv.Itoa(FingerprintLen) + `}) -->`)
+
+// ExtractMarkedFingerprints returns every fingerprint found in text from
+// either marker kind (pg-fp and pg-reply), in order of appearance (duplicates
+// preserved).
+func ExtractMarkedFingerprints(text string) []string {
+	var out []string
+	for _, m := range anyMarkerRE.FindAllStringSubmatch(text, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
+// HasReplyMarker reports whether text carries a pg-reply marker.
+func HasReplyMarker(text string) bool {
+	return replyMarkerRE.MatchString(text)
+}
+
+// HasToolMarker reports whether text carries either marker kind.
+func HasToolMarker(text string) bool {
+	return anyMarkerRE.MatchString(text)
 }

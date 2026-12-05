@@ -90,6 +90,11 @@ type ReviewComment struct {
 	Line     int    `json:"line,omitempty"`
 	Side     string `json:"side,omitempty"`
 	Body     string `json:"body"`
+	// ToolReply marks a thread reply (ThreadID set) as one the tool posts in
+	// its own right: it is stamped with the pg-reply marker instead of the
+	// pg-fp marker. The marker identifies the tool and carries no decision.
+	// It is invalid on a new point.
+	ToolReply bool `json:"tool_reply,omitempty"`
 }
 
 // ReviewSubmitRequest is the review_submit op's input (contract 9.1). ID is
@@ -173,6 +178,12 @@ type ReviewSubmitResult struct {
 	ExtraPendingReviews int         `json:"extra_pending_reviews"`
 	LastAppend          *LastAppend `json:"last_append,omitempty"`
 	URL                 string      `json:"url,omitempty"`
+	// ReviewDigest is a hash over the pending review's id, body and every
+	// comment's id and body, as the run's last read of the host saw them (the
+	// reconcile re-read when the run wrote, otherwise the read it started
+	// from). Any edit to the body or to any comment changes it. It is empty
+	// when there is no pending review (State "none").
+	ReviewDigest string `json:"review_digest"`
 }
 
 // ReviewSubmitter is an OPTIONAL capability of a pr backend: it puts content
@@ -202,6 +213,9 @@ type PendingReviewComment struct {
 	Line           int    `json:"line"`
 	Body           string `json:"body"`
 	OriginalCommit string `json:"original_commit"`
+	// ToolGenerated is true when the comment carries either tool marker
+	// (pg-fp or pg-reply), that is, the tool wrote it.
+	ToolGenerated bool `json:"tool_generated"`
 }
 
 // LastAppend is the most recent append to a PR's pending review, as the
@@ -223,20 +237,32 @@ type LastAppend struct {
 // CommitSHA says nothing about which head the content is on.
 //
 //   - CommentsTotal is how many comments the review holds (paginated, none cut).
+//
 //   - CommentsAtHead is how many of them were made at the live head (their
 //     original commit is the head).
+//
 //   - ReviewedHead is true when the review body holds a pg-section for the live
 //     head, or any review of the identity, pending or submitted, has the live
 //     head as its review-level commit.
+//
 //   - Stale is true only when CommentsAtHead is 0 AND ReviewedHead is false: a
 //     run that wrote only a body section, only replies, or created the review
 //     at the head is not stale; a review untouched since an older head is. The
 //     connector owns this verdict.
+//
 //   - LastAppend comes from the backend's sidecar and is absent when nothing
 //     was ever appended (or the sidecar cannot be read).
 //
-// The record carries no authorship-marker or digest fields: the backend
-// deletes nothing, so it has nothing to prove about a review's authorship.
+//   - ReviewDigest is the whole-review digest (the same function review_submit
+//     uses), so a later step can tell whether the review changed since it read it.
+//
+//   - Each comment's ToolGenerated says whether it carries a tool marker.
+//     BodyToolGenerated is true when the body holds only text the tool wrote
+//     (per-head sections, the attribution line, "Saved at" lines).
+//
+//   - ToolOwned is true when every comment is ToolGenerated, BodyToolGenerated
+//     is true and ExtraPendingReviews is 0: the review is entirely the tool's,
+//     so nothing a person wrote can be published with it.
 type PendingReview struct {
 	ReviewID            string                 `json:"review_id"`
 	DatabaseID          int64                  `json:"database_id"`
@@ -251,6 +277,9 @@ type PendingReview struct {
 	ExtraPendingReviews int                    `json:"extra_pending_reviews"`
 	LastAppend          *LastAppend            `json:"last_append,omitempty"`
 	Comments            []PendingReviewComment `json:"comments"`
+	ReviewDigest        string                 `json:"review_digest"`
+	BodyToolGenerated   bool                   `json:"body_tool_generated"`
+	ToolOwned           bool                   `json:"tool_owned"`
 }
 
 // PendingReviewResult is the review_pending op's output (contract 9.1a).

@@ -284,6 +284,15 @@ list`/`search` accept no such flag — see "Cross-cutting capabilities" above) t
 
 ## Review heads
 
+- **Tool marker** — the hidden marker the tool stamps on a review comment it writes: `<!-- pg-fp:<fp> -->`
+  on a comment `review_submit` writes, `<!-- pg-reply:<fp> -->` on a reply written with `tool_reply`
+  (the same fingerprint). Both identify the tool as the author and carry no decision; both make the
+  comment present for a replay. `show` reports the second as a comment's `tool_reply`.
+- **Review digest** — the hash `review_submit` and `review_pending` return over a pending review's id,
+  body and every comment id and body; it changes on any edit to the review.
+- **Tool-owned review** — a pending review that `review_pending` reports `tool_owned`: every comment
+  and the whole body are the tool's own and there is no other pending review.
+
 - **Live head** — the commit the PR's branch points at right now, as read during the call
   (`review_submit`'s result `live_head_sha`, `review_pending`'s `head_sha`). It moves whenever
   the PR's author pushes.

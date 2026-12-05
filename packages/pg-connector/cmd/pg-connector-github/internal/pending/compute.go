@@ -63,14 +63,23 @@ func Compute(data *github.PendingReviewData, liveHead string, repo string, numbe
 		ExtraPendingReviews: len(data.Reviews) - 1,
 		Comments:            make([]pr.PendingReviewComment, 0, len(rev.Comments)),
 	}
+	allTool := true
+	digestComments := make([]posted.DigestComment, 0, len(rev.Comments))
 	for _, c := range rev.Comments {
+		tool := posted.HasToolMarker(c.Body)
+		allTool = allTool && tool
+		digestComments = append(digestComments, posted.DigestComment{ID: c.ID, Body: c.Body})
 		if strings.EqualFold(c.OriginalCommitOID, head) {
 			out.CommentsAtHead++
 		}
 		out.Comments = append(out.Comments, pr.PendingReviewComment{
 			ID: c.ID, Path: c.Path, Line: c.Line, Body: c.Body, OriginalCommit: c.OriginalCommitOID,
+			ToolGenerated: tool,
 		})
 	}
+	out.ReviewDigest = posted.ReviewDigest(rev.ID, rev.Body, digestComments)
+	out.BodyToolGenerated = posted.BodyToolGenerated(rev.Body)
+	out.ToolOwned = allTool && out.BodyToolGenerated && out.ExtraPendingReviews == 0
 	out.ReviewedHead = reviewedHead(data, rev, head)
 	out.Stale = out.CommentsAtHead == 0 && !out.ReviewedHead
 	out.LastAppend = last
