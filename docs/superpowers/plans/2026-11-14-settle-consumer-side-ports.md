@@ -1,11 +1,12 @@
 # Settle behind consumer-side ports and fakes, so only a few tests need the real harness
 
-Status: proposed, awaiting operator approval. Package:
+Status: approved by the operator, Phillip, 2026-12-04 ("approve"). Package:
 `packages/pg-claude-code-recorder/internal/settle`. Follows
 `docs/superpowers/plans/2026-11-10-settle-split.md` and the rule in
 `docs/adr/0123-recorder-settle-is-split-into-components-behind-consumer-side-interfaces-and-proven-by-crash-injection.md`
-(a fake store MUST pass a contract suite that is also run against the real store). Nothing in this
-plan is implemented yet.
+(a fake store MUST pass a contract suite that is also run against the real store). Citations were
+re-checked against the code on 2026-12-05. One step is already in the code: the pure `decideStage`
+(phase 1, first half, see "Phase 1"). Nothing else in this plan is implemented yet.
 
 ## Why
 
@@ -17,24 +18,31 @@ interactions can be done via mocks/fakes."
 Today `Settler` holds a concrete `*store.Store` and a concrete `*copier.Copier` (`Config.Store`,
 `Config.Copier`). Reading the non-test sources of the package as they are now:
 
-- the settle, remove, extract, wake, where, dirty and counts code call about 45 distinct `Store`
-  methods (`Stage`, `Stages`, `SettledOf`, `Generation`, `Generations`, `CopyOffsets`, `OpenPointer`,
-  `CopyPath`, `CommitCtx`, `CommitFullCtx`, `ReadTxCtx`, `Read` (raw SQL), `TornTailOf` and more) and
-  9 `Copier` methods (`WithLock`, `CloneMode`, `ReadOriginalPath`, `NewGenerationLocked`,
+- the settle, remove, extract, wake, where, dirty and counts code call about 35 distinct `Store`
+  members (`Stage`, `Stages`, `SettledOf`, `Generation`, `Generations`, `CopyOffsets`, `OpenPointer`,
+  `CopyPath`, `CommitCtx`, `CommitFullCtx`, `ReadTxCtx`, `Read` (raw SQL), `Reader`, `TornTailOf` and
+  more; counted from the non-test sources with `rg`, so phase 0 re-counts it) and 8 `Copier` methods (`WithLock`, `CloneMode`, `ReadOriginalPath`, `NewGenerationLocked`,
   `ReclaimLocked`, `ReplaceCopyLocked`, `ClonePolicy`, `SetOnFileChange`);
-- every durable write goes through one wide `Commit(*store.Rec)` whose `Rec.T` discriminates the
-  meaning (stage clear, held, settled, removed), so a test cannot assert the intent, only the row;
-- the stage machine, `Settler.evaluate`, interleaves reads, decisions and commits in one method. The
-  pure predicates `quietAgeReached`, `heldHasNewWrites` and `heldRecheckNotDue` already live in
-  `check_pure.go`, but the transition table itself (which stage goes to which, and which side effect
-  follows) is not pure and has no table test;
-- the package has 179 `Test` functions in 44 test files (measured: a count of `func Test` over
-  `*_test.go`). The bead that requested this plan states that about 147 of them build a real SQLite
-  store, a real copier and a real parser through `newEnv` and `newRemoveEnv` (`env_test.go`), and
-  that about 130 also run `invariants.Check` at cleanup. Phase 0 below re-measures that number with a
-  mechanical method, because "builds a real store" was counted by hand and MUST be reproducible
-  before it is used as a baseline. The wall times quoted by the previous plan are 18.6 s plain and
-  64.7 s with `-race`, measured on a quiet host.
+- every durable write goes through one wide commit (`CommitCtx` for a journal write, `CommitFullCtx`
+  for a full flush) of a `*store.Rec` whose `Rec.T` discriminates the meaning (stage clear, held, settled, removed), so a test cannot assert the intent, only the row;
+- the stage machine's transition table is already pure: `decideStage` in `decide_stage.go` (with
+  `TestDecideStageTable`) reads facts through closures and `Settler.evaluate` is its shell, and the
+  predicates `quietAgeReached`, `heldHasNewWrites` and `heldRecheckNotDue` live in `check_pure.go`.
+  What is not pure and has no table test is the second half: `settleLocked` and `hold` interleave
+  reads, decisions and commits (failures mean hold, regeneration means a new generation, a passing
+  held row clears, else settle), and nothing returns a decision value for them;
+- the package has 190 `Test` functions in 56 test files across all build tags (measured: a count of
+  `func Test` over `*_test.go`), of which 127 are in the default build (`go test -list '.*'`, the
+  unit tier) and 63 sit behind tags: `integration` 56 (52 in `slow_integration_test.go`, 2 in
+  `oracle_integration_test.go`, 1 in `wake_integration_test.go`, 1 in
+  `clone_darwin_integration_test.go`), `crashsweep` 4, `lockorder` 2, `soak` 1. An earlier hand count
+  of about 147 real-harness tests (about 130 also running `invariants.Check` at cleanup) was taken
+  against a 179-test state, before the slowest tests moved behind the `integration` tag, the test
+  environments restored a prebuilt store template and skipped the invariants check for a store that
+  never committed; it is stale. Phase 0 below measures the real-harness count with a mechanical
+  method, because "builds a real store" MUST be reproducible before it is used as a baseline. The
+  wall times quoted by the previous plan (18.6 s plain and 64.7 s with `-race`, on a quiet host)
+  predate those moves and are historical context only.
 
 The goal is that business logic (the transition table, ordering of effects, which reads are needed
 when) is tested against plain values and fakes in milliseconds, and the real store, copier and file
@@ -42,8 +50,8 @@ system are exercised only where their own semantics are the thing under test.
 
 ## Goals
 
-- The transition decisions of the stage machine MUST be one pure function, `decideStage`, with a table
-  test and no store, copier or clock.
+- The transition decisions of the stage machine MUST be pure functions, `decideStage` (done) and
+  `decideAfterCheck`, each with a table test and no store, copier or clock.
 - `Settler` MUST depend on small consumer-side ports declared in package `settle`, not on
   `*store.Store` or `*copier.Copier` for the decisions and effects listed below. The concrete types
   stay as the production adapters and the daemon wiring stays unchanged.
@@ -51,8 +59,9 @@ system are exercised only where their own semantics are the thing under test.
 - The number of settle tests that need a real store, copier or parser MUST fall from the baseline to
   the short list in "What stays real", and that number MUST be reported per phase.
 - Behavior MUST NOT change: the write order of byte and clone mode, `Recover` under the run lock, the
-  removal order, lock order (run lock, then copier lock), the six `Hooks`, and the 15 `faults.At`
-  points all stay as the previous plan lists them.
+  removal order, lock order (run lock, then copier lock), the six `Hooks`, and the 15 distinct `faults.At`
+  points (16 call sites; `settle.after-commit` is used by both settle modes) all stay as the previous
+  plan lists them.
 
 ## Patterns
 
@@ -71,9 +80,9 @@ Lazy Evaluation of facts (a fact is a function, so a branch that does not need i
 flowchart LR
     subgraph settle ["package settle (consumer)"]
         Shell["Settler.evaluate: shell"]
-        Core["decideStage(facts): pure core"]
+        Core["decideStage(facts): pure core, exists"]
         Shell -->|"facts (lazy)"| Core
-        Core -->|"Decision"| Shell
+        Core -->|"stageDecision"| Shell
     end
     Shell -->|reads and intent writes| SB["StageBook"]
     Shell -->|reads| FD["FileDirectory"]
@@ -137,7 +146,7 @@ type FileDirectory interface {
 type QuietFacts interface {
 	// Newest is the original's mtime, else the last time the recorder saw the file change.
 	// Two adapters exist: one reading the per-tick seen cache under the run lock (settle), one
-	// reading through the store without it (doctor), as lastSeen and lastSeenFromStore do today.
+	// reading through the store without it (doctor), as lastSeen and lastSeenFromStore do today. The store read batches the files the cache lacks into one read transaction (lastSeenBatchFromStore); the port keeps that batch.
 	Newest(ctx context.Context, files []FileRow) time.Time
 	OriginalSize(f FileRow) (int64, bool)
 	TailMatches(f FileRow, copyOffset int64) bool
@@ -200,58 +209,63 @@ Decisions that the design settles:
 
 ### `decideStage` and lazy facts
 
-`decideStage` holds the transition table that `evaluate` carries today and returns a `Decision`
-value; it performs no read and no write.
+`decideStage` (in `decide_stage.go`, already in the code) holds the transition table that `evaluate`
+carries; it returns a `stageDecision` value and performs no read and no write. Its shape today, which
+this plan adopts in place of the earlier sketch (names MAY still be adjusted in review):
 
 ```go
-// StageFacts is everything evaluate may need. Each field that costs a read is a function.
-type StageFacts struct {
-	Live      bool
-	Row       *StageRow         // nil when the session has no stage row
-	Changed   func() bool       // changedSinceSettle: only read for a settled row
-	Newest    func() time.Time  // QuietFacts.Newest: only read when the table needs quietness
-	LowSpace  func() bool       // s.LowSpace(): only called after the quiet-age gate fails
-	CheckedAt time.Time         // the shell's checkedAt[session] (stays in Settler, guarded by s.mu)
-	Force     bool
-	Now       time.Time
-	After     time.Duration     // settle.after
-	Recheck   time.Duration     // held.recheck
+// stageFacts: the plain fields are cheap values; each func field is a fact that costs a read.
+type stageFacts struct {
+	Live, HasRow bool
+	Row          store.StageRow // meaningful only when HasRow
+	Force        bool
+	Now          time.Time
+	After        time.Duration // settle.after
+	Recheck      time.Duration // held.recheck
+
+	ChangedSinceSettle func() bool      // only read for a settled row
+	Newest             func() time.Time // only read when the table needs quietness
+	PathReappeared     func() bool      // only read for a row in stage removed
+	CheckedAt          func() time.Time // the shell's checkedAt[session], guarded by s.mu
 }
 
-type Decision struct {
-	Clear   string // reason to ClearStage first ("process", "path_reappeared", "new_writes"), "" for none
-	Stage   string // stage to report
-	Skip    string // text for Outcome.Skipped, "" when the session proceeds to the check
-	Reason  string // Outcome.Reason: the held row's reason on "held, recheck not due"
-	Proceed bool   // run the settle check under the copier lock
-	WasHeld bool   // the check starts from a held row (a pass then clears with "check_passed")
+type stageDecision struct {
+	Clear   string  // reason to clear the stage row first ("process", "path_reappeared", "new_writes"), "" for none
+	Proceed bool    // run the settle check under the copier lock
+	WasHeld bool    // the check starts from a held row (a pass then clears with "check_passed")
+	Out     Outcome // the outcome to return when no settle is attempted
 }
 
-func decideStage(f StageFacts) Decision
+func decideStage(session string, f stageFacts) stageDecision
 ```
 
+There is no low-space fact: the quiet-age gate has no low-space override any more (the settler's
+`LowSpace()` still exists, and the daemon's backfill reads it, but the stage table does not).
+
 What stays in the shell (`Settler.evaluate`), unchanged and in this order: reading the row and
-building the facts' closures; performing `Clear` through `ClearStage`, with its `setReason` side
-effect; recording `checkedAt[session] = now` under `s.mu` when `Proceed` is true; calling
-`Parser.Drain`; taking `Copier.WithLock`; and calling `settleLocked`. A "process" clear happens only
-when `Row` is non-nil, which a table row pins.
+building the facts' closures; performing `Clear` through `clearStage` (the `StageBook.ClearStage`
+port call, with its `setReason` side effect); recording `checkedAt[session] = now` under `s.mu` when
+`Proceed` is true; calling `Parser.Drain`; taking `Copier.WithLock`; and calling `settleLocked`. A
+"process" clear happens only when the session has a row, which a table row pins.
 
 There are two pure functions, not one. `decideStage` covers `evaluate` up to "run the check". The
-second, `decideAfterCheck(CheckFacts) CheckDecision`, covers what `settleLocked` and `hold` decide
-once the check has run: failures present means hold, and the hold is a no-op that keeps the old
-`since` when reason and detail are unchanged; regenerations present means start a new generation and
-stay Quiet; a held row that now passes means clear with "check_passed"; otherwise settle in the mode
-the copier reports. `settleLocked` recomputes `newest` and `LowSpace` for the check's `quiet`
-argument; that second read belongs to the shell and is passed in `CheckFacts`, and `decideStage` does
-not own it. The keep-since and no-op-hold logic is therefore tested as a table, not as a contract case.
+second, `decideAfterCheck(CheckFacts) CheckDecision`, does not exist yet; it covers what
+`settleLocked` and `hold` decide once the check has run: failures present means hold, and the hold is
+a no-op that keeps the old `since` when reason and detail are unchanged; regenerations present means
+start a new generation and stay Quiet; a held row that now passes means clear with "check_passed";
+otherwise settle in the mode the copier reports. `settleLocked` recomputes `newest` for the check's
+`quiet` argument (`quietAgeReached`); that second read belongs to the shell and is passed in
+`CheckFacts`, and `decideStage` does not own it. The keep-since and no-op-hold logic is therefore
+tested as a table, not as a contract case.
 
-The transition table that `decideStage` MUST reproduce (it is the one in `evaluate`, nothing new):
+The transition table that `decideStage` implements (it is the one `evaluate` had, plus the still-removed skip):
 
 ```mermaid
 stateDiagram-v2
     [*] --> Live: live process
     Settled --> Live: live process
     Held --> Live: live process
+    Removed --> Removed: still removed, nothing back on disk, skip
     Removed --> Quiet: path reappeared (clear "path_reappeared")
     RemovalPending --> RemovalPending: skip, in progress
     Extracting --> Extracting: skip, in progress
@@ -259,8 +273,8 @@ stateDiagram-v2
     Settled --> Quiet: changed since settle (clear "new_writes")
     Held --> Quiet: newest after hold (clear "new_writes")
     Held --> Held: recheck not due, skip
-    Quiet --> Quiet: quiet age below settle.after and not low space, skip
-    Quiet --> Check: quiet age reached or low space
+    Quiet --> Quiet: quiet age below settle.after, skip
+    Quiet --> Check: quiet age reached
     Held --> Check: recheck due
     Check --> Settled: check passes (decideAfterCheck)
     Check --> Held: check fails (decideAfterCheck)
@@ -295,8 +309,8 @@ The two `Check` edges belong to `decideAfterCheck`; every other edge belongs to 
 
 Laziness is part of the contract of `decideStage`, and it is testable: a table row for a settled,
 unchanged session supplies a `Newest` that fails the test if called, because the real `newest` costs
-one `stat` per file. The shell supplies facts as closures over the ports; the fake supplies counters.
-After `decideStage` returns, the shell acts on the `Decision` as described above.
+one `stat` per file and, for a file with no cached last-seen time, a store read. The shell supplies facts as closures over the ports; the fake supplies counters.
+After `decideStage` returns, the shell acts on the `stageDecision` as described above.
 
 ### The shared effect-log fake
 
@@ -383,19 +397,25 @@ therefore introduces the external test package; phase 5 only moves the other tes
 
 Only tests where the real system's own semantics are the thing under test keep a real store, copier,
 parser or file system. These are the real tier; they are expected to be a short list (the target is
-at most 25 tests, which phase 0's classification MAY revise by a plan amendment, down from about 147):
+at most 25 tests, which phase 0's classification MAY revise by a plan amendment, down from the phase 0 baseline):
 
 - Durability and crash-reopen: any test that closes and reopens the store, depends on journal versus
   database durability, or checks `invariants.Check` over a real database. This includes the
-  `crashsweep`-tagged crash injection (`crashsweep_test.go`, `crashsweep_fs_test.go`, scenarios stop
-  after file-system operation i, reopen, `Recover`, `invariants.Check`) and the `faults.At` tests.
+  `crashsweep`-tagged crash injection (`crashsweep_test.go`, `crashsweep_fs_test.go`,
+  `crashpoints_test.go`: scenarios stop after file-system operation i, reopen, `Recover`,
+  `invariants.Check`) and the tests that arm `faults.At` points (`crashpoints_test.go`, and the
+  `integration`-tagged `slow_integration_test.go` and `remove_test.go` uses).
 - The rapid model-based sequence test (`model_sequence_test.go`, `crashsweep` tag).
 - Real OS semantics: hard links, `EXDEV`, real `clonefile` on darwin
   (`clone_darwin_integration_test.go`), the real `lsof` probes in removal, quarantine rename,
   and `oracle_integration_test.go`.
 - The contract suite's real half, and one thin end-to-end settle per mode (byte and clone) through
   the real store, copier and parser, to prove the adapters wire up.
-- `lockorder` (`go-deadlock`) and the `soak` and `integration` tagged tests, unchanged.
+- `lockorder` (`go-deadlock`) and the `soak` and `integration` tagged tests, unchanged. Their
+  gates: `crashsweep` runs in `integration-checks.pg-claude-code-recorder-crashsweep-tests`, `soak`
+  in `integration-checks.pg-claude-code-recorder-soak` (both on demand, outside `checks`),
+  `lockorder` in the unit-tier check `checks.<system>.pg-claude-code-recorder-lockorder-tests`
+  (`-race`, seconds), and `integration` in the recorder's integration checks.
 
 Everything else (the stage transition cases, held rechecks, rate limits, ordering of writes and
 removals, wake work sets, counts and gauges that read only through the ports) MUST move to the pure
@@ -425,7 +445,9 @@ core and the fake. A test moves; it is not duplicated, so the baseline falls rat
    in the previous plan.
 4. **Lock order.** The shell keeps `Copier.WithLock` and the run lock; the adapters are the `*Locked`
    operations and MUST NOT take either; the pure core and the fakes MUST NOT take the run lock or the
-   copier lock. `Dirty` and `LiveChanged` stay lock-free as ADR 0123 requires,
+   copier lock. The run-lock wait of `Where` and `Remove` honours the request's deadline and returns
+   `ErrRunBusy` when it passes; the shell keeps that wait and the ports take the request's `ctx`
+   (`TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld` pins it). `Dirty` and `LiveChanged` stay lock-free as ADR 0123 requires,
    and the `lockorder` tier runs after every phase that touches the adapters.
 
 ## Phases
@@ -451,10 +473,12 @@ flowchart TD
 
 - Add a test-helper census (a script or a `go test -list` plus an `rg` count kept in
   `packages/pg-claude-code-recorder/docs/` or the plan's measurement section) that classifies each of
-  the 179 settle tests as real (builds `newEnv`, `newRemoveEnv`, `store.Open` or a real copier or
-  parser) or not, reproducibly.
-- Record the baseline: `go test -list '.*' ./internal/settle` count, the real count (bead's 147),
-  and wall time, plain and `-race`.
+  the 190 settle tests (127 in the default build, 63 behind the `integration`, `crashsweep`,
+  `lockorder` and `soak` tags) as real (builds `newEnv`, `newRemoveEnv`, `store.Open` or a real
+  copier or parser) or not, reproducibly. The census lists each test with its build tag, and the
+  unit-tier baseline is the default-build subset.
+- Record the baseline: `go test -list '.*' ./internal/settle` count per tag set (default,
+  `integration`, `crashsweep`, `lockorder`, `soak`), the real count, and wall time, plain and `-race`.
 - The census MUST output a per-test destination table (file, test name, destination: stays real,
   moves to core table, moves to fake, or already pure). That table is the input of phase 5: phase 5
   packets are defined as "one census-listed file group each".
@@ -463,14 +487,17 @@ flowchart TD
 
 ### Phase 1: pure `decideStage` and `decideAfterCheck`
 
-- Extract `decideStage(StageFacts) Decision` and `decideAfterCheck(CheckFacts) CheckDecision` into
-  `decide.go`; `evaluate`, `settleLocked` and `hold` become shells over them. Reuse `quietAgeReached`,
-  `heldHasNewWrites`, `heldRecheckNotDue`. The shell keeps `setReason`, `checkedAt`, `Drain` and the
-  lock, as in "The ports".
-- Table tests covering every edge of the diagram above (the `Check` edges against
-  `decideAfterCheck`, the rest against `decideStage`), the "process clear only with a row" case, the
-  `Outcome.Reason` on a recheck skip, the keep-since no-op hold, and laziness cases (`Newest`,
-  `Changed` and `LowSpace` not called when not needed). No store, no clock, no copier.
+- Already done in the code: `decideStage` (`decide_stage.go`), `evaluate` as its shell, the reused
+  predicates `quietAgeReached`, `heldHasNewWrites`, `heldRecheckNotDue`, and `TestDecideStageTable`
+  (`decide_stage_test.go`). The first packet of this phase MUST audit that table against the diagram
+  above, add a row for any edge it lacks (the still-removed skip, the "process clear only with a row"
+  case, the `Outcome.Reason` on a recheck skip, the laziness of `Newest`, `ChangedSinceSettle`,
+  `PathReappeared` and `CheckedAt`), and record which tests, if any, still exercise the stage table
+  through a real store and move them (not copy them) to the table.
+- Still to do: extract `decideAfterCheck(CheckFacts) CheckDecision` into `decide_check.go`;
+  `settleLocked` and `hold` become shells over it. The shell keeps `setReason`, `checkedAt`, `Drain`
+  and the lock, as in "The ports". Table tests cover the `Check` edges, the keep-since no-op hold
+  and the regeneration and held-clears cases. No store, no clock, no copier.
 - Acceptance: observable behavior is unchanged (the existing stage tests pass untouched); at least
   one table row per diagram edge; tests that only exercised the transition table through a real store
   are moved (not copied) to the table tests, and the moved count is recorded.
@@ -499,8 +526,8 @@ flowchart TD
 
 `Config.Store` and `Config.Copier` stay as the production wiring, so `serve` and `cmd` are unchanged;
 `Config` gains optional port overrides for tests. Every sub-phase has the same acceptance base: all
-existing tests pass without edits (the real adapters are the default); the `faults`, `crashsweep` and
-`lockorder` tiers pass unchanged; the operation list recorded by `fsx.Recorder` for a byte settle and
+existing tests pass without edits (the real adapters are the default); the `faults`, `crashsweep`,
+`integration` and `lockorder` tiers pass unchanged; the operation list recorded by `fsx.Recorder` for a byte settle and
 a clone settle (and, from 4c, a removal and an extract) is identical before and after the sub-phase.
 
 - **4a, `QuietFacts` and the evaluate shell.** Add `QuietFacts` (both `Newest` adapters) and the
@@ -542,7 +569,8 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
 Method (the same in every phase, so the numbers are comparable to the baseline):
 
 - Count: `cd packages/pg-claude-code-recorder && go test -list '.*' ./internal/settle | rg -c '^Test'`
-  for total tests, and the phase 0 census command for real-harness tests. Report both, plus the
+  for the unit-tier total (add `-tags <tag>` for each tagged tier; the `integration` run adds the
+  tests of that tag to the default ones), and the phase 0 census command for real-harness tests. Report both, plus the
   per-destination breakdown (real, core table, fake).
 - Wall time: from `packages/pg-claude-code-recorder`, `nice -n 10 go test -p 4 -count=1
 ./internal/settle/...`, plain and `-race`, each run once at a time and in the background
@@ -561,7 +589,7 @@ baseline re-run immediately before it. The agent that finishes the phase records
 
 | Phase | Count reported                                                                | Expected direction                                    |
 | ----- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 0     | 179 total, real count by census (bead says about 147)                         | baseline, no change                                   |
+| 0     | 190 total (127 unit tier), real count by census                               | baseline, no change                                   |
 | 1     | table rows added; `real_after = real_before - moved`                          | real count falls by exactly the moved tests           |
 | 2     | contract cases (real half)                                                    | total up by the suite only; real count up by the same |
 | 3     | contract cases (real plus fake)                                               | total up slightly; real count unchanged               |
@@ -574,14 +602,15 @@ baseline re-run immediately before it. The agent that finishes the phase records
 From `packages/pg-claude-code-recorder`, niced and in the background:
 `go test -p 4 ./internal/settle/... ./internal/serve/... ./internal/store/... ./internal/copier/...`,
 the same with `-race`, `go vet ./...`, `go vet -tags integration ./...`, and the tagged tiers
-(`faults`, `crashsweep`, `lockorder`) after each of phases 2, 4a, 4b, 4c and 5. Pre-commit hooks pass on the changed
-files. The tagged tiers MUST NOT be pulled into the unit gate.
+(`integration`, `crashsweep`, `lockorder`, and `faults` where a test arms a point) after each of phases
+2, 4a, 4b, 4c and 5, each through its own gate named in "What stays real". Pre-commit hooks pass on
+the changed files. The tagged tiers MUST NOT be pulled into the unit gate.
 
 ## Invariants every phase MUST preserve
 
 The list in the previous plan, unchanged: byte-mode and clone-mode write order, `Recover` under the
 run lock, lock order (run lock, then copier lock; `Dirty` and `LiveChanged` never take the run lock),
-removal order, the six `Hooks` and the 15 `faults.At` points. In addition: no port method takes or
+removal order, the six `Hooks` and the 15 distinct `faults.At` points. In addition: no port method takes or
 returns a store handle, and the fake never claims a durability property.
 
 ## Out of scope
