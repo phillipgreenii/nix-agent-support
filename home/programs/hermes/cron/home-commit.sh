@@ -17,19 +17,22 @@ paths=()
 while IFS= read -r p; do
   [ -n "$p" ] || continue
   # a path that exists, or that the repository still tracks (a deleted file is a change)
-  if [ -e "$dir/$p" ] || [ -n "$(git -C "$dir" ls-files -- "$p")" ]; then
+  if [ -n "$(git -C "$dir" ls-files -- "$p")" ]; then
+    paths+=("$p")
+  elif [ -e "$dir/$p" ] && ! git -C "$dir" check-ignore -q -- "$p"; then
     paths+=("$p")
   fi
 done <<<"$HOME_COMMIT_PATHS"
 if [ "${#paths[@]}" -gt 0 ]; then
   git -C "$dir" add -A -- "${paths[@]}" || exit $?
-  changed="$(git -C "$dir" diff --cached --name-only -- "${paths[@]}")"
-  if [ -n "$changed" ]; then
+  mapfile -t files < <(git -C "$dir" diff --cached --name-only -- "${paths[@]}")
+  if [ "${#files[@]}" -gt 0 ]; then
+    changed="$(printf '%s\n' "${files[@]}")"
     msg="$(printf 'Record changes under tracked paths\n\n%s\n' "$(sed 's/^/- /' <<<"$changed")")"
     git -C "$dir" \
       -c user.name=hermes-home-commit -c user.email=hermes-home-commit@localhost \
       -c commit.gpgsign=false \
-      commit --quiet --no-verify -m "$msg" -- "${paths[@]}" >/dev/null || exit $?
+      commit --quiet --no-verify -m "$msg" -- "${files[@]}" >/dev/null || exit $?
   fi
 fi
 echo '{"wakeAgent": false}'
