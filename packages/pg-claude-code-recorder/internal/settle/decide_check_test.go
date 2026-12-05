@@ -3,8 +3,6 @@ package settle
 import (
 	"testing"
 	"time"
-
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 )
 
 // decideAfterCheck is pure: this table builds no store, copier, clock or parser.
@@ -13,10 +11,10 @@ func TestDecideAfterCheckTable(t *testing.T) {
 	since := now.Add(-time.Hour)
 	fails := []Failure{{File: 1, Path: "a", Reason: "unparsed"}, {File: 2, Path: "b", Reason: "other"}}
 	const j = `[{"file":1}]`
-	held := func(reason, detail string) *store.StageRow {
-		return &store.StageRow{Stage: StageHeld, Reason: reason, Detail: detail, SinceNS: since.UnixNano()}
+	held := func(reason, detail string) *StageRow {
+		return &StageRow{Stage: StageHeld, Reason: reason, Detail: detail, Since: since}
 	}
-	regen := []store.File{{ID: 7}}
+	regen := []FileRow{{ID: 7}}
 
 	tests := []struct {
 		name string
@@ -30,7 +28,7 @@ func TestDecideAfterCheckTable(t *testing.T) {
 		},
 		{
 			name: "check fails, row is quiet-stage other: since now",
-			in:   CheckFacts{Fails: fails, FailsJSON: j, Now: now, Row: &store.StageRow{Stage: StageSettled, SinceNS: 5}},
+			in:   CheckFacts{Fails: fails, FailsJSON: j, Now: now, Row: &StageRow{Stage: StageSettled, Since: time.Unix(0, 5)}},
 			want: CheckDecision{Action: checkHold, CommitHold: true, Since: now, Reason: "unparsed"},
 		},
 		{

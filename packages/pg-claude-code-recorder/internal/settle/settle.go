@@ -1577,7 +1577,7 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 	if len(fails) > 0 {
 		return s.hold(ctx, c, fails, now, wasHeld)
 	}
-	d := decideAfterCheck(CheckFacts{Regen: regen, WasHeld: wasHeld, Clone: s.cfg.Copier.CloneMode(), Newest: newest, Now: now})
+	d := decideAfterCheck(CheckFacts{Regen: fileRowsOf(regen), WasHeld: wasHeld, Clone: s.cfg.Copier.CloneMode(), Newest: newest, Now: now})
 	if d.Action == checkRegen {
 		// A full-hash mismatch at settle starts a new generation from byte 0 and
 		// keeps the old one (a reset entry follows); the Conversation stays Quiet.
@@ -1619,7 +1619,8 @@ func (s *Settler) hold(ctx context.Context, c *conv, fails []Failure, now time.T
 	row, has, _ := s.st.Stage(c.session)
 	facts := CheckFacts{Fails: fails, FailsJSON: string(detail), WasHeld: wasHeld, Now: now}
 	if has {
-		facts.Row = &row
+		sr := stageRowOf(row)
+		facts.Row = &sr
 	}
 	d := decideAfterCheck(facts)
 	out := Outcome{Session: c.session, Stage: StageHeld, Reason: d.Reason, Failures: fails}

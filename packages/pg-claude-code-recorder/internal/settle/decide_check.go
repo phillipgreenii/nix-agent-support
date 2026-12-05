@@ -1,10 +1,6 @@
 package settle
 
-import (
-	"time"
-
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
-)
+import "time"
 
 // Check decision actions.
 const (
@@ -18,14 +14,14 @@ const (
 // know once the settle check has run. All fields are plain values.
 type CheckFacts struct {
 	// Row is the current stage row (nil when none); hold reads Stage, Reason,
-	// Detail and SinceNS.
-	Row *store.StageRow
+	// Detail and Since.
+	Row *StageRow
 	// Fails is the check's failures and FailsJSON its marshalled form.
 	Fails     []Failure
 	FailsJSON string
 	// Regen is the files whose full hash differs from the original's (clone
 	// mode).
-	Regen []store.File
+	Regen []FileRow
 	// WasHeld says the check started from a held row.
 	WasHeld bool
 	// Clone is Copier.CloneMode().
@@ -57,7 +53,7 @@ func decideAfterCheck(f CheckFacts) CheckDecision {
 	if len(f.Fails) > 0 {
 		d := CheckDecision{Action: checkHold, CommitHold: true, Since: f.Now, Reason: f.Fails[0].Reason}
 		if f.Row != nil && f.Row.Stage == StageHeld {
-			d.Since = time.Unix(0, f.Row.SinceNS)
+			d.Since = f.Row.Since
 			if f.Row.Reason == d.Reason && f.Row.Detail == f.FailsJSON {
 				d.CommitHold = false
 			}
