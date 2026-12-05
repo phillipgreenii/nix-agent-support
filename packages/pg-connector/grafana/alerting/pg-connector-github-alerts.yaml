@@ -558,7 +558,7 @@ groups:
       # log), error_code unavailable. Origin rows and the client log (its own
       # service_name) never match. Behaviour (fires above the bar, quiet below it,
       # quiet at low volume) is checked by check-loki-ratio-rule.sh over the fixtures
-      # in rule-tests/loki; it is exempt from probe escalation in nix-ziprecruiter
+      # in rule-tests/loki; it is exempt from probe escalation in the work deployment repo
       # like the other warning-level rules of this file.
       - uid: pg-conn-github-unavailable-ratio
         title: pg-connector-github unavailable ratio high

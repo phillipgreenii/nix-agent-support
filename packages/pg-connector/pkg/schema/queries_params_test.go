@@ -101,7 +101,7 @@ func TestResolveQueryDef_ParamsResolve(t *testing.T) {
 
 func TestQueryDef_CheckParams(t *testing.T) {
 	d := mustDef(t, perPRDef)
-	good := map[string]string{"repo": "ZR-Private/ziprecruiter", "pr_number": "113446"}
+	good := map[string]string{"repo": "Example-Org/work-repo", "pr_number": "113446"}
 	if err := d.CheckParams(good); err != nil {
 		t.Fatalf("valid values: %v", err)
 	}

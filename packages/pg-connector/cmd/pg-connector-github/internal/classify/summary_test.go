@@ -90,7 +90,7 @@ func TestSummaryKinds(t *testing.T) {
 		},
 		{
 			"draft unchanged", nil,
-			set(func(s *summary.Summary) { s.Author = "phillipg@ziprecruiter.com" }), nil,
+			set(func(s *summary.Summary) { s.Author = "user@example.test" }), nil,
 			[]string{"author"},
 		},
 		// head_changed.

@@ -1186,12 +1186,12 @@ func TestDoctorListsEveryConfiguredRepoOnlyWhenMoreThanOne(t *testing.T) {
 		t.Errorf("single-repo doctor output must not gain a repos line: %s", stdout)
 	}
 
-	cfg.Repos = append(cfg.Repos, config.RepoConfig{Remote: "phillipgziprecruiter/pending-review-scratch"})
+	cfg.Repos = append(cfg.Repos, config.RepoConfig{Remote: "example-user/pending-review-scratch"})
 	stdout, err = runDoctorCmd(t)
 	if err != nil {
 		t.Fatalf("doctor: %v", err)
 	}
-	want := "repos: 2 (primary o/r; also phillipgziprecruiter/pending-review-scratch)"
+	want := "repos: 2 (primary o/r; also example-user/pending-review-scratch)"
 	if !strings.Contains(stdout, want) {
 		t.Errorf("stdout missing %q: %s", want, stdout)
 	}

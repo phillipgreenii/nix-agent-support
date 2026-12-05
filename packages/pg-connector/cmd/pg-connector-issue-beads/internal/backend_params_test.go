@@ -38,14 +38,14 @@ func TestBackend_SupportsQueryParams(t *testing.T) {
 
 func TestBackend_List_ExpandsEachExpressionWithValues(t *testing.T) {
 	fr := &fakeRunner{handle: func([]string) (string, error) { return `{"data":[],"schema_version":1}`, nil }}
-	ctx := perPRCtx(map[string]string{"repo": "ZR-Private/ziprecruiter", "pr_number": "113446"})
+	ctx := perPRCtx(map[string]string{"repo": "Example-Org/work-repo", "pr_number": "113446"})
 	if _, err := New(fr).List(ctx, perPRExprs, false, nil); err != nil {
 		t.Fatalf("List: %v", err)
 	}
 	want := [][]string{
-		{"list", "--all", "--metadata-field", "repo=ZR-Private/ziprecruiter", "--metadata-field", "pr_number=113446", "--json", "--limit", "0"},
-		{"list", "--all", "--metadata-field", "source_type=pr", "--metadata-field", "source_id=ZR-Private/ziprecruiter#113446", "--json", "--limit", "0"},
-		{"list", "--all", "--title-contains", "ZR-Private/ziprecruiter#113446", "--json", "--limit", "0"},
+		{"list", "--all", "--metadata-field", "repo=Example-Org/work-repo", "--metadata-field", "pr_number=113446", "--json", "--limit", "0"},
+		{"list", "--all", "--metadata-field", "source_type=pr", "--metadata-field", "source_id=Example-Org/work-repo#113446", "--json", "--limit", "0"},
+		{"list", "--all", "--title-contains", "Example-Org/work-repo#113446", "--json", "--limit", "0"},
 	}
 	if !reflect.DeepEqual(fr.calls, want) {
 		t.Fatalf("bd calls = %q\nwant      %q", fr.calls, want)

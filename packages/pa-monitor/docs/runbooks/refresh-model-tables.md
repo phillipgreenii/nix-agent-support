@@ -99,7 +99,7 @@ pricing docs, and say so if you had to fall back to the cache.
 6. **Pinned role models:** bump the pinned model IDs together when a role model is replaced.
    Find them with
    `git grep -nE 'claude-(sonnet|opus|haiku|fable)-[0-9]' -- claude-marketplace/pb/agents packages/pg-router-handlers/internal/config home/programs/pg-router-ccpool-handler`
-   and, in nix-ziprecruiter, the `models` binding. The two `pb` drain agents MUST keep identical
+   and, in the work deployment repo, the `models` binding. The two `pb` drain agents MUST keep identical
    `model:` lines.
 7. **Validate** (all MUST pass):
    ```bash

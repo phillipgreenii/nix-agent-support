@@ -1313,14 +1313,14 @@ func TestLoadFile_MultipleRepos(t *testing.T) {
 	p := writeYAML(t, t.TempDir(), `
 self_login: phillipgreenii
 repos:
-  - remote: ZR-Private/ziprecruiter
-  - remote: phillipgziprecruiter/pending-review-scratch
+  - remote: Example-Org/work-repo
+  - remote: example-user/pending-review-scratch
 `)
 	cfg, err := LoadFile(p)
 	if err != nil {
 		t.Fatalf("LoadFile: %v", err)
 	}
-	want := []string{"ZR-Private/ziprecruiter", "phillipgziprecruiter/pending-review-scratch"}
+	want := []string{"Example-Org/work-repo", "example-user/pending-review-scratch"}
 	got := cfg.RepoRemotes()
 	if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("RepoRemotes = %v, want %v", got, want)
@@ -1352,32 +1352,32 @@ func TestConfig_PrimaryRepoNil(t *testing.T) {
 
 func twoRepoConfig() *Config {
 	return &Config{Repos: []RepoConfig{
-		{Remote: "ZR-Private/ziprecruiter", BeadsDir: "/b/zr"},
-		{Remote: "phillipgziprecruiter/pending-review-scratch"},
+		{Remote: "Example-Org/work-repo", BeadsDir: "/b/zr"},
+		{Remote: "example-user/pending-review-scratch"},
 	}}
 }
 
 func TestConfig_WithPrimary(t *testing.T) {
 	c := twoRepoConfig()
-	same, err := c.WithPrimary(" zr-private/ZIPRECRUITER ")
+	same, err := c.WithPrimary(" EXAMPLE-ORG/WORK-REPO ")
 	if err != nil || same != c {
 		t.Fatalf("naming the primary must return the receiver, got %v, %v", same, err)
 	}
-	got, err := c.WithPrimary("PhillipgZiprecruiter/Pending-Review-Scratch")
+	got, err := c.WithPrimary("Example-User/Pending-Review-Scratch")
 	if err != nil {
 		t.Fatalf("WithPrimary: %v", err)
 	}
-	if got.PrimaryRepo() != "phillipgziprecruiter/pending-review-scratch" {
+	if got.PrimaryRepo() != "example-user/pending-review-scratch" {
 		t.Fatalf("primary = %q", got.PrimaryRepo())
 	}
-	if r := got.RepoRemotes(); len(r) != 2 || r[1] != "ZR-Private/ziprecruiter" {
+	if r := got.RepoRemotes(); len(r) != 2 || r[1] != "Example-Org/work-repo" {
 		t.Fatalf("remotes = %v", r)
 	}
-	if c.PrimaryRepo() != "ZR-Private/ziprecruiter" {
+	if c.PrimaryRepo() != "Example-Org/work-repo" {
 		t.Fatal("WithPrimary must not mutate the receiver")
 	}
 	_, err = c.WithPrimary("other/repo")
-	if err == nil || !strings.Contains(err.Error(), "other/repo") || !strings.Contains(err.Error(), "ZR-Private/ziprecruiter") {
+	if err == nil || !strings.Contains(err.Error(), "other/repo") || !strings.Contains(err.Error(), "Example-Org/work-repo") {
 		t.Fatalf("unconfigured name err = %v", err)
 	}
 }
@@ -1385,11 +1385,11 @@ func TestConfig_WithPrimary(t *testing.T) {
 func TestConfig_RepoForEntity(t *testing.T) {
 	c := twoRepoConfig()
 	cases := []struct{ typ, id, want string }{
-		{"pr", "phillipgziprecruiter/PENDING-review-scratch#7", "phillipgziprecruiter/pending-review-scratch"},
-		{"pr", "ZR-Private/ziprecruiter#9", "ZR-Private/ziprecruiter"},
-		{"pr", "unknown/repo#9", "ZR-Private/ziprecruiter"},
-		{"pr", "9", "ZR-Private/ziprecruiter"},
-		{"issue", "phillipgziprecruiter/pending-review-scratch#7", "ZR-Private/ziprecruiter"},
+		{"pr", "example-user/PENDING-review-scratch#7", "example-user/pending-review-scratch"},
+		{"pr", "Example-Org/work-repo#9", "Example-Org/work-repo"},
+		{"pr", "unknown/repo#9", "Example-Org/work-repo"},
+		{"pr", "9", "Example-Org/work-repo"},
+		{"issue", "example-user/pending-review-scratch#7", "Example-Org/work-repo"},
 	}
 	for _, tc := range cases {
 		if got := c.RepoForEntity(tc.typ, tc.id); got != tc.want {
@@ -1408,7 +1408,7 @@ func TestConfig_RepoForEntity(t *testing.T) {
 
 func TestConfig_BeadsDirFor(t *testing.T) {
 	c := twoRepoConfig()
-	if c.BeadsDirFor("zr-private/ziprecruiter") != "/b/zr" || c.BeadsDirFor("phillipgziprecruiter/pending-review-scratch") != "" || c.BeadsDirFor("x/y") != "" {
+	if c.BeadsDirFor("example-org/work-repo") != "/b/zr" || c.BeadsDirFor("example-user/pending-review-scratch") != "" || c.BeadsDirFor("x/y") != "" {
 		t.Fatal("BeadsDirFor mismatch")
 	}
 }

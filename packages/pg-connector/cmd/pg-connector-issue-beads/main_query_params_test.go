@@ -38,12 +38,12 @@ func TestList_ParamsThroughTheRealDispatchTable(t *testing.T) {
 	ctx := scriptout.WithConfig(context.Background(), json.RawMessage(perPRConfig))
 	table := newDispatchTable(b)
 
-	if _, err := table["list"].Handle(ctx, json.RawMessage(`{"query":"work-items-for-pr","params":{"repo":"ZR-Private/ziprecruiter","pr_number":"113446"}}`)); err != nil {
+	if _, err := table["list"].Handle(ctx, json.RawMessage(`{"query":"work-items-for-pr","params":{"repo":"Example-Org/work-repo","pr_number":"113446"}}`)); err != nil {
 		t.Fatalf("list: %v", err)
 	}
 	want := [][]string{
-		{"list", "--all", "--metadata-field", "repo=ZR-Private/ziprecruiter", "--metadata-field", "pr_number=113446", "--json", "--limit", "0"},
-		{"list", "--all", "--title-contains", "ZR-Private/ziprecruiter#113446", "--json", "--limit", "0"},
+		{"list", "--all", "--metadata-field", "repo=Example-Org/work-repo", "--metadata-field", "pr_number=113446", "--json", "--limit", "0"},
+		{"list", "--all", "--title-contains", "Example-Org/work-repo#113446", "--json", "--limit", "0"},
 	}
 	if !reflect.DeepEqual(calls, want) {
 		t.Fatalf("bd calls = %q, want %q", calls, want)

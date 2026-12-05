@@ -8,8 +8,8 @@ import (
 
 func twoRepoPipelineCfg() *config.Config {
 	return &config.Config{Repos: []config.RepoConfig{
-		{Remote: "ZR-Private/ziprecruiter"},
-		{Remote: "phillipgziprecruiter/pending-review-scratch"},
+		{Remote: "Example-Org/work-repo"},
+		{Remote: "example-user/pending-review-scratch"},
 	}}
 }
 
@@ -18,10 +18,10 @@ func twoRepoPipelineCfg() *config.Config {
 func TestPipelineRepoFor(t *testing.T) {
 	p := &Pipeline{cfg: twoRepoPipelineCfg()}
 	cases := []struct{ typ, id, want string }{
-		{"pr", "phillipgziprecruiter/pending-review-scratch#3", "phillipgziprecruiter/pending-review-scratch"},
-		{"pr", "zr-private/ZipRecruiter#3", "ZR-Private/ziprecruiter"},
-		{"pr", "elsewhere/x#3", "ZR-Private/ziprecruiter"},
-		{"issue", "phillipgziprecruiter/pending-review-scratch#3", "ZR-Private/ziprecruiter"},
+		{"pr", "example-user/pending-review-scratch#3", "example-user/pending-review-scratch"},
+		{"pr", "example-org/Work-Repo#3", "Example-Org/work-repo"},
+		{"pr", "elsewhere/x#3", "Example-Org/work-repo"},
+		{"issue", "example-user/pending-review-scratch#3", "Example-Org/work-repo"},
 	}
 	for _, tc := range cases {
 		if got := p.repoFor(tc.typ, tc.id); got != tc.want {

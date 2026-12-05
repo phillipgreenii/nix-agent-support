@@ -35,7 +35,7 @@ state:
 
 func TestResolveConsumerPruneAfter_ParsesDeployedDayForm(t *testing.T) {
 	// The literal string currently deployed in
-	// phillipg-nix-ziprecruiter's machine config.
+	// phillipg-nix-work's machine config.
 	reg, err := registry.Parse([]byte(`
 connector: {}
 state:

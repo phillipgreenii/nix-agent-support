@@ -1379,7 +1379,7 @@ groups:
       # the gauge averaged above 0.7 over 30m (most ticks skipped; ticks are about
       # 10 s apart and a real episode skipped 47 to 60 of every 60), then `for: 5m`,
       # so a backoff of a few minutes stays quiet. It is registered with
-      # pg-router-probe in the deployment repo (nix-ziprecruiter modules/zm/pg-router).
+      # pg-router-probe in the deployment repo (the work deployment repo's modules/zm/pg-router).
       # noDataState: OK because a dead daemon is pg-router-liveness-down's job.
       # Replay evidence: internal/alertrules/producer_load_backoff_test.go and
       # rule-tests/pg-router-producer-load-backoff.test.yaml.

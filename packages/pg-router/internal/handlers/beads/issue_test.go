@@ -328,7 +328,7 @@ func TestIsID(t *testing.T) {
 		{"pg2-abc12", true},
 		{"zr-r", true},
 		{"pg2-abc12.3", true},
-		{"ZR-Private/ziprecruiter#120058", false},
+		{"Example-Org/work-repo#120058", false},
 		{"2026-10-03T06:55:00Z", false},
 		{"", false},
 		{"-flag", false},

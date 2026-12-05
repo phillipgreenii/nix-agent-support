@@ -879,7 +879,7 @@ func TestSearchPRs_MultiQualifierQuery_SplitsIntoSeparateArgs(t *testing.T) {
 	gh.responses["search prs"] = []byte(sampleSearchPRs)
 	p := NewWithRunner(gh)
 
-	if _, err := p.SearchPRs(context.Background(), "is:pr is:open repo:ZR-Private/ziprecruiter"); err != nil {
+	if _, err := p.SearchPRs(context.Background(), "is:pr is:open repo:Example-Org/work-repo"); err != nil {
 		t.Fatalf("SearchPRs: %v", err)
 	}
 
@@ -895,7 +895,7 @@ func TestSearchPRs_MultiQualifierQuery_SplitsIntoSeparateArgs(t *testing.T) {
 		t.Fatalf("expected a \"--\" terminator: %v", last)
 	}
 	positionals := last[dashIdx+1:]
-	want := []string{"is:pr", "is:open", "repo:ZR-Private/ziprecruiter"}
+	want := []string{"is:pr", "is:open", "repo:Example-Org/work-repo"}
 	if len(positionals) != len(want) {
 		t.Fatalf("expected %d separate positional args (one per qualifier), got %d: %v",
 			len(want), len(positionals), positionals)
@@ -958,8 +958,8 @@ func TestSplitSearchQualifiers(t *testing.T) {
 		{"single qualifier", "is:open", []string{"is:open"}},
 		{"two qualifiers", "is:pr is:open", []string{"is:pr", "is:open"}},
 		{
-			"three qualifiers", "is:pr is:open repo:ZR-Private/ziprecruiter",
-			[]string{"is:pr", "is:open", "repo:ZR-Private/ziprecruiter"},
+			"three qualifiers", "is:pr is:open repo:Example-Org/work-repo",
+			[]string{"is:pr", "is:open", "repo:Example-Org/work-repo"},
 		},
 		{"leading exclusion qualifier", "-label:bug is:open", []string{"-label:bug", "is:open"}},
 		{"extra whitespace collapses", "  is:pr   is:open  ", []string{"is:pr", "is:open"}},

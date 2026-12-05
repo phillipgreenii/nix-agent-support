@@ -114,7 +114,7 @@ func TestRefreshItem_BeadVsNonBead(t *testing.T) {
 		wantShow bool
 		wantWarn bool
 	}{
-		{"PR item skips refresh", item.Item{ID: "ZR-Private/ziprecruiter#120058", Type: "pr"}, errors.New("bd down"), false, false},
+		{"PR item skips refresh", item.Item{ID: "Example-Org/work-repo#120058", Type: "pr"}, errors.New("bd down"), false, false},
 		{"heartbeat item skips refresh", item.Item{ID: "2026-10-03T06:55:00Z", Type: "pg-router-probe-tick"}, errors.New("bd down"), false, false},
 		{"empty id skips refresh", item.Item{}, errors.New("bd down"), false, false},
 		{"repo-sync item (repo-name id) skips refresh", item.Item{ID: "nix-agent-support", Type: "repo-sync"}, errors.New("bd down"), false, false},

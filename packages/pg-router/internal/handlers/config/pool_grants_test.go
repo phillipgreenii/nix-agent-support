@@ -7,7 +7,7 @@ import (
 
 // wantBaseAllowedTools is the handler-wide grant set operator ruling pg2-r9kv7
 // (2026-10-27, bead pg2-b1lir Work 4) left UNCHANGED: "Handler-wide additions:
-// none". Every widening the ruling approved is per role (the nix-ziprecruiter role
+// none". Every widening the ruling approved is per role (the the work deployment repo role
 // grants) or in CETA, never here, because this one list reaches every dontAsk pool
 // role. A change to baseAllowedTools MUST be a deliberate edit of this golden, in
 // the same change as the ruling that justifies it.

@@ -97,7 +97,7 @@ becoming pg-connector's own caller, which the boundary above does not authorize.
   (`INV-CACHE-9`, `INV-LEDGER-FRESH-5`). Tier-3 consumer tooling built on
   top of these verbs — `pg-desk`, a TUI, a pg-router role — is out categorically regardless of
   whether it has landed (see the [glossary](glossary.md)'s Tiers and roles):
-  `phillipg-nix-ziprecruiter`'s `df-attention`/`df-search` (pure clients of `attention list`/
+  the work deployment repo's `df-attention`/`df-search` (pure clients of `attention list`/
   `search`) landed there and stay out of this set for that structural reason, not because they
   were unbuilt. Its `df-categorize`/`df-feedback` pg-router roles (consumers of the `pr
 categorize`/`feedback_set` ops) landed there too but were retired, along with the ops

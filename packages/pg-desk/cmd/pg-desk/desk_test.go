@@ -104,8 +104,8 @@ func TestResolvePRRefRejectsUnparseablePRRef(t *testing.T) {
 
 func twoRepoCfg() *config.Config {
 	return &config.Config{Repos: []config.RepoConfig{
-		{Remote: "ZR-Private/ziprecruiter"},
-		{Remote: "phillipgziprecruiter/pending-review-scratch"},
+		{Remote: "Example-Org/work-repo"},
+		{Remote: "example-user/pending-review-scratch"},
 	}}
 }
 
@@ -114,9 +114,9 @@ func twoRepoCfg() *config.Config {
 func TestResolvePRRefTwoRepos(t *testing.T) {
 	cfg := twoRepoCfg()
 	cases := []struct{ ref, repo, id string }{
-		{"5", "ZR-Private/ziprecruiter", "ZR-Private/ziprecruiter#5"},
-		{"phillipgziprecruiter/PENDING-review-scratch#5", "phillipgziprecruiter/pending-review-scratch", "phillipgziprecruiter/pending-review-scratch#5"},
-		{"https://example.test/zr-private/ziprecruiter/pull/9", "ZR-Private/ziprecruiter", "ZR-Private/ziprecruiter#9"},
+		{"5", "Example-Org/work-repo", "Example-Org/work-repo#5"},
+		{"example-user/PENDING-review-scratch#5", "example-user/pending-review-scratch", "example-user/pending-review-scratch#5"},
+		{"https://example.test/example-org/work-repo/pull/9", "Example-Org/work-repo", "Example-Org/work-repo#9"},
 	}
 	for _, tc := range cases {
 		repo, id, err := resolvePRRef(cfg, tc.ref)
@@ -124,7 +124,7 @@ func TestResolvePRRefTwoRepos(t *testing.T) {
 			t.Errorf("resolvePRRef(%q) = (%q, %q, %v), want (%q, %q)", tc.ref, repo, id, err, tc.repo, tc.id)
 		}
 	}
-	if _, _, err := resolvePRRef(cfg, "other/repo#5"); err == nil || !strings.Contains(err.Error(), "ZR-Private/ziprecruiter") {
+	if _, _, err := resolvePRRef(cfg, "other/repo#5"); err == nil || !strings.Contains(err.Error(), "Example-Org/work-repo") {
 		t.Errorf("unconfigured repo err = %v", err)
 	}
 }
@@ -137,12 +137,12 @@ func TestSelectRepo(t *testing.T) {
 	if err != nil || same != cfg {
 		t.Fatalf("no flag: (%v, %v)", same, err)
 	}
-	sel, err := selectRepo(cfg, "phillipgziprecruiter/pending-review-scratch")
+	sel, err := selectRepo(cfg, "example-user/pending-review-scratch")
 	if err != nil {
 		t.Fatalf("selectRepo: %v", err)
 	}
 	repo, id, err := resolvePRRef(sel, "3")
-	if err != nil || repo != "phillipgziprecruiter/pending-review-scratch" || id != "phillipgziprecruiter/pending-review-scratch#3" {
+	if err != nil || repo != "example-user/pending-review-scratch" || id != "example-user/pending-review-scratch#3" {
 		t.Fatalf("bare number under --repo = (%q, %q, %v)", repo, id, err)
 	}
 	if _, err := selectRepo(cfg, "nope/nope"); err == nil || !strings.Contains(err.Error(), "--repo") {

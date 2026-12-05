@@ -2,7 +2,7 @@
 // client [design: "pg-router-probe run checks" item 1]. "Same Grafana
 // access pattern lat-survey already uses" is a pattern-reuse citation
 // only, not a code dependency: lat-survey lives in the separate
-// phillipg-nix-ziprecruiter repo, and this repo's own CLAUDE.md forbids a
+// the work deployment repo repo, and this repo's own CLAUDE.md forbids a
 // dependency on another custom flake, so this client is implemented from
 // scratch here [design: same item, Contract's "Grafana" bullet].
 //

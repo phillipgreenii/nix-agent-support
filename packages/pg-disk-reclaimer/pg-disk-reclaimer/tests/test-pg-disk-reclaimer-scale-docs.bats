@@ -131,8 +131,8 @@ install_gate_registry() {
   grep -q '\bMUST\b' "$SCALE_DOC"
 }
 
-@test "the scale document names no ZipRecruiter-specific item (public repo)" {
-  run grep -n -i -E '\bzr-|ziprecruiter|/Volumes/gitrepos' "$SCALE_DOC"
+@test "the scale document names no machine-specific item (public repo)" {
+  run grep -n -i -E '/Volumes/gitrepos' "$SCALE_DOC"
   [ "$status" -ne 0 ]
 }
 

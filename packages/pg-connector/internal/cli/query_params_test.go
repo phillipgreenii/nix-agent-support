@@ -45,7 +45,7 @@ func TestIssueList_Param_DeclaredBackendReceivesParamsAfterCapabilities(t *testi
 	writeRecordingBackend(t, "backend-qp-ok", logPath, map[string]string{"capabilities": qpCapsDeclared, "list": qpEmptyList})
 	writeIssueConfigFor(t, "backend-qp-ok")
 
-	stdout, _, code := executePr(t, []string{"issue", "list", "--query", "work-items-for-pr", "--param", "repo=ZR-Private/ziprecruiter", "--param", "pr_number=113446"})
+	stdout, _, code := executePr(t, []string{"issue", "list", "--query", "work-items-for-pr", "--param", "repo=Example-Org/work-repo", "--param", "pr_number=113446"})
 	if code != 0 {
 		t.Fatalf("exit %d; stdout=%s", code, stdout)
 	}
@@ -54,7 +54,7 @@ func TestIssueList_Param_DeclaredBackendReceivesParamsAfterCapabilities(t *testi
 		t.Fatalf("ops = %v, want capabilities before list", ops)
 	}
 	params, _ := requestsFor(reqs, "list")[0].Args["params"].(map[string]any)
-	if !reflect.DeepEqual(params, map[string]any{"repo": "ZR-Private/ziprecruiter", "pr_number": "113446"}) {
+	if !reflect.DeepEqual(params, map[string]any{"repo": "Example-Org/work-repo", "pr_number": "113446"}) {
 		t.Fatalf("list args = %v", requestsFor(reqs, "list")[0].Args)
 	}
 	var outcome issueListOutcome

@@ -477,21 +477,21 @@ func TestSourcesUnknownLastSeenCountsAsLive(t *testing.T) {
 
 // TestRealLedgerShapeClassifiesGhosts replays the trimmed live ledger
 // observed on 2026-10-06 (bead pg2-7nuby): six ghost rows (legacy no-instance
-// rows last seen 2026-09-23 and the retired /Volumes/ziprecruiter/monorepo
+// rows last seen 2026-09-23 and the retired /Volumes/work/monorepo
 // instance last seen 2026-09-25) beside live rows and the genuinely failing
 // thread-slack.
 func TestRealLedgerShapeClassifiesGhosts(t *testing.T) {
 	now := time.Date(2026, 10, 6, 22, 58, 0, 0, time.UTC)
 	rows, err := ParseLedgerShow([]byte(`[
 	{"type":"issue","backend":"pg-connector-issue-beads","query":"escalated-work","consumers":{"pg-router":{"cursor":12,"last_seen":"2026-09-23T15:21:30.248975-04:00"}},"refreshed_at":null,"last_error":null},
-	{"type":"issue","backend":"pg-connector-issue-beads","query":"escalated-work","instance":"/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter","consumers":{"pg-router":{"cursor":95,"last_seen":"2026-10-06T18:57:21.508035-04:00"}},"refreshed_at":"2026-10-06T18:57:21.505029-04:00","last_error":null},
-	{"type":"issue","backend":"pg-connector-issue-beads","query":"escalated-work","instance":"/Volumes/ziprecruiter/monorepo","consumers":{"pg-router":{"cursor":0,"last_seen":"2026-09-25T19:49:57.172894-04:00"}},"refreshed_at":null,"last_error":null},
+	{"type":"issue","backend":"pg-connector-issue-beads","query":"escalated-work","instance":"/Users/phillipg/phillipg_mbp/phillipg-nix-work","consumers":{"pg-router":{"cursor":95,"last_seen":"2026-10-06T18:57:21.508035-04:00"}},"refreshed_at":"2026-10-06T18:57:21.505029-04:00","last_error":null},
+	{"type":"issue","backend":"pg-connector-issue-beads","query":"escalated-work","instance":"/Volumes/work/monorepo","consumers":{"pg-router":{"cursor":0,"last_seen":"2026-09-25T19:49:57.172894-04:00"}},"refreshed_at":null,"last_error":null},
 	{"type":"issue","backend":"pg-connector-issue-beads","query":"work-beads","consumers":{"pg-router":{"cursor":227,"last_seen":"2026-09-23T15:20:45.540411-04:00"}},"refreshed_at":null,"last_error":null},
-	{"type":"issue","backend":"pg-connector-issue-beads","query":"work-beads","instance":"/Volumes/gitrepos/ziprecruiter/pristine","consumers":{"pg-router":{"cursor":1683,"last_seen":"2026-10-06T18:53:43.268215-04:00"}},"refreshed_at":"2026-10-06T18:53:43.267417-04:00","last_error":null},
-	{"type":"issue","backend":"pg-connector-issue-beads","query":"work-beads","instance":"/Volumes/ziprecruiter/monorepo","consumers":{"pg-router":{"cursor":145,"last_seen":"2026-09-25T19:46:10.901807-04:00"}},"refreshed_at":null,"last_error":null},
+	{"type":"issue","backend":"pg-connector-issue-beads","query":"work-beads","instance":"/Volumes/gitrepos/work/pristine","consumers":{"pg-router":{"cursor":1683,"last_seen":"2026-10-06T18:53:43.268215-04:00"}},"refreshed_at":"2026-10-06T18:53:43.267417-04:00","last_error":null},
+	{"type":"issue","backend":"pg-connector-issue-beads","query":"work-beads","instance":"/Volumes/work/monorepo","consumers":{"pg-router":{"cursor":145,"last_seen":"2026-09-25T19:46:10.901807-04:00"}},"refreshed_at":null,"last_error":null},
 	{"type":"issue","backend":"pg-connector-issue-jira","query":"mine","consumers":{"pg-router":{"cursor":2,"last_seen":"2026-09-23T15:16:55.178002-04:00"}},"refreshed_at":null,"last_error":null},
-	{"type":"issue","backend":"pg-connector-issue-jira","query":"mine","instance":"/Volumes/gitrepos/ziprecruiter/pristine","consumers":{"pg-router":{"cursor":2,"last_seen":"2026-10-06T18:54:31.496072-04:00"}},"refreshed_at":"2026-10-06T18:54:31.479823-04:00","last_error":null},
-	{"type":"issue","backend":"pg-connector-issue-jira","query":"mine","instance":"/Volumes/ziprecruiter/monorepo","consumers":{"pg-router":{"cursor":1,"last_seen":"2026-09-25T19:47:42.819754-04:00"}},"refreshed_at":null,"last_error":null},
+	{"type":"issue","backend":"pg-connector-issue-jira","query":"mine","instance":"/Volumes/gitrepos/work/pristine","consumers":{"pg-router":{"cursor":2,"last_seen":"2026-10-06T18:54:31.496072-04:00"}},"refreshed_at":"2026-10-06T18:54:31.479823-04:00","last_error":null},
+	{"type":"issue","backend":"pg-connector-issue-jira","query":"mine","instance":"/Volumes/work/monorepo","consumers":{"pg-router":{"cursor":1,"last_seen":"2026-09-25T19:47:42.819754-04:00"}},"refreshed_at":null,"last_error":null},
 	{"type":"pr","backend":"pg-connector-pr-github","query":"mine","consumers":{"pg-router":{"cursor":1240,"last_seen":"2026-10-06T18:56:33.936461-04:00"}},"refreshed_at":"2026-10-06T18:56:33.935982-04:00","last_error":null},
 	{"type":"thread","backend":"pg-connector-thread-slack","query":"involving-me","consumers":{"pg-router":{"cursor":0,"last_seen":"2026-10-06T18:38:23.611902-04:00"}},"refreshed_at":null,"last_error":{"at":"2026-10-06T18:38:23.605758-04:00","code":"truncated"}}
 	]`))

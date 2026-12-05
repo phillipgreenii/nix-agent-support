@@ -764,7 +764,7 @@ PRIMARY_WORKTREE=$(get_primary_worktree)
 BASE_BRANCH="origin/main"
 
 # Temporary worktree settings
-# The pg-gwm standing exceptions for this directory (zrGwmExceptions in nix-ziprecruiter,
+# The pg-gwm standing exceptions for this directory (zrGwmExceptions in the work deployment repo,
 # machines/phillipg-mbp-02/default.nix) match /tmp/git-branch-maintenance-* and its contents;
 # keep the prefix here and there in agreement.
 # GBM_TMP_ROOT (default /tmp) and GBM_ORPHAN_MIN_AGE_MIN (default 1440) exist so

@@ -610,7 +610,7 @@ config only (`INV-ERR-3`, `INV-STATE-1`); a request supplies values only.
 ```
 
 ```sh
-pg-connector issue list --query work-items-for-pr --param repo=ZR-Private/ziprecruiter --param pr_number=113446
+pg-connector issue list --query work-items-for-pr --param repo=Example-Org/work-repo --param pr_number=113446
 ```
 
 - `--param name=value` is repeatable; on the wire it is the list request's `params` member (`map[string]string`),

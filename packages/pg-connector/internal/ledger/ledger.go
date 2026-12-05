@@ -55,7 +55,7 @@ import (
 // registered ONCE under connector.issue but invoked once per bd tracker
 // via $PG_CONNECTOR_ISSUE_BEADS_DIR, with the SAME backend name and query
 // for every tracker (modules/zm/default.nix's "Two trackers, one role"
-// design, phillipg-nix-ziprecruiter). Without this field, two trackers
+// design, the work deployment repo). Without this field, two trackers
 // sharing one ledger file meant each tracker's own Refresh call saw the
 // OTHER tracker's previously-indexed entries as "removed" (an id absent
 // from THIS call's own presentIDs, because it was never this tracker's

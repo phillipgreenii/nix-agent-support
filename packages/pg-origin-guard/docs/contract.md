@@ -255,7 +255,7 @@ daemon environment sees the launchd agent socket. Mutation testing is not part o
 3. CLI and `proxy` wrapper, with the integration tier (depends on 2).
 4. Nix package and module (config rendering, `logSources` entry), docs and tldr page (depends on 2 and 3).
 5. Grafana rule, rule-tests, checker fixtures (depends on 4).
-6. ZR ssh `ProxyCommand` switch in `nix-ziprecruiter` with `ControlMaster no` / `ControlPath none` and a gated
+6. ZR ssh `ProxyCommand` switch in `work-deployment` with `ControlMaster no` / `ControlPath none` and a gated
    live-verify bead (depends on 3, 4 and 1's refusal signature).
 7. Phase 2 (separate, after this contract is accepted): handler dispatch gate keeps its reachability probe and
    adopts `Check`; prefetch, `pg-repo-runner` and `rc-branch.sh` adopt `check`.

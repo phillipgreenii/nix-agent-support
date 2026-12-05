@@ -10,8 +10,8 @@ import (
 // The two repositories of a multiple-repository configuration. The second is
 // a fixture string only; nothing here reaches GitHub.
 const (
-	isoRepoA = "ZR-Private/ziprecruiter"
-	isoRepoB = "phillipgziprecruiter/pending-review-scratch"
+	isoRepoA = "Example-Org/work-repo"
+	isoRepoB = "example-user/pending-review-scratch"
 )
 
 // TestRepoIsolation proves the store keys entity, interpretation, xref and

@@ -60,7 +60,7 @@ type Target struct {
 	// Command, when set, is invoked via argv (a real subprocess, os/exec or
 	// an equivalent test double) to prove a command-role participant's wire
 	// contract — the shape df-categorize/df-feedback use in
-	// phillipg-nix-ziprecruiter — against invokeCommand's four-signal
+	// the work deployment repo — against invokeCommand's four-signal
 	// classification, never through Participant's stdin/stdout JSON protocol
 	// (Task pg2-2j5ac.23.3 Binding decisions #2).
 	Command CommandParticipant

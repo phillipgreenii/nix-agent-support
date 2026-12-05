@@ -230,7 +230,7 @@ The verdict also records the measured duration and the sampled load, the calibra
 The output of nix is kept at `$XDG_STATE_HOME/pg-repo-runner/logs/<repo>/<sha>.check.log`
 (`logPath` in the verdict).
 
-### The `nix-ziprecruiter` snapshot probe
+### The `work-deployment` snapshot probe
 
 See the design document's "Open probe" section for the recorded result: the repo checks from a
 commit snapshot, so it needs no exception (its gitignored dev symlink is not part of any nix path).
@@ -413,7 +413,7 @@ first real passes replace it (`behindBeforeFetch` next to the post-fetch `behind
 | `nix-repo-base`     | 0                   | 8                 | 2                 |
 | `nix-personal`      | 0                   | 1                 | 0                 |
 | `nix-support-apps`  | 0                   | 48                | 2                 |
-| `nix-ziprecruiter`  | 0                   | 70                | 9                 |
+| `work-deployment`   | 0                   | 70                | 9                 |
 | `nix-overlay`       | 0                   | 0                 | 0                 |
 | `nix-agent-support` | 0                   | 181               | 33                |
 | `x`                 | 0                   | 0                 | 0                 |

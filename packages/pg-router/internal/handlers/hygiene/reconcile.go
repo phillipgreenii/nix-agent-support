@@ -46,7 +46,7 @@ import (
 // own periodic PeriodTrigger pull, packages/pg-router/internal/query/
 // trigger.go, looked like the natural existing polling mechanism to reuse),
 // but production verification (the coordinator checking the live daemon
-// config and phillipg-nix-ziprecruiter's modules/zm/default.nix directly)
+// config and the work deployment repo's modules/zm/default.nix directly)
 // found this handler is never wired as a [[query]] source there at all —
 // the role's handler only ever backs the `dispatch` subcommand for
 // review/feedback/worker, and nothing sets --query-config/
