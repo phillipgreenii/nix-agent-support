@@ -240,7 +240,7 @@ func phase2Ops(instance string) []string {
 	}
 	ops = append(ops, delivered3aOps(instance)...)
 	if instance == "pr" {
-		return append(ops, "review_submit", "review_publish", "search", "list_activity")
+		return append(ops, "review_submit", "review_publish", "reply", "search", "list_activity")
 	}
 	return append(ops, "get_logs", "rerun_failed")
 }

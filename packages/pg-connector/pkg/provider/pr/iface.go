@@ -251,6 +251,45 @@ type ReviewPublisher interface {
 	PublishReview(ctx context.Context, req ReviewPublishRequest) (ReviewPublishResult, error)
 }
 
+// ReplyRequest is the reply op's input. ID is the PR id. Exactly one of
+// ThreadID (the review_thread_id that "pr show" reports) and CommentID (the id
+// of an issue comment or review that "pr show" reports) names what is replied
+// to. Body is the reply text.
+type ReplyRequest struct {
+	ID        string `json:"id"`
+	ThreadID  string `json:"thread_id,omitempty"`
+	CommentID string `json:"comment_id,omitempty"`
+	Body      string `json:"body"`
+}
+
+// reply statuses. Both are well-formed results and exit 0; a reply that could
+// not be posted is an error from the scriptout.Err* taxonomy instead.
+const (
+	// ReplyStatusPosted: the reply was posted by this call.
+	ReplyStatusPosted = "posted"
+	// ReplyStatusAlreadyPresent: a reply carrying the same marker, written by
+	// the acting identity, is already on the PR; nothing was posted.
+	ReplyStatusAlreadyPresent = "already_present"
+)
+
+// ReplyResult is the reply op's output. Fingerprint is the 16-hex value in the
+// reply's pg-reply marker (ReplyFingerprint over the thread or comment id and
+// the body).
+type ReplyResult struct {
+	Status      string `json:"status"`
+	Fingerprint string `json:"fingerprint"`
+	AsOf        string `json:"as_of"`
+}
+
+// Replier is an OPTIONAL capability of a pr backend: it posts a reply
+// IMMEDIATELY, outside the acting identity's pending review, stamped with the
+// hidden pg-reply marker, and is idempotent (a retry is already_present).
+// NewDispatchTable registers the reply op only when the provider type-asserts
+// to it. Errors MUST be wrapped with scriptout.Err* from INV-ERR-1's taxonomy.
+type Replier interface {
+	Reply(ctx context.Context, req ReplyRequest) (ReplyResult, error)
+}
+
 // PendingReviewRequest is the review_pending op's input (contract 9.1a). ID is
 // the PR id, in the same style as every other pr op's args.
 type PendingReviewRequest struct {

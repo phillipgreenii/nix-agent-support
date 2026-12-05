@@ -156,9 +156,9 @@ restated.
   and the view of the acting identity's posted reviews) and MUST record the switch in its log. The
   store MUST NOT hold a credential: the credential stays with the tool that holds it.
 - **`INV-GH-FRESH-12`** <!-- uuid: b141c9d9-f8ae-4945-95d5-ecc14eb25852 --> — The only writes are `review_submit`,
-  `review_publish` and `rerun_failed`. A write MAY read the origin for its own preconditions, outside the cache. Writes to
+  `review_publish`, `reply` and `rerun_failed`. A write MAY read the origin for its own preconditions, outside the cache. Writes to
   one PR MUST be serialized and writes to different PRs MAY run in parallel. After a success the
-  daemon MUST mark the group the write affects (pending for `review_submit`, pending and conversation for `review_publish`, runs for `rerun_failed`)
+  daemon MUST mark the group the write affects (pending for `review_submit`, pending and conversation for `review_publish`, conversation only for `reply`, runs for `rerun_failed`)
   stale and queue it at the write-invalidated class; a refresh that **started before** the write MUST
   NOT overwrite content stored after it and MUST NOT log a change from it. A client that retries after
   `unavailable` MUST NOT create a duplicate: a posted review comment already present MUST be
@@ -175,6 +175,15 @@ restated.
   current digest, and MUST write nothing on either refusal. It MUST answer `no_pending` (not a
   failure) when there is no pending review. An agent MUST NOT set `any_author` without the operator's
   explicit approval.
+  `reply` posts a reply IMMEDIATELY, outside the acting identity's pending review, stamped with the
+  `pg-reply` marker (`<!-- pg-reply:<fp> -->`, the fingerprint over the thread or comment id and the
+  text). A thread reply MUST use the origin call that posts at once and MUST NOT fall back to the
+  call that folds the reply into the pending review; while the acting identity holds a pending review
+  on the PR the origin refuses that call, and `reply` MUST then answer an `invalid_argument` error and
+  write nothing more. A repeated reply (same target and text) MUST be answered `already_present` and
+  post nothing; a thread reply that `review_submit` wrote with `tool_reply` for the same thread and
+  text counts as present. `reply` MUST NOT touch the pending review, so it marks only the
+  conversation group stale. `reply` has no author check.
 - **`INV-GH-FRESH-13`** <!-- uuid: 2f0bc0e6-4dd0-43ee-9603-469cbc8a9b13 --> — A `show` answer, and every entity of a `list`
   answer, MUST state the PR's stored **watched flag** as `entity_meta.watched`, read from the entity
   row at answer time, so a caller learns whether a PR is watched from the daemon and not from a copy

@@ -56,6 +56,7 @@ func newPrCmd() *cobra.Command {
 	prCmd.AddCommand(newChangesAckCmd("pr"))
 	prCmd.AddCommand(newCapabilitiesCmd("pr"))
 	prCmd.AddCommand(newPrReviewCmd())
+	prCmd.AddCommand(newPrReplyCmd())
 	prCmd.AddCommand(newPrRefreshCmd())
 	prCmd.AddCommand(newPrExplainCmd())
 	prCmd.AddCommand(newPrInspectCmd())

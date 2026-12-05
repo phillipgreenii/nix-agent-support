@@ -119,6 +119,7 @@ mkGoApp {
     mkdir -p $out/share/tldr/pages.common
     cp ${./share/tldr/pages.common/pg-connector-issue-list.md} $out/share/tldr/pages.common/pg-connector-issue-list.md
     cp ${./share/tldr/pages.common/pg-connector-pr-review-publish.md} $out/share/tldr/pages.common/pg-connector-pr-review-publish.md
+    cp ${./share/tldr/pages.common/pg-connector-pr-reply.md} $out/share/tldr/pages.common/pg-connector-pr-reply.md
 
     ${bareCommands.install [
       {

@@ -162,6 +162,22 @@ func NewDispatchTable(p Provider) scriptout.DispatchTable {
 		}
 	}
 
+	// reply is an optional capability (same type-assert pattern): registered,
+	// and so listed in capabilities.ops, only for a provider implementing
+	// Replier.
+	if rp, ok := p.(Replier); ok {
+		table["reply"] = scriptout.OpHandler{
+			SchemaVersion: schema.PRSchemaVersion,
+			Handle: func(ctx context.Context, args json.RawMessage) (any, error) {
+				var a ReplyRequest
+				if err := scriptout.Decode(args, &a); err != nil {
+					return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "decode reply args: "+err.Error())
+				}
+				return rp.Reply(ctx, a)
+			},
+		}
+	}
+
 	// review_pending is an optional capability (same type-assert pattern):
 	// registered, and so listed in capabilities.ops, only for a provider
 	// implementing PendingReviewReader.

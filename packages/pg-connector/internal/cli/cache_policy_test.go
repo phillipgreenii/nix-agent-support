@@ -521,7 +521,7 @@ func (b *scriptedBackend) answer(req string) string {
 			return read("list-ids.json")
 		}
 		return read("list-full.json")
-	case "comment", "transition", "update", "close", "review_submit", "review_publish":
+	case "comment", "transition", "update", "close", "review_submit", "review_publish", "reply":
 		// A write op: write-error makes it fail; otherwise it succeeds and, when
 		// after-<id>.json exists, swaps that in as the entity the next show
 		// reports.
@@ -533,6 +533,9 @@ func (b *scriptedBackend) answer(req string) string {
 		}
 		if op == "review_submit" {
 			return `{"protocolVersion":1,"schemaVersion":1,"result":{"status":"posted","review_id":"r1","state":"pending","head_sha":"abc","as_of":"2026-01-01T00:00:00Z"}}` + "\n"
+		}
+		if op == "reply" {
+			return `{"protocolVersion":1,"schemaVersion":1,"result":{"status":"posted","fingerprint":"0123456789abcdef","as_of":"2026-01-01T00:00:00Z"}}` + "\n"
 		}
 		if op == "review_publish" {
 			return `{"protocolVersion":1,"schemaVersion":1,"result":{"status":"published","review_id":"r1","as_of":"2026-01-01T00:00:00Z"}}` + "\n"

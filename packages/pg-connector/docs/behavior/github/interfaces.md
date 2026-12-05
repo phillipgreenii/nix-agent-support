@@ -57,6 +57,7 @@ window is a local hit (`INV-GH-FRESH-2`).
 | `pr`     | `review_pending` | store, read-through                        | pending                            | never refreshed in the background                                                                                                                                                 |
 | `pr`     | `review_submit`  | origin, through the daemon                 | origin reads for its preconditions | creates or appends to the acting identity's pending review; never submits it; returns `review_digest`; a reply may carry `tool_reply` (the `pg-reply` marker)                     |
 | `pr`     | `review_publish` | origin, through the daemon                 | origin reads for its preconditions | publishes the acting identity's pending review with a `COMMENT` event and nothing else; refuses `not_own_pr` and `digest_mismatch` writing nothing; `no_pending` is not a failure |
+| `pr`     | `reply`          | origin, through the daemon                 | origin reads for its preconditions | posts a reply immediately, outside the pending review, stamped with the `pg-reply` marker; already-present replies are not posted again; marks the conversation group only        |
 | `pr`     | `search`         | metered pass-through                       |                                    | not stored (`INV-GH-BUDGET-4`)                                                                                                                                                    |
 | `pr`     | `list_activity`  | metered pass-through                       |                                    | not stored                                                                                                                                                                        |
 | `pr`     | `changes`        | change log                                 |                                    | the PR feed of watched PRs, query optional (`INV-GH-CHG-5`)                                                                                                                       |
@@ -153,8 +154,8 @@ Every failure is answered from the parent's seven-value taxonomy (`INV-GH-ERR-1`
   definition itself is the agreement, since the origin keeps no behavior docs set).
   **Participation:** essential. **Initiator:** the daemon, only.
 - **What crosses (out).** Batched summary reads of many entities in one call, membership-only reads of
-  a query, per-entity reads of the other groups, run listings and job reads, and the two writes
-  (`review_submit`, `review_publish`, `rerun_failed`). Every call is made by the daemon, under one credential on one
+  a query, per-entity reads of the other groups, run listings and job reads, and the writes
+  (`review_submit`, `review_publish`, `reply`, `rerun_failed`). Every call is made by the daemon, under one credential on one
   host, through the one path that lets the governor see the origin's own rate-limit report.
 - **What crosses (in).** Content and the origin's own rate-limit report with each answer, a secondary
   limit's stated pause, and authentication failures.

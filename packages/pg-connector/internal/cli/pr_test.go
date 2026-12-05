@@ -1108,3 +1108,87 @@ func TestReviewPublishHelpForbidsAnyAuthorWithoutApproval(t *testing.T) {
 		}
 	}
 }
+
+func replyResp(status string) string {
+	return `{"protocolVersion":1,"schemaVersion":4,"result":{"status":"` + status + `","fingerprint":"0123456789abcdef","as_of":"t"}}`
+}
+
+func writeReplyFile(t *testing.T, text string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "reply.md")
+	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestPrReplyReportsPostedAndAlreadyPresentWithExitZero(t *testing.T) {
+	for _, status := range []string{"posted", "already_present"} {
+		t.Run(status, func(t *testing.T) {
+			name := "backend-reply-" + status
+			writeOpAwareFakeBackend(t, name, map[string]string{"reply": replyResp(status)}, `{}`)
+			writeConfigFor(t, name)
+			f := writeReplyFile(t, "agreed")
+			for _, target := range [][]string{{"--thread", "PRRT_1"}, {"--comment", "IC_1"}} {
+				args := append([]string{"pr", "reply", "pr-1"}, target...)
+				args = append(args, "--from-file", f, "--output", "human")
+				stdout, _, code := executePrWithStdin(t, ``, args)
+				if code != 0 || !strings.Contains(stdout, status+":") {
+					t.Fatalf("%v: exit %d, stdout %q", target, code, stdout)
+				}
+			}
+		})
+	}
+}
+
+func TestPrReplyFailureIsNonZeroAndPrintsNoResult(t *testing.T) {
+	writeOpAwareFakeBackend(t, "backend-reply-err", map[string]string{
+		"reply": `{"protocolVersion":1,"schemaVersion":4,"error":{"code":"invalid_argument","message":"a pending review blocks an immediate reply"}}`,
+	}, `{}`)
+	writeConfigFor(t, "backend-reply-err")
+	stdout, _, code := executePrWithStdin(t, ``, []string{"pr", "reply", "pr-1", "--thread", "T", "--from-file", writeReplyFile(t, "x")})
+	if code == 0 || strings.Contains(stdout, "posted") {
+		t.Fatalf("exit %d stdout %q", code, stdout)
+	}
+}
+
+func TestPrReplyRejectsBadFlagCombinationsBeforeDispatch(t *testing.T) {
+	f := writeReplyFile(t, "x")
+	for name, args := range map[string][]string{
+		"neither":       {"pr", "reply", "pr-1", "--from-file", f},
+		"both":          {"pr", "reply", "pr-1", "--thread", "T", "--comment", "C", "--from-file", f},
+		"no file":       {"pr", "reply", "pr-1", "--thread", "T"},
+		"relative file": {"pr", "reply", "pr-1", "--thread", "T", "--from-file", "reply.md"},
+		"missing file":  {"pr", "reply", "pr-1", "--thread", "T", "--from-file", filepath.Join(filepath.Dir(f), "nope.md")},
+	} {
+		if _, _, code := executePrWithStdin(t, ``, args); code == 0 {
+			t.Errorf("%s: exit 0, want non-zero", name)
+		}
+	}
+}
+
+func TestPrReplyArgsCarryTheBodyAndTheTarget(t *testing.T) {
+	f := writeReplyFile(t, "line one\r\nline two\n")
+	got, err := buildReplyArgs("pr-1", "T", "", f)
+	if err != nil || got["id"] != "pr-1" || got["thread_id"] != "T" || got["body"] != "line one\r\nline two\n" || got["comment_id"] != nil {
+		t.Fatalf("thread: %v, %v", got, err)
+	}
+	got, err = buildReplyArgs("pr-1", "", "C", f)
+	if err != nil || got["comment_id"] != "C" || got["thread_id"] != nil {
+		t.Fatalf("comment: %v, %v", got, err)
+	}
+}
+
+func TestPrReplyHelpExplainsImmediateAndThePendingReviewRefusal(t *testing.T) {
+	root := newRootCmd()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs([]string{"pr", "reply", "--help"})
+	_ = root.Execute()
+	for _, want := range []string{"IMMEDIATELY", "pg-reply", "already_present", "--thread", "--comment", "--from-file", "pending review", "422", "nothing", "no author check"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("help lacks %q:\n%s", want, out.String())
+		}
+	}
+}

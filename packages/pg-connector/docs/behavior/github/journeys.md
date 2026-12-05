@@ -37,7 +37,8 @@ set.
   and the next read reflects my write; and I want the result to carry a digest of the whole pending
   review and to say whether the review is entirely the tool's, so that I can tell it did not change
   under me; and I want to publish the pending review as a separate second step that refuses when the
-  PR is not mine or the review changed since I read it. _(→ `USECASE-GH-WRITE`; `INV-GH-FRESH-12`,
+  PR is not mine or the review changed since I read it; and I want to post a reply right away,
+  outside the pending review, that a retry does not duplicate. _(→ `USECASE-GH-WRITE`; `INV-GH-FRESH-12`,
   `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`.)_
 
 **Change consumer (`ACTOR-GH-CONSUMER`)**
@@ -186,7 +187,7 @@ Extensions:
   groups and returns at once, and reads when it needs them (`INV-GH-DIAG-3`).
 - A polling path never does either: it relies on the backend keeping the data fresh.
 
-### `USECASE-GH-WRITE` — save or publish a pending review, or rerun failed runs <!-- uuid: 5735f418-11cd-43ea-a039-41dd9835084d -->
+### `USECASE-GH-WRITE` — save or publish a pending review, reply, or rerun failed runs <!-- uuid: 5735f418-11cd-43ea-a039-41dd9835084d -->
 
 **Actor:** `ACTOR-GH-CALLER`.
 **Level:** user-goal.
@@ -196,7 +197,7 @@ _Requires:_ `INV-GH-FRESH-12`, `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`, `INV-GH-FRE
 
 **Main success scenario.**
 
-1. The caller runs `review_submit`, `review_publish` or `rerun_failed`.
+1. The caller runs `review_submit`, `review_publish`, `reply` or `rerun_failed`.
 2. The daemon serializes the write with other writes to the same PR and reads the origin for the
    write's own preconditions.
 3. It performs the write at class 2.
@@ -207,6 +208,8 @@ _Requires:_ `INV-GH-FRESH-12`, `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`, `INV-GH-FRE
    stale. `review_pending` reports whether the review is `tool_owned`.
    `review_publish` publishes the pending review with a `COMMENT` event and marks the pending and
    conversation groups stale; it answers `published`, or `no_pending` when there was nothing to publish.
+   `reply` posts the reply at once, outside the pending review, with the `pg-reply` marker, marks only the
+   conversation group stale and answers `posted`, or `already_present` when the same reply is already there.
 
 Extensions:
 
@@ -217,6 +220,9 @@ Extensions:
 - `review_publish` finds the PR was not authored by the acting identity (and `any_author` was not set),
   or the pending review's digest is not the caller's `review_digest`: it answers `not_own_pr` or
   `digest_mismatch`, writes nothing, and the CLI exits with a distinct code for each.
+- `reply` to a review thread finds the acting identity holds a pending review on the PR: the origin
+  refuses an immediate reply, so `reply` answers an `invalid_argument` error naming the pending review and
+  posts nothing; the caller publishes the pending review or replies through `review_submit`, then retries.
 
 ### `USECASE-GH-DAEMON-DOWN` — read while the daemon is unreachable, and retry <!-- uuid: 107e37f2-b63a-4970-b1c1-bbdec677fe35 -->
 

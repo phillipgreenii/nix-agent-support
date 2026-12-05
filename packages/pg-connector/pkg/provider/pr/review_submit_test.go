@@ -193,3 +193,43 @@ func TestReviewPublish_DispatchRoundTripAndCapability(t *testing.T) {
 		t.Fatal("review_publish not listed in capabilities.ops")
 	}
 }
+
+type fakeReplyProvider struct {
+	fakeProvider
+	got ReplyRequest
+	res ReplyResult
+}
+
+func (f *fakeReplyProvider) Reply(_ context.Context, req ReplyRequest) (ReplyResult, error) {
+	f.got = req
+	return f.res, nil
+}
+
+func TestReply_DispatchRoundTripAndCapability(t *testing.T) {
+	p := &fakeReplyProvider{res: ReplyResult{Status: ReplyStatusPosted, Fingerprint: "0123456789abcdef", AsOf: "t"}}
+	table := NewDispatchTable(p)
+	entry, ok := table["reply"]
+	if !ok {
+		t.Fatal("reply missing for capable provider")
+	}
+	out, err := entry.Handle(context.Background(), json.RawMessage(`{"id":"pr-1","thread_id":"T","body":"b"}`))
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if p.got != (ReplyRequest{ID: "pr-1", ThreadID: "T", Body: "b"}) {
+		t.Fatalf("request = %#v", p.got)
+	}
+	if res, _ := out.(ReplyResult); res.Status != ReplyStatusPosted {
+		t.Fatalf("result = %#v", out)
+	}
+	if _, err := entry.Handle(context.Background(), json.RawMessage(`not json`)); !errors.Is(err, scriptout.ErrInvalidArgument) {
+		t.Fatalf("bad args: %v, want invalid_argument", err)
+	}
+	if _, in := NewDispatchTable(&fakeProvider{})["reply"]; in {
+		t.Fatal("reply registered for an incapable provider")
+	}
+	withCaps := scriptout.AddCapabilities(table, 1, scriptout.CapabilitiesResponse{})
+	if !slices.Contains(withCaps.Ops(), "reply") {
+		t.Fatal("reply not listed in capabilities.ops")
+	}
+}

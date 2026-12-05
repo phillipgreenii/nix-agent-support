@@ -628,3 +628,79 @@ func TestWriteReviewItems_AtCommitNeedsAPathAndAPosition(t *testing.T) {
 		t.Error("a reply is never a point at a commit")
 	}
 }
+
+func TestPostReviewReply_UsesTheRESTRepliesCall(t *testing.T) {
+	f := &writeFake{handle: func([]string, []byte) ([]byte, error) { return []byte(`{"id":99}`), nil }}
+	if err := newWriteProvider(f).PostReviewReply(context.Background(), "owner/repo", 7, 55, "hello"); err != nil {
+		t.Fatalf("PostReviewReply: %v", err)
+	}
+	call := strings.Join(f.calls[0], " ")
+	if !strings.Contains(call, "repos/owner/repo/pulls/7/comments/55/replies") || !strings.Contains(call, "--method POST") || strings.Contains(call, "graphql") {
+		t.Errorf("unexpected call %q", call)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(f.stdins[0], &payload); err != nil || payload["body"] != "hello" {
+		t.Errorf("payload = %s (%v)", f.stdins[0], err)
+	}
+}
+
+func TestPostReviewReply_PendingReview422IsTheSentinelAndIsNotRetried(t *testing.T) {
+	f := &writeFake{handle: func([]string, []byte) ([]byte, error) {
+		return []byte(`{"message":"Validation Failed","errors":["user_id can only have one pending review per pull request"]}`),
+			&ghExecError{msg: "gh api: exit status 1: (HTTP 422)", stderr: "gh: Validation Failed (HTTP 422)", err: errors.New("exit status 1")}
+	}}
+	err := newWriteProvider(f).PostReviewReply(context.Background(), "owner/repo", 7, 55, "hello")
+	if !errors.Is(err, ErrReplyBlockedByPendingReview) {
+		t.Fatalf("err = %v, want ErrReplyBlockedByPendingReview", err)
+	}
+	if len(f.calls) != 1 {
+		t.Errorf("calls = %d, want 1", len(f.calls))
+	}
+}
+
+func TestPostReviewReply_RejectsBadArguments(t *testing.T) {
+	f := &writeFake{handle: func([]string, []byte) ([]byte, error) { return nil, nil }}
+	p := newWriteProvider(f)
+	if p.PostReviewReply(context.Background(), "owner/repo", 7, 0, "x") == nil ||
+		p.PostReviewReply(context.Background(), "owner/repo", 0, 5, "x") == nil {
+		t.Fatal("bad arguments accepted")
+	}
+	if len(f.calls) != 0 {
+		t.Fatalf("calls = %v", f.calls)
+	}
+}
+
+func TestGetReplyTarget_ResolvesEachKindAndRefusesTheRest(t *testing.T) {
+	answers := map[string]string{
+		"T": `{"data":{"node":{"__typename":"PullRequestReviewThread","pullRequest":{"number":7,"repository":{"nameWithOwner":"o/r"}},"comments":{"nodes":[{"databaseId":55}]}}}}`,
+		"C": `{"data":{"node":{"__typename":"IssueComment","pullRequest":{"number":7,"repository":{"nameWithOwner":"o/r"}}}}}`,
+		"R": `{"data":{"node":{"__typename":"PullRequestReview","pullRequest":{"number":7,"repository":{"nameWithOwner":"o/r"}}}}}`,
+		"N": `{"data":{"node":null}}`,
+		"E": `{"data":{"node":{"__typename":"PullRequestReviewThread","pullRequest":{"number":7,"repository":{"nameWithOwner":"o/r"}},"comments":{"nodes":[]}}}}`,
+		"X": `{"data":{"node":{"__typename":"Issue","pullRequest":{"number":7,"repository":{"nameWithOwner":"o/r"}}}}}`,
+	}
+	f := &writeFake{handle: func(args []string, _ []byte) ([]byte, error) {
+		for _, a := range args {
+			if id, ok := strings.CutPrefix(a, "id="); ok {
+				return []byte(answers[id]), nil
+			}
+		}
+		return nil, errors.New("no id")
+	}}
+	p := newWriteProvider(f)
+	for id, want := range map[string]ReplyTarget{
+		"T": {Kind: ReplyTargetThread, Repo: "o/r", Number: 7, FirstCommentID: 55},
+		"C": {Kind: ReplyTargetIssueComment, Repo: "o/r", Number: 7},
+		"R": {Kind: ReplyTargetReview, Repo: "o/r", Number: 7},
+	} {
+		got, err := p.GetReplyTarget(context.Background(), id)
+		if err != nil || *got != want {
+			t.Errorf("%s: %+v, %v; want %+v", id, got, err, want)
+		}
+	}
+	for _, id := range []string{"N", "E", "X"} {
+		if _, err := p.GetReplyTarget(context.Background(), id); !errors.Is(err, ErrReplyTargetNotFound) {
+			t.Errorf("%s: err = %v, want ErrReplyTargetNotFound", id, err)
+		}
+	}
+}

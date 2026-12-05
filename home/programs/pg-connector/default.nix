@@ -1377,13 +1377,19 @@ in
             renderedConfig;
       }
       // lib.optionalAttrs hasTldr {
-        programs.tldr.customPages.pg-connector-issue-list = lib.mkIf config.programs.tldr.enable {
-          platform = "common";
-          source = "${cfg.package}/share/tldr/pages.common/pg-connector-issue-list.md";
-        };
-        programs.tldr.customPages.pg-connector-pr-review-publish = lib.mkIf config.programs.tldr.enable {
-          platform = "common";
-          source = "${cfg.package}/share/tldr/pages.common/pg-connector-pr-review-publish.md";
+        programs.tldr.customPages = {
+          pg-connector-issue-list = lib.mkIf config.programs.tldr.enable {
+            platform = "common";
+            source = "${cfg.package}/share/tldr/pages.common/pg-connector-issue-list.md";
+          };
+          pg-connector-pr-review-publish = lib.mkIf config.programs.tldr.enable {
+            platform = "common";
+            source = "${cfg.package}/share/tldr/pages.common/pg-connector-pr-review-publish.md";
+          };
+          pg-connector-pr-reply = lib.mkIf config.programs.tldr.enable {
+            platform = "common";
+            source = "${cfg.package}/share/tldr/pages.common/pg-connector-pr-reply.md";
+          };
         };
       }
     ))

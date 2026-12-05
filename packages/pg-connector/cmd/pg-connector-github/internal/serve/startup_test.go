@@ -63,7 +63,7 @@ func TestServeRegistersExactlyTheDaemonsOps(t *testing.T) {
 	registered := map[string][]string{
 		"pr": {
 			scriptout.OpAuthStatus, "explain", scriptout.OpList, "status",
-			"show", "files", "commits", "review_pending", "review_submit", "review_publish", "search", scriptout.OpListActivity, "refresh",
+			"show", "files", "commits", "review_pending", "review_submit", "review_publish", "reply", "search", scriptout.OpListActivity, "refresh",
 			"changes", "changes_ack", "inspect",
 		},
 		"ci": {
