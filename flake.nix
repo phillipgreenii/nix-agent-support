@@ -7434,10 +7434,16 @@
 
               # plugin-conformance — pg2-amzvw: wires pg2-z3u4f's
               # plugin-conformance-check tool into `nix flake check` against
-              # THIS repo's own claude-marketplace/ tree. Every extracted
-              # command must resolve to a DECISIVE ceta verdict
-              # (Approve/Ask/Reject) except the explicitly named, tracked
-              # misses below.
+              # THIS repo's own claude-marketplace/ tree. The check fails
+              # ONLY when ceta REJECTS an extracted command (operator ruling,
+              # Phillip, 2026-12-04: "it seems more appropriate to only block
+              # if CETA blocks"). An abstain or unparseable candidate never
+              # fails the build: it is printed under a non-gating heading with
+              # its reason, because the auto-mode classifier decides those at
+              # runtime. The --allow / --allow-reason entries below therefore
+              # no longer gate anything; they only sort a known, tracked
+              # abstain into the report's "known/allowed" list instead of the
+              # generic non-gating list, keeping the remaining list short.
               #
               # `--allow-reason "env assignments only"` exempts an EXISTING,
               # documented engine classification (a bare `x="$(cmd)"`
@@ -7456,9 +7462,9 @@
               # module), internal/rules/buildtools' baseApprovedTools
               # (pg-go-mutate; scripts/create-child-bead.sh, since removed), and
               # internal/rules/safecmds' alwaysSafe (shift). None of the four
-              # need an --allow entry any more — removing them here is what
-              # makes this check catch a regression instead of silently
-              # permitting one forever.
+              # need an --allow entry any more — removing them here keeps a
+              # future regression visible in the generic non-gating list
+              # instead of filed away as known.
               #
               # `cat`, `done`, `@test` and `some_command` are doc-formatting/
               # extraction-limitation artifacts the extractor cannot safely
@@ -7471,7 +7477,7 @@
               #
               # Further entries cover commands the engine cannot see
               # through, each narrowed to the exact prescribed command (not
-              # the bare command name) so any other use still fails the gate:
+              # the bare command name) so any other use stays in the generic list:
               #   - `bd -C "$TRACKER_ROOT" ready` (process-handoff): the
               #     pipeline's `jq -r "$SEL"` takes its jq program from a
               #     shell variable, which safe-commands cannot prove is not a
@@ -7488,8 +7494,8 @@
               # `$SLIM`. The engine defers on a path or redirect target it
               # cannot see (a shell variable) by design, and the directory
               # differs per session, so the skill cannot name it literally;
-              # a prompt is acceptable in an attended skill. The entries are
-              # keyed on those two variables and on the skill's own commands:
+              # a prompt is acceptable in an attended skill. The report-sorting
+              # entries are keyed on those two variables and on the skill's own commands:
               #   - `--allow-reason` "dynamically-expanded path arg $SLIM",
               #     "dynamically-expanded path arg $WORK/" and
               #     "dynamically-expanded target $WORK/": its jq queries over
@@ -7506,11 +7512,12 @@
               # token, most of pb and integrate-branch) are evaluated after
               # substituting each token with a literal (an absolute path under
               # a fixed fake root for path-shaped tokens, a bead-id-shaped word
-              # for id tokens). GATING DECISION (triage of the non-decisive
-              # ones, 2026-11-29): the placeholder bucket now GATES, with the
-              # same --allow / --allow-reason lists as every other candidate;
-              # an --allow prefix is matched against the doc text as written
-              # (token intact), not the substituted literal. Triage of the 15
+              # for id tokens). The placeholder bucket is judged like every
+              # other candidate (only a Reject fails), with the same --allow /
+              # --allow-reason lists sorting its report; an --allow prefix is
+              # matched against the doc text as written (token intact), not the
+              # substituted literal. Triage (2026-11-29, before the gate
+              # narrowed to rejects) of the 15
               # non-decisive after substitution (the originally reported 31
               # included lines since dropped or already covered by the
               # reasons above):
@@ -7523,8 +7530,8 @@
               #   - `hand-to-human`, `handoff-create`, `pg-gwm lease|renew|
               #     release`, `plan-decompose/scripts/create-packet.sh` and
               #     `git -C <repo> cherry`: no ceta rule models these local
-              #     tools (a follow-up could add rules); allowed by exact
-              #     prefix so any other use still fails the gate.
+              #     tools (a follow-up could add rules); listed by exact
+              #     prefix so any other use stays in the generic list.
               # No doc command was changed: each is a correct, prescribed
               # command the engine simply has no opinion on.
               plugin-conformance = pkgs.runCommand "check-plugin-conformance" { } ''
@@ -7602,9 +7609,10 @@
               # substitution calls), the same mechanism the sibling check
               # above already relies on for unrelated candidates. No
               # pnwf-specific --allow entry is needed any more — omitting
-              # one here is what lets this check catch a FUTURE pnwf
-              # regression (e.g. a new subcommand this rule does not yet
-              # classify) inside a *non*-assignment invocation shape.
+              # one here keeps a FUTURE pnwf regression (e.g. a new
+              # subcommand this rule does not yet classify) visible in the
+              # generic non-gating list, inside a
+              # *non*-assignment invocation shape.
               #
               # tc-ny0h1: a later repo-base bump added skills whose prescribed
               # commands this check could not classify. `pg-nix-log-wrapped`
@@ -7615,11 +7623,11 @@
               # the same example, and a `sed -n '/regex/,$p'` address
               # mistaken for a path) -- undecidable statically, so they are
               # allowed by their exact deferral reason, not by command name.
-              # Placeholder-bearing candidates in the other repo's docs gate
-              # too; the ten that are non-decisive after substitution are
+              # Placeholder-bearing candidates in the other repo's docs are
+              # judged too; the ten that are non-decisive after substitution are
               # destructive git commands (deferred to the prompt by design),
               # a `| while read` loop, and `cd <dir> && pnwf ...` lines, each
-              # allowed by exact prefix.
+              # listed by exact prefix (report only; they do not gate).
               plugin-conformance-repo-base = pkgs.runCommand "check-plugin-conformance-repo-base" { } ''
                 ${pkgs.plugin-conformance-check}/bin/plugin-conformance-check \
                   --allow-reason "env assignments only" \

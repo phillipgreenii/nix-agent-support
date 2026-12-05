@@ -1,8 +1,13 @@
 // Command plugin-conformance-check is pg2-z3u4f item 2's conformance-check
 // tooling (widened by pg2-amzvw's wiring pass): extract every fenced shell
-// command our plugins prescribe and assert each resolves to a DECISIVE ceta
-// verdict (Approve/Ask/Reject) offline, rather than an abstain that falls
-// through to the auto-mode LLM classifier or a dontAsk denial.
+// command our plugins prescribe, evaluate each against ceta offline, and
+// FAIL only when ceta REJECTS one. An abstain (or an unparseable extraction)
+// is not a failure: ceta is deterministic and cannot always decide, and the
+// auto-mode classifier, which has more context, decides those at runtime.
+// Abstains stay visible in the report under a clearly labelled non-gating
+// heading, each with the verdict's reason. Ask is non-failing too.
+// (Operator ruling, Phillip, 2026-12-04: the gate fails only when ceta
+// rejects a prescribed command; abstains are listed in a non-failing report.)
 //
 // # Scope of this pass — read before trusting the numbers
 //
@@ -51,9 +56,10 @@
 //     ~/.local/share/claude-extended-tool-approver/asks.db.
 //   - `--allow <prefix>` (repeatable) marks a non-decisive candidate whose
 //     trimmed text starts with that literal prefix (at a word boundary) as
-//     a KNOWN, TRACKED miss rather than a gate failure: it is still counted
-//     and printed, under its own "known (allowed)" heading, but does not
-//     make the process exit non-zero. Use this for a specific uncovered
+//     a KNOWN, TRACKED miss: it is printed under its own "known/allowed"
+//     heading instead of the generic non-gating heading. Neither heading
+//     affects the exit code (only a Reject does); the flags only sort the
+//     report. Use this for a specific uncovered
 //     tool/command CLASS (e.g. `--allow "gh stack"`).
 //   - `--allow-reason <substring>` (repeatable) does the same, but matches a
 //     substring of the engine verdict's Reason instead of the candidate
@@ -81,10 +87,10 @@
 // specific repo path, so one representative CWD per invocation is enough;
 // re-run once per repo root to get repo-accurate path resolution.
 //
-// Exit codes: 0 success (no unallowed non-decisive candidates); 2 usage
-// error; 1 a generic/unexpected error (e.g. a root does not exist); 3 one or
-// more non-decisive candidates were found that no `--allow` prefix covers —
-// the actual build-gate-failure code, kept >= 2 per this workspace's exit-code
+// Exit codes: 0 success (no candidate was rejected; abstains and Asks do not
+// fail); 2 usage error; 1 a generic/unexpected error (e.g. a root does not
+// exist); 3 one or more candidates got a Reject verdict — the actual
+// build-gate-failure code, kept >= 2 per this workspace's exit-code
 // convention (1 stays reserved for the generic/unexpected case above).
 package main
 
@@ -576,9 +582,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	cwdFlag := fs.String("cwd", "", "CWD to evaluate every extracted command against (default: first root argument)")
 	var allow multiFlag
-	fs.Var(&allow, "allow", "literal prefix of a non-decisive candidate's command text to treat as a known, tracked miss rather than a gate failure (repeatable)")
+	fs.Var(&allow, "allow", "literal prefix of a non-decisive candidate's command text to treat as a known, tracked miss in the (non-gating) report (repeatable)")
 	var allowReason multiFlag
-	fs.Var(&allowReason, "allow-reason", "substring of a non-decisive verdict's Reason to treat as a known, accepted classification rather than a gate failure (repeatable)")
+	fs.Var(&allowReason, "allow-reason", "substring of a non-decisive verdict's Reason to treat as a known, accepted classification in the (non-gating) report (repeatable)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -620,13 +626,21 @@ func run(args []string, stdout, stderr io.Writer) int {
 	byDecision := map[hookio.Decision]int{}
 	var phTotal int
 	var phKnown, phUnallowed []candidate
+	// rejected holds every candidate (plain or placeholder-bearing) ceta
+	// REJECTED: the only thing that fails the gate.
+	var rejected []candidate
 	phReasons := map[candidate]string{}
 	for _, c := range all {
 		if c.placeholder {
 			// Evaluated after token substitution and reported separately, but
 			// gated by the same allow lists as every other candidate.
 			phTotal++
-			if v := evaluate(eng, cwd, c.subst); !v.decisive {
+			v := evaluate(eng, cwd, c.subst)
+			if v.decision == hookio.Reject {
+				phReasons[c] = v.reason
+				rejected = append(rejected, c)
+			}
+			if !v.decisive {
 				phReasons[c] = v.reason
 				// The allow lists key on the doc text as written (the
 				// token-bearing form), not the substituted literal.
@@ -640,6 +654,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		v := evaluate(eng, cwd, c.text)
 		byDecision[v.decision]++
+		if v.decision == hookio.Reject {
+			reasons[c] = v.reason
+			rejected = append(rejected, c)
+		}
 		if v.decisive {
 			decisive = append(decisive, c)
 			continue
@@ -653,22 +671,36 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	fmt.Fprintf(stdout, "plugin-conformance-check: %d candidates extracted from %d root(s)\n", len(all)-phTotal, len(roots))
-	fmt.Fprintf(stdout, "  placeholder-bearing (substituted, gating): %d evaluated, %d non-decisive (%d known/allowed, %d unallowed)\n", phTotal, len(phKnown)+len(phUnallowed), len(phKnown), len(phUnallowed))
+	fmt.Fprintf(stdout, "  placeholder-bearing (substituted): %d evaluated, %d non-decisive, not gating (%d known/allowed, %d other)\n", phTotal, len(phKnown)+len(phUnallowed), len(phKnown), len(phUnallowed))
 	fmt.Fprintf(stdout, "  decisive: %d (approve=%d ask=%d reject=%d)\n", len(decisive),
 		byDecision[hookio.Approve], byDecision[hookio.Ask], byDecision[hookio.Reject])
-	fmt.Fprintf(stdout, "  non-decisive (abstain / unparseable): %d (%d known/allowed, %d unallowed)\n",
+	fmt.Fprintf(stdout, "  non-decisive (abstain / unparseable), NOT gating: %d (%d known/allowed, %d other)\n",
 		len(knownNonDecisive)+len(unallowedNonDecisive), len(knownNonDecisive), len(unallowedNonDecisive))
 
-	printGroup(stdout, "unallowed (gate-failing), grouped by leading token:", unallowedNonDecisive, reasons)
-	printGroup(stdout, "known/allowed (tracked, non-failing), grouped by leading token:", knownNonDecisive, reasons)
+	printGroup(stdout, "REJECTED by ceta (FAIL, gate-failing), grouped by leading token:", rejected, mergeReasons(reasons, phReasons))
 
-	printGroup(stdout, "placeholder-bearing, unallowed after substitution (gate-failing), grouped by leading token:", phUnallowed, phReasons)
-	printGroup(stdout, "placeholder-bearing, known/allowed after substitution (tracked, non-failing), grouped by leading token:", phKnown, phReasons)
+	printGroup(stdout, "non-decisive (abstain / unparseable; NOT gating), grouped by leading token:", unallowedNonDecisive, reasons)
+	printGroup(stdout, "non-decisive, known/allowed (tracked; NOT gating), grouped by leading token:", knownNonDecisive, reasons)
 
-	if len(unallowedNonDecisive) > 0 || len(phUnallowed) > 0 {
+	printGroup(stdout, "placeholder-bearing, non-decisive after substitution (abstain / unparseable; NOT gating), grouped by leading token:", phUnallowed, phReasons)
+	printGroup(stdout, "placeholder-bearing, non-decisive after substitution, known/allowed (tracked; NOT gating), grouped by leading token:", phKnown, phReasons)
+
+	if len(rejected) > 0 {
 		return 3
 	}
 	return 0
+}
+
+// mergeReasons returns the union of two candidate-to-reason maps.
+func mergeReasons(a, b map[candidate]string) map[candidate]string {
+	out := make(map[candidate]string, len(a)+len(b))
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		out[k] = v
+	}
+	return out
 }
 
 // printGroup renders one non-decisive bucket (unallowed or known/allowed),
