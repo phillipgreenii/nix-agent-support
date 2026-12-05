@@ -1577,7 +1577,8 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 	if len(fails) > 0 {
 		return s.hold(ctx, c, fails, now, wasHeld)
 	}
-	if len(regen) > 0 {
+	d := decideAfterCheck(CheckFacts{Regen: regen, WasHeld: wasHeld, Clone: s.cfg.Copier.CloneMode(), Newest: newest, Now: now})
+	if d.Action == checkRegen {
 		// A full-hash mismatch at settle starts a new generation from byte 0 and
 		// keeps the old one (a reset entry follows); the Conversation stays Quiet.
 		for _, f := range regen {
@@ -1589,13 +1590,13 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 		out.Skipped = "full hash mismatch: new generation started"
 		return out, nil
 	}
-	if wasHeld {
-		if err := s.clearStage(ctx, c.session, "check_passed", now); err != nil {
+	if d.ClearFirst != "" {
+		if err := s.clearStage(ctx, c.session, d.ClearFirst, now); err != nil {
 			return out, err
 		}
 	}
 	var settled bool
-	if s.cfg.Copier.CloneMode() {
+	if d.Action == checkSettleClone {
 		settled, err = s.settleClone(ctx, c, now)
 	} else {
 		settled, err = s.settleBytes(ctx, c, now)
@@ -1614,17 +1615,18 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 }
 
 func (s *Settler) hold(ctx context.Context, c *conv, fails []Failure, now time.Time, wasHeld bool) (Outcome, error) {
-	out := Outcome{Session: c.session, Stage: StageHeld, Reason: fails[0].Reason, Failures: fails}
 	detail, _ := json.Marshal(fails)
 	row, has, _ := s.st.Stage(c.session)
-	since := now.UnixNano()
-	if has && row.Stage == StageHeld {
-		since = row.SinceNS
+	facts := CheckFacts{Fails: fails, FailsJSON: string(detail), WasHeld: wasHeld, Now: now}
+	if has {
+		facts.Row = &row
 	}
-	if has && row.Stage == StageHeld && row.Reason == out.Reason && row.Detail == string(detail) {
+	d := decideAfterCheck(facts)
+	out := Outcome{Session: c.session, Stage: StageHeld, Reason: d.Reason, Failures: fails}
+	if !d.CommitHold {
 		return out, nil
 	}
-	if err := s.st.CommitCtx(ctx, &store.Rec{T: store.TStage, At: since, Session: c.session, State: StageHeld, Reason: out.Reason, Val: string(detail)}); err != nil {
+	if err := s.st.CommitCtx(ctx, &store.Rec{T: store.TStage, At: d.Since.UnixNano(), Session: c.session, State: StageHeld, Reason: out.Reason, Val: string(detail)}); err != nil {
 		return out, err
 	}
 	s.setReason(c.session, out.Reason)
