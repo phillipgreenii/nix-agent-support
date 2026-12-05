@@ -60,14 +60,20 @@ let
 
   failsAssertion = c: lib.any (a: !a.assertion) c.assertions;
 
-  # Until the watch job is declared, the built-in list is the token export alone.
-  expectedJobs = [ "usage-export" ];
+  # The built-in list: the token export and the watch job (the home-commit job is a later addition).
+  expectedJobs = [
+    "usage-export"
+    "watch"
+  ];
+
+  watchScriptWith =
+    cronCfg: builtins.readFile (evalCron cronCfg).phillipgreenii.programs.hermes.cron.jobs.watch.script;
 
   readme = builtins.readFile ../home/programs/hermes/README.md;
 
   cases = [
     {
-      name = "the built-in jobs are the token export alone: no check, no self-review, no daily digest";
+      name = "the built-in jobs are the token export and the watch job: no check, no self-review, no daily digest";
       ok = lib.sort lib.lessThan (lib.attrNames cron.jobs) == expectedJobs;
     }
     {
@@ -101,6 +107,87 @@ let
         cron.jobs.usage-export.script != null
         && cron.jobs.usage-export.wakesPerDay == 0
         && cron.jobs.usage-export.tokenFloorPerDay == 0;
+    }
+    {
+      name = "the watch job runs every 15 minutes by default and records 96 wakes a day, a floor of 930,624";
+      ok =
+        let
+          j = cron.jobs.watch;
+        in
+        j.schedule == "every 15m" && j.wakesPerDay == 96 && j.tokenFloorPerDay == 930624;
+    }
+    {
+      name = "the watch job's wake prompt is one short sentence that names the keep-on-task skill";
+      ok =
+        let
+          p = cron.jobs.watch.prompt;
+        in
+        lib.hasInfix "keep-on-task" p
+        && lib.length (lib.splitString "\n" p) == 1
+        && lib.stringLength p < 120;
+    }
+    {
+      name = "the watch job delivers to matrix and the token export stays local";
+      ok = cron.jobs.watch.deliver == "matrix" && cron.jobs.usage-export.deliver == "local";
+    }
+    {
+      name = "the watch options default to a 15 minute interval, a 30 minute lead and no marks";
+      ok =
+        cron.watch.intervalMinutes == 15 && cron.watch.meetingLeadMinutes == 30 && cron.watch.marks == [ ];
+    }
+    {
+      name = "the watch interval sets the schedule and the wakes per day (30 minutes: 48 x 9,694 = 465,312)";
+      ok =
+        let
+          j = (evalCron { watch.intervalMinutes = 30; }).phillipgreenii.programs.hermes.cron.jobs.watch;
+        in
+        j.schedule == "every 30m" && j.wakesPerDay == 48 && j.tokenFloorPerDay == 465312;
+    }
+    {
+      name = "the watch marks and the meeting lead are baked into the watch script";
+      ok =
+        let
+          t = watchScriptWith {
+            watch = {
+              meetingLeadMinutes = 45;
+              marks = [
+                {
+                  name = "plan-check";
+                  time = "09:45";
+                }
+                {
+                  name = "end-of-day";
+                  time = "17:00";
+                }
+              ];
+            };
+          };
+        in
+        lib.hasInfix "LEAD_MINUTES=" t
+        && lib.hasInfix "45" t
+        && lib.hasInfix "plan-check 09:45" t
+        && lib.hasInfix "end-of-day 17:00" t
+        && !(lib.hasInfix "plan-check" (watchScriptWith { }));
+    }
+    {
+      name = "a malformed watch mark time or name fails an assertion";
+      ok =
+        failsAssertion (evalCron {
+          watch.marks = [
+            {
+              name = "x";
+              time = "25:00";
+            }
+          ];
+        })
+        && failsAssertion (evalCron {
+          watch.marks = [
+            {
+              name = "bad name";
+              time = "09:00";
+            }
+          ];
+        });
     }
     {
       name = "the removed check options are gone";
@@ -225,6 +312,7 @@ let
     pkgs.gnused
     pkgs.gawk
     pkgs.diffutils
+    pkgs.bats
   ];
 in
 {
@@ -281,6 +369,9 @@ in
 
         echo "--- the wake-gate scripts against fixture command outputs"
         bash ${testDir}/cron_scripts_test.sh ${scriptsDir}
+
+        echo "--- the watch script against stub pg-desk and pg-connector"
+        WATCH_SCRIPT=${scriptsDir}/watch.sh bats ${testDir}/cron_watch.bats
 
         touch $out
       '';

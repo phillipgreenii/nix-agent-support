@@ -401,9 +401,12 @@ and room id from their 0600 files, logging one line and starting without Matrix 
 
 Gateway cron jobs (`cron.jobs`, reconciled by name at activation through the real `hermes cron`
 CLI): the old monitoring loop (six wake-gated checks, the egress check, the weekly self-review and
-the 17:00 daily digest) is retired; the built-in list is the `usage-export` job alone until the watch
-job is declared. `hermes-notify` stays, with no job running its `digest`. Checks:
-`test-hermes-cron-eval`, `test-hermes-cron-scripts`, `test-hermes-cron-reconcile`,
+the 17:00 daily digest) is retired; the built-in list is the `usage-export` job and the `watch` job
+(`cron/watch.sh`, every `cron.watch.intervalMinutes`, default 15: it reads pg-desk and pg-connector
+read-only, diffs against a snapshot, prints stable change lines or the quiet gate, and delivers to
+Matrix with a one-sentence prompt naming the `keep-on-task` skill; `cron.watch.marks` sets its daily
+marks). `hermes-notify` stays, with no job running its `digest`. Checks:
+`test-hermes-cron-eval`, `test-hermes-cron-scripts` (includes the watch bats suite), `test-hermes-cron-reconcile`,
 `test-hermes-notify-eval` and `test-hermes-notify`.
 
 Observability (`observability.logDir`, `observability.otlpEndpoint`): the managed scope carries the OTLP

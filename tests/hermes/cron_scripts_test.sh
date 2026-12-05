@@ -3,7 +3,7 @@
 #
 #   cron_scripts_test.sh <dir holding the built scripts, named <job>.sh>
 #
-# The only built-in script is the token export. Its command is replaced by a fake, so nothing live
+# The token export is checked here (the watch script has its own bats suite, cron_watch.bats). Its command is replaced by a fake, so nothing live
 # is read: it runs the export, never wakes the model (the last line is exactly
 # {"wakeAgent": false}) and fails when the export fails.
 set -uo pipefail

@@ -6,7 +6,8 @@
 }:
 
 # Gateway cron jobs for Hermes: the declaration option (`cron.jobs`), the activation step that
-# reconciles it through the real `hermes cron` CLI, and the built-in jobs (the token export).
+# reconciles it through the real `hermes cron` CLI, and the built-in jobs (the token export and the
+# watch job).
 #
 # A job's SCRIPT may decide whether to wake the model: it prints {"wakeAgent": false} as its last
 # line when nothing needs attention, so a quiet run costs no tokens (cron/scheduler_prompt.py).
@@ -21,6 +22,7 @@ let
   cfg = config.phillipgreenii.programs.hermes;
   inherit (cfg) cron;
   chk = cron.checks;
+  wch = cron.watch;
   obs = cfg.observability;
 
   stateDir = "${config.xdg.stateHome}/hermes";
@@ -52,6 +54,8 @@ let
 
       (bake "TRACKER_ROOT" (if chk.trackerRoot == null then "" else chk.trackerRoot))
       (bake "USAGE_EXPORT" "${obs.commands.usageExport}/bin/hermes-usage-export")
+      (bake "LEAD_MINUTES" (toString wch.meetingLeadMinutes))
+      (bake "MARKS" (lib.concatMapStrings (m: "${m.name} ${m.time}\n") wch.marks))
       ''
         PATH="$PATH:${toolPath}"
               export PATH
@@ -72,6 +76,20 @@ let
     );
 
   builtinJobs = {
+    # Reads pg-desk and pg-connector, diffs against its snapshot and wakes the model only for a
+    # change; delivers into the Matrix home room, one thread per wake (Hermes's default cron
+    # surface for Matrix, `cron_continuable_surface`, which is not set to `in_channel` here).
+    watch = {
+      schedule = "every ${toString wch.intervalMinutes}m";
+      script = mkScript {
+        name = "watch";
+        body = ./cron/watch.sh;
+      };
+      prompt = "Load your keep-on-task skill and act on the change lines above.";
+      deliver = "matrix";
+      wakesPerDay = 1440 / wch.intervalMinutes;
+    };
+
     # Runs the usage export; it never wakes the model.
     usage-export = {
       schedule = chk.usageExport.schedule;
@@ -198,7 +216,7 @@ in
     builtin.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Declare the built-in jobs: the token export.";
+      description = "Declare the built-in jobs: the token export and the watch job.";
     };
 
     checks = {
@@ -211,6 +229,46 @@ in
         type = lib.types.str;
         default = "every 60m";
         description = "How often the token export appends the day's figures.";
+      };
+    };
+
+    watch = {
+      intervalMinutes = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 15;
+        description = ''
+          How often the watch job runs, in minutes. It wakes the model at most once per run, so its
+          `wakesPerDay` is 1440 divided by this (96 at the default).
+        '';
+      };
+      meetingLeadMinutes = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 30;
+        description = "A calendar event that has not started and starts within this many minutes (inclusive) is announced once.";
+      };
+      marks = lib.mkOption {
+        type = lib.types.listOf (
+          lib.types.submodule {
+            options = {
+              name = lib.mkOption {
+                type = lib.types.str;
+                example = "plan-check";
+                description = "The mark's name, printed as `mark: <name>`: letters, digits, `-` and `_`.";
+              };
+              time = lib.mkOption {
+                type = lib.types.str;
+                example = "09:45";
+                description = "Local time of day, `HH:MM` (24 hours).";
+              };
+            };
+          }
+        );
+        default = [ ];
+        description = ''
+          Daily time marks, weekdays only: the watch job prints `mark: <name>` on the first run at or
+          after the mark's local time, once that day (a mark whose time passed while the machine slept
+          fires on the next run that day; a missed day is not made up). Empty by default.
+        '';
       };
     };
 
@@ -262,6 +320,14 @@ in
             in
             lib.length names == lib.length (lib.unique names);
           message = "phillipgreenii.programs.hermes.cron.jobs: two jobs share a scriptName.";
+        }
+        {
+          assertion = lib.all (
+            m:
+            builtins.match "[A-Za-z0-9_-]+" m.name != null
+            && builtins.match "([01][0-9]|2[0-3]):[0-5][0-9]" m.time != null
+          ) wch.marks;
+          message = "phillipgreenii.programs.hermes.cron.watch.marks: a name holds only letters, digits, '-' and '_', and a time is HH:MM (24 hours).";
         }
         {
           assertion = chk.trackerRoot == null || lib.hasPrefix "/" chk.trackerRoot;

@@ -253,6 +253,16 @@ let
       in
       carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/example/other/claude " o.home.activation.hermesHome.text
       && carries "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=/example/other/claude " o.home.activation.hermesCron.text;
+    # the job list is the watch job and the token export; only the watch job delivers to Matrix
+    cronJobsAreWatchAndUsageExport =
+      lib.sort lib.lessThan (lib.attrNames hcfg.cron.jobs) == [
+        "usage-export"
+        "watch"
+      ];
+    cronWatchDeliversToMatrix = hcfg.cron.jobs.watch.deliver == "matrix";
+    cronOthersStayLocal = lib.all (n: n == "watch" || hcfg.cron.jobs.${n}.deliver == "local") (
+      lib.attrNames hcfg.cron.jobs
+    );
     kanbanDispatcherOffInGatewayEnv = env.HERMES_KANBAN_DISPATCH_IN_GATEWAY == "0";
     kanbanDispatcherOffInDashboardEnv =
       (dashboardEntry dashboardOn).serviceConfig.EnvironmentVariables.HERMES_KANBAN_DISPATCH_IN_GATEWAY

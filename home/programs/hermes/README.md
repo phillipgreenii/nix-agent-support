@@ -287,8 +287,8 @@ phillipgreenii.programs.hermes.cron.jobs.weekly-note = {
 ### Built-in jobs, their cadence and token floor
 
 The old monitoring loop (six wake-gated checks, the weekly self-review and the 17:00 daily digest)
-was retired: it duplicated pg-router and was costly and noisy. Until the watch job is declared the
-built-in list is the token export alone.
+was retired: it duplicated pg-router and was costly and noisy. The built-in list is the token export
+and the watch job.
 
 A minimal agent turn cost 9,694 tokens in the spike (9,255 main plus 439 title generation). A job's
 token floor is **wakes per day x 9,694**, the cost when every run wakes the model; a job that wakes
@@ -297,8 +297,35 @@ every 15 minutes is 96 x 9,694 = 930,624 tokens a day. No limit is set.
 | Job            | Schedule         | Wakes per day (worst case) | Token floor per day | Reads                                            |
 | -------------- | ---------------- | -------------------------- | ------------------- | ------------------------------------------------ |
 | `usage-export` | every 60 minutes | 0 (never wakes)            | 0                   | appends token and cache figures to the usage log |
+| `watch`        | every 15 minutes | 96                         | 930,624             | pg-desk focus and attention, the calendar        |
 
 - `usage-export`: `hermes-usage-export`, which appends the day's token and cache figures.
+- `watch`: `cron/watch.sh` reads `pg-desk focus show --no-store --json`, `pg-desk attention list
+--json` and `pg-connector calendar list` (all read-only), diffs them against a snapshot of
+  stable keys in `HERMES_HOME/cron-state/watch`, and prints one line per change. It holds no
+  judgment: when nothing changed it ends with `{"wakeAgent": false}`; otherwise it prints every
+  line and wakes the model once, with a fixed one-sentence prompt that names the `keep-on-task`
+  skill, which holds all the judgment. It delivers to the Matrix home room (`deliver = "matrix"`),
+  each wake in its own thread (Hermes's default cron surface for Matrix, `cron_continuable_surface`,
+  which this module leaves unset; `in_channel` would be the other value). The line kinds:
+
+  | Line                                                  | Printed when                                                                                        |
+  | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | `focus: plan locked (<n> items)`                      | `stored` became true; `<n>` is the number of plan rows                                              |
+  | `focus: plan cleared`                                 | a stored plan went away                                                                             |
+  | `focus: <key> <old state> -> <new state>`             | a plan row's state changed (`added (<state>)` and `removed` for a row that appeared or disappeared) |
+  | `attention: new <type> <id> (<rule>)` / `cleared ...` | an attention item appeared or went away                                                             |
+  | `meeting: <id> starts at <HH:MM> (<title>)`           | once per event, on the first run where it has not started and starts within `meetingLeadMinutes`    |
+  | `mark: <name> plan=none\|locked\|unknown`             | the first run at or after the mark's time on a weekday, once that day (a missed day is not made up) |
+  | `source: <name> unavailable`                          | a read failed (`focus`, `attention` or `calendar`); once, until it recovers                         |
+
+  Lines carry only stable values (ids, states, names, the meeting's start time), so an unchanged
+  world prints nothing. The first run with no snapshot of a source records it and prints no focus
+  or attention line. Declined events (`self_status`) and events already started when first seen are
+  never announced. Options: `cron.watch.intervalMinutes` (default 15; `wakesPerDay` is 1440 divided
+  by it), `cron.watch.meetingLeadMinutes` (default 30, the edge inclusive) and `cron.watch.marks`
+  (a list of `{ name, time }`, local `HH:MM`, weekdays only; default empty, a deployment sets them).
+  "Today" and the weekday are the process's local time zone.
 
 A command that fails to run is itself a finding (the thing watched cannot be read). Scripts take
 every baked option from the environment too (`HERMES_CHECK_<NAME>`), which the checks use to point
@@ -308,7 +335,8 @@ them at fixtures.
 
 `test-hermes-cron-eval` (options, assertions, activation wiring, this page's cadence record),
 `test-hermes-cron-scripts` (static rules over the built scripts, each with a negative fixture; the
-token export against a fake command), `test-hermes-cron-reconcile` (the real `hermes cron` CLI
+token export against a fake command; the watch script's bats suite against stub `pg-desk` and
+`pg-connector`), `test-hermes-cron-reconcile` (the real `hermes cron` CLI
 against a throwaway `HERMES_HOME`: create, idempotence, edit, removal, jobs Hermes created itself,
 and the scheduler's own script containment check on the copied scripts).
 
