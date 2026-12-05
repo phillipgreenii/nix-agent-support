@@ -127,14 +127,14 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 133 |
+| default | 134 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 196 |
+| total | 197 |
 
-Real count (live, every test function): 160
+Real count (live, every test function): 161
 
 ### Destination breakdown (baseline rows)
 
@@ -348,11 +348,18 @@ unclassified: 0
 
 ## Measurements
 
-| phase or packet             | total                                                                | unit tier | real_before | real_after | moved | added_real | added_other | contract_real | contract_fake | plain time                     | -race time                     | load average at start                               |
-| --------------------------- | -------------------------------------------------------------------- | --------- | ----------- | ---------- | ----- | ---------- | ----------- | ------------- | ------------- | ------------------------------ | ------------------------------ | --------------------------------------------------- |
-| 0 baseline                  | 190 (default 127, integration 56, crashsweep 4, lockorder 2, soak 1) | 127       | 158         | 158        | 0     | 0          | 0           | -             | -             | 10.14 s (per-test sum 10.03 s) | 58.25 s (per-test sum 56.97 s) | 30.03 (plain), 30.12 (-race)                        |
-| 1a stage-edge               | 190 (default 127, integration 56, crashsweep 4, lockorder 2, soak 1) | 127       | 158         | 158        | 0     | 0          | 0           | -             | -             | 9.67 s                         | 39.47 s                        | 18.23 (plain), 17.27 (-race)                        |
-| 1b decideAfterCheck         | 191 (default 128, integration 56, crashsweep 4, lockorder 2, soak 1) | 128       | 158         | 158        | 0     | 0          | 1           | -             | -             | 6.52 s                         | 33.56 s                        | 19.78 (plain), 19.78 (-race)                        |
-| 2a ports and store adapters | 191 (default 128, integration 56, crashsweep 4, lockorder 2, soak 1) | 128       | 158         | 158        | 0     | 0          | 0           | -             | -             | 13.70 s                        | 106.63 s                       | 13.55 (plain), 12.82 (-race)                        |
-| 2b contract suites, Seeder  | 193 (default 130, integration 56, crashsweep 4, lockorder 2, soak 1) | 130       | 158         | 160        | 0     | 2          | 0           | 10            | -             | 11.35 s (baseline 10.29 s)     | 93.54 s (baseline 66.07 s)     | 35.84 (plain), 32.62 (-race); baseline 49.65, 45.66 |
-| 3 fake world, effect log    | 196 (default 133, integration 56, crashsweep 4, lockorder 2, soak 1) | 133       | 160         | 160        | 0     | 0          | 3           | 11            | 11            | 20.64 s (baseline not re-run)  | 147.16 s (baseline not re-run) | 60.24 (plain), 54.77 (-race)                        |
+| phase or packet               | total                                                                | unit tier | real_before | real_after | moved | added_real | added_other | contract_real | contract_fake | plain time                                    | -race time                                     | load average at start                                                                       |
+| ----------------------------- | -------------------------------------------------------------------- | --------- | ----------- | ---------- | ----- | ---------- | ----------- | ------------- | ------------- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 0 baseline                    | 190 (default 127, integration 56, crashsweep 4, lockorder 2, soak 1) | 127       | 158         | 158        | 0     | 0          | 0           | -             | -             | 10.14 s (per-test sum 10.03 s)                | 58.25 s (per-test sum 56.97 s)                 | 30.03 (plain), 30.12 (-race)                                                                |
+| 1a stage-edge                 | 190 (default 127, integration 56, crashsweep 4, lockorder 2, soak 1) | 127       | 158         | 158        | 0     | 0          | 0           | -             | -             | 9.67 s                                        | 39.47 s                                        | 18.23 (plain), 17.27 (-race)                                                                |
+| 1b decideAfterCheck           | 191 (default 128, integration 56, crashsweep 4, lockorder 2, soak 1) | 128       | 158         | 158        | 0     | 0          | 1           | -             | -             | 6.52 s                                        | 33.56 s                                        | 19.78 (plain), 19.78 (-race)                                                                |
+| 2a ports and store adapters   | 191 (default 128, integration 56, crashsweep 4, lockorder 2, soak 1) | 128       | 158         | 158        | 0     | 0          | 0           | -             | -             | 13.70 s                                       | 106.63 s                                       | 13.55 (plain), 12.82 (-race)                                                                |
+| 2b contract suites, Seeder    | 193 (default 130, integration 56, crashsweep 4, lockorder 2, soak 1) | 130       | 158         | 160        | 0     | 2          | 0           | 10            | -             | 11.35 s (baseline 10.29 s)                    | 93.54 s (baseline 66.07 s)                     | 35.84 (plain), 32.62 (-race); baseline 49.65, 45.66                                         |
+| 3 fake world, effect log      | 196 (default 133, integration 56, crashsweep 4, lockorder 2, soak 1) | 133       | 160         | 160        | 0     | 0          | 3           | 11            | 11            | 20.64 s (baseline not re-run)                 | 147.16 s (baseline not re-run)                 | 60.24 (plain), 54.77 (-race)                                                                |
+| 4a QuietFacts, evaluate shell | 197 (default 134, integration 56, crashsweep 4, lockorder 2, soak 1) | 134       | 160         | 161        | 0     | 1          | 1           | 11            | 11            | 55.08 s (settle package; baseline not re-run) | 236.26 s (settle package; baseline not re-run) | about 82 (84.71 at the end of the runs; plain and -race ran at the same time as other jobs) |
+
+4a batch-read decision: the settled prefilter is the only place that reads ledger data in one read
+transaction (wake and the counts already read per call), and an integration test pins it to exactly one
+transaction. It therefore reads Stages, AllSettled and CopyOffsets through a StageBook bound to that one read
+transaction (the transaction count stays 1, the statement count stays 3), so no per-call version was built, no
+band was measured, and no 17th StageBook method (SettledAndOffsets) was added.
