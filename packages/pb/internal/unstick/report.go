@@ -503,6 +503,13 @@ func BuildReport(in ReportInput) Report {
 				rep.Delabelled = append(rep.Delabelled, Change{id, attr(id), "removed labels: " + strings.Join(removed, ", ")})
 				details = append(details, "de-labelled")
 			}
+			// A defer that stays in force but moves to a new date is a
+			// retarget too: the sweep workers record it as a "retargeted"
+			// marker, so the report must count it.
+			if row.Status == StatusDeferred && pr.Status == StatusDeferred && row.DeferUntil != pr.DeferUntil {
+				rep.Retargeted = append(rep.Retargeted, Change{id, attr(id), "defer_until " + rptOrNone(pr.DeferUntil) + " -> " + rptOrNone(row.DeferUntil)})
+				details = append(details, "retargeted")
+			}
 			pb, qb := rptBlockers(pr), rptBlockers(row)
 			if rm, ad := rptMinus(pb, qb), rptMinus(qb, pb); len(rm)+len(ad) > 0 {
 				var parts []string
@@ -596,6 +603,13 @@ func BuildReport(in ReportInput) Report {
 
 	rep.Operator, rep.Followup = ParseFollowups(in.Followups)
 	return rep
+}
+
+func rptOrNone(s string) string {
+	if s == "" {
+		return "none"
+	}
+	return s
 }
 
 func rptNotReady(status, id string, ready map[string]bool) bool {

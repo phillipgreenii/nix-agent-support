@@ -324,9 +324,15 @@ func TestBuildReport_diffs(t *testing.T) {
 			want{undeferred: "defer_until 2026-10-20T00:00:00Z -> none"},
 		},
 		{
-			"defer date moved is not undeferred",
+			"defer date moved is retargeted, not undeferred",
 			mk("a", StatusDeferred, func(r *Row) { r.DeferUntil = "2026-10-20T00:00:00Z" }),
 			mk("a", StatusDeferred, func(r *Row) { r.DeferUntil = "2026-11-20T00:00:00Z" }),
+			want{retargeted: "defer_until 2026-10-20T00:00:00Z -> 2026-11-20T00:00:00Z"},
+		},
+		{
+			"defer date unchanged is not retargeted",
+			mk("a", StatusDeferred, func(r *Row) { r.DeferUntil = "2026-10-20T00:00:00Z" }),
+			mk("a", StatusDeferred, func(r *Row) { r.DeferUntil = "2026-10-20T00:00:00Z" }),
 			want{},
 		},
 		{
