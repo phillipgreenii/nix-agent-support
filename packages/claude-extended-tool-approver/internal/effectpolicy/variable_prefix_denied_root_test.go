@@ -20,9 +20,9 @@ func TestShellVariablePrefixIsNotADeniedRoot(t *testing.T) {
 		want    evalcontract.Decision
 		why     string
 	}{
-		{"ls $Z/home/ziprecruiter/config/ceta/", evalcontract.Abstain, "unset-looking variable prefix"},
-		{"ls ${Z}/home/ziprecruiter/config/ceta/", evalcontract.Abstain, "braced variable prefix"},
-		{"Z=/Volumes/gitrepos/phillipg/nix-ziprecruiter; ls $Z/home/ziprecruiter/config/ceta/", evalcontract.Abstain, "variable assigned in the same command"},
+		{"ls $Z/home/workplace/config/ceta/", evalcontract.Abstain, "unset-looking variable prefix"},
+		{"ls ${Z}/home/workplace/config/ceta/", evalcontract.Abstain, "braced variable prefix"},
+		{"Z=/Volumes/gitrepos/phillipg/nix-workplace; ls $Z/home/workplace/config/ceta/", evalcontract.Abstain, "variable assigned in the same command"},
 		// Negative control: a literal path under the denied root is still refused.
 		{"ls /home/user/x", evalcontract.Reject, "literal denied-root path"},
 	}

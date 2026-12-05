@@ -123,7 +123,7 @@ var ExemptOn = map[string]map[string]bool{
 
 // ExternalFlake names the embedded commands whose binary is delivered by a
 // flake OTHER than this one (pg2-cjfpy.4): the ZR-only daily-focus /
-// local-alert-triage / zr-refactor helper scripts (phillipg-nix-ziprecruiter)
+// local-alert-triage / zr-refactor helper scripts (the work nix repo)
 // and `pjira` (phillipg-nix-repo-base). This flake takes no input on either,
 // so the nix check sandbox can never put them on PATH, and a recorded hash
 // would turn the "binary not on PATH" failure mode into a permanent red

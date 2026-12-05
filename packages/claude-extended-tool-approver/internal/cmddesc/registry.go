@@ -39,7 +39,7 @@ func (r Registry) Names() []string {
 func DefaultRegistry() Registry {
 	all := append(coreSchemas(), pluginToolSchemas()...)
 	for _, more := range [][]CommandSchema{
-		repoBaseToolSchemas(), pbToolSchemas(), pluginProbeSchemas(), ziprecruiterToolSchemas(),
+		repoBaseToolSchemas(), pbToolSchemas(), pluginProbeSchemas(), workplaceToolSchemas(),
 		safecmdsNoSpecSchemas(), dangerousCmdsSchemas(), buildtoolsSchemas(), infraSchemas(),
 	} {
 		all = append(all, more...)

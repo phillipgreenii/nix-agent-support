@@ -14,7 +14,7 @@ CETA is split across two repositories, and this matters for anyone planning a ch
 
 - **The engine and rule modules** — this package,
   `packages/claude-extended-tool-approver/` in `phillipgreenii-nix-agent-support` (this repo) — are
-  generic and consumer-blind. No ZipRecruiter- or machine-specific literal MAY appear here.
+  generic and consumer-blind. No Workplace- or machine-specific literal MAY appear here.
 - **Per-machine policy data** — the `rules.json` a given machine's home-manager module renders —
   lives in the consuming repo. For the `monorepod` machine that is
   `homelab/development/agent-support/ceta/` (`rules.example.json` + `schema.md`, the authoritative
@@ -253,7 +253,7 @@ needs to parse a command, walk a path, or call a resolver).
 
 Most "I want CETA to treat command X differently" requests do **not** need a code change. Consumer
 policy is _data_, loaded once from a machine's `rules.json` and dependency-injected into the
-generic, config-driven rules — no ZipRecruiter- or machine-specific literal belongs in this repo's
+generic, config-driven rules — no Workplace- or machine-specific literal belongs in this repo's
 Go source.
 
 - **Flat basename lists** — the top-level `approvedCommands` / `blockedCommands` arrays, decided by

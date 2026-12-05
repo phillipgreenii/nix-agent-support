@@ -5,7 +5,7 @@
 // # Why this exists
 //
 // A fresh conformance enumeration (pg2-z3u4f, using plugin-conformance-check) found that
-// phillipg-nix-ziprecruiter's gh-stack plugin's ENTIRE prescribed command surface — view,
+// the work nix repo's gh-stack plugin's ENTIRE prescribed command surface — view,
 // up/down/top/bottom/trunk, checkout, init, add, push, submit, link, sync, rebase, merge,
 // unstack: ~20+ distinct invocations from the plugin's SKILL.md, its CORE prescribed
 // workflow, not an edge case — abstained through CETA's whole rule chain. Even the existing
@@ -16,7 +16,7 @@
 // # Source of the classification
 //
 // Every verdict below was checked against the vendored, modified SKILL.md at
-// phillipg-nix-ziprecruiter's claude-marketplace/gh-stack/skills/gh-stack/SKILL.md (MIT,
+// the work nix repo's claude-marketplace/gh-stack/skills/gh-stack/SKILL.md (MIT,
 // vendor+modify of github/gh-stack, upstream metadata.version 0.0.9) — see each verdict
 // function's own doc for the specific citation.
 //

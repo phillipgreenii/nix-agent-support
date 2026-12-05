@@ -1,6 +1,6 @@
 package cmddesc
 
-// pg2-cjfpy.4: the CLIs the phillipg-nix-ziprecruiter marketplace plugins
+// pg2-cjfpy.4: the CLIs the work nix repo marketplace plugins
 // (gh-stack, daily-focus, local-alert-triage, zr-refactor) instruct an agent
 // to run, modeled as FACTS ONLY (ADR 0075 P14: specs are facts, not policy):
 // `gh auth status`, `gh extension list`, `gh stack <local verb>`, `pjira`'s
@@ -43,7 +43,7 @@ package cmddesc
 // with draft = !open, branch arguments are pushed non-force and atomic via
 // git.Push(remote, branches, false, true), and fixBaseBranches edits the base
 // of EXISTING PRs through UpdatePRBase) and from its shipped skill doc.
-// Still held, listed in TestZiprecruiterUnlandedVerbsAreAbsent: `rc-validate`
+// Still held, listed in TestWorkplaceUnlandedVerbsAreAbsent: `rc-validate`
 // (its caller-supplied gate command needs a child-command interpreter that
 // rebases the child's working directory onto <wt>, and a realistic Gradle
 // gate such as `./gradlew test` still cannot reach approve even then: no
@@ -177,8 +177,8 @@ func zrFlags(tables ...map[string]FlagSpec) map[string]FlagSpec {
 	return out
 }
 
-// ziprecruiterToolSchemas lists the schemas this file adds to DefaultRegistry.
-func ziprecruiterToolSchemas() []CommandSchema {
+// workplaceToolSchemas lists the schemas this file adds to DefaultRegistry.
+func workplaceToolSchemas() []CommandSchema {
 	return []CommandSchema{
 		zrPjiraSchema, zrPgConnectorSchema, zrPgDeskSchema,
 		zrDfJiraRefsSchema,

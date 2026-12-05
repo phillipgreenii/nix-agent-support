@@ -123,7 +123,7 @@ denied it but the hook allows it" — a phantom false-allow. Schema migration 7
 backfills historical rows by inverting the three writers' fingerprints.
 
 **Retired roots.** `evaluate` replays stored rows against TODAY's configured roots, so a row logged
-before a workspace move (a path under `/Volumes/ziprecruiter` or `/Users/phillipg/phillipg_mbp`, both
+before a workspace move (a path under `/Volumes/workplace` or `/Users/phillipg/phillipg_mbp`, both
 gone since 2026-10-15) replays to abstain while its stored verdict was an allow: a false miss no rule
 can fix. A row that would be a miss AND whose `path`/`file_path`/`notebook_path` (or a Glob
 `pattern`) lies under a retired root is categorized `retired-root` instead: it is not counted as a

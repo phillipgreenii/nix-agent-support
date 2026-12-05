@@ -399,7 +399,7 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// to its neighbours does not matter: "pg-connector" is recognized by
 		// no other rule in this chain.
 		pgconnector.New(),
-		// rc-preflight approves/gates phillipg-nix-ziprecruiter's zr-refactor
+		// rc-preflight approves/gates the work nix repo's zr-refactor
 		// plugin's worktree-pool lifecycle script per its own per-flag
 		// classification (bead pg2-o9rcj, follow-up to pg2-xf564) -- see that
 		// package's doc comment for the full classification and citations,

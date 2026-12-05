@@ -3,23 +3,23 @@ package main
 import "testing"
 
 func TestRetiredRootOf(t *testing.T) {
-	roots := []string{"/Volumes/ziprecruiter", "/Users/phillipg/phillipg_mbp"}
+	roots := []string{"/Volumes/workplace", "/Users/phillipg/phillipg_mbp"}
 	tests := []struct {
 		name, tool, input, want string
 	}{
-		{"grep path under retired root", "Grep", `{"pattern":"x","path":"/Volumes/ziprecruiter/monorepo/a"}`, "/Volumes/ziprecruiter"},
-		{"root itself", "Grep", `{"pattern":"x","path":"/Volumes/ziprecruiter"}`, "/Volumes/ziprecruiter"},
-		{"trailing slash and dot-dot are cleaned", "Grep", `{"path":"/Volumes/ziprecruiter/a/../b/"}`, "/Volumes/ziprecruiter"},
-		{"dot-dot escaping the root is not under it", "Grep", `{"path":"/Volumes/ziprecruiter/../gitrepos/ziprecruiter"}`, ""},
+		{"grep path under retired root", "Grep", `{"pattern":"x","path":"/Volumes/workplace/monorepo/a"}`, "/Volumes/workplace"},
+		{"root itself", "Grep", `{"pattern":"x","path":"/Volumes/workplace"}`, "/Volumes/workplace"},
+		{"trailing slash and dot-dot are cleaned", "Grep", `{"path":"/Volumes/workplace/a/../b/"}`, "/Volumes/workplace"},
+		{"dot-dot escaping the root is not under it", "Grep", `{"path":"/Volumes/workplace/../gitrepos/workplace"}`, ""},
 		{"read file_path", "Read", `{"file_path":"/Users/phillipg/phillipg_mbp/x/y.go"}`, "/Users/phillipg/phillipg_mbp"},
-		{"notebook_path", "NotebookEdit", `{"notebook_path":"/Volumes/ziprecruiter/n.ipynb"}`, "/Volumes/ziprecruiter"},
-		{"sibling with shared prefix is not under the root", "Grep", `{"path":"/Volumes/ziprecruiter-new/a"}`, ""},
-		{"live root", "Grep", `{"path":"/Volumes/gitrepos/ziprecruiter/a"}`, ""},
-		{"glob pattern under retired root", "Glob", `{"pattern":"/Volumes/ziprecruiter/**/*.go"}`, "/Volumes/ziprecruiter"},
-		{"pattern is only a path for Glob", "Grep", `{"pattern":"/Volumes/ziprecruiter/x"}`, ""},
-		{"relative path never matches", "Grep", `{"path":"Volumes/ziprecruiter/a"}`, ""},
-		{"bash command text is not a path", "Bash", `{"command":"ls /Volumes/ziprecruiter/a"}`, ""},
-		{"agent prompt text is not a path", "Agent", `{"prompt":"look in /Volumes/ziprecruiter/a"}`, ""},
+		{"notebook_path", "NotebookEdit", `{"notebook_path":"/Volumes/workplace/n.ipynb"}`, "/Volumes/workplace"},
+		{"sibling with shared prefix is not under the root", "Grep", `{"path":"/Volumes/workplace-new/a"}`, ""},
+		{"live root", "Grep", `{"path":"/Volumes/gitrepos/workplace/a"}`, ""},
+		{"glob pattern under retired root", "Glob", `{"pattern":"/Volumes/workplace/**/*.go"}`, "/Volumes/workplace"},
+		{"pattern is only a path for Glob", "Grep", `{"pattern":"/Volumes/workplace/x"}`, ""},
+		{"relative path never matches", "Grep", `{"path":"Volumes/workplace/a"}`, ""},
+		{"bash command text is not a path", "Bash", `{"command":"ls /Volumes/workplace/a"}`, ""},
+		{"agent prompt text is not a path", "Agent", `{"prompt":"look in /Volumes/workplace/a"}`, ""},
 		{"malformed json", "Grep", `{"path":`, ""},
 		{"non-string path", "Grep", `{"path":7}`, ""},
 		{"empty input", "Grep", ``, ""},
@@ -31,7 +31,7 @@ func TestRetiredRootOf(t *testing.T) {
 			}
 		})
 	}
-	if got := retiredRootOf("Grep", `{"path":"/Volumes/ziprecruiter/a"}`, nil); got != "" {
+	if got := retiredRootOf("Grep", `{"path":"/Volumes/workplace/a"}`, nil); got != "" {
 		t.Errorf("no roots must match nothing, got %q", got)
 	}
 }

@@ -275,7 +275,7 @@ func TestRegistryNames(t *testing.T) {
 		"pg-gwm", "pg-hooks", "pg-review", "pg-wi-flow", "prek", "relocation-check.sh", "resolve-imports.sh", "rg", "self-checks.sh",
 		"session-mode", "trace-extract.sh", "update-packet.sh", "wtdone",
 	)
-	// pg2-cjfpy.4: the ZR plugin CLIs (registry_ziprecruiter.go). `gh` is NOT
+	// pg2-cjfpy.4: the ZR plugin CLIs (registry_workplace.go). `gh` is NOT
 	// repeated here: it is one schema (registry_plugin_tools.go) that also
 	// carries the ZR auth/extension/stack subcommands.
 	want = append(

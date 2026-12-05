@@ -43,14 +43,14 @@ func TestRcValidateGateCannotApproveWithoutAGradleSchema(t *testing.T) {
 	}
 }
 
-// TestZiprecruiterPluginCommands pins pg2-cjfpy.4 end to end: the command
+// TestWorkplacePluginCommands pins pg2-cjfpy.4 end to end: the command
 // forms the ZR marketplace plugins (gh-stack, daily-focus,
 // local-alert-triage, zr-refactor) instruct grade Approve under the real
 // registry and policies, and the forms that need a new policy judgment or
 // collide with an explicit ruling stay Abstain. The same forms are protected
 // for the R4 cutover replay by internal/goldencorpus/testdata/corpus.json rows
 // tagged "zr-plugin".
-func TestZiprecruiterPluginCommands(t *testing.T) {
+func TestWorkplacePluginCommands(t *testing.T) {
 	root, _ := fixture(t)
 	reg := cmddesc.DefaultRegistry()
 	run := func(command string, vetted ...string) evalcontract.Response {

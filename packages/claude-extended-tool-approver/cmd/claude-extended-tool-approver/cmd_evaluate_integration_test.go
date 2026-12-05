@@ -269,7 +269,7 @@ func TestReport_MissesOnly_SkipsOutcomesThatRecordNoDecision(t *testing.T) {
 
 // setupRetiredRootDB seeds Grep rows that a user approved and that replay to
 // abstain today (the path is in no configured zone): one under a retired root
-// (/Volumes/ziprecruiter, gone since the 2026-10-15 workspace move), one under
+// (/Volumes/workplace, gone since the 2026-10-15 workspace move), one under
 // a live-looking root, one under a retired root's shared-prefix sibling, and a
 // Bash row that merely MENTIONS the retired root. cwd is the temp dir so
 // nothing is classified stale-cwd.
@@ -284,13 +284,13 @@ func setupRetiredRootDB(t *testing.T) string {
 		(id, session_id, cwd, tool_name, tool_input_hash, tool_input_json, tool_summary,
 		 hook_decision, outcome, created_at)
 		VALUES
-		 (1,'s',?,'Grep','h1','{"pattern":"x","path":"/Volumes/ziprecruiter/monorepo/finance"}','grep x',
+		 (1,'s',?,'Grep','h1','{"pattern":"x","path":"/Volumes/workplace/monorepo/finance"}','grep x',
 		  'allow','approved','2026-01-01T00:00:00Z'),
 		 (2,'s',?,'Grep','h2','{"pattern":"x","path":"/opt/ceta-live-root/finance"}','grep x',
 		  'allow','approved','2026-01-01T00:00:00Z'),
-		 (3,'s',?,'Grep','h3','{"pattern":"x","path":"/Volumes/ziprecruiter-new/finance"}','grep x',
+		 (3,'s',?,'Grep','h3','{"pattern":"x","path":"/Volumes/workplace-new/finance"}','grep x',
 		  'allow','approved','2026-01-01T00:00:00Z'),
-		 (4,'s',?,'Bash','h4','{"command":"unknown-cmd-xyz /Volumes/ziprecruiter/a"}','unknown-cmd-xyz',
+		 (4,'s',?,'Bash','h4','{"command":"unknown-cmd-xyz /Volumes/workplace/a"}','unknown-cmd-xyz',
 		  'abstain','approved','2026-01-01T00:00:00Z')`,
 		dir, dir, dir, dir)
 	if err != nil {

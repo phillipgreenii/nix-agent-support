@@ -92,7 +92,7 @@ or swept at SessionEnd) carries no ground truth, so it is categorized
 
 A row whose tool input (path, file_path, notebook_path, or a Glob pattern) lies
 under a RETIRED root — a root that no longer exists since the 2026-10-15
-workspace move (/Volumes/ziprecruiter, /Users/phillipg/phillipg_mbp, plus any
+workspace move (/Volumes/workplace, /Users/phillipg/phillipg_mbp, plus any
 --retired-root) — that would otherwise be a miss is categorized "retired-root"
 instead: today's configuration cannot reproduce a verdict about a path that is
 gone, so it is not counted as a miss and --misses-only drops it (its replay_*

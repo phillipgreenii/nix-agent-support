@@ -1,4 +1,4 @@
-// Package rcpreflight approves/gates phillipg-nix-ziprecruiter's zr-refactor plugin's
+// Package rcpreflight approves/gates the work nix repo's zr-refactor plugin's
 // worktree-pool lifecycle script `rc-preflight` (bead pg2-o9rcj, follow-up to pg2-xf564).
 //
 // # Why this exists
@@ -17,7 +17,7 @@
 //
 // # Source of the classification
 //
-// Checked directly against the vendored script, phillipg-nix-ziprecruiter's
+// Checked directly against the vendored script, the work nix repo's
 // modules/zr-refactor/rc-preflight/rc-preflight.sh (read in full, 2026-09-22), and its
 // "operator-only" documentation at that repo's
 // claude-marketplace/zr-refactor/commands/status.md: "rc-preflight never guesses liveness
@@ -39,7 +39,7 @@
 //	                       auto-clean").
 //	--release <actor>      removes ONLY the lock file(s) whose recorded owner string
 //	                       equals the given actor, and always exits 0. Every documented
-//	                       call site (phillipg-nix-ziprecruiter's zr-refactor work.md
+//	                       call site (the work nix repo's zr-refactor work.md
 //	                       LOOP-exit step: "Always release the pool member") passes the
 //	                       caller's OWN actor id to hand back its own member — unlike
 //	                       --force-release below, no documentation anywhere marks this
@@ -119,11 +119,11 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 		case first == "--verify":
 			return r.approve("--verify <wt> <actor>: read-only toplevel+lock+clean-tree assertion; the script's own comment states it never cleans, even on a dirty tree")
 		case first == "--release":
-			return r.approve("--release <actor>: removes only the lock file(s) owned by the given actor and always exits 0; every documented call site hands back the caller's OWN actor id (phillipg-nix-ziprecruiter zr-refactor work.md's unconditional release-on-exit step) — unlike --force-release, no documentation marks this operator-only, and it targets by actor identity, not by pool-slot number")
+			return r.approve("--release <actor>: removes only the lock file(s) owned by the given actor and always exits 0; every documented call site hands back the caller's OWN actor id (the work nix repo zr-refactor work.md's unconditional release-on-exit step) — unlike --force-release, no documentation marks this operator-only, and it targets by actor identity, not by pool-slot number")
 		case first == "--list":
 			return r.approve("--list: read-only, prints pool members/holders/held-since")
 		case first == "--force-release":
-			return r.ask("--force-release <n>: force-evicts an ARBITRARY pool member's held lock with no owner check at all (unconditional rm -f of the lock file), targeting by pool-slot NUMBER rather than by the caller's own actor identity — explicitly documented as the operator's call to make (\"the operator judges deadness ... do not run it yourself\", phillipg-nix-ziprecruiter claude-marketplace/zr-refactor/commands/status.md)")
+			return r.ask("--force-release <n>: force-evicts an ARBITRARY pool member's held lock with no owner check at all (unconditional rm -f of the lock file), targeting by pool-slot NUMBER rather than by the caller's own actor identity — explicitly documented as the operator's call to make (\"the operator judges deadness ... do not run it yourself\", the work nix repo claude-marketplace/zr-refactor/commands/status.md)")
 		case strings.HasPrefix(first, "--"):
 			// rc-preflight.sh's own `--*` catch-all: any other TWO-dash-prefixed
 			// token (including a glued spelling the script's exact-string case

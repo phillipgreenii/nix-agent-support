@@ -641,7 +641,7 @@ var ghPrEditSchema = CommandSchema{
 
 // ghSchema is the ONE registered `gh` schema. It holds pg2-cjfpy.2's `gh pr
 // view|list|status|diff|checks|create` and, folded in from
-// registry_ziprecruiter.go (pg2-cjfpy.4), `gh auth status`, `gh extension
+// registry_workplace.go (pg2-cjfpy.4), `gh auth status`, `gh extension
 // list` and the local `gh stack` verbs (zrGhSubcommands). `gh pr merge`
 // (human-only; the integrate-branch handler MUST NOT run it) is deliberately
 // absent: a ruled human step, so a ruling collision this schema does not

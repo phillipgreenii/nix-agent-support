@@ -57,7 +57,7 @@ package cmddesc
 //	                          verbs abstain (registry_ccpool.go).
 //	example-tick-probe  NOT A PACKAGE OF THIS REPO. It ships in a consumer's
 //	                          monorepo, and this public repo MUST NOT name that
-//	                          consumer's tools (repo CLAUDE.md, "No ZipRecruiter
+//	                          consumer's tools (repo CLAUDE.md, "No Workplace
 //	                          Disclosure"). Its decision belongs in the consumer
 //	                          flake's config-driven spec layer; filed as a follow-up.
 //

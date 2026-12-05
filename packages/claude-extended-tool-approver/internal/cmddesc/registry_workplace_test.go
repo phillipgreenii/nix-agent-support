@@ -5,14 +5,14 @@ import (
 	"testing"
 )
 
-// TestZiprecruiterSchemasAreFailClosedData is the data-only proof for
+// TestWorkplaceSchemasAreFailClosedData is the data-only proof for
 // pg2-cjfpy.4: every schema it registers is a plain value with a Provenance,
 // no named interpreter, and the fail-closed unknown-flag policy -- at EVERY
 // level of the subcommand tree -- so no flag or subcommand the plugins do not
 // instruct can approve by default.
-func TestZiprecruiterSchemasAreFailClosedData(t *testing.T) {
+func TestWorkplaceSchemasAreFailClosedData(t *testing.T) {
 	reg := DefaultRegistry()
-	for _, s := range ziprecruiterToolSchemas() {
+	for _, s := range workplaceToolSchemas() {
 		got, ok := reg.Lookup(s.Name)
 		if !ok {
 			t.Errorf("%s: not registered in DefaultRegistry", s.Name)
@@ -37,13 +37,13 @@ func TestZiprecruiterSchemasAreFailClosedData(t *testing.T) {
 	}
 }
 
-// TestZiprecruiterUnlandedVerbsAreAbsent pins the verbs that are still NOT
+// TestWorkplaceUnlandedVerbsAreAbsent pins the verbs that are still NOT
 // modeled: they MUST stay unmodeled (so they abstain) until the open question
 // each one carries is answered. Adding one is a policy change, not a schema
 // fact. pg2-maars landed the class D forms that reach APPROVE with the
 // existing operations and pg2-19hdz landed the ones that needed a NEW
-// effectpolicy judgment (see TestZiprecruiterClassDLandedForms and
-// TestZiprecruiterPolicyJudgedWriteForms, which cover `gh stack link` without
+// effectpolicy judgment (see TestWorkplaceClassDLandedForms and
+// TestWorkplacePolicyJudgedWriteForms, which cover `gh stack link` without
 // --open: its draft default was verified from the extension's upstream
 // source); what is left:
 //   - `gh stack merge`, `gh stack modify`: ruling collisions / not instructed;
@@ -51,7 +51,7 @@ func TestZiprecruiterSchemasAreFailClosedData(t *testing.T) {
 //     child-command interpreter that rebases the child's cwd onto <wt>, and a
 //     realistic Gradle gate cannot reach approve even then (no `gradlew`
 //     schema), so the form is dropped rather than half-built.
-func TestZiprecruiterUnlandedVerbsAreAbsent(t *testing.T) {
+func TestWorkplaceUnlandedVerbsAreAbsent(t *testing.T) {
 	gh, _ := DefaultRegistry().Lookup("gh")
 	stack, ok := gh.Subcommands["stack"]
 	if !ok {
@@ -88,14 +88,14 @@ func TestZiprecruiterUnlandedVerbsAreAbsent(t *testing.T) {
 	}
 }
 
-// TestZiprecruiterClassDLandedForms pins the shape of the pg2-maars class D
+// TestWorkplaceClassDLandedForms pins the shape of the pg2-maars class D
 // schemas: each beads-writing script declares the tracker-write effect on the
 // beads resource (so it can never silently become a pure read), and the
 // `gh stack` write verbs keep their load-bearing pieces: --remote is a
 // push-lease operand, `submit`'s --auto retargets mutate to the draft-first
 // PR creation, `unstack`'s --local drops the remote mutation, and --open is
 // not modeled anywhere.
-func TestZiprecruiterClassDLandedForms(t *testing.T) {
+func TestWorkplaceClassDLandedForms(t *testing.T) {
 	reg := DefaultRegistry()
 	hasEffect := func(s CommandSchema, op, target string) bool {
 		for _, ie := range s.ImplicitEffects {
@@ -156,12 +156,12 @@ func TestZiprecruiterClassDLandedForms(t *testing.T) {
 	}
 }
 
-// TestZiprecruiterPolicyJudgedWriteForms pins the shape of the write forms
+// TestWorkplacePolicyJudgedWriteForms pins the shape of the write forms
 // pg2-19hdz landed once the P15 tooling existed: each carries its NEW
 // operation (or the widened tracker-write resource) as a load-bearing
 // implicit effect, so none can silently become a pure read, and the read
 // verbs of pjira stay reads.
-func TestZiprecruiterPolicyJudgedWriteForms(t *testing.T) {
+func TestWorkplacePolicyJudgedWriteForms(t *testing.T) {
 	reg := DefaultRegistry()
 	effects := func(s CommandSchema) map[string]bool {
 		out := map[string]bool{}
@@ -244,7 +244,7 @@ func TestGhSchemaIsSingleAndFoldsBothSiblings(t *testing.T) {
 	all = append(all, coreSchemas()...)
 	all = append(all, pluginToolSchemas()...)
 	all = append(all, repoBaseToolSchemas()...)
-	all = append(all, ziprecruiterToolSchemas()...)
+	all = append(all, workplaceToolSchemas()...)
 	n := 0
 	for _, s := range all {
 		if s.Name == "gh" {

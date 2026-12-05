@@ -14,7 +14,7 @@ import (
 // its replay abstains ("search path is unknown") while the stored verdict was
 // an allow: a false miss that no rule or spec change can fix, because the
 // engine is right and the world moved. The 2026-10-15 workspace move produced
-// 35 such Grep/Glob rows under /Volumes/ziprecruiter and 6 under
+// 35 such Grep/Glob rows under /Volumes/workplace and 6 under
 // /Users/phillipg/phillipg_mbp.
 //
 // A row whose tool input names a path under a retired root, and which would
@@ -34,9 +34,9 @@ import (
 // the list when a later workspace move retires another root, or pass
 // --retired-root for a one-off run.
 var defaultRetiredRoots = []string{
-	// The ZipRecruiter volume, replaced by /Volumes/gitrepos/ziprecruiter in the
+	// The Workplace volume, replaced by /Volumes/gitrepos/workplace in the
 	// 2026-10-15 workspace move.
-	"/Volumes/ziprecruiter",
+	"/Volumes/workplace",
 	// The pre-move laptop checkout directory of the nix repos.
 	"/Users/phillipg/phillipg_mbp",
 }
