@@ -10,7 +10,20 @@ import (
 )
 
 // NewStoreStageBook returns the StageBook over a store.
-func NewStoreStageBook(st *store.Store) StageBook { return &storeBook{st: st} }
+func NewStoreStageBook(st *store.Store) StageBook { return &storeBook{st: st, rd: &st.Reader} }
+
+// newCtxStoreStageBook returns the StageBook whose reads run under ctx, so a
+// request that reads through it keeps its deadline (the port reads take no ctx).
+func newCtxStoreStageBook(ctx context.Context, st *store.Store) StageBook {
+	return &storeBook{st: st, rd: st.WithContext(ctx)}
+}
+
+// newTxStoreStageBook returns the StageBook whose reads all go through rd, one
+// read transaction, so a pass that reads several things keeps one snapshot and
+// one lock round trip. Its writes go to st.
+func newTxStoreStageBook(st *store.Store, rd *store.Reader) StageBook {
+	return &storeBook{st: st, rd: rd}
+}
 
 // NewStoreFileDirectory returns the FileDirectory over a store.
 func NewStoreFileDirectory(st *store.Store) FileDirectory { return &storeDir{st: st} }
@@ -20,7 +33,12 @@ var (
 	_ FileDirectory = (*storeDir)(nil)
 )
 
-type storeBook struct{ st *store.Store }
+// storeBook reads through rd (the store's pool reader, a ctx-bound reader or a
+// read transaction) and writes through st.
+type storeBook struct {
+	st *store.Store
+	rd *store.Reader
+}
 
 type storeDir struct{ st *store.Store }
 
@@ -46,7 +64,7 @@ func fileRowsOf(fs []store.File) []FileRow {
 }
 
 func (b *storeBook) Stage(session string) (StageRow, bool, error) {
-	r, ok, err := b.st.Stage(session)
+	r, ok, err := b.rd.Stage(session)
 	if err != nil || !ok {
 		return StageRow{}, false, err
 	}
@@ -54,7 +72,7 @@ func (b *storeBook) Stage(session string) (StageRow, bool, error) {
 }
 
 func (b *storeBook) Stages(stages ...string) ([]StageRow, error) {
-	rows, err := b.st.Stages()
+	rows, err := b.rd.Stages()
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +96,7 @@ func containsString(xs []string, x string) bool {
 }
 
 func (b *storeBook) SettledOf(session string) (SettledRow, bool, error) {
-	r, ok, err := b.st.SettledOf(session)
+	r, ok, err := b.rd.SettledOf(session)
 	if err != nil || !ok {
 		return SettledRow{}, false, err
 	}
@@ -86,7 +104,7 @@ func (b *storeBook) SettledOf(session string) (SettledRow, bool, error) {
 }
 
 func (b *storeBook) AllSettled() (map[string]SettledRow, error) {
-	m, err := b.st.AllSettled()
+	m, err := b.rd.AllSettled()
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +116,7 @@ func (b *storeBook) AllSettled() (map[string]SettledRow, error) {
 }
 
 func (b *storeBook) CopyOffsets() (map[FileGen]int64, error) {
-	m, err := b.st.CopyOffsets()
+	m, err := b.rd.CopyOffsets()
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +128,7 @@ func (b *storeBook) CopyOffsets() (map[FileGen]int64, error) {
 }
 
 func (b *storeBook) Generation(file int64, gen int) (GenRow, error) {
-	g, err := b.st.Generation(file, gen)
+	g, err := b.rd.Generation(file, gen)
 	if errors.Is(err, store.ErrNotFound) {
 		return GenRow{}, ErrNotFound
 	}
@@ -124,7 +142,7 @@ func (b *storeBook) Generation(file int64, gen int) (GenRow, error) {
 }
 
 func (b *storeBook) TornTailOf(file int64, gen int) (TornRow, bool, error) {
-	t, ok := b.st.TornTailOf(file, gen)
+	t, ok := b.rd.TornTailOf(file, gen)
 	if !ok {
 		return TornRow{}, false, nil
 	}
@@ -133,7 +151,7 @@ func (b *storeBook) TornTailOf(file int64, gen int) (TornRow, bool, error) {
 
 // ArchivedTo is Reader.ArchivedTo with the read error returned.
 func (b *storeBook) ArchivedTo(file int64, gen int) (int64, error) {
-	rs, err := b.st.Ranges(file, gen)
+	rs, err := b.rd.Ranges(file, gen)
 	if err != nil {
 		return 0, err
 	}

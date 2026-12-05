@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 )
 
 type heldFact struct {
@@ -101,20 +100,24 @@ func (g *gaugeState) setFacts(session string, held *heldFact, pend int64, torn m
 // source, with queries for that Conversation's files only.
 func (s *Settler) sessionFacts(c *conv) (pend int64, torn map[string]int64) {
 	for _, f := range c.files {
-		gens, err := s.st.Generations(f.ID)
-		if err != nil {
-			continue
-		}
-		for _, g := range gens {
-			if p := g.CopyOffset - s.st.ArchivedTo(f.ID, g.Gen); p > 0 {
+		// StageBook has no Generations method: read generations 1..CurGen one
+		// by one and skip the absent ones.
+		for gen := 1; gen <= f.CurGen; gen++ {
+			g, err := s.book.Generation(f.ID, gen)
+			if err != nil {
+				continue
+			}
+			arch, _ := s.book.ArchivedTo(f.ID, g.Gen)
+			if p := g.CopyOffset - arch; p > 0 {
 				pend += p
 			}
-			if t, ok := s.st.TornTailOf(f.ID, g.Gen); ok {
+			if t, ok, _ := s.book.TornTailOf(f.ID, g.Gen); ok {
 				if torn == nil {
 					torn = map[string]int64{}
 				}
-				if old, ok := torn[f.Source]; !ok || t.AtNS < old {
-					torn[f.Source] = t.AtNS
+				at := t.At.UnixNano()
+				if old, ok := torn[f.Source]; !ok || at < old {
+					torn[f.Source] = at
 				}
 			}
 		}
@@ -124,13 +127,13 @@ func (s *Settler) sessionFacts(c *conv) (pend int64, torn map[string]int64) {
 
 // noteSession refreshes the kept figures of one Conversation after a pass
 // processed it. row is its persisted stage row when it has one.
-func (s *Settler) noteSession(c *conv, stage string, row *store.StageRow) {
+func (s *Settler) noteSession(c *conv, stage string, row *StageRow) {
 	var pend int64
 	var torn map[string]int64
 	pend, torn = s.sessionFacts(c)
 	var held *heldFact
 	if row != nil && stage == StageHeld {
-		held = &heldFact{reason: row.Reason, sinceNS: row.SinceNS}
+		held = &heldFact{reason: row.Reason, sinceNS: row.Since.UnixNano()}
 	}
 	s.mu.Lock()
 	s.gauges.setFacts(c.session, held, pend, torn)

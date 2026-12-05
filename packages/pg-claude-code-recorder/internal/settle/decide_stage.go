@@ -13,7 +13,7 @@ import (
 type stageFacts struct {
 	Live   bool
 	HasRow bool
-	Row    store.StageRow
+	Row    StageRow
 	Force  bool
 	Now    time.Time
 
@@ -86,7 +86,7 @@ func decideStage(session string, f stageFacts) stageDecision {
 	}
 	newest := f.Newest()
 	if hasRow && f.Row.Stage == StageHeld {
-		if heldHasNewWrites(newest, f.Row.SinceNS) {
+		if heldHasNewWrites(newest, f.Row.Since) {
 			// Held to Quiet: a file was written after the hold.
 			d.Clear = "new_writes"
 			hasRow = false

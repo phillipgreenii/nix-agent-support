@@ -104,8 +104,8 @@ func copySet(m map[string]bool) map[string]bool {
 func (s *Settler) seedLocked(ctx context.Context, groups map[string]*conv, live map[string]bool, now time.Time) {
 	s.due = NewDueHeap()
 	s.liveSeen = copySet(live)
-	rows, _ := s.st.Stages()
-	stage := map[string]store.StageRow{}
+	rows, _ := s.book.Stages()
+	stage := map[string]StageRow{}
 	for _, r := range rows {
 		stage[r.Session] = r
 	}
@@ -169,11 +169,11 @@ func (s *Settler) heldRewritten(ctx context.Context) map[string]bool {
 		if c == nil {
 			continue
 		}
-		row, ok, err := s.st.Stage(session)
+		row, ok, err := s.book.Stage(session)
 		if err != nil || !ok || row.Stage != StageHeld {
 			continue
 		}
-		if s.newest(ctx, c).After(time.Unix(0, row.SinceNS)) {
+		if s.newest(ctx, c).After(row.Since) {
 			out[session] = true
 		}
 	}
@@ -271,7 +271,7 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 			continue
 		}
 		stage := out.Stage
-		if row, ok, e := s.st.Stage(session); e == nil {
+		if row, ok, e := s.book.Stage(session); e == nil {
 			stage = row.Stage
 			if !ok {
 				stage = ""
@@ -328,8 +328,8 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 	}
 	lap(&ph.Removal)
 	for _, session := range sortedKeys(touched) {
-		var row *store.StageRow
-		if r, ok, err := s.st.Stage(session); err == nil && ok {
+		var row *StageRow
+		if r, ok, err := s.book.Stage(session); err == nil && ok {
 			row = &r
 		}
 		c := s.gcache[session]

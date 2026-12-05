@@ -39,7 +39,7 @@ func (s *Settler) Held() ([]HeldRow, error) { return s.HeldCtx(context.Backgroun
 
 // HeldCtx is Held with the read under ctx.
 func (s *Settler) HeldCtx(ctx context.Context) ([]HeldRow, error) {
-	rows, err := s.st.WithContext(ctx).Stages()
+	rows, err := s.bookCtx(ctx).Stages()
 	if err != nil {
 		return nil, err
 	}
@@ -50,8 +50,8 @@ func (s *Settler) HeldCtx(ctx context.Context) ([]HeldRow, error) {
 			continue
 		}
 		h := HeldRow{
-			Session: r.Session, Reason: r.Reason, Since: time.Unix(0, r.SinceNS).UTC(), Remedy: Remedies[r.Reason],
-			AgeSecs: now.Sub(time.Unix(0, r.SinceNS)).Seconds(),
+			Session: r.Session, Reason: r.Reason, Since: r.Since.UTC(), Remedy: Remedies[r.Reason],
+			AgeSecs: now.Sub(r.Since).Seconds(),
 		}
 		var fails []Failure
 		if json.Unmarshal([]byte(r.Detail), &fails) == nil {
@@ -108,6 +108,7 @@ func (s *Settler) Where(session string) (WhereInfo, error) {
 // request, so a disconnect cannot discard it.
 func (s *Settler) WhereCtx(ctx context.Context, session string) (WhereInfo, error) {
 	rd := s.st.WithContext(ctx)
+	book := s.bookCtx(ctx)
 	unlock, err := s.lockRunCtx(ctx, "where")
 	if err != nil {
 		return WhereInfo{Session: session, BlockedBy: []string{}}, err
@@ -123,12 +124,12 @@ func (s *Settler) WhereCtx(ctx context.Context, session string) (WhereInfo, erro
 	if err != nil {
 		return info, err
 	}
-	row, hasRow, err := rd.Stage(session)
+	row, hasRow, err := book.Stage(session)
 	if err != nil {
 		return info, err
 	}
 	c := groups[session]
-	settled, hasSettled, err := rd.SettledOf(session)
+	settled, hasSettled, err := book.SettledOf(session)
 	if err != nil {
 		return info, err
 	}
@@ -151,7 +152,7 @@ func (s *Settler) WhereCtx(ctx context.Context, session string) (WhereInfo, erro
 		info.Manifest = json.RawMessage(settled.Manifest)
 	}
 	if c != nil {
-		blocked, next := s.blockers(ctx, c, row, hasRow, live[session], now)
+		blocked, next := s.blockers(ctx, c, store.StageRow{Session: row.Session, Stage: row.Stage, Reason: row.Reason, SinceNS: row.Since.UnixNano(), Detail: row.Detail}, hasRow, live[session], now)
 		info.BlockedBy = blocked
 		if !next.IsZero() {
 			info.NextEligible = &next

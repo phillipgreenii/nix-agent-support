@@ -148,6 +148,11 @@ type Hooks struct {
 type Config struct {
 	Store  *store.Store
 	Copier *copier.Copier
+	// Book, Files and Quiet are optional port overrides for tests; nil means the
+	// real adapter over Store and Copier (the production wiring).
+	Book   StageBook
+	Files  FileDirectory
+	Quiet  QuietFacts
 	Parser Parser
 	// Live returns the sessions a live Process holds now.
 	Live  func() (map[string]bool, error)
@@ -216,6 +221,11 @@ type Settler struct {
 	st  *store.Store
 	fs  fsx.FS
 
+	// The ports the evaluate shell reads and writes through (see Config).
+	book  StageBook
+	dir   FileDirectory
+	quiet QuietFacts
+
 	run lockcheck.Mutex // one pass at a time
 
 	// Run-lock attribution, all guarded by run itself except waiters: curOp and
@@ -251,6 +261,10 @@ type Settler struct {
 	// time of every file about to be evaluated (see prefetchLastSeen); nil
 	// otherwise. Guarded by run.
 	seen map[int64]int64
+
+	// quietConv is the Conversation newest is asking about, for the run-lock
+	// QuietFacts adapter's file lookup. Guarded by run.
+	quietConv *conv
 
 	// regNames caches, during the removal pass's blocker loop only, whether a
 	// registry file names each session (see prefetchBlockerReads); nil
@@ -365,6 +379,16 @@ func New(cfg Config) *Settler {
 		cfg.Holders = func(path string) ([]int, error) { return LsofHoldersCtx(ctx, path) }
 	}
 	s := &Settler{cfg: cfg, st: cfg.Store, fs: cfg.Store.FS(), last: map[string]string{}, reasons: map[string]string{}, checkedAt: map[string]time.Time{}, gauges: newGaugeState()}
+	s.book, s.dir, s.quiet = cfg.Book, cfg.Files, cfg.Quiet
+	if s.book == nil {
+		s.book = NewStoreStageBook(cfg.Store)
+	}
+	if s.dir == nil {
+		s.dir = NewStoreFileDirectory(cfg.Store)
+	}
+	if s.quiet == nil {
+		s.quiet = NewRunLockQuietFacts(cfg.Store, cfg.Copier, cfg.Mtime, func() map[int64]int64 { return s.seen }, s.fileByID)
+	}
 	s.doctor = NewDoctor(DoctorDeps{
 		Store: cfg.Store, Copier: cfg.Copier, Clock: cfg.Clock, Obs: cfg.Obs, ClaudeDir: cfg.ClaudeDir, Mtime: cfg.Mtime,
 		Interval: cfg.DoctorInterval, BytesPerSlice: cfg.DoctorBytesPerSlice, SliceEvery: cfg.DoctorSliceEvery, LagBound: cfg.DoctorLagBound,
@@ -914,8 +938,8 @@ func (s *Settler) tickLockedWaited(ctx context.Context, wait time.Duration) (Tic
 // and the pass falls back to evaluating every Conversation.
 func (s *Settler) settledPrefilter(ctx context.Context, groups map[string]*conv, live map[string]bool) (before map[string]string, unchanged map[string]bool) {
 	before, unchanged = map[string]string{}, map[string]bool{}
-	err := s.st.ReadTxCtx(ctx, func(rd *store.Reader) error {
-		rows, err := rd.Stages()
+	err := s.readBook(ctx, func(b StageBook) error {
+		rows, err := b.Stages()
 		if err != nil {
 			return err
 		}
@@ -925,21 +949,21 @@ func (s *Settler) settledPrefilter(ctx context.Context, groups map[string]*conv,
 		// Two bulk reads replace a settled-row read per Conversation and a
 		// generation read per file (thousands of statements, each taking the
 		// shared-memory lock, which kept the tick near the read deadline).
-		settled, err := rd.AllSettled()
+		settled, err := b.AllSettled()
 		if err != nil {
 			return err
 		}
-		offsets, err := rd.CopyOffsets()
+		offsets, err := b.CopyOffsets()
 		if err != nil {
 			return err
 		}
-		byGen := func(f store.File) (int64, bool) { return offsets[[2]int64{f.ID, int64(f.CurGen)}], true }
+		byGen := func(f store.File) (int64, bool) { return offsets[FileGen{File: f.ID, Gen: f.CurGen}], true }
 		for session, c := range groups {
 			if live[session] || before[session] != StageSettled {
 				continue
 			}
-			st, ok := settled[session]
-			if !ok || !changedAgainst(st, c, byGen) {
+			sr, ok := settled[session]
+			if !ok || !changedAgainst(store.Settled{Session: sr.Session, Manifest: sr.Manifest}, c, byGen) {
 				unchanged[session] = true
 			}
 		}
@@ -948,13 +972,33 @@ func (s *Settler) settledPrefilter(ctx context.Context, groups map[string]*conv,
 	if err != nil {
 		unchanged = map[string]bool{}
 		before = map[string]string{}
-		if rows, err := s.st.Stages(); err == nil {
+		if rows, err := s.book.Stages(); err == nil {
 			for _, r := range rows {
 				before[r.Session] = r.Stage
 			}
 		}
 	}
 	return before, unchanged
+}
+
+// bookCtx is the StageBook for one request: the Config override (which ignores
+// ctx, as a fake has nothing to cancel), else the real adapter whose reads run
+// under ctx, so the request keeps its deadline.
+func (s *Settler) bookCtx(ctx context.Context) StageBook {
+	if s.cfg.Book != nil {
+		return s.cfg.Book
+	}
+	return newCtxStoreStageBook(ctx, s.st)
+}
+
+// readBook runs fn with a StageBook whose reads share one read transaction
+// when the book is the real adapter (one lock round trip and one snapshot for
+// every read fn makes), or with the Config override, which has no transaction.
+func (s *Settler) readBook(ctx context.Context, fn func(StageBook) error) error {
+	if s.cfg.Book != nil {
+		return fn(s.cfg.Book)
+	}
+	return s.st.ReadTxCtx(ctx, func(rd *store.Reader) error { return fn(newTxStoreStageBook(s.st, rd)) })
 }
 
 // prefetchLastSeen loads, in one statement, the last-seen time of every file
@@ -1103,37 +1147,34 @@ func (s *Settler) setReason(session, reason string) {
 // original's when it exists, else the last time the recorder saw the file
 // change.
 func (s *Settler) newest(ctx context.Context, c *conv) time.Time {
-	var best time.Time
-	var missing []store.File // files with no original mtime and no cached last-seen
-	for _, f := range c.files {
-		var t time.Time
-		if p := s.cfg.Copier.ReadOriginalPath(f); p != "" {
-			if mt, err := s.cfg.Mtime(p); err == nil {
-				t = mt
-			}
-		}
-		if t.IsZero() {
-			if v, ok := s.seen[f.ID]; ok {
-				t = time.Unix(0, max(f.FirstSeen, v))
-			} else {
-				missing = append(missing, f)
-				continue
-			}
-		}
-		if t.After(best) {
-			best = t
-		}
+	rows := make([]FileRow, len(c.files))
+	for i, f := range c.files {
+		rows[i] = fileRowOf(f, nil)
 	}
-	if len(missing) > 0 {
-		// One read transaction for every file the cache lacks, instead of one
-		// per file (each costs a pooled connection checkout and a snapshot).
-		for _, t := range s.lastSeenBatchFromStore(ctx, missing) {
-			if t.After(best) {
-				best = t
+	prev := s.quietConv
+	s.quietConv = c
+	defer func() { s.quietConv = prev }()
+	return s.quiet.Newest(ctx, rows)
+}
+
+// fileByID is the run-lock QuietFacts adapter's lookup of a file row: the
+// Conversation being asked about, else the file-group cache.
+func (s *Settler) fileByID(id int64) (store.File, bool) {
+	if c := s.quietConv; c != nil {
+		for _, f := range c.files {
+			if f.ID == id {
+				return f, true
 			}
 		}
 	}
-	return best
+	if c := s.gcache[s.owner[id]]; c != nil {
+		for _, f := range c.files {
+			if f.ID == id {
+				return f, true
+			}
+		}
+	}
+	return store.File{}, false
 }
 
 // lastSeenBatchFromStore is lastSeenFromStore for several files in one read
@@ -1188,13 +1229,13 @@ func lastSeenFromStore(ctx context.Context, st *store.Store, f store.File) time.
 
 func (s *Settler) clearStage(ctx context.Context, session, reason string, now time.Time) error {
 	s.setReason(session, reason)
-	return s.st.CommitCtx(ctx, &store.Rec{T: store.TStage, At: now.UnixNano(), Session: session, State: "", Reason: reason})
+	return s.book.ClearStage(ctx, session, reason, now, Journal)
 }
 
 // evaluate runs one Conversation through the stage machine. force skips the
 // held.recheck wait.
 func (s *Settler) evaluate(ctx context.Context, c *conv, live bool, now time.Time, force bool) (Outcome, error) {
-	row, hasRow, err := s.st.Stage(c.session)
+	row, hasRow, err := s.book.Stage(c.session)
 	if err != nil {
 		return Outcome{Session: c.session, Stage: StageQuiet}, err
 	}
@@ -1249,24 +1290,23 @@ func (s *Settler) evaluate(ctx context.Context, c *conv, live bool, now time.Tim
 // changedSinceSettle reports whether any file of the Conversation has bytes the
 // settled manifest does not describe (a write after the settle, or a new file).
 func (s *Settler) changedSinceSettle(c *conv) bool {
-	return changedSinceSettleFrom(&s.st.Reader, c)
+	return changedSinceSettleFrom(s.book, c)
 }
 
-// changedSinceSettleFrom is changedSinceSettle over a Reader, so a pass can
-// ask for every Conversation inside one read transaction.
-func changedSinceSettleFrom(rd *store.Reader, c *conv) bool {
-	st, ok, err := rd.SettledOf(c.session)
+// changedSinceSettleFrom is changedSinceSettle over a StageBook.
+func changedSinceSettleFrom(b StageBook, c *conv) bool {
+	st, ok, err := b.SettledOf(c.session)
 	if err != nil || !ok {
 		return false
 	}
 	// One primary-key read per file: the work is bounded by this
 	// Conversation, not by the size of the generations table.
-	return changedAgainst(st, c, func(f store.File) (int64, bool) {
-		g, err := rd.Generation(f.ID, f.CurGen)
+	return changedAgainst(store.Settled{Session: st.Session, Manifest: st.Manifest}, c, func(f store.File) (int64, bool) {
+		g, err := b.Generation(f.ID, f.CurGen)
 		switch {
 		case err == nil:
 			return g.CopyOffset, true
-		case errors.Is(err, store.ErrNotFound):
+		case errors.Is(err, ErrNotFound):
 			return 0, true
 		}
 		return 0, false

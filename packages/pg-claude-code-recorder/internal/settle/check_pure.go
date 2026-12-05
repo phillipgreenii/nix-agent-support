@@ -16,9 +16,9 @@ func quietAgeReached(now, newest time.Time, after time.Duration) bool {
 }
 
 // heldHasNewWrites reports whether a file was written after the hold began
-// (sinceNS is the hold time in Unix nanoseconds).
-func heldHasNewWrites(newest time.Time, sinceNS int64) bool {
-	return newest.After(time.Unix(0, sinceNS))
+// (since is the hold time).
+func heldHasNewWrites(newest, since time.Time) bool {
+	return newest.After(since)
 }
 
 // heldRecheckNotDue reports whether a held Conversation is skipped because its

@@ -37,7 +37,7 @@ func TestQuietAgeReached(t *testing.T) {
 }
 
 func TestHeldHasNewWrites(t *testing.T) {
-	since := pureNow.UnixNano()
+	since := pureNow
 	tests := []struct {
 		name   string
 		newest time.Time

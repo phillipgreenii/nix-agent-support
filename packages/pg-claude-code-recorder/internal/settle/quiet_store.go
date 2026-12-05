@@ -1,0 +1,166 @@
+package settle
+
+import (
+	"context"
+	"os"
+	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/copier"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
+)
+
+// storeQuiet is the QuietFacts over the store and the copier. It has two
+// constructors: the run-lock one (settle) reads the per-tick seen cache, the
+// store-only one (doctor) never does and so never needs the run lock.
+type storeQuiet struct {
+	st    *store.Store
+	cp    *copier.Copier
+	mtime func(path string) (time.Time, error)
+	// seen returns the per-tick cache of the newest recorded change time per
+	// file (nil or a nil map when there is none). Only the run-lock adapter has it.
+	seen func() map[int64]int64
+	// file returns the store row of a file the caller already holds; nil, or
+	// a miss, reads the row from the store.
+	file func(id int64) (store.File, bool)
+}
+
+var _ QuietFacts = (*storeQuiet)(nil)
+
+// NewRunLockQuietFacts returns the QuietFacts whose caller holds the run lock:
+// Newest consults seen (the per-tick cache, read at call time) before the store.
+func NewRunLockQuietFacts(st *store.Store, cp *copier.Copier, mtime func(string) (time.Time, error), seen func() map[int64]int64, file func(int64) (store.File, bool)) QuietFacts {
+	return &storeQuiet{st: st, cp: cp, mtime: mtime, seen: seen, file: file}
+}
+
+// NewStoreQuietFacts returns the QuietFacts that reads only through the store
+// and takes no run lock (the doctor's).
+func NewStoreQuietFacts(st *store.Store, cp *copier.Copier, mtime func(string) (time.Time, error)) QuietFacts {
+	return &storeQuiet{st: st, cp: cp, mtime: mtime}
+}
+
+// resolve returns the store rows of files, in order; a row that cannot be found
+// is skipped.
+func (q *storeQuiet) resolve(files []FileRow) []store.File {
+	out := make([]store.File, 0, len(files))
+	var miss []int64
+	got := make(map[int64]store.File, len(files))
+	for _, fr := range files {
+		if q.file != nil {
+			if f, ok := q.file(fr.ID); ok {
+				got[fr.ID] = f
+				continue
+			}
+		}
+		miss = append(miss, fr.ID)
+	}
+	if len(miss) > 0 {
+		if fs, err := q.st.FilesByIDs(miss); err == nil {
+			for _, f := range fs {
+				got[f.ID] = f
+			}
+		}
+	}
+	for _, fr := range files {
+		if f, ok := got[fr.ID]; ok {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// Newest is the newest of the files' original mtimes, else of the last time the
+// recorder saw each file change; the files the cache lacks are read in one read
+// transaction.
+func (q *storeQuiet) Newest(ctx context.Context, files []FileRow) time.Time {
+	var seen map[int64]int64
+	if q.seen != nil {
+		seen = q.seen()
+	}
+	var best time.Time
+	var missing []store.File
+	for _, f := range q.resolve(files) {
+		var t time.Time
+		if p := q.cp.ReadOriginalPath(f); p != "" {
+			if mt, err := q.mtime(p); err == nil {
+				t = mt
+			}
+		}
+		if t.IsZero() {
+			if v, ok := seen[f.ID]; ok {
+				t = time.Unix(0, max(f.FirstSeen, v))
+			} else {
+				missing = append(missing, f)
+				continue
+			}
+		}
+		if t.After(best) {
+			best = t
+		}
+	}
+	if len(missing) > 0 {
+		for _, t := range lastSeenBatch(ctx, q.st, missing) {
+			if t.After(best) {
+				best = t
+			}
+		}
+	}
+	return best
+}
+
+// OriginalSize is the size of the file's original in the Claude directory; ok is
+// false when no current path still names the file or it cannot be read.
+func (q *storeQuiet) OriginalSize(f FileRow) (int64, bool) {
+	rows := q.resolve([]FileRow{f})
+	if len(rows) == 0 {
+		return 0, false
+	}
+	p := q.cp.ReadOriginalPath(rows[0])
+	if p == "" {
+		return 0, false
+	}
+	fi, err := os.Stat(p)
+	if err != nil {
+		return 0, false
+	}
+	return fi.Size(), true
+}
+
+// TailMatches reports whether the original still holds the copy's tail bytes
+// ending at copyOffset; true when there is no original to compare.
+func (q *storeQuiet) TailMatches(f FileRow, copyOffset int64) bool {
+	rows := q.resolve([]FileRow{f})
+	if len(rows) == 0 {
+		return true
+	}
+	p := q.cp.ReadOriginalPath(rows[0])
+	if p == "" {
+		return true
+	}
+	g, err := q.st.Generation(f.ID, f.CurGen)
+	if err != nil {
+		return true
+	}
+	g.CopyOffset = copyOffset
+	return tailMatches(p, g)
+}
+
+// lastSeenBatch is the last-seen time of each file, read in one read
+// transaction; a read error leaves each file at its FirstSeen.
+func lastSeenBatch(ctx context.Context, st *store.Store, fs []store.File) []time.Time {
+	ids := make([]int64, len(fs))
+	for i, f := range fs {
+		ids[i] = f.ID
+	}
+	var got map[int64]int64
+	if err := st.ReadTxCtx(ctx, func(rd *store.Reader) (err error) {
+		got, err = rd.LastSeenByFile(ids)
+		return err
+	}); err != nil {
+		got = nil
+	}
+	out := make([]time.Time, len(fs))
+	for i, f := range fs {
+		out[i] = time.Unix(0, max(f.FirstSeen, got[f.ID]))
+	}
+	return out
+}
