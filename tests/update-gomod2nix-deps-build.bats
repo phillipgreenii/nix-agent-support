@@ -55,23 +55,37 @@ EOF
 }
 
 # fake_nix <toml-cache-entry...>: a `nix` stand-in that dispatches on argv.
-# `run ... generate` records what the REAL go reports from the package dir
-# (`go env GOWORK`, `go list -deps all`: the scope gomod2nix walks) and writes a
-# gomod2nix-layout toml with the given cachePackages; `eval` answers the system
-# and package-attr probes as for a library module (no package attr).
+# `build --print-out-paths` answers with a fake gomod2nix package whose WRAPPER
+# (bin/gomod2nix) fails the way the real one does, because it puts its own older go
+# first on PATH ("go.mod requires go >= ... (running go 1.24.5)"), while the unwrapped
+# binary beside it (bin/.gomod2nix-wrapped) records what the REAL go reports from the
+# package dir (`go env GOWORK`, `go list -deps all`: the scope gomod2nix walks) and writes
+# a gomod2nix-layout toml with the given cachePackages. `eval` answers the system and
+# package-attr probes as for a library module (no package attr).
 fake_nix() {
-  mkdir -p "$BATS_TEST_TMPDIR/shim"
+  local out="$BATS_TEST_TMPDIR/gomod2nix-out"
+  mkdir -p "$BATS_TEST_TMPDIR/shim" "$out/bin"
+  {
+    printf '#!%s\n' "$BASH"
+    printf 'echo "wrapper used: go.mod requires go >= 1.26.10 (running go 1.24.5; GOTOOLCHAIN=local)" >&2\n'
+    printf 'exit 1\n'
+  } >"$out/bin/gomod2nix"
+  {
+    printf '#!%s\n' "$BASH"
+    printf 'echo "$*" >>"%s/gomod2nix-called"\n' "$BATS_TEST_TMPDIR"
+    printf 'go env GOWORK >"%s/gowork"\n' "$BATS_TEST_TMPDIR"
+    printf 'go list -deps all >"%s/list-all"\n' "$BATS_TEST_TMPDIR"
+    printf "{ echo 'schema = 3'; echo 'cachePackages = ['\n"
+    local e
+    for e in "$@"; do printf "  echo \"  '%s',\"\n" "$e"; done
+    printf "  echo ']'; echo; echo '[mod]'; } >gomod2nix.toml\n"
+  } >"$out/bin/.gomod2nix-wrapped"
+  chmod +x "$out/bin/gomod2nix" "$out/bin/.gomod2nix-wrapped"
   {
     printf '#!%s\n' "$BASH"
     printf 'echo "$*" >>"%s/nix-called"\n' "$BATS_TEST_TMPDIR"
     printf 'case "$*" in\n'
-    printf '*generate*)\n'
-    printf '  go env GOWORK >"%s/gowork"\n' "$BATS_TEST_TMPDIR"
-    printf '  go list -deps all >"%s/list-all"\n' "$BATS_TEST_TMPDIR"
-    printf "  { echo 'schema = 3'; echo 'cachePackages = ['\n"
-    local e
-    for e in "$@"; do printf "    echo \"  '%s',\"\n" "$e"; done
-    printf "    echo ']'; echo; echo '[mod]'; } >gomod2nix.toml ;;\n"
+    printf '*print-out-paths*) echo "%s" ;;\n' "$out"
     printf '*currentSystem*) printf x86_64-linux ;;\n'
     printf '*hasAttr*) printf false ;;\n'
     printf '*) exit 99 ;;\n'
@@ -128,4 +142,12 @@ add_workspace_sibling() {
   [[ $output == *"Verifying plain go build ./... (module fixpkg)"* ]]
   [[ $output != *"go build ./... failed"* ]]
   [ -e "$BATS_TEST_TMPDIR/nix-called" ]
+}
+
+@test "gomod2nix generate runs the unwrapped binary, not the wrapper that pins an older go" {
+  fake_nix
+  run env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash "$SCRIPT" "$PKG"
+  [ "$status" -eq 0 ]
+  [[ $output != *"wrapper used"* ]]
+  grep -qx 'generate --with-deps' "$BATS_TEST_TMPDIR/gomod2nix-called"
 }

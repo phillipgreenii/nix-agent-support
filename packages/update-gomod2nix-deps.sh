@@ -70,7 +70,15 @@ fi
 
 echo ""
 echo "==> Regenerating gomod2nix.toml (--with-deps, gomod2nix ${GOMOD2NIX_REV})..."
-nix run "github:nix-community/gomod2nix/${GOMOD2NIX_REV}" -- generate --with-deps
+# Run the gomod2nix binary UNWRAPPED. Its nix wrapper (bin/gomod2nix) prepends the
+# go 1.24.5 it was built with to PATH, so `go mod download` inside it rejects every
+# module whose go directive is newer ("go.mod requires go >= 1.26.10 (running go
+# 1.24.5; GOTOOLCHAIN=local)") and the refresh panics. The wrapped binary beside it
+# uses the caller's PATH go, which is the repo's pinned toolchain.
+GOMOD2NIX_OUT="$(nix build --no-link --print-out-paths "github:nix-community/gomod2nix/${GOMOD2NIX_REV}#default" | tail -n 1)"
+GOMOD2NIX_BIN="${GOMOD2NIX_OUT}/bin/.gomod2nix-wrapped"
+[ -x "${GOMOD2NIX_BIN}" ] || GOMOD2NIX_BIN="${GOMOD2NIX_OUT}/bin/gomod2nix"
+"${GOMOD2NIX_BIN}" generate --with-deps
 
 # Gate the regenerated toml for EVERY module, library modules included (they
 # have no package build below to catch a bad toml), before anything commits it.

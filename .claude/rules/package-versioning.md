@@ -23,7 +23,7 @@ bump only via `update-locks.sh`. Authority: `phillipg-nix-repo-base` ADR 0006; s
 
 **Go packages** (`mkGoApp`/`mkGoBinary`) use the **gomod2nix engine** — pass
 `gomod2nixToml = ./gomod2nix.toml;`, commit that toml beside `go.mod`, and refresh deps with
-`packages/<pkg>/update-deps.sh` (= `go mod tidy && nix run github:nix-community/gomod2nix/<locked rev> -- generate --with-deps`;
+`packages/<pkg>/update-deps.sh` (= `go mod tidy` + the locked gomod2nix binary run UNWRAPPED (its wrapper pins an older go) with `generate --with-deps`;
 NOT `nix-update`; there is no `vendorHash` for this family). `--with-deps` is REQUIRED
 (`phillipg-nix-repo-base` ADR 0031): it writes the `cachePackages` list that primes the Go build
 cache, and a plain `generate` silently removes it. Every `packages/*/gomod2nix.toml` module has an

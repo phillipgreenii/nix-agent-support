@@ -78,7 +78,7 @@ fi
 
 # The shared updater: --with-deps and a pin equal to the locked gomod2nix rev.
 updater="${root}/packages/update-gomod2nix-deps.sh"
-if ! grep -Eq 'gomod2nix/\$\{GOMOD2NIX_REV\}" -- generate --with-deps' "${updater}"; then
+if ! grep -Eq 'gomod2nix/\$\{GOMOD2NIX_REV\}#default' "${updater}" || ! grep -Eq '"\$\{GOMOD2NIX_BIN\}" generate --with-deps' "${updater}"; then
   problems+=("update-gomod2nix-deps.sh does not run 'generate --with-deps' at the pinned GOMOD2NIX_REV")
 fi
 pinned="$(sed -n 's/^GOMOD2NIX_REV="\([0-9a-f]\{40\}\)"$/\1/p' "${updater}")"

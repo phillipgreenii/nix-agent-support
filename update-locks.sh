@@ -40,7 +40,31 @@ go_module_depth() {
 
 # Step bodies (run by ul_run_step in a subshell from the repo root).
 refresh_go_module() { (cd "packages/$1" && ./update-deps.sh); }
-refresh_go_module_with_bump() { (cd "packages/$1" && go get -u ./... && ./update-deps.sh); }
+# Each stage names itself on failure so the run's own output says which command broke
+# and with what error (the failing command's stderr is also teed above it by ul_run_step).
+refresh_go_module_with_bump() {
+  local mod="$1" rc=0 errf
+  errf="$(mktemp)"
+  (cd "packages/${mod}" && go get -u ./... 2>"${errf}") || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    cat "${errf}" >&2
+    echo "update-locks: ${mod}: 'go get -u ./...' failed (exit ${rc}); last error lines:" >&2
+    tail -n 5 "${errf}" >&2
+    rm -f "${errf}"
+    return "${rc}"
+  fi
+  rm -f "${errf}"
+  (
+    cd "packages/${mod}" && ./update-deps.sh 2>&1 | tee "${errf}" >&2
+    exit "${PIPESTATUS[0]}"
+  ) || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    echo "update-locks: ${mod}: './update-deps.sh' failed (exit ${rc}); last output lines:" >&2
+    tail -n 5 "${errf}" >&2
+  fi
+  rm -f "${errf}"
+  return "${rc}"
+}
 
 # Modules whose third-party deps are bumped (`go get -u ./...`) before regenerating.
 # Every OTHER module only gets `go mod tidy` + `gomod2nix generate --with-deps`: a
