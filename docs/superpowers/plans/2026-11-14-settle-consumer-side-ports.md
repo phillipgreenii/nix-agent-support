@@ -187,8 +187,17 @@ the full method list: `StageBook` has 16 methods, and each is named by a current
 `restore_conflict` hold in removal is a `CommitHeld`.
 
 The shell derives `covered` from data it already holds, never from a mode: after a byte settle it
-is the `FileGen` of each `RangeRec` in the committed `SettledCommit.Ranges`, in range order (the
-first element is where the `settle.partial-delete` fault point fires today); in removal and
+is the `FileGen` of each `RangeRec` in the committed `SettledCommit.Ranges`, in range order, with
+duplicates kept and no dedupe (today's `reclaim` calls `ReclaimLocked` once per range, and a
+generation with several ranges is reclaimed once per range; `ReclaimLocked` is idempotent, so the
+adapter repeats it harmlessly and the byte-settle `covered=` Detail lists a pair once per range); the
+shell drops a `FileGen` whose file is not among the conversation's files before the call, as
+`reclaim` skips it today. The `settle.partial-delete` fault point fires inside the real
+`RemoveCopies` adapter's loop, right after the first element of `covered` has been reclaimed (the
+shell does not fire it, because `RemoveCopies` is one port call and the point must leave the later
+copies undeleted, as `reclaim` does after `i == 0` today); the fake never fires it. Removal and
+extract call the same adapter, so the point now also fires after their first reclaimed element; no
+removal or extract test arms it (`slow_integration_test.go` arms it for a byte settle only). In removal and
 extract it is the distinct `{file, gen}` pairs of the session's archived ranges, skipping files of
 source `session-registry`, in range order, as `Remove` builds it today. No `StageBook` read returns
 a session's ranges, and none is added: the shell derives the pairs with a per-generation loop over
@@ -476,23 +485,23 @@ where the method has one, `ConvFiles.Session` for `WriteArchive`, and the empty 
 `clone` (the string values of `Durability` and `SettleMode`); counts are decimal; a pair with no
 value is written `key=` (so `covered=` for an empty list). This table is the whole vocabulary:
 
-| Port            | Method                 | Session                 | Detail                                            |
-| --------------- | ---------------------- | ----------------------- | ------------------------------------------------- |
-| `StageBook`     | `ClearStage`           | the session             | `reason=<reason> durability=<d>`                  |
-| `StageBook`     | `CommitHeld`           | the session             | `since=<time> reason=<reason> failures=<n>`       |
-| `StageBook`     | `CommitExtracting`     | the session             | `at=<time> plan_bytes=<n>`                        |
-| `StageBook`     | `CommitRemovalPending` | the session             | `at=<time> pending_bytes=<n> durability=<d>`      |
-| `StageBook`     | `CommitSettled`        | `SettledCommit.Session` | `at=<time> method=<mode> ranges=<n> clones=<n>`   |
-| `StageBook`     | `CommitRemoved`        | `RemovedCommit.Session` | `at=<time> path_closes=<n>`                       |
-| `StageBook`     | `CommitTornReset`      | `""`                    | `file=<id> gen=<n> at=<time>`                     |
-| `StageBook`     | `CommitTornFact`       | `""`                    | `file=<id> gen=<n> from=<n> to=<n> at=<time>`     |
-| `ArchiveWriter` | `WriteArchive`         | `ConvFiles.Session`     | `mode=<mode> files=<n>`                           |
-| `ArchiveWriter` | `NewGeneration`        | `""`                    | `file=<id> reason=<reason>`                       |
-| `ArchiveWriter` | `ReplaceCopy`          | `""`                    | `file=<id> gen=<n> tmp=<tmp>`                     |
-| `CopyRemover`   | `RemoveCopies`         | `""`                    | `covered=<file>:<gen>,<file>:<gen>` in call order |
-| `QuietFacts`    | `Newest`               | `""`                    | `files=<n>`                                       |
-| `QuietFacts`    | `OriginalSize`         | `""`                    | `file=<id>`                                       |
-| `QuietFacts`    | `TailMatches`          | `""`                    | `file=<id> offset=<n>`                            |
+| Port            | Method                 | Session                 | Detail                                                              |
+| --------------- | ---------------------- | ----------------------- | ------------------------------------------------------------------- |
+| `StageBook`     | `ClearStage`           | the session             | `reason=<reason> durability=<d>`                                    |
+| `StageBook`     | `CommitHeld`           | the session             | `since=<time> reason=<reason> failures=<n>`                         |
+| `StageBook`     | `CommitExtracting`     | the session             | `at=<time> plan_bytes=<n>`                                          |
+| `StageBook`     | `CommitRemovalPending` | the session             | `at=<time> pending_bytes=<n> durability=<d>`                        |
+| `StageBook`     | `CommitSettled`        | `SettledCommit.Session` | `at=<time> method=<mode> ranges=<n> clones=<n>`                     |
+| `StageBook`     | `CommitRemoved`        | `RemovedCommit.Session` | `at=<time> path_closes=<n>`                                         |
+| `StageBook`     | `CommitTornReset`      | `""`                    | `file=<id> gen=<n> at=<time>`                                       |
+| `StageBook`     | `CommitTornFact`       | `""`                    | `file=<id> gen=<n> from=<n> to=<n> at=<time>`                       |
+| `ArchiveWriter` | `WriteArchive`         | `ConvFiles.Session`     | `mode=<mode> files=<n>`                                             |
+| `ArchiveWriter` | `NewGeneration`        | `""`                    | `file=<id> reason=<reason>`                                         |
+| `ArchiveWriter` | `ReplaceCopy`          | `""`                    | `file=<id> gen=<n> tmp=<tmp>`                                       |
+| `CopyRemover`   | `RemoveCopies`         | `""`                    | `covered=<file>:<gen>,<file>:<gen>` in call order (duplicates kept) |
+| `QuietFacts`    | `Newest`               | `""`                    | `files=<n>`                                                         |
+| `QuietFacts`    | `OriginalSize`         | `""`                    | `file=<id>`                                                         |
+| `QuietFacts`    | `TailMatches`          | `""`                    | `file=<id> offset=<n>`                                              |
 
 `Port` is the exact string in the first column and `Method` the exact string in the second.
 
@@ -589,6 +598,14 @@ lives in the external `settle_test` package (it must import both `settle` and `s
 therefore introduces the external test package; phase 5 only moves the other tests into it.
 
 ## What stays real
+
+Not ported, and so real in every world: the `Recover` crash-recovery loop (it reads `AllRanges` and
+stays on the store), and the journal write `Extract` makes once per restored file, a
+`s.st.CommitCtx(ctx, recs...)` of a `store.TIdent` and a `store.TPath` record (extract.go, where
+the restored file's identity and path are recorded). That write is an explicit carve-out: it stays on
+the store, outside the ports, like the `Recover` loop; `StageBook` gets no method for it and stays at
+16 methods. A fake-world `Extract` test therefore runs the real store for that write, or stops
+before it.
 
 Only tests where the real system's own semantics are the thing under test keep a real store, copier,
 parser or file system. These are the real tier; they are expected to be a short list (the target is
@@ -808,6 +825,10 @@ flowchart TD
 - Add the fake for `StageBook` and `FileDirectory` (with its `Seeder`), which fills the `EffectLog`
   and `Call` types that phase 2b already declared; run
   `RunStageBookContract` and `RunFileDirectoryContract` against it.
+- Add one fake-only test, `TestFakeEffectLogDetails`, that drives each of the eight `StageBook`
+  writes against the fake and pins the exact `Detail` string of each against the table of "The
+  shared effect-log fake". It builds no real store: in the phase 3 row it counts as `added_other` 1 and
+  `added_real` 0.
 - Acceptance: both suites pass against the real store and the fake; the fake contains none of the forbidden
   durability constructs (the grep check in Risks); the fake has no method without a contract case; the measurement row satisfies
   `real_after = real_before` (the fake adds no real-harness test function) and reports
@@ -819,8 +840,10 @@ flowchart TD
 
 `Config.Store` and `Config.Copier` stay as the production wiring, so `serve` and `cmd` are unchanged;
 `Config` gains optional port overrides for tests. Every sub-phase has the same acceptance base: all
-existing tests pass without edits (the real adapters are the default); the `faults`, `crashsweep`,
-`integration` and `lockorder` tiers pass unchanged; the operation list recorded by `fsx.Recorder` for a byte settle and
+existing tests pass without edits, except the type-name edits of `decide_stage_test.go` and the
+`heldHasNewWrites` signature edit of `check_pure_test.go` that 4a owns (the real adapters are the default); the `crashsweep`,
+`integration` and `lockorder` tiers pass unchanged (the `faults.At` tests run inside the `crashsweep` and
+`integration` gates; there is no separate faults tier or gate); the operation list recorded by `fsx.Recorder` for a byte settle and
 a clone settle (and, from 4c, a removal and an extract) is identical before and after the sub-phase.
 
 - **4a, `QuietFacts` and the evaluate shell.** Moving `evaluate` onto `StageBook.Stage` retypes
@@ -828,18 +851,32 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   `Since time.Time`); this packet owns that retype, the `SinceNS`-to-`Since` conversion at every use
   (including the `heldHasNewWrites` call, which takes the held row's since time), and the type-name
   edits of `decide_stage_test.go` (`decideStage` table test), in a separate test-edit commit.
+  Files touched by 4a include `check_pure.go`: `heldHasNewWrites` changes its second parameter from
+  `sinceNS int64` to `since time.Time` (`newest.After(since)`), and `check_pure_test.go` is edited for
+  that signature.
   The `QuietFacts` recorder built in this packet implements all three methods (`Newest`,
   `OriginalSize`, `TailMatches`); only `Newest` is adapted in 4a, while `OriginalSize` and
   `TailMatches` (called from `check` through `appendOriginalFailure`) move in 4b with `check`.
   Add `QuietFacts` (both `Newest` adapters) and the
-  `StageBook`/`FileDirectory` reads and `ClearStage` in `evaluate`, `wake` and `where`. The ledger reads
+  `StageBook`/`FileDirectory` reads and `ClearStage` in `evaluate`, `wake` and `where`. A port read takes no ctx, so
+  `where.go`'s reads (`Stages`, `Stage`, `SettledOf`), which run on `s.st.WithContext(ctx)` today, keep
+  their deadline by construction: `WhereCtx` and `HeldCtx` build their `StageBook` for the call with
+  an unexported adapter constructor over that ctx-bound reader (the exported
+  `NewStoreStageBook(*store.Store)` stays the default for the shared one), so the deadline
+  binding is not lost for the real adapter; a `Config` override replaces it and ignores the ctx, as
+  the fake has nothing to cancel. The ledger reads
   of `changedAgainst` and its caller (`Stages`, `CopyOffsets`, `Generation`, the `ChangedSinceSettle`
   fact built in `evaluate`) and the ledger reads of the counts code (`ArchivedTo`, `TornTailOf` in
-  `counts.go`) move in 4a, onto `StageBook`; `changedAgainst` itself stays a pure function of its
+  `counts.go`) move in 4a, onto `StageBook`, and the `Generations` read of `sessionFacts` in
+  `counts.go` becomes a loop of `Generation(file, gen)` for `gen` 1 up to `FileRow.CurGen` (an
+  `ErrNotFound` generation is skipped), because `StageBook` has no `Generations` method; the
+  `Generations` reads of `settle.go` (the manifest build and `settleBytes`' archive loop) sit inside
+  `WriteArchive` and stay on the store inside the real adapter; `changedAgainst` itself stays a pure function of its
   `offset` closure. The two
   `Newest` adapters get distinct constructors (a run-lock one over the `seen` cache, a store-only one
   for the doctor, which MUST NOT take the run lock; the store-only adapter has no consumer in this plan
-  because the doctor is out of scope, so it is constructed and unit-tested only). Where `wake` and the counts read per-session
+  because the doctor is out of scope, so it is constructed and unit-tested only; that one unit test
+  builds a real store, so it counts in 4a's row as `added_real` 1 and `added_other` 0). Where `wake` and the counts read per-session
   ledger data in one read transaction today, this packet MUST either keep a batch read on `StageBook`
   (the method is named `SettledAndOffsets(sessions []string) (map[string]SettledRow, map[FileGen]int64, error)`;
   it is added by this plan against the 16-method limit, which becomes 17 only if the measurement
@@ -863,14 +900,29 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   the order and the lock. The ledger reads of `check` (`Generation`, `TornTailOf`, the torn-tail
   reset and fact commits it makes) move in 4b onto `StageBook`, and the `QuietFacts` calls of `check`
   (`OriginalSize` and `TailMatches`, through `appendOriginalFailure`) move onto the port in 4b;
-  `dirty.go` is not touched by any packet: it stays on the store and `Dirty` stays lock-free; the `ArchivedTo` reads of the byte
+  the hold read-modify-write of `hold` (`s.st.Stage(c.session)` before
+  `CommitHeld`) moves in 4b onto `StageBook.Stage`; `dirty.go` is not touched by any packet: it stays on the store and `Dirty` stays lock-free; the `ArchivedTo` reads of the byte
   archive code (`settleBytes` and the registry versions) stay inside the real `WriteArchive` adapter,
   not on the shell. `Config` gains optional overrides for `ArchiveWriter` and `CopyRemover` (nil means
   the real adapter over `Config.Copier`), so a test can supply a recorder.
+  This packet commits the shell effect-log order test: a fake-world byte settle and a clone settle
+  whose `EffectLog` snapshot is compared with the exact ordered `Call` slice of the crash-safety order
+  (`ClearStage` before the check, `WriteArchive` before `CommitSettled`, `RemoveCopies` after
+  `CommitSettled`; for clone, `WriteArchive`, `CommitSettled`, then `ReplaceCopy`). It is a required
+  committed test, not a throwaway check. Its measurement row counts the byte and the clone case as two
+  test functions, both `added_other` (they use the fake and build no real store), so `added_real` is 0
+  and `added_other` is 2 for that test.
 - **4c, removal and extract.** Move `Remove` and `Extract` onto `CommitRemovalPending`,
   `CommitRemoved`, `CommitExtracting`, the `restore_conflict` `CommitHeld` and `ClearStage` with the
   right `Durability`. This packet introduces the per-generation `covered` loop of "The ports" (`FilesOf`, then `ArchivedTo` per generation; no new `StageBook` method). The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
-  4c onto `StageBook`.
+  4c onto `StageBook`, and so do the other ledger reads of these two files: the `Stages` reads of
+  `remove.go` and the `Stage` and `SettledOf` reads of `extract.go` (the `RemovedCommit.PathCloses`
+  the removal builds come from `FileRow.Paths`, which `FileDirectory.FilesOf` returns from the
+  store's `CurrentPaths`). `Extract` keeps one write on the store, the `store.TIdent` and
+  `store.TPath` journal records it commits per restored file (see "What stays real"): that is
+  a carve-out, outside the ports, like the `Recover` loop. Acceptance for 4c: `Remove` and `Extract` write durably only
+  through `CommitRemovalPending`, `CommitRemoved`, `CommitExtracting`, `CommitHeld` and `ClearStage`,
+  except for that one `Extract` journal write, which stays on `s.st.CommitCtx`.
 
 ### Phase 5: migrate tests to the fake
 
@@ -957,7 +1009,7 @@ total. The packet report cites the row; it does not restate the numbers anywhere
 From `packages/pg-claude-code-recorder`, niced and in the background:
 `go test -p 4 ./internal/settle/... ./internal/serve/... ./internal/store/... ./internal/copier/...`,
 the same with `-race`, `go vet ./...`, `go vet -tags integration ./...`, and the tagged tiers
-(`integration`, `crashsweep`, `lockorder`, and `faults` where a test arms a point) after each of phases
+(`integration`, `crashsweep` and `lockorder`; the `faults.At` tests run inside the `crashsweep` and `integration` gates, and there is no separate faults gate) after each of phases
 2, 4a, 4b, 4c and 5, each through its own gate named in "What stays real". Pre-commit hooks pass on
 the changed files. The tagged tiers MUST NOT be pulled into the unit gate.
 
