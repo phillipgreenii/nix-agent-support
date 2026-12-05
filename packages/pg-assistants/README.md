@@ -434,7 +434,7 @@ What the tests cannot show, to check on the machine after a deploy:
 - `pg-assistants exit` writes `<state_dir>/exit-requests/<id>`, outside the session's `cwd`. If
   Claude's Bash sandbox is ever enabled for the sessions, it would block that write, so the
   assistant could not ask to stop. The session's `--allowed-tools 'Bash(pg-assistants exit)'`
-  answers only Claude's own permission prompt: any tool-approval layer in front of it (a
+  answers only Claude's own permission prompt (sessions also run `--permission-mode dontAsk --disallowed-tools AskUserQuestion`, so a prompt is denied, never waited on; ADR 0136): any tool-approval layer in front of it (a
   `PreToolUse` hook that approves or denies Bash commands) MUST also allow `pg-assistants exit`,
   or the request is refused and the session is stopped only by the ladder's time steps.
 

@@ -23,6 +23,7 @@ func TestLaunchArgv(t *testing.T) {
 	want := []string{
 		"/bin/zsh", "-l", "-i", "-c", `exec "$@"`, "/bin/zsh",
 		"/c/claude", "--allowed-tools", "Bash(pg-assistants exit)",
+		"--permission-mode", "dontAsk", "--disallowed-tools", "AskUserQuestion",
 		"--session-id", "u1", "--name", "Example A", "--model", "claude-sonnet-5-5",
 		"--effort", "medium", "--", "Resume your duties.",
 	}
@@ -167,6 +168,7 @@ func TestLaunchArgvAllowedTools(t *testing.T) {
 		"/bin/zsh", "-l", "-i", "-c", `exec "$@"`, "/bin/zsh",
 		"/c/claude", "--allowed-tools", "Bash(pg-assistants exit)",
 		"Read(//example/a/**)", "Read(//example/b/**)",
+		"--permission-mode", "dontAsk", "--disallowed-tools", "AskUserQuestion",
 		"--session-id", "u1", "--name", "Example A", "--model", "claude-sonnet-5-5",
 		"--effort", "medium", "--", "Resume your duties.",
 	}

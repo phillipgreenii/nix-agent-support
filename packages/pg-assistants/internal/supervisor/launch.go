@@ -23,16 +23,26 @@ var blankedMarkers = []string{
 	"CLAUDE_CODE_EXECPATH",
 }
 
+// NoPromptFlags make a session unable to stall on a question or a permission
+// prompt (nobody is attached to answer either): dontAsk denies what no allow
+// rule or hook approves instead of asking, and the question tool is removed.
+// The claude CLI rejects neither in an interactive session.
+var NoPromptFlags = []string{
+	"--permission-mode", "dontAsk",
+	"--disallowed-tools", "AskUserQuestion",
+}
+
 // LaunchArgv is an assistant's pane command:
 //
 //	<Shell> -l -i -c 'exec "$@"' <Shell> <Claude> --allowed-tools 'Bash(pg-assistants exit)' [<AllowedTools>...]
+//	  --permission-mode dontAsk --disallowed-tools AskUserQuestion
 //	  --session-id <id> --name <Name> --model <Model> --effort <Effort> -- <Prompt>
 //
 // Claude runs under the operator's login shell, started as an interactive
 // login shell, so the session gets the same startup files, PATH and session
 // variables as a terminal (launchd and tmux pass only a bare environment).
 // exec keeps the pane pid equal to the claude pid. --allowed-tools takes any
-// number of values, so it comes first, a single-value flag follows it, and --
+// number of values (so does --disallowed-tools), so each is followed by a flag, and --
 // ends the options so the prompt can never be read as one more tool rule.
 // Tokens are passed as they are: x/tmux escapes what tmux's parser needs.
 func LaunchArgv(p config.Paths, a config.Assistant, sessionID string) []string {
@@ -42,6 +52,7 @@ func LaunchArgv(p config.Paths, a config.Assistant, sessionID string) []string {
 		"--allowed-tools", ExitToolRule,
 	}
 	argv = append(argv, a.AllowedTools...)
+	argv = append(argv, NoPromptFlags...)
 	return append(
 		argv,
 		"--session-id", sessionID,
