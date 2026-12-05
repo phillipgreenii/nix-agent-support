@@ -71,12 +71,20 @@ func fromGitEntry(dir string) (string, bool) {
 }
 
 // fromPath handles a worktree directory that is gone: the repo is the
-// directory that holds `.worktrees/` (or `.claude/worktrees/`).
+// directory that holds `.worktrees/` (or `.claude/worktrees/`). The one
+// exception is a pg-gwm lease root, `<workspace>/.worktrees/<repo>/<lease>`:
+// when the directory holding `.worktrees/` exists but is not a repository (the
+// walk in Name already returned for one that is), it is a workspace root and
+// the repo is the component after `.worktrees`.
 func fromPath(cwd string) string {
 	parts := strings.Split(cwd, string(filepath.Separator))
 	for i := len(parts) - 1; i >= 2; i-- {
 		switch {
 		case parts[i-1] == ".worktrees" && parts[i-2] != "":
+			holder := string(filepath.Separator) + filepath.Join(parts[:i-1]...)
+			if st, err := os.Stat(holder); err == nil && st.IsDir() && parts[i] != "" {
+				return parts[i]
+			}
 			return parts[i-2]
 		case parts[i-1] == "worktrees" && parts[i-2] == ".claude" && i >= 3 && parts[i-3] != "":
 			return parts[i-3]

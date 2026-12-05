@@ -103,7 +103,21 @@ func Isolate(ctx context.Context, inner run.Runner, p Params) (Result, error) {
 	res := Result{Worktree: wt, Branch: branch, Isolation: IsolationLegacy}
 	res.Warning = diagnoseCanonical(ctx, r, repo, strings.TrimSpace(top.Stdout))
 
-	if gwm, _ := useGwm(ctx, r, repo, p.Isolation, timeout); gwm {
+	gwm, why := useGwm(ctx, r, repo, p.Isolation, timeout)
+	if !gwm && p.Isolation != IsolationLegacy {
+		// Auto mode fell back to the legacy .worktrees/<bead> path. That is
+		// silent only for a repo pg-gwm does not manage; when the config names
+		// the repo, the fallback hides a broken lease path (pg-gwm missing from
+		// PATH, a failing config check, an unwritable root), so say so.
+		if _, configured, _ := gwmRepoRoot(gwmConfigPath(), repo); configured {
+			note := "pg-gwm manages " + repo + " but isolation fell back to the legacy " + wt + " path: " + why
+			if res.Warning != "" {
+				res.Warning += "; "
+			}
+			res.Warning += note
+		}
+	}
+	if gwm {
 		res, err = isolateGwm(ctx, r, repo, p, res)
 		if err != nil {
 			return Result{}, err

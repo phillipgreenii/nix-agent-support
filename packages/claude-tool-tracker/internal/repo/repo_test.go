@@ -65,6 +65,25 @@ func TestRemovedWorktreeUsesPathLayout(t *testing.T) {
 	}
 }
 
+// A pg-gwm lease root is <workspace>/.worktrees/<repo>/<lease>: the workspace
+// is no repository, so a removed lease maps to the directory after .worktrees,
+// not to the workspace's own name.
+func TestRemovedGwmLeaseUsesRepoComponent(t *testing.T) {
+	ws := filepath.Join(t.TempDir(), "ws")
+	if err := os.MkdirAll(filepath.Join(ws, ".worktrees"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for cwd, want := range map[string]string{
+		filepath.Join(ws, ".worktrees", "alpha", "drain-x", "pkg"): "alpha",
+		filepath.Join(ws, ".worktrees", "alpha", "drain-x"):        "alpha",
+		filepath.Join(ws, ".worktrees"):                            "",
+	} {
+		if got := Name(cwd); got != want {
+			t.Errorf("Name(%q) = %q, want %q", cwd, got, want)
+		}
+	}
+}
+
 // cleanGitEnv is the environment without any GIT_* variable. A test that runs
 // inside a git hook inherits GIT_DIR and GIT_INDEX_FILE, which would point its
 // fixture git commands at the enclosing repository.

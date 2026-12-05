@@ -366,3 +366,54 @@ func mustReal(t *testing.T, p string) string {
 	}
 	return r
 }
+
+// noGwmRunner answers every pg-gwm call as a missing binary and sends the rest
+// to the real CLI.
+type noGwmRunner struct{}
+
+func (noGwmRunner) Run(ctx context.Context, name string, args []string, o run.Options) (run.Result, error) {
+	if name == "pg-gwm" {
+		return run.Result{ExitCode: 127}, errors.New("pg-gwm: executable file not found in $PATH")
+	}
+	return run.CLIRunner{}.Run(ctx, name, args, o)
+}
+
+// A repo the pg-gwm config names falls back to legacy loudly when pg-gwm is
+// unusable; an unconfigured repo and a forced legacy run stay silent.
+func TestGwm_fallbackIsLoudOnlyForConfiguredRepo(t *testing.T) {
+	repo := newRepo(t)
+	cfg := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(cfg, "pg-gwm"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	conf := fmt.Sprintf("[repos.%q]\nworktree-root = %q\n", repo, filepath.Join(t.TempDir(), "wt"))
+	if err := os.WriteFile(filepath.Join(cfg, "pg-gwm", "config.toml"), []byte(conf), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+
+	out, err := Isolate(context.Background(), noGwmRunner{}, Params{RepoPath: repo, BeadID: "pg2-w1", Actor: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Isolation != IsolationLegacy || !strings.Contains(out.Warning, "pg-gwm manages") || !strings.Contains(out.Warning, "executable file not found") {
+		t.Errorf("configured repo: out = %+v, want a legacy fallback warning naming the cause", out)
+	}
+
+	forced, err := Isolate(context.Background(), noGwmRunner{}, Params{RepoPath: repo, BeadID: "pg2-w2", Actor: "a", Isolation: IsolationLegacy})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(forced.Warning, "pg-gwm manages") {
+		t.Errorf("forced legacy warned: %q", forced.Warning)
+	}
+
+	other := newRepo(t)
+	quiet, err := Isolate(context.Background(), noGwmRunner{}, Params{RepoPath: other, BeadID: "pg2-w3", Actor: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(quiet.Warning, "pg-gwm manages") {
+		t.Errorf("unconfigured repo warned: %q", quiet.Warning)
+	}
+}
