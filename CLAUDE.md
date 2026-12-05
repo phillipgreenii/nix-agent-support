@@ -407,6 +407,19 @@ Checks: `test-hermes-darwin-module`, `test-hermes-observability`, `test-hermes-a
 `test-hermes-grafana-dashboard` and `test-grafana-dashboards-lint` (README section "Grafana dashboard
 (observability)").
 
+### Matrix Conduit (`phillipgreenii.programs.matrix-conduit`)
+
+`home/programs/matrix-conduit` is the local Matrix homeserver as an HM-scoped agent
+(`matrix-conduit`, label option `label`): loopback only, federation, update check, encryption and
+registration off, config a store file through `CONDUIT_CONFIG`. `serverName`, `users` (ordered, the
+first is the admin) and `wellKnownClient` have no site default. The start wrapper exports the
+registration token and the emergency password only while their 0600 files exist; `matrix-conduit-init`
+(accounts, `--reset <user>`) never puts a secret in argv. The first account registers WITHOUT
+`inhibit_login` (Conduit grants admin only on a logging-in registration) and its session is logged
+out at once. `darwin/modules/matrix-conduit` registers the raw log source (exact file) and the
+errors rule. Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
+`test-matrix-conduit-alert-rules`; opt-in `integration-checks.matrix-conduit-bootstrap` (real Conduit).
+
 ### pg-repo-runner alerts and dashboard
 
 `darwin/modules/pg-repo-runner` registers `packages/pg-repo-runner/grafana/alerting/alerts.yaml` (seven rules over

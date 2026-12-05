@@ -1,0 +1,4 @@
+2026-12-05T01:07:40.638912Z  WARN conduit::database: Created new rocksdb database with version 18
+2026-12-05T01:07:40.692283Z  WARN conduit::database: The Conduit account emergency password is set! Please unset it as soon as you finish admin account recovery!
+2026-12-05T01:09:12.004100Z  INFO conduit: Starting server
+2026-12-05T01:09:13.552210Z  WARN conduit::api::client_server::account: a message that merely mentions the word ERROR inside its text

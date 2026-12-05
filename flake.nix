@@ -14314,6 +14314,86 @@
               # query parses, and the raw-log pipelines against fixture lines.
               test-hermes-grafana-dashboard = hermesChecks.grafanaDashboard;
 
+              # home/programs/matrix-conduit and darwin/modules/matrix-conduit (the local Matrix
+              # homeserver): eval cases on the launchd registry stub, then the rendered config
+              # file itself (every setting, no secret).
+              test-matrix-conduit-eval =
+                let
+                  r = import ./tests/matrix-conduit-eval.nix { inherit lib pkgs launchdBackgroundBand; };
+                in
+                pkgs.runCommand "test-matrix-conduit-eval" { nativeBuildInputs = [ pkgs.gnugrep ]; } (
+                  if r.failures == [ ] then
+                    ''
+                      echo "ok: ${toString r.caseCount} eval cases"
+                      f=${r.configFile}
+                      for want in 'address = "127.0.0.1"' 'allow_federation = false' 'trusted_servers = []' \
+                        'allow_check_for_updates = false' 'allow_encryption = false' 'allow_registration = false' \
+                        'database_backend = "rocksdb"' 'server_name = "matrix.example.test"' \
+                        'database_path = "/example/home/.local/share/matrix-conduit"'; do
+                        grep -qF -- "$want" "$f" || { echo "rendered config lacks: $want" >&2; cat "$f" >&2; exit 1; }
+                      done
+                      if grep -qiE 'registration_token|emergency_password' "$f"; then
+                        echo "the rendered config names a secret key" >&2
+                        exit 1
+                      fi
+                      touch $out
+                    ''
+                  else
+                    ''
+                      echo "matrix-conduit eval cases failed: ${lib.concatStringsSep "; " r.failures}" >&2
+                      exit 1
+                    ''
+                );
+
+              # matrix-conduit-init puts no secret in argv (a recording curl on PATH).
+              test-matrix-conduit-argv =
+                pkgs.runCommand "test-matrix-conduit-argv"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.bash
+                      pkgs.coreutils
+                      pkgs.jq
+                      pkgs.gnugrep
+                      pkgs.gnused
+                    ];
+                    MC_INIT_SCRIPT = "${./home/programs/matrix-conduit/matrix-conduit-init.sh}";
+                  }
+                  ''
+                    bats --tap ${./tests/matrix-conduit-argv.bats} >argv.tap || { cat argv.tap; exit 1; }
+                    cat argv.tap
+                    touch $out
+                  '';
+
+              # Conduit's alert rule: logcli over fixture lines in Conduit's real output format.
+              test-matrix-conduit-alert-rules =
+                let
+                  r = import ./tests/matrix-conduit-eval.nix { inherit lib pkgs launchdBackgroundBand; };
+                  alerts = ./home/programs/matrix-conduit/alerting/matrix-conduit-alerts.yaml;
+                in
+                pkgs.runCommand "test-matrix-conduit-alert-rules"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bash
+                      pkgs.jq
+                      pkgs.yq-go
+                      pkgs.gnused
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                      pkgs.grafana-loki
+                    ];
+                  }
+                  ''
+                    export HOME="$TMPDIR"
+                    bash ${./packages/pg-connector/grafana}/check-loki-rules.sh ${alerts} ${./home/programs/matrix-conduit/alerting/rule-tests/loki}
+                    json="$(yq -o=json -I=0 '.' ${alerts})"
+                    [ "$(jq -r '[.groups[].rules[].uid] | join(",")' <<<"$json")" = matrix-conduit-errors ] || { echo "unexpected rule uids" >&2; exit 1; }
+                    jq -e '[.groups[].rules[].labels.severity] == ["warning"]' <<<"$json" >/dev/null || { echo "severity is not warning" >&2; exit 1; }
+                    jq -e --argjson ok '${builtins.toJSON r.allowedFolders}' '[.groups[].folder] | all(. as $f | $ok | index($f))' <<<"$json" >/dev/null || { echo "folder not allowed" >&2; exit 1; }
+                    jq -e '.groups[].rules[].data[0].model.expr | contains("service_name=\"matrix-conduit\"")' <<<"$json" >/dev/null || { echo "rule does not read the matrix-conduit source" >&2; exit 1; }
+                    touch $out
+                  '';
+
               # Gateway cron jobs (design 7.8): the declaration option and its cadence record, the
               # wake-gate scripts against fixture command outputs with the static rules and the
               # egress classifier, and the reconcile step against the real `hermes cron` CLI with
@@ -21622,6 +21702,42 @@
             # and `.hermes-gateway-login-absent`.
             hermes-gateway-login-present = mkHermesGatewayAuthIntegration "present";
             hermes-gateway-login-absent = mkHermesGatewayAuthIntegration "absent";
+
+            # matrix-conduit-init and the Conduit start wrapper against the REAL Conduit binary on
+            # a throwaway port, data directory and HOME (tests/matrix-conduit/bootstrap-integration.sh):
+            # registration opens only while the token file exists, a failing run still closes it,
+            # accounts register in order with no device, re-runs are no-ops, a wiped database
+            # re-registers, `--reset` round trips, leftovers are deleted, the log has no ESC bytes.
+            # Run by hand before landing a change to the module (V-4: NOT in `checks`):
+            # `nix build --no-link .#integration-checks.matrix-conduit-bootstrap`.
+            matrix-conduit-bootstrap =
+              let
+                r = import ./tests/matrix-conduit-eval.nix { inherit lib pkgs launchdBackgroundBand; };
+              in
+              pkgs.runCommand "matrix-conduit-bootstrap-integration"
+                {
+                  __darwinAllowLocalNetworking = true;
+                  nativeBuildInputs = [
+                    pkgs.bash
+                    pkgs.coreutils
+                    pkgs.curl
+                    pkgs.jq
+                    pkgs.gnugrep
+                    pkgs.gnused
+                    pkgs.procps
+                  ];
+                  # Conduit builds an HTTP client at start and fails without a certificate bundle
+                  # (the sandbox has none; a user session has the system's).
+                  SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+                  WRAPPER = pkgs.writeText "matrix-conduit-wrapper.sh" r.live.script;
+                  ENTRY_ENV = builtins.toJSON r.live.env;
+                  INIT = r.live.initCommand;
+                  SERVER_NAME = r.live.serverName;
+                }
+                ''
+                  bash ${./tests/matrix-conduit/bootstrap-integration.sh}
+                  touch $out
+                '';
 
             # pg-router-handlers INTEGRATION tier. ON DEMAND ONLY: build it by hand
             # when the handlers' process wiring, the real-ccpool adoption or the

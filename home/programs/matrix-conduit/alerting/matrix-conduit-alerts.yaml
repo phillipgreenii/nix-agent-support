@@ -1,0 +1,63 @@
+# Conduit (local Matrix homeserver) alert rules, registered by darwin/modules/matrix-conduit
+# through phillipgreenii.observability.alertRuleFiles. Delivery is Grafana's notification policy.
+#
+# "Conduit down" is not here: the launchd registry generates a liveness check for the agent.
+#
+# The rule reads the raw log source `matrix-conduit` (the exact file launchd writes Conduit's
+# output to). Conduit's tracing lines look like
+#   2026-12-05T01:07:40.638912Z  WARN conduit::database: ...
+#   2026-12-05T01:08:02.101377Z ERROR conduit::service::pdu: ...
+# (the wrapper sets NO_COLOR=1, so there are no ANSI codes). The rule counts ERROR lines.
+#
+# TESTS. check-loki-rules.sh of packages/pg-connector/grafana runs the pipeline under
+# `logcli --stdin` over rule-tests/loki/<uid>.positive.jsonl and .negative.jsonl.
+# Flake check test-matrix-conduit-alert-rules.
+#
+# The folder "Daemon Health" converges BY TITLE (never pin a folderUid: Grafana alerting
+# provisioning ignores it, grafana/grafana#125079).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: matrix-conduit
+    folder: Daemon Health
+    interval: 1m
+    rules:
+      - uid: matrix-conduit-errors
+        title: Matrix Conduit errors
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "Conduit logged an error in the last 10 minutes"
+          description: 'Conduit (the local Matrix homeserver) wrote at least one ERROR line to its log in the last 10 minutes. Read the last lines of the Conduit launchd log (the matrix-conduit-launchd directory in the state directory) or inspect with {service_name="matrix-conduit"} |~ "Z +ERROR ".'
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="matrix-conduit"} |~ "Z +ERROR " [10m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]

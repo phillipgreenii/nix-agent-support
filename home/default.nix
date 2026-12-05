@@ -40,6 +40,7 @@
     ./programs/pg-keep-awake
     ./programs/pg-assistants
     ./programs/hermes
+    ./programs/matrix-conduit
     ./programs/pg-git-lander
     ./programs/pg-review
     ./programs/pg-claude-code-recorder
