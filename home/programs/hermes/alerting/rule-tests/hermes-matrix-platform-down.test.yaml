@@ -1,0 +1,139 @@
+# promtool unit tests for the hermes-matrix-platform-down alert. Run by the flake check
+# test-hermes-alert-rules through packages/pg-connector/grafana/check-alert-rules.sh, which wraps
+# the Grafana rule's refId A as `alert: <uid>` with `expr: (<A>) < 1`, the rule's `for: 10m` and
+# its labels. hermes.platform.up carries the attribute hermes.platform, which the collector's OTLP
+# translation turns into the label hermes_platform; a running platform is 1, a fatal one 0.
+#
+# Time model: 30s steps. A dense self-scrape opens the sleep gate at about 4m, so a condition
+# present from the start fires at about 14m (gate plus the 10m `for`). `_` is an absent sample.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: matrix platform at 0 while the gateway is up fires with severity warning only
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="matrix",hermes_platform_state="fatal"}
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+      - eval_time: 18m
+        alertname: hermes-matrix-platform-down
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+
+  - name: matrix platform absent while other platforms report (gateway started without Matrix) fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="api_server",hermes_platform_state="running"}
+        values: "1x200"
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: hermes-matrix-platform-down
+        exp_alerts:
+          - exp_labels:
+              # absent() with a matcher carries the matcher's label onto its one-sample result
+              hermes_platform: matrix
+              severity: warning
+
+  - name: matrix platform running stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="matrix",hermes_platform_state="connected"}
+        values: "1x200"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+
+  - name: another platform down with matrix running stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="matrix",hermes_platform_state="connected"}
+        values: "1x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="api_server",hermes_platform_state="fatal"}
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+
+  # hermes-gateway-down owns a dead gateway: with the gateway gauge at 0 this rule stays quiet.
+  - name: gateway down (gauge 0) with the matrix platform at 0 does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "0x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="matrix",hermes_platform_state="fatal"}
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+
+  - name: gateway gauge absent (gateway not reporting) with matrix absent does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_cron_jobs_overdue{service_name="hermes",job="hermes"}
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+
+  - name: a platform blip shorter than the for never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="matrix",hermes_platform_state="fatal"}
+        values: "1x20 0x6 1x174"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+
+  # The host sleeps: Prometheus is suspended with it, and every series goes stale.
+  - name: sleeping host (self-scrape gone) with the platform at 0 does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x200"
+      - series: hermes_gateway_up{service_name="hermes",job="hermes"}
+        values: "1x20 _x200"
+      - series: hermes_platform_up{service_name="hermes",job="hermes",hermes_platform="matrix",hermes_platform_state="fatal"}
+        values: "0x20 _x200"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: hermes-matrix-platform-down
+        exp_alerts: []

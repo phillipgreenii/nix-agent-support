@@ -136,6 +136,10 @@ let
       bob = hermesUser { };
     };
   };
+  matrixOn = evalDarwin {
+    obsEnable = true;
+    users.alice = hermesUser { matrix.enable = true; };
+  };
   moved = evalDarwin {
     obsEnable = true;
     users.alice = hermesUser {
@@ -147,6 +151,7 @@ let
   obsOf = c: c.phillipgreenii.observability;
   hm = (hermesUser { }).phillipgreenii.programs.hermes;
   ruleFile = ../home/programs/hermes/alerting/hermes-alerts.yaml;
+  matrixRuleFile = ../home/programs/hermes/alerting/hermes-matrix-alerts.yaml;
   dashboardFile = ../home/programs/hermes/grafana/hermes.json;
   ruleFileText = builtins.readFile ruleFile;
   obsData = import ../home/programs/hermes/observability.nix { inherit lib; };
@@ -162,6 +167,14 @@ let
         "hermes-usage"
       ];
     alertRuleFileRegistered = (obsOf enabled).alertRuleFiles == [ ruleFile ];
+    # the Matrix alert rules (bot deaf, channel down) register only while matrix.enable is set
+    matrixAlertRulesRegisteredWhenMatrixEnabled =
+      (obsOf matrixOn).alertRuleFiles == [
+        ruleFile
+        matrixRuleFile
+      ];
+    matrixAlertRulesAbsentWhenMatrixDisabled =
+      !(builtins.elem matrixRuleFile (obsOf enabled).alertRuleFiles);
     dashboardRegistered =
       (obsOf enabled).dashboardProviders == {
         hermes = {

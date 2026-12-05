@@ -1,0 +1,4 @@
+2026-12-04 09:58:12,401 INFO gateway.run: inbound message accepted (platform=api_server)
+2026-12-04 09:58:13,017 WARNING plugins.platforms.matrix.adapter: Matrix: sync error: Request timed out — retrying in 5s
+2026-12-04 09:58:19,044 WARNING plugins.platforms.matrix.adapter: Matrix: sync error: HTTP 502 Bad Gateway — retrying in 5s
+2026-12-04 10:00:00,001 INFO hermes_decision_record: the model replied that the Matrix sync was healthy

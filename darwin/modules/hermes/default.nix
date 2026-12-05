@@ -46,7 +46,14 @@ in
       # Health (hermes_gateway_up, the cron scheduler heartbeat, overdue jobs) and the lapsed
       # Claude login; the metric names are the ones the OTLP translation produces, noted in the
       # file. The group's folder is "Daemon Health".
-      alertRuleFiles = [ ../../../home/programs/hermes/alerting/hermes-alerts.yaml ];
+      #
+      # The Matrix channel's two failure alerts (the bot gone deaf, the channel down or missing)
+      # register only while the Hermes user enables the Matrix channel.
+      alertRuleFiles = [
+        ../../../home/programs/hermes/alerting/hermes-alerts.yaml
+      ]
+      ++ lib.optional (hermes.matrix.enable or false
+      ) ../../../home/programs/hermes/alerting/hermes-matrix-alerts.yaml;
 
       # The dashboard (gateway health, cron runs, tokens, tool calls, decisions, notifications,
       # errors). Its folder converges with other "Claude Agents" dashboards by title; never pin a

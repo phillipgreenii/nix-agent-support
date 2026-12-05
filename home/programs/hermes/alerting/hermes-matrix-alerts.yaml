@@ -1,0 +1,116 @@
+# Hermes Matrix channel alert rules (design 7.10.6), registered by darwin/modules/hermes through
+# phillipgreenii.observability.alertRuleFiles ONLY while the home-manager user has
+# phillipgreenii.programs.hermes.matrix.enable set. They live in their own file so a machine
+# without the Matrix channel never carries them. Delivery is Grafana's notification policy.
+#
+# Two failure modes the channel has, one rule each:
+#
+#   hermes-matrix-sync-stopped (Loki). The bot goes DEAF: the Matrix adapter's sync loop
+#   (plugins/platforms/matrix/adapter.py, _sync_loop) catches a permanent auth error (a rejected
+#   or revoked access token: M_UNKNOWN_TOKEN, M_FORBIDDEN) and RETURNS, so nothing is ever read
+#   again, yet the platform still reports up. The one signal is the line the adapter logs once
+#   as it stops, `Matrix: permanent auth error, stopping sync: <exception>`, at ERROR level, so
+#   Hermes's logger writes it to errors.log (the raw log source hermes-errors). Operator ruling:
+#   a log alert, no patch "until we see a true problem". The line is written once and the loop
+#   never restarts by itself, so the window is long (1h) and the alert stays up for that hour;
+#   fix the token and restart the gateway. There is no host-awake guard: the rule fires on the
+#   log line alone, and a sleeping host writes no lines.
+#
+#   hermes-matrix-platform-down (metric). The channel is DOWN or MISSING: a startup auth failure,
+#   or a missing token file so the gateway started without Matrix. hermes.platform.up is exported
+#   per platform with the label hermes.platform (agent/monitoring/gateway_health.py), which the
+#   OTLP translation (see hermes-alerts.yaml) turns into hermes_platform_up{hermes_platform=...}.
+#   The series is absent when the platform never registered. The gateway-up condition keeps this
+#   rule quiet while the whole gateway is down (hermes-gateway-down owns that), and the same
+#   host-awake guard as hermes-gateway-down keeps a sleeping host quiet.
+#
+# TESTS. Same machinery as hermes-alerts.yaml (flake check test-hermes-alert-rules): promtool
+# over rule-tests/hermes-matrix-platform-down.test.yaml, logcli --stdin over
+# rule-tests/loki/hermes-matrix-sync-stopped.{positive,negative}.jsonl. The Loki fixtures are the
+# adapter's own log call formats, in the line shape of Hermes's logger.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: hermes-matrix
+    folder: Daemon Health
+    interval: 1m
+    rules:
+      - uid: hermes-matrix-sync-stopped
+        title: Hermes Matrix bot stopped listening
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hermes's Matrix adapter hit a permanent auth error and stopped syncing: the bot is deaf"
+          description: 'Hermes logged "Matrix: permanent auth error, stopping sync" in its errors.log in the last hour. The adapter''s sync loop has ended, so Hermes reads no Matrix message until the gateway restarts, while the platform may still report up. The bot''s access token was rejected: run `hermes-matrix-init` as the operator to mint a fresh token, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway). Inspect with {service_name="hermes-errors"} |= "Matrix: permanent auth error".'
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="hermes-errors"} |= "Matrix: permanent auth error, stopping sync" [1h]))'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+
+      - uid: hermes-matrix-platform-down
+        title: Hermes Matrix channel down
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "The Hermes Matrix channel is down or missing for over 10 minutes while the gateway is up"
+          description: 'hermes_platform_up{hermes_platform="matrix"} (OTLP gauge hermes.platform.up) has been 0, or has gone missing while the gateway reports up and the host is awake, for over 10 minutes: the Matrix adapter failed to connect at startup (an auth failure) or never started (a missing token file or room, so the gateway came up without Matrix). Run `hermes-matrix-init --status` as the operator to see which of the token, device and room is wrong, fix it with `hermes-matrix-init`, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway) and read errors.log and agent.log under HERMES_HOME/logs.'
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              expr: '(min(hermes_platform_up{hermes_platform="matrix"}) < 1 or absent(hermes_platform_up{hermes_platform="matrix"}) - 1) and on() (max(hermes_gateway_up) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]

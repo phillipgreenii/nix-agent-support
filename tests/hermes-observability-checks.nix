@@ -19,6 +19,7 @@ let
   # the globs the system-scope module REGISTERS (derived from the same option values the writers use)
   registered = darwin.enabled.phillipgreenii.observability.logSources;
   alertsFile = ../home/programs/hermes/alerting/hermes-alerts.yaml;
+  matrixAlertsFile = ../home/programs/hermes/alerting/hermes-matrix-alerts.yaml;
   alertDir = ../home/programs/hermes/alerting;
   pgConnectorGrafana = ../packages/pg-connector/grafana;
   tools = [
@@ -176,18 +177,30 @@ in
         export HOME="$TMPDIR"
         export HERMES_SITE=${site}
         alerts=${alertsFile}
+        matrix_alerts=${matrixAlertsFile}
         fail() { echo "FAIL: $*" >&2; exit 1; }
 
         echo "--- promtool (metric rules) and logcli (Loki rule)"
         bash ${pgConnectorGrafana}/check-alert-rules.sh "$alerts" ${alertDir}/rule-tests
         bash ${pgConnectorGrafana}/check-loki-rules.sh "$alerts" ${alertDir}/rule-tests/loki
+        echo "--- the Matrix rule file (registered only when Matrix is enabled)"
+        bash ${pgConnectorGrafana}/check-alert-rules.sh "$matrix_alerts" ${alertDir}/rule-tests
+        bash ${pgConnectorGrafana}/check-loki-rules.sh "$matrix_alerts" ${alertDir}/rule-tests/loki
         bash ${alertDir}/check-login-rule.sh "$alerts" ${alertDir}/rule-tests/loki
 
         echo "--- structure"
         json="$(yq -o=json -I=0 '.' "$alerts")"
         [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$json")" = hermes-claude-login-lapsed,hermes-cron-heartbeat-stale,hermes-cron-jobs-overdue,hermes-gateway-down ] ||
           fail "unexpected rule uids"
+        mjson="$(yq -o=json -I=0 '.' "$matrix_alerts")"
+        [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$mjson")" = hermes-matrix-platform-down,hermes-matrix-sync-stopped ] ||
+          fail "unexpected Matrix rule uids"
         jq -e '[.groups[].rules[].uid | length] | all(. <= 40)' <<<"$json" >/dev/null || fail "a uid is longer than 40"
+        jq -e '[.groups[].rules[].uid | length] | all(. <= 40)' <<<"$mjson" >/dev/null || fail "a Matrix uid is longer than 40"
+        jq -e '[.groups[].rules[] | select(.uid == "hermes-matrix-sync-stopped") | .data[0].model.expr | contains("service_name=\"hermes-errors\"")] | all' <<<"$mjson" >/dev/null ||
+          fail "the deaf-bot rule does not read the errors source"
+        jq -e '[.groups[].rules[] | select(.uid == "hermes-matrix-platform-down") | .data[0].model.expr | (contains("[5m]) >= 8") and contains("hermes_gateway_up"))] | all' <<<"$mjson" >/dev/null ||
+          fail "the channel-down rule lacks the host-awake guard or the gateway-up condition"
         jq -e --argjson ok '${builtins.toJSON allowedFolders}' '[.groups[].folder] | all(. as $f | $ok | index($f))' <<<"$json" >/dev/null ||
           fail "a folder is not one of the allowed ones"
         jq -e '[.groups[].rules[] | select(.labels.severity | IN("critical","error","warning","info") | not)] | length == 0' <<<"$json" >/dev/null ||
@@ -195,6 +208,7 @@ in
 
         echo "--- the metric names are Hermes's real gauges after the collector's OTLP translation"
         ${python} -I ${./hermes/alert_metrics_test.py} <<<"$json"
+        ALERT_WANT="hermes_platform_up hermes_gateway_up" ${python} -I ${./hermes/alert_metrics_test.py} <<<"$mjson"
 
         touch $out
       '';

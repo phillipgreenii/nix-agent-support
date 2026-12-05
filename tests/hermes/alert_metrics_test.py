@@ -27,14 +27,17 @@ for group in doc["groups"]:
         a = rule["data"][0]
         if a["datasourceUid"] != "prometheus":
             continue
-        read |= set(re.findall(r"\bhermes_[a-z0-9_]+", a["model"]["expr"]))
+        read |= set(re.findall(r"\bhermes_[a-z0-9_]+\b(?!=)", a["model"]["expr"]))
 
 unknown = read - translated
 assert not unknown, "rules read series Hermes does not export: %s" % sorted(unknown)
-want = {
-    "hermes_gateway_up",
-    "hermes_cron_scheduler_heartbeat_age_seconds",
-    "hermes_cron_jobs_overdue",
-}
+# A label name in a matcher (hermes_platform="matrix") is not a series: the lookahead skips it.
+# ALERT_WANT overrides the required set for a rule file that reads other gauges (the Matrix file).
+want = set(
+    os.environ.get(
+        "ALERT_WANT",
+        "hermes_gateway_up hermes_cron_scheduler_heartbeat_age_seconds hermes_cron_jobs_overdue",
+    ).split()
+)
 assert want <= read, "rules do not read: %s" % sorted(want - read)
 print("rules read:", ", ".join(sorted(read)))
