@@ -166,6 +166,7 @@
   "pkg/connectord/groupsvc/write.go"
   "pkg/connectord/keychain/fake.go"
   "pkg/connectord/keychain/keychain.go"
+  "pkg/connectord/keychain/observed.go"
   "pkg/connectord/keychain/security.go"
   "pkg/connectord/logger.go"
   "pkg/connectord/parentwatch/parentwatch.go"

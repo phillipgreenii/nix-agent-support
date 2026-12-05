@@ -168,6 +168,7 @@ func (d *daemon) startToken(ctx context.Context) origin.Refresher {
 	if kc == nil {
 		kc = keychain.Security{}
 	}
+	kc = keychain.Observed{Inner: kc, Connector: "jira", Rec: keychainRecorder{log: d.log.Log}}
 	th.guard = tokenguard.New(tokenguard.Config{
 		Keychain: kc, Store: th.store, Service: cfg.KeychainService, Account: cfg.KeychainAccount,
 		Clock: d.o.TokenClock, Timer: d.o.TokenTimer, Recorder: obs,
@@ -245,4 +246,14 @@ func (d *daemon) removeToken(context.Context) error {
 		d.log.Log("token_file_remove_failed", "error", err.Error())
 	}
 	return nil
+}
+
+// keychainRecorder logs one keychain_exec line per keychain read: connector,
+// service, op and result, never the password.
+type keychainRecorder struct {
+	log func(change string, kv ...any)
+}
+
+func (r keychainRecorder) Record(ev keychain.Event) {
+	r.log("keychain_exec", "connector", ev.Connector, "service", ev.Service, "op", ev.Op, "result", ev.Result)
 }

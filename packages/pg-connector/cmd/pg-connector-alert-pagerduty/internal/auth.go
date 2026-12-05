@@ -11,7 +11,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/connectord/keychain"
+	evlog "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/eventlog"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 	"github.com/phillipgreenii/x/cmdrun"
 )
@@ -60,7 +63,44 @@ type TokenResolver struct {
 
 // NewTokenResolver returns the production resolver (real Keychain, real env).
 func NewTokenResolver(getenv func(string) string) *TokenResolver {
-	return &TokenResolver{keychain: securityKeychain{}, getenv: getenv, cache: newTokenCache(getenv)}
+	return &TokenResolver{keychain: observedKeychain(securityKeychain{}, getenv), getenv: getenv, cache: newTokenCache(getenv)}
+}
+
+// Event log wiring for keychain execs: one line per `security` launch, naming
+// the connector, keychain service and op so a launch spike is attributable.
+const (
+	// ServiceName is the backend's state directory and log service name.
+	ServiceName = "pg-connector-alert-pagerduty"
+	// EventsEnv overrides the event log path; "off" disables it.
+	EventsEnv = "PG_CONNECTOR_ALERT_PAGERDUTY_EVENTS_FILE"
+	// connectorName and opResolve label the keychain events.
+	connectorName = "pagerduty"
+	opResolve     = "resolve"
+)
+
+// observedKeychain wraps kc so each exec appends one keychain_exec line to the
+// backend's event log (best effort; none when the log is disabled).
+func observedKeychain(kc Keychain, getenv func(string) string) Keychain {
+	return keychain.Observed{Inner: kc, Connector: connectorName, Rec: keychainEventLog{path: evlog.Resolve(getenv, EventsEnv, ServiceName)}}
+}
+
+type keychainEventLog struct{ path string }
+
+func (l keychainEventLog) Record(ev keychain.Event) {
+	if l.path == "" {
+		return
+	}
+	evlog.WriteBestEffort(l.path, 0, map[string]any{
+		"time":             time.Now().UTC().Format(time.RFC3339Nano),
+		"level":            "info",
+		"msg":              "keychain exec",
+		"service":          ServiceName,
+		"change":           "keychain_exec",
+		"connector":        ev.Connector,
+		"keychain_service": ev.Service,
+		"op":               ev.Op,
+		"result":           ev.Result,
+	})
 }
 
 // Resolve returns the API key: Keychain first (unless disabled), then the
@@ -70,7 +110,7 @@ func (r *TokenResolver) Resolve(ctx context.Context, cfg backendConfig) (string,
 		if tok := r.cache.get(cfg.KeychainService, cfg.KeychainAccount); tok != "" {
 			return tok, nil
 		}
-		if tok, err := r.keychain.Password(ctx, cfg.KeychainService, cfg.KeychainAccount); err == nil && tok != "" {
+		if tok, err := r.keychain.Password(keychain.WithOp(ctx, opResolve), cfg.KeychainService, cfg.KeychainAccount); err == nil && tok != "" {
 			r.cache.put(cfg.KeychainService, cfg.KeychainAccount, tok)
 			return tok, nil
 		}

@@ -301,7 +301,7 @@ func (g *Guard) RejectedAfterRetry() {
 func (g *Guard) read(ctx context.Context, reason string) (string, error) {
 	rctx, cancel := context.WithTimeout(ctx, ReadTimeout)
 	defer cancel()
-	tok, err := g.kc.Password(rctx, g.svc, g.acc)
+	tok, err := g.kc.Password(keychain.WithOp(rctx, reason), g.svc, g.acc)
 	g.mu.Lock()
 	g.hasRead, g.lastRead = true, g.clock.Now()
 	g.mu.Unlock()
