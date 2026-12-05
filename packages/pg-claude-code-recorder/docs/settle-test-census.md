@@ -96,7 +96,7 @@ go run ./scripts/settlecensus -closure TestHeldToLive | rg -P 'hold\(|settleLock
 - **How a test is matched to the real helpers.** A test builds a real harness when its closure (the
   transitive set above, not only its own body) matches this rg over the printed closure, so a call to
   `newEnv`, `newRemoveEnv` or `store.Open` made by a helper counts:
-  `(^|[^A-Za-z0-9_.])(newEnv\b|newRemoveEnv\b|store\.Open|copier\.New|parser\.New|settletest\.)`. A test
+  `(^|[^A-Za-z0-9_.])(newEnv\b|newRemoveEnv\b|store\.Open|copier\.New|parser\.New|settletest\.RealFactory)`. A test
   whose only file-system use is `t.TempDir()` or plain `os` calls does not count by that alone. The
   real count adds the tests of the real-OS-semantics group (`real:os-semantics` in the subjects file)
   that do not match it, such as the lsof cancellation test.
@@ -127,12 +127,12 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 130 |
+| default | 133 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 193 |
+| total | 196 |
 
 Real count (live, every test function): 160
 
@@ -355,3 +355,4 @@ unclassified: 0
 | 1b decideAfterCheck         | 191 (default 128, integration 56, crashsweep 4, lockorder 2, soak 1) | 128       | 158         | 158        | 0     | 0          | 1           | -             | -             | 6.52 s                         | 33.56 s                        | 19.78 (plain), 19.78 (-race)                        |
 | 2a ports and store adapters | 191 (default 128, integration 56, crashsweep 4, lockorder 2, soak 1) | 128       | 158         | 158        | 0     | 0          | 0           | -             | -             | 13.70 s                        | 106.63 s                       | 13.55 (plain), 12.82 (-race)                        |
 | 2b contract suites, Seeder  | 193 (default 130, integration 56, crashsweep 4, lockorder 2, soak 1) | 130       | 158         | 160        | 0     | 2          | 0           | 10            | -             | 11.35 s (baseline 10.29 s)     | 93.54 s (baseline 66.07 s)     | 35.84 (plain), 32.62 (-race); baseline 49.65, 45.66 |
+| 3 fake world, effect log    | 196 (default 133, integration 56, crashsweep 4, lockorder 2, soak 1) | 133       | 160         | 160        | 0     | 0          | 3           | 11            | 11            | 20.64 s (baseline not re-run)  | 147.16 s (baseline not re-run) | 60.24 (plain), 54.77 (-race)                        |

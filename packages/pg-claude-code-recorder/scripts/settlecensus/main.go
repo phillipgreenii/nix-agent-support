@@ -48,7 +48,7 @@ var tagSets = []string{"integration", "crashsweep", "lockorder", "soak"}
 var condA = regexp.MustCompile(`(^|[^A-Za-z0-9_.])(os\.|fs\.|sql\.|store\.Open|store\.Store|copier\.|settletest\.|fsx\.|newEnv\b|newRemoveEnv\b)`)
 
 // realRE marks a test that builds a real store, copier or parser.
-var realRE = regexp.MustCompile(`(^|[^A-Za-z0-9_.])(newEnv\b|newRemoveEnv\b|store\.Open|copier\.New|parser\.New|settletest\.)`)
+var realRE = regexp.MustCompile(`(^|[^A-Za-z0-9_.])(newEnv\b|newRemoveEnv\b|store\.Open|copier\.New|parser\.New|settletest\.RealFactory)`)
 
 // decideRE fills the subject column of a core-table row.
 var decideRE = regexp.MustCompile(`hold\(|settleLocked|settleBytes|settleClone|check_passed|(?i:regen)`)

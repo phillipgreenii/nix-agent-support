@@ -316,6 +316,20 @@ func RunFileDirectoryContract(t *testing.T, factory Factory) {
 		}
 	})
 
+	t.Run("CommitRemoved closes the named paths of a file", func(t *testing.T) {
+		w, seed := factory(t)
+		seed.PlaceFile("s", settle.FileRow{ID: 6, Source: "claude-transcript", Mode: "append", LastSize: 5, Paths: []string{"proj/x.jsonl", "proj/y.jsonl"}})
+		mustNoErr(t, w.Book.CommitRemoved(ctxBG, settle.RemovedCommit{
+			Session: "s", At: base, Plan: []byte(`{}`),
+			PathCloses: []settle.PathClose{{File: 6, Path: "proj/x.jsonl"}},
+		}))
+		got, err := w.Files.FilesOf("s")
+		mustNoErr(t, err)
+		if len(got) != 1 || !reflect.DeepEqual(got[0].Paths, []string{"proj/y.jsonl"}) {
+			t.Fatalf("FilesOf after a path close = %+v", got)
+		}
+	})
+
 	t.Run("an unknown id or session returns an empty list, not an error", func(t *testing.T) {
 		w, _ := factory(t)
 		files, err := w.Files.FilesOf("no-such-session")

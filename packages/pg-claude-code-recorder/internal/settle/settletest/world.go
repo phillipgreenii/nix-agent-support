@@ -37,14 +37,16 @@ type Seeder interface {
 // Factory builds a fresh World and its Seeder for the calling test.
 type Factory func(t *testing.T) (World, Seeder)
 
-// Call is one recorded effect: the port and method called and its arguments.
+// Call is one entry of the effect log. All four fields are plain strings so a
+// test compares a whole slice with one literal.
 type Call struct {
-	Port   string
-	Method string
-	Args   []any
+	Port    string // the interface name
+	Method  string // the Go method name, exactly as in the interface
+	Session string // the session argument; "" for a call that has none
+	Detail  string // a stable summary: space-separated key=value pairs, one format per method
 }
 
-// EffectLog is the ordered log of effect calls. It carries no fake behavior.
+// EffectLog is the ordered log of effect calls. The fake world appends to it.
 type EffectLog struct {
 	mu    sync.Mutex
 	Calls []Call
