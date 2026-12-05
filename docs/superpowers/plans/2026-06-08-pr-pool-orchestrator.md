@@ -4,7 +4,7 @@
 
 **Goal:** A standalone bash orchestrator (`pr-pool.sh`) that finds my open `process-feedback:` cycles in the `zr` bead db and, per cycle, dispatches an interactive `claude` into a tmux pane, send-keys a nudge to run the `pg-pr-process-feedback` skill, waits for the cycle to close, and loops — replacing the gas-city supervisor's materialize loop.
 
-**Architecture:** One bash script of small, independently-testable functions (`precheck`, `discover_cycles`, `dispatch`, `wait_ready`, `send_nudge`, `wait_done`, `main`). External CLIs (`bd`, `pg-pr`, `tmux`, `claude`, `uuidgen`) are stubbed on `$PATH` in bats tests; the script ends with `main "$@"` which the test loader seds off so functions are callable in isolation. Run from the ziprecruiter monorepo root; `BEADS_DIR`/`WORKSPACE_ROOT` are unset once at the top so `bd`/`pg-pr` (here and in the dispatched pane, which inherits this env) resolve to the monorepo's `zr` `.beads`.
+**Architecture:** One bash script of small, independently-testable functions (`precheck`, `discover_cycles`, `dispatch`, `wait_ready`, `send_nudge`, `wait_done`, `main`). External CLIs (`bd`, `pg-pr`, `tmux`, `claude`, `uuidgen`) are stubbed on `$PATH` in bats tests; the script ends with `main "$@"` which the test loader seds off so functions are callable in isolation. Run from the example-org monorepo root; `BEADS_DIR`/`WORKSPACE_ROOT` are unset once at the top so `bd`/`pg-pr` (here and in the dispatched pane, which inherits this env) resolve to the monorepo's `zr` `.beads`.
 
 **Tech Stack:** bash, bats (tests), `tmux` (dedicated `-L pgpool` socket), `bd`/`pg-pr` CLIs, `jq`. Packaged into the `pgii-pr-support` nix pack; tested via a flake check mirroring `test-pgii-pack-dolt-hacks-bats`.
 
@@ -184,7 +184,7 @@ Append to `pr-pool.bats`:
 
 ```bash
 @test "discover_cycles: returns only cycles whose parent PR author is me" {
-  export SELF_LOGIN="phillipgziprecruiter"
+  export SELF_LOGIN="example-login"
   # bd list -> two process-feedback cycles (mine zr-mine, team zr-team) + noise.
   # bd show zr-mine -> parent zr-prm ; bd show zr-team -> parent zr-prt.
   # bd show zr-prm -> author me ; bd show zr-prt -> author someone-else.
@@ -194,7 +194,7 @@ case "$1 $2" in
     echo "[{\"id\":\"zr-mine\",\"title\":\"process-feedback: o/r#1\",\"status\":\"open\",\"issue_type\":\"task\"},{\"id\":\"zr-team\",\"title\":\"process-feedback: o/r#2\",\"status\":\"open\",\"issue_type\":\"task\"},{\"id\":\"zr-x\",\"title\":\"other task\",\"status\":\"open\",\"issue_type\":\"task\"}]" ;;
   "show zr-mine") echo "{\"id\":\"zr-mine\",\"parent\":\"zr-prm\"}" ;;
   "show zr-team") echo "{\"id\":\"zr-team\",\"parent\":\"zr-prt\"}" ;;
-  "show zr-prm")  echo "{\"id\":\"zr-prm\",\"metadata\":{\"author\":\"phillipgziprecruiter\",\"pr_number\":1}}" ;;
+  "show zr-prm")  echo "{\"id\":\"zr-prm\",\"metadata\":{\"author\":\"example-login\",\"pr_number\":1}}" ;;
   "show zr-prt")  echo "{\"id\":\"zr-prt\",\"metadata\":{\"author\":\"someone-else\",\"pr_number\":2}}" ;;
 esac'
   load_script
@@ -690,7 +690,7 @@ Verify the building blocks (no script sourcing) from the monorepo root with the
 `.envrc` taint scrubbed:
 
 ```bash
-cd /Volumes/ziprecruiter/monorepo
+cd /Volumes/org/monorepo
 env -u BEADS_DIR -u WORKSPACE_ROOT bash -c '
   echo "self_login: $(pg-pr config show --json | jq -r .self_login)"
   bd list --type=task --status=open --json --limit 0 \
@@ -698,14 +698,14 @@ env -u BEADS_DIR -u WORKSPACE_ROOT bash -c '
 '
 ```
 
-Expected: `self_login: phillipgziprecruiter` and a non-zero cycle count (these are exactly what `resolve_self` + `discover_cycles` consume). If `self_login` is empty, `discover_cycles` will error out by design.
+Expected: `self_login: example-login` and a non-zero cycle count (these are exactly what `resolve_self` + `discover_cycles` consume). If `self_login` is empty, `discover_cycles` will error out by design.
 
 - [x] **Step 3: Full run against ONE cycle, watching the pane**
 
 Run:
 
 ```bash
-cd /Volumes/ziprecruiter/monorepo
+cd /Volumes/org/monorepo
 PR_POOL_MAX=1 \
 PR_POOL_SKILL_MD="$(realpath ~/phillipg_mbp/phillipgreenii-nix-agent-support/packages/pg-pr-plugin/share/pg-pr-plugin/skills/pg-pr-process-feedback/SKILL.md)" \
   ~/phillipg_mbp/phillipgreenii-nix-agent-support/packages/pgii-pack-pr-support/pack-src/scripts/pr-pool.sh

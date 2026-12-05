@@ -9,7 +9,7 @@
 
 ## 1. Problem
 
-The pg-router review worker is told to "Post a PENDING review (no approve/request-changes event)" **[code]** (`phillipg-nix-ziprecruiter/modules/zm/pg-router/review-prompt.txt`). Nothing ever submits that review. GitHub permits one PENDING review per user per PR, and `pg-pr review submit|post` refuses to post when one already exists **[code]** (`packages/pg-pr/cmd/pg-pr/review.go`, `postStaged` -> `skipExistingPendingReview`; detection in `pkg/provider/vcs/github/pending.go`, GraphQL `reviews(states:[PENDING])`, fail-closed).
+The pg-router review worker is told to "Post a PENDING review (no approve/request-changes event)" **[code]** (`org-nix-repo/modules/zm/pg-router/review-prompt.txt`). Nothing ever submits that review. GitHub permits one PENDING review per user per PR, and `pg-pr review submit|post` refuses to post when one already exists **[code]** (`packages/pg-pr/cmd/pg-pr/review.go`, `postStaged` -> `skipExistingPendingReview`; detection in `pkg/provider/vcs/github/pending.go`, GraphQL `reviews(states:[PENDING])`, fail-closed).
 
 Consequence: on the next head the worker cannot post, hands the bead back, and improvises a "Human: unblock stuck pending review" bead. `review-pr` beads never reach a terminal state.
 

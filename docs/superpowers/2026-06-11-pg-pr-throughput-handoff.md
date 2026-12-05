@@ -14,7 +14,7 @@ Per-PR refresh throughput collapsed under the bd/dolt backend. Root cause was fo
 
 1. The per-PR path dropped the bulk fetch → re-ran workspace-wide bd work per PR. (Fixed: async maintenance goroutine + fetch-enrichment-once + threaded bead id.)
 2. The **dominant** cost was `processFeedback`'s feedback **dedup**: per upstream event it called `findFeedbackForPR` → `ListChildrenOfPR` + per-cycle `ListFeedback`, and `ListFeedback(cycleID, …)` internally does a **per-bead `isChildOf` (`bd dep list`) scan over every feedback bead in the workspace** (`F = 475` live). So dedup was `O(events × cycles × F)` bd subprocesses per PR. (Fixed in two steps: hoisted dedup out of the per-event loop, then replaced it with a single scoped `bd dep tree <pr> --direction=up --json` via `beads.Client.PRFeedbackFingerprints`.)
-3. A concurrent change (`d33eb0b`, not ours) repointed the beads **dolt server** to the local nix one (`127.0.0.1:25252`, `~/.local/share/beads-dolt`). Note bd's git metadata ops still run against `/Volumes/ziprecruiter/monorepo/.beads` (observed `git -C /Volumes/.../.beads rev-parse` per call) — whether that path is slow is **unverified and not the point**; the bottleneck is the per-first-pass-scan call COUNT (`O(F)`), not per-call latency.
+3. A concurrent change (`d33eb0b`, not ours) repointed the beads **dolt server** to the local nix one (`127.0.0.1:25252`, `~/.local/share/beads-dolt`). Note bd's git metadata ops still run against `/Volumes/org/monorepo/.beads` (observed `git -C /Volumes/.../.beads rev-parse` per call) — whether that path is slow is **unverified and not the point**; the bottleneck is the per-first-pass-scan call COUNT (`O(F)`), not per-call latency.
 
 ### ⚠️ Most likely remaining bottleneck (check this first if still slow)
 
@@ -70,7 +70,7 @@ pid=$(pgrep -f '[p]g-pr sync --daemon'); ps -axo ppid,etime,command | awk -v p=$
 If you need to inspect the monorepo beads directly (it's now on the nix dolt server):
 
 ```bash
-cd /Volumes/ziprecruiter/monorepo
+cd /Volumes/org/monorepo
 env -u BEADS_DIR -u WORKSPACE_ROOT bd <cmd>   # env -u avoids .envrc leak; bd resolves the .beads workspace here
 ```
 

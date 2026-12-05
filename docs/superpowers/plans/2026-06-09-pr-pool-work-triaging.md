@@ -569,7 +569,7 @@ Replace the existing `discover_cycles` test with discovery tests against `bd rea
 
 ```bash
 @test "discover: feedback route tags my process-feedback cycles (via bd ready)" {
-  export SELF_LOGIN="phillipgziprecruiter"
+  export SELF_LOGIN="example-login"
   make_stub bd '
 case "$1" in
   ready)
@@ -581,7 +581,7 @@ case "$1" in
     case "$2" in
       zr-mine) echo "{\"id\":\"zr-mine\",\"parent\":\"zr-prm\"}" ;;
       zr-team) echo "{\"id\":\"zr-team\",\"parent\":\"zr-prt\"}" ;;
-      zr-prm)  echo "{\"id\":\"zr-prm\",\"metadata\":{\"author\":\"phillipgziprecruiter\",\"pr_number\":1}}" ;;
+      zr-prm)  echo "{\"id\":\"zr-prm\",\"metadata\":{\"author\":\"example-login\",\"pr_number\":1}}" ;;
       zr-prt)  echo "{\"id\":\"zr-prt\",\"metadata\":{\"author\":\"someone-else\",\"pr_number\":2}}" ;;
       *) echo "{}" ;;
     esac ;;

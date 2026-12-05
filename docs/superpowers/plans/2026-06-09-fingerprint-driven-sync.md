@@ -42,7 +42,7 @@
 - `internal/sync/daemon.go` — rewrite the loop into detector-tick + workers + owner; `DefaultDaemonInterval` 10m → 60s; atomic `ReplaceCfg`.
 - `internal/telemetry/metrics.go` — retire `pg_pr_last_sync_success_timestamp_seconds`; add fingerprint/queue/graphql metrics; add `group` label to `SyncPRDuration`.
 - `cmd/pg-pr/sync.go` — `--interval` default 10m → 60s.
-- `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix` — `interval` 5m → 1m.
+- `org-nix-repo/darwin/services/pg-pr-sync/default.nix` — `interval` 5m → 1m.
 - `phillipgreenii-nix-support-apps/darwin/modules/observability/dashboards/pg-pr-ops.json` — repoint freshness panel + add panels.
 - `docs/adr/index.md` — add the 0012 row.
 
@@ -1519,7 +1519,7 @@ git commit -m "feat(pg-pr): fingerprint-driven daemon loop with workers + snapsh
 **Files:**
 
 - Modify: `cmd/pg-pr/sync.go`
-- Modify: `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix`
+- Modify: `org-nix-repo/darwin/services/pg-pr-sync/default.nix`
 
 - [ ] **Step 1: Change the flag default**
 
@@ -1537,7 +1537,7 @@ Expected: shows `default "60s"`.
 
 - [ ] **Step 3: Change the launchd service interval**
 
-In `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix`, change the `interval` option default:
+In `org-nix-repo/darwin/services/pg-pr-sync/default.nix`, change the `interval` option default:
 
 ```nix
     interval = lib.mkOption {
@@ -1552,13 +1552,13 @@ In `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix`, change th
 ```bash
 git add cmd/pg-pr/sync.go
 git commit -m "feat(pg-pr): default daemon interval to 60s (fingerprint cadence)"
-# then in the ziprecruiter repo:
-git -C ../../../phillipg-nix-ziprecruiter add darwin/services/pg-pr-sync/default.nix
-git -C ../../../phillipg-nix-ziprecruiter commit -m "feat(pg-pr-sync): fingerprint poll interval 5m -> 1m"
+# then in the example-org repo:
+git -C ../../../org-nix-repo add darwin/services/pg-pr-sync/default.nix
+git -C ../../../org-nix-repo commit -m "feat(pg-pr-sync): fingerprint poll interval 5m -> 1m"
 ```
 
 > The `pg-pr` package source lives in `phillipgreenii-nix-agent-support`; the
-> launchd service lives in `phillipg-nix-ziprecruiter`. Commit each in its own
+> launchd service lives in `org-nix-repo`. Commit each in its own
 > repo. Do not push unless asked.
 
 ---

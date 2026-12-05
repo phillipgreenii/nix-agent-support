@@ -3,7 +3,7 @@
 Status: approved for implementation
 Date: 2026-09-22
 
-Note (2026-11-19): the deployment-specific role names in this spec were neutralized (`drain-alt`, `alt-escalation-triager`) under the CLAUDE.md Public Repository rule; operator ruling (Phillip, 2026-11-17): "only nix-ziprecruiter can refer to zr specific things".
+Note (2026-11-19): the deployment-specific role names in this spec were neutralized (`drain-alt`, `alt-escalation-triager`) under the CLAUDE.md Public Repository rule; operator ruling (Phillip, 2026-11-17): "only nix-org can refer to zr specific things".
 
 ## Purpose
 
@@ -22,20 +22,20 @@ directly (including answering a stuck `needs_input` ccpool session), leaves it f
 with new findings appended, or hands it to a human by swapping the `escalated` label for `human`.
 
 This keeps the expensive part (an actual Claude session) gated behind a real finding, the same
-two-phase shape `local-alert-triage` (`phillipg-nix-ziprecruiter`, merged 2026-09-21) already
+two-phase shape `local-alert-triage` (`org-nix-repo`, merged 2026-09-21) already
 validated for Grafana alerts generally — this design is the pg-router/ccpool-specific,
 scheduled counterpart, reusing that precedent's conventions rather than duplicating its Grafana
 plumbing.
 
 ## Precedent this design follows
 
-- **`local-alert-triage`** (`phillipg-nix-ziprecruiter/modules/local-alert-triage`, bead
+- **`local-alert-triage`** (`org-nix-repo/modules/local-alert-triage`, bead
   `pg2-kv9ps`, merged): the closest existing thing. This design borrows its exit-code convention
   (`0`/`2`/`3`/`4`, see `lat-survey/tests/test-lat-survey-exit-codes.bats`), its fingerprint
   scheme for Grafana findings (`<rule-uid>|<sorted key=value labels>` plus a semicolon-joined
   alias field so a rule rename doesn't spawn a duplicate), and its no-duplicate/no-op-update
   philosophy, verbatim where the shape matches.
-- **`desk-heartbeat`** (`phillipg-nix-ziprecruiter/modules/zm/default.nix`): the query/role split
+- **`desk-heartbeat`** (`org-nix-repo/modules/zm/default.nix`): the query/role split
   this design's two probes mirror exactly — a trivial periodic `[[query]]` that only produces a
   timestamp item, bound to a `type = "command"` `[[role]]` where the real work actually runs.
 - **`feedback`/`worker`/`review`** (same file): the `type = "ccpool"` role shape the
@@ -137,7 +137,7 @@ escalated-work --beads-dir <path>` already has a working `--beads-dir` flag (the
 
 **Label**: every bead this system creates carries `escalated`. Deliberately not a generic label
 like `alert` or `ccpool` — those risk another agent or process picking it up for an unrelated
-reason (the operator's original objection). Repo label (`agent-support` vs. `ziprecruiter`, both
+reason (the operator's original objection). Repo label (`agent-support` vs. `example-org`, both
 repos' own `CLAUDE.md` require one) is **not** set by either probe — it is a judgment call
 (is this a tool bug or a deployment/config issue?) reserved for the triager's first pass, not the
 deterministic probe filing the bead.
@@ -342,7 +342,7 @@ different metric than `pg_router_failures_total`, which is the only one `alerts.
 ## Two trackers, one role: the escalation-triager
 
 **Triggering**: a new named query in `pg-connector-issue-beads.queries`
-(`phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`):
+(`org-nix-repo/machines/phillipg-mbp-02/default.nix`):
 
 ```nix
 pg-connector-issue-beads.queries.escalated-work = "ready --label escalated --exclude-label human";

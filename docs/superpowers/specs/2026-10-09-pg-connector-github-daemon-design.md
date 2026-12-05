@@ -1355,7 +1355,7 @@ origin call.
 - **Live**: the shadow run; after cutover, the live exercise of the pg-router sources.
 
 Test fixtures MUST stay generic: no real organisation, repository or user names (repo `CLAUDE.md`,
-"Public Repository — No ZipRecruiter Disclosure").
+"Public Repository — No Organization Disclosure").
 
 ## Work this makes obsolete
 

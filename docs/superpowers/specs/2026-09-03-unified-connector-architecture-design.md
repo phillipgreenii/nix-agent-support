@@ -15,7 +15,7 @@
 GitHub/Jira/beads sync and correlation logic. This design replaces that duplication with a
 pluggable connector suite: no tool talks to an external system directly. `pg-connector` (Tier 1)
 is the generic, org-agnostic umbrella; per-backend plugins (Tier 2) implement it for one system
-each; a small set of ZR-specific tools (Tier 3) consume it for ZipRecruiter's own workflows.
+each; a small set of ZR-specific tools (Tier 3) consume it for the organization's own workflows.
 `pr-pool` remains the cross-system workflow dispatcher, unchanged in its core.
 
 Each major section below ends with its own acceptance criteria. Known gaps, deferred decisions,
@@ -931,7 +931,7 @@ independent release-cadence requirement.
 **Distribution (not yet designed here).** This section fixes how the binaries are _built_, not
 how they reach a machine: there is no home-manager module and no stated co-installation invariant
 (nothing here guarantees the umbrella and its registered backends land together). ZR's
-`home/ziprecruiter/packages/default.nix` hand-lists all five `pkgs.pg-connector*` binaries today
+`home/example-org/packages/default.nix` hand-lists all five `pkgs.pg-connector*` binaries today
 against an untyped `connector:` YAML key, with its own comment noting no
 `phillipgreenii.programs.pg-connector` option exists yet. That gap is tracked from the code side by
 bead `pg2-j3w6i` (add the `phillipgreenii.programs.pg-connector` home-manager module, mirroring
@@ -1230,7 +1230,7 @@ inside either mechanism itself.
 ### 7.4 Where this lives
 
 df-categorize, df-feedback, df-attention, and df-search ship as new siblings in the existing
-`modules/daily-focus/` module in phillipg-nix-ziprecruiter, using its established nix packaging
+`modules/daily-focus/` module in org-nix-repo, using its established nix packaging
 and bats-testing pattern. Standalone `pg-connector-attention-<backend>`/`pg-connector-search-
 <backend>` plugins do **not** live there — despite being ZR-specific, they have no connector
 duties of their own and belong alongside the other ZR-specific Tier-2 backends instead.
@@ -1242,8 +1242,8 @@ duties of their own and belong alongside the other ZR-specific Tier-2 backends i
 > phase 15 retirement targets, folding into `pg-desk`, so the coordination point it names shrinks
 > to `df-deferred` and whatever v2 pieces remain after phase 15.
 
-> **Cross-reference (bead `pg2-2j5ac.11`, 2026-09-06): relationship to `phillipg-nix-ziprecruiter`'s
-> daily-focus v2 design.** `phillipg-nix-ziprecruiter`'s
+> **Cross-reference (bead `pg2-2j5ac.11`, 2026-09-06): relationship to `org-nix-repo`'s
+> daily-focus v2 design.** `org-nix-repo`'s
 > `docs/superpowers/specs/2026-09-02-daily-focus-v2-design.md` (one day older than this design)
 > is a separate design that also claims `modules/daily-focus/` — its own §3 Architecture overview
 > and §12 Implementation decomposition sketch add `df-survey`, `df-deferred`, `df-wire`, and

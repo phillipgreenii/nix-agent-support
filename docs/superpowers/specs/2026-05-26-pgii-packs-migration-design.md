@@ -9,7 +9,7 @@
 - **Status:** Superseded
 - **Date:** 2026-05-26
 - **Owner:** phillipg
-- **Companion repos:** `phillipgreenii-nix-agent-support` (target), `~/gc` (source of legacy packs), `phillipg-nix-ziprecruiter` (source of `pg-pr-zr`)
+- **Companion repos:** `phillipgreenii-nix-agent-support` (target), `~/gc` (source of legacy packs), `org-nix-repo` (source of `pg-pr-zr`)
 
 > **Update 2026-05-28 — Phase 5 (`pgii-bead-importer`) dropped.** The legacy
 > `bead-importer` was an early experiment; the user confirmed it has been
@@ -33,13 +33,13 @@ Gas City currently loads five custom packs from `~/gc/assets/imports/`:
 | `pgii-gastown`                  | mayor / deacon / operator / foreman agents + `mol-deacon-patrol` formula                   |
 | `pgii-workers`                  | rig-scoped generic `worker` agent                                                          |
 | `zr`                            | PR review / triage / self-fix agents, pr-watcher order, wake-on-work HACK 1, doctor checks |
-| (the partial migration of `zr`) | `phillipg-nix-ziprecruiter/modules/pg-pr-zr/` — nix-built, parallel-running                |
+| (the partial migration of `zr`) | `org-nix-repo/modules/pg-pr-zr/` — nix-built, parallel-running                             |
 
 These packs share five problems:
 
 1. **Hand-edited source trees in `~/gc/`.** No version control story beyond ad-hoc commits in the gc repo; no way to keep multiple machines in sync.
 2. **`zr` is named for one company and referenced by hard-coded paths in every script.** The functionality (PR-watching, review drafting, action-fixing) is not company-specific.
-3. **The half-done migration to `pg-pr-zr` was scoped to one repo (`nix-ziprecruiter`) instead of the agent-support repo where the rest of the nix-built agent tooling lives.**
+3. **The half-done migration to `pg-pr-zr` was scoped to one repo (`nix-org`) instead of the agent-support repo where the rest of the nix-built agent tooling lives.**
 4. **`pgii-gastown` carries a `zr-worker` agent** whose only difference from `pgii-workers`' generic `worker` is `max_active_sessions = 3` — already expressible via `[[rigs.patches]]` in `city.toml`.
 5. **No declarative wiring between packs and cities.** Each pack is imported by a hand-written line in `city.toml`; disabling a pack means hand-editing that file.
 
@@ -60,7 +60,7 @@ This design migrates all custom packs to `phillipgreenii-nix-agent-support`, ren
 - Auto-discovery of cities from `~/.gc/cities.toml`. Cities are specified explicitly via module option; auto-discovery can be added later if friction shows up.
 - Multi-machine shared city.toml (one home-manager invocation, one machine, one city.toml).
 - Migrating non-pack tooling. `pg-pr` the binary, `pg-pr-issues-jira` the wrapper, etc. stay where they are; only the gascity pack layer is in scope.
-- Replacing `pg-pr-issues-jira-zr` in nix-ziprecruiter. The Jira binary wrapper stays in `phillipg-nix-ziprecruiter` because the credentials and tenant URL are host-specific; only the wrapper renames to `pg-pr-issues-jira`.
+- Replacing `pg-pr-issues-jira-zr` in nix-org. The Jira binary wrapper stays in `org-nix-repo` because the credentials and tenant URL are host-specific; only the wrapper renames to `pg-pr-issues-jira`.
 
 ## Architecture
 
@@ -381,15 +381,15 @@ Renamed from `pg-pr-zr`; supersedes legacy `zr`.
 
 | What                                 | Source                                                       | Action                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pack body (agents, orders, scripts)  | `phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/`       | Copy verbatim to `packages/pgii-pack-pr-support/pack-src/`; rename "pg-pr-zr" → "pgii-pr-support" throughout                                                                                                                                                                                                  |
+| pack body (agents, orders, scripts)  | `org-nix-repo/modules/pg-pr-zr/pack-src/`                    | Copy verbatim to `packages/pgii-pack-pr-support/pack-src/`; rename "pg-pr-zr" → "pgii-pr-support" throughout                                                                                                                                                                                                  |
 | pack name in markers                 | `BEGIN pg-pr-zr (managed)`                                   | `BEGIN pgii-pack:pgii-pr-support (managed)`                                                                                                                                                                                                                                                                   |
-| pack.toml.template header            | "ZipRecruiter PR monitoring"                                 | Scrub ZR refs in comment                                                                                                                                                                                                                                                                                      |
-| Jira wrapper binary                  | `pg-pr-zr/default.nix` builds `pg-pr-issues-jira-zr`         | Stays in `phillipg-nix-ziprecruiter` — Jira creds and tenant URL are host-specific. Wrapper renames to `pg-pr-issues-jira`.                                                                                                                                                                                   |
+| pack.toml.template header            | "Org PR monitoring"                                          | Scrub ZR refs in comment                                                                                                                                                                                                                                                                                      |
+| Jira wrapper binary                  | `pg-pr-zr/default.nix` builds `pg-pr-issues-jira-zr`         | Stays in `org-nix-repo` — Jira creds and tenant URL are host-specific. Wrapper renames to `pg-pr-issues-jira`.                                                                                                                                                                                                |
 | doctor checks (carry from legacy zr) | `~/gc/assets/imports/zr/doctor/`                             | Carry these into pgii-pr-support's `doctor/` and rewrite agent-prefix matchers from `zr.pr-*` to `pgii-pr-support.pr-*`: `check-pr-watcher-recent-runs`, `check-pr-agent-woke-no-progress`, `check-pr-feedback-backlog`, `check-pr-feedback-throughput`, `check-pr-orphan-beads`, `check-hack-1-still-needed` |
 | legacy bead-importer                 | `~/gc/assets/imports/zr/scripts/bead-importer.{sh,toml}`     | Dropped 2026-05-28 (Phase 5 cancelled — unused, helpers already missing). Files deleted from legacy; no replacement pack. See header note.                                                                                                                                                                    |
 | legacy notify-terminal-notifier.sh   | `~/gc/assets/imports/zr/scripts/notify-terminal-notifier.sh` | Drop — pgii-pr-support's prompts route through pg-pr, never through this script                                                                                                                                                                                                                               |
 | Parallel-run                         | already established in pg-pr-zr MIGRATION.md                 | Carry over: one-week parallel-run between legacy `zr` pack and new `pgii-pr-support` pack                                                                                                                                                                                                                     |
-| Cutover                              |                                                              | Delete `~/gc/assets/imports/zr/`; delete `phillipg-nix-ziprecruiter/modules/pg-pr-zr/{pack-src/,activation.sh}`; keep Jira wrapper renamed to `pg-pr-issues-jira`                                                                                                                                             |
+| Cutover                              |                                                              | Delete `~/gc/assets/imports/zr/`; delete `org-nix-repo/modules/pg-pr-zr/{pack-src/,activation.sh}`; keep Jira wrapper renamed to `pg-pr-issues-jira`                                                                                                                                                          |
 
 ### Phase 2 — `pgii-dolt-hacks`
 
@@ -458,7 +458,7 @@ Each phase: own bead epic, own design spec or plan, own PR, own validation. Phas
 ## Renaming rules (applies everywhere)
 
 - All pack names use `pgii-*` prefix. No `zr` prefix anywhere.
-- "ZipRecruiter" and "ziprecruiter" do not appear in pack source files. Generic terms (`team`, `org`, `repo`, `user`) are fine.
+- Organization-specific names do not appear in pack source files. Generic terms (`team`, `org`, `repo`, `user`) are fine.
 - Marker syntax: `# BEGIN pgii-pack:<name> (managed)` / `# END pgii-pack:<name> (managed)`.
 - Agent prefixes in queries / matchers: `pgii-pr-support.pr-*` (was `zr.pr-*`).
 - HM option namespace: `phillipgreenii.programs.pgii.*`.
@@ -468,6 +468,6 @@ Each phase: own bead epic, own design spec or plan, own PR, own validation. Phas
 
 - Companion design (predecessor): `docs/superpowers/specs/2026-05-19-pg-pr-design.md`
 - Legacy pack source: `/Users/phillipg/gc/assets/imports/{zr,pgii-dolt-hacks,pgii-gastown,pgii-workers}/`
-- Half-done nix migration: `phillipg-nix-ziprecruiter/modules/pg-pr-zr/`
-- pg-pr-zr migration plan (precedent for activation pattern and parallel-run): `phillipg-nix-ziprecruiter/modules/pg-pr-zr/MIGRATION.md`
+- Half-done nix migration: `org-nix-repo/modules/pg-pr-zr/`
+- pg-pr-zr migration plan (precedent for activation pattern and parallel-run): `org-nix-repo/modules/pg-pr-zr/MIGRATION.md`
 - Workspace conventions: `/Users/phillipg/gc/CLAUDE.md` (gc/Gas City rules)

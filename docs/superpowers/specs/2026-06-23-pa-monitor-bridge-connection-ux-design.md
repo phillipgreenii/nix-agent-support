@@ -329,7 +329,7 @@ tools.
   renders the nested `[otel.resource_attributes]` table and quotes dotted keys
   correctly (confirmed against the in-repo `tuicr`/`ccpool` usages).
 
-- **`phillipg-nix-ziprecruiter`**: no new work required — it composes
+- **`org-nix-repo`**: no new work required — it composes
   agent-support + the observability stack, so the derived `settings.otel`
   flows through automatically once `obs.enable`. (It may still override or
   extend `settings` if desired.)

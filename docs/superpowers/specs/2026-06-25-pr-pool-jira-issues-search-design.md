@@ -53,7 +53,7 @@ with `github-issues` → `gh`.
   binary has never run live.
 - Credentials needed (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) map to
   artifacts already on the host: tenant + email in `~/.config/.jira/.config.yml`
-  (`https://ziprecruiter.atlassian.net`, `phillipg@ziprecruiter.com`,
+  (`https://example-org.atlassian.net`, `user@example.com`,
   project `FINDEV`, CLOUD). The token file `~/.jira_api_token` is **expired**
   (live `GET /rest/api/3/myself` → HTTP 401); the operator will mint a fresh
   token into that file.
@@ -74,7 +74,7 @@ touches only this tool, not the cross-repo boundary.
 
 ## Components
 
-### A. `pg-pr-issues-jira-zr search` subcommand (`phillipg-nix-ziprecruiter`)
+### A. `pg-pr-issues-jira-zr search` subcommand (`org-nix-repo`)
 
 `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`:
 
@@ -122,7 +122,7 @@ touches only this tool, not the cross-repo boundary.
         "status": "Open",
         "issuetype": "Bug",
         "labels": ["x"],
-        "url": "https://ziprecruiter.atlassian.net/browse/FINDEV-123"
+        "url": "https://example-org.atlassian.net/browse/FINDEV-123"
       }
     ],
     "truncated": false
@@ -158,13 +158,13 @@ status, labels, url}`. `project` comes from `pr-pool`'s own config (`q.Project`)
   fake-`Commander` unit test (new argv + envelope JSON input). Keep
   `IsStub()` returning false.
 
-### C. Deployment (`phillipg-nix-ziprecruiter`)
+### C. Deployment (`org-nix-repo`)
 
 - Import the `zr.pgPrZr` module (`modules/pg-pr-zr/default.nix`) into the
   machine config and set:
   - `zr.pgPrZr.enable = true`
-  - `jira.baseUrl = "https://ziprecruiter.atlassian.net"`
-  - `jira.email = "phillipg@ziprecruiter.com"`
+  - `jira.baseUrl = "https://example-org.atlassian.net"`
+  - `jira.email = "user@example.com"`
   - `jira.tokenFile = /Users/phillipg/.jira_api_token` (operator refreshes it)
   - `jira.realBinary = "${self.packages.${pkgs.system}.pg-pr-zr}/bin/pg-pr-issues-jira-zr"`.
     `self` is already in the machine config's `specialArgs`, and the package is
@@ -269,6 +269,6 @@ pr-pool drain/run-query (jira-issues role)
 
 ## Related decisions
 
-- See also: `phillipg-nix-ziprecruiter` `modules/pg-pr-zr` (cross-repo
+- See also: `org-nix-repo` `modules/pg-pr-zr` (cross-repo
   gomod2nix Pattern B build, bead `pg2-wtjz`).
 - `phillipgreenii-nix-agent-support` ADR 0008 (Go gomod2nix engine).

@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Public repo: no ZipRecruiter-specific names in code, tests, or docs (repo `CLAUDE.md`, "Public Repository"). Refer to the deployment set only as "the deployment set".
+- Public repo: no organization-specific names in code, tests, or docs (repo `CLAUDE.md`, "Public Repository"). Refer to the deployment set only as "the deployment set".
 - Behavior docs first: any change to pg-router-family behavior edits the relevant `docs/behavior/` document in the SAME change (repo `CLAUDE.md`, "pg-pr / pg-router Development Rules"). This plan touches BOTH the handler's and ccpool's own `docs/behavior/`.
 - ADR citations name the owning repo unless the ADR is in this repo's `docs/adr/`; cite sections by prose heading, never `§`. The ccpool surface has a mechanical `§` ban (`spec_citations_test.go`).
 - Wire contract: a handler's post-accept outcome is opaque to the core (`INV-CCH-3`, handler `docs/behavior/invariants.md`); the only pre-accept signal is the busy decline `conformance.ExitBusy = 9` (`packages/pg-router/conformance/transport.go` line 57), which `wireclient.Dispatch` maps to `ErrBusy` and `roleListener.Offer` turns into `eventqueue.DeclineBusy` (re-offer with backoff). Exit codes 1, 2, 3 are taken (`ExitError`, `ExitUsage`, core `exitPrecheck`); this plan adds NO new exit code.

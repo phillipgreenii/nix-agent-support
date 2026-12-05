@@ -21,7 +21,7 @@
 - The static tier (Listeners, Sources) MUST NOT change position or size when the dynamic tier (Queues, Activity) changes. (spec: "Layout: two tiers")
 - Activity renders at most the 8 most recent entries with relative (`Xs ago`/`Xm ago`) timestamps, never absolute `HH:MM:SS`. (spec: "Activity pane")
 - A queue type in the heartbeat set (starts with `pr.reconcile`) renders without the depth bar and with a `(heartbeat)` label; no new metric or PR-content classification is added. (spec: "pr.reconcile relabeling", "Non-goals")
-- No changes to `pg-connector` or to `phillipg-nix-ziprecruiter`'s query configuration. (spec: "Scope", "Non-goals")
+- No changes to `pg-connector` or to `org-nix-repo`'s query configuration. (spec: "Scope", "Non-goals")
 
 ## Review Focus
 

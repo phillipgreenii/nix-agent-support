@@ -473,7 +473,7 @@ WAIT NOTE`, or the raw JSON. It marks an assistant `stalled` when its `last_tick
 
 ## Constraints
 
-- No ZipRecruiter-specific details anywhere (public repo).
+- No organization-specific details anywhere (public repo).
 - No bead ids in the repo.
 - The daemon depends on `tmux`, `claude` and `pg-claude-control` at runtime, given as absolute store
   paths in the rendered config or the wrapper, never through launchd's `PATH`.

@@ -486,7 +486,7 @@ group)` completeness guard (error **and** truncation), dedup, and the
   only echoed by `config show`; it is not wired into the daemon, so no default
   lives there.)
 - `internal/sync/` + helpers — atomic config accessor migration (§7).
-- `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix` — `interval`
+- `org-nix-repo/darwin/services/pg-pr-sync/default.nix` — `interval`
   5m → 1m.
 - `phillipgreenii-nix-support-apps/.../dashboards/pg-pr-ops.json` — panels.
 - New ADR in `phillipgreenii-nix-agent-support/docs/adr/`.

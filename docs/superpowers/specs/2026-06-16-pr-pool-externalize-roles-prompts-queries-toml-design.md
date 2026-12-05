@@ -516,7 +516,7 @@ plan after Phase 1 merges.
   injected preamble for now).
 - **`pg2-wgg0`** — delivered by `[pool]`/per-role `budget` here; close/coordinate on
   merge.
-- **Operational:** add `.pr-pool/` to the ZipRecruiter monorepo's `.git/info/exclude`
+- **Operational:** add `.pr-pool/` to the organization monorepo's `.git/info/exclude`
   (the §7 precheck warns if this is missed).
 
 ## Import DAG (verify during implementation)

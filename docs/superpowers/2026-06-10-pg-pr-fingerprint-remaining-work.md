@@ -19,9 +19,9 @@
 - ADR: `docs/adr/0012-pg-pr-fingerprint-driven-daemon-sync.md`
 - Feature (13 tasks, TDD, two reviews, full `go test ./...` green incl. bd integration): commits `04fdd1d`..`b300f5e` on `main` (`phillipgreenii-nix-agent-support`).
 - gh-auth fix (token injection + `vcs.ErrAuthInvalid` + `CheckAuth` preflight + K=3 restart-to-refresh escalation + `pg_pr_gh_auth_failures_total`): commits `092b6d4`, `45021f1` on `main`.
-- Interval default `1m` (`bdca110`) + machine-config override `1m` (`057a803`) on `phillipg-nix-ziprecruiter` `main`.
+- Interval default `1m` (`bdca110`) + machine-config override `1m` (`057a803`) on `org-nix-repo` `main`.
 
-> **All of the above is committed but UNPUSHED** on `main` of both `phillipgreenii-nix-agent-support` and `phillipg-nix-ziprecruiter`.
+> **All of the above is committed but UNPUSHED** on `main` of both `phillipgreenii-nix-agent-support` and `org-nix-repo`.
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the nix-packaged `pgii-pack-pr-support` pack — the migration target for the legacy `~/gc/assets/imports/zr/` pack and the half-done `phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/`. This plan covers the BUILD sub-phase only; cutover (deleting legacy sources) is gated on Phase 5 (pgii-bead-importer) and tracked in a follow-up plan.
+**Goal:** Build the nix-packaged `pgii-pack-pr-support` pack — the migration target for the legacy `~/gc/assets/imports/zr/` pack and the half-done `org-nix-repo/modules/pg-pr-zr/pack-src/`. This plan covers the BUILD sub-phase only; cutover (deleting legacy sources) is gated on Phase 5 (pgii-bead-importer) and tracked in a follow-up plan.
 
 **Architecture:** Use `mkPgiiPack` (from Phase 0, `lib/mkPgiiPack.nix`) to build a derivation from `packages/pgii-pack-pr-support/pack-src/`. Source content is `pg-pr-zr/pack-src/` (already nix-shaped) renamed `pg-pr-zr` → `pgii-pr-support` throughout. Doctor checks come from `~/gc/assets/imports/zr/doctor/` (PR-related subset), with `zr.pr-*` agent-prefix matchers rewritten to `pgii-pr-support.pr-*`. Order templates switch from `@SCRIPTS_DIR@` (pg-pr-zr's custom sed) to `${SCRIPTS_DIR}` (mkPgiiPack's envsubst). Wire `phillipgreenii.programs.pgii.packs.pr-support.enable` into the existing HM module with an assertion that `programs.pg-pr.enable = true` (pack scripts call `pg-pr`). Enable in `machines/phillipg-mbp-02/default.nix` so the new pack runs in parallel with the legacy `zr` pack.
 
@@ -14,9 +14,9 @@
 
 **Companion repo paths:**
 
-- Source of pack body: `/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/`
+- Source of pack body: `/Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pack-src/`
 - Source of doctor checks: `/Users/phillipg/gc/assets/imports/zr/doctor/`
-- Machine config to enable in: `/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Machine config to enable in: `/Users/phillipg/phillipg_mbp/org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
 **Phase 0 fix dependency:** Requires `phillipgreenii-nix-agent-support@d292536` (activation runs when `cities != []`). Already on `main`.
 
@@ -46,11 +46,11 @@
 
 **Files to modify:**
 
-| File                                                             | Change                                                                                                                                          |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flake.nix`                                                      | Register `pgii-pack-pr-support` in the overlay (alongside `pgii-pack-test-fixture`).                                                            |
-| `home/programs/pgii-packs/default.nix`                           | Add `packs.pr-support.enable` option; assertion `pr-support.enable → pg-pr.enable`; add `pgii-pr-support` to the `enabledPacks` derivation map. |
-| `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.pr-support.enable = true` for parallel-run. Update flake.lock to pull in the new pack.                                          |
+| File                                                | Change                                                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake.nix`                                         | Register `pgii-pack-pr-support` in the overlay (alongside `pgii-pack-test-fixture`).                                                            |
+| `home/programs/pgii-packs/default.nix`              | Add `packs.pr-support.enable` option; assertion `pr-support.enable → pg-pr.enable`; add `pgii-pr-support` to the `enabledPacks` derivation map. |
+| `org-nix-repo/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.pr-support.enable = true` for parallel-run. Update flake.lock to pull in the new pack.                                          |
 
 **Files explicitly NOT carried over (per spec):**
 
@@ -67,7 +67,7 @@
 - All `git commit` commands assume current directory is `/Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support` unless stated otherwise. Each task begins implicitly with `cd /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support`.
 - `nix build` commands use `.#<attr>`.
 - Pre-commit hooks (treefmt, statix, deadnix) run automatically on commit — let them.
-- After each task that touches a file in `phillipg-nix-ziprecruiter`, switch to that repo's root with explicit `cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter`.
+- After each task that touches a file in `org-nix-repo`, switch to that repo's root with explicit `cd /Users/phillipg/phillipg_mbp/org-nix-repo`.
 
 ---
 
@@ -88,7 +88,7 @@ File: `packages/pgii-pack-pr-support/pack-src/pack.toml`
 # pgii-pr-support — PR review / triage / self-fix agents + pr-watcher /
 # wake-on-work orders + scripts + PR-related doctor checks.
 #
-# Migrated from phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/ (nix-built
+# Migrated from org-nix-repo/modules/pg-pr-zr/pack-src/ (nix-built
 # half-migration) and ~/gc/assets/imports/zr/doctor/ (legacy hand-built pack).
 # All ZR-specific naming retired; functionality is repo/team-agnostic. Pack
 # scripts depend on `pg-pr` (in PATH via phillipgreenii-nix-agent-support).
@@ -199,16 +199,16 @@ Run:
 
 ```bash
 cp -R \
-  /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/agents/. \
+  /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pack-src/agents/. \
   packages/pgii-pack-pr-support/pack-src/agents/
 ```
 
-- [ ] **Step 2: Verify no `pg-pr-zr` / `zr.` / `ziprecruiter` references slipped in**
+- [ ] **Step 2: Verify no `pg-pr-zr` / `zr.` / `example-org` references slipped in**
 
 Run:
 
 ```bash
-grep -rE "pg-pr-zr|zr\.|ziprecruiter|ZipRecruiter" \
+grep -rE "pg-pr-zr|zr\.|example-org" \
   packages/pgii-pack-pr-support/pack-src/agents/ \
   && echo "FAIL: found references that need rewriting" \
   || echo "ok: no rewrites needed"
@@ -256,7 +256,7 @@ Run:
 
 ```bash
 sed 's|@SCRIPTS_DIR@|${SCRIPTS_DIR}|g' \
-  /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/orders/pr-watcher.toml.template \
+  /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pack-src/orders/pr-watcher.toml.template \
   > packages/pgii-pack-pr-support/pack-src/orders/pr-watcher.toml.template
 ```
 
@@ -282,7 +282,7 @@ Run:
 
 ```bash
 sed 's|@SCRIPTS_DIR@|${SCRIPTS_DIR}|g' \
-  /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/orders/wake-on-work.toml.template \
+  /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pack-src/orders/wake-on-work.toml.template \
   > packages/pgii-pack-pr-support/pack-src/orders/wake-on-work.toml.template
 ```
 
@@ -345,7 +345,7 @@ Run:
 sed -e 's|\.cache/pg-pr-zr|\.cache/pgii-pr-support|g' \
     -e 's|pr-watcher\.sh — pg-pr-zr pack|pr-watcher.sh — pgii-pr-support pack|' \
     -e 's|legacy /Users/phillipg/gc/assets/imports/zr/scripts/pr-watcher\.sh|legacy ~/gc/assets/imports/zr/scripts/pr-watcher.sh|' \
-  /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/scripts/pr-watcher.sh \
+  /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pack-src/scripts/pr-watcher.sh \
   > packages/pgii-pack-pr-support/pack-src/scripts/pr-watcher.sh
 ```
 
@@ -357,7 +357,7 @@ Run:
 
 ```bash
 sed -e 's|wake-on-work\.sh — pg-pr-zr pack|wake-on-work.sh — pgii-pr-support pack|' \
-  /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src/scripts/wake-on-work.sh \
+  /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pack-src/scripts/wake-on-work.sh \
   > packages/pgii-pack-pr-support/pack-src/scripts/wake-on-work.sh
 ```
 
@@ -706,14 +706,14 @@ Switch on `pgii.packs.pr-support.enable = true` in the test machine. Legacy `zr`
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Modify: `org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
-- [ ] **Step 1: Update the flake.lock in nix-ziprecruiter**
+- [ ] **Step 1: Update the flake.lock in nix-org**
 
 The agent-support input must point at a revision that contains pgii-pack-pr-support. Run:
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix flake lock --update-input phillipgreenii-nix-agent-support 2>&1 | tail -5
 ```
 
@@ -745,7 +745,7 @@ Also confirm `phillipgreenii.programs.pg-pr.enable = true` is set elsewhere in t
 - [ ] **Step 3: Build the new system without applying (dry-run)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 darwin-rebuild build --flake .#phillipg-mbp-02 2>&1 | tail -20
 ```
 
@@ -754,7 +754,7 @@ Expected: exit 0. If an assertion fires (e.g., pr-support without pg-pr), fix an
 - [ ] **Step 4: Commit (do NOT apply yet)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git add flake.lock machines/phillipg-mbp-02/default.nix
 git commit -m "config(phillipg-mbp-02): enable pgii.packs.pr-support for Phase 1 parallel-run
 
@@ -849,7 +849,7 @@ After Phase 5 lands AND ~7 days of parallel-run show equivalent bead activity:
 2. Remove [imports.zr] from ~/gc/pack.toml manually (it's hand-written, not pgii-managed).
 3. zn-self-apply; supervisor reload; verify legacy zr orders are gone from \`gc order list\`.
 4. \`git rm -rf ~/gc/assets/imports/zr\`; commit.
-5. \`git rm -rf phillipg-nix-ziprecruiter/modules/pg-pr-zr/pack-src\`; keep modules/pg-pr-zr/default.nix only for the Jira wrapper, renamed pg-pr-issues-jira-zr → pg-pr-issues-jira.
+5. \`git rm -rf org-nix-repo/modules/pg-pr-zr/pack-src\`; keep modules/pg-pr-zr/default.nix only for the Jira wrapper, renamed pg-pr-issues-jira-zr → pg-pr-issues-jira.
 6. Update zr.pgPrZr → phillipgreenii.programs.pg-pr-issues-jira in the machine config.
 
 Validation criteria for cutover:
@@ -920,7 +920,7 @@ This unblocks Phase 2 (gc-sjz9).
 - **Spec (this phase):** `docs/superpowers/specs/2026-05-26-pgii-packs-migration-design.md` (Phase 1 row)
 - **Phase 0 plan (pattern source):** `docs/superpowers/plans/2026-05-26-pgii-packs-phase0-machinery.md`
 - **Phase 0 module fix:** `phillipgreenii-nix-agent-support@d292536` (activation now runs when `cities != []`)
-- **Half-done migration source:** `/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/`
+- **Half-done migration source:** `/Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/`
 - **Legacy pack source:** `/Users/phillipg/gc/assets/imports/zr/`
 - **mkPgiiPack:** `lib/mkPgiiPack.nix` (Phase 0)
 - **Activation script:** `home/programs/pgii-packs/activation.sh` (Phase 0)

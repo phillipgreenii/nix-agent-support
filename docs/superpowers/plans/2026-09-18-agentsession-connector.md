@@ -26,7 +26,7 @@ An independent adversarial review of an earlier draft of this plan found several
 — a nonexistent pa-monitor proto type (`pb.GetStateResponse`; the real type is `pb.DaemonState`), a
 `pg-connector` CLI output call that didn't match the real `writeTargetedResult` signature, a
 `search` subcommand that never actually parsed its own `--json` flag, a wrong `flake.nix` path, a
-fabricated "thread" registration precedent in ziprecruiter's machine config that doesn't exist, and
+fabricated "thread" registration precedent in example-org's machine config that doesn't exist, and
 an under-populated `capabilities.SchemaVersions` map. This revision fixes all of them — see each
 task below and the Self-Review Notes at the end. A second pass (this same revision) also found that
 Task 11's originally-planned "wire into a check" step fought an already-settled repo convention
@@ -2616,7 +2616,7 @@ git commit -m "pg-connector: package and wire pg-connector-agentsession-pa-monit
 Run: `grep -rl "programs.pg-connector" /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support --include=*.nix`
 
 If this repo has no host enabling the module directly (expected — this repo ships the module,
-`phillipg-nix-ziprecruiter` is the actual consumer, confirmed by Task 14's own findings below),
+`org-nix-repo` is the actual consumer, confirmed by Task 14's own findings below),
 skip to Task 14; there is nothing to change here.
 
 - [ ] **Step 2: Commit** (only if Step 1 found something to change)
@@ -2628,11 +2628,11 @@ git commit -m "pg-connector: register agentsession backend in this repo's own ho
 
 ---
 
-### Task 14: Register the backend (configuration, phillipg-nix-ziprecruiter)
+### Task 14: Register the backend (configuration, org-nix-repo)
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Modify: `org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
 **Verified against real source (corrected from an earlier draft):** the earlier draft claimed a
 "thread"/`pg-connector-thread-slack` registration to mirror. There is no such entry anywhere in
@@ -2667,7 +2667,7 @@ pg-connector = {
 
 - [ ] **Step 1: Re-confirm the current shape hasn't drifted**
 
-Run: `grep -n "pg-connector = {" -A 50 /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+Run: `grep -n "pg-connector = {" -A 50 /Users/phillipg/phillipg_mbp/org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
 If the shape above no longer matches, adapt the edit below to whatever the real current shape is
 — do not apply the snippet blind.
@@ -2698,7 +2698,7 @@ both scripts' `.sh` content, not just their `.nix` wrappers), not an assumption 
 
 ```bash
 git add machines/phillipg-mbp-02/default.nix
-git commit -m "ziprecruiter: register pg-connector-agentsession-pa-monitor backend"
+git commit -m "example-org: register pg-connector-agentsession-pa-monitor backend"
 ```
 
 ---
@@ -2729,7 +2729,7 @@ git commit -m "ziprecruiter: register pg-connector-agentsession-pa-monitor backe
   the existing `pg-connector-contract` app already covers it, plus add `pa-monitor` to its
   `runtimeInputs`"; Task 12's file path corrected from a nonexistent
   `packages/pg-connector/flake.nix` to the real repo-root `flake.nix`; Task 14 rewritten against
-  the real, current `phillipg-nix-ziprecruiter` machine config shape (no `thread` entry exists
+  the real, current `org-nix-repo` machine config shape (no `thread` entry exists
   there to mirror, as an earlier draft claimed) instead of a fabricated precedent.
 - **`--since`/`--before` time-bound filtering added (2026-09-18, user request):** Task 1
   (`claudetranscript.Search`) and Task 4 (`pa-monitor search`) now take a `since`/`before` bound,

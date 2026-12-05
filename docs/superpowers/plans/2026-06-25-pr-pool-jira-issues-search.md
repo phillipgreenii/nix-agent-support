@@ -13,20 +13,20 @@
 
 **Repos & branches:**
 
-- `phillipg-nix-ziprecruiter` (jira-zr tool + deploy) — create branch `pg2-gpao-jira-search`.
+- `org-nix-repo` (jira-zr tool + deploy) — create branch `pg2-gpao-jira-search`.
 - `phillipgreenii-nix-agent-support` (pr-pool) — branch `pg2-gpao-jira-issues-search` (already exists; holds this plan + spec).
 
 ## File Structure
 
 | File                                                     | Repo          | Responsibility                                                          |
 | -------------------------------------------------------- | ------------- | ----------------------------------------------------------------------- |
-| `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`      | ziprecruiter  | Add `SearchIssues`, envelope types, `runSearch` seam, `main()` dispatch |
-| `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go` | ziprecruiter  | `httptest` tests for `SearchIssues` + `runSearch`                       |
-| `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/README.md`    | ziprecruiter  | Document the `search` subcommand                                        |
+| `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`      | example-org   | Add `SearchIssues`, envelope types, `runSearch` seam, `main()` dispatch |
+| `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go` | example-org   | `httptest` tests for `SearchIssues` + `runSearch`                       |
+| `modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/README.md`    | example-org   | Document the `search` subcommand                                        |
 | `packages/pr-pool/internal/query/issues.go`              | agent-support | Repoint `JiraIssues.Run` to the new tool + envelope parse               |
 | `packages/pr-pool/internal/query/issues_test.go`         | agent-support | Update jira tests to the envelope contract                              |
 | `packages/pr-pool/README.md` (jira section)              | agent-support | Document the new jira source contract                                   |
-| machine config + `modules/pg-pr-zr/default.nix` import   | ziprecruiter  | Enable `zr.pgPrZr`, wire `realBinary`/`tokenFile`                       |
+| machine config + `modules/pg-pr-zr/default.nix` import   | example-org   | Enable `zr.pgPrZr`, wire `realBinary`/`tokenFile`                       |
 
 ---
 
@@ -34,13 +34,13 @@
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`
-- Test: `phillipg-nix-ziprecruiter/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go`
+- Modify: `org-nix-repo/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`
+- Test: `org-nix-repo/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go`
 
 First create the branch:
 
 ```bash
-cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && git switch -c pg2-gpao-jira-search
+cd ~/phillipg_mbp/org-nix-repo && git switch -c pg2-gpao-jira-search
 ```
 
 - [ ] **Step 1: Write the failing tests**
@@ -130,7 +130,7 @@ func TestSearchIssues_missingKeyErrors(t *testing.T) {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr && go test ./cmd/pg-pr-issues-jira-zr/ -run TestSearchIssues 2>&1 | tail -20`
+Run: `cd ~/phillipg_mbp/org-nix-repo/modules/pg-pr-zr && go test ./cmd/pg-pr-issues-jira-zr/ -run TestSearchIssues 2>&1 | tail -20`
 Expected: FAIL — `p.SearchIssues undefined` (compile error).
 
 - [ ] **Step 3: Implement `SearchIssues` + envelope types**
@@ -241,13 +241,13 @@ func (p *Provider) SearchIssues(ctx context.Context, jql string, limit int) ([]s
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr && go test ./cmd/pg-pr-issues-jira-zr/ -run TestSearchIssues -v 2>&1 | tail -20`
+Run: `cd ~/phillipg_mbp/org-nix-repo/modules/pg-pr-zr && go test ./cmd/pg-pr-issues-jira-zr/ -run TestSearchIssues -v 2>&1 | tail -20`
 Expected: PASS (4 tests) + existing `GetIssue` tests still pass.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd ~/phillipg_mbp/phillipg-nix-ziprecruiter
+cd ~/phillipg_mbp/org-nix-repo
 git add modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go
 git commit -m "feat(pg-pr-issues-jira-zr): SearchIssues via /rest/api/3/search/jql"
 ```
@@ -258,8 +258,8 @@ git commit -m "feat(pg-pr-issues-jira-zr): SearchIssues via /rest/api/3/search/j
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`
-- Test: `phillipg-nix-ziprecruiter/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go`
+- Modify: `org-nix-repo/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go`
+- Test: `org-nix-repo/modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -300,7 +300,7 @@ func TestRunSearch_requiresJQL(t *testing.T) {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr && go test ./cmd/pg-pr-issues-jira-zr/ -run TestRunSearch 2>&1 | tail -20`
+Run: `cd ~/phillipg_mbp/org-nix-repo/modules/pg-pr-zr && go test ./cmd/pg-pr-issues-jira-zr/ -run TestRunSearch 2>&1 | tail -20`
 Expected: FAIL — `runSearch undefined`.
 
 - [ ] **Step 3: Implement `runSearch` and wire `main()`**
@@ -360,18 +360,18 @@ func main() {
 
 - [ ] **Step 4: Run the full package test suite**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr && go test -race ./cmd/pg-pr-issues-jira-zr/ 2>&1 | tail -10`
+Run: `cd ~/phillipg_mbp/org-nix-repo/modules/pg-pr-zr && go test -race ./cmd/pg-pr-issues-jira-zr/ 2>&1 | tail -10`
 Expected: PASS (all `GetIssue`, `SearchIssues`, `runSearch`, `New` tests).
 
 - [ ] **Step 5: Run pre-commit (gofmt/golangci-lint) for the module**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && gofmt -l modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/ ; echo "gofmt clean if empty above"`
+Run: `cd ~/phillipg_mbp/org-nix-repo && gofmt -l modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/ ; echo "gofmt clean if empty above"`
 Expected: no files listed.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd ~/phillipg_mbp/phillipg-nix-ziprecruiter
+cd ~/phillipg_mbp/org-nix-repo
 git add modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main.go modules/pg-pr-zr/cmd/pg-pr-issues-jira-zr/main_test.go
 git commit -m "feat(pg-pr-issues-jira-zr): add 'search' subcommand emitting {items,truncated} envelope"
 ```
@@ -388,7 +388,7 @@ The search path adds only stdlib imports (`bytes`, `io`, `flag`). `modules/pg-pr
 
 - [ ] **Step 2: Build the package via nix**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && nix build .#pg-pr-zr --print-out-paths 2>&1 | tail -20`
+Run: `cd ~/phillipg_mbp/org-nix-repo && nix build .#pg-pr-zr --print-out-paths 2>&1 | tail -20`
 Expected: a `/nix/store/...-pg-pr-zr-...` path; build succeeds (Pattern-B sandbox copies `pg-pr-src`).
 
 - [ ] **Step 3: Smoke-test the built binary's arg guard**
@@ -595,11 +595,11 @@ git commit -m "docs(pr-pool): document jira-issues via pg-pr-issues-jira-zr sear
 
 **Files:**
 
-- Modify: machine config in `phillipg-nix-ziprecruiter` (the module-import + option-set site)
+- Modify: machine config in `org-nix-repo` (the module-import + option-set site)
 
 - [ ] **Step 1: Locate the import site**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && grep -rn "modules/" machines/phillipg-mbp-02/ machines/default.nix 2>/dev/null | grep -iE "import|pg-pr|zr\." | head -30`
+Run: `cd ~/phillipg_mbp/org-nix-repo && grep -rn "modules/" machines/phillipg-mbp-02/ machines/default.nix 2>/dev/null | grep -iE "import|pg-pr|zr\." | head -30`
 Identify the file that aggregates `modules/*` into the machine (the same place other `modules/...` are imported). Confirm `self` is in the module args (`grep -rn "specialArgs" machines/`).
 
 - [ ] **Step 2: Import the module and set options**
@@ -610,8 +610,8 @@ In that machine config, add `../../modules/pg-pr-zr` (adjust relative path to th
 zr.pgPrZr = {
   enable = true;
   jira = {
-    baseUrl = "https://ziprecruiter.atlassian.net";
-    email = "phillipg@ziprecruiter.com";
+    baseUrl = "https://example-org.atlassian.net";
+    email = "user@example.com";
     tokenFile = /Users/phillipg/.jira_api_token;
     realBinary = "${self.packages.${pkgs.system}.pg-pr-zr}/bin/pg-pr-issues-jira-zr";
   };
@@ -622,12 +622,12 @@ Do NOT add `self.packages.*.pg-pr-zr` to `home.packages` anywhere — the wrappe
 
 - [ ] **Step 3: Build (no activate) to validate**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && zn-self-build 2>&1 | tail -25`
+Run: `cd ~/phillipg_mbp/org-nix-repo && zn-self-build 2>&1 | tail -25`
 Expected: build succeeds. (If sandboxed, this is the stopping point — ask the operator to `zn-self-apply`.)
 
 - [ ] **Step 4: Apply**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && zn-self-apply 2>&1 | tail -25`
+Run: `cd ~/phillipg_mbp/org-nix-repo && zn-self-apply 2>&1 | tail -25`
 Expected: activation succeeds.
 
 - [ ] **Step 5: Confirm the wrapper is on PATH**
@@ -638,7 +638,7 @@ Expected: a profile path is printed; `search --jql` errors on the missing value 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd ~/phillipg_mbp/phillipg-nix-ziprecruiter
+cd ~/phillipg_mbp/org-nix-repo
 git add -A && git commit -m "feat(zr): enable pg-pr-issues-jira-zr wrapper for pr-pool jira-issues"
 ```
 
@@ -653,7 +653,7 @@ git add -A && git commit -m "feat(zr): enable pg-pr-issues-jira-zr wrapper for p
 The operator runs (prints only HTTP status, never the token):
 
 ```
-! printf 'user = "%s:%s"\n' "phillipg@ziprecruiter.com" "$(tr -d '\n' < ~/.jira_api_token)" | curl -sS -K - -H "Accept: application/json" -o /dev/null -w 'HTTP %{http_code}\n' "https://ziprecruiter.atlassian.net/rest/api/3/myself"
+! printf 'user = "%s:%s"\n' "user@example.com" "$(tr -d '\n' < ~/.jira_api_token)" | curl -sS -K - -H "Accept: application/json" -o /dev/null -w 'HTTP %{http_code}\n' "https://example-org.atlassian.net/rest/api/3/myself"
 ```
 
 Expected: `HTTP 200`. If 401, mint a new token before continuing.
@@ -702,7 +702,7 @@ cd ~/phillipg_mbp && bd comment pg2-gpao "End-to-end verified: pr-pool run-query
 
 - [ ] **Step 1: Finish the agent-support branch**
 
-Per `superpowers:finishing-a-development-branch` — present merge/PR options for branch `pg2-gpao-jira-issues-search` (pr-pool code + spec + plan) and the ziprecruiter branch `pg2-gpao-jira-search` (tool + deploy).
+Per `superpowers:finishing-a-development-branch` — present merge/PR options for branch `pg2-gpao-jira-issues-search` (pr-pool code + spec + plan) and the example-org branch `pg2-gpao-jira-search` (tool + deploy).
 
 - [ ] **Step 2: Update beads**
 

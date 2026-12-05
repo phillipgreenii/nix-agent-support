@@ -6,7 +6,7 @@
 
 ## Context
 
-A live `pr-pool drain` against the ZipRecruiter monorepo on 2026-06-15 dispatched a
+A live `pr-pool drain` against the organization monorepo on 2026-06-15 dispatched a
 feedback session for cycle `zr-prhuj`, then **waited the full 30-minute `MaxWait`**
 before flagging the bead `not complete within 30m0s`. Investigation showed the
 dispatched Claude session reached ccpool state `done` (its turn finished) without

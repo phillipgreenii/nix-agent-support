@@ -2,7 +2,7 @@
 
 Status: v3, REVIEWED (three independent passes, no open blocking items), awaiting operator
 approval. Date: 2026-11-09.
-Repos: nix-agent-support, nix-ziprecruiter, nix-repo-base, nix-personal.
+Repos: nix-agent-support, nix-org, nix-repo-base, nix-personal.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -16,7 +16,7 @@ disabled, so a session reports `Unknown skill: beads-lifecycle`.
 Mechanism: `nix-agent-support/home/programs/claude-marketplaces/default.nix` (`requiresMet`,
 `resolveEnabled`) enables a plugin only when every feature in its manifest `requires` reads
 `config.phillipgreenii.programs.<f>.enable or false`. These plugins require `beads`.
-`phillipgreenii.programs.beads.enable` is false on the machine because nix-ziprecruiter installs
+`phillipgreenii.programs.beads.enable` is false on the machine because nix-org installs
 `bd` and `dolt` through its own `home/programs/beads` module and leaves agent-support's copy
 disabled. The gate is correct and stays.
 
@@ -41,7 +41,7 @@ Opt-out, documented in `CLAUDE.md` (step 8):
 
 ## Facts the plan relies on (verified by two reads unless noted)
 
-- nix-ziprecruiter overlays `llm-agentsPkgs.beads` to its v1.3.1 recipe in `machines/default.nix`;
+- nix-org overlays `llm-agentsPkgs.beads` to its v1.3.1 recipe in `machines/default.nix`;
   the common module reads `pkgs.llm-agentsPkgs.beads` and gets that build.
 - The ZR `bd` wrapper bakes `BD_BACKUP_ENABLED=0` (`pkgs/beads/package.nix:210`). The common
   module's packages (`llm-agentsPkgs.beads`, `unstable.dolt`) and bash and zsh completions equal the
@@ -57,7 +57,7 @@ Opt-out, documented in `CLAUDE.md` (step 8):
 - `session-wrapup` requires `session-mode`, `handoff-create` and `beads`; the first two default from
   `claude-code.enable`, so on the real machine only `beads` is missing.
 - CETA and pg-ccaudit are enabled with machine settings in
-  `nix-ziprecruiter/home/ziprecruiter/packages/default.nix` (about line 307). They stay explicit.
+  `nix-org/home/example-org/packages/default.nix` (about line 307). They stay explicit.
 - `pg-router-drains-wrap` in ZR `flake.nix` reads `darwinConfigurations.phillipg-mbp-02`; it does
   not prove `bd` is in the HM package set, so it is not the acceptance for Phase 1.
 
@@ -77,9 +77,9 @@ Phase 2 MUST produce a before and after list of HM package and plugin names and 
 reviews the diff before apply. Any unwanted addition is vetoed with `capabilities.<x>.enable =
 false` plus a comment.
 
-## Phase 1: fix the outage (nix-ziprecruiter only; no lock bump)
+## Phase 1: fix the outage (nix-org only; no lock bump)
 
-Work in a worktree of nix-ziprecruiter (rule R-4). One commit.
+Work in a worktree of nix-org (rule R-4). One commit.
 
 1. Delete `home/programs/beads/default.nix`; remove its import (`home/default.nix:7`).
 2. In `machines/phillipg-mbp-02/default.nix` set `phillipgreenii.programs.beads.enable = true`,
@@ -101,8 +101,8 @@ Work in a worktree of nix-ziprecruiter (rule R-4). One commit.
      plugins: `beads-lifecycle`, `session-wrapup`, `wayfinder-beads`, `beads-dolt-doctor`,
      `bead-grooming`, `plan-decompose`;
    - liveness: the six exact keys exist, at least six keys end in the agent-support marketplace
-     suffix, and `"findev@ziprecruiter"` (set explicitly to `false` in
-     `home/ziprecruiter/packages/default.nix`, merged into the same `enabledPlugins`) reads `false`,
+     suffix, and `"findev@example-org"` (set explicitly to `false` in
+     `home/example-org/packages/default.nix`, merged into the same `enabledPlugins`) reads `false`,
      which proves the read is the real merged attrset. No hard-coded total count (it breaks when plugins are added).
      It evaluates the whole darwin system: a pure eval, heavier than a unit test, and covers only this
      one machine (no NixOS or claude-code-off coverage in ZR; stated, accepted).
@@ -140,7 +140,7 @@ load at session start); then `bd --version` resolves and the six plugins are `tr
 (The earlier step about confirming `homeModules.capabilities` is exported for darwin is dropped:
 `homeModules` is a plain attrset and the export exists.)
 
-### 2b. nix-ziprecruiter
+### 2b. nix-org
 
 Nothing in this phase needs a relock: the `pb` leaf and the bundle's `pb` membership are already in
 the locked revision `c2feadc` (`home/capabilities/default.nix` lines 104 and 132, verified). The

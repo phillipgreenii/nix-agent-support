@@ -765,7 +765,7 @@ Validate the lifecycle and dedup on the live `zr` store, exactly as step 1's Tas
 
 ```bash
 SKILL=$(realpath ~/phillipg_mbp/phillipgreenii-nix-agent-support/packages/pg-pr-plugin/share/pg-pr-plugin/skills/pg-pr-process-feedback/SKILL.md)
-cd /Volumes/ziprecruiter/monorepo
+cd /Volumes/org/monorepo
 env -u BEADS_DIR -u WORKSPACE_ROOT bash -c '
   pg-pr config show --json | jq -r "\"self_login: \(.self_login)\""
   bd list --type=task --status=open --json --limit 0 | jq -r "[.[]|select(.title|startswith(\"process-feedback:\"))][] | \"\(.id)  \(.title)\""
@@ -777,7 +777,7 @@ For dedup specifically, prefer a PR that **already has an open work bead** (so y
 - [x] **Step 2: Run the full orchestrator against one cycle, watching the session**
 
 ```bash
-cd /Volumes/ziprecruiter/monorepo
+cd /Volumes/org/monorepo
 env -u BEADS_DIR -u WORKSPACE_ROOT \
   PR_POOL_MAX=1 \
   PR_POOL_SKILL_MD="$SKILL" \
@@ -791,7 +791,7 @@ Expected: the session is named `PR FEEDBACK PROCESSOR`; the conversation is `/re
 - [x] **Step 3: Verify outcome in beads + no orphan session**
 
 ```bash
-cd /Volumes/ziprecruiter/monorepo
+cd /Volumes/org/monorepo
 env -u BEADS_DIR -u WORKSPACE_ROOT bash -c '
   bd show <cid> --json | jq "{status,assignee}"            # -> closed, pgii-pool__process-feedback
   bd children <PR> --json | jq -r ".[]|\"\(.id) [\(.status)] \(.issue_type) \(.title[0:60])\""  # work beads are PR children

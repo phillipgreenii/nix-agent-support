@@ -3,7 +3,7 @@
 - **Date:** 2026-07-24
 - **Status:** Draft — revised after independent review (rev 2)
 - **Owner repo:** `phillipgreenii-nix-agent-support` (declares the policy flag + propagates it to home-manager + agent awareness + docs)
-- **Consumer repo:** `phillipg-nix-ziprecruiter` (enforcement wiring: `bd` overlay env + VS Code extension removal)
+- **Consumer repo:** `org-nix-repo` (enforcement wiring: `bd` overlay env + VS Code extension removal)
 
 > **Review incorporated (rev 2):** enforcement moved from the home-module `bd` to the pkgs/overlay chokepoint (B1); flag moved to darwin scope with home-manager propagation (B1); precise `wrapProgram` mechanism (B2); corrected S1 — the Cursor _editor_ is not installed, so its extension copy is an inert leftover, not an active caller (optional hygiene removal only); always-on rule switched to composed `.text` (S2); `keepAlive` treated as a service-module invariant, not a machine option (S3); port invariant qualified as mitigation, not guarantee (S4); matrix root-daemon row marked forward-looking (N3).
 
@@ -24,7 +24,7 @@ A **non-dolt daemon that shells out to `bd` on a timer** (a PR-sync / maintenanc
 - **`dolt.auto-start` is per-project only** (`.beads/config.yaml`). There is **no** global `config.yaml` for it. A `~/.config/bd/config.yaml` does **not** control auto-start. _(Retires the "set it in a global config file" idea.)_
 - **`BEADS_DOLT_AUTO_START=0` is a true, cwd-independent switch** for _transparent_ auto-start (bd's error text pairs it with `dolt.auto-start: false`).
 - **No config/env value suppresses explicit `bd dolt start`** in `dolt_mode: server` (only `embedded` refuses, which is incompatible with the shared server). Explicit starts can only be prevented by removing/guarding the caller or by holding the port.
-- **The chokepoint is the OVERLAY, not `home.packages`.** `nix-ziprecruiter/machines/default.nix:146-154` overlays `pkgs.llm-agentsPkgs.beads = callPackage ../pkgs/beads/package.nix {}`. Consumers that resolve `bd` from that pkgs attribute — **`pg-pr-sync` daemon** (`darwin/services/pg-pr-sync/default.nix:10,57-73`), **pr-pool / pb** (`agent-support/flake.nix:133,138,1862`), shells, and GUI apps — all get whatever that derivation's wrapper sets. `package.nix:78-82` already `--set BD_BACKUP_ENABLED 0`. A `home.packages`-level override reaches **none** of the launchd daemons — the same blind spot that makes `home.sessionVariables` insufficient (`package.nix:65-77`). **Therefore the env MUST be set in the overlay/`package.nix` wrapper.**
+- **The chokepoint is the OVERLAY, not `home.packages`.** `nix-org/machines/default.nix:146-154` overlays `pkgs.llm-agentsPkgs.beads = callPackage ../pkgs/beads/package.nix {}`. Consumers that resolve `bd` from that pkgs attribute — **`pg-pr-sync` daemon** (`darwin/services/pg-pr-sync/default.nix:10,57-73`), **pr-pool / pb** (`agent-support/flake.nix:133,138,1862`), shells, and GUI apps — all get whatever that derivation's wrapper sets. `package.nix:78-82` already `--set BD_BACKUP_ENABLED 0`. A `home.packages`-level override reaches **none** of the launchd daemons — the same blind spot that makes `home.sessionVariables` insufficient (`package.nix:65-77`). **Therefore the env MUST be set in the overlay/`package.nix` wrapper.**
 - **Scope conflict:** the chokepoint is at **darwin/pkgs** scope; a home-manager option cannot gate it. The flag is therefore declared at **darwin** scope and propagated into home-manager for the HM-scoped consumers (rule, skill, vscode removal).
 - **The extension has no off switch.** The active poller was the nix-managed VS Code extension (`home/programs/vscode/default.nix:10`). A second copy exists at `~/.cursor/extensions/planet57.vscode-beads-0.12.0-universal`, but the **Cursor editor is not installed** (no `/Applications/Cursor.app`; `~/.cursor` belongs to the Cursor _CLI agent_, not an editor extension host). That copy is an **inert leftover**, not an active poller; deleting it is optional hygiene.
 - **Open item:** whether bd central config (`BEADS_CENTRAL_CONFIG`) accepts `dolt.auto-start` as a default — optional backstop only; not required.
@@ -60,7 +60,7 @@ A **non-dolt daemon that shells out to `bd` on a timer** (a PR-sync / maintenanc
 flowchart TD
     FLAG["Flag (DARWIN scope): phillipgreenii.beads.forbidDoltAutoStart\ndeclared in agent-support darwinModules; default true; value set per machine\npropagated to home-manager via extraSpecialArgs"]
 
-    FLAG --> ENF["Enforcement (nix-ziprecruiter)"]
+    FLAG --> ENF["Enforcement (nix-org)"]
     FLAG --> AWARE["Agent awareness (nix-agent-support, HM)"]
     FLAG --> DOCS["Knowledge / docs (nix-agent-support)"]
 
@@ -95,17 +95,17 @@ flowchart TD
 ### 6.1 The flag (darwin scope + HM propagation)
 
 - **Option:** `phillipgreenii.beads.forbidDoltAutoStart`, declared with `lib.mkOption { type = lib.types.bool; default = true; description = "..."; }` (plain `mkOption` for clean rendered text; `default = true` is a safe plain default — not a bundle/`mkDefault`, no opposing-`mkDefault` risk).
-- **Declared in:** agent-support's **darwin** module (`darwinModules.default = ./darwin`), because the enforcement chokepoint (the overlay) is darwin-scoped. Confirmed in scope: `nix-ziprecruiter/darwin/system/default.nix:16` imports `phillipgreenii-agent-support.darwinModules.default`.
-- **Propagated to home-manager:** the same agent-support darwin module sets `home-manager.extraSpecialArgs.forbidDoltAutoStart = config.phillipgreenii.beads.forbidDoltAutoStart;` so HM-scoped consumers (the agent-rule module, the skill enablement, the vscode removal at `home/programs/vscode`) can read it. (`nix-ziprecruiter/darwin/system/default.nix:61` imports `...homeModules.default`, and HM is configured in that darwin config, so `extraSpecialArgs` reaches all HM modules.)
-- **Value set in:** `nix-ziprecruiter/machines/phillipg-mbp-02/default.nix` (explicit `= true;` for auditability).
-- **Note (N1):** agent-support's existing `home/programs/beads/default.nix` is dormant here (`config` gated on `mkIf cfg.enable`, and `beads.enable` is not set — the live one is `nix-ziprecruiter/home/programs/beads/default.nix`). Only the _option declaration_ + propagation belong in agent-support; no config-side enforcement goes there.
+- **Declared in:** agent-support's **darwin** module (`darwinModules.default = ./darwin`), because the enforcement chokepoint (the overlay) is darwin-scoped. Confirmed in scope: `nix-org/darwin/system/default.nix:16` imports `phillipgreenii-agent-support.darwinModules.default`.
+- **Propagated to home-manager:** the same agent-support darwin module sets `home-manager.extraSpecialArgs.forbidDoltAutoStart = config.phillipgreenii.beads.forbidDoltAutoStart;` so HM-scoped consumers (the agent-rule module, the skill enablement, the vscode removal at `home/programs/vscode`) can read it. (`nix-org/darwin/system/default.nix:61` imports `...homeModules.default`, and HM is configured in that darwin config, so `extraSpecialArgs` reaches all HM modules.)
+- **Value set in:** `nix-org/machines/phillipg-mbp-02/default.nix` (explicit `= true;` for auditability).
+- **Note (N1):** agent-support's existing `home/programs/beads/default.nix` is dormant here (`config` gated on `mkIf cfg.enable`, and `beads.enable` is not set — the live one is `nix-org/home/programs/beads/default.nix`). Only the _option declaration_ + propagation belong in agent-support; no config-side enforcement goes there.
 
-### 6.2 Enforcement (nix-ziprecruiter)
+### 6.2 Enforcement (nix-org)
 
 **6.2.1 `bd` overlay env default.** In `machines/default.nix` (where the overlay lives and `config` is in scope), pass the flag into the package:
 
 ```nix
-# nix-ziprecruiter/machines/default.nix (illustrative — inside the module, config in scope)
+# nix-org/machines/default.nix (illustrative — inside the module, config in scope)
 nixpkgs.overlays = [
   (final: prev: {
     llm-agentsPkgs = prev.llm-agentsPkgs // {
@@ -118,7 +118,7 @@ nixpkgs.overlays = [
 ```
 
 ```nix
-# nix-ziprecruiter/pkgs/beads/package.nix (illustrative — parameterize the single wrapProgram)
+# nix-org/pkgs/beads/package.nix (illustrative — parameterize the single wrapProgram)
 { /* … existing args … */ forbidDoltAutoStart ? true }:
 # … in postInstall, ONE wrapProgram call:
 #   wrapProgram $out/bin/bd \
@@ -178,12 +178,12 @@ Takeaway: the overlay wrapper is the only mechanism common to all rows; `home.pa
 
 ## 7. Implementation plan
 
-Ordering: T1 first (declares + propagates the flag). Agent-support tasks (T1, T5–T7) are unblocked. ziprecruiter tasks (T2–T4) are **blocked** on the dirty `nix-ziprecruiter/CLAUDE.md` (see §8). T8 validates.
+Ordering: T1 first (declares + propagates the flag). Agent-support tasks (T1, T5–T7) are unblocked. example-org tasks (T2–T4) are **blocked** on the dirty `nix-org/CLAUDE.md` (see §8). T8 validates.
 
 - **T1 (agent-support):** Declare `phillipgreenii.beads.forbidDoltAutoStart` (`mkOption`, bool, default true) in the darwin module; set `home-manager.extraSpecialArgs.forbidDoltAutoStart`. Confirm no eval conflict with the dormant beads home module.
-- **T2 (ziprecruiter):** Parameterize `pkgs/beads/package.nix` with `forbidDoltAutoStart` and add the flag-gated `--set BEADS_DOLT_AUTO_START 0` to the existing `wrapProgram`; pass the flag through the `machines/default.nix` overlay. Validate no eval recursion; confirm a built `bd` carries the var.
-- **T3 (ziprecruiter):** Remove `planet57.vscode-beads` from `home/programs/vscode/default.nix` under the flag. Optionally delete the inert `~/.cursor/extensions/planet57.vscode-beads-*` leftover (hygiene; Cursor editor not installed).
-- **T4 (ziprecruiter):** Set `forbidDoltAutoStart = true;` in `machines/phillipg-mbp-02/default.nix`; add a comment/test documenting the `keepAlive=true` service invariant (no fake option).
+- **T2 (example-org):** Parameterize `pkgs/beads/package.nix` with `forbidDoltAutoStart` and add the flag-gated `--set BEADS_DOLT_AUTO_START 0` to the existing `wrapProgram`; pass the flag through the `machines/default.nix` overlay. Validate no eval recursion; confirm a built `bd` carries the var.
+- **T3 (example-org):** Remove `planet57.vscode-beads` from `home/programs/vscode/default.nix` under the flag. Optionally delete the inert `~/.cursor/extensions/planet57.vscode-beads-*` leftover (hygiene; Cursor editor not installed).
+- **T4 (example-org):** Set `forbidDoltAutoStart = true;` in `machines/phillipg-mbp-02/default.nix`; add a comment/test documenting the `keepAlive=true` service invariant (no fake option).
 - **T5 (agent-support):** Convert `agent-rules` delivery to composed `.text`; add the flag-gated beads/dolt rule file; read the flag via specialArg.
 - **T6 (agent-support):** Create the skill (SKILL.md + references); wire into the marketplace build.
 - **T7 (agent-support):** Write docs — use-case matrix, incident log (incl. Cursor), playbook, ADR.
@@ -191,9 +191,9 @@ Ordering: T1 first (declares + propagates the flag). Agent-support tasks (T1, T5
 
 ## 8. Cross-repo & isolation notes
 
-- Change spans two repos (ziprecruiter → agent-support). Building ziprecruiter against the new option requires an input override / lock bump.
+- Change spans two repos (example-org → agent-support). Building example-org against the new option requires an input override / lock bump.
 - This is a **pn-workspace**. Cross-repo work should go through a **coordinated workforest** (fork → work → validate → land); landing is **out of scope** here (do not commit yet).
-- **Blocker:** `nix-ziprecruiter` canonical is on `main` but has an uncommitted modified `CLAUDE.md` not created this session. Per worktree discipline (R-3) the agent must not stash/reset/work around it. ziprecruiter tasks (T2–T4) and end-to-end validation (T8) are **held** until it is resolved. Agent-support tasks (T1, T5–T7) may proceed in an isolated worktree; their standalone `nix flake check` runs without ziprecruiter, but the full darwin build validation waits.
+- **Blocker:** `nix-org` canonical is on `main` but has an uncommitted modified `CLAUDE.md` not created this session. Per worktree discipline (R-3) the agent must not stash/reset/work around it. example-org tasks (T2–T4) and end-to-end validation (T8) are **held** until it is resolved. Agent-support tasks (T1, T5–T7) may proceed in an isolated worktree; their standalone `nix flake check` runs without example-org, but the full darwin build validation waits.
 
 ## 9. Open questions
 

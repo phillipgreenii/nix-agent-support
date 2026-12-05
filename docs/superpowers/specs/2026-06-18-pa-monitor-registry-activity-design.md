@@ -11,7 +11,7 @@
 
 ### The incident (2026-06-18)
 
-An overnight interactive session named `add-sox-alerts` (`/Volumes/ziprecruiter/pristine`, pid 5309) hit
+An overnight interactive session named `add-sox-alerts` (`/Volumes/org/pristine`, pid 5309) hit
 `API Error: The socket connection was closed unexpectedly` and sat un-recovered for ~3h18m until the user
 woke the Mac and resumed it by hand. pa-monitor never nudged it.
 

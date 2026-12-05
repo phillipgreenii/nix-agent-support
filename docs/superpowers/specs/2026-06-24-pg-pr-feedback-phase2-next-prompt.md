@@ -105,4 +105,4 @@ correctness gap, not just polish).
   `internal/beadsbridge/bridge.go`. Respect the ordering invariant (project the
   parent bead before any child event for the same PR).
 - The companion ZR config (bot identities / `agents:` block) lives in
-  `phillipg-nix-ziprecruiter` `machines/phillipg-mbp-02/default.nix`.
+  `org-nix-repo` `machines/phillipg-mbp-02/default.nix`.

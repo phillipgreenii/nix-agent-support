@@ -1214,11 +1214,11 @@ Use the template from `CLAUDE.md` §"ADR Template". Concrete content:
 - **Status**: Accepted
 - **Date**: 2026-05-20
 - **Deciders**: Phillip Green II
-- **Context**: ZR-specific providers (Captain's Log CICD, ZR-flavored jira) can't live in the org-agnostic `phillipgreenii-nix-agent-support`. We need an extension mechanism that lets `phillipg-nix-ziprecruiter` ship adapters without rebuilding `pg-pr` core.
+- **Context**: ZR-specific providers (Captain's Log CICD, ZR-flavored jira) can't live in the org-agnostic `phillipgreenii-nix-agent-support`. We need an extension mechanism that lets `org-nix-repo` ship adapters without rebuilding `pg-pr` core.
 - **Decision**: Two extension surfaces: (1) provider script-out via `exec:<binary-name>` config entries, where the binary speaks JSON in/out on stdin/stdout per a versioned protocol in `pkg/api/`. (2) kubectl-style command plugins: unknown `pg-pr <verb>` execs `pg-pr-<verb>` from PATH. Extension binaries are themselves Go programs that import `pg-pr`'s `pkg/` library; they do not rebuild `pg-pr` core.
 - **Consequences (Positive)**: No cross-repo build coupling. Org-specific code stays in org-specific flakes. Composite providers possible (CICD list).
 - **Consequences (Negative)**: Subprocess latency per provider call (acceptable since calls are bounded). Script-out protocol becomes a versioned API the core can't break unilaterally.
-- **Alternatives Considered**: (a) Go compile-time plugin registration via the Go `plugin` package — rejected because Go plugins are fragile on Darwin and version-locked. (b) Library-link nix-ziprecruiter's binaries against the same `pg-pr` source — rejected because user wants extensions not to rebuild core.
+- **Alternatives Considered**: (a) Go compile-time plugin registration via the Go `plugin` package — rejected because Go plugins are fragile on Darwin and version-locked. (b) Library-link nix-org's binaries against the same `pg-pr` source — rejected because user wants extensions not to rebuild core.
 - **Related Decisions**: `docs/superpowers/specs/2026-05-19-pg-pr-design.md` §"Provider extension protocol".
 
 - [ ] **Step 4: Write 0009-pg-pr-bead-schema.md**
@@ -1405,7 +1405,7 @@ Link the new children to the Phase 2 epic with `bd dep add … --type=parent-chi
 ```bash
 bd create --type=epic --priority=2 \
   --title="pg-pr Phase 3: absorb zg-pr + workflow/phases/review" \
-  --description="Implement pg-pr pr create/update/close/ready/draft/automerge/merge, ci runs/logs/rerun-failed. Stand up the process-feedback / feedback / action lifecycle in sync. Replace workflow/phases/review/dispatch.sh and modules/zg/zg-pr in nix-ziprecruiter."
+  --description="Implement pg-pr pr create/update/close/ready/draft/automerge/merge, ci runs/logs/rerun-failed. Stand up the process-feedback / feedback / action lifecycle in sync. Replace workflow/phases/review/dispatch.sh and modules/zg/zg-pr in nix-org."
 ```
 
 Child tasks:
@@ -1433,11 +1433,11 @@ bd create --type=task --priority=2 \
 
 bd create --type=task --priority=2 \
   --title="Replace workflow/phases/review/dispatch.sh with pg-pr-plugin skill" \
-  --description="In phillipg-nix-ziprecruiter. Delete dispatch.sh + prompts after parity validated."
+  --description="In org-nix-repo. Delete dispatch.sh + prompts after parity validated."
 
 bd create --type=task --priority=2 \
   --title="Replace modules/zg/zg-pr with pg-pr shim or deprecate" \
-  --description="In phillipg-nix-ziprecruiter. Functionality moves to pg-pr pr create/update."
+  --description="In org-nix-repo. Functionality moves to pg-pr pr create/update."
 ```
 
 - [ ] **Step 6: Create Phase 4 epic + child issues**
@@ -1445,15 +1445,15 @@ bd create --type=task --priority=2 \
 ```bash
 bd create --type=epic --priority=2 \
   --title="pg-pr Phase 4: replace gc/imports/zr with nix-generated gascity pack" \
-  --description="Stand up modules/pg-pr-zr in phillipg-nix-ziprecruiter. Build pg-pr-cicd-captains-log and pg-pr-issues-jira-zr Go extension binaries. Generate gascity pack via nix with activation script. Delete /Users/phillipg/gc/assets/imports/zr after parallel-run validation week."
+  --description="Stand up modules/pg-pr-zr in org-nix-repo. Build pg-pr-cicd-captains-log and pg-pr-issues-jira-zr Go extension binaries. Generate gascity pack via nix with activation script. Delete /Users/phillipg/gc/assets/imports/zr after parallel-run validation week."
 ```
 
 Child tasks:
 
 ```bash
 bd create --type=task --priority=2 \
-  --title="phillipg-nix-ziprecruiter: scaffold modules/pg-pr-zr" \
-  --description="Mirror layout from spec §Repo layout 'phillipg-nix-ziprecruiter/modules/pg-pr-zr/'."
+  --title="org-nix-repo: scaffold modules/pg-pr-zr" \
+  --description="Mirror layout from spec §Repo layout 'org-nix-repo/modules/pg-pr-zr/'."
 
 bd create --type=task --priority=2 \
   --title="Build pg-pr-cicd-captains-log extension binary" \

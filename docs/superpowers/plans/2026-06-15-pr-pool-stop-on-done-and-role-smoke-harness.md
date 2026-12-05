@@ -847,7 +847,7 @@ Expected: all tests PASS; `gofmt -l` prints nothing; `go vet` clean. (The repo's
 - [ ] **Confirm the spec's behavioral claim end to end (optional, live)**
 
 From a normal shell (NOT nested in a Claude session), against a safe bead:
-Run: `PR_POOL_REPO_ROOT=/Volumes/ziprecruiter/monorepo go run ./cmd/pr-pool run-query feedback`
+Run: `PR_POOL_REPO_ROOT=/Volumes/org/monorepo go run ./cmd/pr-pool run-query feedback`
 Expected: prints the feedback dispatches (id/type/title) + a count, read-only, exit 0.
 
 ---

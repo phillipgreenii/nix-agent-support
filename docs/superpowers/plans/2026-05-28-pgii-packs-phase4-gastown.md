@@ -16,7 +16,7 @@
 
 - Source of pack body: `/Users/phillipg/gc/assets/imports/pgii-gastown/`
 - Source of bd-hygiene doctor checks: `/Users/phillipg/gc/assets/imports/zr/doctor/{check-misplaced-beads,check-stale-beads}/`
-- Machine config to enable in: `/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Machine config to enable in: `/Users/phillipg/phillipg_mbp/org-nix-repo/machines/phillipg-mbp-02/default.nix`
 - City pack.toml to clean up at cutover: `/Users/phillipg/gc/pack.toml` (drop `[imports.pgii-gastown]`)
 
 **Phase 3 dependency:** Done (gc-xzh5 closed; pgii-pack-workers live; Phase 0 machinery now supports `${PACK_ROOT}`).
@@ -46,12 +46,12 @@
 
 **Files to modify:**
 
-| File                                                             | Change                                                                                                                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `flake.nix`                                                      | Register `pgii-pack-gastown` in overlay + `packages` inherit; add `check-pgii-pack-gastown-layout` flake check.          |
-| `home/programs/pgii-packs/default.nix`                           | Add `packs.gastown.enable` option; add `pgii-gastown` to `enabledPacks` (gascity name, not nix package name).            |
-| `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.gastown.enable = true`. Bump `phillipgreenii-agent-support` flake.lock.                                  |
-| `/Users/phillipg/gc/pack.toml`                                   | Remove the hand-written `[imports.pgii-gastown]` block (lines 7-9). Activation refuses to overwrite hand-written blocks. |
+| File                                                | Change                                                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `flake.nix`                                         | Register `pgii-pack-gastown` in overlay + `packages` inherit; add `check-pgii-pack-gastown-layout` flake check.          |
+| `home/programs/pgii-packs/default.nix`              | Add `packs.gastown.enable` option; add `pgii-gastown` to `enabledPacks` (gascity name, not nix package name).            |
+| `org-nix-repo/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.gastown.enable = true`. Bump `phillipgreenii-agent-support` flake.lock.                                  |
+| `/Users/phillipg/gc/pack.toml`                      | Remove the hand-written `[imports.pgii-gastown]` block (lines 7-9). Activation refuses to overwrite hand-written blocks. |
 
 **Files explicitly NOT carried over:**
 
@@ -832,14 +832,14 @@ git commit -m "test(pgii-packs): flake check for pgii-pack-gastown layout (incl.
 
 ---
 
-### Task 11: Bump nix-ziprecruiter lock + enable (build-only)
+### Task 11: Bump nix-org lock + enable (build-only)
 
 Mirrors Phase 2/3 Task 8.
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/flake.lock`
-- Modify: `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Modify: `org-nix-repo/flake.lock`
+- Modify: `org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
 - [ ] **Step 1: Push pending agent-support commits**
 
@@ -849,10 +849,10 @@ git log --oneline origin/main..HEAD
 git push origin main 2>&1 | tail -5
 ```
 
-- [ ] **Step 2: Update flake.lock in nix-ziprecruiter**
+- [ ] **Step 2: Update flake.lock in nix-org**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git status --short  # verify clean tree
 nix flake update phillipgreenii-agent-support 2>&1 | tail -5
 grep -A 2 'phillipgreenii-agent-support' flake.lock | head -10
@@ -892,7 +892,7 @@ Add `gastown.enable = true;`:
 - [ ] **Step 4: Build (do NOT apply)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 darwin-rebuild build --flake .#phillipg-mbp-02 2>&1 | tail -20
 ```
 
@@ -901,7 +901,7 @@ Expected: exit 0. `pgii-gastown-0.1.0` in the system closure.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git add flake.lock machines/phillipg-mbp-02/default.nix
 git commit -m "$(cat <<'EOF'
 config(phillipg-mbp-02): enable pgii.packs.gastown (Phase 4 build, not yet applied)
@@ -1085,7 +1085,7 @@ git add pack.toml [HACKS.md if updated]
 git diff --cached --stat | tail -20
 ```
 
-Verify only the expected files are staged (pack.toml, the deletion `D` lines, optional HACKS.md update). Per CLAUDE.md, ignore always-modified files like `ziprecruiter/settings/teammates.json` and dated archive jsonl entries.
+Verify only the expected files are staged (pack.toml, the deletion `D` lines, optional HACKS.md update). Per CLAUDE.md, ignore always-modified files like `example-org/settings/teammates.json` and dated archive jsonl entries.
 
 - [ ] **Step 5: Commit retirement**
 

@@ -2400,10 +2400,10 @@ git commit -m "feat: agent registry carries agent_name + body_marker + response 
 
 **Files:**
 
-- Modify (in the **`phillipg-nix-ziprecruiter`** repo): `modules/pg-pr-zr/default.nix` (the config.yaml generator)
+- Modify (in the **`org-nix-repo`** repo): `modules/pg-pr-zr/default.nix` (the config.yaml generator)
 
 - [ ] **Step 1:** add an `agents:` list to the generated `config.yaml` with entries for `coderabbitai[bot]` (agent_name coderabbit), `copilot-pull-request-reviewer[bot]` (copilot), and `github-actions[bot]` + `body_marker: "<!-- claude-pr-review -->"` (agent_name claude-review, `managed_upstream: true`). These ZR-specific identities live ONLY here, never in `phillipgreenii-nix-agent-support` source.
-- [ ] **Step 2:** `nix flake check` in `phillipg-nix-ziprecruiter`; confirm the generated `config.yaml` validates with `pg-pr config validate`.
+- [ ] **Step 2:** `nix flake check` in `org-nix-repo`; confirm the generated `config.yaml` validates with `pg-pr config validate`.
 - [ ] **Step 3: Commit** (in that repo).
 
 ```bash

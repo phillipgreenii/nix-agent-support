@@ -34,7 +34,7 @@ tooling sees them.
 The app is generic. Everything specific to one employer or one routine (the actual task list, cycle
 types, links, channel names) is **configuration** supplied by the consuming flake. This repository
 is public and MUST NOT carry any such detail (see this repository's `CLAUDE.md`, "Public Repository
-— No ZipRecruiter Disclosure").
+— No Organization Disclosure").
 
 ### Goals
 

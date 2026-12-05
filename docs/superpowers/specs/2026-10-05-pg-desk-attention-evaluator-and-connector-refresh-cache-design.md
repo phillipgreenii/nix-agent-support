@@ -3,7 +3,7 @@
 **Status**: Draft for operator review. Nothing here is implemented, and no bead named in the final
 section has been filed.
 **Date**: 2026-10-05
-**Bead**: `pg2-m482k` (P0 pointer bead, labels `agent-support` and `ziprecruiter`)
+**Bead**: `pg2-m482k` (P0 pointer bead, labels `agent-support` and `example-org`)
 **Related**: ADR 0077 (entity change flow); `pg2-aehpr` (batched `list`, closed); `pg2-2hzcc`
 (cross-reference links, landed as `pg-desk links`); `pg2-ph0o4` (pr-github event log, landed);
 `pg2-px61p` (menu bar degraded rows, landed); `pg2-ii38x` (fast per-type change check, design
@@ -1203,7 +1203,7 @@ For the orchestrator to file. Notes that apply to all of it:
   blocked by the human decision bead `H1` (a real edge, not prose).
 - Nothing waits on the follow-up epic `E5` (`A9`, `A10`, `A11`).
 - Repo labels: `agent-support` (this repo, plus the project label from `ls packages`: `pg-desk`
-  or `pg-connector`), `ziprecruiter` (the deployment repo, plus its project label where the work
+  or `pg-connector`), `example-org` (the deployment repo, plus its project label where the work
   is in one project directory), and `support-apps` for the My Work dashboard, which lives in
   `phillipgreenii-nix-support-apps` and not in either repo named in the brief. All beads go in the
   one shared `pg2-` tracker; the repo label (and project label) says which repo owns the fix, so
@@ -1297,15 +1297,15 @@ label}` to `schema.AttentionItem`, bump `AttentionSchemaVersion` to 3, register 
   `GET /api/v1/dashboard` from the same `Evaluate` call and update `serve.md`. A test asserts the
   plugin and the payload return the same groups for the same store.
 - **`A8` deployment: register the `pg-desk-attention` plugin in `attention.sources`** (`E1`; repo
-  label `ziprecruiter` only, because the attention registration is machine-wide config; P1; size
+  label `example-org` only, because the attention registration is machine-wide config; P1; size
   S; blocked by `A4`). Add the plugin to `attention.sources` and the pg-desk `attention` config
   block. Keep the `1m` plugin cadence. Applying is an operator action.
-- **`A8b` deployment: menu bar renders groups and links** (`E1`; labels `ziprecruiter`,
+- **`A8b` deployment: menu bar renders groups and links** (`E1`; labels `example-org`,
   `local-alert-triage`; P1; size M; blocked by `A8`). Teach `lat-menubar.sh` to group items by
   `group.key` in first-appearance order (no second ordering, spec section 4.5), with the group
   anchors' links from the one existing `pg-desk links` call, and update the plugin header note.
   Applying is an operator action.
-- **`V-A8` verification: desk attention live in the menu bar** (`E1`; labels `ziprecruiter`,
+- **`V-A8` verification: desk attention live in the menu bar** (`E1`; labels `example-org`,
   `local-alert-triage`; P2; size S; blocked by `A8`, `A8b`). After the operator's apply (gated on
   `pn:applied`): `pg-connector attention list` shows desk items with groups, the menu bar renders
   them with links, and a GraphQL budget check shows no attention spend.
@@ -1344,12 +1344,12 @@ show` and writes `meta` `source_fetch.*` keys (monotonic, idempotent); add `pg-d
 - **`F3` support-apps: My Work data-age indicator, shown when stale** (`E2`; repo label
   `support-apps` only; P2; size S; blocked by `F2`). A stat panel on the payload's `sources[]`,
   hidden unless a source is stale, in `darwin/modules/observability/dashboards/pg-desk.json`.
-- **`F4` deployment: menu bar data-age row and warning marker** (`E2`; labels `ziprecruiter`,
+- **`F4` deployment: menu bar data-age row and warning marker** (`E2`; labels `example-org`,
   `local-alert-triage`; P2; size S; blocked by `F2`). Call `pg-desk freshness` on every refresh
   (independent of whether the feed has items, with its own small budget, silent on failure) and
   show one "`<label>` data N min old" row, plus the existing degraded warning marker, only for a
   stale source. Applying is an operator action.
-- **`V-F4` verification: freshness row in the menu bar** (`E2`; labels `ziprecruiter`,
+- **`V-F4` verification: freshness row in the menu bar** (`E2`; labels `example-org`,
   `local-alert-triage`; P3; size S; blocked by `F4`). After the apply (gated on `pn:applied`):
   against a fixture store whose stamp is older than the threshold, the row appears; against a
   fresh one it does not. Do not disturb the live pipeline to produce staleness.
@@ -1380,10 +1380,10 @@ show` with a flock single-flight, `served_from` and `age_seconds`, `--fresh`, `c
   (`searchBatchedPageSize = 74`). Include the own-PR CI contexts with the per-PR fallback past 100
   contexts only if `D1` shows the saving is real (it measured 3 points per `first: 100` page
   against 2, and nothing extra at `first: 25`, so re-measure at `first: 74` before adopting it).
-- **`D6` deployment: `pr-team` poll cadence 60 s to 120 s** (`E3`; labels `ziprecruiter`, `zm`;
+- **`D6` deployment: `pr-team` poll cadence 60 s to 120 s** (`E3`; labels `example-org`, `zm`;
   P2; size S; blocked by none). The cadence change from section 7, applied after the operator
   approves the parameter at spec review. Applying is an operator action.
-- **`V-D6` verification: `pr-team` runs every 120 seconds** (`E3`; labels `ziprecruiter`, `zm`;
+- **`V-D6` verification: `pr-team` runs every 120 seconds** (`E3`; labels `example-org`, `zm`;
   P3; size S; blocked by `D6`). After the apply (gated on `pn:applied`): the router's `pr-team`
   tick interval reads 120 seconds.
 - **`D3` Jira: adopt membership plus refresh cache** (`E3`; `agent-support`, `pg-connector`; P3;
@@ -1412,7 +1412,7 @@ show` with a flock single-flight, `served_from` and `age_seconds`, `--fresh`, `c
   2026-10-05) and remove any that has appeared BEFORE narrowing the nix option; remove
   `INV-ATTN-CI-1`, reword `STORY-OP-8`, and update `interfaces.md`. Land the pg-desk behavior
   text before the old text is deleted. If a deployment key must change, file that half as a
-  `ziprecruiter` sibling.
+  `example-org` sibling.
 
 ### Summary table
 
@@ -1433,22 +1433,22 @@ show` with a flock single-flight, `served_from` and `age_seconds`, `--fresh`, `c
 | `A5b`  | Activate PR-stack grouping                         | E1   | `agent-support`, `pg-desk`                 | P2  | S    | `A2`, `A5`       |
 | `A7`   | Dependency suppression rule                        | E1   | `agent-support`, `pg-desk`                 | P2  | S    | `A1`, `A5`       |
 | `A6`   | Dashboard payload carries attention groups         | E1   | `agent-support`, `pg-desk`                 | P2  | S    | `A2`             |
-| `A8`   | Deployment: register the plugin                    | E1   | `ziprecruiter`                             | P1  | S    | `A4`             |
-| `A8b`  | Deployment: menu bar renders groups                | E1   | `ziprecruiter`, `local-alert-triage`       | P1  | M    | `A8`             |
-| `V-A8` | Verification: desk attention live in the menu bar  | E1   | `ziprecruiter`, `local-alert-triage`       | P2  | S    | `A8`, `A8b`      |
+| `A8`   | Deployment: register the plugin                    | E1   | `example-org`                              | P1  | S    | `A4`             |
+| `A8b`  | Deployment: menu bar renders groups                | E1   | `example-org`, `local-alert-triage`        | P1  | M    | `A8`             |
+| `V-A8` | Verification: desk attention live in the menu bar  | E1   | `example-org`, `local-alert-triage`        | P2  | S    | `A8`, `A8b`      |
 | `A9`   | My Work panel for attention groups                 | E5   | `support-apps`                             | P3  | S    | `A6`             |
 | `A10`  | Restore stale-approval leg (conditional)           | E5   | `agent-support`, `pg-connector`, `pg-desk` | P3  | M    | `A1`, `H1`       |
 | `A11`  | Issue-due rules for Jira and beads (later)         | E5   | `agent-support`, `pg-desk`                 | P3  | M    | `A1`             |
 | `F1`   | Ledger `refreshed_at` and `last_error`             | E2   | `agent-support`, `pg-connector`            | P2  | S    | none             |
 | `F2`   | Source ages, `freshness` verb, `sources[]`, metric | E2   | `agent-support`, `pg-desk`                 | P2  | M    | `F1`             |
 | `F3`   | My Work data-age indicator                         | E2   | `support-apps`                             | P2  | S    | `F2`             |
-| `F4`   | Menu bar data-age row                              | E2   | `ziprecruiter`, `local-alert-triage`       | P2  | S    | `F2`             |
-| `V-F4` | Verification: freshness row in the menu bar        | E2   | `ziprecruiter`, `local-alert-triage`       | P3  | S    | `F4`             |
+| `F4`   | Menu bar data-age row                              | E2   | `example-org`, `local-alert-triage`        | P2  | S    | `F2`             |
+| `V-F4` | Verification: freshness row in the menu bar        | E2   | `example-org`, `local-alert-triage`        | P3  | S    | `F4`             |
 | `D1`   | GraphQL cost measurement spike                     | E3   | `agent-support`, `pg-connector`            | P2  | S    | none             |
 | `D2`   | Membership plus refresh cache policy               | E3   | `agent-support`, `pg-connector`            | P2  | L    | `D1`, `F1`       |
 | `D5`   | Fold rate-limit read into batched query            | E3   | `agent-support`, `pg-connector`            | P3  | S    | `D1`             |
-| `D6`   | `pr-team` cadence 60 s to 120 s                    | E3   | `ziprecruiter`, `zm`                       | P2  | S    | none             |
-| `V-D6` | Verification: `pr-team` runs every 120 s           | E3   | `ziprecruiter`, `zm`                       | P3  | S    | `D6`             |
+| `D6`   | `pr-team` cadence 60 s to 120 s                    | E3   | `example-org`, `zm`                        | P2  | S    | none             |
+| `V-D6` | Verification: `pr-team` runs every 120 s           | E3   | `example-org`, `zm`                        | P3  | S    | `D6`             |
 | `D3`   | Jira adopts the cache                              | E3   | `agent-support`, `pg-connector`            | P3  | M    | `D2`             |
 | `D4`   | Slack verify then adopt (conditional)              | E3   | `agent-support`, `pg-connector`            | P3  | M    | `D2`             |
 | `D7`   | Verify budget against 25 percent target            | E3   | `agent-support`                            | P3  | S    | `D2`, `D5`, `D6` |

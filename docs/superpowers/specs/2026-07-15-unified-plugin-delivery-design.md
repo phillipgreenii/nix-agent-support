@@ -44,7 +44,7 @@ SEPARATE from — and defaulted opposite to — the plugin's. Fix: default
 enabled, mirroring `claude-marketplaces`' own resolution (`override-by-key` → `override-by-name` →
 plugin `defaultEnabled`) over the active nix-provided marketplaces, guarded by `claude.enable`. The
 separate default-false per-machine enable at
-`phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix` is removed, so the new default
+`org-nix-repo/machines/phillipg-mbp-02/default.nix` is removed, so the new default
 governs — and is exercised — on the only real machine.
 
 - **Result:** one flag (the integrate-branch plugin's enabled state, itself gated on `claude.enable`)
@@ -77,7 +77,7 @@ mechanisms**, each wired separately:
 3. **The detector CLI** — `integrate-branch-support`, delivered by a **separate** home-manager
    module `home/programs/integrate-branch-support` whose `enable` defaults to **false** and is
    turned on per-machine (only site today:
-   `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`, `home.packages`).
+   `org-nix-repo/machines/phillipg-mbp-02/default.nix`, `home.packages`).
 
 ### The incident this fixes
 
@@ -264,7 +264,7 @@ Phase 2 hinges on a judgment call that changes the fleet's rules model and MUST 
 1. Land the builder extension + its unit test (Phase 1) in `phillipg-nix-repo-base`.
 2. Wire `pluginBinaries = { integrate-branch = [ pkgs.integrate-branch-support ]; }` in
    `phillipgreenii-nix-agent-support/flake.nix`; delete `home/programs/integrate-branch-support`
-   and remove its per-machine enable in `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02`.
+   and remove its per-machine enable in `org-nix-repo/machines/phillipg-mbp-02`.
 3. **Verify end-to-end** on a real apply: after `darwin-rebuild switch`, in a Claude Bash tool
    call, `integrate-branch-support` resolves as a bare command **and** the dispatcher runs — with
    the `integrate-branch-support.enable` module gone. Confirm a binary bump changes the plugin

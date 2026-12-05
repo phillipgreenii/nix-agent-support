@@ -13,7 +13,7 @@ The pg-pr feedback-datastore **storage move** is complete (see
 - Ingestion (`internal/sync/ingest.go`) writes feedback rows, groups review-thread comments into one row with `code_comment_message` context, and records ownership (mine/team), author classification (human/agent/`is_ours`-by-marker), per-revision CI history + staleness.
 - Reply delivery via `internal/replyposter` (store-backed, idempotent, ownership-gated).
 - Agent CLI: `pg-pr feedback list/show/disposition`; `pg-pr migrate-feedback` (closes legacy feedback beads).
-- HTML marker + dual-match `IsOurs`; config-driven `internal/agentregistry` classifier (ZR bot entries generated in `phillipg-nix-ziprecruiter`).
+- HTML marker + dual-match `IsOurs`; config-driven `internal/agentregistry` classifier (ZR bot entries generated in `org-nix-repo`).
 
 These primitives (store API, event/outbox, classifier, marker, CLI) are the foundation to build on.
 
@@ -39,4 +39,4 @@ Bounded tasks; can be a short plan or folded into the above.
 
 - Branch off `main` in `phillipgreenii-nix-agent-support`; simple branch name (personal repo convention).
 - No beads track this effort yet — create them (`bd`) for Phase 2 if you want session-spanning tracking.
-- The companion ZR config lives in `phillipg-nix-ziprecruiter` `machines/phillipg-mbp-02/default.nix` (the `agents:` block).
+- The companion ZR config lives in `org-nix-repo` `machines/phillipg-mbp-02/default.nix` (the `agents:` block).

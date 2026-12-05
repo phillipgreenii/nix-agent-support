@@ -17,7 +17,7 @@
 This change spans **three** git repos under `~/phillipg_mbp/`:
 
 - `phillipgreenii-nix-agent-support` — Go capability + docs (Tasks 1–3, 6).
-- `phillipg-nix-ziprecruiter` — `pg-pr-sync` service env (Task 4).
+- `org-nix-repo` — `pg-pr-sync` service env (Task 4).
 - `phillipgreenii-nix-support-apps` — dashboard panel (Task 5).
 
 ⚠️ `phillipgreenii-nix-agent-support` is currently on branch
@@ -34,7 +34,7 @@ git switch -c phillipg.pg-pr-otlp-logs   # branch for this work
 Do the same in the other two repos at the start of Tasks 4 and 5:
 
 ```bash
-cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && git switch -c phillipg.pg-pr-otlp-logs
+cd ~/phillipg_mbp/org-nix-repo && git switch -c phillipg.pg-pr-otlp-logs
 cd ~/phillipg_mbp/phillipgreenii-nix-support-apps && git switch -c phillipg.pg-pr-otlp-logs
 ```
 
@@ -52,7 +52,7 @@ All Go commands run from `~/phillipg_mbp/phillipgreenii-nix-agent-support/packag
 - `packages/pg-pr/internal/sync/daemon_test.go` _(modify; create if absent)_ — stderr handler format tests.
 - `packages/pg-pr/cmd/pg-pr/sync.go` _(modify)_ — compose the daemon logger from stderr + otel handlers.
 - `packages/pg-pr/go.mod`, `go.sum`, `packages/pg-pr/default.nix` _(modify)_ — new deps + refreshed `vendorHash`.
-- `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix` _(modify)_ — `EnvironmentVariables = emitterEnv`.
+- `org-nix-repo/darwin/services/pg-pr-sync/default.nix` _(modify)_ — `EnvironmentVariables = emitterEnv`.
 - `phillipgreenii-nix-support-apps/darwin/modules/observability/dashboards/pg-pr-ops.json` _(modify)_ — new logs panel; shift panels 5 & 6.
 - `phillipgreenii-nix-agent-support` docs/ADR _(modify/new)_ — Task 6.
 
@@ -602,11 +602,11 @@ Point the launchd daemon at the local otelcol with `service.name=pg-pr-sync`, us
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix`
+- Modify: `org-nix-repo/darwin/services/pg-pr-sync/default.nix`
 
 - [ ] **Step 1: Add the emitterEnv binding**
 
-In the `let` block of `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix` (after the existing `homeDir` line), add:
+In the `let` block of `org-nix-repo/darwin/services/pg-pr-sync/default.nix` (after the existing `homeDir` line), add:
 
 ```nix
   obs = config.phillipgreenii.observability;
@@ -650,13 +650,13 @@ to:
 
 - [ ] **Step 3: Build-validate the darwin config**
 
-Run: `cd ~/phillipg_mbp/phillipg-nix-ziprecruiter && nix fmt && zn-self-build`
+Run: `cd ~/phillipg_mbp/org-nix-repo && nix fmt && zn-self-build`
 Expected: formats and builds without activating. If running sandboxed where activation is blocked, `zn-self-build` is the correct validation step (per the repo CLAUDE.md). Do NOT run `sudo darwin-rebuild` from an agent session.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd ~/phillipg_mbp/phillipg-nix-ziprecruiter
+cd ~/phillipg_mbp/org-nix-repo
 git add darwin/services/pg-pr-sync/default.nix
 git commit -m "feat(pg-pr-sync): export OTLP telemetry env (service.name=pg-pr-sync)"
 ```
@@ -750,7 +750,7 @@ git commit -m "feat(observability): add sync error log panel to pg-pr Ops dashbo
 
 - [ ] **Step 7: Live verification (after the daemon is rebuilt + running)**
 
-Once `phillipg-nix-ziprecruiter` is activated (Task 4 applied) and the new `pg-pr` binary is in place, in Grafana:
+Once `org-nix-repo` is activated (Task 4 applied) and the new `pg-pr` binary is in place, in Grafana:
 
 1. Open the Loki datasource in Explore, query `{service_name="pg-pr-sync"}` — confirm the daemon's logs appear.
 2. **Verify the severity field:** confirm `| severity_text =~ "WARN|ERROR"` filters correctly. If the running Loki exposes OTel severity under a different field (e.g. `detected_level`), update panel id 7's `expr` accordingly and re-commit. If no severity field is filterable, fall back to the bare `{service_name="pg-pr-sync"}` selector.
@@ -789,7 +789,7 @@ git commit -m "docs(pg-pr): record OTLP-logs-via-otelslog pattern (ADR + README)
 
 - [ ] `go test ./...` passes in `packages/pg-pr`.
 - [ ] `nix build .#pg-pr` succeeds with the refreshed `vendorHash`.
-- [ ] `nix flake check` passes in `phillipgreenii-nix-agent-support` and `phillipgreenii-nix-support-apps`; `zn-self-build` succeeds in `phillipg-nix-ziprecruiter`.
+- [ ] `nix flake check` passes in `phillipgreenii-nix-agent-support` and `phillipgreenii-nix-support-apps`; `zn-self-build` succeeds in `org-nix-repo`.
 - [ ] After activation: the daemon's logs appear in Loki under `{service_name="pg-pr-sync"}`, and the "Sync error log" panel shows WARN/ERROR lines and scrolls.
 - [ ] `pg-pr-sync.err` still receives the same stderr stream (OTLP is additive — confirm a tail of the file still shows JSON lines).
 - [ ] Severity-field filter verified against live Loki (Task 5 Step 7) or the documented fallback applied.

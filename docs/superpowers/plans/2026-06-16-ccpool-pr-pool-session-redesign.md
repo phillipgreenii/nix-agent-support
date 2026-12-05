@@ -246,7 +246,7 @@ CREATE TABLE turns (
 
 **Files:** Create `packages/ccpool/internal/session/sessionexists.go` + `_test.go`
 
-- [ ] **Step 1 — failing tests:** table test for the cwd→`~/.claude/projects/<encoded>` encoding (e.g. `/Volumes/ziprecruiter/monorepo` → `-Volumes-ziprecruiter-monorepo`), and `claudeSessionExists(home, cwd, csid)` true when `<home>/.claude/projects/<enc>/<csid>.jsonl` exists (use `t.TempDir()` as home), false otherwise.
+- [ ] **Step 1 — failing tests:** table test for the cwd→`~/.claude/projects/<encoded>` encoding (e.g. `/Volumes/org/monorepo` → `-Volumes-example-org-monorepo`), and `claudeSessionExists(home, cwd, csid)` true when `<home>/.claude/projects/<enc>/<csid>.jsonl` exists (use `t.TempDir()` as home), false otherwise.
 - [ ] **Step 2 — implement** the encoding + stat. Expose a `SessionExister` interface or func field on `Service.d` so the service can be tested with a fake.
 - [ ] **Step 3 — run** `go test ./internal/session/ -run SessionExists`; PASS.
 - [ ] **Step 4 — commit** `feat(ccpool): claudeSessionExists transcript probe (ADR 0015)`

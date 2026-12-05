@@ -23,7 +23,7 @@ The error messages do exist, but only as local files. The
 - `log.Error("sync iteration failed", "err", …)` — a whole-iteration failure.
 
 The `pg-pr-sync` launchd agent
-(`phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix`) runs the
+(`org-nix-repo/darwin/services/pg-pr-sync/default.nix`) runs the
 daemon with `--log-json`, which builds a JSON slog handler writing to
 **stderr**. launchd redirects stderr to
 `~/Library/Logs/pg-pr-sync.err`. Nothing ships that file anywhere.
@@ -175,7 +175,7 @@ Regenerate `vendorHash` via the package's existing `packages/pg-pr/update-deps.s
 
 ### 4. Wire OTLP env onto the `pg-pr-sync` service
 
-File: `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix`
+File: `org-nix-repo/darwin/services/pg-pr-sync/default.nix`
 
 Use the existing emitter helper
 `config.phillipgreenii.observability.mkEmitterEnv { serviceName = "pg-pr-sync"; }`,
@@ -183,7 +183,7 @@ which returns `{ OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_EXPORTER_OTLP_PROTOCOL,
 OTEL_SERVICE_NAME }` (and `{}` when observability is disabled).
 
 Mechanism follows the settled precedent in `gc-dolt-maintenance`
-(`phillipg-nix-ziprecruiter/darwin/modules/gascity/...` resolves `emitterEnv`
+(`org-nix-repo/darwin/modules/gascity/...` resolves `emitterEnv`
 in the module and passes `serviceConfig.EnvironmentVariables = emitterEnv`).
 The `launchdServices.userAgents` submodule exposes **no** `environment` attr —
 only a pass-through `serviceConfig` — so the values go via
@@ -280,7 +280,7 @@ Each affected repo's CLAUDE.md mandates updating docs after a change:
   `telemetry.go`). Consider whether this rises to an ADR (it establishes a
   reusable pattern: slog-native services bridge to OTLP via `otelslog`,
   distinct from pa-monitor's raw-record approach) — recommend a short ADR.
-- `phillipg-nix-ziprecruiter`: no service-registry/`/etc/hosts` change (no new
+- `org-nix-repo`: no service-registry/`/etc/hosts` change (no new
   web UI), so the localhost-service rule does not apply; mention the new
   emitter wiring in `TODO.md`/README only if that repo tracks per-service
   telemetry.
@@ -298,7 +298,7 @@ Each affected repo's CLAUDE.md mandates updating docs after a change:
 ## Affected repositories
 
 - `phillipgreenii-nix-agent-support` — Go telemetry change, deps, vendorHash.
-- `phillipg-nix-ziprecruiter` — `pg-pr-sync` service env.
+- `org-nix-repo` — `pg-pr-sync` service env.
 - `phillipgreenii-nix-support-apps` — `pg-pr-ops.json` panel.
 
 ## Related decisions

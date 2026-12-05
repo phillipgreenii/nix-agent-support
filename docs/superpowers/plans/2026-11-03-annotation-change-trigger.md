@@ -2,7 +2,7 @@
 
 Status: DRAFT v2 for operator review, 2026-11-02. v2 applies two independent reviews of v1
 (completeness and correctness; observability and test coverage). Repos: `nix-agent-support` (code,
-docs) and `nix-ziprecruiter` (deployment). The key words MUST, MUST NOT, SHOULD and MAY are as in
+docs) and `nix-org` (deployment). The key words MUST, MUST NOT, SHOULD and MAY are as in
 RFC 2119.
 
 ## 1. Problem
@@ -138,7 +138,7 @@ flowchart LR
 - Docs: the pg-pr-change behavior doc and the decider work-item doc gain section 5's rules and
   INV-SKIP-1.
 
-### 4.4 Deployment (nix-ziprecruiter)
+### 4.4 Deployment (nix-org)
 
 - `modules/zm/default.nix`: new query (name e.g. `desk-pr-annotations`; MUST NOT be
   `desk-pr-changes`) emitting `pr.changed`, argv `pg-desk pr annotation-items --consumer
@@ -251,12 +251,12 @@ tests (fast, single process tree, no daemon).
 ## 8. Rollout and rollback
 
 1. Land nix-agent-support (4.1, 4.2, 4.3, 4.5) first; with no source configured nothing new runs.
-2. Land nix-ziprecruiter (4.4); the operator applies. The consumer registers at the current max.
+2. Land nix-org (4.4); the operator applies. The consumer registers at the current max.
 3. Verify after apply (a verify bead gated on the apply): `pg-desk pr hide`/`unhide` on a test PR
    produces one `pr-change` run with origin `pg-desk`; the decider's own writes appear as skips in
    the run record and in `pg_desk_pr_lane_skips_total`; the new consumer's lag stays near 0.
 
-- Rollback: disable the new query in nix-ziprecruiter; the decider guard and the annotate change are
+- Rollback: disable the new query in nix-org; the decider guard and the annotate change are
   harmless without it.
 
 ## 9. Risks and open points

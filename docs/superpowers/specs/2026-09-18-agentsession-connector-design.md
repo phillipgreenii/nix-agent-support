@@ -8,7 +8,7 @@ implementation.
 Revision note (2026-09-18): an independent review of the companion implementation plan found
 several concrete errors in an earlier draft of both documents — a nonexistent pa-monitor proto
 type, a wrong pg-connector CLI output function signature, a fabricated "thread" registration
-precedent in ziprecruiter's machine config, and (this doc) a wrong claim about how contract tests
+precedent in example-org's machine config, and (this doc) a wrong claim about how contract tests
 are gated. This revision corrects the Testing strategy section below; see the plan's own
 Self-Review Notes for the full list and the rest of the corrections.
 
@@ -201,12 +201,12 @@ prior addition (`thread`, `calendar`) forgot one:
 
 ## Downstream consumer wiring (Phase 3)
 
-- `phillipg-nix-ziprecruiter`'s `modules/daily-focus/df-attention` and `df-search` are confirmed
+- `org-nix-repo`'s `modules/daily-focus/df-attention` and `df-search` are confirmed
   pure generic passthroughs (checked against both the package wrapper AND the underlying `.sh`
   scripts) of `pg-connector attention list` / `pg-connector search <query>`. **No code changes
   needed there** — they pick up the new backend automatically once it is registered.
 - The actual Phase-3 work is CONFIGURATION, not code, in
-  `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`'s
+  `org-nix-repo/machines/phillipg-mbp-02/default.nix`'s
   `phillipgreenii.programs.pg-connector` block. There is **no existing `thread` registration to
   mirror** — confirmed by direct inspection: that block's `connector = { ... }` currently has only
   `pr`/`issue`/`ci` (all list-shaped) and `scm` (a bare string), with no `thread` key at all, and
@@ -215,7 +215,7 @@ prior addition (`thread`, `calendar`) forgot one:
   matching `pr`/`issue`/`ci`) and appending the same binary name to both `attention.sources` and
   `search.sources`.
 - No other consumer of pg-connector was found outside pg-connector itself and
-  `phillipg-nix-ziprecruiter`'s daily-focus modules / `pg-router-source-pg-connector`.
+  `org-nix-repo`'s daily-focus modules / `pg-router-source-pg-connector`.
 
 ## Testing strategy
 

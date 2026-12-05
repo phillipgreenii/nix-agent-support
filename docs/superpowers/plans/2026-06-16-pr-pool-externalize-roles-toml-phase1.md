@@ -2444,7 +2444,7 @@ Expected: all PASS (per the repo's "before claiming complete" rule).
 
 - [ ] **Step 2: Update `README.md`** — document `.pr-pool/config.toml`, the typed
       role/query model, the removed env vars + their config replacements, `config
---print-defaults`/`--show`, and the `.git/info/exclude` step for the ZipRecruiter
+--print-defaults`/`--show`, and the `.git/info/exclude` step for the organization
       monorepo.
 
 - [ ] **Step 3: Commit docs**

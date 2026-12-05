@@ -13,25 +13,25 @@
 
 - `phillipgreenii-nix-agent-support/packages/{ccpool, pr-pool, claude-transcript}` — Go
 - `phillipgreenii-nix-agent-support/{home,darwin}/modules/ccpool` — nix
-- `phillipg-nix-ziprecruiter/modules/pg-pr-zr` + `phillipg-nix-repo-base` — nix (pg2-wtjz only)
+- `org-nix-repo/modules/pg-pr-zr` + `phillipg-nix-repo-base` — nix (pg2-wtjz only)
 
 ---
 
 ## Part 0 — The 11 beads at a glance
 
-| Bead         | P   | Type    | Repo(s)                  | ccpool change?                   | Status                           |
-| ------------ | --- | ------- | ------------------------ | -------------------------------- | -------------------------------- |
-| `pg2-oois.5` | P3  | task    | ccpool (Go)              | **Yes — core**                   | Ready. Closes epic `pg2-oois`.   |
-| `pg2-yvnp`   | P2  | task    | ccpool (Go+nix)          | **Yes — core**                   | Ready. Has a live-Loki AC.       |
-| `pg2-01ys`   | P3  | feature | ccpool (Go)              | **Yes — core**                   | BLOCKED on decision **D1**.      |
-| `pg2-3msk`   | P1  | bug     | ccpool + pr-pool         | **Yes (adds `--allowed-tools`)** | Newly unblocked (`pg2-ee6y` ✓).  |
-| `pg2-yukh`   | P1  | bug     | ccpool + pr-pool         | **Yes (ingestion guard)**        | Ready. Multi-cause.              |
-| `pg2-th35`   | P2  | task    | pr-pool                  | No (consumes ccpool notify)      | Ready, plan-ready.               |
-| `pg2-2f9d`   | P3  | task    | pr-pool (± ccpool)       | **Maybe — decision D2**          | Ready.                           |
-| `pg2-wgg0`   | P3  | feature | pr-pool                  | No (mirrors ccpool pattern)      | Ready; **scope shrank** (D4).    |
-| `pg2-yt0n`   | P3  | bug     | pr-pool                  | No                               | Ready, plan-ready.               |
-| `pg2-wtjz`   | P3  | task    | ziprecruiter + repo-base | No (pattern ref only)            | Ready; independent track.        |
-| `pg2-oois`   | P1  | epic    | —                        | —                                | Auto-closes when `oois.5` lands. |
+| Bead         | P   | Type    | Repo(s)                 | ccpool change?                   | Status                           |
+| ------------ | --- | ------- | ----------------------- | -------------------------------- | -------------------------------- |
+| `pg2-oois.5` | P3  | task    | ccpool (Go)             | **Yes — core**                   | Ready. Closes epic `pg2-oois`.   |
+| `pg2-yvnp`   | P2  | task    | ccpool (Go+nix)         | **Yes — core**                   | Ready. Has a live-Loki AC.       |
+| `pg2-01ys`   | P3  | feature | ccpool (Go)             | **Yes — core**                   | BLOCKED on decision **D1**.      |
+| `pg2-3msk`   | P1  | bug     | ccpool + pr-pool        | **Yes (adds `--allowed-tools`)** | Newly unblocked (`pg2-ee6y` ✓).  |
+| `pg2-yukh`   | P1  | bug     | ccpool + pr-pool        | **Yes (ingestion guard)**        | Ready. Multi-cause.              |
+| `pg2-th35`   | P2  | task    | pr-pool                 | No (consumes ccpool notify)      | Ready, plan-ready.               |
+| `pg2-2f9d`   | P3  | task    | pr-pool (± ccpool)      | **Maybe — decision D2**          | Ready.                           |
+| `pg2-wgg0`   | P3  | feature | pr-pool                 | No (mirrors ccpool pattern)      | Ready; **scope shrank** (D4).    |
+| `pg2-yt0n`   | P3  | bug     | pr-pool                 | No                               | Ready, plan-ready.               |
+| `pg2-wtjz`   | P3  | task    | example-org + repo-base | No (pattern ref only)            | Ready; independent track.        |
+| `pg2-oois`   | P1  | epic    | —                       | —                                | Auto-closes when `oois.5` lands. |
 
 ---
 
@@ -128,13 +128,13 @@
 - **Corrected scope:** as written; small + well-scoped. TDD: failing round-trip test asserting `feedback` unlimited → emit `[role.ccpool.budget]` → green.
 - **Files:** pr-pool `internal/config/example.go`, `internal/config/example_test.go`.
 
-### pg2-wtjz — nix-build pg-pr-zr cross-repo (drop out-of-band build) _(ziprecruiter + repo-base, P3, independent track)_
+### pg2-wtjz — nix-build pg-pr-zr cross-repo (drop out-of-band build) _(example-org + repo-base, P3, independent track)_
 
 - **Bead asks:** build `pg-pr-cicd-captains-log` + `pg-pr-issues-jira-zr` inside nix (no out-of-band `go build`); jira module installs the nix-built binary; pg-pr edits need no `vendorHash` bump.
-- **Reality:** ADR 0008 (gomod2nix) is the current standard and **explicitly names this bead** as the cross-repo follow-up. In-repo replaces are native (`buildGoApplication` symlinks the sibling). Cross-repo `../` escapes the store tree (gomod2nix #101). agent-support `flake.nix` exposes built packages but **not** `pg-pr` _source_. The out-of-band build + jira `realBinary` wrapper live in `phillipg-nix-ziprecruiter/modules/pg-pr-zr/default.nix:22-103`.
+- **Reality:** ADR 0008 (gomod2nix) is the current standard and **explicitly names this bead** as the cross-repo follow-up. In-repo replaces are native (`buildGoApplication` symlinks the sibling). Cross-repo `../` escapes the store tree (gomod2nix #101). agent-support `flake.nix` exposes built packages but **not** `pg-pr` _source_. The out-of-band build + jira `realBinary` wrapper live in `org-nix-repo/modules/pg-pr-zr/default.nix:22-103`.
 - **Corrected scope (2 parts, cross-repo):**
   1. **agent-support:** expose `packages/pg-pr` _source_ as a flake output (fileset/derivation).
-  2. **ziprecruiter:** root `mkGoApp` `src` over a fileset unioning `modules/pg-pr-zr` + the exposed `pg-pr` source, set `modRoot = "pg-pr-zr"` (ADR 0008 Pattern B, sibling from a flake input); drop the out-of-band build and the `realBinary` user-build requirement (the secret-injection wrapper can stay).
+  2. **example-org:** root `mkGoApp` `src` over a fileset unioning `modules/pg-pr-zr` + the exposed `pg-pr` source, set `modRoot = "pg-pr-zr"` (ADR 0008 Pattern B, sibling from a flake input); drop the out-of-band build and the `realBinary` user-build requirement (the secret-injection wrapper can stay).
 - **Note:** only tangentially "ccpool" (pattern reference). Fully independent of the Go-app logic beads → **parallel track**.
 
 ---
@@ -214,7 +214,7 @@ Ordering respects dependencies, puts the **P1 safety/reliability** work first, a
 
 **Wave 4 — committed (Option 2)** 9. **C6 / `pg2-01ys`** — session metadata/search, designed as a ccpool library API pr-pool consumes **[committed per D1]**.
 
-**Parallel track (anytime):** **`pg2-wtjz`** — nix cross-repo build (agent-support exposes pg-pr source → ziprecruiter Pattern-B build).
+**Parallel track (anytime):** **`pg2-wtjz`** — nix cross-repo build (agent-support exposes pg-pr source → example-org Pattern-B build).
 
 ---
 

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Public repo: no ZipRecruiter details and no user identifiers other than the operator's own; tests use `example-*` names.
+- Public repo: no organization-specific details and no user identifiers other than the operator's own; tests use `example-*` names.
 - No bead ids anywhere in the repo (code, docs, commit messages).
 - Code MUST NOT cite `docs/superpowers/specs/`; cite ADR 0128 (Task 10) instead.
 - Line references in this plan were taken on `main` as of 2026-11-16; re-find them by the named symbol if they have moved.

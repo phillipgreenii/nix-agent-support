@@ -288,7 +288,7 @@ shim reruns nothing else and never touches the branch.
 
 ### D7. Wiring in the deployment repo
 
-The deployment repo (`nix-ziprecruiter`, `modules/zm`, `machines/`) declares the named queries, the
+The deployment repo (`nix-org`, `modules/zm`, `machines/`) declares the named queries, the
 three producers (`resolve-conflict-source`, `fix-ci-source`, `worker-fallback-source`), the two command
 roles, the `worker-source` exclusions, the `give-up` handler override, and the repo-to-directory and
 tracker arguments. Every new or changed query/role pair MUST be exercised: the shim argv renders
@@ -431,7 +431,7 @@ Revision 1, agent-support repo (`phillipgreenii-nix-agent-support`), items 1 to 
 6. `pg-rescue-fix-ci` shim (D6).
 7. Commit this design to `docs/superpowers/specs/`.
 
-Revision 1, deployment repo (`phillipg-nix-ziprecruiter`), items 8 to 11:
+Revision 1, deployment repo (`org-nix-repo`), items 8 to 11:
 
 8. `give-up` handler override with `--backend` and `--tracker-dir` (D3, D7).
 9. `resolve-conflict` path: queries, producer, role, `worker-source` exclusion, `worker-fallback-source` (D1, D7).
@@ -452,7 +452,7 @@ Revision 2 corrections, agent-support repo, items 12 to 15:
 15. Revision 2 corrections to `pg-rescue-fix-ci`: comma-set encoding, record before rerun, sweep,
     traps, closed-item claim, failure cap, `PG_ROUTER_ITEM_ID`, run log (D6, D9).
 
-Revision 2 correction, deployment repo (`phillipg-nix-ziprecruiter`), item 16:
+Revision 2 correction, deployment repo (`org-nix-repo`), item 16:
 
 16. Revision 2 corrections to the deployment: the `give-up` override reads `PG_ROUTER_ITEM_ID`,
     explicit `max_dispatch_retries = 0` on both script roles, assertions for both; after its commit it

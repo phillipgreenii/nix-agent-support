@@ -8,7 +8,7 @@ This banner is the authoritative completion record (individual step checkboxes b
 
 - **Tasks 1–8 (packages, libs, flake+gascity, dashboard, darwin+home modules): DONE & committed.** `nix flake check` green for all four package checks.
 - **Independent review:** found 2 macOS/strict-mode criticals — broken `pgrep` busy-count (safety rule dead) and `set -e` aborting the run on a single bad DB — plus 1 important (redundant city-scoped flatten). **All fixed** (`c03a4d9`) with a `set -euo pipefail` regression test.
-- **Commits** (`phillipgreenii-nix-agent-support`, branch `upgrade/nixpkgs-26.05`): `588b09b` otlp-emit · `2caf005` decision · `74f73a8` breaker · `0517e54` maintenance · `1757424` flake+gascity · `78d185d` dashboard · `7b11a4b` darwin · `d74c7f6` home · `c03a4d9` review-fixes. Enable flag: `phillipg-nix-ziprecruiter@eef2fd4`.
+- **Commits** (`phillipgreenii-nix-agent-support`, branch `upgrade/nixpkgs-26.05`): `588b09b` otlp-emit · `2caf005` decision · `74f73a8` breaker · `0517e54` maintenance · `1757424` flake+gascity · `78d185d` dashboard · `7b11a4b` darwin · `d74c7f6` home · `c03a4d9` review-fixes. Enable flag: `org-nix-repo@eef2fd4`.
 - **Task 9 (live migration): NOT DONE — deferred + blocked.** The `darwin-rebuild`/`home-manager switch`, retiring the hand-rolled `tools/`, and the HACK 18 doc-repoint are pending. Blocked by a PRE-EXISTING `nodePackages`/neovim build break on this branch (full system build can't succeed until fixed). Until the switch lands, the hand-rolled breaker (immutable-empty `issues.jsonl`, in the gc repo `tools/`) remains the live protection. Caveat: the darwin/home modules are lint-clean + reviewer-confirmed to mirror pa-monitor, but a full-system build (the ultimate verification) is gated on that neovim fix.
 
 ---
@@ -27,7 +27,7 @@ This banner is the authoritative completion record (individual step checkboxes b
 - launchd + dashboard in darwin: `darwin/modules/pa-monitor/default.nix`
 - raw user agent shape: `darwin/services/beads-web/default.nix`
 - bash-script HM install + "no launchd.agents in HM" rule: `home/programs/pa-monitor/default.nix`
-- dashboard JSON template: `packages/pa-monitor/grafana/pa-monitor-overview.json` and `phillipg-nix-ziprecruiter/darwin/modules/gascity/grafana/gascity-overview.json`
+- dashboard JSON template: `packages/pa-monitor/grafana/pa-monitor-overview.json` and `org-nix-repo/darwin/modules/gascity/grafana/gascity-overview.json`
 
 ---
 
@@ -643,7 +643,7 @@ git commit -m "feat(gc-dolt-maintenance): install commands + breaker activation 
 **Files:**
 
 - Create: `packages/gc-dolt-maintenance/grafana/dolt-maintenance-overview.json`
-- Template to mirror exactly (structure, schemaVersion, datasource uids, gridPos idiom): `phillipg-nix-ziprecruiter/darwin/modules/gascity/grafana/gascity-overview.json` and `packages/pa-monitor/grafana/pa-monitor-overview.json`.
+- Template to mirror exactly (structure, schemaVersion, datasource uids, gridPos idiom): `org-nix-repo/darwin/modules/gascity/grafana/gascity-overview.json` and `packages/pa-monitor/grafana/pa-monitor-overview.json`.
 
 - [ ] **Step 1: Author the JSON** by copying the gascity file's outer structure (title → `"Dolt Maintenance — Overview"`, same `templating`/`time`/`schemaVersion`, datasource uids `"prometheus"` and `"loki"`) and replacing panels with these (exact queries):
   - **Stat — Breaker applied** (prometheus): `max(dolt_maint_breaker_applied)` — thresholds: red 0, green 1.

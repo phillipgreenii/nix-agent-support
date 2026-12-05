@@ -45,7 +45,7 @@ only:
 - `grafana/*`, `internal/metrics/metrics.go` — phase 2 only (see "Phasing").
 
 No changes to `pg-connector` (the CLI/backend tool pg-router's sources pull
-from) and no changes to `phillipg-nix-ziprecruiter`'s query configuration
+from) and no changes to `org-nix-repo`'s query configuration
 (the `pr-sweep`/`team` query breadth is an explicit non-goal — see below).
 
 ## Non-goals (explicitly deferred or rejected)
@@ -56,7 +56,7 @@ from) and no changes to `phillipg-nix-ziprecruiter`'s query configuration
   layering violation the 2026-09-05 pg-connector deep review already flagged
   as a defect elsewhere in this system. `pr.reconcile`'s count is relabeled
   (see "pr.reconcile relabeling"), not filtered.
-- **Tightening `phillipg-nix-ziprecruiter`'s `team` query** to true
+- **Tightening `org-nix-repo`'s `team` query** to true
   involves-me filters. This changes what the operator actually monitors, not
   how it is displayed — the operator's call, tracked separately, out of this
   design's scope.

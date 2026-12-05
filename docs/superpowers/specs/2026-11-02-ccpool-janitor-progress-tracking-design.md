@@ -4,7 +4,7 @@
 **Date**: 2026-11-02, accepted 2026-11-03
 **Deciders**: phillipg
 
-Note (2026-11-19): the deployment-specific role names in this spec were neutralized (`drain-alt`, `alt-escalation-triager`) under the CLAUDE.md Public Repository rule; operator ruling (Phillip, 2026-11-17): "only nix-ziprecruiter can refer to zr specific things".
+Note (2026-11-19): the deployment-specific role names in this spec were neutralized (`drain-alt`, `alt-escalation-triager`) under the CLAUDE.md Public Repository rule; operator ruling (Phillip, 2026-11-17): "only nix-org can refer to zr specific things".
 
 Accepted by the operator on 2026-11-03, with the recommended answer on each open point: the design as written (measure first), outcomes unchanged (D1), and the clean-and-pushed guard for role pools (D7).
 

@@ -42,8 +42,8 @@ The `pg-pr` sync daemon extracts PR state from GitHub into beads, producing
 Gas City was supposed to consume those cycles and drive agents to work them,
 but fundamental problems with Gas City mean that never happens — the queue
 fills and nothing drains it (live fixtures: `zr-l38`
-`process-feedback: ZR-Private/ziprecruiter#92600`, parent merge-request
-`zr-ma1` with `metadata.author = phillipgziprecruiter` — i.e. **my** PR).
+`process-feedback: ZR-Private/example-org#92600`, parent merge-request
+`zr-ma1` with `metadata.author = example-login` — i.e. **my** PR).
 
 We want to pull the _consumption_ flow out of Gas City. The extraction
 (`pg-pr` daemon), the bead store (dolt), the per-cycle processing knowledge
@@ -55,7 +55,7 @@ City uniquely provided is the **supervisor / materialization loop**: read a
 panes.
 
 This spec covers **step 1** of replacing that supervisor with a standalone,
-incrementally-growable subsystem, targeting the ziprecruiter monorepo (`zr`
+incrementally-growable subsystem, targeting the example-org monorepo (`zr`
 db) and the user's own PRs.
 
 ## End-state vision (context, not step-1 scope)
@@ -90,7 +90,7 @@ This subsystem must not modify Gas City in any way. Non-negotiable:
 - **Its own logs/state** outside `~/gc` (see Error handling).
 
 What it _does_ touch is the **`zr` rig's bead data** in the monorepo's `.beads`
-(`/Volumes/ziprecruiter/monorepo/.beads`, prefix `zr`): it reads cycle +
+(`/Volumes/org/monorepo/.beads`, prefix `zr`): it reads cycle +
 feedback beads and writes new action beads / closes feedback + cycles via
 `bd` + `pg-pr`. That is the intended, already-decoupled data flow. The dolt
 store is shared state on a **gas-city-managed server** — the orchestrator
@@ -103,7 +103,7 @@ Three layers; only the orchestrator is new.
 
 ```
 Bead store: zr database, a db inside the gas-city-managed dolt sql-server :24158
-   (data ~/gc/.beads/dolt; reached via /Volumes/ziprecruiter/monorepo/.beads,
+   (data ~/gc/.beads/dolt; reached via /Volumes/org/monorepo/.beads,
    prefix zr). Shared state, NOT the Gas City supervisor. (HQ gc db untouched.)
         ▲                              ▲
         │ pg-pr sync --daemon          │ bd / pg-pr  (run from monorepo root)
@@ -123,8 +123,8 @@ and the `pg-pr` sync daemon stay.
 
 A single bash script, structured into small testable functions (realistically
 ~200 lines once readiness/completion timeouts, dedup, and unclaim-on-failure
-are included). Invoked manually from the **ziprecruiter monorepo root**
-(`/Volumes/ziprecruiter/monorepo`); it does **not** `cd` to `~/gc` and does
+are included). Invoked manually from the **example-org monorepo root**
+(`/Volumes/org/monorepo`); it does **not** `cd` to `~/gc` and does
 **not** inherit Gas City env.
 
 ### Preconditions (fail loud)
@@ -153,13 +153,13 @@ pg-pr() { env -u BEADS_DIR -u WORKSPACE_ROOT command pg-pr "$@"; }
 ```
 
 Verified live: `env -u BEADS_DIR -u WORKSPACE_ROOT bash -c 'cd
-/Volumes/ziprecruiter/monorepo && bd list …'` resolves to `zr`.
+/Volumes/org/monorepo && bd list …'` resolves to `zr`.
 
 ### Functions
 
 - **`discover_cycles`** — the work_query. List open `process-feedback:` task
   beads, then keep only those whose **parent merge-request's
-  `metadata.author == $SELF_LOGIN`** (`phillipgziprecruiter`, from
+  `metadata.author == $SELF_LOGIN`** (`example-login`, from
   `pg-pr config show .self_login`). This is the "my PRs" filter — the `role`
   field is unpopulated on every merge-request, so author is the reliable
   signal. Includes `zr-l38` (#92600, mine); excludes e.g. `zr-12q` (#92952,
@@ -373,7 +373,7 @@ successor on the _consumer_ side.)
   — the worker's instructions (the pinned path the nudge references).
 - `packages/pg-pr/pkg/beads/feedback.go` — `CreateFeedback` (the now-live
   producer of the feedback children the worker reads).
-- `phillipg-nix-ziprecruiter/darwin/services/pg-pr-sync/default.nix` — the
+- `org-nix-repo/darwin/services/pg-pr-sync/default.nix` — the
   standalone sync daemon (`BEADS_ACTOR="pg-pr daemon"`).
 - `phillipgreenii-nix-support-apps/darwin/modules/observability/dashboards/pg-pr-ops.json`
   — producer-side metrics dashboard.

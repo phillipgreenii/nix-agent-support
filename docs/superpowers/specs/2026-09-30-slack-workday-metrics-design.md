@@ -31,7 +31,7 @@ The design, and later the code, MUST live in `phillipgreenii-nix-agent-support`.
 - The `thread` backend is generic: it resolves no credential and reads whatever Slack MCP the
   machine's `claude` has. "one work workspace only" is therefore a property of the machine
   registration, not of the code. That registration (`connector.thread = [ ... ]` and the workspace
-  scoping config) belongs in the consuming machine flake, `phillipg-nix-ziprecruiter`, exactly as
+  scoping config) belongs in the consuming machine flake, `org-nix-repo`, exactly as
   `home/programs/pg-connector/default.nix` already leaves `connector.thread` empty by default.
 - Rejected alternative: placing the exporter in `phillipgreenii-nix-personal`. It would need a
   second copy of the claude-p transport or a cross-repo dependency on a connector that already
@@ -336,6 +336,6 @@ Open points. None blocks the design; each needs a ruling before an implementatio
    trading cost against payload size.
 10. Whether message content reaching the model provider is acceptable for the work Slack data.
 11. Failure backoff parameters (section 4.2, item 5).
-12. Whether the machine-side registration is a separate bead in `phillipg-nix-ziprecruiter`.
+12. Whether the machine-side registration is a separate bead in `org-nix-repo`.
 
 Next step after sign-off: file implementation beads (not done here).

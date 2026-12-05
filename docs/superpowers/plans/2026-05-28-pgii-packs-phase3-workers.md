@@ -15,9 +15,9 @@
 **Companion repo paths:**
 
 - Source of pack body: `/Users/phillipg/gc/assets/imports/pgii-workers/`
-- Machine config to enable in: `/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Machine config to enable in: `/Users/phillipg/phillipg_mbp/org-nix-repo/machines/phillipg-mbp-02/default.nix`
 - City pack.toml to clean up at cutover: `/Users/phillipg/gc/pack.toml` (drop `[defaults.rig.imports.pgii-workers]`)
-- City city.toml to clean up at cutover: `/Users/phillipg/gc/city.toml` (drop `[rigs.imports.pgii-workers]` in the `ziprecruiter` rig section; KEEP `[[rigs.patches]] agent="worker" max_active_sessions=3`)
+- City city.toml to clean up at cutover: `/Users/phillipg/gc/city.toml` (drop `[rigs.imports.pgii-workers]` in the `example-org` rig section; KEEP `[[rigs.patches]] agent="worker" max_active_sessions=3`)
 
 **Phase 2 dependency:** Done (gc-sjz9 closed; pgii-pack-dolt-hacks live).
 
@@ -37,16 +37,16 @@
 
 **Files to modify:**
 
-| File                                                             | Change                                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/mkPgiiPack.nix`                                             | Parse pack-src/pack.toml via `builtins.fromTOML`; infer `scope` from first `[[named_session]].scope` (default `"city"`); embed in `.pack-meta.json`.                                                              |
-| `home/programs/pgii-packs/activation.sh`                         | For each pack, read `<store>/.pack-meta.json` → `scope`; emit `[defaults.rig.imports.<name>]` for rig packs, `[imports.<name>]` for city packs. Strip-managed-block logic stays scope-agnostic (same sentinels).  |
-| `home/programs/pgii-packs/tests/*.bats`                          | Update existing tests' fixture packs to include `.pack-meta.json` with `"scope": "city"`. Add new `rig-scope-write.bats` covering `[defaults.rig.imports.<name>]` emission.                                       |
-| `home/programs/pgii-packs/default.nix`                           | Add `packs.workers.enable` option; add `pgii-workers` to `enabledPacks`. No `scope` user-option (auto-derived from pack metadata).                                                                                |
-| `flake.nix`                                                      | Register `pgii-pack-workers` in overlay + `packages` inherit; add `check-pgii-pack-workers-layout` flake check.                                                                                                   |
-| `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.workers.enable = true`. Bump `phillipgreenii-agent-support` flake.lock.                                                                                                                           |
-| `/Users/phillipg/gc/pack.toml`                                   | Remove the hand-written `[defaults.rig.imports.pgii-workers]` block (lines 12-17 incl. comment). Activation refuses to overwrite hand-written blocks.                                                             |
-| `/Users/phillipg/gc/city.toml`                                   | Remove `[rigs.imports]` / `[rigs.imports.pgii-workers]` blocks inside the `[[rigs]] name="ziprecruiter"` section. KEEP the adjacent `[[rigs.patches]]` block (still needed for the `max_active_sessions=3` bump). |
+| File                                                | Change                                                                                                                                                                                                           |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/mkPgiiPack.nix`                                | Parse pack-src/pack.toml via `builtins.fromTOML`; infer `scope` from first `[[named_session]].scope` (default `"city"`); embed in `.pack-meta.json`.                                                             |
+| `home/programs/pgii-packs/activation.sh`            | For each pack, read `<store>/.pack-meta.json` → `scope`; emit `[defaults.rig.imports.<name>]` for rig packs, `[imports.<name>]` for city packs. Strip-managed-block logic stays scope-agnostic (same sentinels). |
+| `home/programs/pgii-packs/tests/*.bats`             | Update existing tests' fixture packs to include `.pack-meta.json` with `"scope": "city"`. Add new `rig-scope-write.bats` covering `[defaults.rig.imports.<name>]` emission.                                      |
+| `home/programs/pgii-packs/default.nix`              | Add `packs.workers.enable` option; add `pgii-workers` to `enabledPacks`. No `scope` user-option (auto-derived from pack metadata).                                                                               |
+| `flake.nix`                                         | Register `pgii-pack-workers` in overlay + `packages` inherit; add `check-pgii-pack-workers-layout` flake check.                                                                                                  |
+| `org-nix-repo/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.workers.enable = true`. Bump `phillipgreenii-agent-support` flake.lock.                                                                                                                          |
+| `/Users/phillipg/gc/pack.toml`                      | Remove the hand-written `[defaults.rig.imports.pgii-workers]` block (lines 12-17 incl. comment). Activation refuses to overwrite hand-written blocks.                                                            |
+| `/Users/phillipg/gc/city.toml`                      | Remove `[rigs.imports]` / `[rigs.imports.pgii-workers]` blocks inside the `[[rigs]] name="example-org"` section. KEEP the adjacent `[[rigs.patches]]` block (still needed for the `max_active_sessions=3` bump). |
 
 **Files explicitly NOT carried over:** None — the legacy pack is small (3 files) and all migrate.
 
@@ -486,7 +486,7 @@ File: `packages/pgii-pack-workers/pack-src/pack.toml`
 # imports this pack gets its own worker materialization. Workers claim
 # open beads with acceptance_criteria set; ambiguous work gets labeled
 # `needs-foreman`. Per-rig session concurrency is overridden via
-# [[rigs.patches]] in city.toml (default 0/1; ziprecruiter wants 0/3).
+# [[rigs.patches]] in city.toml (default 0/1; example-org wants 0/3).
 #
 # Migrated from ~/gc/assets/imports/pgii-workers/ (hand-built pack).
 
@@ -773,18 +773,18 @@ git commit -m "test(pgii-packs): flake check for pgii-pack-workers layout (incl.
 
 ---
 
-### Task 8: Bump nix-ziprecruiter flake.lock + enable pack (build-only)
+### Task 8: Bump nix-org flake.lock + enable pack (build-only)
 
 Mirrors Phase 2 Task 8.
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/flake.lock`
-- Modify: `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Modify: `org-nix-repo/flake.lock`
+- Modify: `org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
 - [x] **Step 1: Push pending agent-support commits**
 
-(Phase 2 Task 8 set the precedent: agent-support commits must be on `origin/main` before nix-ziprecruiter can resolve the new lock.)
+(Phase 2 Task 8 set the precedent: agent-support commits must be on `origin/main` before nix-org can resolve the new lock.)
 
 ```bash
 cd /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support
@@ -793,12 +793,12 @@ git log origin/main..HEAD --oneline
 git push origin main
 ```
 
-- [x] **Step 2: Update flake.lock in nix-ziprecruiter**
+- [x] **Step 2: Update flake.lock in nix-org**
 
 The flake input name (verified in Phase 2) is `phillipgreenii-agent-support` — not `phillipgreenii-nix-agent-support`.
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git status --short  # verify clean tree
 nix flake update phillipgreenii-agent-support 2>&1 | tail -5
 ```
@@ -841,7 +841,7 @@ Append the new key inside `packs`:
 - [x] **Step 4: Build (do NOT apply)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 darwin-rebuild build --flake .#phillipg-mbp-02 2>&1 | tail -20
 ```
 
@@ -859,7 +859,7 @@ Bumps phillipgreenii-agent-support lock to pick up pgii-pack-workers
 (rig-scope, auto-binds to every rig via [defaults.rig.imports.pgii-workers]).
 Apply happens in Phase 3 cutover (gc-xzh5 Task 9): atomic with removal of
 the hand-written [defaults.rig.imports.pgii-workers] block from pack.toml
-AND [rigs.imports.pgii-workers] from city.toml's ziprecruiter section.
+AND [rigs.imports.pgii-workers] from city.toml's example-org section.
 Refs: gc-xzh5.
 EOF
 )"
@@ -874,7 +874,7 @@ EOF
 Two file edits in `/Users/phillipg/gc/`:
 
 1. `pack.toml`: remove `[defaults.rig.imports.pgii-workers]` block (lines 12-17 incl. the explanatory comment).
-2. `city.toml`: remove `[rigs.imports]` + `[rigs.imports.pgii-workers]` (lines 28-30 — inside the `[[rigs]] ziprecruiter` block). **KEEP** the `[[rigs.patches]] agent="worker" max_active_sessions=3` block — still required for the per-rig override.
+2. `city.toml`: remove `[rigs.imports]` + `[rigs.imports.pgii-workers]` (lines 28-30 — inside the `[[rigs]] example-org` block). **KEEP** the `[[rigs.patches]] agent="worker" max_active_sessions=3` block — still required for the per-rig override.
 
 `zn-self-apply` is agent-restricted; the human runs it.
 
@@ -917,11 +917,11 @@ Expected: `ok: pack.toml cleaned`.
 
 - [x] **Step 3: Edit city.toml — remove `[rigs.imports]` + `[rigs.imports.pgii-workers]`**
 
-The ziprecruiter rig block currently looks like:
+The example-org rig block currently looks like:
 
 ```
 [[rigs]]
-name = "ziprecruiter"
+name = "example-org"
 prefix = "zr"
 [rigs.imports]
 [rigs.imports.pgii-workers]
@@ -936,7 +936,7 @@ After edit it should be:
 
 ```
 [[rigs]]
-name = "ziprecruiter"
+name = "example-org"
 prefix = "zr"
 
 [[rigs.patches]]
@@ -1036,7 +1036,7 @@ Workers are pool agents that materialize on_demand. There's no 5-min cooldown or
 # (a) effective config sees the nix-store pack
 gc config show 2>&1 | grep -E 'pgii-workers|/nix/store/[a-z0-9]*-pgii-workers' | head -3
 
-# (b) ziprecruiter rig still patched at max_active_sessions=3
+# (b) example-org rig still patched at max_active_sessions=3
 gc config show 2>&1 | grep -B 1 -A 2 'max_active_sessions' | grep -A 2 -B 1 'worker' | head -8
 
 # (c) no supervisor errors naming pgii-workers in the last 5 min
@@ -1075,7 +1075,7 @@ feat(pgii-packs): Phase 3 cutover — retire legacy pgii-workers tree
 pgii-pack-workers now ships from phillipgreenii-nix-agent-support
 (rig-scope, auto-binds to every rig via [defaults.rig.imports.pgii-workers]).
 The managed block in pack.toml points at the nix-store derivation.
-city.toml's redundant [rigs.imports.pgii-workers] inside the ziprecruiter
+city.toml's redundant [rigs.imports.pgii-workers] inside the example-org
 rig section is removed; [[rigs.patches]] max_active_sessions=3 stays.
 
 Verified post-apply: managed block shape is [defaults.rig.imports.<name>]
@@ -1097,7 +1097,7 @@ rm /Users/phillipg/gc/city.toml.pre-phase3-cutover
 - [x] **Step 6: Close the bead**
 
 ```bash
-gc bd close gc-xzh5 --reason="Phase 3 build + cutover complete. pgii-pack-workers ships from phillipgreenii-nix-agent-support (rig-scope, auto-binds every rig). Phase 0 machinery extended: mkPgiiPack infers scope from pack.toml's [[named_session]] .scope field and embeds in .pack-meta.json; activation.sh reads it and switches between [imports.<name>] and [defaults.rig.imports.<name>] block shapes. New rig-scope-write bats test covers the new behavior. Legacy ~/gc/assets/imports/pgii-workers/ retired; redundant [rigs.imports.pgii-workers] removed from city.toml's ziprecruiter section. [[rigs.patches]] max_active_sessions=3 retained. Plan: docs/superpowers/plans/2026-05-28-pgii-packs-phase3-workers.md. Unblocks gc-0gj0 (Phase 4 pgii-gastown)."
+gc bd close gc-xzh5 --reason="Phase 3 build + cutover complete. pgii-pack-workers ships from phillipgreenii-nix-agent-support (rig-scope, auto-binds every rig). Phase 0 machinery extended: mkPgiiPack infers scope from pack.toml's [[named_session]] .scope field and embeds in .pack-meta.json; activation.sh reads it and switches between [imports.<name>] and [defaults.rig.imports.<name>] block shapes. New rig-scope-write bats test covers the new behavior. Legacy ~/gc/assets/imports/pgii-workers/ retired; redundant [rigs.imports.pgii-workers] removed from city.toml's example-org section. [[rigs.patches]] max_active_sessions=3 retained. Plan: docs/superpowers/plans/2026-05-28-pgii-packs-phase3-workers.md. Unblocks gc-0gj0 (Phase 4 pgii-gastown)."
 ```
 
 - [x] **Step 7: Tick off `- [ ]` boxes for Task 10.**

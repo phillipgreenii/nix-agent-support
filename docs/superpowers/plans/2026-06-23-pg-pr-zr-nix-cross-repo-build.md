@@ -6,14 +6,14 @@
 
 **Bead:** `pg2-wtjz` (P3, labels `go`/`nix`/`tech-debt`) — discovered from `pg2-gjzz`; cross-repo follow-up named in `phillipg-nix-repo-base` ADR 0008 §Decision.4.
 
-**Goal:** Build `pg-pr-cicd-captains-log` and `pg-pr-issues-jira-zr` entirely inside nix (drop the out-of-band `go build` and the user-built `realBinary` requirement) by having `phillipgreenii-nix-agent-support` expose `packages/pg-pr`'s **source** as a flake output, and having `phillipg-nix-ziprecruiter` consume that source into a gomod2nix Pattern-B build sandbox.
+**Goal:** Build `pg-pr-cicd-captains-log` and `pg-pr-issues-jira-zr` entirely inside nix (drop the out-of-band `go build` and the user-built `realBinary` requirement) by having `phillipgreenii-nix-agent-support` expose `packages/pg-pr`'s **source** as a flake output, and having `org-nix-repo` consume that source into a gomod2nix Pattern-B build sandbox.
 
 **Architecture:** ADR 0008 Pattern B resolves a `replace => ../sibling` natively: `buildGoApplication` reads the `replace` directive from `go.mod` and runs `ln -s ${pwd}/<replace.path> vendor/<importpath>` (gomod2nix `builder/default.nix:127`), so the replace target must physically exist inside the build sandbox at exactly `${pwd}/<replace.path>`. For an **in-repo** sibling that is a `lib.fileset.toSource` union rooted at the common parent. For a **cross-repo** sibling we (1) export the producing repo's source as a store path, and (2) in the consumer, reshape the `replace` to a shallow sibling path and build a synthetic parent dir (via `runCommand`/`linkFarm`) that places the consumer module and the imported pg-pr source as siblings, then point `mkGoApp` at it with `modRoot` set to the module subdir. There is no `vendorHash` anywhere in this family (ADR 0008), so pg-pr source edits never need a hash bump — the symlinked sibling is read live.
 
 **Tech Stack:** Nix (flakes, flake-parts, `lib.fileset`, `lib.fileset.toSource`), gomod2nix `buildGoApplication` via `phillipg-nix-repo-base` `mkGoApp` (`lib/go-builders.nix`), Go 1.25. Two repos:
 
 - **Producer:** `phillipgreenii-nix-agent-support` (`packages/pg-pr`) — branch **`expose-pg-pr-source`**.
-- **Consumer:** `phillipg-nix-ziprecruiter` (`modules/pg-pr-zr`) — branch **`pg-pr-zr-nix-build`**.
+- **Consumer:** `org-nix-repo` (`modules/pg-pr-zr`) — branch **`pg-pr-zr-nix-build`**.
 
 The consumer already wires the producer as flake input `phillipgreenii-agent-support` (`flake.nix:56-73`) and applies its overlay (`machines/default.nix:165`) plus the `gomod2nix` overlay (`machines/default.nix:163`). `pkgs.buildGoApplication` is therefore already in scope on the consumer's `perSystem` pkgs.
 
@@ -25,7 +25,7 @@ The consumer already wires the producer as flake input `phillipgreenii-agent-sup
 
 - `flake.nix` outputs `packages.<system>` set (`~:736-800`) — add a `pg-pr-src` attr: a store-path derivation of `packages/pg-pr`'s full source (Go + `go.mod` + `go.sum` + `gomod2nix.toml`). This is the only producer-side change. It is additive (no existing output changes).
 
-**Consumer (`phillipg-nix-ziprecruiter`):**
+**Consumer (`org-nix-repo`):**
 
 - `modules/pg-pr-zr/go.mod` — reshape the `replace` from the deep `../../../phillipgreenii-nix-agent-support/packages/pg-pr` to a shallow `./pg-pr-src` (a path the synthetic sandbox parent will contain).
 - `modules/pg-pr-zr/go.sum` — **NEW (must be generated & committed).** gomod2nix copies `go.sum` from `pwd` (`builder/default.nix:389`); the module currently has none.
@@ -42,7 +42,7 @@ The consumer already wires the producer as flake input `phillipgreenii-agent-sup
 
 1. **Cleanest flake-output shape for pg-pr source (Task 1).** This plan uses a **derivation that copies a `lib.fileset.toSource` of `packages/pg-pr`** exposed as `packages.<system>.pg-pr-src` (a realized store path the consumer reads via `inputs.phillipgreenii-agent-support.packages.<system>.pg-pr-src`). Alternative shapes the executor may prefer if Task 1's verify reveals friction: expose the _unrealized_ fileset via a `flake.lib.pgPrSource` attr (avoids a build, but the consumer must `import` it under the producer flake's `self` — messier across the input boundary); or add a `legacyPackages` attr. **Recommendation: the realized `packages.pg-pr-src` derivation** — it crosses the flake-input boundary as a plain store path (no `self`-threading), and gomod2nix's symlink only needs a directory tree, not a buildable Go module. Confirm at Task 1 Step 4 that the store path contains `go.mod`, `go.sum`, `gomod2nix.toml`, `cmd/`, `internal/`, `pkg/`.
 2. **Synthetic-parent assembly mechanism (Task 5).** The deep replace `../../../.../pg-pr` cannot be reproduced by a single `lib.fileset.toSource` because the consumer module lives at `modules/pg-pr-zr` and pg-pr lives in a _different repo_ — there is no common on-disk parent inside one store tree. This plan **reshapes the replace to `./pg-pr-src`** and builds the parent with `pkgs.runCommand` (copy the consumer module subtree + symlink/copy the imported `pg-pr-src` as a sibling), then sets `mkGoApp { src = <that parent>; modRoot = "pg-pr-zr"; }`. Open sub-question for the executor to verify empirically at Task 6: whether gomod2nix's `pwd + "/${value.path}"` symlink tolerates the imported source being a **symlink** vs a **real copy** inside the sandbox — if the symlink dangles (store-path indirection), switch the `runCommand` from `ln -s` to `cp -R --no-preserve=mode`. Pattern B in-repo uses a real fileset copy, so **default to `cp -R`**; only try a symlink if copy is too slow.
-3. **Flake-input wiring agent-support↔ziprecruiter.** Already present — the consumer's `flake.nix:56` declares `phillipgreenii-agent-support` and `machines/default.nix:165` applies its overlay. **The only new wiring is reading `inputs.phillipgreenii-agent-support.packages.${system}.pg-pr-src`** in the consumer `perSystem` (Tasks 5-6). No new input needed. **Caveat the executor must confirm:** after the producer change lands, the consumer's `flake.lock` pin of `phillipgreenii-agent-support` must be updated (`nix flake update phillipgreenii-agent-support`, or a local `--override-input` during dev) or the new `pg-pr-src` output won't be visible. This is the one cross-repo ordering hazard: **producer must land (or be override-input'd) before the consumer build can see `pg-pr-src`.**
+3. **Flake-input wiring agent-support↔example-org.** Already present — the consumer's `flake.nix:56` declares `phillipgreenii-agent-support` and `machines/default.nix:165` applies its overlay. **The only new wiring is reading `inputs.phillipgreenii-agent-support.packages.${system}.pg-pr-src`** in the consumer `perSystem` (Tasks 5-6). No new input needed. **Caveat the executor must confirm:** after the producer change lands, the consumer's `flake.lock` pin of `phillipgreenii-agent-support` must be updated (`nix flake update phillipgreenii-agent-support`, or a local `--override-input` during dev) or the new `pg-pr-src` output won't be visible. This is the one cross-repo ordering hazard: **producer must land (or be override-input'd) before the consumer build can see `pg-pr-src`.**
 
 ---
 
@@ -71,7 +71,7 @@ insert:
 
 ```nix
             # pg-pr SOURCE as a realized store path, for cross-repo gomod2nix
-            # Pattern-B consumers (bead pg2-wtjz). phillipg-nix-ziprecruiter's
+            # Pattern-B consumers (bead pg2-wtjz). org-nix-repo's
             # modules/pg-pr-zr has a `replace => …/packages/pg-pr` in its go.mod;
             # a hermetic build there cannot see this sibling repo, so we hand it
             # the source as a store path it copies into its build sandbox. This
@@ -142,7 +142,7 @@ Expected: hooks PASS; commit created on `expose-pg-pr-source`.
 
 ---
 
-## PART B — Consumer: `phillipg-nix-ziprecruiter` (branch `pg-pr-zr-nix-build`)
+## PART B — Consumer: `org-nix-repo` (branch `pg-pr-zr-nix-build`)
 
 > **Ordering gate (BLOCKING UNKNOWN #3):** Part B builds against the producer's new `pg-pr-src` output. Before Task 6's first build, either:
 >
@@ -153,7 +153,7 @@ Expected: hooks PASS; commit created on `expose-pg-pr-source`.
 
 ### Task 2: Create the branch and remove the stray pre-built binary
 
-**Repo:** `phillipg-nix-ziprecruiter`
+**Repo:** `org-nix-repo`
 
 **Files:**
 
@@ -162,14 +162,14 @@ Expected: hooks PASS; commit created on `expose-pg-pr-source`.
 - [ ] **Step 1: Branch**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git checkout -b pg-pr-zr-nix-build
 ```
 
 - [ ] **Step 2: Delete the stray out-of-band binary**
 
 ```bash
-rm -f /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pg-pr-cicd-captains-log
+rm -f /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr/pg-pr-cicd-captains-log
 ```
 
 (It is listed in `modules/pg-pr-zr/.gitignore` and is NOT git-tracked — `git ls-files` does not show it — so this only cleans the working tree. No commit needed for the deletion itself.)
@@ -179,7 +179,7 @@ rm -f /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr/pg
 Run:
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git status --porcelain modules/pg-pr-zr/
 ```
 
@@ -189,7 +189,7 @@ Expected: empty (the deleted file was untracked, so it does not appear).
 
 ### Task 3: Reshape the `replace` directive to a shallow sibling path
 
-**Repo:** `phillipg-nix-ziprecruiter`
+**Repo:** `org-nix-repo`
 
 **Why:** gomod2nix symlinks the replace target at `${pwd}/<replace.path>` (`builder/default.nix:127`). The current `../../../phillipgreenii-nix-agent-support/packages/pg-pr` would require the sandbox to reproduce a 3-levels-up-then-down tree from another repo — impossible inside one store copy. A shallow `./pg-pr-src` lets the synthetic sandbox parent (Task 5) place the imported source as a direct child of the module dir.
 
@@ -226,7 +226,7 @@ replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-p
 Run (uses the dev symlink created next — so this step is sequenced AFTER Task 4 in practice; if running standalone now, expect a "missing pg-pr-src" error which Task 4 fixes):
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr
+cd /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr
 go mod verify 2>&1 | head
 ```
 
@@ -236,7 +236,7 @@ Expected after Task 4: no parse error about the replace directive.
 
 ### Task 4: Provide a dev-time `pg-pr-src` symlink + generate `go.sum` and `gomod2nix.toml`
 
-**Repo:** `phillipg-nix-ziprecruiter`
+**Repo:** `org-nix-repo`
 
 **Why:** (a) Local `go build`/`go test`/golangci-lint and `gomod2nix generate` all need the replace target to resolve on disk; a git-ignored `pg-pr-src` symlink to the sibling checkout provides it without committing the source. (b) gomod2nix copies `go.sum` from `pwd` (`builder/default.nix:389`) and reads `gomod2nix.toml` — the module currently has **neither**; both must be generated and **committed** (an untracked toml is invisible to flake builds — ADR 0008 rough edge).
 
@@ -250,7 +250,7 @@ Expected after Task 4: no parse error about the replace directive.
 - [ ] **Step 1: Create the dev symlink to the sibling pg-pr checkout**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr
+cd /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr
 ln -sfn ../../../phillipgreenii-nix-agent-support/packages/pg-pr pg-pr-src
 ls -l pg-pr-src   # should show the symlink resolving to the sibling pg-pr dir
 test -f pg-pr-src/go.mod && echo "OK: pg-pr-src resolves"
@@ -273,7 +273,7 @@ In `modules/pg-pr-zr/.gitignore`, append below the existing two entries:
 - [ ] **Step 3: Generate `go.sum`**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr
+cd /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr
 go mod tidy
 ```
 
@@ -282,7 +282,7 @@ Expected: creates/updates `go.sum` with pg-pr's transitive third-party deps (pro
 - [ ] **Step 4: Generate `gomod2nix.toml`**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr
+cd /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr
 nix run github:nix-community/gomod2nix -- generate
 ```
 
@@ -297,7 +297,7 @@ Expected: `0`.
 - [ ] **Step 5: Local sanity — the binaries build & their tests pass out-of-nix**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/modules/pg-pr-zr
+cd /Users/phillipg/phillipg_mbp/org-nix-repo/modules/pg-pr-zr
 go build ./cmd/... && go test ./...
 ```
 
@@ -310,7 +310,7 @@ rm -f pg-pr-cicd-captains-log pg-pr-issues-jira-zr
 - [ ] **Step 6: Stage the committed lockfiles (NOT the symlink or binaries)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git add modules/pg-pr-zr/go.mod modules/pg-pr-zr/go.sum modules/pg-pr-zr/gomod2nix.toml modules/pg-pr-zr/.gitignore
 git status --porcelain modules/pg-pr-zr/   # verify pg-pr-src symlink is NOT staged
 ```
@@ -327,7 +327,7 @@ git commit -m "build(pg-pr-zr): reshape replace to ./pg-pr-src, commit go.sum + 
 
 ### Task 5: Add `modules/pg-pr-zr/build.nix` — the cross-repo Pattern-B build
 
-**Repo:** `phillipg-nix-ziprecruiter`
+**Repo:** `org-nix-repo`
 
 **What it does:** assembles a synthetic sandbox parent containing the consumer module (`pg-pr-zr/…`) and the imported `pg-pr-src` as a **sibling at `pg-pr-zr/pg-pr-src`** (so the `replace => ./pg-pr-src` resolves relative to `pwd = <parent>/pg-pr-zr`), then calls `mkGoApp` with `modRoot = "pg-pr-zr"`. Returns one package exposing **both** binaries.
 
@@ -413,7 +413,7 @@ Notes for the executor:
 
 ### Task 6: Wire `build.nix` into the consumer flake (packages + check)
 
-**Repo:** `phillipg-nix-ziprecruiter`
+**Repo:** `org-nix-repo`
 
 **Files:**
 
@@ -424,7 +424,7 @@ Notes for the executor:
 Either update the lock (after Part A is pushed):
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix flake update phillipgreenii-agent-support
 ```
 
@@ -488,7 +488,7 @@ In `flake.nix`, inside `perSystem … packages = { … }` (the set that starts a
 Run (add `--override-input …` per Step 1 if not locked):
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix build .#pg-pr-zr --print-out-paths
 ls "$(nix build .#pg-pr-zr --no-link --print-out-paths)"/bin
 ```
@@ -515,7 +515,7 @@ In `flake.nix` `perSystem … checks = { … }` (starts at `flake.nix:368`), add
 Run (with `--override-input …` if not locked):
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix flake check
 ```
 
@@ -524,7 +524,7 @@ Expected: PASS, including the new `pg-pr-zr-build` check. (This is one of the tw
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix fmt
 git add modules/pg-pr-zr/build.nix flake.nix
 # include flake.lock ONLY if Step 1 updated it:
@@ -536,7 +536,7 @@ git commit -m "feat(pg-pr-zr): build extension binaries in nix via cross-repo go
 
 ### Task 7: Point the jira wrapper at the nix-built binary; drop the user-build requirement
 
-**Repo:** `phillipg-nix-ziprecruiter`
+**Repo:** `org-nix-repo`
 
 **Scope (per bead AC):** the secret-injection wrapper **stays**, but `realBinary` must default to the nix-built binary and the "build it yourself" failure branch + out-of-band-build docs go away.
 
@@ -648,7 +648,7 @@ state the wrapper now exec's the nix-built binary, keeping the runtime secret in
 Run (whichever applies; if the module is imported into the machine):
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix flake check
 darwin-rebuild check --flake .   # per consumer CLAUDE.md "before complete"
 ```
@@ -659,7 +659,7 @@ Expected: PASS. If the module is dormant (not imported), `nix flake check` + the
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix fmt
 git add modules/pg-pr-zr/default.nix
 # plus the machine import file if Step 1a added one:
@@ -685,7 +685,7 @@ Expected: both PASS.
 - [ ] **Step 2: Consumer full check (binaries build + tests + flake check)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 out=$(nix build .#pg-pr-zr --no-link --print-out-paths)
 test -x "$out/bin/pg-pr-cicd-captains-log" && test -x "$out/bin/pg-pr-issues-jira-zr" && echo "BOTH BINARIES OK"
 nix flake check
@@ -702,7 +702,7 @@ a Go file), rebuild the consumer binary, and confirm it recompiles **without** a
 # producer (dirty tree is fine):
 echo "// pg2-wtjz live-edit probe" >> /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support/packages/pg-pr/internal/output/$(ls /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support/packages/pg-pr/internal/output | grep '\.go$' | head -1)
 # consumer rebuild (override-input picks up the dirty producer):
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix build .#pg-pr-zr --no-link \
   --override-input phillipgreenii-agent-support git+file:///Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support
 ```
@@ -718,7 +718,7 @@ cd /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support && git checkout
 ```bash
 cd /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support
 bd update pg2-wtjz --claim
-bd comment pg2-wtjz "Done: agent-support exposes packages/pg-pr source as flake output .#pg-pr-src; ziprecruiter modules/pg-pr-zr builds both extension binaries (pg-pr-cicd-captains-log, pg-pr-issues-jira-zr) in nix via cross-repo gomod2nix Pattern B (build.nix: reshaped replace => ./pg-pr-src, synthetic sandbox parent, modRoot=pg-pr-zr). Committed go.sum + gomod2nix.toml. jira wrapper now exec's the nix-built binary (realBinary defaults to the store path); out-of-band go build dropped. Verified: both nix builds, both repos' nix flake check, and a pg-pr live-edit recompile with no vendorHash bump."
+bd comment pg2-wtjz "Done: agent-support exposes packages/pg-pr source as flake output .#pg-pr-src; example-org modules/pg-pr-zr builds both extension binaries (pg-pr-cicd-captains-log, pg-pr-issues-jira-zr) in nix via cross-repo gomod2nix Pattern B (build.nix: reshaped replace => ./pg-pr-src, synthetic sandbox parent, modRoot=pg-pr-zr). Committed go.sum + gomod2nix.toml. jira wrapper now exec's the nix-built binary (realBinary defaults to the store path); out-of-band go build dropped. Verified: both nix builds, both repos' nix flake check, and a pg-pr live-edit recompile with no vendorHash bump."
 bd close pg2-wtjz
 ```
 

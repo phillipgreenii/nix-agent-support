@@ -15,7 +15,7 @@
 **Companion repo paths:**
 
 - Source of pack body: `/Users/phillipg/gc/assets/imports/pgii-dolt-hacks/`
-- Machine config to enable in: `/Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Machine config to enable in: `/Users/phillipg/phillipg_mbp/org-nix-repo/machines/phillipg-mbp-02/default.nix`
 - City pack.toml to clean up at cutover: `/Users/phillipg/gc/pack.toml`
 
 **Phase 1 dependency:** Done (gc-jz2l closed at gc@9c290bd; pgii-pr-support live on phillipg-mbp-02).
@@ -55,12 +55,12 @@
 
 **Files to modify:**
 
-| File                                                             | Change                                                                                                                                   |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `flake.nix`                                                      | Register `pgii-pack-dolt-hacks` in the overlay; add `check-pgii-pack-dolt-hacks-layout` + `test-pgii-pack-dolt-hacks-bats` flake checks. |
-| `home/programs/pgii-packs/default.nix`                           | Add `packs.dolt-hacks.enable` option; add `pgii-dolt-hacks` to the `enabledPacks` list. No extra assertion (no pg-pr-style dep).         |
-| `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.dolt-hacks.enable = true`. Bump `phillipgreenii-nix-agent-support` flake.lock to pull in the new pack.                   |
-| `/Users/phillipg/gc/pack.toml`                                   | Remove the hand-written `[imports.pgii-dolt-hacks]` block (lines 11-13). Activation refuses to overwrite hand-written blocks.            |
+| File                                                | Change                                                                                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake.nix`                                         | Register `pgii-pack-dolt-hacks` in the overlay; add `check-pgii-pack-dolt-hacks-layout` + `test-pgii-pack-dolt-hacks-bats` flake checks. |
+| `home/programs/pgii-packs/default.nix`              | Add `packs.dolt-hacks.enable` option; add `pgii-dolt-hacks` to the `enabledPacks` list. No extra assertion (no pg-pr-style dep).         |
+| `org-nix-repo/machines/phillipg-mbp-02/default.nix` | Add `pgii.packs.dolt-hacks.enable = true`. Bump `phillipgreenii-nix-agent-support` flake.lock to pull in the new pack.                   |
+| `/Users/phillipg/gc/pack.toml`                      | Remove the hand-written `[imports.pgii-dolt-hacks]` block (lines 11-13). Activation refuses to overwrite hand-written blocks.            |
 
 **Files explicitly NOT carried over:**
 
@@ -74,7 +74,7 @@
 - All `git commit` commands assume current directory is `/Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support` unless stated otherwise. Each task begins implicitly with `cd /Users/phillipg/phillipg_mbp/phillipgreenii-nix-agent-support`.
 - `nix build` commands use `.#<attr>`.
 - Pre-commit hooks (treefmt, statix, deadnix) run automatically on commit — let them.
-- After each task that touches a file in `phillipg-nix-ziprecruiter` or `~/gc`, switch with explicit `cd`.
+- After each task that touches a file in `org-nix-repo` or `~/gc`, switch with explicit `cd`.
 - After Task 9 (cutover), the legacy tree at `~/gc/assets/imports/pgii-dolt-hacks/` is deleted in Task 10.
 
 ---
@@ -744,21 +744,21 @@ git commit -m "test(pgii-packs): flake checks for pgii-pack-dolt-hacks layout + 
 
 ---
 
-### Task 8: Bump nix-ziprecruiter flake.lock + enable pack (build-only)
+### Task 8: Bump nix-org flake.lock + enable pack (build-only)
 
 Switch on `pgii.packs.dolt-hacks.enable = true` in the test machine. Build the new system without applying — applying lives in Task 9 (the cutover task) where the legacy block edit happens atomically.
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/flake.lock`
-- Modify: `phillipg-nix-ziprecruiter/machines/phillipg-mbp-02/default.nix`
+- Modify: `org-nix-repo/flake.lock`
+- Modify: `org-nix-repo/machines/phillipg-mbp-02/default.nix`
 
 - [x] **Step 1: Update flake.lock to pick up the new pack**
 
 Run:
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 nix flake lock --update-input phillipgreenii-nix-agent-support 2>&1 | tail -5
 ```
 
@@ -792,7 +792,7 @@ Replace with:
 Run:
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 darwin-rebuild build --flake .#phillipg-mbp-02 2>&1 | tail -20
 ```
 
@@ -801,7 +801,7 @@ Expected: exit 0. If activation fails the cities/packs assertion (shouldn't), fi
 - [x] **Step 4: Commit (do NOT apply yet — cutover is in Task 9)**
 
 ```bash
-cd /Users/phillipg/phillipg_mbp/phillipg-nix-ziprecruiter
+cd /Users/phillipg/phillipg_mbp/org-nix-repo
 git add flake.lock machines/phillipg-mbp-02/default.nix
 git commit -m "config(phillipg-mbp-02): enable pgii.packs.dolt-hacks (Phase 2 build, not yet applied)
 

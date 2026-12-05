@@ -343,13 +343,13 @@ func (e *Engine) Daemon(ctx context.Context, interval time.Duration, sighup <-ch
 
 ---
 
-### A10. Pre-commit hook entry for `modules/pg-pr-zr/` in nix-ziprecruiter
+### A10. Pre-commit hook entry for `modules/pg-pr-zr/` in nix-org
 
 **Why:** Phase 4 deferred this. Without it, the ZR extension Go code is not auto-linted.
 
 **Files:**
 
-- Modify: `phillipg-nix-ziprecruiter/flake.nix` — extend the pre-commit `extraHooks` to include `gofmt` + `golangci-lint` scoped to `modules/pg-pr-zr/`.
+- Modify: `org-nix-repo/flake.nix` — extend the pre-commit `extraHooks` to include `gofmt` + `golangci-lint` scoped to `modules/pg-pr-zr/`.
 
 **Steps:**
 
@@ -413,7 +413,7 @@ func (e *Engine) Daemon(ctx context.Context, interval time.Duration, sighup <-ch
 
 **Steps:**
 
-1. In `phillipg-nix-ziprecruiter/modules/pg-pr-zr/default.nix`: add nix options `phillipgreenii.modules.pg-pr-zr.jira = { baseUrl, tokenFile, email };`.
+1. In `org-nix-repo/modules/pg-pr-zr/default.nix`: add nix options `phillipgreenii.modules.pg-pr-zr.jira = { baseUrl, tokenFile, email };`.
 2. Emit a wrapper script around `pg-pr-issues-jira-zr` that sets env vars from secret file at runtime.
 3. Document in `MIGRATION.md`.
 
@@ -434,14 +434,14 @@ These items have meaningful design questions that should go through a brainstorm
 - **Three callers, one prompt:**
   - Direct claude session: skill auto-triggers when user asks Claude to create/update a PR.
   - Gascity: agents in a gascity session also auto-trigger the same skill.
-  - Direct CLI (`pg-pr pr create --generate-description`): CLI shells out via `zr-agent <skill>` (existing generic agent-CLI wrapper in nix-ziprecruiter) which spawns a fresh agent process that reads the same SKILL.md and calls back into `pg-pr` in a new process. Two-process trip is acceptable; consistency over process count.
+  - Direct CLI (`pg-pr pr create --generate-description`): CLI shells out via `zr-agent <skill>` (existing generic agent-CLI wrapper in nix-org) which spawns a fresh agent process that reads the same SKILL.md and calls back into `pg-pr` in a new process. Two-process trip is acceptable; consistency over process count.
 - **Body emit path:** skill writes to `pg-pr pr update <n> --body-stdin` or `pg-pr pr create --body-stdin`.
 
 **Implementation plan (post-brainstorm-confirmation):**
 
 1. Add `SKILL.md` content with explicit `description:` frontmatter that triggers on PR create/update intent.
 2. Add `--generate-description` flag to `pg-pr pr create` / `pg-pr pr update` that shells out via `zr-agent`.
-3. `zr-agent` binary already exists in `phillipg-nix-ziprecruiter/modules/zr-agent/`; verify it can take a skill path as the prompt source.
+3. `zr-agent` binary already exists in `org-nix-repo/modules/zr-agent/`; verify it can take a skill path as the prompt source.
 4. Tests with a fake `zr-agent` impl to verify the call shape.
 
 **Bd:** `beads_pg2-srk` (existing).
@@ -554,6 +554,6 @@ Recommended order (rough cost / dependency model):
 
 ## Out of scope for this plan
 
-- Modifying `/Volumes/ziprecruiter/pristine/.claude/`. Read-only per spec.
+- Modifying `/Volumes/org/pristine/.claude/`. Read-only per spec.
 - Reorganizing the existing pg-pr-plugin SKILL.md / agent prompts beyond what's already shipped. Phase 6 brainstorms may revisit.
 - Re-opening Phases 0-4 epics. Anything missed lands as a Phase 5 ticket, not as a re-do.
