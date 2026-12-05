@@ -69,7 +69,7 @@ func TestDecideStageTable(t *testing.T) {
 			f := stageFacts{
 				Live:    tc.in.live,
 				HasRow:  tc.in.row != "",
-				Row:     store.StageRow{Session: "s", Stage: tc.in.row, Reason: "held-reason", SinceNS: sinceNS},
+				Row:     heldStageRow("s", tc.in.row, "held-reason", time.Unix(0, sinceNS)),
 				Force:   tc.in.force,
 				Now:     now,
 				After:   after,
