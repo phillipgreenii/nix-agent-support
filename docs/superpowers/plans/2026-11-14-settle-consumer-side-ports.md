@@ -454,7 +454,7 @@ One suite, `RunStageBookContract(t, factory)`, lives in a package `internal/sett
 together with the fake and the effect log. `settletest` imports `settle` for the port and value types,
 and only test files import `settletest` (nothing in production does). Tests that use the fake and are
 written as in-package tests today (`package settle`) MUST move to an external `settle_test` package
-to import it; that move is mechanical and belongs to phase 5. The suite runs twice:
+to import it; that move is mechanical and belongs to phase 5. The suite runs twice (`World` is defined after the case list):
 
 - `TestStageBookContract_Real` builds a real `store.Store` in a `t.TempDir()` behind the adapter;
 - `TestStageBookContract_Fake` builds the in-memory fake.
@@ -482,6 +482,23 @@ The cases (each MUST pass on both):
 7. `CommitExtracting` and `CommitRemovalPending` round trip through `Stage` (stage, plan or pending
    bytes); `CommitTornReset` and `CommitTornFact` round trip through `TornTailOf`; `ArchivedTo` agrees
    with the ranges written by `CommitSettled`.
+
+`World` is the value `factory(t)` returns: the ports under test, bundled so one factory serves both
+suites, declared in `settletest` (phase 2 declares it with the real-store backend and `Seeder`; phase 3
+adds the fake backend):
+
+```go
+type World struct {
+	Book  settle.StageBook     // the StageBook under test
+	Files settle.FileDirectory // the FileDirectory under test
+	Log   *EffectLog           // nil for the real-store world; the fake world's ordered effect log
+}
+```
+
+The real-store world fills `Book` and `Files` with `settle.NewStoreStageBook` and
+`settle.NewStoreFileDirectory` over one `store.Store` in `t.TempDir()` and leaves `Log` nil. The fake
+world fills them with the in-memory fake, which implements both interfaces over the same maps, and sets
+`Log`. A contract case never reads `Log`.
 
 Seeding. Files, paths and generations are created by the ingest and copier paths, not by any port,
 so the suite cannot create them through a port. The `factory` therefore returns two values,
@@ -618,19 +635,45 @@ flowchart TD
      semantics, the contract's real half, the two thin end-to-end settles, or a `lockorder`,
      `soak` or `integration` tagged test);
   2. **already pure** if it builds none of those (no `newEnv`, `newRemoveEnv`, `store.Open`, real
-     copier or parser) and calls only pure functions (`decideStage`, `quietAgeReached`,
-     `changedAgainst`, and the like): it stays as is and does not move;
+     copier or parser) and is pure by this mechanical test: its test file, and every non-test
+     function of package `settle` its body calls (transitively, one level of helper in the same
+     file), mention none of the identifiers `os.`, `fs.`, `sql.`, `store.Open`, `store.Store`,
+     `copier.`, `settletest.` and `fsx.`, and each such function takes and returns plain values (no
+     pointer receiver on `Settler`, `Doctor` or a store type). The census command applies it by a
+     stated `rg` over the test body and the called function bodies (the exact command is in the
+     census file header, below); two people running it classify identically. The set of pure
+     functions at the time of writing (`decideStage`, `decideAfterCheck` once it exists,
+     `quietAgeReached`, `heldHasNewWrites`, `heldRecheckNotDue`, `appendOriginalFailure`,
+     `changedAgainst` with a value-returning `offset` closure, `tornFactStale`) is an example, not
+     the definition: the mechanical test is the definition. A test matching this rule stays as is
+     and does not move;
   3. **moves to core table** if its subject is a transition or decision of the stage machine or of
      `decideAfterCheck` (a stage edge, held recheck, keep-since, regeneration, the quiet-age gate)
      and any read it needs is a plain fact: it becomes a table row;
   4. **moves to fake** otherwise, if everything it needs from the real harness is ledger reads and
      the order of effects (ordering of writes and removals, wake work sets, counts and gauges that
      read only through the ports).
+     The four rules are a total, first-match function: the census applies them in the order written
+     and a test takes the destination of the FIRST rule it satisfies, whatever later rules it also
+     satisfies. In particular a test whose subject is a stage-machine transition or decision (rule 3)
+     and that also needs only ledger reads and effect order (rule 4) goes to **core table**, because
+     rule 3 is listed first; a test that is pure by rule 2 is never moved; a test that satisfies
+     rule 1 stays real even when its logic could be a table row. If the table row of a rule 3 test
+     would need a fact the core does not take as a plain value, the test fails rule 3's own
+     condition ("any read it needs is a plain fact") and falls through to rule 4.
      A test that matches none of the four is a census failure: it is listed as `unclassified`, and the
      packet MUST NOT finish until the count of `unclassified` is zero (by classification, or by a plan
      amendment that adds a rule).
-- Acceptance: the census is committed and reproducible by one command; the baseline table is filled
-  in; every settle test appears in the destination table exactly once.
+- The census file header MUST state, verbatim and runnable from `packages/pg-claude-code-recorder`,
+  (a) the exact census command (the script or `rg` pipeline that produces the destination table, with
+  its arguments), (b) the exact tag-only test-listing commands for each tag set (for each tag `T` in
+  `integration`, `crashsweep`, `lockorder`, `soak`: the `go test -list '.*' -tags T ./internal/settle`
+  run with the default list subtracted, for example by `comm -13` over the two sorted lists), and (c) the
+  mechanical purity test of rule 2. A later phase re-runs the header's commands unchanged to refresh the
+  file and its "Measurements" table.
+- Acceptance: the census is committed and reproducible by one command; the header states the commands
+  above; the baseline table is filled in; every settle test appears in the destination table exactly
+  once.
 
 ### Phase 1: pure `decideStage` and `decideAfterCheck`
 
@@ -640,19 +683,29 @@ flowchart TD
   above, add a row for any edge it lacks (the still-removed skip, the "process clear only with a row"
   case, the `Outcome.Reason` on a recheck skip, the laziness of `Newest`, `ChangedSinceSettle`,
   `PathReappeared` and `CheckedAt`), and record which tests, if any, still exercise the stage table
-  through a real store and move them (not copy them) to the table.
+  through a real store and move them (not copy them) to the table. This packet (1a) claims only tests
+  whose subject is a `decideStage` edge, by the census rows of destination `core table` whose subject
+  is a stage edge; a test is claimed by at most one packet of the plan.
 - Still to do: extract `decideAfterCheck(CheckFacts) CheckDecision` into `decide_check.go`;
   `settleLocked` and `hold` become shells over it. The shell keeps `setReason`, `checkedAt`, `Drain`
   and the lock, as in "The ports". Table tests cover the `Check` edges, the keep-since no-op hold
-  and the regeneration and held-clears cases. No store, no clock, no copier.
+  and the regeneration and held-clears cases. No store, no clock, no copier. This packet (1b) claims
+  only tests whose subject is a `decideAfterCheck` case (a `Check` edge, keep-since, regeneration, held
+  clears), read from the census rows of destination `core table` with that subject; it MUST NOT claim a
+  test packet 1a claimed.
 - Acceptance: observable behavior is unchanged (the existing stage tests pass untouched); at least
   one table row per diagram edge; tests that only exercised the transition table through a real store
-  are moved (not copied) to the table tests, and the moved count is recorded.
+  are moved (not copied) to the table tests, and the moved count is recorded in the "Measurements"
+  table (1a and 1b each append a row with its own `moved`, and each row satisfies
+  `real_after = real_before - moved`).
 
 ### Phase 2: `StageBook` and `FileDirectory`, adapters, contract suite
 
 - Add `ports.go` (interfaces and value types) and `ports_store.go` (adapters over `*store.Store`).
-  `Settler` is not yet switched; the adapters are used only by the contract suite.
+  `Settler` is not yet switched; the adapters are used only by the contract suite. Packet 2a introduces
+  the value types and retypes `CheckFacts` (see "The second function's types"), so it touches
+  `decide_check.go`, its test, and `settle.go` (the sites that build `CheckFacts`) besides the new files.
+  Packet 2b adds the real-store contract run.
 - Add `RunStageBookContract`, `RunFileDirectoryContract`, the `Seeder` and their real-store run. The
   external `settle_test` package cannot reach the unexported helpers of `package settle`
   (`newEnv` and others); the contract test builds its own store, and phase 5 MUST export or duplicate
@@ -660,14 +713,16 @@ flowchart TD
 - Acceptance: the contract suite passes against the real store; the interface size limits in Risks
   hold; no production caller changed, and each adapter has a compile-time assertion
   (`var _ StageBook = (*storeBook)(nil)`) behind the exported constructors; the real-half contract run
-  is in the external `settle_test` package.
+  is in the external `settle_test` package. Packet 2b's measurement row satisfies
+  `real_after = real_before + added real tests` (the contract tests it adds that build a real store).
 
 ### Phase 3: in-memory fake and the shared effect log
 
 - Add the fake for `StageBook` and `FileDirectory` (with its `Seeder`) and the `EffectLog`; run
   `RunStageBookContract` and `RunFileDirectoryContract` against it.
 - Acceptance: both suites pass against the real store and the fake; the fake contains none of the forbidden
-  durability constructs (the grep check in Risks); the fake has no method without a contract case.
+  durability constructs (the grep check in Risks); the fake has no method without a contract case; the measurement row satisfies
+  `real_after = real_before` (the fake adds no real-harness test).
 
 ### Phase 4: `Settler` on ports (three packets, in order)
 
@@ -678,7 +733,11 @@ existing tests pass without edits (the real adapters are the default); the `faul
 a clone settle (and, from 4c, a removal and an extract) is identical before and after the sub-phase.
 
 - **4a, `QuietFacts` and the evaluate shell.** Add `QuietFacts` (both `Newest` adapters) and the
-  `StageBook`/`FileDirectory` reads and `ClearStage` in `evaluate`, `wake` and `where`. The two
+  `StageBook`/`FileDirectory` reads and `ClearStage` in `evaluate`, `wake` and `where`. The ledger reads
+  of `changedAgainst` and its caller (`Stages`, `CopyOffsets`, `Generation`, the `ChangedSinceSettle`
+  fact built in `evaluate`) and the ledger reads of the counts code (`ArchivedTo`, `TornTailOf` in
+  `counts.go`) move in 4a, onto `StageBook`; `changedAgainst` itself stays a pure function of its
+  `offset` closure. The two
   `Newest` adapters get distinct constructors (a run-lock one over the `seen` cache, a store-only one
   for the doctor, which MUST NOT take the run lock). Where `wake` and the counts read per-session
   ledger data in one read transaction today, this packet MUST either keep a batch read on `StageBook`
@@ -695,14 +754,21 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   only when the time stays inside the bound in both the plain and the `-race` run AND the read
   transactions per pass do not grow beyond what the batch version used. Otherwise keep the batch
   method and add it as the 17th `StageBook`
-  method (the Risks limit is amended in the same commit).
+  method (the Risks limit is amended in the same commit). If `SettledAndOffsets` is added, the store
+  adapter, the `settletest` fake and a contract case (it agrees with `AllSettled` and `CopyOffsets`
+  for the same data) are extended in the same commit group.
 - **4b, settle and hold.** Add `ArchiveWriter` and `CopyRemover` and their adapters; move
   `settleLocked`, `settleBytes`, `settleClone`, `hold` and the torn-tail commits onto `CommitHeld`,
   `CommitSettled`, `CommitTornReset`, `CommitTornFact`, `WriteArchive`, `RemoveCopies`. The shell keeps
-  the order and the lock.
+  the order and the lock. The ledger reads of `check` (`Generation`, `TornTailOf`, the torn-tail
+  reset and fact commits it makes) move in 4b onto `StageBook`; the `ArchivedTo` reads of the byte
+  archive code (`settleBytes` and the registry versions) stay inside the real `WriteArchive` adapter,
+  not on the shell. `Config` gains optional overrides for `ArchiveWriter` and `CopyRemover` (nil means
+  the real adapter over `Config.Copier`), so a test can supply a recorder.
 - **4c, removal and extract.** Move `Remove` and `Extract` onto `CommitRemovalPending`,
   `CommitRemoved`, `CommitExtracting`, the `restore_conflict` `CommitHeld` and `ClearStage` with the
-  right `Durability`.
+  right `Durability`. The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
+  4c onto `StageBook`.
 
 ### Phase 5: migrate tests to the fake
 
