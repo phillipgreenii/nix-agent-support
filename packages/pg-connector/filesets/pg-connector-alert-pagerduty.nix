@@ -5,6 +5,7 @@
   "cmd/pg-connector-alert-pagerduty/internal/auth.go"
   "cmd/pg-connector-alert-pagerduty/internal/backend.go"
   "cmd/pg-connector-alert-pagerduty/internal/client.go"
+  "cmd/pg-connector-alert-pagerduty/internal/tokencache.go"
   "cmd/pg-connector-alert-pagerduty/main.go"
   "pkg/provider/alert/dispatch.go"
   "pkg/provider/alert/iface.go"

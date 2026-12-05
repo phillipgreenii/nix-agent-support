@@ -55,18 +55,23 @@ func (securityKeychain) Password(ctx context.Context, service, account string) (
 type TokenResolver struct {
 	keychain Keychain
 	getenv   func(string) string
+	cache    *tokenCache
 }
 
 // NewTokenResolver returns the production resolver (real Keychain, real env).
 func NewTokenResolver(getenv func(string) string) *TokenResolver {
-	return &TokenResolver{keychain: securityKeychain{}, getenv: getenv}
+	return &TokenResolver{keychain: securityKeychain{}, getenv: getenv, cache: newTokenCache(getenv)}
 }
 
 // Resolve returns the API key: Keychain first (unless disabled), then the
 // environment. A missing key is errNoToken.
 func (r *TokenResolver) Resolve(ctx context.Context, cfg backendConfig) (string, error) {
 	if !cfg.DisableKeychain {
+		if tok := r.cache.get(cfg.KeychainService, cfg.KeychainAccount); tok != "" {
+			return tok, nil
+		}
 		if tok, err := r.keychain.Password(ctx, cfg.KeychainService, cfg.KeychainAccount); err == nil && tok != "" {
+			r.cache.put(cfg.KeychainService, cfg.KeychainAccount, tok)
 			return tok, nil
 		}
 	}

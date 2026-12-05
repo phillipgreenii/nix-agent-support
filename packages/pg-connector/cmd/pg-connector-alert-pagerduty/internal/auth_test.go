@@ -3,6 +3,8 @@ package internal
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -86,5 +88,93 @@ func TestMissingKeyIsUnauthenticatedAndCheckAuthFails(t *testing.T) {
 	b = New(st, resolver(&fakeKeychain{pw: ""}, nil))
 	if err := b.CheckAuth(ctx); err == nil {
 		t.Fatal("empty keychain value accepted")
+	}
+}
+
+func cachedResolver(kc Keychain, dir string, now *time.Time) *TokenResolver {
+	r := resolver(kc, nil)
+	r.cache = &tokenCache{dir: dir, ttl: time.Minute, now: func() time.Time { return *now }}
+	return r
+}
+
+func TestTokenCache_AtMostOneKeychainExecPerTTLWindow(t *testing.T) {
+	kc := &fakeKeychain{pw: "kc-token"}
+	now := time.Now()
+	dir := filepath.Join(t.TempDir(), "cache")
+	cfg := backendConfig{KeychainService: "s", KeychainAccount: "a"}
+	for i := 0; i < 5; i++ {
+		// A new resolver per call models one process per request.
+		tok, err := cachedResolver(kc, dir, &now).Resolve(context.Background(), cfg)
+		if err != nil || tok != "kc-token" {
+			t.Fatalf("resolve %d = %q, %v", i, tok, err)
+		}
+	}
+	if len(kc.calls) != 1 {
+		t.Fatalf("keychain execs = %d, want 1 across the TTL window", len(kc.calls))
+	}
+	fi, err := os.Stat(dir)
+	if err != nil || fi.Mode().Perm() != 0o700 {
+		t.Fatalf("cache dir mode = %v, %v", fi, err)
+	}
+	ents, _ := os.ReadDir(dir)
+	if len(ents) != 1 {
+		t.Fatalf("cache dir entries = %d, want 1 (no temp leftovers)", len(ents))
+	}
+	if fi, _ := ents[0].Info(); fi.Mode().Perm() != 0o600 {
+		t.Fatalf("cache file mode = %v", fi.Mode().Perm())
+	}
+	now = now.Add(2 * time.Minute)
+	if _, err := cachedResolver(kc, dir, &now).Resolve(context.Background(), cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(kc.calls) != 2 {
+		t.Fatalf("keychain execs after TTL = %d, want 2", len(kc.calls))
+	}
+}
+
+func TestTokenCache_AuthStatusWarmCacheDoesNotExec(t *testing.T) {
+	kc := &fakeKeychain{pw: "kc-token"}
+	now := time.Now()
+	dir := filepath.Join(t.TempDir(), "cache")
+	cfg := baseCfg()
+	for i := 0; i < 3; i++ {
+		b := New(&stubTransport{}, cachedResolver(kc, dir, &now))
+		if err := b.CheckAuth(cfgCtx(cfg)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(kc.calls) != 1 {
+		t.Fatalf("keychain execs over 3 auth checks = %d, want 1", len(kc.calls))
+	}
+}
+
+func TestTokenCache_LooseFileIsAMiss(t *testing.T) {
+	kc := &fakeKeychain{pw: "kc-token"}
+	now := time.Now()
+	dir := filepath.Join(t.TempDir(), "cache")
+	cfg := backendConfig{KeychainService: "s", KeychainAccount: "a"}
+	r := cachedResolver(kc, dir, &now)
+	if _, err := r.Resolve(context.Background(), cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(r.cache.file("s", "a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Resolve(context.Background(), cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(kc.calls) != 2 {
+		t.Fatalf("keychain execs = %d, want 2 (loose file ignored)", len(kc.calls))
+	}
+}
+
+func TestTokenCache_KeychainFailureStillFallsBackToEnv(t *testing.T) {
+	kc := &fakeKeychain{err: errors.New("not found")}
+	now := time.Now()
+	r := cachedResolver(kc, filepath.Join(t.TempDir(), "cache"), &now)
+	r.getenv = func(string) string { return "env-token" }
+	tok, err := r.Resolve(context.Background(), backendConfig{KeychainService: "s", KeychainAccount: "a"})
+	if err != nil || tok != "env-token" {
+		t.Fatalf("token = %q, %v", tok, err)
 	}
 }
