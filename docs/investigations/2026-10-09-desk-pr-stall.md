@@ -23,10 +23,10 @@ check timestamps. That defect is fixed in this change.
 
 | #   | Cause                                                            | Status                | Fix owner                          |
 | --- | ---------------------------------------------------------------- | --------------------- | ---------------------------------- |
-| C1  | `LOW_DISK_USAGE` gate held while free space was 13.7 to 19.3 GiB | PROVED                | operator + ZR config               |
+| C1  | `LOW_DISK_USAGE` gate held while free space was 13.7 to 19.3 GiB | PROVED                | operator + Work config             |
 | C2  | anchor closed before its children; `bd` >= 1.3.1 refuses         | PROVED, fixed here    | this repo (needs apply)            |
 | C3  | desk-pr lane saturated (serial role, shared FIFO)                | PROVED as a condition | this repo / operator (`pg2-xg2k8`) |
-| C4  | connector `gh` calls killed at their deadline                    | PROVED, not causal    | ZR config / operator               |
+| C4  | connector `gh` calls killed at their deadline                    | PROVED, not causal    | Work config / operator             |
 | C5  | `change_flow` unmigrated, `last_sweep` 2026-10-01                | PROVED not causal     | none (cutover is planned work)     |
 | C6  | desk-pr dispatch cancelled by daemon shutdown (`exited -1`)      | PROVED, minor         | this repo (low priority)           |
 | C7  | router daemon down 22:15:13Z to 22:39:22Z                        | SUSPECTED cause       | operator                           |
@@ -53,7 +53,7 @@ timeline
 ## C1: LOW_DISK_USAGE gate (proved)
 
 The watchdog (`packages/pg-router-disk-watchdog`) sets the gate below `--min-free 20GiB` and clears it
-at `--recover-free 25GiB`; the deployed values are in the ZR config. Every role other than
+at `--recover-free 25GiB`; the deployed values are in the Work config. Every role other than
 `disk-watchdog` (declared `non_blocking_gates = ["LOW_DISK_USAGE"]`) is blocked while it is held.
 
 Evidence:
@@ -85,7 +85,7 @@ Who fixes it:
 
 - Operator: reclaim disk (a `pg-disk-reclaimer` exists) and identify what consumed about 34 GiB
   between 19:00Z and 23:00Z (C8, suspected: review and worker sessions running at the time).
-- ZR config (`phillipg-nix-ziprecruiter`, not edited here): decide whether the cheap local roles
+- Work config (the work nix config repo, not edited here): decide whether the cheap local roles
   (desk-pr, desk-issue, desk-heartbeat, desk-reconcile, the probes) should declare
   `non_blocking_gates = ["LOW_DISK_USAGE"]`, and whether 20/25 GiB suits a 461 GiB disk that sits at
   25 to 60 GiB free in normal use.
@@ -187,14 +187,14 @@ After `pn workspace apply` of a commit containing the fix:
 
 ## Proposed follow-up beads
 
-| Title                                                                              | Scope (one line)                                                                                                          | Owner          |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| pg-desk closure order fix: verify after apply (C2)                                 | Gated verify bead for the three post-apply checks above, then re-measure `pg2-0a0su` check 5.                             | this repo      |
-| pg-router: alert when any gate is held longer than a threshold (C1)                | New rule in `packages/pg-router/grafana/alerting/alerts.yaml` on `pg_router_gates_active == 1` for over 30 min, per type. | this repo      |
-| ZR config: scope `LOW_DISK_USAGE` for cheap local roles and re-rule 20/25 GiB (C1) | Decide `non_blocking_gates` for desk-\* and probe roles and the thresholds in `phillipg-nix-ziprecruiter`.                | ZR config      |
-| Operator: attribute the 2026-10-08 disk drop and reclaim (C1, C8)                  | Find what took 47.6 to 13.7 GiB between 19Z and 23Z (review and worker worktrees, nix builds); schedule reclaim.          | operator       |
-| desk-pr capacity: attach 2026-10-09 measurements to `pg2-xg2k8` (C3)               | Add the 41 of 81 stale anchors and the 8.9% / 24.9% / 16.8% gap shares as evidence on the existing bead.                  | this repo      |
-| pg-desk closure: walk grandchildren of cycle beads (C2 limit)                      | Close a cycle bead's own open children before the cycle so `bd` 1.3.1 accepts it.                                         | this repo      |
-| pg-router: do not cancel in-flight command-role dispatches at shutdown (C6)        | Design question: longer drain or re-offer for command roles whose runs take 20 to 160 s; low priority.                    | this repo      |
-| pg-desk status: label `last_sweep` and `change_flow` as cutover-only (C5)          | Stop `last_sweep: 2026-10-01` reading as a live-sweep age; small output change.                                           | this repo      |
-| Connector `gh` calls killed at deadline under load (C4)                            | Re-measure after the host-overload caps (`pg2-r9ly8`); no new code unless kills persist.                                  | ZR config / op |
+| Title                                                                                | Scope (one line)                                                                                                          | Owner            |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| pg-desk closure order fix: verify after apply (C2)                                   | Gated verify bead for the three post-apply checks above, then re-measure `pg2-0a0su` check 5.                             | this repo        |
+| pg-router: alert when any gate is held longer than a threshold (C1)                  | New rule in `packages/pg-router/grafana/alerting/alerts.yaml` on `pg_router_gates_active == 1` for over 30 min, per type. | this repo        |
+| Work config: scope `LOW_DISK_USAGE` for cheap local roles and re-rule 20/25 GiB (C1) | Decide `non_blocking_gates` for desk-\* and probe roles and the thresholds in the work nix config repo.                   | Work config      |
+| Operator: attribute the 2026-10-08 disk drop and reclaim (C1, C8)                    | Find what took 47.6 to 13.7 GiB between 19Z and 23Z (review and worker worktrees, nix builds); schedule reclaim.          | operator         |
+| desk-pr capacity: attach 2026-10-09 measurements to `pg2-xg2k8` (C3)                 | Add the 41 of 81 stale anchors and the 8.9% / 24.9% / 16.8% gap shares as evidence on the existing bead.                  | this repo        |
+| pg-desk closure: walk grandchildren of cycle beads (C2 limit)                        | Close a cycle bead's own open children before the cycle so `bd` 1.3.1 accepts it.                                         | this repo        |
+| pg-router: do not cancel in-flight command-role dispatches at shutdown (C6)          | Design question: longer drain or re-offer for command roles whose runs take 20 to 160 s; low priority.                    | this repo        |
+| pg-desk status: label `last_sweep` and `change_flow` as cutover-only (C5)            | Stop `last_sweep: 2026-10-01` reading as a live-sweep age; small output change.                                           | this repo        |
+| Connector `gh` calls killed at deadline under load (C4)                              | Re-measure after the host-overload caps (`pg2-r9ly8`); no new code unless kills persist.                                  | Work config / op |

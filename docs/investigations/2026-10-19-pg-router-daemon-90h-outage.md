@@ -179,7 +179,7 @@ established the cause. The full finding is the amendment headed "Finding, 2026-1
 These are policy statements for the owners named. None is implementable in this repo.
 
 1. The workspace-move plan's W1 step 6 (re-load the agent) MUST be a hard gate of the same
-   procedure that unloads it, not a trailing note. The plan lives in `phillipg-nix-ziprecruiter`.
+   procedure that unloads it, not a trailing note. The plan lives in the work nix config repo.
 2. A manual `launchctl bootout` of a `KeepAlive` agent SHOULD be followed immediately by a check that
    prints `state = running`; the check SHOULD be the last line of any procedure that unloads one.
 3. A deliberate disable of the daemon option in the terminal flake MUST be paired, in the same

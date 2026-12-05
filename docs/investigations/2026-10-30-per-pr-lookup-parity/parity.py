@@ -28,10 +28,10 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-DEFAULT_TRACKER = "/Volumes/gitrepos/ziprecruiter/pristine"
+DEFAULT_TRACKER = "/path/to/work-tracker"
 KINDS = ["anchor", "process-feedback", "review-pr", "fix-ci", "resolve-conflict", "focus-item"]
 TITLE_KINDS = ["process-feedback", "review-pr", "fix-ci", "resolve-conflict"]
-# The six work-items-all expressions (nix-ziprecruiter machines/phillipg-mbp-02),
+# The six work-items-all expressions (work nix config, machine definition),
 # with --all in place of the explicit status list.
 WORK_ITEMS_ALL = [
     ["--type", "merge-request"],

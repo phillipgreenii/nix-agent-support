@@ -1,6 +1,6 @@
 # Per-PR lookup parity spike (bead pg2-eclw3j.1)
 
-Run 2026-10-30 against the zr tracker (`bd -C /Volumes/gitrepos/ziprecruiter/pristine`), read-only
+Run 2026-10-30 against the work tracker (`bd -C /path/to/work-tracker`), read-only
 (`bd list` only). Script: `parity.py` (re-runnable; bead pg2-eclw3j.8 re-runs it after the backfill).
 Raw outputs: `out/summary.json`, `out/summary.md`, `out/per-pr.json`, `out/differences.tsv`,
 `out/e3-bound.json`.
@@ -33,11 +33,11 @@ Items the decider selects that E1+E2 do not return:
 
 | difference cause                                                                                                                                      | bead count | example ids                                      |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------ |
-| node_id-only key ident, keyed child with NO repo/pr_number metadata (the 7 process-feedback children D4 backfills) [E3 finds all 7]                   | 7          | zr-2nkwm, zr-4a8us, zr-98w64, zr-9dul4, zr-lgpkg |
+| node_id-only key ident, keyed child with NO repo/pr_number metadata (the 7 process-feedback children D4 backfills) [E3 finds all 7]                   | 7          | wk-2nkwm, wk-4a8us, wk-98w64, wk-9dul4, wk-lgpkg |
 | stale repo/pr_number metadata, case variant, leading-zero variant, rename, partial metadata, pr_number string-vs-number, focus-item without source_id | 0          |                                                  |
 
-The 7 children and their PRs (all ZR-Private/ziprecruiter): zr-r9mzw #108278, zr-98w64 #112995,
-zr-lgpkg #113250, zr-2nkwm #113324, zr-4a8us #113368, zr-rtejf #113441, zr-9dul4 #113446. With E3
+The 7 children and their PRs (all example-org/work-repo): wk-r9mzw #108278, wk-98w64 #112995,
+wk-lgpkg #113250, wk-2nkwm #113324, wk-4a8us #113368, wk-rtejf #113441, wk-9dul4 #113446. With E3
 added the gap is 0 for all 118 PRs (so also 0 in the BuildIndex-relevant subset).
 
 Counts that explain the zeros: `pr_number` is a JSON number on 1,797 work-items-all rows and a string
@@ -48,8 +48,8 @@ Extra rows (not selected by the decider today):
 
 | kind                                                                                                   | rows | example ids                                                |
 | ------------------------------------------------------------------------------------------------------ | ---- | ---------------------------------------------------------- |
-| belongs() passes, not in work-items-all (ordinary bugs/tasks carrying repo/pr_number; E1 returns them) | 70   | zr-0kwc0.3, zr-0kwc0.4, zr-0kwc0.5, zr-0kwc0.6, zr-0kwc0.7 |
-| raw E3 row rejected by belongs() (title substring false positive)                                      | 3    | zr-a7qkr, zr-u0w0p.3, zr-v6tqi                             |
+| belongs() passes, not in work-items-all (ordinary bugs/tasks carrying repo/pr_number; E1 returns them) | 70   | wk-0kwc0.3, wk-0kwc0.4, wk-0kwc0.5, wk-0kwc0.6, wk-0kwc0.7 |
+| raw E3 row rejected by belongs() (title substring false positive)                                      | 3    | wk-a7qkr, wk-u0w0p.3, wk-v6tqi                             |
 
 ## Result 2: raw row counts per PR (118 PRs, all 6-digit numbers)
 
@@ -102,4 +102,4 @@ No, not today: they miss 7 of 118 decider-minted PRs (the 7 unbackfilled childre
 backfill they are sufficient for every decider-minted PR, but not for the 1,022 legacy keyless PRs
 (1,169 beads), which need E3 (numbers of 4+ digits, which all of them are in practice) or the consistency
 check. PRs needing E3 now: #108278, #112995, #113250, #113324, #113368, #113441, #113446 (all
-ZR-Private/ziprecruiter). PRs needing the consistency check (not found by E1+E2+E3): none among the 118.
+example-org/work-repo). PRs needing the consistency check (not found by E1+E2+E3): none among the 118.

@@ -8,17 +8,17 @@
     {
       "cause": "node_id-only identification (key ident is a node id), no repo/pr_number metadata [E3 finds it]",
       "beads": 7,
-      "examples": ["zr-2nkwm", "zr-4a8us", "zr-98w64", "zr-9dul4", "zr-lgpkg"]
+      "examples": ["wk-2nkwm", "wk-4a8us", "wk-98w64", "wk-9dul4", "wk-lgpkg"]
     }
   ],
   "prs_needing_e3": [
-    "ZR-Private/ziprecruiter#108278",
-    "ZR-Private/ziprecruiter#112995",
-    "ZR-Private/ziprecruiter#113250",
-    "ZR-Private/ziprecruiter#113324",
-    "ZR-Private/ziprecruiter#113368",
-    "ZR-Private/ziprecruiter#113441",
-    "ZR-Private/ziprecruiter#113446"
+    "example-org/work-repo#108278",
+    "example-org/work-repo#112995",
+    "example-org/work-repo#113250",
+    "example-org/work-repo#113324",
+    "example-org/work-repo#113368",
+    "example-org/work-repo#113441",
+    "example-org/work-repo#113446"
   ],
   "prs_needing_consistency_check": [],
   "prs_with_gap_e1e2": 7,
@@ -30,17 +30,17 @@
       "kind": "extra: belongs() passes, not in work-items-all",
       "rows": 70,
       "examples": [
-        "zr-0kwc0.3",
-        "zr-0kwc0.4",
-        "zr-0kwc0.5",
-        "zr-0kwc0.6",
-        "zr-0kwc0.7"
+        "wk-0kwc0.3",
+        "wk-0kwc0.4",
+        "wk-0kwc0.5",
+        "wk-0kwc0.6",
+        "wk-0kwc0.7"
       ]
     },
     {
       "kind": "extra raw row rejected by belongs() (e3)",
       "rows": 3,
-      "examples": ["zr-a7qkr", "zr-u0w0p.3", "zr-v6tqi"]
+      "examples": ["wk-a7qkr", "wk-u0w0p.3", "wk-v6tqi"]
     }
   ],
   "raw_rows": {
@@ -72,40 +72,40 @@
         "cause": "keyless legacy item without repo/pr_number metadata (title match)",
         "beads": 1169,
         "prs": 1022,
-        "examples": ["zr-00x05", "zr-01kui", "zr-02rk0", "zr-02sts", "zr-03h0i"]
+        "examples": ["wk-00x05", "wk-01kui", "wk-02rk0", "wk-02sts", "wk-03h0i"]
       },
       {
         "cause": "node_id-only identification (key ident is a node id), no repo/pr_number metadata",
         "beads": 7,
         "prs": 7,
-        "examples": ["zr-2nkwm", "zr-4a8us", "zr-98w64", "zr-9dul4", "zr-lgpkg"]
+        "examples": ["wk-2nkwm", "wk-4a8us", "wk-98w64", "wk-9dul4", "wk-lgpkg"]
       }
     ]
   },
   "population_work_items_all": {
     "keyed+repo/pr_number metadata [closed]": {
       "rows": 282,
-      "examples": ["zr-480my", "zr-tf96v", "zr-vhp9e", "zr-q97z8", "zr-hxpja"]
+      "examples": ["wk-480my", "wk-tf96v", "wk-vhp9e", "wk-q97z8", "wk-hxpja"]
     },
     "keyed+repo/pr_number metadata [open]": {
       "rows": 132,
-      "examples": ["zr-tc7w4", "zr-g31a0", "zr-ioc2x", "zr-ip8xy", "zr-16i46"]
+      "examples": ["wk-tc7w4", "wk-g31a0", "wk-ioc2x", "wk-ip8xy", "wk-16i46"]
     },
     "keyed, NO repo/pr_number metadata [closed]": {
       "rows": 7,
-      "examples": ["zr-9dul4", "zr-rtejf", "zr-4a8us", "zr-2nkwm", "zr-lgpkg"]
+      "examples": ["wk-9dul4", "wk-rtejf", "wk-4a8us", "wk-2nkwm", "wk-lgpkg"]
     },
     "keyless+repo/pr_number metadata [closed]": {
       "rows": 2104,
-      "examples": ["zr-jz8mk", "zr-nqb3j", "zr-afg03", "zr-ma75l", "zr-ri9ji"]
+      "examples": ["wk-jz8mk", "wk-nqb3j", "wk-afg03", "wk-ma75l", "wk-ri9ji"]
     },
     "keyless+repo/pr_number metadata [open]": {
       "rows": 21,
-      "examples": ["zr-rz3i6", "zr-ymych", "zr-eccao", "zr-xvbqa", "zr-knnu3"]
+      "examples": ["wk-rz3i6", "wk-ymych", "wk-eccao", "wk-xvbqa", "wk-knnu3"]
     },
     "keyless, NO repo/pr_number metadata [closed]": {
       "rows": 1171,
-      "examples": ["zr-s7cp3", "zr-6ytn1", "zr-1l7of", "zr-33bqp", "zr-3b314"]
+      "examples": ["wk-s7cp3", "wk-6ytn1", "wk-1l7of", "wk-33bqp", "wk-3b314"]
     },
     "pr_number stored as int": {
       "rows": 1797,
