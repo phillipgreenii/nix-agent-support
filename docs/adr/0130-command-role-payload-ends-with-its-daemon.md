@@ -1,6 +1,6 @@
 # A command role's payload ends with its daemon; the cancel path reaps the whole payload group
 
-**Status**: Proposed (the decider has not ruled; amends 0085 only if accepted)
+**Status**: Accepted (decided by Phillip Green II, 2026-12-04; amends 0085)
 **Date**: 2026-11-20
 **Deciders**: Phillip Green II
 
@@ -63,7 +63,7 @@ remedy for it.
 | (a) A generation stamp file the child can read                                                             | The daemon writes a generation; a child compares its start generation to the current one | Works across a daemon death                                                             | Needs every payload to poll it; an environment variable is weaker (strict base env roles drop it)           |
 | (b) A shutdown signal to children                                                                          | The daemon signals payloads at shutdown                                                  | Immediate                                                                               | Duplicates the SIGTERM the cancel already sends and the parent-death pipe; same cooperation problem as (f)  |
 
-## Decision (proposed)
+## Decision
 
 Adopt (e) now and (c) beside it; do not build (f), (a) or (b).
 

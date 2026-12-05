@@ -1,8 +1,12 @@
 # A daemon restart leaves ccpool-backed dispatches running
 
-**Status**: Accepted (amends 0083; resolves `pg2-dtigc`); the answer to question 3 is narrowed by 0094 (2026-10-13, bead `pg2-yunrp`); Decision 1 is amended by the Addendum of 2026-10-20 (the handler split, bead `pg2-12gr4.5`); amended 2026-10-30 by 0117 (hygiene passes move to a janitor)
+**Status**: Accepted (amends 0083; resolves `pg2-dtigc`); the answer to question 3 is narrowed by 0094 (2026-10-13, bead `pg2-yunrp`); Decision 1 is amended by the Addendum of 2026-10-20 (the handler split, bead `pg2-12gr4.5`); amended 2026-10-30 by 0117 (hygiene passes move to a janitor); amended 2026-12-04 by 0130 (a command role cannot declare `survives_shutdown`)
 **Date**: 2026-10-07
 **Deciders**: Phillip Green II
+
+> **Later note (2026-12-04, ADR 0130):** a command role MAY NOT declare `survives_shutdown`; this ADR's
+> sparing of surviving dispatches applies only to the ccpool session roles, whose redelivery can absorb
+> them.
 
 > **Later note (2026-10-13, ADR 0094, bead `pg2-yunrp`):** the redelivered dispatch still absorbs
 > the live session while its turn is in progress, which is the case this ADR is about. It no longer
