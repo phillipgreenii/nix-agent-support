@@ -189,11 +189,11 @@ DESK=packages/pg-desk/cmd/pg-desk/testdata
 @test "allowlisted tokens pass, whatever the case and surrounding whitespace" {
   plant "$CONN/safe.json" \
     '{"author": {"login": "phillipgreenii"}}' \
-    '{"reviewer": "phillipg@ziprecruiter.com"}' \
+    '{"reviewer": "operator@example.test"}' \
     '{"user": {"login": "REVIEW-BOT"}}' \
     '{"login": "  Teammate   "}' \
     '{"login":     "teammate"}' \
-    'Author: phillipgreenii <phillipg@ziprecruiter.com>' \
+    'Author: phillipgreenii <operator@example.test>' \
     'Committer:    TEAMMATE   <t@example.test>' \
     '{"branch": "teammate.PROJ-42.fix"}'
   run_guard
@@ -257,10 +257,10 @@ DESK=packages/pg-desk/cmd/pg-desk/testdata
 }
 
 @test "the operator email is not on work-report's allowlist (carried over exactly)" {
-  plant packages/work-report/internal/x/testdata/mail.json '{"reviewer": "phillipg@ziprecruiter.com"}'
+  plant packages/work-report/internal/x/testdata/mail.json '{"reviewer": "operator@example.test"}'
   run_guard
   [ "$status" -eq 1 ]
-  [[ $output == *"work-report: "*"mail.json:1: json: \"phillipg@ziprecruiter.com\""* ]]
+  [[ $output == *"work-report: "*"mail.json:1: json: \"operator@example.test\""* ]]
 }
 
 @test "scope: a testdata module ignores files outside testdata/ and outside the module" {

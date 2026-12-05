@@ -33,7 +33,7 @@ in
       TOML and the concrete flag values, including --connector-backend naming
       the registered pg-connector instance that serves the target tracker) is
       a separate,
-      phillipg-nix-ziprecruiter-repo sibling packet's job, not this
+      work-deployment-repo sibling packet's job, not this
       module's.
 
       Runtime-depends on `pg-connector` being on PATH

@@ -25,4 +25,4 @@ schema migrations" (reads still work) means the shared database awaits an operat
 playbook; stop and tell the operator. During a migration window a second dolt server on
 port 25253 is the operator's migrator, not a rogue (check `pg-router level list` for a
 `beads_<tracker>` resource at `DOWN` first). Runbook: `docs/beads-1-3-1-schema-migration.md` in the
-`phillipg-nix-ziprecruiter` repo.
+the private work-deployment repo repo.

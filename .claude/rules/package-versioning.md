@@ -50,7 +50,7 @@ staleness rule). The updater runs it for the regenerated module, library modules
 **The go directive tracks this repo's locked nixpkgs and relies on a same-time relock of each consumer.**
 `go-deps-wired` judges every `packages/*/go.mod` directive against `pkgs.go.version` of THIS repo's
 own locked nixpkgs. A consumer that makes this repo follow its own nixpkgs (the terminal
-`nix-ziprecruiter` does) builds the modules with ITS Go, which this repo cannot see: when that
+the private work-deployment repo does) builds the modules with ITS Go, which this repo cannot see: when that
 nixpkgs lags, every directive exceeds the toolchain and the build fails with `go: download go1.N.M
 ... toolchain not available` (happened on 2026-11-19 after the 2026-11-18 directive bump to Go
 1.26.10, against a consumer locked to Go 1.26.8). This is intentional and unchecked here: a

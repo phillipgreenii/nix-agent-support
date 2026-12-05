@@ -385,9 +385,9 @@ let
       # calendar (docket pg2-o2dmu): mirrors thread's identical
       # empty-list-omission pattern -- registry.go's validateBackendList
       # rejects an explicit `connector.calendar: []` the same way. Default
-      # stays [ ] in THIS repo's module (public flake, no ZR-specific
+      # stays [ ] in THIS repo's module (public flake, no employer-specific
       # calendar names hardcoded here) -- the real registration lives in the
-      # consuming machine flake (phillipg-nix-ziprecruiter).
+      # consuming machine flake (the private work-deployment repo).
       calendar = if cfg.connector.calendar == [ ] then null else cfg.connector.calendar;
       # alert (bead pg2-9tql6): mirrors thread/calendar's
       # identical empty-list-omission pattern above -- registry.go's
@@ -399,7 +399,7 @@ let
       # rejects an explicit `connector.mail: []` the same way. Default stays
       # [ ] in THIS repo's module (public flake, no machine-specific mailbox
       # or person values hardcoded here) -- the real registration lives in
-      # the consuming machine flake (phillipg-nix-ziprecruiter).
+      # the consuming machine flake (the private work-deployment repo).
       mail = if cfg.connector.mail == [ ] then null else cfg.connector.mail;
     }
   );
@@ -579,7 +579,7 @@ in
           # is a hard Nix eval error ("option does not exist"). Default
           # MUST stay [ ] here (this repo is a public flake) -- the real
           # registration plus real calendars/important_people values live
-          # in the consuming machine flake (phillipg-nix-ziprecruiter).
+          # in the consuming machine flake (the private work-deployment repo).
           calendar = lib.mkOption {
             type = lib.types.listOf backendEntry;
             default = [ ];

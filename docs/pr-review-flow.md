@@ -270,7 +270,7 @@ ordinary work.
 > records them as carrying no remaining behavior to preserve. Neither symbol
 > resolves by grep in this repo today. Whatever code actually classifies
 > mine/co-owned ownership and routes the review role's output now lives in a
-> private ZR-side pg-router deployment outside this workspace; read this
+> private employer-side pg-router deployment outside this workspace; read this
 > journey as last-documented design intent, not verified against current code.
 
 ```mermaid
@@ -444,7 +444,7 @@ network-free from the store.
 > dead code (`pg2-gidpd`; the same deletion `pg2-xg4vv` documented for JR4 below)
 > and does not resolve by grep in this repo today. Whatever enforces the
 > stale-PR refusal described in the last acceptance-criteria bullet above now
-> lives in a private ZR-side pg-router deployment outside this workspace; the
+> lives in a private employer-side pg-router deployment outside this workspace; the
 > `pg-pr`-side citations in this section are otherwise unaffected by that
 > deletion.
 
@@ -517,11 +517,11 @@ past the reviewed SHA, the bead is reopened at the new head.
 > would have called, `ReopenReview`
 > (`packages/pg-router-handlers/internal/beads/issue.go`), still exists in this
 > repo but has **no production caller here** — grepped 2026-09-22, only test files
-> reference it. The sibling `phillipg-nix-ziprecruiter` repo was also checked
+> reference it. The sibling the private work-deployment repo repo was also checked
 > (2026-09-22): it carries only Nix module config and prompt text for the pre-built
 > `pg-router-ccpool-handler` binary, no Go source. So whatever code actually decides
 > _when_ to reopen a `review-pr` bead today lives outside this workspace entirely —
-> presumably a private ZR-side pg-router deployment. Live evidence contradicts the
+> presumably a private employer-side pg-router deployment. Live evidence contradicts the
 > "closed-only" framing below: `pg2-qmltm`'s investigation (transcript for bead
 > `zr-n1abo.2`, review role, 2026-09-22) observed the ACL's head-advance reopen
 > racing a bead that was **IN_PROGRESS** (actively claimed), not closed, at the
@@ -603,7 +603,7 @@ from `pg-pr` facts and never strands the following drain.
 > `internal/complete/complete.go`'s `OnFailure`) — all still exist, but the
 > reconcile-specific glue that called them (`BuiltinRoleSet`'s `review` role
 > entry, `reconcileACL`) does not. Whatever performs reconcile-shaped bead
-> projection today, if anything, lives in a private ZR-side pg-router
+> projection today, if anything, lives in a private employer-side pg-router
 > deployment outside this workspace. Read everything below as last-documented
 > design intent, not verified against current code.
 

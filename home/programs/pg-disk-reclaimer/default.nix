@@ -454,7 +454,7 @@ in
     };
 
     # bead pg2-9lfsj: build-time aggregation option for the tool's registry,
-    # mirroring phillipg-nix-ziprecruiter's `services.localProxy.registrations`
+    # mirroring the private work-deployment repo's `services.localProxy.registrations`
     # precedent (structured submodule data, no ordering requirement, so plain
     # `listOf` concatenation is enough -- unlike claude-hook-router delegates, which need
     # mkBefore/mkOrder/mkAfter banding because run order is user-visible).
@@ -465,8 +465,8 @@ in
     # module contributing its cache-cleanup entry. The materialization below
     # (`xdg.configFile."pg-disk-reclaimer/registry.json"`) is colocated in this
     # same public module (single ownership); only entry DATA that is genuinely
-    # ZR-specific stays in the private phillipg-nix-ziprecruiter repo -- this
-    # schema discloses nothing ZR-specific.
+    # employer-specific stays in the private work-deployment repo -- this
+    # schema discloses nothing employer-specific.
     registryEntries = lib.mkOption {
       type = lib.types.listOf (
         lib.types.submodule {
@@ -647,7 +647,7 @@ in
       };
 
       # Colocated with the option above (single ownership) -- was previously
-      # hand-authored per-consumer (phillipg-nix-ziprecruiter's machine config);
+      # hand-authored per-consumer (the private work-deployment repo's machine config);
       # every consumer now gets this materialization for free just by setting
       # `enable` and appending to `registryEntries`.
       xdg.configFile."pg-disk-reclaimer/registry.json".source =

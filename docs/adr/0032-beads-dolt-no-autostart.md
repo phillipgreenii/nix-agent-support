@@ -133,7 +133,7 @@ the overlay wrapper, which every context resolves.
 - Skill: `claude-marketplace/beads-dolt-doctor/`
 - bd 1.3.1 schema migration runbook (migration window and pending-migration write refusals,
   neither of which is a rogue server): `docs/beads-1-3-1-schema-migration.md` in the
-  `phillipg-nix-ziprecruiter` repo
+  the private work-deployment repo repo
 - Delivery of always-on rules: ADR
   `docs/adr/0017-static-nix-built-local-plugin-marketplace.md` (agent-rules is
   the user `~/.claude/CLAUDE.md`, not a plugin).

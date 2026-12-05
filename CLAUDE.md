@@ -14,25 +14,24 @@ modules designed to be imported by organization or machine-specific flakes.
 - **Modular**: One program per module with options colocated with functionality
 - **Declarative**: Programs declare their own dock presence and dependencies
 
-## Public Repository — No ZipRecruiter Disclosure
+## Public Repository — No Employer Disclosure
 
 This repo (including its Go modules) is a standalone PUBLIC nix flake. NEVER hardcode or
-disclose ZipRecruiter-specific details — repo names, project/service identifiers, CI workflow
-names, Jira base URL/project keys, Slack workspace/channel IDs, incident semantics, bot
-identities — in code, tests, or docs. All ZR-specific configuration lives in
-`phillipg-nix-ziprecruiter` and is supplied at runtime via config; keep the tools here
+disclose employer-specific details — repo names, project/service identifiers, CI workflow
+names, tracker base URL/project keys, chat workspace/channel IDs, incident semantics, bot
+identities — in code, tests, or docs. All employer-specific configuration lives in the private
+work-deployment repo and is supplied at runtime via config; keep the tools here
 generic and config-driven. (User constraint, 2026-06-24.)
 
-Sharpened by operator ruling (Phillip, 2026-11-17): "that rule might be slightly off. only
-nix-ziprecruiter can refer to zr specific things. so if drain-zr or zr-escalation-triager is
-defined outside of nix-ziprecruiter, then they need to be moved into nix-ziprecruiter." Only
-`phillipg-nix-ziprecruiter` MAY refer to ZipRecruiter-specific things (role names, prefixes,
-hosts). A ZR-specific definition found here MUST be moved there. Generic mechanisms MUST stay in
-this repo and MUST take ZR values as configuration.
+Sharpened by operator ruling (Phillip, 2026-11-17): only the private work-deployment repo may
+refer to employer-specific things, so an employer-specific role or definition found outside it
+MUST be moved into it. Only the work-deployment repo MAY refer to employer-specific things (role
+names, prefixes, hosts). Generic mechanisms MUST stay in this repo and MUST take employer values
+as configuration.
 
-Widened by operator ruling (Phillip, 2026-08-24, bead `pg2-tphcc`): public repos MUST carry no
+Widened by operator ruling (Phillip, 2026-08-24): public repos MUST carry no
 user identifier of any kind — real name, login, or handle — other than the operator's own
-(`phillipgreenii` / `phillipg@ziprecruiter.com`). No denylist of forbidden tokens (plaintext or
+(`phillipgreenii`). No denylist of forbidden tokens (plaintext or
 hashed) may be committed to this or any repo to enforce it; a short-lived denylist MAY live only
 in this workspace's local, uncommitted `CLAUDE.md` (see its "Workspace Policies").
 
@@ -259,7 +258,7 @@ MUST read the RENDERED file, never the template (bead `pg2-l79uxc`). The rules
 are registered ONLY while some `home-manager.users.<u>` sets `jira.enable` (the daemon-down rule alerts on no data, so a
 host without the daemon would fire forever; Grafana also keeps a file-provisioned rule live after its file is dropped, so
 the twin is registered instead). The two files MUST never be loaded together. The first eleven uids are in the router probe's
-built-in `registeredRuleUIDs` (`-auth-degraded` is added to a deployment's probe list by the nix-ziprecruiter wiring); a deployment that passes its own `--rule-uid` list REPLACES that list, so the deployment's
+built-in `registeredRuleUIDs` (`-auth-degraded` is added to a deployment's probe list by the private work-deployment wiring); a deployment that passes its own `--rule-uid` list REPLACES that list, so the deployment's
 list MUST be extended with them (`-below-floor`, bead `pg2-doihln`, is the newest: a deployment's list that predates it
 does not probe it). The old `issue-jira-alerts.yaml`, the old darwin module
 `darwin/modules/pg-connector-issue-jira` and the old log stay untouched until the cleanup.
@@ -771,7 +770,7 @@ Rules for writing a citation into code, comments, or docs in this repo (RFC 2119
    written here is not a unique reference. Live examples of the same number meaning two different
    decisions:
 
-   | Number | `phillipgreenii-nix-personal`                            | `phillipg-nix-ziprecruiter`                                |
+   | Number | `phillipgreenii-nix-personal`                            | `<work-deployment-repo>`                                   |
    | ------ | -------------------------------------------------------- | ---------------------------------------------------------- |
    | `0047` | phillipgreenii option namespace and platform conventions | Preserve-by-default merge policy for `settings.local.json` |
    | `0049` | launchd stable-path indirection                          | `nix`: enforce `pn-workspace.toml` keys                    |

@@ -142,7 +142,7 @@ creation-time refusal would be non-conforming.
 **Status**: Accepted
 **Date**: 2026-08-14
 **Tracking**: pg2-14yqh
-**Provenance**: operator ruling by `phillipg@ziprecruiter.com`, 2026-08-14, recorded on bead
+**Provenance**: operator ruling by the operator, 2026-08-14, recorded on bead
 `pg2-14yqh` (via `/unblock-human-beads`, actor `16b010d6-8af6-4256-a14b-f4969e4ab412-unblock`).
 
 ### What changed under this ADR's feet

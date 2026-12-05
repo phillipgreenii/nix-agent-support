@@ -24,7 +24,7 @@ pgd code of this public repo (see "Public Repository" in the repo `CLAUDE.md`).
 
 1. Move the SSO login check (the session-name default, the cache-file read, `parseSsoLogin`,
    `sha1Hex`, the `login-expired` alert item and the modal's `login` row) out of
-   `claude-marketplace/pgd` and into the work-specific repo (`phillipg-nix-ziprecruiter`), supplied
+   `claude-marketplace/pgd` and into the work-specific repo (the private work-deployment repo), supplied
    as configuration or as a separate plugin.
 2. Raise the alert through the contribution API that pgd already exposes, not through a built-in
    alert item: `$.pgd.put({ id: 'login-expired', surface: 'alert', priority: 50, text: 'login expired' })`

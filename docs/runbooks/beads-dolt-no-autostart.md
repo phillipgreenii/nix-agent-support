@@ -114,7 +114,7 @@ First run `pg-router level list`: if any `beads_<tracker>` resource reads `DOWN`
 and tell the operator. If `bd` writes fail with "refusing to auto-apply N pending schema
 migrations" the server is healthy and this is not a rogue-server incident; the fix is the
 operator-run `bd migrate schema` (see the `beads-dolt-doctor` skill's "bd writes refuse"
-section). Runbook: `docs/beads-1-3-1-schema-migration.md` in the `phillipg-nix-ziprecruiter`
+section). Runbook: `docs/beads-1-3-1-schema-migration.md` in the the private work-deployment repo
 repo (named by repo and path, because this repo is standalone).
 
 1. **Enumerate dolt processes** — config vs config-less, start times, PPIDs:
@@ -153,5 +153,5 @@ repo (named by repo and path, because this repo is standalone).
   specifics, gated by `localDoltLaunchdServer`)
 - Skill: `claude-marketplace/beads-dolt-doctor/`
 - bd 1.3.1 schema migration runbook (migration window, alt-port server, pending-migration
-  write refusals): `docs/beads-1-3-1-schema-migration.md` in the `phillipg-nix-ziprecruiter`
+  write refusals): `docs/beads-1-3-1-schema-migration.md` in the the private work-deployment repo
   repo

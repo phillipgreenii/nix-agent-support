@@ -29,12 +29,12 @@ flowchart TD
 
 - The enterprise SSH block is
   `ProxyCommand step ssh proxycommand %r %h %p`
-  (`phillipg-nix-ziprecruiter/home/programs/ssh/default.nix`). The browser
+  (`work-deployment/home/programs/ssh/default.nix`). The browser
   fallback is therefore reached whenever `step` cannot find a usable
   certificate, which the operator shell has and the dispatched one apparently
   lacks. The `step`-not-on-PATH variant of this failure was already fixed
   separately (`pg2-en0f`, `pkgs.step-cli` on the per-user profile,
-  `phillipg-nix-ziprecruiter/home/ziprecruiter/packages/default.nix`); this
+  `work-deployment/home/work/packages/default.nix`); this
   bead is the residual, different failure: `step` runs but has no cert.
 
 ## Environment comparison [static]
@@ -78,7 +78,7 @@ launchd environment, not the shell's.
 Root cause is in deployment wiring, not in this repo's Go code, so nothing
 was changed here. Ownership: the launchd unit is generated here
 (`darwin/modules/pg-router/default.nix`) but the choice of WHICH agent socket
-the daemon uses is machine policy owned by `phillipg-nix-ziprecruiter`
+the daemon uses is machine policy owned by the private work-deployment repo
 (`machines/phillipg-mbp-02`) and the keychain wiring by
 `phillipgreenii-nix-personal`.
 
@@ -91,7 +91,7 @@ Proposed change, in order of preference:
 2. In `darwin/modules/pg-router/default.nix` (this repo), add a
    `sshAuthSock` daemon option (default `null`) that, when set, emits
    `export SSH_AUTH_SOCK=<path>` into the launch script, and set it from the
-   machine config in `phillipg-nix-ziprecruiter`. Implementation here is
+   machine config in the private work-deployment repo. Implementation here is
    deliberately deferred until the socket path in (1) is decided; adding the
    option first would be untestable dead config.
 3. Note the interaction with ADR 0035 and `docs/pr-review-flow.md` (credential

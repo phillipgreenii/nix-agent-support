@@ -143,7 +143,7 @@ ran, and several concurrent sessions each running one saturated the machine.
 
 Repos with cloud CI (`phillipg-nix-repo-base`, `phillipgreenii-nix-support-apps`, `phillipgreenii-nix-personal`, `nix-overlay`) keep CI as
 the whole-repo gate. Accepted interim risk: `phillipgreenii-nix-agent-support` and
-`phillipg-nix-ziprecruiter` have no CI, so their only automatic test runners are the commit-time
+the private work-deployment repo have no CI, so their only automatic test runners are the commit-time
 `run-unit-tests` hook plus the land's `pre-merge-verify` `pg-hooks run pre-land` over the branch diff (and the eval-only check where the repo configures it) — the whole-repo `checks.*`
 derivations (`checks.pre-commit`, every `*-go-tests`, golangci lint, spec-drift) run only when an
 agent builds them. If that lets problems through, that is the signal to bring CI back.

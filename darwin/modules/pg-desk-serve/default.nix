@@ -128,7 +128,7 @@ in
   # module in this repo (package, port, log path options)"]. No
   # organization identifiers appear here — a consuming (ZR) machine flake
   # enables this module and supplies its own soak override [Out of scope:
-  # packet 11, phillipg-nix-ziprecruiter].
+  # packet 11, the private work-deployment repo].
   options.phillipgreenii.services.pg-desk-serve = {
     enable = lib.mkEnableOption "pg-desk serve as a launchd user agent";
 
@@ -201,7 +201,7 @@ in
         `pg-desk serve --port` while the retired PR tool's `sync` held the legacy
         port (9818) for both the dashboard and /metrics until the phase 11
         cutover flip [design "Human views and operator commands"; D18,
-        D27]. `phillipg-nix-ziprecruiter` (packet 11) enables this in
+        D27]. The private work-deployment repo (packet 11) enables this in
         Phase 9 and turns it off at the phase 11 flip.
       '';
       port = lib.mkOption {

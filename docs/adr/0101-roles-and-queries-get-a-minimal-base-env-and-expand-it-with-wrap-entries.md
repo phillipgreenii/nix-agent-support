@@ -144,7 +144,7 @@ activate -d ... --`, a `nix develop ... -c`, an `env K=V`, a `timeout --foregrou
     `OTEL_SERVICE_NAME`) lives in nix-agent-support as the shared start of every claude role's wrap list
     (`claudeBaseline ++ [ <role-specific> ]`). It is used until flox environments exist for the claude
     roles, which then replace it. nix-agent-support is public, so organization-specific additions live in
-    the downstream nix-ziprecruiter repo and are not named here.
+    the downstream the work-deployment repo repo and are not named here.
 13. **Before the split, the carrier is per-role JSON and core's `[[query]]`.** A role's `wrap` and its
     `strictBaseEnv` switch travel in the handler's per-role JSON (the handler module's `roles.<name>`
     option). Core's `[[role]]` gets no `wrap` until pg2-12gr4.6. A query's `wrap` and its `strict_base_env`

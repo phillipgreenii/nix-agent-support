@@ -877,7 +877,7 @@ let
   # A package installed WITHOUT going through the module's backend list.
   bypassing = plain.extendModules { modules = [ { home.packages = [ pkgs.hello ]; } ]; };
   # Neither the helper nor the module may name a ZR tool (they stay in
-  # nix-ziprecruiter); every entry is a pg-connector package.
+  # the work-deployment repo); every entry is a pg-connector package.
   zrFree = lib.all (d: lib.hasInfix "-pg-connector" d) (helperOf plain { includeSelf = true; });
   backendBinDirsCases = {
     matchesInstalledByDefault = helperMatchesInstalled plain;

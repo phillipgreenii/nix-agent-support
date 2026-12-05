@@ -814,7 +814,7 @@ in
     };
 
     # pg2-34s486: ONE enforcement point for the identifier allowlist guard
-    # (CLAUDE.md "Public Repository - No ZipRecruiter Disclosure", "Mechanical
+    # (CLAUDE.md "Public Repository - No Employer Disclosure", "Mechanical
     # guard"). It replaced six drifting per-module Go copies
     # (identifier_allowlist_test.go in pg-connector, pg-decider, pg-desk
     # and pg-router-source-pg-desk; identifier_guard_test.go in

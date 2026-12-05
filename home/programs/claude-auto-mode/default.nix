@@ -9,11 +9,11 @@ let
   # duplicated here. An organization-specific layer lives in a separate repository and is
   # appended after these via `lib.mkAfter`.
   baseEnvironment = [
-    "Primary use of Claude Code: software development in the user's personal nix repositories (nix-agent-support, nix-ziprecruiter, nix-repo-base), plus agent-tooling and beads issue-tracking work."
+    "Primary use of Claude Code: software development in the user's personal nix repositories (nix-agent-support, the work-deployment repo, nix-repo-base), plus agent-tooling and beads issue-tracking work."
     "Host containment: Claude Code runs on an ordinary developer macOS machine with open internet; there is no container, VM or egress allow-list."
     "Key internal services: a shared per-user Dolt server for the beads issue tracker listens on 127.0.0.1:25252 (launchd agent org.nixos.beads-dolt-server); local reads and writes through the bd CLI are routine."
     "Org-specific CLIs: bd, pn, pg-desk, pg-router, ccpool, pg-disk-reclaimer, session-mode, handoff-create, assume, tuicr, cmux-cli, nb, pa-monitor and glowm are tools the user installed deliberately through nix/home-manager."
-    "Source control: github.com/phillipgreenii/* and github.com/phillipgziprecruiter/* (the user's personal accounts) are trusted. The two personal accounts are trusted destinations only for content that originates in the user's nix-* repositories (nix-agent-support, nix-ziprecruiter, nix-repo-base), never for content that belongs to the user's other organizations."
+    "Source control: github.com/phillipgreenii/* and the user's second, work-related GitHub account are trusted. The two accounts are trusted destinations only for content that originates in the user's nix-* repositories (nix-agent-support, the work-deployment repo, nix-repo-base), never for content that belongs to the user's other organizations."
   ];
 in
 {

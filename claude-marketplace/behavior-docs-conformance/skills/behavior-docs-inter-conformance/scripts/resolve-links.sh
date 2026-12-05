@@ -201,7 +201,7 @@ parse_blob_url() {
 # `pn-workspace.toml`, the pn-workspace convention this workspace already uses
 # (see the global agent CLAUDE.md's own probes). Bounded at 8 levels so a
 # missing marker fails fast rather than walking to `/`. Nothing here is
-# ZipRecruiter- or repo-specific: any sibling-of-a-workspace-root layout works,
+# employer- or repo-specific: any sibling-of-a-workspace-root layout works,
 # and a run with no such marker (e.g. inside the nix build sandbox, which has
 # no parent directories to find one in) simply returns rc 1 — local sibling
 # resolution is unavailable, not an error.

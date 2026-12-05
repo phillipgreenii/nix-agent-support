@@ -242,8 +242,8 @@ in
   # -> `pkgs.formats.yaml {}`.generate -> xdg.configFile), one repo/tool
   # over.
   #
-  # No ZR-specific identifiers appear here — every value is config, and
-  # `phillipg-nix-ziprecruiter` (packet 11) supplies its own deployment
+  # No employer-specific identifiers appear here — every value is config, and
+  # the private work-deployment repo (packet 11) supplies its own deployment
   # values.
   options.phillipgreenii.programs.pg-desk = {
     enable = lib.mkEnableOption "pg-desk (operator triage desk for PR/issue work surfaced through pg-connector)";

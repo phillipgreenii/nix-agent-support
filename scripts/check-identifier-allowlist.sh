@@ -5,7 +5,7 @@
 # pg-desk and pg-router-source-pg-desk, and identifier_guard_test.go in
 # work-report; beads pg2-tphcc, pg2-h3db9).
 #
-# Rule (CLAUDE.md "Public Repository - No ZipRecruiter Disclosure" and its "Mechanical
+# Rule (CLAUDE.md "Public Repository - No Employer Disclosure" and its "Mechanical
 # guard" paragraph): a public repo MUST carry no user identifier other than the
 # operator's own, and NO denylist of forbidden tokens may be committed. So the guard is
 # an ALLOWLIST inversion: it flags every identity-shaped token in a structured identity
@@ -271,7 +271,7 @@ if [ "${#failures[@]}" -gt 0 ]; then
   for msg in "${failures[@]}"; do
     echo "check-identifier-allowlist: ${msg}" >&2
   done
-  echo "FAIL: ${#failures[@]} problem(s). A real person's or organization's identifier MUST NOT be committed to this public repo (CLAUDE.md \"Public Repository - No ZipRecruiter Disclosure\"); for a known-safe placeholder or public bot/product name add one line, with a comment saying why it is safe, to that module's file under ${ALLOWLIST_DIR}/." >&2
+  echo "FAIL: ${#failures[@]} problem(s). A real person's or organization's identifier MUST NOT be committed to this public repo (CLAUDE.md \"Public Repository - No Employer Disclosure\"); for a known-safe placeholder or public bot/product name add one line, with a comment saying why it is safe, to that module's file under ${ALLOWLIST_DIR}/." >&2
   exit 1
 fi
 echo "OK: ${total} file(s) scanned across ${#selected[@]} module(s); every identity-shaped token is on its allowlist." >&2

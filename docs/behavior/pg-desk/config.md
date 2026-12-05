@@ -152,7 +152,7 @@ that wants it MUST declare that query watched.
 - With one configured repository every rule above reduces to the previous behavior; `--repo` naming
   that repository is a no-op.
 
-The first additional repository used by tests is `phillipgziprecruiter/pending-review-scratch`
+The first additional repository used by tests is a private scratch repository
 (fixtures only; no test reaches GitHub).
 
 ## Invariants

@@ -74,7 +74,7 @@ the rule, as A-3 does for repo roots. (Pointer, 2026-11-29: that copy now lives 
   opted in (operator ruling, Phillip, 2026-10-23: a separate gate, not a full flake check).
 - Per-repo CI posture: repos with cloud CI (`phillipgreenii-nix-support-apps`,
   `phillipgreenii-nix-personal`) keep CI as the whole-repo gate. Accepted interim risk:
-  `phillipgreenii-nix-agent-support` and `phillipg-nix-ziprecruiter` have no CI, so their only
+  `phillipgreenii-nix-agent-support` and the private work-deployment repo have no CI, so their only
   automatic test runners are the commit-time `run-unit-tests` hook (`pg-test-runner`, touched
   projects) plus FF-1b's `pg-hooks run pre-land` over the branch diff; if that lets problems
   through, that is the signal to bring CI back.
@@ -120,7 +120,7 @@ the rule, as A-3 does for repo roots. (Pointer, 2026-11-29: that copy now lives 
   back into an hours-long run (two independent reviews of the first version of this rule found
   that), so the confirm-by-re-run section was removed. Seven documents carried "run
   `pg-go-mutate`" rows that `plan-decompose` copies into packet acceptance criteria and were
-  struck 2026-10-26: six design specs and plans in this repo plus one in `phillipg-nix-ziprecruiter`.
+  struck 2026-10-26: six design specs and plans in this repo plus one in the private work-deployment repo.
   Earlier strikes: a bead acceptance criterion on pg2-z5fax.4 (2026-10-22) and the PR-lane and
   connectord-hoist specs (2026-10-22). A 2026-10-20 mutation run spawned an unbounded process tree
   (`nix-support-apps` observability README). A bare prohibition has no observable in-session
@@ -168,7 +168,7 @@ L-5 (shared `GOCACHE` corruption, observed 2026-11-11 during the contextcheck bu
 the cause was not reproduced. Go's cache is safe for concurrent `go` processes that only add to it
 (entries are written atomically and keyed by content); what it does not survive is something else
 removing or trimming entries underneath a running build. The suspects on this machine, in order:
-(1) `pg-disk-reclaimer`'s `go-build-cache` item (aggressiveness 3 in the nix-ziprecruiter machine
+(1) `pg-disk-reclaimer`'s `go-build-cache` item (aggressiveness 3 in the the work-deployment repo machine
 config) runs `go clean -cache`, which deletes the whole tree under every live `go` process; (2) disk
 pressure (the shared cache was 17 GB at measurement, and writes fail when the volume fills); (3) the
 `go` auto-trim of entries unused for about 5 days, racing a 190-load run that is slow enough to
@@ -330,8 +330,8 @@ the hook source.
 ## Version control
 
 - The ZR monorepo `Refs:` rule and the agent-authored PR comment marker apply only in ZR repos. The
-  rule was previously always-on; no ZR-specific rules source exists in this workspace (no
-  `phillipg-nix-ziprecruiter` checkout), so it remains a two-line item in the core.
+  rule was previously always-on; no employer-specific rules source exists in this workspace (no
+  the private work-deployment repo checkout), so it remains a two-line item in the core.
 - 12 agent-authored PR comment bodies were rejected-and-retried by the hook in the 3-month census;
   1 in the 8 days to 2026-07-30.
 

@@ -58,16 +58,16 @@ nix-agent-support/packages/pg-review/docs/design.md
 nix-agent-support/scripts/check-gate-names-gone.sh
 nix-agent-support/tests/check-gate-names-gone.bats
 
-# --- nix-ziprecruiter ---
-nix-ziprecruiter/docs/superpowers/**
-nix-ziprecruiter/docs/investigations/**
+# --- the private work-deployment repo (pass NAME=work-deployment=ROOT when checking it) ---
+work-deployment/docs/superpowers/**
+work-deployment/docs/investigations/**
 # The conversion golden records the old registrations next to their new requirements.
-nix-ziprecruiter/modules/zm/pg-router/conversion-golden.json
+work-deployment/modules/zm/pg-router/conversion-golden.json
 # Statements that the old gates, the non_blocking_gates key, the disk watchdog and its timer
 # are gone, and the negative guards in flake.nix that fail if they return.
-nix-ziprecruiter/CLAUDE.md
-nix-ziprecruiter/flake.nix
-nix-ziprecruiter/modules/zm/default.nix
+work-deployment/CLAUDE.md
+work-deployment/flake.nix
+work-deployment/modules/zm/default.nix
 
 # --- nix-support-apps ---
 nix-support-apps/docs/superpowers/**
