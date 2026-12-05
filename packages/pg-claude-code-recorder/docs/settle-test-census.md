@@ -348,5 +348,6 @@ unclassified: 0
 
 ## Measurements
 
-| phase or packet | total | unit tier | real_before | real_after | moved | added_real | added_other | contract_real | contract_fake | plain time | -race time | load average at start |
-| --------------- | ----- | --------- | ----------- | ---------- | ----- | ---------- | ----------- | ------------- | ------------- | ---------- | ---------- | --------------------- |
+| phase or packet | total                                                                | unit tier | real_before | real_after | moved | added_real | added_other | contract_real | contract_fake | plain time                     | -race time                     | load average at start        |
+| --------------- | -------------------------------------------------------------------- | --------- | ----------- | ---------- | ----- | ---------- | ----------- | ------------- | ------------- | ------------------------------ | ------------------------------ | ---------------------------- |
+| 0 baseline      | 190 (default 127, integration 56, crashsweep 4, lockorder 2, soak 1) | 127       | 158         | 158        | 0     | 0          | 0           | -             | -             | 10.14 s (per-test sum 10.03 s) | 58.25 s (per-test sum 56.97 s) | 30.03 (plain), 30.12 (-race) |
