@@ -184,21 +184,30 @@ classify the failure rather than treating every non-zero exit the same way.
         hand-resolving the JSON — and record which side was picked and
         whether the relock produced a diff in the outcome report:
 
+        First print the conflicted input names (a plain command, so read
+        its output; do not assign it to a variable):
+
         ```bash
-        conflicted_inputs="$(awk '/^<<<<<<<|^>>>>>>>/{c=!c; next} c' "$WT/flake.lock" \
-          | grep -E '^    "[^"]+": \{' | sed -E 's/^    "([^"]+)": \{.*/\1/' | sort -u | tr '\n' ' ')"
+        awk '/^<<<<<<<|^>>>>>>>/{c=!c; next} c' "$WT/flake.lock" | grep -E '^    "[^"]+": \{' | sed -E 's/^    "([^"]+)": \{.*/\1/' | sort -u
+        ```
+
+        Then resolve and relock, writing each printed name literally in place
+        of `<input-name>` (repeat the name for several inputs; if the list was
+        empty, use the bare `nix flake update` form instead):
+
+        ```bash
         git -C "$WT" checkout --theirs -- flake.lock
         git -C "$WT" add flake.lock
         git -C "$WT" rebase --continue
-        if [ -n "$conflicted_inputs" ]; then
-          (cd "$WT" && nix flake update $conflicted_inputs)
-        else
-          (cd "$WT" && nix flake update)
-        fi
-        if [ -n "$(git -C "$WT" status --porcelain -- flake.lock)" ]; then
-          git -C "$WT" add flake.lock
-          git -C "$WT" commit -m 'chore: relock flake.lock after rebase'
-        fi
+        (cd "$WT" && nix flake update <input-name>)
+        ```
+
+        Commit the relock only if it changed the file:
+
+        ```bash
+        git -C "$WT" status --porcelain -- flake.lock
+        git -C "$WT" add flake.lock
+        git -C "$WT" commit -m 'chore: relock flake.lock after rebase'
         ```
 
         then retry the push above. For any **other** conflicted path
