@@ -176,6 +176,38 @@ let
       --secret-file ${lib.escapeShellArg cfg.dashboard.sessionSecretFile} "$@"
   '';
 
+  # hermes-matrix-init: the operator-run script that keeps the bot's token, device and room valid.
+  # The matrix.* values are baked in as defaults before the caller's flags (a later flag wins).
+  matrixInitPath = lib.makeBinPath [
+    pkgs.bash
+    pkgs.coreutils
+    pkgs.curl
+    pkgs.jq
+    pkgs.gnused
+    pkgs.gawk
+  ];
+  matrixInit = pkgs.writeShellScriptBin "hermes-matrix-init" ''
+    export PATH=${matrixInitPath}:$PATH
+    exec bash ${./hermes-matrix-init.sh} \
+      --homeserver ${lib.escapeShellArg mx.homeserverUrl} \
+      --server-name ${lib.escapeShellArg mx.serverName} \
+      --bot-user ${lib.escapeShellArg mx.botUser} \
+      --operator-user ${lib.escapeShellArg mx.operatorUser} \
+      --third-user ${lib.escapeShellArg mx.thirdMember} \
+      --bot-password-file ${lib.escapeShellArg mx.hermesPasswordFile} \
+      --third-password-file ${lib.escapeShellArg mx.noonePasswordFile} \
+      --access-token-file ${lib.escapeShellArg mx.accessTokenFile} \
+      --device-id-file ${lib.escapeShellArg mx.deviceIdFile} \
+      --home-room-file ${lib.escapeShellArg mx.homeRoomFile} \
+      --hermes-home ${lib.escapeShellArg cfg.hermesHome} \
+      --conduit-init ${lib.escapeShellArg mx.initCommand} \
+      --conduit-label ${
+        lib.escapeShellArg (if hasConduit then conduit.label else "com.phillipg.matrix-conduit")
+      } \
+      --gateway-label com.phillipg.hermes-gateway \
+      "$@"
+  '';
+
   agentEnvironment = {
     HOME = config.home.homeDirectory;
     HERMES_HOME = cfg.hermesHome;
@@ -610,7 +642,8 @@ in
         decisionRecord
         usageExport
       ]
-      ++ lib.optional cfg.dashboard.enable initCommand;
+      ++ lib.optional cfg.dashboard.enable initCommand
+      ++ lib.optional (mx.enable && lib.all (v: v != null) matrixValues) matrixInit;
       assertions = [
         {
           assertion = cfg.installId != null && cfg.installId != "";

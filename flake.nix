@@ -14398,6 +14398,27 @@
                     touch $out
                   '';
 
+              # hermes-matrix-init puts no secret in argv (a recording curl on PATH).
+              test-hermes-matrix-init-argv =
+                pkgs.runCommand "test-hermes-matrix-init-argv"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.bash
+                      pkgs.coreutils
+                      pkgs.jq
+                      pkgs.gnugrep
+                      pkgs.gnused
+                      pkgs.gawk
+                    ];
+                    HMI_SCRIPT = "${./home/programs/hermes/hermes-matrix-init.sh}";
+                  }
+                  ''
+                    bats --tap ${./tests/hermes-matrix-init-argv.bats} >argv.tap || { cat argv.tap; exit 1; }
+                    cat argv.tap
+                    touch $out
+                  '';
+
               # Conduit's alert rule: logcli over fixture lines in Conduit's real output format.
               test-matrix-conduit-alert-rules =
                 let
@@ -21818,7 +21839,8 @@
             # a throwaway port, data directory and HOME (tests/matrix-conduit/bootstrap-integration.sh):
             # registration opens only while the token file exists, a failing run still closes it,
             # accounts register in order with no device, re-runs are no-ops, a wiped database
-            # re-registers, `--reset` round trips, leftovers are deleted, the log has no ESC bytes.
+            # re-registers, `--reset` round trips, leftovers are deleted, the log has no ESC bytes, and
+            # hermes-matrix-init (token, device, room, invites, third join, restarts, `--status`).
             # Run by hand before landing a change to the module (V-4: NOT in `checks`):
             # `nix build --no-link .#integration-checks.matrix-conduit-bootstrap`.
             matrix-conduit-bootstrap =
@@ -21835,6 +21857,7 @@
                     pkgs.jq
                     pkgs.gnugrep
                     pkgs.gnused
+                    pkgs.gawk
                     pkgs.procps
                   ];
                   # Conduit builds an HTTP client at start and fails without a certificate bundle
@@ -21844,6 +21867,7 @@
                   ENTRY_ENV = builtins.toJSON r.live.env;
                   INIT = r.live.initCommand;
                   SERVER_NAME = r.live.serverName;
+                  HERMES_MATRIX_INIT = "${./home/programs/hermes/hermes-matrix-init.sh}";
                 }
                 ''
                   bash ${./tests/matrix-conduit/bootstrap-integration.sh}

@@ -8,9 +8,10 @@
 #   ENTRY_ENV    JSON of the entry's EnvironmentVariables (paths only, no secret)
 #   INIT         the module's matrix-conduit-init executable (site values baked in)
 #   SERVER_NAME  the server name baked into the rendered config and INIT
+#   HERMES_MATRIX_INIT  the hermes-matrix-init script (run with explicit flags and INIT)
 set -euo pipefail
 
-: "${WRAPPER:?}" "${ENTRY_ENV:?}" "${INIT:?}" "${SERVER_NAME:?}"
+: "${WRAPPER:?}" "${ENTRY_ENV:?}" "${INIT:?}" "${SERVER_NAME:?}" "${HERMES_MATRIX_INIT:?}"
 
 T="$(mktemp -d "${TMPDIR:-/tmp}/matrix-conduit-it.XXXXXX")"
 export HOME="$T/home"
@@ -312,6 +313,152 @@ if grep -rF -- "$NEW_ALICE_PW" "$T" --exclude=out 2>/dev/null | grep -q .; then
   fail "a file under the throwaway root holds alice's new password"
 fi
 ok "alice's new password is in no file"
+
+echo "--- 5c. hermes-matrix-init: the bot's token, the room, the invites, the restarts"
+HCFG="$T/config/hermes-matrix"
+HSTATE="$T/state/hermes-matrix"
+HHOME="$T/hermes-home"
+GWR="$T/gateway-restarts"
+mkdir -p "$HHOME"
+: >"$GWR"
+hinit() {
+  bash "$HERMES_MATRIX_INIT" --homeserver "$HS" --server-name "$SERVER_NAME" \
+    --bot-user bot --operator-user alice --third-user third \
+    --bot-password-file "$CFG/bot.password" --third-password-file "$CFG/third.password" \
+    --access-token-file "$HCFG/access-token" --device-id-file "$HCFG/device-id" \
+    --home-room-file "$HSTATE/home-room" --hermes-home "$HHOME" \
+    --conduit-init "$INIT" --conduit-restart-command "bash $T/restart.sh" \
+    --gateway-restart-command "echo restart >>$GWR" --ready-timeout 60 "$@"
+}
+members_of() { # ROOM_ID TOKEN -> "user membership" lines
+  code GET "/_matrix/client/v3/rooms/$(jq -rn --arg s "$1" '$s|@uri')/members" "$2" >/dev/null
+  jq -r '.chunk[] | select(.type == "m.room.member") | "\(.state_key) \(.content.membership)"' "$T/out"
+}
+hermes_room() { # TOKEN -> room id of the alias
+  code GET "/_matrix/client/v3/directory/room/%23hermes%3A$SERVER_NAME" "$1" >/dev/null
+  jq -r '.room_id // empty' "$T/out"
+}
+
+hinit >/dev/null 2>"$T/hinit.err" || {
+  cat "$T/hinit.err" >&2
+  fail "hermes-matrix-init failed"
+}
+rc1="$(wc -l <"$GWR")"
+[ "$rc1" -ge 1 ] || fail "the first run did not restart the gateway"
+for f in "$HCFG/access-token" "$HCFG/device-id" "$HSTATE/home-room"; do
+  [ -s "$f" ] || fail "$f missing"
+  [ "$(mode "$f")" = 600 ] || fail "$f mode $(mode "$f")"
+done
+[ "$(mode "$HCFG")" = 700 ] && [ "$(mode "$HSTATE")" = 700 ] || fail "derived-file directories are not 0700"
+HTOK="$(head -n 1 "$HCFG/access-token")"
+[ "$(code GET /_matrix/client/v3/account/whoami "$HTOK")" = 200 ] || fail "the written token does not work"
+[ "$(jq -r .device_id "$T/out")" = "$(head -n 1 "$HCFG/device-id")" ] || fail "the device-id file differs from the token's device"
+ROOM="$(hermes_room "$HTOK")"
+[ -n "$ROOM" ] || fail "the alias does not resolve"
+[ "$(head -n 1 "$HSTATE/home-room")" = "$ROOM" ] || fail "home-room differs from the alias"
+ok "token, device id and home room written (0600 in 0700 directories)"
+
+n_before="$(wc -l <"$RESTARTS")"
+hinit >/dev/null 2>"$T/hinit.err" || {
+  cat "$T/hinit.err" >&2
+  fail "the second hermes-matrix-init failed"
+}
+[ "$(wc -l <"$GWR")" = "$rc1" ] || fail "the second run restarted the gateway"
+[ "$(wc -l <"$RESTARTS")" = "$n_before" ] || fail "the second run restarted Conduit"
+[ "$(hermes_room "$HTOK")" = "$ROOM" ] || fail "the second run changed the room"
+code GET /_matrix/client/v3/joined_rooms "$HTOK" >/dev/null
+[ "$(jq -c '.joined_rooms' "$T/out")" = "[\"$ROOM\"]" ] || fail "the bot is not in exactly one room: $(cat "$T/out")"
+mem="$(members_of "$ROOM" "$HTOK")"
+grep -qx "@bot:$SERVER_NAME join" <<<"$mem" || fail "the bot is not joined: $mem"
+grep -Eqx "@alice:$SERVER_NAME (join|invite)" <<<"$mem" || fail "the operator is not invited: $mem"
+grep -qx "@third:$SERVER_NAME join" <<<"$mem" || fail "the third member did not join: $mem"
+code GET "/_matrix/client/v3/rooms/$(jq -rn --arg s "$ROOM" '$s|@uri')/state/m.room.create" "$HTOK" >/dev/null
+[ "$(jq -r '."m.federate"' "$T/out")" = false ] || fail "the room federates"
+code GET /_matrix/client/v3/devices "$HTOK" >/dev/null
+[ "$(jq '.devices | length' "$T/out")" = 1 ] || fail "the bot has other devices: $(cat "$T/out")"
+THIRD_TOK="$(login_token third "$(head -n 1 "$CFG/third.password")")"
+code GET /_matrix/client/v3/devices "$THIRD_TOK" >/dev/null
+[ "$(jq '.devices | length' "$T/out")" = 1 ] || fail "the third member's join session was not logged out: $(cat "$T/out")"
+code POST /_matrix/client/v3/logout "$THIRD_TOK" >/dev/null
+ok "one room, invites and join landed, only the bot's device remains, a second run restarts nothing"
+
+echo "--- 5d. a deleted access-token gives a new login and deletes the old device"
+OLD_TOK="$HTOK"
+OLD_DEV="$(head -n 1 "$HCFG/device-id")"
+rm -f "$HCFG/access-token"
+hinit >/dev/null 2>"$T/hinit.err" || {
+  cat "$T/hinit.err" >&2
+  fail "re-login failed"
+}
+HTOK="$(head -n 1 "$HCFG/access-token")"
+[ "$HTOK" != "$OLD_TOK" ] || fail "the token was not renewed"
+[ "$(code GET /_matrix/client/v3/account/whoami "$HTOK")" = 200 ] || fail "the new token does not work"
+[ "$(jq -r .device_id "$T/out")" != "$OLD_DEV" ] || fail "the device did not change"
+[ "$(code GET /_matrix/client/v3/account/whoami "$OLD_TOK")" = 401 ] || fail "the old token still works"
+code GET /_matrix/client/v3/devices "$HTOK" >/dev/null
+[ "$(jq '.devices | length' "$T/out")" = 1 ] || fail "the old hermes device remains: $(cat "$T/out")"
+[ "$(wc -l <"$GWR")" -gt "$rc1" ] || fail "the gateway was not restarted after the new login"
+[ "$(hermes_room "$HTOK")" = "$ROOM" ] || fail "the room changed on a token renewal"
+ok "new login, working token, old device deleted, gateway restarted"
+
+echo "--- 5e. --status writes nothing and prints no values"
+printf 'MATRIX_ACCESS_TOKEN=env-secret-value-0123\n' >"$HHOME/.env"
+printf 'leftover\n' >"$TOKEN_FILE"
+chmod 600 "$TOKEN_FILE"
+snap() { find "$CFG" "$HCFG" "$HSTATE" "$HHOME" -type f -exec cksum {} + | sort; }
+s_before="$(snap)"
+g_before="$(wc -l <"$GWR")"
+n_before="$(wc -l <"$RESTARTS")"
+st="$(hinit --status 2>&1)" || fail "--status failed: $st"
+[ "$(snap)" = "$s_before" ] || fail "--status changed a file"
+[ "$(wc -l <"$GWR")" = "$g_before" ] && [ "$(wc -l <"$RESTARTS")" = "$n_before" ] || fail "--status restarted something"
+for v in "$HTOK" "$(head -n 1 "$HCFG/device-id")" "$ROOM" "$(head -n 1 "$CFG/bot.password")" "$(head -n 1 "$CFG/third.password")" env-secret-value-0123; do
+  if grep -qF -- "$v" <<<"$st"; then fail "--status printed a value"; fi
+done
+grep -q 'access-token: present' <<<"$st" || fail "--status does not report the access token: $st"
+grep -q 'registration-token' <<<"$st" || fail "--status does not report a leftover registration-token: $st"
+grep -q 'MATRIX_ACCESS_TOKEN' <<<"$st" || fail "--status does not report the MATRIX_* key: $st"
+grep -q 'resolves' <<<"$st" || fail "--status does not report the alias: $st"
+[ -e "$TOKEN_FILE" ] || fail "--status deleted the leftover file"
+rm -f "$TOKEN_FILE" "$HHOME/.env"
+ok "--status is read-only and prints no values"
+
+echo "--- 5f. a leftover registration-token is deleted by hermes-matrix-init at start"
+printf 'stale\n' >"$TOKEN_FILE"
+chmod 600 "$TOKEN_FILE"
+hinit >/dev/null 2>"$T/hinit.err" || {
+  cat "$T/hinit.err" >&2
+  fail "run with a leftover failed"
+}
+[ ! -e "$TOKEN_FILE" ] || fail "the leftover registration token survived"
+for _ in $(seq 1 100); do
+  curl -fsS --max-time 1 -o /dev/null "$HS/_matrix/client/versions" 2>/dev/null && break
+  sleep 0.3
+done
+[ "$(register_probe)" = 403 ] || fail "registration open after the leftover cleanup"
+ok "leftover deleted, registration closed"
+
+echo "--- 5g. a wiped data directory plus a re-run re-registers and rewrites the derived files"
+OLD_TOK="$HTOK"
+OLD_ROOM="$ROOM"
+stop_conduit
+rm -rf "$DATA"
+start_conduit
+hinit >"$T/hinit.out" 2>"$T/hinit.err" || {
+  cat "$T/hinit.err" >&2
+  fail "the run after a wipe failed"
+}
+HTOK="$(head -n 1 "$HCFG/access-token")"
+[ "$HTOK" != "$OLD_TOK" ] || fail "access-token not rewritten after the wipe"
+[ "$(code GET /_matrix/client/v3/account/whoami "$HTOK")" = 200 ] || fail "the new token does not work after the wipe"
+ROOM="$(hermes_room "$HTOK")"
+[ -n "$ROOM" ] && [ "$ROOM" != "$OLD_ROOM" ] || fail "the room was not recreated"
+[ "$(head -n 1 "$HSTATE/home-room")" = "$ROOM" ] || fail "home-room not rewritten after the wipe"
+mem="$(members_of "$ROOM" "$HTOK")"
+grep -qx "@third:$SERVER_NAME join" <<<"$mem" || fail "the third member is not in the recreated room: $mem"
+ALICE_PW="$(alice_pw_from "$(cat "$T/hinit.out")")"
+[ -n "$ALICE_PW" ] || fail "the admin was not re-registered (no password printed)"
+ok "accounts re-registered, access-token and home-room rewritten"
 
 echo "--- 6. Conduit's log has no ESC bytes"
 [ -s "$LOG" ] || fail "the log is empty, so the check would be vacuous"

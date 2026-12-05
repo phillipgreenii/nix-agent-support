@@ -95,6 +95,52 @@ Checks: `test-hermes-matrix` (managed `.env` over a conflicting user `.env`, the
 and the Matrix cases of `test-hermes-hm-launchd`, `test-hermes-activation`, `test-hermes-policy-eval`
 and `test-hermes-enforce-policy`.
 
+### Bootstrap, token rotation and the operator's Element steps
+
+Run `hermes-matrix-init` after `pn workspace apply`; it runs `matrix-conduit-init` first (accounts) and
+continues only when that succeeds. Both are safe to re-run. It uses only the bot's credentials (and the
+silent member's, once, to join): it keeps the access-token and device-id files while `whoami` accepts
+the token and reports the same device; otherwise it logs in as the bot, rewrites both files, then
+deletes the bot's other devices. It resolves `#hermes:<server name>`, creates the room when the alias is
+missing (named Hermes, `m.federate` false, not direct, unencrypted, the operator at power level 100),
+invites the operator and the silent member when either is neither joined nor invited, lets the silent
+member join (login, join, logout of that one session), and rewrites the home-room file when it differs.
+The gateway is restarted only when a derived file changed. At start it deletes any registration-token or
+emergency-password file a killed run left behind (and restarts Conduit so registration is really closed).
+The restart commands are options (`--conduit-restart-command`, `--gateway-restart-command`), defaulting to
+`launchctl kickstart -k` of the Conduit and gateway agents; no secret goes in argv and logout is only
+of the script's own session.
+
+`hermes-matrix-init --status` is read-only and prints no values: the two password files and the three
+derived files (present or missing), whether the alias resolves and who is joined or invited, any
+leftover registration-token or emergency-password file, and the names of any `MATRIX_*` keys in
+`HERMES_HOME/.env`.
+
+**Rotating the bot's token:** delete the access-token file (`accessTokenFile`) and run
+`hermes-matrix-init` again: it logs in, writes a new token, deletes the old device and restarts the
+gateway.
+
+**Operator steps in Element** (first setup, any new client, and after a database rebuild):
+
+1. Log in as the operator account with the password `matrix-conduit-init` printed on first setup, or
+   with one from `matrix-conduit-init --reset <operator>`; do not store it anywhere.
+2. Accept the room invite if one is pending.
+3. In Settings, Notifications: turn off "Messages containing my display name" and "Messages containing
+   my username" (the username appears in routine text such as workspace paths), set the Hermes room to
+   "Mentions and keywords", and enable desktop notifications for this session (`config.json` cannot set
+   that). A real mention must use the full id; the settings live on the server, so they survive a
+   client switch. Confirm the settings' current names in the installed Element version.
+4. Allow Element in macOS Notifications and turn on "Start automatically after system login".
+
+**New machine, fresh deploy or rebuilt database:** run `hermes-matrix-init`, then the Element steps.
+History is not kept (no backup yet).
+
+The opt-in `integration-checks.matrix-conduit-bootstrap` runs the real script against a throwaway
+Conduit (two runs create one room, the invites and the join land, only the bot's device remains and the
+second run restarts nothing; a wiped database re-registers and rewrites the derived files; a deleted
+access-token gives a new login; `--status` writes nothing); `test-hermes-matrix-init-argv` checks that no
+secret reaches argv.
+
 ## Bundled backends, plugins and residual risks
 
 Hermes loads its bundled plugins by default: every image_gen, video_gen, web and browser backend
