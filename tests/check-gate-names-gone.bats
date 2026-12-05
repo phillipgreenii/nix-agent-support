@@ -145,3 +145,49 @@ pub() { run --separate-stderr "$PUB" --root "$A"; }
   [ "$status" -eq 0 ]
   [ "$output" = "skipped: no denylist on this machine" ]
 }
+
+# --- public-repo check: warn and enforce modes ---
+
+@test "public-repo: warn mode with a hit exits 0, prints the hit and a warning count" {
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  printf 'one\nships to ACMECORP today\n' >"$A/src/x.txt"
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --warn --root "$A"
+  [ "$status" -eq 0 ]
+  [ "$output" = "src/x.txt:2" ]
+  [[ "$stderr" == "warning: "*"1 hit(s)"* ]]
+  [[ "$output$stderr" != *cme* ]]
+}
+
+@test "public-repo: PG_PUBLIC_REPO_MODE=warn warns and exits 0, and --enforce overrides it" {
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  echo "acmecorp" >"$A/src/x.txt"
+  PG_PUBLIC_REPO_MODE=warn PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --root "$A"
+  [ "$status" -eq 0 ]
+  [[ "$stderr" == "warning: "* ]]
+  PG_PUBLIC_REPO_MODE=warn PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --enforce --root "$A"
+  [ "$status" -eq 1 ]
+}
+
+@test "public-repo: enforce mode with a hit exits 1 and prints no warning line" {
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  echo "acmecorp" >"$A/src/x.txt"
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --enforce --root "$A"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" != warning:* ]]
+}
+
+@test "public-repo: warn mode keeps skipped and passed output unchanged" {
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/none.txt" run --separate-stderr "$PUB" --warn --root "$A"
+  [ "$status" -eq 0 ]
+  [ "$output" = "skipped: no denylist on this machine" ]
+  printf 'AcmeCorp\n' >"$BATS_TEST_TMPDIR/deny.txt"
+  echo "generic text" >"$A/src/x.txt"
+  PG_PUBLIC_REPO_DENYLIST="$BATS_TEST_TMPDIR/deny.txt" run --separate-stderr "$PUB" --warn --root "$A"
+  [ "$status" -eq 0 ]
+  [[ "$output" == passed:* ]]
+}
+
+@test "public-repo: an unknown PG_PUBLIC_REPO_MODE is a usage error" {
+  PG_PUBLIC_REPO_MODE=loud run --separate-stderr "$PUB" --root "$A"
+  [ "$status" -eq 2 ]
+}

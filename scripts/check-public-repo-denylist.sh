@@ -15,18 +15,36 @@
 #   skipped: no denylist on this machine
 # and exits 0. A skipped run is NEVER a pass: the output says "skipped", never "passed".
 #
-# Usage: check-public-repo-denylist.sh [--root DIR]     (default: the current directory)
+# Modes: enforce (the default) or warn, chosen by --warn / --enforce or, when neither flag
+# is given, by PG_PUBLIC_REPO_MODE=warn|enforce. A flag wins over the variable. In warn
+# mode a hit still prints its path:line lines, then a "warning: N hit(s) ..." line on
+# stderr, and the run exits 0 so nothing is blocked; skipped and passed output are the
+# same in both modes. The pre-land hook runs warn mode so a person sees the count at land
+# time; switch it to enforce once the tree is clean.
 #
-# Exits 0 when no token is found (prints "passed: ...") or when skipped; 1 listing each
-# hit as path:line (the token itself is not printed); 2 on a usage error.
+# Usage: check-public-repo-denylist.sh [--warn|--enforce] [--root DIR]
+#        (default root: the current directory)
+#
+# Exits 0 when no token is found (prints "passed: ..."), when skipped, or on a hit in warn
+# mode; 1 on a hit in enforce mode, listing each hit as path:line (the token itself is not
+# printed); 2 on a usage error.
 set -euo pipefail
 
 root="$PWD"
+mode="${PG_PUBLIC_REPO_MODE:-enforce}"
 while [ "$#" -gt 0 ]; do
   case "$1" in
   --root)
     root="${2:?--root needs a directory}"
     shift 2
+    ;;
+  --warn)
+    mode=warn
+    shift
+    ;;
+  --enforce)
+    mode=enforce
+    shift
     ;;
   -h | --help)
     sed -n '2,/^set -/p' "$0" | sed '$d'
@@ -38,6 +56,11 @@ while [ "$#" -gt 0 ]; do
     ;;
   esac
 done
+case "$mode" in warn | enforce) ;; *)
+  echo "check-public-repo-denylist: PG_PUBLIC_REPO_MODE must be warn or enforce, got $mode" >&2
+  exit 2
+  ;;
+esac
 [ -d "$root" ] || {
   echo "check-public-repo-denylist: --root $root is not a directory" >&2
   exit 2
@@ -72,7 +95,12 @@ fi
 out="$(cd "$root" && xargs -0 rg -n -i -F -f "$tokens" --no-heading --with-filename --color never -- <"$files" || true)"
 if [ -n "$out" ]; then
   printf '%s\n' "$out" | cut -d: -f1,2
-  echo "check-public-repo-denylist: $(printf '%s\n' "$out" | wc -l | tr -d ' ') hit(s); the denylist file is $denylist" >&2
+  n="$(printf '%s\n' "$out" | wc -l | tr -d ' ')"
+  if [ "$mode" = warn ]; then
+    echo "warning: check-public-repo-denylist: $n hit(s); the denylist file is $denylist (warn mode, not blocking)" >&2
+    exit 0
+  fi
+  echo "check-public-repo-denylist: $n hit(s); the denylist file is $denylist" >&2
   exit 1
 fi
 echo "passed: no denylisted token in $(tr -cd '\0' <"$files" | wc -c | tr -d ' ') files (denylist file $denylist)"

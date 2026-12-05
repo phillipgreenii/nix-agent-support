@@ -474,6 +474,46 @@ in
       require_serial = true;
     };
 
+    # public-repo-denylist: pre-land only, WARN mode. Runs the public-repo
+    # check (scripts/check-public-repo-denylist.sh, regression guard
+    # tests/check-gate-names-gone.bats) so a person sees the hit count at land
+    # time without anything blocking; switch it to enforce once the tree is
+    # clean. Like go-work-vet it skips at commit time
+    # (PG_TEST_RUNNER_TRANSIENT_FILE is set only by `pg-hooks run pre-land`;
+    # PUBLIC_REPO_DENYLIST_RUN=1 forces a run by hand). The script itself skips
+    # cleanly where the machine-local denylist file is absent. Invokes no nix.
+    public-repo-denylist = {
+      enable = true;
+      name = "public-repo-denylist";
+      description = "pre-land only: warn (non-blocking) about denylisted tokens in the tree";
+      entry = "${
+        pkgs.writeShellApplication {
+          name = "public-repo-denylist-hook";
+          runtimeInputs = [
+            pkgs.git
+            pkgs.coreutils
+            pkgs.findutils
+            pkgs.ripgrep
+          ];
+          text = ''
+            if [ -n "''${IN_NIX_BUILD:-}" ] || [ -n "''${NIX_BUILD_TOP:-}" ]; then
+              echo "public-repo-denylist: inside the nix build sandbox; skipping" >&2
+              exit 0
+            fi
+            if [ -z "''${PG_TEST_RUNNER_TRANSIENT_FILE:-}" ] && [ "''${PUBLIC_REPO_DENYLIST_RUN:-}" != "1" ]; then
+              # A commit-time run: this gate belongs to pg-hooks run pre-land.
+              exit 0
+            fi
+            exec bash ${./scripts/check-public-repo-denylist.sh} --warn --root "$(git rev-parse --show-toplevel)"
+          '';
+        }
+      }/bin/public-repo-denylist-hook";
+      language = "system";
+      pass_filenames = false;
+      always_run = true;
+      require_serial = true;
+    };
+
     # pg2-sbvin: the 46 cases in pg-disk-reclaimer's
     # tests/test-pg-disk-reclaimer-tmp-sweep.bats drive the REAL sweep library
     # (pgdr-tmp-sweep.bash) with real find/rm/mv/ps/lsof against mktemp
@@ -858,6 +898,7 @@ in
       pg-disk-reclaimer-pty-test = "check";
       pg-disk-reclaimer-tmp-sweep-test = "check";
       prevent-main-rebase = "check";
+      public-repo-denylist = "check";
       run-unit-tests = "check";
       section-sign-citations = "check";
       trimpath-safe-go = "check";

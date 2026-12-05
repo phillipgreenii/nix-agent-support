@@ -36,6 +36,14 @@ user identifier of any kind — real name, login, or handle — other than the o
 hashed) may be committed to this or any repo to enforce it; a short-lived denylist MAY live only
 in this workspace's local, uncommitted `CLAUDE.md` (see its "Workspace Policies").
 
+**Public-repo denylist check**: `scripts/check-public-repo-denylist.sh` reads a machine-local denylist
+file (never committed) and reports each tracked file and line holding a listed token. It has two modes:
+`--enforce` (the default, exit 1 on a hit) and `--warn` (also `PG_PUBLIC_REPO_MODE=warn`; prints the hits plus
+a `warning: N hit(s)` line and exits 0). The `public-repo-denylist` hook runs it in warn mode under
+`pg-hooks run pre-land` only, so a person sees the count at land time and nothing blocks; where the denylist
+file is absent it prints `skipped` (never `passed`). Once the tree is clean, switch the hook to enforce.
+Regression guard: `tests/check-gate-names-gone.bats`.
+
 **Mechanical guard**: ONE pre-commit hook, `identifier-allowlist` (`scripts/check-identifier-allowlist.sh`,
 regression guard `tests/identifier-allowlist.bats`), runs at commit and under `pg-hooks run pre-land`; it replaced
 six per-module Go copies of the guard. It inverts the check into a small, committable ALLOWLIST of known-safe
