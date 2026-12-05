@@ -1153,3 +1153,47 @@ func TestInterpret_MalformedPRShow_Errors(t *testing.T) {
 		t.Fatal("expected an error decoding a malformed (but non-empty) PRShow")
 	}
 }
+
+func TestComputeDispositionsSkipsToolReplies(t *testing.T) {
+	pr := prShow{
+		Comments: []prComment{
+			{ID: "teammate", Author: "example-teammate"},
+			{ID: "tool", Author: "example-bot", ToolReply: true},
+		},
+	}
+	want := []Disposition{{CommentID: "teammate", Verdict: DispositionOpen}}
+	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
+	}
+
+	// A person's reply after the tool reply is open.
+	pr.Comments = append(pr.Comments, prComment{ID: "person-after", Author: "example-teammate"})
+	want = []Disposition{
+		{CommentID: "person-after", Verdict: DispositionOpen},
+		{CommentID: "teammate", Verdict: DispositionOpen},
+	}
+	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
+	}
+}
+
+func TestComputeDispositionsBotFindingsCountToolRepliesSkipped(t *testing.T) {
+	pr := prShow{
+		Reviews: []prReview{
+			{ID: "PRR_pub", State: "COMMENTED", Comments: []prComment{
+				{ID: "pub-finding", Author: "example-bot", Body: "<!-- pg-fp:0123456789abcdef -->"},
+			}},
+			{ID: "PRR_pend", State: "PENDING", Comments: []prComment{
+				{ID: "pend-finding", Author: "example-bot", Body: "<!-- pg-fp:fedcba9876543210 -->"},
+				{ID: "pend-decision", Author: "example-bot", ToolReply: true},
+			}},
+		},
+	}
+	want := []Disposition{
+		{CommentID: "pend-finding", Verdict: DispositionOpen},
+		{CommentID: "pub-finding", Verdict: DispositionOpen},
+	}
+	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
+	}
+}

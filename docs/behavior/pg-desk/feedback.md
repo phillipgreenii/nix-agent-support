@@ -10,6 +10,11 @@ over its own verdict on every later run (see [`interpret.md`](interpret.md)) —
 re-run and wins. This is the write path the rewritten process-feedback workflow uses in place of
 the retired PR tool's `feedback disposition`.
 
+Open feedback excludes pg-connector's own tool replies: a comment that `pg-connector pr show`
+reports with `tool_reply: true` (top-level, in a published review, or in a pending review) is never
+a feedback item and gets no disposition. A person's comment, a person's reply after a tool reply,
+and the bot's review findings (pending or published) keep counting.
+
 ## Typed form
 
 `pg-desk pr feedback list <id>` and `pg-desk pr feedback set <id> <comment-id> --disposition ...

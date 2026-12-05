@@ -413,6 +413,9 @@ type prComment struct {
 	// ThreadOutdated is the outdated flag of the comment's thread: the lines it
 	// anchors to have since changed.
 	ThreadOutdated bool `json:"thread_outdated,omitempty"`
+	// ToolReply is true for a reply pg-connector itself posted (stamped with its
+	// reply marker); such a comment is never an open feedback item.
+	ToolReply bool `json:"tool_reply,omitempty"`
 }
 
 type prReview struct {

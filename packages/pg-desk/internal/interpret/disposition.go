@@ -25,6 +25,10 @@ const (
 // starts DispositionOpen. Recorded overrides are NOT applied here — see
 // ApplyDispositionOverrides.
 //
+// A comment pg-connector reports with tool_reply: true is the tool's own reply
+// and is never a feedback item; people's comments, people's replies after it
+// and the bot's review findings (pending or published) still count.
+//
 // Sorted by CommentID for determinism (the packet's own
 // deterministic-with-fixed-clock acceptance criterion requires byte-identical
 // output across runs with the same input; map iteration order is not
@@ -33,7 +37,7 @@ const (
 func computeDispositions(pr prShow) []Disposition {
 	var out []Disposition
 	add := func(c prComment) {
-		if c.ID == "" {
+		if c.ID == "" || c.ToolReply {
 			return
 		}
 		verdict := DispositionOpen
