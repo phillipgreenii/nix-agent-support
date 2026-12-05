@@ -95,12 +95,12 @@ if [ -n "${CONTAINMENT_PY:-}" ]; then
 fi
 
 echo "--- a missing job record is recreated; a vanished script copy is restored"
-id="$(field check-fleet id)"
+id="$(field usage-export id)"
 "$hermes" cron remove "$id" >/dev/null 2>&1
-rm "$HERMES_HOME/scripts/check-fleet.sh"
+rm "$HERMES_HOME/scripts/usage-export.sh"
 run "$specFull"
-[ -n "$(field check-fleet id)" ] || fail "check-fleet was not recreated"
-[ -f "$HERMES_HOME/scripts/check-fleet.sh" ] || fail "check-fleet.sh was not restored"
+[ -n "$(field usage-export id)" ] || fail "usage-export was not recreated"
+[ -f "$HERMES_HOME/scripts/usage-export.sh" ] || fail "usage-export.sh was not restored"
 
 echo "--- the script copies are only the declared ones (the fixture's own file survives)"
 printf 'echo mine\n' >"$HERMES_HOME/scripts/own-script.sh"
@@ -108,5 +108,5 @@ echo '[]' >empty.json
 run empty.json
 [ -f "$HERMES_HOME/scripts/own-script.sh" ] || fail "an undeclared script was removed"
 [ "$(names)" = own-job ] || fail "after an empty declaration the jobs are: $(names)"
-[ ! -e "$HERMES_HOME/scripts/check-fleet.sh" ] || fail "a dropped job's script copy stayed"
+[ ! -e "$HERMES_HOME/scripts/usage-export.sh" ] || fail "a dropped job's script copy stayed"
 echo "reconcile ok"

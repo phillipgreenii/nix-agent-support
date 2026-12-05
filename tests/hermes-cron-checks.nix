@@ -60,31 +60,29 @@ let
 
   failsAssertion = c: lib.any (a: !a.assertion) c.assertions;
 
-  expectedJobs = [
-    "check-backlog"
-    "check-egress"
-    "check-fleet"
-    "check-operator"
-    "check-system"
-    "check-watchers"
-    "daily-digest"
-    "self-review"
-    "usage-export"
-  ];
+  # Until the watch job is declared, the built-in list is the token export alone.
+  expectedJobs = [ "usage-export" ];
 
   readme = builtins.readFile ../home/programs/hermes/README.md;
 
   cases = [
     {
-      name = "the built-in jobs are the six checks, the daily digest, the weekly self-review and the token export";
+      name = "the built-in jobs are the token export alone: no check, no self-review, no daily digest";
       ok = lib.sort lib.lessThan (lib.attrNames cron.jobs) == expectedJobs;
     }
     {
-      name = "a 15 minute check's token floor is 96 x 9,694 = 930,624";
-      ok = cron.jobs.check-fleet.wakesPerDay == 96 && cron.jobs.check-fleet.tokenFloorPerDay == 930624;
+      name = "a job that wakes the model every 15 minutes has a token floor of 96 x 9,694 = 930,624";
+      ok =
+        let
+          j =
+            (customOnly {
+              fifteen = alpha;
+            }).phillipgreenii.programs.hermes.cron.jobs.fifteen;
+        in
+        j.wakesPerDay == 96 && j.tokenFloorPerDay == 930624;
     }
     {
-      name = "every check job has a script, a schedule, a prompt and a floor";
+      name = "every built-in job has a script, a schedule, a prompt and a floor";
       ok = lib.all (
         n:
         let
@@ -105,33 +103,30 @@ let
         && cron.jobs.usage-export.tokenFloorPerDay == 0;
     }
     {
-      name = "the weekly self-review runs weekly and its prompt confines writes to the skills directory";
-      ok =
-        cron.jobs.self-review.schedule == "0 9 * * 1"
-        && lib.hasInfix "${hermes.hermesHome}/skills" cron.jobs.self-review.prompt
-        && lib.hasInfix "hermes insights" cron.jobs.self-review.prompt
-        && cron.jobs.self-review.tokenFloorPerDay > 1384
-        && cron.jobs.self-review.tokenFloorPerDay < 1385;
-    }
-    {
-      name = "the intervals are options: a deployment's interval changes the schedule and the floor";
-      ok =
-        let
-          j =
-            (evalCron { checks.intervalMinutes.check-fleet = 5; })
-            .phillipgreenii.programs.hermes.cron.jobs.check-fleet;
-        in
-        j.schedule == "every 5m" && j.wakesPerDay == 288 && j.tokenFloorPerDay == 288 * 9694;
+      name = "the removed check options are gone";
+      ok = lib.all (o: !(cron.checks ? ${o})) [
+        "humanLabels"
+        "watchedAgents"
+        "staleHours"
+        "diskPath"
+        "diskMinFreePercent"
+        "workspaceRoot"
+        "hostActivityPath"
+        "repeatHours"
+        "intervalMinutes"
+        "egress"
+        "selfReview"
+      ];
     }
     {
       name = "a deployment overrides one built-in job without losing it";
       ok =
         let
           j =
-            (evalCron { jobs.check-fleet.enabled = false; })
-            .phillipgreenii.programs.hermes.cron.jobs.check-fleet;
+            (evalCron { jobs.usage-export.enabled = false; })
+            .phillipgreenii.programs.hermes.cron.jobs.usage-export;
         in
-        !j.enabled && j.script != null && j.schedule == "every 15m";
+        !j.enabled && j.script != null && j.schedule == "every 60m";
     }
     {
       name = "a deployment declares its own job (the weekly-note pattern) next to the built-in ones";
@@ -139,7 +134,7 @@ let
         let
           c = (evalCron { jobs.weekly-note = beta; }).phillipgreenii.programs.hermes.cron;
         in
-        lib.elem "weekly-note" (lib.attrNames c.jobs) && lib.elem "check-fleet" (lib.attrNames c.jobs);
+        lib.elem "weekly-note" (lib.attrNames c.jobs) && lib.elem "usage-export" (lib.attrNames c.jobs);
     }
     {
       name = "builtin.enable = false leaves only the declared jobs";
@@ -187,14 +182,10 @@ let
       });
     }
     {
-      name = "a relative tracker root or host-activity path fails an assertion";
-      ok =
-        failsAssertion (evalCron {
-          checks.trackerRoot = "relative/tracker";
-        })
-        && failsAssertion (evalCron {
-          checks.hostActivityPath = "host-activity";
-        });
+      name = "a relative tracker root fails an assertion";
+      ok = failsAssertion (evalCron {
+        checks.trackerRoot = "relative/tracker";
+      });
     }
     {
       name = "activation runs the reconcile step after the home directory exists, with the rendered spec";
@@ -216,78 +207,6 @@ let
     }
   ];
   failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
-
-  # The decision-record step of the prompts. A prompt that only NAMED hermes-decision-record got a
-  # prose "Decision record:" paragraph and no record, so every prompt of a job that wakes the model
-  # MUST tell Hermes to run the command with each flag the writer requires, define --bead as the
-  # owner found before acting (or none), list the writer's actions, and show one example invocation
-  # whose action is in that list.
-  obsData = import ../home/programs/hermes/observability.nix { inherit lib; };
-  writerSrc = builtins.readFile ../home/programs/hermes/decision-record.sh;
-  decisionFlags = [
-    "--finding"
-    "--bead"
-    "--action"
-    "--reason"
-  ];
-  wokenJobs = lib.attrNames (lib.filterAttrs (_: j: j.wakesPerDay != 0) cron.jobs);
-  exampleLine =
-    l:
-    builtins.match " *hermes-decision-record --finding [^ ]+ --bead [^ ]+ --action ([^ ]+) --reason '[^']+'" l;
-  # The action of each example line (a line that does not match gives none).
-  exampleActions =
-    p:
-    lib.concatMap (
-      l:
-      let
-        m = exampleLine l;
-      in
-      if m == null then [ ] else m
-    ) (lib.splitString "\n" p);
-  promptProblems =
-    p:
-    lib.optional (!lib.hasInfix "RUNNING this terminal command" p) "does not say to run the command"
-    ++ lib.optional (
-      !lib.hasInfix "hermes-decision-record --finding KEY --bead ID --action ACTION --reason TEXT" p
-    ) "does not give the command with its flags"
-    ++ map (f: "does not name ${f}") (lib.filter (f: !lib.hasInfix f p) decisionFlags)
-    ++ lib.optional (
-      !(lib.hasInfix "BEFORE you acted, or none" p)
-    ) "does not define --bead as the owner found before acting, or none"
-    ++ lib.optional (
-      !lib.hasInfix "--action is one of: ${lib.concatStringsSep ", " obsData.decisionActions}." p
-    ) "does not list the writer's actions"
-    ++ lib.optional (
-      let
-        acts = exampleActions p;
-      in
-      acts == [ ] || !lib.all (a: lib.elem a obsData.decisionActions) acts
-    ) "has no example invocation with a valid action";
-  # Today's prompts fail the predicate without these lines (the negative control is the old text
-  # itself, kept here so the predicate cannot drift into accepting it again).
-  oldPromptTail = "a command that changes state outside beads and your own memory and skills. End with a decision\nrecord (hermes-decision-record). Keep the answer short.\n";
-  decisionCases = [
-    {
-      name = "at least the six checks and the self-review wake the model";
-      ok =
-        lib.length wokenJobs >= 7 && lib.elem "self-review" wokenJobs && lib.elem "check-fleet" wokenJobs;
-    }
-    {
-      name = "every flag the prompt names is one the writer requires";
-      ok = lib.all (f: lib.hasInfix "reject \"${f} is required" writerSrc) decisionFlags;
-    }
-    {
-      name = "the old prompt text (named the command, gave no flags) is rejected";
-      ok = promptProblems oldPromptTail != [ ];
-    }
-  ]
-  ++ map (n: {
-    name = "the ${n} prompt runs hermes-decision-record: ${
-      lib.concatStringsSep "; " (promptProblems cron.jobs.${n}.prompt)
-    }";
-    ok = promptProblems cron.jobs.${n}.prompt == [ ];
-  }) wokenJobs;
-  decisionFailures = map (c: c.name) (lib.filter (c: !c.ok) decisionCases);
 
   scriptsDir = pkgs.runCommand "hermes-cron-scripts" { } ''
     mkdir -p $out
@@ -322,28 +241,12 @@ in
       ''
   );
 
-  # The prompts of the jobs that wake the model tell Hermes to RUN hermes-decision-record with its
-  # flags (see decisionCases).
-  decisionRecordPrompts = pkgs.runCommand "test-hermes-cron-decision-record-prompts" { } (
-    if decisionFailures == [ ] then
-      "touch $out"
-    else
-      ''
-        echo ${
-          lib.escapeShellArg (
-            "hermes cron decision-record prompt cases failed: " + lib.concatStringsSep " | " decisionFailures
-          )
-        } >&2
-        exit 1
-      ''
-  );
-
   # The static rules over what is deployed (each rule has a fixture that breaks it), the wake-gate
-  # scripts against fixture command outputs, and the egress classifier.
+  # scripts against fixture command outputs.
   scripts =
     pkgs.runCommand "test-hermes-cron-scripts"
       {
-        nativeBuildInputs = tools ++ [ pkgs.python3 ];
+        nativeBuildInputs = tools;
       }
       ''
         fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -375,9 +278,6 @@ in
         good 'try "x" pg-desk focus show --no-store --json'
         good '"$HOST_ACTIVITY" status --json'
         good 'jq -r ".jobs[]" "$jobs_json" 2>/dev/null'
-
-        echo "--- the egress classifier"
-        python3 -I ${testDir}/egress_classify_test.py ${cronSrc}/egress_classify.py
 
         echo "--- the wake-gate scripts against fixture command outputs"
         bash ${testDir}/cron_scripts_test.sh ${scriptsDir}

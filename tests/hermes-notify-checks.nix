@@ -1,8 +1,8 @@
 # Checks for the Hermes notifications (home/programs/hermes/notify.nix, design 7.7), imported by
 # tests/hermes-checks.nix and consumed as checks.<system>.test-hermes-notify.
 #
-# The eval cases pin the options, the digest job and the log source; the script check runs the
-# installed `hermes-notify` against a pg-osx-notify stub that records its argv.
+# The eval cases pin the options, the absence of a digest job and the log source; the script
+# check runs the installed `hermes-notify` against a pg-osx-notify stub that records its argv.
 #
 # All values are EXAMPLE values.
 {
@@ -22,28 +22,11 @@ let
         notify = notifyCfg;
       };
     });
-  hm = c: c.phillipgreenii.programs.hermes;
-  digest = hermes.cron.jobs.daily-digest;
 
   cases = [
     {
-      name = "the digest is declared through the generic cron job option, never waking the model";
-      ok =
-        digest.wakesPerDay == 0
-        && digest.tokenFloorPerDay == 0
-        && digest.schedule == "0 17 * * *"
-        && digest.scriptName == "daily-digest.sh";
-    }
-    {
-      name = "the digest schedule is an option and builtin.enable = false drops the job";
-      ok =
-        (hm (evalNotify {
-          digest.schedule = "30 8 * * *";
-        })).cron.jobs.daily-digest.schedule == "30 8 * * *"
-        && !(hm (evalNotify {
-          digest.enable = false;
-        })).cron.jobs
-          ? daily-digest;
+      name = "there is no daily digest job and no digest option (the end-of-day mark replaces it)";
+      ok = !(hermes.cron.jobs ? daily-digest) && !(hermes.notify ? digest);
     }
     {
       name = "the rate cap defaults are 6 per hour with active notifications exempt, and the README says so";
@@ -100,9 +83,7 @@ in
       ''
         export HOME="$TMPDIR/home"
         mkdir -p "$HOME"
-        grep -qF "${hermes.notify.package}/bin/hermes-notify digest" ${digest.script} || { echo "FAIL: the digest script does not run the installed command" >&2; exit 1; }
-        grep -qF '{"wakeAgent": false}' ${digest.script} || { echo "FAIL: the digest script can wake the model" >&2; exit 1; }
-        bash ${./hermes/notify_test.sh} ${hermes.notify.package}/bin/hermes-notify ${digest.script}
+        bash ${./hermes/notify_test.sh} ${hermes.notify.package}/bin/hermes-notify
         touch $out
       '';
 }

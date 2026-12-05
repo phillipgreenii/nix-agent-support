@@ -392,6 +392,13 @@ either way. Read `home/programs/hermes/README.md`; checks:
 `test-hermes-dashboard-init` and the opt-in `integration-checks.hermes-dashboard-login`,
 `hermes-gateway-login-present` and `hermes-gateway-login-absent`.
 
+Gateway cron jobs (`cron.jobs`, reconciled by name at activation through the real `hermes cron`
+CLI): the old monitoring loop (six wake-gated checks, the egress check, the weekly self-review and
+the 17:00 daily digest) is retired; the built-in list is the `usage-export` job alone until the watch
+job is declared. `hermes-notify` stays, with no job running its `digest`. Checks:
+`test-hermes-cron-eval`, `test-hermes-cron-scripts`, `test-hermes-cron-reconcile`,
+`test-hermes-notify-eval` and `test-hermes-notify`.
+
 Observability (`observability.logDir`, `observability.otlpEndpoint`): the managed scope carries the OTLP
 export, the gateway-health export and a `post_tool_call` hook (`hermes-tool-call-log`); `hermes-decision-record`
 and `hermes-usage-export` are on the user's PATH. All three write JSONL under `logDir/<source>/`, and

@@ -209,19 +209,6 @@ let
       '';
 
   # ---- eval-level cases on the policy itself -------------------------------------------
-  # No *.nousresearch.com host and no GitHub host (the catalogs' mirrors) may be expected egress.
-  egressHostsOk =
-    hosts:
-    !(lib.any (
-      h:
-      let
-        l = lib.toLower h;
-      in
-      l == "nousresearch.com"
-      || lib.hasSuffix ".nousresearch.com" l
-      || lib.hasSuffix "github.io" l
-      || lib.hasInfix "github" l
-    ) hosts);
   cfgOf = c: c.phillipgreenii.programs.hermes.managedConfig;
   baseCfg = cfgOf base;
   deny = baseCfg.approvals.deny;
@@ -458,27 +445,6 @@ let
         policy.mkManagedEnv { inherit (hermes) searxngUrl; }
         == "SEARXNG_URL=http://127.0.0.1:18889\nHERMES_REDACT_SECRETS=true\nANONYMIZED_TELEMETRY=false\nPHOTON_TELEMETRY=false\n";
     }
-    {
-      # A Hermes connection to the vendor (its docs host shares addresses with its telemetry and
-      # inference hosts) or to a catalog mirror must stay a finding, never an expected host.
-      name = "egress.expectedHosts is the default pair and names no vendor or GitHub host";
-      ok =
-        hermes.cron.checks.egress.expectedHosts == [
-          "api.anthropic.com"
-          "models.dev"
-        ]
-        && egressHostsOk hermes.cron.checks.egress.expectedHosts;
-    }
-    {
-      name = "the expectedHosts predicate rejects a vendor or GitHub host (negative control)";
-      ok = lib.all (h: !(egressHostsOk [ h ])) [
-        "hermes-agent.nousresearch.com"
-        "nousresearch.com"
-        "TELEMETRY.NousResearch.com"
-        "nousresearch.github.io"
-        "raw.githubusercontent.com"
-      ];
-    }
   ];
   failures = map (c: c.name) (lib.filter (c: !c.ok) cases);
 
@@ -541,7 +507,6 @@ in
   cronEval = cronChecks.eval;
   cronScripts = cronChecks.scripts;
   cronReconcile = cronChecks.reconcile;
-  cronDecisionRecordPrompts = cronChecks.decisionRecordPrompts;
   inherit
     cases
     failures

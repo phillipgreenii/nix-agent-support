@@ -14395,19 +14395,16 @@
                   '';
 
               # Gateway cron jobs (design 7.8): the declaration option and its cadence record, the
-              # wake-gate scripts against fixture command outputs with the static rules and the
-              # egress classifier, and the reconcile step against the real `hermes cron` CLI with
+              # built scripts against fixture command outputs with the static rules, and the
+              # reconcile step against the real `hermes cron` CLI with
               # the scheduler's own script containment check.
               test-hermes-cron-eval = hermesChecks.cronEval;
               test-hermes-cron-scripts = hermesChecks.cronScripts;
               test-hermes-cron-reconcile = hermesChecks.cronReconcile;
-              # The woken jobs' prompts tell Hermes to RUN hermes-decision-record with each flag
-              # the writer requires, --bead defined as the owner found before acting, and an example.
-              test-hermes-cron-decision-record-prompts = hermesChecks.cronDecisionRecordPrompts;
 
-              # Notifications (design 7.7): the options, the digest job and the log source (eval),
+              # Notifications (design 7.7): the options and the log source (eval),
               # and `hermes-notify` against a stubbed pg-osx-notify (flags, dedupe, owner skip, the
-              # rate cap, the records, the digest counts).
+              # rate cap, the records, the digest counts of the command).
               test-hermes-notify-eval = hermesChecks.notifyEval;
               test-hermes-notify = hermesChecks.notifyScript;
               # external skill directories: option and assertion cases, and the real package's

@@ -121,9 +121,7 @@ this machine.
 Operator rulings (Phillip, 2026-12-03): "hermes telemetry must not leave this box, it is acceptable
 to pull information about the catalog ." and then, choosing between turning both remote catalogs
 off (using the snapshots shipped in the package), pinning each catalog as its own nix source, or a
-live GitHub fetch: "A", the first. So no Hermes process talks to the vendor's hosts on its own, and
-`cron.checks.egress.expectedHosts` names no vendor host: the vendor's docs host shares its addresses
-with its telemetry and inference hosts, so allowing it would hide those too.
+live GitHub fetch: "A", the first. So no Hermes process talks to the vendor's hosts on its own.
 
 Every telemetry or analytics switch in the 0.23.0 package, and how it is pinned:
 
@@ -157,28 +155,22 @@ The catalogs:
 Not covered, because each runs only when a person asks for it: the skills hub search
 (`tools/skills_hub_search.py`, the vendor's skills index), `hermes debug share` (uploads redacted
 logs to a paste service) and the Nous Portal recommendations (only for a Nous account, and none
-exists here). Each would be flagged by `check-egress`.
+exists here). No-egress is held by configuration (the pins above) and checked by hand; the egress
+check that once watched connections was removed (operator ruling, Phillip, 2026-12-04: "drop it, if
+we can't control it directly, the egress checker is hnot a good way to handle the problem.").
 
 Checks: `test-hermes-enforce-policy` (each pin above, with a negative fixture that turns it on or
 deletes it), `test-hermes-managed-scope` (the real config loader and dotenv layering keep every pin
 over a user config and user `.env` that turn them on), `test-hermes-no-live-catalog` (calls the built
 package's catalog functions with every network path refused and asserts no attempt; the unpatched
-package is the negative control and must fail) and `test-hermes-policy-eval` (`expectedHosts` is
-the default pair and names no vendor or GitHub host, with a negative control on the predicate).
+package is the negative control and must fail) and `test-hermes-policy-eval` (the policy eval cases).
 
 ## Gateway cron jobs (`cron.*`)
 
-Checks run as gateway cron jobs whose script decides whether to wake the model. A script runs
-read-only commands and prints `{"wakeAgent": false}` as its last line when nothing needs attention
-(`cron/scheduler_prompt.py`), so a quiet check costs no tokens. `--no-agent` is never used for a
-check (such a job can never wake the model) and neither is `hermes -z`.
-
-The prompt of every built-in job that wakes the model (the checks and the self-review) ends by
-telling Hermes to RUN `hermes-decision-record` with its terminal tool, giving the four flags, the
-action list from `observability.nix`, `--bead` defined as the bead that owned the finding before
-acting (or `none`), and one example invocation. A prompt that only named the command got a prose
-"Decision record" paragraph and no record. `test-hermes-cron-decision-record-prompts` asserts this
-for each woken job and rejects the old wording.
+A job's script may decide whether to wake the model: it prints `{"wakeAgent": false}` as its last
+line when nothing needs attention (`cron/scheduler_prompt.py`), so a quiet run costs no tokens.
+`--no-agent` is never used for a job that may wake the model (such a job can never wake it) and
+neither is `hermes -z`.
 
 Jobs are declared in `cron.jobs.<name>` (`schedule`, `script`, `prompt`, `enabled`, `deliver`,
 `wakesPerDay`) and reconciled at activation by `cron-reconcile.sh` through the `hermes cron` CLI,
@@ -206,58 +198,22 @@ phillipgreenii.programs.hermes.cron.jobs.weekly-note = {
 ```
 
 `cron.builtin.enable` (default true) declares the built-in jobs below; set
-`cron.jobs.<name>.enabled = false` to pause one, or change its `schedule` (the check intervals are
-`cron.checks.intervalMinutes.<job>`).
+`cron.jobs.<name>.enabled = false` to pause one, or change its `schedule`.
 
 ### Built-in jobs, their cadence and token floor
 
+The old monitoring loop (six wake-gated checks, the weekly self-review and the 17:00 daily digest)
+was retired: it duplicated pg-router and was costly and noisy. Until the watch job is declared the
+built-in list is the token export alone.
+
 A minimal agent turn cost 9,694 tokens in the spike (9,255 main plus 439 title generation). A job's
 token floor is **wakes per day x 9,694**, the cost when every run wakes the model; a job that wakes
-every 15 minutes is 96 x 9,694 = 930,624 tokens a day. No limit is set. In practice a check wakes
-far less: findings identical to the previous wake's do not wake the model again for
-`cron.checks.repeatHours` (default 4).
+every 15 minutes is 96 x 9,694 = 930,624 tokens a day. No limit is set.
 
-| Job              | Schedule         | Wakes per day (worst case) | Token floor per day  | Reads                                                                                   |
-| ---------------- | ---------------- | -------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| `check-fleet`    | every 15 minutes | 96                         | 96 x 9,694 = 930,624 | pg-router, ccpool, pg-assistants, pa-monitor                                            |
-| `check-operator` | every 15 minutes | 96                         | 96 x 9,694 = 930,624 | pg-desk (open, attention, focus), pg-connector (calendar, attention)                    |
-| `check-system`   | every 30 minutes | 48                         | 48 x 9,694 = 465,312 | disk, pg-connector alerts, otel-stack doctor, host-activity                             |
-| `check-watchers` | every 30 minutes | 48                         | 48 x 9,694 = 465,312 | launchd agents of the probe and router, oldest escalated bead, beads with a human label |
-| `check-backlog`  | every 60 minutes | 24                         | 24 x 9,694 = 232,656 | escalated and human-labelled beads, repo runner, workspace                              |
-| `check-egress`   | every 60 minutes | 24                         | 24 x 9,694 = 232,656 | non-loopback connections of the Hermes processes                                        |
-| `daily-digest`   | 17:00 daily      | 0 (never wakes)            | 0                    | the decision records and the notification log; posts the digest itself                  |
-| `self-review`    | Monday 09:00     | 1/7 = 0.143                | 1/7 x 9,694 = 1,385  | the week's terminal calls (tool-call log), `hermes insights`                            |
-| `usage-export`   | every 60 minutes | 0 (never wakes)            | 0                    | appends token and cache figures to the usage log                                        |
+| Job            | Schedule         | Wakes per day (worst case) | Token floor per day | Reads                                            |
+| -------------- | ---------------- | -------------------------- | ------------------- | ------------------------------------------------ |
+| `usage-export` | every 60 minutes | 0 (never wakes)            | 0                   | appends token and cache figures to the usage log |
 
-The six checks together wake at most 96 + 96 + 48 + 48 + 24 + 24 = 336 times a day, so their floor
-is 336 x 9,694 = 3,257,184 tokens a day if every run of every check woke the model.
-
-Checks and what they read (all read-only; the commands are the design's appendix):
-
-- `check-fleet`: `pg-router status --json`, `pg-router level list --json`, `ccpool capacity --json`,
-  `ccpool list --json`, `pg-assistants status --json`, `pa-monitor status --json`.
-- `check-system`: free space of `cron.checks.diskPath`, `pg-disk-reclaimer list`, `otel-stack doctor`,
-  `pg-connector alert list`, and `host-activity status --json` by the absolute path in
-  `cron.checks.hostActivityPath` (it is not on the user `PATH`; null skips it).
-- `check-backlog`: `bd -C <cron.checks.trackerRoot> list --label <l> --json` for `escalated` and each
-  of `cron.checks.humanLabels` (`human`, `attention`, `human-focus`, `human-focus-required`),
-  `pg-repo-runner status --json`, and in `cron.checks.workspaceRoot` `pn workspace info --json` and
-  `wtaudit scan --json`. Never the ready subcommand of `bd` (it changes state).
-- `check-watchers` (watching the watchers): `launchctl list <label>` for each of
-  `cron.checks.watchedAgents` (the router and probe agents), the age of the oldest `escalated` bead
-  and of beads carrying any human label against `cron.checks.staleHours`. Escalated beads parked
-  behind an open blocker (`bd -C <cron.checks.trackerRoot> blocked --label escalated --json`) are
-  not counted, because the triager never receives them; a failed `bd blocked` call is itself a finding.
-- `check-operator`: `pg-desk open --json`, `pg-desk attention list --json`,
-  `pg-desk focus show --no-store --json` (`pg-desk` without `--json` opens a browser),
-  `pg-connector calendar list`, `pg-connector attention list`.
-- `check-egress`: `ps` and `lsof` through `cron/egress_classify.py`, which flags a non-loopback
-  connection of a `hermes gateway`/`hermes dashboard` process or one of its descendants (the `claude`
-  children) whose address is not one of `cron.checks.egress.expectedHosts` (default
-  `api.anthropic.com`, `models.dev`), by forward resolution of the expected names or by the address's
-  reverse name. No vendor host belongs in that list (see "Vendor egress: telemetry and catalogs").
-- `self-review`: reviews the terminal calls of the last week and `hermes insights --days 7` and
-  writes or patches skills only under `HERMES_HOME/skills`.
 - `usage-export`: `hermes-usage-export`, which appends the day's token and cache figures.
 
 A command that fails to run is itself a finding (the thing watched cannot be read). Scripts take
@@ -268,10 +224,9 @@ them at fixtures.
 
 `test-hermes-cron-eval` (options, assertions, activation wiring, this page's cadence record),
 `test-hermes-cron-scripts` (static rules over the built scripts, each with a negative fixture; the
-wake-gate scripts against fixture command outputs, quiet and needs-attention; the egress
-classifier), `test-hermes-cron-reconcile` (the real `hermes cron` CLI against a throwaway
-`HERMES_HOME`: create, idempotence, edit, removal, jobs Hermes created itself, and the scheduler's
-own script containment check on the copied scripts).
+token export against a fake command), `test-hermes-cron-reconcile` (the real `hermes cron` CLI
+against a throwaway `HERMES_HOME`: create, idempotence, edit, removal, jobs Hermes created itself,
+and the scheduler's own script containment check on the copied scripts).
 
 ## Notifications (`notify.*`)
 
@@ -297,14 +252,14 @@ hermes-notify digest [--window-seconds N]
   A suppressed post is recorded, not queued.
 - Every post, suppression (`duplicate`, `owner`, `rate_cap`) and failure is one JSONL record in
   `observability.logDir`/`hermes-notifications/notifications.jsonl`, a registered log source.
-- `daily-digest` (`notify.digest.*`, declared through `cron.jobs`; follows `cron.builtin.enable`) runs
-  `hermes-notify digest` at 17:00: ONE passive notification linking the dashboard with the day's
+- `hermes-notify digest` posts ONE passive notification linking the dashboard with the window's
   counts, beads filed (decision action `filed`), beads updated (`comment`), items moved forward
   (`handed_off`) and notifications sent (posted records, with the number suppressed), read from the
-  decision records and the notification log. The script never wakes the model, so it costs no tokens;
-  the digest itself is neither counted as a notification sent nor rate capped.
+  decision records and the notification log; it is neither counted as a notification sent nor rate
+  capped. No job runs it: the daily digest job (17:00) was removed and the end-of-day mark of the
+  watch job replaces it.
 
-Checks: `test-hermes-notify-eval` (options, the digest job, the log source, the README's rate-cap
+Checks: `test-hermes-notify-eval` (options, no digest job, the log source, the README's rate-cap
 statement) and `test-hermes-notify` (the installed command against a `pg-osx-notify` stub that records
 its argv: flags, refusal without a key, dedupe, owner skip, rate cap, records, digest counts from
 fixture records).
@@ -334,7 +289,7 @@ filtered by `hermes`.
   also in the `cron/output` files and the Tempo `hermes.cron_execution` spans, which the dashboard
   does not read). The `hermes_cron_store_skipped_runs` gauge counts runs skipped while the cron
   store was unwritable, which is NOT the quiet count. The wake rate leaves out `usage-export` and
-  `daily-digest`, which never wake the agent.
+  `daily-digest` (retired, but its run lines remain in older logs), which never wake the agent.
 - The usage lines are hourly, each a rolling 24 h window, so the token panels read the newest line
   (`last_over_time ... by (service_name)`) and never sum lines. They are lower bounds.
 - "Duplicates avoided" counts decision records whose `--bead` is not `none` and whose action is not
@@ -382,7 +337,7 @@ curated set (for example the workspace's beads lifecycle, beads and bead-groomin
   hermes-home repository owns that file). `test-hermes-skills-path` pins this behavior and
   fails when a Hermes upgrade starts honoring the managed key, at which point the seed can go.
 - The resolved search path is `HERMES_HOME/skills` first, then each external directory. Hermes's own
-  skills (the agent's `skill_manage`, the weekly `self-review` job) are written under
+  skills (the agent's `skill_manage`, a job the deployment declares) are written under
   `HERMES_HOME/skills`, never into an external directory.
 
 Checks: `test-hermes-skills-eval` (option, assertion, rendering) and `test-hermes-skills-path` (the

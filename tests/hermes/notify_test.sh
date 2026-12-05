@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # hermes-notify against a stubbed pg-osx-notify that records its argv.
 #
-#   notify_test.sh <hermes-notify> <digest script>
+#   notify_test.sh <hermes-notify>
 #
 # Covers the flags, the refusal of a call without a finding key, dedupe, the owner skip, the rate
 # cap (active exempt), the records every post and suppression leave, and the digest's counts from
 # fixture decision records.
 set -euo pipefail
-notify="$1" digest_script="$2"
+notify="$1"
 fail() {
   echo "FAIL: $*" >&2
   exit 1
@@ -135,9 +135,3 @@ jq -e -s '[.[] | select(.msg == "digest")] | length == 1' "$log" >/dev/null || f
 echo "--- a digest is not itself counted as a notification sent, and is never rate capped"
 HERMES_NOTIFY_RATE_MAX=1 HERMES_NOTIFY_NOW=$((now + 10)) "$notify" digest
 case "$(lastcall)" in *"Notifications sent: 2 "*) ;; *) fail "the digest counted itself: $(lastcall)" ;; esac
-
-echo "--- the digest job script runs the digest and never wakes the model"
-rm -f "$calls"
-out="$(HERMES_NOTIFY_NOW=$now bash "$digest_script")"
-[ "$(printf '%s\n' "$out" | tail -n 1)" = '{"wakeAgent": false}' ] || fail "digest script last line: $out"
-[ "$(ncalls)" = 1 ] || fail "the digest script did not post once"
