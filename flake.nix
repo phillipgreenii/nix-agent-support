@@ -2605,6 +2605,26 @@
                     touch $out
                   '';
 
+              # Text assertions over the handoff-triager prompt and /pb:process-handoff: traced
+              # rule, pointer-only oversized absorb, literal actor, walk continues past HUMAN_NEEDED.
+              test-pb-handoff-triager-prompt =
+                pkgs.runCommand "test-pb-handoff-triager-prompt"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.gnugrep
+                      pkgs.gnused
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export PBHT_AGENT="${./claude-marketplace/pb/agents/handoff-triager.md}"
+                    export PBHT_CMD="${./claude-marketplace/pb/commands/process-handoff.md}"
+                    export HOME="$TMPDIR"
+                    bats --verbose-run ${./tests/pb-handoff-triager-prompt.bats}
+                    touch $out
+                  '';
+
               # LEAVE terminal action and narrowed DEFER for /pb:unblock-human-beads (bead
               # pg2-8gvdfi): text assertions over the command file, each with a mutated-copy
               # negative control that fails exactly one assertion, plus contract checks of the

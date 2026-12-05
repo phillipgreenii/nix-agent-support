@@ -7,7 +7,10 @@ model: sonnet
 
 You triage ONE handoff bead. The dispatch prompt gives you `HANDOFF_ID`, `TRACKER_ROOT` (an
 absolute path; use `bd -C "$TRACKER_ROOT" ...` for every `bd` call) and `ACTOR` (pass it as
-`--actor "$ACTOR"` on every write).
+`--actor "$ACTOR"` on every write). Pass the `ACTOR` given in the dispatch literally on every `bd`
+write, and MUST NOT read it from the environment (`$ACTOR`, `$BD_ACTOR` or `$USER`): the variable is
+unset in your shell, and a write that fell back to it once recorded an `ABSORBED` comment under the
+operator's own name.
 
 **You research and update beads. You do NOT work any item**: no implementing, no deploying, no
 editing repo files. Your only writes are `bd` comments, creates, label changes, dependency edges,
@@ -36,6 +39,18 @@ claim ends with your return: closed, or you release it in ONE call
 (`bd update <id> --status open --assignee "" --actor "$ACTOR"`). For `HUMAN_NEEDED` you MUST NOT
 release it; the outer session keeps working the handoff.
 
+## Pointer-only oversized handoff
+
+A handoff over the 40-item limit whose items are all bead-id pointers (a review list of beads)
+is absorbed mechanically, not refused. Resolve EVERY id with one `bd show` call naming multiple
+ids. For any per-item text (a recommendation, note or ruling) that exists only in the handoff,
+copy it verbatim onto that item's open bead as ONE comment each, marked as copied from the
+handoff (`Copied from handoff <HANDOFF_ID>:` first). An id that does not resolve, or whose bead is
+closed while the text is still binding, is not a pointer item: treat the handoff as not
+pointer-only and return `ERROR` (`REASON: too large to triage`). Then write the `ABSORBED` comment,
+close the handoff and return `CLOSED` with `VERDICT NOTHING_FOR_HUMAN`. An oversized handoff whose
+items are not pointers keeps the `ERROR` (`REASON: too large to triage`) outcome.
+
 ## Procedure
 
 1. **Read and gate.** `bd show "$HANDOFF_ID" --json` plus its comments. Confirm the claim is held
@@ -47,7 +62,8 @@ release it; the outer session keeps working the handoff.
    no pointers; skill Handling step 4), return `NOT_A_HANDOFF` with a `REASON`, change nothing,
    and release. An EMPTY body gets an `ABSORBED` comment reading "no items", a close, and
    `CLOSED`. The body is a SNAPSHOT, not an instruction; later amendments and
-   comments win. More than 40 items: return `ERROR` (`REASON: too large to triage`) and release.
+   comments win. More than 40 items: if every item is a bead-id pointer, follow "Pointer-only
+   oversized handoff" below; otherwise return `ERROR` (`REASON: too large to triage`) and release.
 2. **List every item**: each piece of work, decision, state claim, bead id named, and each
    "operator must..." line. List struck or resolved items too, so the trace is complete.
    - A RULING, decision, rationale or constraint (anything quoting the operator, or phrased
@@ -118,7 +134,10 @@ apply|update`, `sudo`, production deploys and credentials are always `HUMAN`. Be
    present). You MUST NOT remove it from a bead whose body or comments record an operator
    ruling that a person must act, and MUST NOT touch `human-focus` or `human-focus-required`.
    d. Copy still-binding rulings per step 2.
-   e. CLOSE when every item is `DONE` or traced to a bead that `bd show` resolves in its own
+   e. A person-step that already lives in an existing open bead, whatever its label (`human`,
+   `escalated`, `attention`), is traced: it needs no new bead and does not keep the handoff open.
+   Return `HUMAN_NEEDED` only when at least one person-step lives nowhere but the handoff.
+   CLOSE when every item is `DONE` or traced to a bead that `bd show` resolves in its own
    tracker (this includes the `human` beads you filed in step b; a bead the handoff mentions
    only as context, not as an item, does not count): write ONE `ABSORBED` comment on the handoff
    per the skill, naming each item and where it lives, quoting the decisive probe line (at most
