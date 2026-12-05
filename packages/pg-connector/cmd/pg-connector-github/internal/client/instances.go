@@ -118,6 +118,7 @@ func PR() Instance {
 			"commits":                {SchemaVersion: v},
 			"review_pending":         {SchemaVersion: v},
 			"review_submit":          {SchemaVersion: v},
+			"review_publish":         {SchemaVersion: v},
 			"changes":                {SchemaVersion: v},
 			"changes_ack":            {SchemaVersion: v},
 			"refresh":                {SchemaVersion: v},

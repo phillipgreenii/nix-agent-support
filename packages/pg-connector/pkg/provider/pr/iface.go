@@ -197,6 +197,60 @@ type ReviewSubmitter interface {
 	SubmitReview(ctx context.Context, req ReviewSubmitRequest) (ReviewSubmitResult, error)
 }
 
+// ReviewPublishRequest is the review_publish op's input. ID is the PR id.
+// ReviewDigest, when set, is the review_digest the caller last read; the
+// publish is refused when the review's digest is now different. AnyAuthor
+// lifts the refusal of a PR the acting identity did not author; an agent MUST
+// NOT set it without the operator's explicit approval.
+type ReviewPublishRequest struct {
+	ID           string `json:"id"`
+	ReviewDigest string `json:"review_digest,omitempty"`
+	AnyAuthor    bool   `json:"any_author,omitempty"`
+}
+
+// review_publish statuses. Every one is a well-formed result; the first two
+// are successes and the last two are refusals that wrote nothing (the CLI
+// gives each refusal its own exit code).
+const (
+	// PublishStatusPublished: the pending review and its threads were published.
+	PublishStatusPublished = "published"
+	// PublishStatusNoPending: the acting identity has no pending review, so
+	// nothing was published (not a failure).
+	PublishStatusNoPending = "no_pending"
+	// PublishStatusNotOwnPR: the PR was not authored by the acting identity
+	// and AnyAuthor was not set; nothing was written.
+	PublishStatusNotOwnPR = "not_own_pr"
+	// PublishStatusDigestMismatch: the review's digest is not the one the
+	// caller gave, i.e. the review changed since the caller read it; nothing
+	// was written.
+	PublishStatusDigestMismatch = "digest_mismatch"
+)
+
+// ReviewPublishResult is the review_publish op's output. ReviewID is the
+// pending review that was (or would have been) published; it is empty for
+// no_pending. Viewer and PRAuthor are the logins compared for the ownership
+// check (empty when the check was not reached or AnyAuthor skipped it).
+// ReviewDigest is the digest of the review as read, empty for no_pending.
+type ReviewPublishResult struct {
+	Status       string `json:"status"`
+	ReviewID     string `json:"review_id,omitempty"`
+	ReviewDigest string `json:"review_digest,omitempty"`
+	Viewer       string `json:"viewer,omitempty"`
+	PRAuthor     string `json:"pr_author,omitempty"`
+	AsOf         string `json:"as_of"`
+}
+
+// ReviewPublisher is an OPTIONAL capability of a pr backend: it publishes the
+// acting identity's PENDING review with a COMMENT review event (never an
+// approval or a change request), refusing a PR the identity did not author
+// unless the request says AnyAuthor, and a review that changed since the
+// request's digest. NewDispatchTable registers the review_publish op only when
+// the provider type-asserts to it. Errors MUST be wrapped with scriptout.Err*
+// from INV-ERR-1's taxonomy.
+type ReviewPublisher interface {
+	PublishReview(ctx context.Context, req ReviewPublishRequest) (ReviewPublishResult, error)
+}
+
 // PendingReviewRequest is the review_pending op's input (contract 9.1a). ID is
 // the PR id, in the same style as every other pr op's args.
 type PendingReviewRequest struct {

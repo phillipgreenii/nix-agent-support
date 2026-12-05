@@ -1381,6 +1381,10 @@ in
           platform = "common";
           source = "${cfg.package}/share/tldr/pages.common/pg-connector-issue-list.md";
         };
+        programs.tldr.customPages.pg-connector-pr-review-publish = lib.mkIf config.programs.tldr.enable {
+          platform = "common";
+          source = "${cfg.package}/share/tldr/pages.common/pg-connector-pr-review-publish.md";
+        };
       }
     ))
 

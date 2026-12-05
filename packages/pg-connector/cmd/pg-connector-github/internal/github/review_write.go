@@ -509,3 +509,78 @@ func (p *Provider) UpdateReviewBody(ctx context.Context, reviewID, body string) 
 	}
 	return fmt.Errorf("github: update review body: %w", cause)
 }
+
+const submitPullRequestReviewMutation = `
+mutation($review: ID!) {
+  submitPullRequestReview(input: {pullRequestReviewId: $review, event: COMMENT}) {
+    pullRequestReview { id state }
+  }
+}
+`
+
+// PublishPendingReview publishes the pending review reviewID (its GraphQL node
+// id) with a COMMENT review event, which publishes the review and every thread
+// in it. It is the only call that sends submitPullRequestReview, and it never
+// sends any event but COMMENT. The write is not retried.
+func (p *Provider) PublishPendingReview(ctx context.Context, reviewID string) error {
+	if strings.TrimSpace(reviewID) == "" {
+		return errors.New("github: review id is required")
+	}
+	raw, err := p.runGraphQLWrite(ctx, submitPullRequestReviewMutation, map[string]any{"review": reviewID})
+	var resp struct {
+		Data struct {
+			Submit *struct {
+				Review *struct {
+					ID    string `json:"id"`
+					State string `json:"state"`
+				} `json:"pullRequestReview"`
+			} `json:"submitPullRequestReview"`
+		} `json:"data"`
+		Errors []gqlWriteError `json:"errors"`
+	}
+	if len(bytes.TrimSpace(raw)) > 0 {
+		_ = json.Unmarshal(raw, &resp)
+	}
+	if err == nil && len(resp.Errors) == 0 && resp.Data.Submit != nil && resp.Data.Submit.Review != nil &&
+		!strings.EqualFold(resp.Data.Submit.Review.State, "PENDING") {
+		return nil
+	}
+	cause := err
+	if cause == nil {
+		msgs := make([]string, 0, len(resp.Errors))
+		for _, e := range resp.Errors {
+			msgs = append(msgs, e.Message)
+		}
+		if len(msgs) == 0 {
+			msgs = append(msgs, "publish returned no published review")
+		}
+		cause = errors.New(strings.Join(msgs, "; "))
+	}
+	return fmt.Errorf("github: publish pending review: %w", cause)
+}
+
+// GetPRAuthor returns the login of the PR's author.
+func (p *Provider) GetPRAuthor(ctx context.Context, repo string, number int) (string, error) {
+	if err := validateRepo(repo); err != nil {
+		return "", err
+	}
+	if number <= 0 {
+		return "", fmt.Errorf("github: invalid PR number %d", number)
+	}
+	raw, err := p.runRead(ctx, readOpts{}, "pr", "view", fmt.Sprintf("%d", number), "--repo", repo, "--json", "author")
+	if err != nil {
+		return "", err
+	}
+	var resp struct {
+		Author struct {
+			Login string `json:"login"`
+		} `json:"author"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return "", fmt.Errorf("github: parse gh pr view author JSON: %w", err)
+	}
+	if resp.Author.Login == "" {
+		return "", errors.New("github: PR author response carried no login")
+	}
+	return resp.Author.Login, nil
+}

@@ -67,6 +67,7 @@ let
   summarize = c: {
     pages = builtins.attrNames c.programs.tldr.customPages;
     connectorSource = c.programs.tldr.customPages.pg-connector-issue-list.source or null;
+    reviewPublishSource = c.programs.tldr.customPages.pg-connector-pr-review-publish.source or null;
     platform = c.programs.tldr.customPages.pg-desk-focus.platform or null;
     source = c.programs.tldr.customPages.pg-desk-focus.source or null;
   };

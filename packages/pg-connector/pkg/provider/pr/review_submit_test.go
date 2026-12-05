@@ -3,6 +3,7 @@ package pr
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 
@@ -150,5 +151,45 @@ func TestReviewSubmit_CapabilitiesGating(t *testing.T) {
 				t.Fatalf("inTable=%v inOps=%v want %v", inTable, inOps, c.want)
 			}
 		})
+	}
+}
+
+type fakePublishProvider struct {
+	fakeProvider
+	got ReviewPublishRequest
+	res ReviewPublishResult
+}
+
+func (f *fakePublishProvider) PublishReview(_ context.Context, req ReviewPublishRequest) (ReviewPublishResult, error) {
+	f.got = req
+	return f.res, nil
+}
+
+func TestReviewPublish_DispatchRoundTripAndCapability(t *testing.T) {
+	p := &fakePublishProvider{res: ReviewPublishResult{Status: PublishStatusPublished, ReviewID: "r1", AsOf: "t"}}
+	table := NewDispatchTable(p)
+	entry, ok := table["review_publish"]
+	if !ok {
+		t.Fatal("review_publish missing for capable provider")
+	}
+	out, err := entry.Handle(context.Background(), json.RawMessage(`{"id":"pr-1","review_digest":"d","any_author":true}`))
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if p.got != (ReviewPublishRequest{ID: "pr-1", ReviewDigest: "d", AnyAuthor: true}) {
+		t.Fatalf("request = %#v", p.got)
+	}
+	if res, _ := out.(ReviewPublishResult); res.Status != PublishStatusPublished || res.ReviewID != "r1" {
+		t.Fatalf("result = %#v", out)
+	}
+	if _, err := entry.Handle(context.Background(), json.RawMessage(`not json`)); !errors.Is(err, scriptout.ErrInvalidArgument) {
+		t.Fatalf("bad args: %v, want invalid_argument", err)
+	}
+	if _, in := NewDispatchTable(&fakeProvider{})["review_publish"]; in {
+		t.Fatal("review_publish registered for an incapable provider")
+	}
+	withCaps := scriptout.AddCapabilities(table, 1, scriptout.CapabilitiesResponse{})
+	if !slices.Contains(withCaps.Ops(), "review_publish") {
+		t.Fatal("review_publish not listed in capabilities.ops")
 	}
 }

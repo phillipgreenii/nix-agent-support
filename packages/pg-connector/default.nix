@@ -118,6 +118,7 @@ mkGoApp {
     # ships); the home module registers it through programs.tldr.customPages.
     mkdir -p $out/share/tldr/pages.common
     cp ${./share/tldr/pages.common/pg-connector-issue-list.md} $out/share/tldr/pages.common/pg-connector-issue-list.md
+    cp ${./share/tldr/pages.common/pg-connector-pr-review-publish.md} $out/share/tldr/pages.common/pg-connector-pr-review-publish.md
 
     ${bareCommands.install [
       {

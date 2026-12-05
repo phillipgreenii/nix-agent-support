@@ -122,7 +122,7 @@ func TestCapabilitiesAnsweredStaticallyWithNoDaemon(t *testing.T) {
 func TestPhase3aOpTablesAndTheCapabilitiesDeclaration(t *testing.T) {
 	wantPR := []string{
 		"auth_status", "capabilities", "changes", "changes_ack", "commits", "explain", "files", "inspect", "list",
-		"list_activity", "refresh", "review_pending", "review_submit", "search", "show", "status",
+		"list_activity", "refresh", "review_pending", "review_publish", "review_submit", "search", "show", "status",
 	}
 	wantCI := []string{
 		"auth_status", "capabilities", "changes", "changes_ack", "explain", "get_logs", "list_runs", "refresh", "rerun_failed", "status",

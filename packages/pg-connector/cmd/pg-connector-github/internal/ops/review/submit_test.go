@@ -89,6 +89,12 @@ type fakeHost struct {
 	updateTwoPending bool
 	createErr        error
 
+	// Publish: the acting identity, the PR author, the review ids sent to
+	// PublishPendingReview and the error it answers.
+	viewer, author string
+	publishes      []string
+	publishErr     error
+
 	// Earlier-head path: the PR's commit list and base tip (GetPRHistory) and
 	// the compared files (GetComparedFiles). The commit list is empty by
 	// default, so a head_sha other than the live head is "not a commit of the

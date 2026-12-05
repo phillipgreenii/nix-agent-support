@@ -1048,3 +1048,63 @@ func TestHumanizeReviewPendingShowsAuthorship(t *testing.T) {
 		}
 	}
 }
+
+func publishResp(status string) string {
+	return `{"protocolVersion":1,"schemaVersion":4,"result":{"status":"` + status + `","review_id":"r1","as_of":"t","viewer":"me","pr_author":"other"}}`
+}
+
+func TestReviewPublishExitCodesFollowTheStatus(t *testing.T) {
+	cases := []struct {
+		status string
+		code   int
+		text   string
+	}{
+		{"published", 0, "published: review r1"},
+		{"no_pending", 0, "no_pending"},
+		{"not_own_pr", exitPublishNotOwnPR, "not_own_pr"},
+		{"digest_mismatch", exitPublishDigestMismatch, "digest_mismatch"},
+	}
+	seen := map[int]bool{}
+	for _, c := range cases {
+		t.Run(c.status, func(t *testing.T) {
+			name := "backend-rp-" + c.status
+			writeOpAwareFakeBackend(t, name, map[string]string{"review_publish": publishResp(c.status)}, `{}`)
+			writeConfigFor(t, name)
+			stdout, _, code := executePrWithStdin(t, ``, []string{"pr", "review", "publish", "pr-1", "--review-digest", "d", "--output", "human"})
+			if code != c.code {
+				t.Fatalf("exit code = %d, want %d; stdout=%s", code, c.code, stdout)
+			}
+			if !strings.Contains(stdout, c.text) {
+				t.Fatalf("stdout %q lacks %q", stdout, c.text)
+			}
+		})
+		seen[c.code] = true
+	}
+	if len(seen) != 3 {
+		t.Fatalf("exit codes are not distinct: %v", seen)
+	}
+}
+
+func TestReviewPublishNotFoundExits4(t *testing.T) {
+	writeOpAwareFakeBackend(t, "backend-rp-nf", map[string]string{
+		"review_publish": `{"protocolVersion":1,"schemaVersion":4,"error":{"code":"not_found","message":"no such pr"}}`,
+	}, `{}`)
+	writeConfigFor(t, "backend-rp-nf")
+	if _, _, code := executePrWithStdin(t, ``, []string{"pr", "review", "publish", "pr-1"}); code != 4 {
+		t.Fatalf("exit code = %d, want 4", code)
+	}
+}
+
+func TestReviewPublishHelpForbidsAnyAuthorWithoutApproval(t *testing.T) {
+	root := newRootCmd()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs([]string{"pr", "review", "publish", "--help"})
+	_ = root.Execute()
+	for _, want := range []string{"MUST NOT pass --any-author without the operator's explicit approval", "--review-digest", "not_own_pr", "digest_mismatch", "no_pending"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("help lacks %q:\n%s", want, out.String())
+		}
+	}
+}

@@ -2,6 +2,7 @@ package review
 
 import (
 	"context"
+	"errors"
 	"sync"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-github/internal/github"
@@ -73,4 +74,37 @@ func (e *fakeEngine) invalidations() []string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return append([]string(nil), e.invalidated...)
+}
+
+// ---- the publish primitives of fakeGH ----
+
+func (f *fakeGH) ViewerLogin(ctx context.Context) (string, error) {
+	f.note(ctx, "viewer")
+	return f.host.viewer, nil
+}
+
+func (f *fakeGH) GetPRAuthor(ctx context.Context, repo string, number int) (string, error) {
+	f.note(ctx, "author")
+	return f.host.author, nil
+}
+
+// PublishPendingReview moves the pending review to the submitted list, the way
+// the host publishes it.
+func (f *fakeGH) PublishPendingReview(ctx context.Context, reviewID string) error {
+	f.note(ctx, "publish")
+	h := f.host
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.publishes = append(h.publishes, reviewID)
+	if h.publishErr != nil {
+		return h.publishErr
+	}
+	for i, r := range h.pending {
+		if r.nodeID() == reviewID {
+			h.pending = append(h.pending[:i], h.pending[i+1:]...)
+			h.submitted = append(h.submitted, r)
+			return nil
+		}
+	}
+	return errors.New("no such review")
 }

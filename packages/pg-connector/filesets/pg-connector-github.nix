@@ -100,6 +100,7 @@
   "cmd/pg-connector-github/internal/ops/prread/handlers.go"
   "cmd/pg-connector-github/internal/ops/prread/watch.go"
   "cmd/pg-connector-github/internal/ops/review/items.go"
+  "cmd/pg-connector-github/internal/ops/review/publish.go"
   "cmd/pg-connector-github/internal/ops/review/run.go"
   "cmd/pg-connector-github/internal/ops/review/submit.go"
   "cmd/pg-connector-github/internal/ops/status/changes.go"

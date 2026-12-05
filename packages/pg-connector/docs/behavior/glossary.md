@@ -289,7 +289,10 @@ list`/`search` accept no such flag — see "Cross-cutting capabilities" above) t
   (the same fingerprint). Both identify the tool as the author and carry no decision; both make the
   comment present for a replay. `show` reports the second as a comment's `tool_reply`.
 - **Review digest** — the hash `review_submit` and `review_pending` return over a pending review's id,
-  body and every comment id and body; it changes on any edit to the review.
+  body and every comment id and body; it changes on any edit to the review. `review_publish` refuses a
+  request whose digest differs from the review's current one.
+- **Pending review / published review** — a review is **pending** until `review_publish` publishes it
+  and **published** after; only a PR is **draft**.
 - **Tool-owned review** — a pending review that `review_pending` reports `tool_owned`: every comment
   and the whole body are the tool's own and there is no other pending review.
 

@@ -18,7 +18,7 @@ import (
 
 // NewDispatchTable builds the pr capability's op-dispatch table for p:
 // show, list, files, and commits always; auth_status only when p also
-// implements pkg/provider.AuthChecker, and review_submit, review_pending and
+// implements pkg/provider.AuthChecker, and review_submit, review_publish, review_pending and
 // show_many only when p implements the matching optional interface, asserted via a type-check rather
 // than folded into the Provider interface (INV-AUTH-1). Every handler
 // passes p's returned error straight through unwrapped — a well-behaved
@@ -142,6 +142,22 @@ func NewDispatchTable(p Provider) scriptout.DispatchTable {
 					return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "decode review_submit args: "+err.Error())
 				}
 				return rs.SubmitReview(ctx, a)
+			},
+		}
+	}
+
+	// review_publish is an optional capability (same type-assert pattern):
+	// registered, and so listed in capabilities.ops, only for a provider
+	// implementing ReviewPublisher.
+	if rp, ok := p.(ReviewPublisher); ok {
+		table["review_publish"] = scriptout.OpHandler{
+			SchemaVersion: schema.PRSchemaVersion,
+			Handle: func(ctx context.Context, args json.RawMessage) (any, error) {
+				var a ReviewPublishRequest
+				if err := scriptout.Decode(args, &a); err != nil {
+					return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "decode review_publish args: "+err.Error())
+				}
+				return rp.PublishReview(ctx, a)
 			},
 		}
 	}

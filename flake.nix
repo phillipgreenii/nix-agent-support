@@ -21113,21 +21113,27 @@
                 assert
                   r.connectorOn.pages == [
                     "pg-connector-issue-list"
+                    "pg-connector-pr-review-publish"
                     "pg-desk-focus"
                   ];
                 assert
                   r.connectorOn.connectorSource
                   == "${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-issue-list.md";
+                assert
+                  r.connectorOn.reviewPublishSource
+                  == "${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-pr-review-publish.md";
                 assert r.connectorTldrOff.pages == [ ];
                 pkgs.runCommand "pg-desk-tldr-registration-ok" { } ''
                   for f in \
-                    ${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-issue-list.md; do
+                    ${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-issue-list.md \
+                    ${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-pr-review-publish.md; do
                     if [ ! -s "$f" ]; then
                       echo "missing or empty: $f" >&2
                       exit 1
                     fi
                   done
                   grep -q -- '--param' ${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-issue-list.md
+                  grep -q -- '--any-author' ${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-pr-review-publish.md
                   for f in \
                     ${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-focus.md \
                     ${pkgs.pg-desk}/share/bash-completion/completions/pg-desk \

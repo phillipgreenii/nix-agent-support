@@ -44,7 +44,7 @@
 //     answers cursor_expired) and the settle lifecycle over the engine and the
 //     group engine. A failure of either aborts startup.
 //  9. The ops are registered: pr list, auth_status, status (with the changes
-//     section), show, files, commits, review_pending, review_submit, search,
+//     section), show, files, commits, review_pending, review_submit, review_publish, search,
 //     list_activity, changes, changes_ack, refresh and explain (with the
 //     pending settle row and the last changes); ci auth_status, status,
 //     list_runs, get_logs, rerun_failed, changes, changes_ack, refresh and
@@ -610,6 +610,7 @@ func (d *daemon) start(ctx context.Context) error {
 	for op, h := range prread.Handlers(prread.Deps{Engine: engine, Sidecar: view, Watcher: prread.NewWatcher(chg, st, ent), Store: st}) {
 		d.rt.Register("pr", op, h)
 	}
+	d.rt.Register("pr", review.PublishOpName, review.PublishHandler(review.PublishDeps{Engine: engine, Provider: prov}))
 	d.rt.Register("pr", review.OpName, review.Handler(review.Deps{
 		Engine: engine, Provider: prov, Store: pstore,
 	}))

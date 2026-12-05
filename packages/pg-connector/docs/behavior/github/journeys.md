@@ -36,7 +36,8 @@ set.
   rerun failed runs through the daemon safely, so that a retry after an outage creates no duplicate
   and the next read reflects my write; and I want the result to carry a digest of the whole pending
   review and to say whether the review is entirely the tool's, so that I can tell it did not change
-  under me. _(→ `USECASE-GH-WRITE`; `INV-GH-FRESH-12`,
+  under me; and I want to publish the pending review as a separate second step that refuses when the
+  PR is not mine or the review changed since I read it. _(→ `USECASE-GH-WRITE`; `INV-GH-FRESH-12`,
   `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`.)_
 
 **Change consumer (`ACTOR-GH-CONSUMER`)**
@@ -185,7 +186,7 @@ Extensions:
   groups and returns at once, and reads when it needs them (`INV-GH-DIAG-3`).
 - A polling path never does either: it relies on the backend keeping the data fresh.
 
-### `USECASE-GH-WRITE` — save a pending review or rerun failed runs <!-- uuid: 5735f418-11cd-43ea-a039-41dd9835084d -->
+### `USECASE-GH-WRITE` — save or publish a pending review, or rerun failed runs <!-- uuid: 5735f418-11cd-43ea-a039-41dd9835084d -->
 
 **Actor:** `ACTOR-GH-CALLER`.
 **Level:** user-goal.
@@ -195,7 +196,7 @@ _Requires:_ `INV-GH-FRESH-12`, `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`, `INV-GH-FRE
 
 **Main success scenario.**
 
-1. The caller runs `review_submit` or `rerun_failed`.
+1. The caller runs `review_submit`, `review_publish` or `rerun_failed`.
 2. The daemon serializes the write with other writes to the same PR and reads the origin for the
    write's own preconditions.
 3. It performs the write at class 2.
@@ -204,6 +205,8 @@ _Requires:_ `INV-GH-FRESH-12`, `INV-GH-FRESH-11`, `INV-GH-BUDGET-4`, `INV-GH-FRE
    review it last read; a reply written with `tool_reply` carries the `pg-reply` marker); the next read
    of that group is current. A `review_submit` that wrote a reply also marks the conversation group
    stale. `review_pending` reports whether the review is `tool_owned`.
+   `review_publish` publishes the pending review with a `COMMENT` event and marks the pending and
+   conversation groups stale; it answers `published`, or `no_pending` when there was nothing to publish.
 
 Extensions:
 
@@ -211,6 +214,9 @@ Extensions:
   and a rerun of runs already re-running is a no-op answer, so nothing is duplicated.
 - A refresh that started before the write lands afterwards: it does not overwrite the newer content and
   logs no change.
+- `review_publish` finds the PR was not authored by the acting identity (and `any_author` was not set),
+  or the pending review's digest is not the caller's `review_digest`: it answers `not_own_pr` or
+  `digest_mismatch`, writes nothing, and the CLI exits with a distinct code for each.
 
 ### `USECASE-GH-DAEMON-DOWN` — read while the daemon is unreachable, and retry <!-- uuid: 107e37f2-b63a-4970-b1c1-bbdec677fe35 -->
 

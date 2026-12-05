@@ -131,4 +131,7 @@ Inheritance follows `INV-20`: where this set needs a different meaning it takes 
   `review_submit` writes, `pg-reply` on a reply written with `tool_reply`. Both reconcile the same way
   (`INV-GH-FRESH-12`).
 - **Review digest** — the hash over a pending review's id, body and every comment id and body that
-  `review_submit` and `review_pending` return (`INV-GH-FRESH-12`).
+  `review_submit` and `review_pending` return (`INV-GH-FRESH-12`); `review_publish` compares a caller's
+  digest against it.
+- **Pending review / published review** — a review is **pending** until `review_publish` publishes it
+  and **published** after; only a PR is **draft**.

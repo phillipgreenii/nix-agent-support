@@ -155,10 +155,10 @@ restated.
   every identity-scoped datum (pending reviews, results of queries that name the acting identity,
   and the view of the acting identity's posted reviews) and MUST record the switch in its log. The
   store MUST NOT hold a credential: the credential stays with the tool that holds it.
-- **`INV-GH-FRESH-12`** <!-- uuid: b141c9d9-f8ae-4945-95d5-ecc14eb25852 --> — The only writes are `review_submit` and
-  `rerun_failed`. A write MAY read the origin for its own preconditions, outside the cache. Writes to
+- **`INV-GH-FRESH-12`** <!-- uuid: b141c9d9-f8ae-4945-95d5-ecc14eb25852 --> — The only writes are `review_submit`,
+  `review_publish` and `rerun_failed`. A write MAY read the origin for its own preconditions, outside the cache. Writes to
   one PR MUST be serialized and writes to different PRs MAY run in parallel. After a success the
-  daemon MUST mark the group the write affects (pending for `review_submit`, runs for `rerun_failed`)
+  daemon MUST mark the group the write affects (pending for `review_submit`, pending and conversation for `review_publish`, runs for `rerun_failed`)
   stale and queue it at the write-invalidated class; a refresh that **started before** the write MUST
   NOT overwrite content stored after it and MUST NOT log a change from it. A client that retries after
   `unavailable` MUST NOT create a duplicate: a posted review comment already present MUST be
@@ -168,6 +168,13 @@ restated.
   reply appears in the thread `show` reports. `review_submit` MUST NOT submit the review; its
   result and `review_pending` MUST carry the whole-review `review_digest`, and `review_pending`
   MUST report whether the review is entirely the tool's (`tool_owned`).
+  `review_publish` is the separate second step that publishes the acting identity's pending review
+  (the review and its threads become published): it MUST send nothing but a `COMMENT` review event,
+  MUST refuse with `not_own_pr` a PR the acting identity did not author unless the request says
+  `any_author`, MUST refuse with `digest_mismatch` a request whose `review_digest` is not the review's
+  current digest, and MUST write nothing on either refusal. It MUST answer `no_pending` (not a
+  failure) when there is no pending review. An agent MUST NOT set `any_author` without the operator's
+  explicit approval.
 - **`INV-GH-FRESH-13`** <!-- uuid: 2f0bc0e6-4dd0-43ee-9603-469cbc8a9b13 --> — A `show` answer, and every entity of a `list`
   answer, MUST state the PR's stored **watched flag** as `entity_meta.watched`, read from the entity
   row at answer time, so a caller learns whether a PR is watched from the daemon and not from a copy

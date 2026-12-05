@@ -3,7 +3,8 @@
 // review_submit wire op, creating the review when there is none and appending
 // to it otherwise (contract 9.1 of the entity-change-flow design); pending
 // reads the acting identity's pending review back as a structured record
-// through the targeted review_pending wire op (contract 9.1a).
+// through the targeted review_pending wire op (contract 9.1a); publish
+// publishes that pending review through the targeted review_publish wire op.
 package cli
 
 import (
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/registry"
+	"github.com/phillipgreenii/x/exitcode"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/pr"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
@@ -29,6 +31,7 @@ func newPrReviewCmd() *cobra.Command {
 	}
 	reviewCmd.AddCommand(newPrReviewSubmitCmd())
 	reviewCmd.AddCommand(newPrReviewPendingCmd())
+	reviewCmd.AddCommand(newPrReviewPublishCmd())
 	return reviewCmd
 }
 
@@ -219,4 +222,91 @@ func humanizeReviewPending(raw json.RawMessage) (string, error) {
 		}
 	}
 	return s, nil
+}
+
+// Exit codes of "pr review publish" refusals. Both are in the application
+// range (exitcode.AppMin and up; AppMin itself is the unknown-op code), and
+// both mean nothing was written.
+const (
+	// exitPublishNotOwnPR: the PR was not authored by the acting identity.
+	exitPublishNotOwnPR = exitcode.AppMin + 1
+	// exitPublishDigestMismatch: the review changed since --review-digest.
+	exitPublishDigestMismatch = exitcode.AppMin + 2
+)
+
+// newPrReviewPublishCmd is "pr review publish <id>": an id-keyed targeted write
+// (dispatchWrite) that publishes the acting identity's pending review. It is
+// the second step after "pr review submit", which never publishes.
+func newPrReviewPublishCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use: "publish <id> [--review-digest D] [--any-author]",
+		Short: "Publish the acting identity's PENDING review (with its threads) on a PR; refuses a PR the identity did not author " +
+			"unless --any-author is given",
+		Long: "Publish the acting identity's pending review on a PR with a COMMENT review event (never an approval or a " +
+			"change request), which makes the review and every thread in it published. \"pr review submit\" only ever " +
+			"writes to the PENDING review; this command is the separate second step that publishes it.\n\n" +
+			"A published review is visible to everyone; it cannot be taken back to pending. Only PRs are \"draft\": a review " +
+			"is either pending or published.\n\n" +
+			"Refusals write nothing and exit with a distinct code: not_own_pr (exit 21) when the PR was not authored by the " +
+			"acting identity and --any-author was not given, and digest_mismatch (exit 22) when --review-digest is given " +
+			"and the pending review's review_digest is now different (the review changed since it was read). " +
+			"Having no pending review is not a failure: the output's status is no_pending and the exit code is 0. " +
+			"On success the status is published and the exit code is 0.\n\n" +
+			"An agent MUST NOT pass --any-author without the operator's explicit approval.",
+		Args: cobra.ExactArgs(1),
+	}
+	backendFlag := addBackendFlag(cmd, "pin to exactly this backend, skipping the multi-instance try-each resolution policy")
+	digest := cmd.Flags().String("review-digest", "", "refuse (digest_mismatch) unless the pending review's review_digest is exactly this")
+	anyAuthor := cmd.Flags().Bool("any-author", false,
+		"publish even when the acting identity did not author the PR; an agent MUST NOT pass this without the operator's explicit approval")
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		reg, err := registry.LoadRegistry()
+		if err != nil {
+			return reportPrTargetedOutcome(cmd, nil, err, humanizeReviewPublish)
+		}
+		wireArgs := map[string]any{"id": args[0]}
+		if *digest != "" {
+			wireArgs["review_digest"] = *digest
+		}
+		if *anyAuthor {
+			wireArgs["any_author"] = true
+		}
+		resp, dispatchErr := dispatchWrite(cmd.Context(), reg, "pr", "review_publish", args[0], wireArgs, *backendFlag)
+		if err := reportPrTargetedOutcome(cmd, resp, dispatchErr, humanizeReviewPublish); err != nil {
+			return err
+		}
+		if resp != nil && dispatchErr == nil {
+			var r pr.ReviewPublishResult
+			if scriptout.Decode(resp.Result, &r) == nil {
+				switch r.Status {
+				case pr.PublishStatusNotOwnPR:
+					return &exitError{code: exitPublishNotOwnPR}
+				case pr.PublishStatusDigestMismatch:
+					return &exitError{code: exitPublishDigestMismatch}
+				}
+			}
+		}
+		return nil
+	}
+	return cmd
+}
+
+// humanizeReviewPublish formats a review_publish result for human display. The
+// status is authoritative.
+func humanizeReviewPublish(raw json.RawMessage) (string, error) {
+	var r pr.ReviewPublishResult
+	if err := scriptout.Decode(raw, &r); err != nil {
+		return "", err
+	}
+	switch r.Status {
+	case pr.PublishStatusPublished:
+		return fmt.Sprintf("published: review %s (as of %s)", r.ReviewID, r.AsOf), nil
+	case pr.PublishStatusNoPending:
+		return fmt.Sprintf("no_pending: there is no pending review to publish (as of %s)", r.AsOf), nil
+	case pr.PublishStatusNotOwnPR:
+		return fmt.Sprintf("not_own_pr: the PR was authored by %s, not by %s; nothing was written (as of %s)", r.PRAuthor, r.Viewer, r.AsOf), nil
+	case pr.PublishStatusDigestMismatch:
+		return fmt.Sprintf("digest_mismatch: review %s changed since the given digest (now %s); nothing was written (as of %s)", r.ReviewID, r.ReviewDigest, r.AsOf), nil
+	}
+	return fmt.Sprintf("%s: review %s (as of %s)", r.Status, r.ReviewID, r.AsOf), nil
 }
