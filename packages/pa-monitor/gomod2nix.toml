@@ -2,7 +2,7 @@ schema = 3
 cachePackages = [
   'github.com/BurntSushi/toml',
   'github.com/aymanbagabas/go-osc52/v2',
-  'github.com/cenkalti/backoff/v5',
+  'github.com/cenkalti/backoff/v7',
   'github.com/cespare/xxhash/v2',
   'github.com/charmbracelet/bubbletea',
   'github.com/charmbracelet/colorprofile',
@@ -32,6 +32,7 @@ cachePackages = [
   'github.com/phillipgreenii/claude-transcript',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client/clienttest',
+  'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen',
   'github.com/phillipgreenii/x/exitcode',
   'github.com/phillipgreenii/x/gitclient',
@@ -40,6 +41,9 @@ cachePackages = [
   'github.com/phillipgreenii/x/jsonllogger',
   'github.com/phillipgreenii/x/lifecycle',
   'github.com/phillipgreenii/x/pprofserver',
+  'github.com/phillipgreenii/x/scrapesnap',
+  'github.com/phillipgreenii/x/scrapesnap/otelsnap',
+  'github.com/phillipgreenii/x/scrapesnap/scrapetest',
   'github.com/remyoudompheng/bigfft',
   'github.com/rivo/uniseg',
   'github.com/xo/terminfo',
@@ -66,10 +70,9 @@ cachePackages = [
   'go.opentelemetry.io/otel/sdk/metric/metricdata',
   'go.opentelemetry.io/otel/sdk/resource',
   'go.opentelemetry.io/otel/semconv/v1.37.0',
-  'go.opentelemetry.io/otel/semconv/v1.37.0/rpcconv',
-  'go.opentelemetry.io/otel/semconv/v1.43.0',
-  'go.opentelemetry.io/otel/semconv/v1.43.0/otelconv',
-  'go.opentelemetry.io/otel/semconv/v1.43.0/rpcconv',
+  'go.opentelemetry.io/otel/semconv/v1.45.0',
+  'go.opentelemetry.io/otel/semconv/v1.45.0/otelconv',
+  'go.opentelemetry.io/otel/semconv/v1.45.0/rpcconv',
   'go.opentelemetry.io/otel/trace',
   'go.opentelemetry.io/otel/trace/embedded',
   'go.opentelemetry.io/otel/trace/noop',
@@ -184,29 +187,29 @@ cachePackages = [
     version = 'v2.0.1'
     hash = 'sha256-6Bp0jBZ6npvsYcKZGHHIUSVSTAMEyieweAX2YAKDjjg='
 
-  [mod.'github.com/cenkalti/backoff/v5']
-    version = 'v5.0.3'
-    hash = 'sha256-bKq43PPD8RM6e7HePxHaO27traqm76bkvHcTVTQ+jeY='
+  [mod.'github.com/cenkalti/backoff/v7']
+    version = 'v7.0.3'
+    hash = 'sha256-sM0llrONocNF4l69xZimw1E4k/Man6yDQBvlEsHVTDc='
 
   [mod.'github.com/cespare/xxhash/v2']
     version = 'v2.3.0'
     hash = 'sha256-7hRlwSR+fos1kx4VZmJ/7snR7zHh8ZFKX+qqqqGcQpY='
 
   [mod.'github.com/charmbracelet/bubbletea']
-    version = 'v1.3.10'
-    hash = 'sha256-7wr85TLszu1CHNEMv+o4w+r24Z0xdzCgecPv+ZtRX/A='
+    version = 'v1.3.11'
+    hash = 'sha256-ifK4TCpEyVv9lqwHt6pTkY0D035qJo4Hfz5e1ojtGwA='
 
   [mod.'github.com/charmbracelet/colorprofile']
     version = 'v0.4.3'
     hash = 'sha256-y+QDUxGOKhugEMQLRUTZYT2C+wKqYHnMLJ44jbh7+JA='
 
   [mod.'github.com/charmbracelet/lipgloss']
-    version = 'v1.1.0'
-    hash = 'sha256-RHsRT2EZ1nDOElxAK+6/DC9XAaGVjDTgPvRh3pyCfY4='
+    version = 'v1.1.1'
+    hash = 'sha256-5DxLc8vWXt3iTI8RCfczzm8E2YPlSrzZGnH8T4n87TM='
 
   [mod.'github.com/charmbracelet/x/ansi']
-    version = 'v0.11.10'
-    hash = 'sha256-4aoB3vRIZuPc54aXAK+1VRhM1+tkLFlmXl7wEBHyQUw='
+    version = 'v0.12.0'
+    hash = 'sha256-T6zJOO2fW3ZPJCBpiUWQ8ac+7U/zY9Rz7P+AP+tewmA='
 
   [mod.'github.com/charmbracelet/x/cellbuf']
     version = 'v0.0.15'
@@ -281,16 +284,16 @@ cachePackages = [
     hash = 'sha256-hGo275DJlyLtcifSLpWnk8jardOksdeX9lH4lBeE3gI='
 
   [mod.'github.com/ncruces/go-strftime']
-    version = 'v1.1.0'
-    hash = 'sha256-Q8VG+Tvb9/dr6p/wLbHwe4Myk8e+dtbVSlgoCfE6t3M='
+    version = 'v1.2.0'
+    hash = 'sha256-SOQ2o4l6S2yP5yJ4fdEfjUlV81oxjTsqTJz+LdgJkt0='
 
   [mod.'github.com/petermattis/goid']
-    version = 'v0.0.0-20261109124353-7cfa343ad0ab'
-    hash = 'sha256-dN8CtVKAPLXCY9bp+dnfK79burK5PttvBBJ1pTC2aU0='
+    version = 'v0.0.0-20261202000921-637b57f4e54c'
+    hash = 'sha256-oEa6iIN9g/hjI8K2VW/8UIVHrCaVaXQ+4L6j61fzaJQ='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261202200524-ad890dd75e82'
-    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
+    version = 'v0.0.0-20261206033024-764ea2d53d1e'
+    hash = 'sha256-wntoZQFMT7F9jY58eLhjZVVHGoEKEaLEbrfIjZ+aGKM='
 
   [mod.'github.com/remyoudompheng/bigfft']
     version = 'v0.0.0-20230129092748-24d4a6f8daec'
@@ -309,48 +312,48 @@ cachePackages = [
     hash = 'sha256-i530CbIIoE/c0L+iL/sc41sfpxdVVqIXYu1Y5/z5vCU='
 
   [mod.'go.opentelemetry.io/auto/sdk']
-    version = 'v1.2.1'
-    hash = 'sha256-73bFYhnxNf4SfeQ52ebnwOWywdQbqc9lWawCcSgofvE='
+    version = 'v1.2.2'
+    hash = 'sha256-x5epx/sIXtSnyiazTd5LPNGzC+VznnxBmzuI0gR26Ig='
 
   [mod.'go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc']
-    version = 'v0.72.0'
-    hash = 'sha256-VrHgwDwPBZJi9QFcnAJAA90HpCvmN92YcIl3rkMm3jg='
+    version = 'v0.73.0'
+    hash = 'sha256-Ck8Wb9MuHtALxukjEKgKDJlJ5Hsu/XkjqBOJYsXUFRM='
 
   [mod.'go.opentelemetry.io/otel']
-    version = 'v1.47.0'
-    hash = 'sha256-D4dSqVH4J9tKmnQWZFANTZ3+frHUjFIgcsvJWPSwuU4='
+    version = 'v1.48.0'
+    hash = 'sha256-XubZAHzCVRp9eaS0iPqhKfKvspscOOL83HW4OrjU3sQ='
 
   [mod.'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc']
-    version = 'v0.23.0'
-    hash = 'sha256-IdWZ/L8rTlqFqwU7KVQKpU00JLzoPBC5gvUqdyXLksc='
+    version = 'v0.24.0'
+    hash = 'sha256-C8z4ABDxL1QSWRyVU2egggo6aWgB4aGOHvpJcvdltn4='
 
   [mod.'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc']
-    version = 'v1.47.0'
-    hash = 'sha256-Yj9DuOROQ5f35XcAtPzr5AyI0EXVcCvGkFX/OdRMJ9k='
+    version = 'v1.48.0'
+    hash = 'sha256-wZWlJZRWPY0+s3AxI9u+YKx4RcSehWMD+hlCLlmThdQ='
 
   [mod.'go.opentelemetry.io/otel/log']
-    version = 'v1.47.0'
-    hash = 'sha256-hYCHFuMmSSrMlyChIOEZMLuGYubF8IKkFLPC9yuVXdw='
+    version = 'v1.48.0'
+    hash = 'sha256-uflKixpOHEkhTjIylKUVuySP0OidOineACyp0q3YqNg='
 
   [mod.'go.opentelemetry.io/otel/metric']
-    version = 'v1.47.0'
-    hash = 'sha256-ZKgYAoUSGUrI/u2qctou/GVlgJ0Kd9aMEVxudopPfFQ='
+    version = 'v1.48.0'
+    hash = 'sha256-Tt8TM+DBZKyqb4ceDC+wVpxbFd7Yb+UlhyFsdQOuPvk='
 
   [mod.'go.opentelemetry.io/otel/sdk']
-    version = 'v1.47.0'
-    hash = 'sha256-f9JqSocWeQUExdeAcTvoGuJ9GeQ9KGyeDsLcsYRRu54='
+    version = 'v1.48.0'
+    hash = 'sha256-5IT9ZABG6hmZtU999LIR8/kIx2wjCwrb+nXZLPTSFeU='
 
   [mod.'go.opentelemetry.io/otel/sdk/log']
-    version = 'v1.47.0'
-    hash = 'sha256-EakD3iIdS1Ym06EgUO/jlONxsE3a0tapHfjmfBMV5DA='
+    version = 'v1.48.0'
+    hash = 'sha256-XAltMuglUbqhTWdmnvx1Cfv8cip1b7QSgMqvsiJfgRI='
 
   [mod.'go.opentelemetry.io/otel/sdk/metric']
-    version = 'v1.47.0'
-    hash = 'sha256-DOrHpQS/i8JmbK6NbfK9bjyYsq5AQ9cGfiQmSpBqV4A='
+    version = 'v1.48.0'
+    hash = 'sha256-9XHbd9VbRi3SLXyOkzJBlOkvm0rTJ8RAZR+uDr9YpbE='
 
   [mod.'go.opentelemetry.io/otel/trace']
-    version = 'v1.47.0'
-    hash = 'sha256-W0eb1RPyxX7WUXrQIg9+da00P46fRUlL2S1kgFOvAM0='
+    version = 'v1.48.0'
+    hash = 'sha256-07yT8Oig1dnepuTetKWvd+TSiNEkx0J3auJNaNkpbvs='
 
   [mod.'go.opentelemetry.io/proto/otlp']
     version = 'v1.11.1'
@@ -373,11 +376,11 @@ cachePackages = [
     hash = 'sha256-dTeEJZSwSLJ5jumnR+JjT4gSpXW6E22IxT0aCrcf2vQ='
 
   [mod.'google.golang.org/genproto/googleapis/api']
-    version = 'v0.0.0-20261118205021-e6950dcf398d'
-    hash = 'sha256-m7LuG0iABzA5uDG5LSDaZ+cBBy3SWpkaR8OiRxiHnX8='
+    version = 'v0.0.0-20261202194610-22e8acf14972'
+    hash = 'sha256-MdcYf84AdxTLShJMpb9QbUMWMOWf37ayB2WL7Ub/1d0='
 
   [mod.'google.golang.org/genproto/googleapis/rpc']
-    version = 'v0.0.0-20261118205021-e6950dcf398d'
+    version = 'v0.0.0-20261202194610-22e8acf14972'
     hash = 'sha256-qBJJ3Go2HqyEE+jp6FMafhXbMBbA/PIXvbdROnLPAYA='
 
   [mod.'google.golang.org/grpc']
@@ -389,17 +392,17 @@ cachePackages = [
     hash = 'sha256-MKd0AdkWEe2A79mGPzOY5I76nMqTsGJKQNPJOKyOwkQ='
 
   [mod.'modernc.org/libc']
-    version = 'v1.82.2'
-    hash = 'sha256-slFCjEKrdBba6qXI1Egiog9QAGptoHH7Up3qsSwlVd8='
+    version = 'v1.83.0'
+    hash = 'sha256-RB2izinToGDuaH2ja07+88sfk8ODiew+6tdLclgawOw='
 
   [mod.'modernc.org/mathutil']
     version = 'v1.7.1'
     hash = 'sha256-COZ5rF2GhQVR1r6a0DanJ8qwQ94JSKdQxTMWrDzE0Cc='
 
   [mod.'modernc.org/memory']
-    version = 'v1.13.0'
-    hash = 'sha256-aY3vzZt4lOOjKwe9Ox4dwsGsNuIzY3KrcOsD2p/6i08='
+    version = 'v1.13.1'
+    hash = 'sha256-traPqNKn5LSGcT6mJoVF6rctAb1VGgFX7VdFfKxWRWA='
 
   [mod.'modernc.org/sqlite']
-    version = 'v1.62.0'
-    hash = 'sha256-S1fI0x4COR22J9gqNWZo8snnV3SxrPtU+3HR9XiMykg='
+    version = 'v1.64.0'
+    hash = 'sha256-LSh8i9CtcyjpMQlKz1p8O79ae7SiE0cgBK1mSdcIxGQ='
