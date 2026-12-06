@@ -5,8 +5,10 @@
 # warnings, home.homeDirectory, home.file, xdg.configFile) and stubbed
 # platforms. Consumed by checks.<system>.test-pg-claude-code-recorder-hm-launchd,
 # which also builds the rendered configs (the module's build-time check runs the
-# real binary on them), reads the rendered TOML back, and runs the rendered
-# launchd command under `env -i` against throwaway directories.
+# real binary on them), reads the rendered TOML back, runs the offline `status`
+# under `env -i` and runs the rendered launchd command against a fake binary; and
+# by integration-checks.pg-claude-code-recorder-hm-live (on demand only), which
+# runs that command against the real daemon in throwaway directories.
 #
 # The control module (phase 8) is not declared in this flake: the controlStateDir
 # coupling is exercised with a STUB option set declared here.
@@ -492,7 +494,7 @@ let
       );
   };
 
-  # What the live run reads: the rendered config with example dirs the shell
+  # What both consumers run: the rendered config with example dirs the shell
   # rewrites to a throwaway root, and the entry's own command text.
   liveCase = case darwin {
     daemon.enable = true;

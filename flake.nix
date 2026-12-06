@@ -20130,10 +20130,13 @@
               # registry is the shared STUB, tests/launchd-registry-stub.nix; the control
               # module is a stub option). This check then builds the rendered configs (the
               # module's build-time check runs the REAL binary on them), rejects a bad
-              # duration with the same command, reads the rendered TOML back, and runs the
-              # rendered launchd command under `env -i` against throwaway directories: the
-              # real daemon starts, `status --json` answers from it, and `coverage --json`
-              # reports the control state directory's ends/ root. Nothing is applied.
+              # duration with the same command, reads the rendered TOML back, and checks
+              # that the entry is the serve command. Its runs are single, short processes:
+              # the offline `status --json` under `env -i` with the rendered config (no
+              # daemon: exit 3, "down"), and the rendered launchd wrapper against a FAKE
+              # binary (its exit-code mapping and SIGTERM forwarding). It starts no daemon;
+              # the live daemon run and the real exit-20 refusals are on demand in
+              # integration-checks.pg-claude-code-recorder-hm-live. Nothing is applied.
               test-pg-claude-code-recorder-hm-launchd =
                 let
                   r = import ./tests/pg-claude-code-recorder-hm-launchd.nix {
@@ -20151,7 +20154,6 @@
                       pkgs.gnugrep
                       pkgs.gnused
                       pkgs.bash
-                      pkgs.sqlite
                     ];
                   }
                   ''
@@ -20177,71 +20179,70 @@
                       --socket "$TMPDIR/absent.sock" >out.txt 2>&1 || rc=$?
                     [ "$rc" = 7 ] || { echo "FAIL: a bad duration exited $rc, want 7:" >&2; cat out.txt >&2; exit 1; }
 
-                    # ---- the live trigger: the rendered command, under env -i
+                    # ---- the rendered command and config, in a throwaway root
                     w=$TMPDIR/w
                     mkdir -p "$w/claude" "$w/control/ends" "$w/h"
                     sed "s#/example/live#$w#g" ${r.live.configFile} > "$w/config.toml"
                     printf '%s' ${lib.escapeShellArg r.live.script} > entry.sh
                     grep -q '^${bin} serve --config ${r.live.configFile} --shutdown-deadline 8s --pprof &$' entry.sh \
                       || { echo "entry is not the serve command: $(cat entry.sh)" >&2; exit 1; }
-                    sed "s#${r.live.configFile}#$w/config.toml#" entry.sh > entry.live.sh
 
+                    # ---- offline status under env -i: the rendered config loads and, with no
+                    # daemon, reads as down (exit 3). stdout only: with --json the error
+                    # object goes to stderr.
                     envs=(PATH=${lib.makeBinPath [ pkgs.coreutils ]} HOME="$w/h" XDG_STATE_HOME="$w/xs")
-                    ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.live.sh" ) >"$w/daemon.out" 2>&1 &
-                    pid=$!
+                    rc=0
+                    ( cd / && exec env -i "''${envs[@]}" ${bin} status --json --config "$w/config.toml" ) \
+                      >"$w/status.json" 2>"$w/status.err" || rc=$?
+                    [ "$rc" = 3 ] || { echo "FAIL: offline status exited $rc, want 3:" >&2; cat "$w/status.json" "$w/status.err" >&2; exit 1; }
+                    jq -e '.short == "down"' "$w/status.json" >/dev/null \
+                      || { echo "FAIL: offline status is not down:" >&2; cat "$w/status.json" "$w/status.err" >&2; exit 1; }
 
-                    ok=
-                    for _ in $(seq 1 100); do
-                      if ! kill -0 "$pid" 2>/dev/null; then
-                        echo "the rendered command exited before answering:" >&2
-                        cat "$w/daemon.out" >&2
-                        exit 1
-                      fi
-                      env -i "''${envs[@]}" ${bin} status --json --config "$w/config.toml" > "$w/status.json" 2>/dev/null || true
-                      if jq -e '.short != "down" and .protocol_version >= 1' "$w/status.json" >/dev/null 2>&1; then
-                        ok=1
-                        break
-                      fi
-                      sleep 0.2
+                    # ---- the wrapper's exit mapping, against a fake binary: only exit 20
+                    # (schema_rebuild_required) becomes 0
+                    printf '#!%s\nexit "$(cat %s)"\n' ${pkgs.bash}/bin/bash "$w/code" > "$w/stub-exit"
+                    chmod +x "$w/stub-exit"
+                    sed "s#${bin}#$w/stub-exit#" entry.sh > entry.exit.sh
+                    grep -q "^$w/stub-exit serve " entry.exit.sh \
+                      || { echo "the fake binary was not substituted: $(cat entry.exit.sh)" >&2; exit 1; }
+                    for pair in 0:0 3:3 7:7 10:10 20:0 21:21; do
+                      echo "''${pair%:*}" > "$w/code"
+                      rc=0
+                      ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.exit.sh" ) >"$w/exit.out" 2>&1 || rc=$?
+                      [ "$rc" = "''${pair#*:}" ] \
+                        || { echo "FAIL: daemon exit ''${pair%:*}: the wrapper exited $rc, want ''${pair#*:}:" >&2; cat "$w/exit.out" >&2; exit 1; }
                     done
-                    if [ -z "$ok" ]; then
-                      echo "no status answer from the daemon the rendered command started:" >&2
-                      cat "$w/status.json" "$w/daemon.out" >&2
-                      kill "$pid" 2>/dev/null || true
-                      exit 1
-                    fi
 
-                    # coverage reports the control directory's ends/ root (controlStateDir
-                    # reached the daemon through the rendered config)
-                    env -i "''${envs[@]}" ${bin} coverage --json --allow-partial --config "$w/config.toml" > "$w/coverage.json" \
-                      || { echo "coverage failed" >&2; cat "$w/coverage.json" "$w/daemon.out" >&2; kill "$pid"; exit 1; }
-                    jq -e --arg ends "$w/control/ends" '[.roots[].path] | index($ends) != null' "$w/coverage.json" >/dev/null \
-                      || { echo "coverage did not report the ends/ root:" >&2; cat "$w/coverage.json" >&2; kill "$pid"; exit 1; }
-
-                    # the --pprof flag took effect: the socket is in XDG_STATE_HOME, not stateDir
-                    [ -S "$w/xs/pg-claude-code-recorder/pprof.sock" ] \
-                      || { echo "no pprof socket" >&2; ls -R "$w/xs" >&2; kill "$pid"; exit 1; }
-
-                    kill -TERM "$pid"
+                    # ---- SIGTERM forwarding. The stub sleeps in the background (a foreground
+                    # sleep would delay its trap) and takes a moment to stop, as the daemon does.
+                    {
+                      printf '#!%s\n' ${pkgs.bash}/bin/bash
+                      printf "trap 'touch %s; sleep 0.5; exit 0' TERM\n" "$w/marker"
+                      printf '%s\n' "trap 'kill \$! 2>/dev/null' EXIT"
+                      printf 'sleep 1000 &\n: > %s\nwait\n' "$w/ready"
+                    } > "$w/stub-term"
+                    chmod +x "$w/stub-term"
+                    sed "s#${bin}#$w/stub-term#" entry.sh > entry.term.sh
+                    grep -q "^$w/stub-term serve " entry.term.sh \
+                      || { echo "the fake binary was not substituted: $(cat entry.term.sh)" >&2; exit 1; }
+                    ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.term.sh" ) >"$w/term.out" 2>&1 &
+                    pid=$!
+                    for _ in $(seq 1 100); do
+                      [ -e "$w/ready" ] && break
+                      sleep 0.1
+                    done
+                    [ -e "$w/ready" ] || { echo "FAIL: the fake daemon never became ready:" >&2; cat "$w/term.out" >&2; kill -KILL "$pid" 2>/dev/null || true; exit 1; }
+                    # the wrapper installs its trap only after starting the child, so wait
+                    # before each send and repeat until the child saw the signal
+                    for _ in $(seq 1 100); do
+                      sleep 0.1
+                      [ -e "$w/marker" ] && break
+                      kill -TERM "$pid" 2>/dev/null || break
+                    done
+                    [ -e "$w/marker" ] || { echo "FAIL: SIGTERM was not forwarded to the daemon:" >&2; cat "$w/term.out" >&2; kill -KILL "$pid" 2>/dev/null || true; exit 1; }
                     rc=0
                     wait "$pid" || rc=$?
-                    [ "$rc" = 0 ] || { echo "SIGTERM exit = $rc" >&2; cat "$w/daemon.out" >&2; exit 1; }
-
-                    # ---- the refusal: an older index.db schema makes `serve` exit 20
-                    # (schema_rebuild_required); the rendered command must then exit 0 so
-                    # KeepAlive = { SuccessfulExit = false; } does not restart it
-                    sqlite3 "$w/state/index.db" "UPDATE meta SET value = CAST(value AS INTEGER) - 1 WHERE key = 'schema_version'" \
-                      || { echo "cannot age the index.db schema" >&2; ls -R "$w/state" >&2; exit 1; }
-                    rc=0
-                    ( cd / && exec env -i "''${envs[@]}" ${bin} serve --config "$w/config.toml" ) >"$w/refused.out" 2>&1 || rc=$?
-                    [ "$rc" = 20 ] || { echo "serve on an older schema exited $rc, want 20:" >&2; cat "$w/refused.out" >&2; exit 1; }
-                    grep -q schema_rebuild_required "$w/refused.out" \
-                      || { echo "no schema_rebuild_required event:" >&2; cat "$w/refused.out" >&2; exit 1; }
-                    rc=0
-                    ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.live.sh" ) >"$w/wrapped.out" 2>&1 || rc=$?
-                    [ "$rc" = 0 ] || { echo "the rendered command exited $rc on a refusal, want 0:" >&2; cat "$w/wrapped.out" >&2; exit 1; }
-                    grep -q schema_rebuild_required "$w/wrapped.out" \
-                      || { echo "wrapped run did not refuse:" >&2; cat "$w/wrapped.out" >&2; exit 1; }
+                    [ "$rc" = 0 ] || { echo "FAIL: SIGTERM exit = $rc, want 0:" >&2; cat "$w/term.out" >&2; exit 1; }
                     touch $out
                   '';
 
@@ -22556,6 +22557,101 @@
                     runHook postBuild
                   '';
                 });
+
+            # pg-claude-code-recorder HM module, LIVE tier. ON DEMAND ONLY: build it by hand
+            # (`nix build --no-link .#integration-checks.pg-claude-code-recorder-hm-live`).
+            # It MUST NOT be wired into any hook, run-unit-tests, pre-land or land gate
+            # (V-4; phillipg-nix-repo-base ADR 0024). Runs the rendered launchd command under
+            # `env -i` against throwaway directories: the real daemon starts, `status --json`
+            # answers from it, `coverage --json` reports the control state directory's ends/
+            # root, the pprof socket appears and SIGTERM stops it with exit 0. Then an older
+            # index.db schema makes `serve` exit 20, and the rendered command exit 0.
+            pg-claude-code-recorder-hm-live =
+              let
+                r = import ./tests/pg-claude-code-recorder-hm-launchd.nix {
+                  inherit lib pkgs launchdBackgroundBand;
+                };
+                bin = "${r.live.package}/bin/pg-claude-code-recorder";
+              in
+              pkgs.runCommand "pg-claude-code-recorder-hm-live"
+                {
+                  nativeBuildInputs = [
+                    r.live.package
+                    pkgs.jq
+                    pkgs.coreutils
+                    pkgs.gnugrep
+                    pkgs.gnused
+                    pkgs.bash
+                    pkgs.sqlite
+                  ];
+                }
+                ''
+                  # ---- the live trigger: the rendered command, under env -i
+                  export HOME=$TMPDIR
+                  w=$TMPDIR/w
+                  mkdir -p "$w/claude" "$w/control/ends" "$w/h"
+                  sed "s#/example/live#$w#g" ${r.live.configFile} > "$w/config.toml"
+                  printf '%s' ${lib.escapeShellArg r.live.script} > entry.sh
+                  sed "s#${r.live.configFile}#$w/config.toml#" entry.sh > entry.live.sh
+
+                  envs=(PATH=${lib.makeBinPath [ pkgs.coreutils ]} HOME="$w/h" XDG_STATE_HOME="$w/xs")
+                  ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.live.sh" ) >"$w/daemon.out" 2>&1 &
+                  pid=$!
+
+                  ok=
+                  for _ in $(seq 1 100); do
+                    if ! kill -0 "$pid" 2>/dev/null; then
+                      echo "the rendered command exited before answering:" >&2
+                      cat "$w/daemon.out" >&2
+                      exit 1
+                    fi
+                    env -i "''${envs[@]}" ${bin} status --json --config "$w/config.toml" > "$w/status.json" 2>/dev/null || true
+                    if jq -e '.short != "down" and .protocol_version >= 1' "$w/status.json" >/dev/null 2>&1; then
+                      ok=1
+                      break
+                    fi
+                    sleep 0.2
+                  done
+                  if [ -z "$ok" ]; then
+                    echo "no status answer from the daemon the rendered command started:" >&2
+                    cat "$w/status.json" "$w/daemon.out" >&2
+                    kill "$pid" 2>/dev/null || true
+                    exit 1
+                  fi
+
+                  # coverage reports the control directory's ends/ root (controlStateDir
+                  # reached the daemon through the rendered config)
+                  env -i "''${envs[@]}" ${bin} coverage --json --allow-partial --config "$w/config.toml" > "$w/coverage.json" \
+                    || { echo "coverage failed" >&2; cat "$w/coverage.json" "$w/daemon.out" >&2; kill "$pid"; exit 1; }
+                  jq -e --arg ends "$w/control/ends" '[.roots[].path] | index($ends) != null' "$w/coverage.json" >/dev/null \
+                    || { echo "coverage did not report the ends/ root:" >&2; cat "$w/coverage.json" >&2; kill "$pid"; exit 1; }
+
+                  # the --pprof flag took effect: the socket is in XDG_STATE_HOME, not stateDir
+                  [ -S "$w/xs/pg-claude-code-recorder/pprof.sock" ] \
+                    || { echo "no pprof socket" >&2; ls -R "$w/xs" >&2; kill "$pid"; exit 1; }
+
+                  kill -TERM "$pid"
+                  rc=0
+                  wait "$pid" || rc=$?
+                  [ "$rc" = 0 ] || { echo "SIGTERM exit = $rc" >&2; cat "$w/daemon.out" >&2; exit 1; }
+
+                  # ---- the refusal: an older index.db schema makes `serve` exit 20
+                  # (schema_rebuild_required); the rendered command must then exit 0 so
+                  # KeepAlive = { SuccessfulExit = false; } does not restart it
+                  sqlite3 "$w/state/index.db" "UPDATE meta SET value = CAST(value AS INTEGER) - 1 WHERE key = 'schema_version'" \
+                    || { echo "cannot age the index.db schema" >&2; ls -R "$w/state" >&2; exit 1; }
+                  rc=0
+                  ( cd / && exec env -i "''${envs[@]}" ${bin} serve --config "$w/config.toml" ) >"$w/refused.out" 2>&1 || rc=$?
+                  [ "$rc" = 20 ] || { echo "serve on an older schema exited $rc, want 20:" >&2; cat "$w/refused.out" >&2; exit 1; }
+                  grep -q schema_rebuild_required "$w/refused.out" \
+                    || { echo "no schema_rebuild_required event:" >&2; cat "$w/refused.out" >&2; exit 1; }
+                  rc=0
+                  ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.live.sh" ) >"$w/wrapped.out" 2>&1 || rc=$?
+                  [ "$rc" = 0 ] || { echo "the rendered command exited $rc on a refusal, want 0:" >&2; cat "$w/wrapped.out" >&2; exit 1; }
+                  grep -q schema_rebuild_required "$w/wrapped.out" \
+                    || { echo "wrapped run did not refuse:" >&2; cat "$w/wrapped.out" >&2; exit 1; }
+                  touch $out
+                '';
 
             # pg-claude-code-recorder INTEGRATION tier. ON DEMAND ONLY: build it by hand
             # (`nix build .#integration-checks.pg-claude-code-recorder-integration-tests`).

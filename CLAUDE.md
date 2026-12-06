@@ -336,7 +336,10 @@ suffixes the label, agent name, log directory, config path and pprof socket for 
 `options.phillipgreenii.programs ? pg-claude-control`), with an assertion on a mismatch. Linux has no
 supervisor: no entry, one warning (raise `fs.inotify.max_user_watches`). Check:
 `test-pg-claude-code-recorder-hm-launchd` (`tests/pg-claude-code-recorder-hm-launchd.nix`), which also runs the
-rendered command under `env -i` against throwaway directories.
+offline `status --json` under `env -i` with the rendered config and the rendered wrapper against a fake binary
+(exit-code mapping, SIGTERM forwarding); it starts no daemon. On demand only,
+`integration-checks.pg-claude-code-recorder-hm-live` runs the rendered command under `env -i` against throwaway
+directories (the real daemon) and the real exit-20 refusals.
 
 The module owns the shutdown deadline (8 s): it passes `--shutdown-deadline` to `serve` and derives `ExitTimeOut` from it (deadline plus a 7 s margin, asserted within launchd's 60 s clamp, and checked by the eval test); see the README "Shutdown" section.
 
