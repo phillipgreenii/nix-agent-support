@@ -17,7 +17,8 @@ func TestExitForFollowsTheDocumentedMapping(t *testing.T) {
 		ErrBehind: 5, ErrWaitTimeout: 6, ErrQueryTimeout: 6, ErrBadConfig: 7,
 		ErrRemovalDisabled: 8, ErrBusy: 9, ErrHeldByLive: 9,
 		ErrCursorExpired: 11, ErrTargetExists: 11, ErrSchemaRebuildRequired: 20,
-		ErrInternal: 1, "something_new": 1,
+		ErrJournalNewer: 21,
+		ErrInternal:     1, "something_new": 1,
 	} {
 		if got := ExitFor(name); got != want {
 			t.Errorf("ExitFor(%s) = %d, want %d", name, got, want)
@@ -103,10 +104,13 @@ func TestExitCodesAreSharedOrAppRange(t *testing.T) {
 	if !exitcode.IsAppSpecific(ExitSchemaRebuild) {
 		t.Fatalf("ExitSchemaRebuild %d is outside the app range", ExitSchemaRebuild)
 	}
+	if !exitcode.IsAppSpecific(ExitJournalNewer) {
+		t.Fatalf("ExitJournalNewer %d is outside the app range", ExitJournalNewer)
+	}
 	for _, name := range []string{
 		ErrBadRequest, ErrUsage, ErrUnavailable, ErrDaemonOffline, ErrNotFound, ErrBusy, ErrBehind,
 		ErrWaitTimeout, ErrQueryTimeout, ErrCursorExpired, ErrRemovalDisabled, ErrTargetExists, ErrHeldByLive,
-		ErrSchemaRebuildRequired, ErrBadConfig, ErrInternal, ErrCancelled,
+		ErrSchemaRebuildRequired, ErrJournalNewer, ErrBadConfig, ErrInternal, ErrCancelled,
 	} {
 		c := ExitFor(name)
 		if c >= 64 && c <= 78 || c == 124 || c == 126 || c == 127 || c == 255 || exitcode.IsSignal(c) {

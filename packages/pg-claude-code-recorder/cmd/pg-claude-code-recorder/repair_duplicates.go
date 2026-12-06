@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/serve"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire"
 )
 
@@ -31,6 +33,10 @@ func (a *app) repairDuplicates(args []string) int {
 	}
 	d, err := serve.Open(serve.Options{Config: cfg, Logger: serve.NewLogger(a.errw), Version: Version})
 	if err != nil {
+		var newer *store.JournalNewerError
+		if errors.As(err, &newer) {
+			return a.emitError(c.jsonOut, wire.ErrJournalNewer, err.Error())
+		}
 		return a.emitError(c.jsonOut, wire.ErrUnavailable, fmt.Sprintf("cannot open index.db: %v", err))
 	}
 	rep, rerr := d.Parser().RetireDuplicateAppendRows(*dry)

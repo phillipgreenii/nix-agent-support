@@ -117,6 +117,7 @@ const exitTable = `  0  success
   10 serve hard-exited because shutdown outlasted its deadline (--shutdown-deadline, default 8 s) (shutdown_overrun in the log; the launch agent restarts it)
   11 conflict: the cursor expired (feed), the extract target exists, or doctor found a mismatch
   20 serve refused to start because index.db has an older schema and needs the rebuild command (schema_rebuild_required; the launch agent does not restart it)
+  21 serve, rebuild or repair-duplicates refused to start because the state directory's journal was written in a newer format (journal_format_newer; the launch agent does not restart serve)
 `
 
 const stageTable = `

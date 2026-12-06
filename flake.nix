@@ -20135,7 +20135,7 @@
               # the offline `status --json` under `env -i` with the rendered config (no
               # daemon: exit 3, "down"), and the rendered launchd wrapper against a FAKE
               # binary (its exit-code mapping and SIGTERM forwarding). It starts no daemon;
-              # the live daemon run and the real exit-20 refusals are on demand in
+              # the live daemon run and the real exit-20 and exit-21 refusals are on demand in
               # integration-checks.pg-claude-code-recorder-hm-live. Nothing is applied.
               test-pg-claude-code-recorder-hm-launchd =
                 let
@@ -20198,14 +20198,14 @@
                     jq -e '.short == "down"' "$w/status.json" >/dev/null \
                       || { echo "FAIL: offline status is not down:" >&2; cat "$w/status.json" "$w/status.err" >&2; exit 1; }
 
-                    # ---- the wrapper's exit mapping, against a fake binary: only exit 20
-                    # (schema_rebuild_required) becomes 0
+                    # ---- the wrapper's exit mapping, against a fake binary: only exits 20
+                    # (schema_rebuild_required) and 21 (journal_format_newer) become 0
                     printf '#!%s\nexit "$(cat %s)"\n' ${pkgs.bash}/bin/bash "$w/code" > "$w/stub-exit"
                     chmod +x "$w/stub-exit"
                     sed "s#${bin}#$w/stub-exit#" entry.sh > entry.exit.sh
                     grep -q "^$w/stub-exit serve " entry.exit.sh \
                       || { echo "the fake binary was not substituted: $(cat entry.exit.sh)" >&2; exit 1; }
-                    for pair in 0:0 3:3 7:7 10:10 20:0 21:21; do
+                    for pair in 0:0 3:3 7:7 10:10 20:0 21:0; do
                       echo "''${pair%:*}" > "$w/code"
                       rc=0
                       ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.exit.sh" ) >"$w/exit.out" 2>&1 || rc=$?
@@ -22565,7 +22565,8 @@
             # `env -i` against throwaway directories: the real daemon starts, `status --json`
             # answers from it, `coverage --json` reports the control state directory's ends/
             # root, the pprof socket appears and SIGTERM stops it with exit 0. Then an older
-            # index.db schema makes `serve` exit 20, and the rendered command exit 0.
+            # index.db schema makes `serve` exit 20, and the rendered command exit 0. Last, a
+            # newer journal.format makes `serve` exit 21, and the rendered command exit 0.
             pg-claude-code-recorder-hm-live =
               let
                 r = import ./tests/pg-claude-code-recorder-hm-launchd.nix {
@@ -22650,6 +22651,20 @@
                   [ "$rc" = 0 ] || { echo "the rendered command exited $rc on a refusal, want 0:" >&2; cat "$w/wrapped.out" >&2; exit 1; }
                   grep -q schema_rebuild_required "$w/wrapped.out" \
                     || { echo "wrapped run did not refuse:" >&2; cat "$w/wrapped.out" >&2; exit 1; }
+
+                  # ---- a newer journal format makes `serve` exit 21 (journal_format_newer),
+                  # checked before the index.db schema; the rendered command must then exit 0
+                  echo 2 > "$w/state/journal.format"
+                  rc=0
+                  ( cd / && exec env -i "''${envs[@]}" ${bin} serve --config "$w/config.toml" ) >"$w/newer.out" 2>&1 || rc=$?
+                  [ "$rc" = 21 ] || { echo "serve on a newer journal format exited $rc, want 21:" >&2; cat "$w/newer.out" >&2; exit 1; }
+                  grep -q journal_format_newer "$w/newer.out" \
+                    || { echo "no journal_format_newer event:" >&2; cat "$w/newer.out" >&2; exit 1; }
+                  rc=0
+                  ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.live.sh" ) >"$w/newer-wrapped.out" 2>&1 || rc=$?
+                  [ "$rc" = 0 ] || { echo "the rendered command exited $rc on a newer journal format, want 0:" >&2; cat "$w/newer-wrapped.out" >&2; exit 1; }
+                  grep -q journal_format_newer "$w/newer-wrapped.out" \
+                    || { echo "wrapped run did not refuse the journal format:" >&2; cat "$w/newer-wrapped.out" >&2; exit 1; }
                   touch $out
                 '';
 

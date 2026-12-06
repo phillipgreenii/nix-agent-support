@@ -561,12 +561,15 @@ in
             # `serve` exits 20 (schema_rebuild_required, an app code outside the
             # shared range so a bad config file, Config 7, is NOT swallowed) with a schema_rebuild_required event when
             # index.db has an older schema than the binary needs; only an operator
-            # `pg-claude-code-recorder rebuild` clears that, so restarting it is a
-            # loop. launchd's KeepAlive dictionary cannot key on one exit code, so
-            # the script turns exit 20 into exit 0 and keepAlive restarts only after
-            # an unsuccessful exit. SIGTERM and SIGINT are forwarded to the daemon
-            # (it exits 0 on them, as before). After the operator's rebuild, start
-            # the job again (`launchctl kickstart gui/$(id -u)/<label>`).
+            # `pg-claude-code-recorder rebuild` clears that. It exits 21
+            # (journal_format_newer) when a newer binary wrote the state
+            # directory's journal; only installing such a binary (or restoring a
+            # backup) clears that. Restarting either is a loop. launchd's KeepAlive
+            # dictionary cannot key on one exit code, so the script turns exits 20
+            # and 21 into exit 0 and keepAlive restarts only after an unsuccessful
+            # exit. SIGTERM and SIGINT are forwarded to the daemon (it exits 0 on
+            # them, as before). After the operator's fix, start the job again
+            # (`launchctl kickstart gui/$(id -u)/<label>`).
             script = ''
               ${cfg.package}/bin/pg-claude-code-recorder serve --config ${configFile} --shutdown-deadline ${toString shutdownDeadlineSeconds}s${lib.optionalString cfg.pprof.enable " --pprof"} &
               pid=$!
@@ -578,7 +581,7 @@ in
                 rc=0
                 wait "$pid" || rc=$?
               fi
-              if [ "$rc" -eq 20 ]; then
+              if [ "$rc" -eq 20 ] || [ "$rc" -eq 21 ]; then
                 exit 0
               fi
               exit "$rc"

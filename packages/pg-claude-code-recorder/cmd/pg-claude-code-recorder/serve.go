@@ -71,6 +71,15 @@ func (a *app) serve(args []string) int {
 	defer stopPprof()
 	d, err := serve.Open(serve.Options{Config: cfg, Logger: log, Version: Version, MetricsAddr: metricsAddr, Rebuild: rebuild})
 	if err != nil {
+		var newer *store.JournalNewerError
+		if errors.As(err, &newer) {
+			attrs := []any{"found", newer.Found, "known", newer.Known, "file", newer.File()}
+			if newer.Raw != "" {
+				attrs = append(attrs, "raw", newer.Raw)
+			}
+			log.Error("journal_format_newer", append(attrs, "err", err.Error())...)
+			return a.emitError(false, wire.ErrJournalNewer, err.Error())
+		}
 		var older *store.SchemaOlderError
 		if errors.As(err, &older) {
 			// Refuse rather than rebuild: a rebuild runs for hours with the daemon

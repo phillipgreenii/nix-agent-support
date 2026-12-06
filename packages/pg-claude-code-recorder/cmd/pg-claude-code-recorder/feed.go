@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/serve"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire"
 )
 
@@ -244,6 +246,10 @@ func (a *app) rebuild(args []string) int {
 	log := serve.NewLogger(a.errw)
 	d, err := serve.Open(serve.Options{Config: cfg, Logger: log, Version: Version, Rebuild: true, BulkRebuild: true})
 	if err != nil {
+		var newer *store.JournalNewerError
+		if errors.As(err, &newer) {
+			return a.emitError(c.jsonOut, wire.ErrJournalNewer, err.Error())
+		}
 		return a.emitError(c.jsonOut, wire.ErrUnavailable, fmt.Sprintf("cannot rebuild: %v", err))
 	}
 	rep := startRebuildReporter(log, cfg.StateDir, *every, func() rebuildSample {

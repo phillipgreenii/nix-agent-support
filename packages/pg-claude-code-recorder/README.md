@@ -340,11 +340,12 @@ below 10% once the parser and feed run (re-measure, not derived).
 
 ### Exit codes and errors
 
-The codes are the shared ones of `x/exitcode` plus one app code: 0 success, 1 unexpected, 2 usage,
+The codes are the shared ones of `x/exitcode` plus two app codes: 0 success, 1 unexpected, 2 usage,
 3 daemon offline, 4 not found, 5 degraded or behind, 6 wait timed out, 7 config error (a config file
 that does not load), 8 denied (removal disabled), 9 busy (a live Process holds the session), 10 shutdown
 overrun, 11 conflict (cursor expired, extract target exists, doctor mismatch), 20 schema rebuild
-required (`serve` only) (`--help` prints the table). Without
+required (`serve` only), 21 journal format newer (`serve`, `rebuild`, `repair-duplicates`) (`--help` prints the
+table). Without
 `--json` stderr gets `error: <name>` and one actionable line; with `--json` one
 `{"error","exit","message"}` object. `status` always answers: offline it prints the socket path,
 launch agent state (`launchctl list <label>`, label from `PG_CLAUDE_CODE_RECORDER_LAUNCH_LABEL`,
@@ -368,11 +369,11 @@ and is safe to run (`index.db.pre-rebuild` keeps the old file).
 Operator steps: stop the launch agent, run `pg-claude-code-recorder rebuild`, start the launch agent
 (`launchctl kickstart gui/$(id -u)/com.phillipg.pg-claude-code-recorder`).
 
-Launch agent: the agent's script runs `serve` and turns exit 20 into exit 0, and its `KeepAlive` is
+Launch agent: the agent's script runs `serve` and turns exits 20 and 21 into exit 0, and its `KeepAlive` is
 `{ SuccessfulExit = false; }` (launchd's dictionary cannot key on one exit code), so a refused start runs once
 and stays stopped instead of looping, while a crash (any other non-zero exit) is still restarted. SIGTERM and
 SIGINT are forwarded to the daemon. A start after the next login or boot runs once more and refuses again until
-the rebuild is done.
+the rebuild is done (exit 20) or a binary that reads the journal format is installed (exit 21).
 
 Alerting: the `schema_rebuild_required` log event is shipped to Loki by the daemon's log source and the Grafana
 rule `pg-ccrec-schema-rebuild-required` fires on any such event in the last hour (it clears an hour later;
@@ -382,6 +383,27 @@ state, log path) shows the same state on the command line.
 Shutdown overrun: when a stop does not finish before its deadline the daemon logs one `shutdown_overrun` error event
 (fields `phase`, `phase_elapsed_ms`, `in_flight`) and exits non-zero, and the launch agent restarts it. The Grafana rule
 `pg-ccrec-shutdown-overrun` (warning, `noDataState` OK) fires on any such event in the last 24 hours.
+
+### Journal format: refuse a newer journal
+
+Decision: `<stateDir>/journal.format` names the journal's format version. This binary reads format 1 and never
+writes the file; a state directory without it holds format 1. The whole file matches `^[1-9][0-9]{0,8}\n?$`, a
+grammar fixed for every future version, and a writer MUST replace it atomically (temp file, fsync, rename, fsync of
+the directory). A newer number, or content that does not match, makes `serve`, `rebuild` and `repair-duplicates`
+refuse with `journal_format_newer` and exit 21 before they change the journal or `index.db`. `serve` also logs one
+`journal_format_newer` error event (`found`, `known`, `file_id` holding the file's path (the log renames `file`),
+and `raw` for content that does not parse; `found` is
+0 then). A file that cannot be read at all (permissions, I/O) is an ordinary open failure.
+
+Rationale: a binary without this check damages a newer journal. An unknown record type fails in replay, so `serve`
+exits 3 and is restarted forever; `rebuild` sets `index.db` aside as `index.db.pre-rebuild` before it fails; and a
+record that no longer decodes is taken for a torn tail, so the journal is cut there. The check therefore has to be
+deployed everywhere before any binary raises the format.
+
+Operator steps for a newer format: run the version that wrote the state directory or a newer one, or restore the
+pre-migration backup with its runbook. For content that does not parse: find out which version last wrote the state
+directory before changing the file. In both cases do not run `rebuild` and do not delete `journal.format`. Then start
+the launch agent again (`launchctl kickstart gui/$(id -u)/com.phillipg.pg-claude-code-recorder`).
 
 ## Duplicate append-file rows from earlier reboots
 
@@ -433,7 +455,7 @@ Events in the log, in order:
 - `shutdown_done` (field `total_ms`): a clean stop; `serve` exits 0.
 - `shutdown_overrun` (error; fields `phase`, `phase_elapsed_ms`, `in_flight`, `total_ms`): the deadline passed first.
   `phase` is the step in progress and `in_flight` names the goroutines still running with their age. `serve` exits 10
-  and the launch agent restarts it (the launcher turns only exit 20 into success).
+  and the launch agent restarts it (the launcher turns only exits 20 and 21 into success).
 - `sweep_aborted`: a sweep was cut short by the stop (counters `walked`, `skipped`). Expected on a stop during a sweep.
 
 Reading a slow shutdown: find the last `shutdown_started`, then list the `shutdown_phase` lines after it; the largest

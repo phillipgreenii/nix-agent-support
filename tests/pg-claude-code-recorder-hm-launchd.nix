@@ -6,9 +6,10 @@
 # platforms. Consumed by checks.<system>.test-pg-claude-code-recorder-hm-launchd,
 # which also builds the rendered configs (the module's build-time check runs the
 # real binary on them), reads the rendered TOML back, runs the offline `status`
-# under `env -i` and runs the rendered launchd command against a fake binary; and
-# by integration-checks.pg-claude-code-recorder-hm-live (on demand only), which
-# runs that command against the real daemon in throwaway directories.
+# under `env -i` and runs the rendered launchd command against a fake binary
+# (exits 20 and 21 become 0); and by
+# integration-checks.pg-claude-code-recorder-hm-live (on demand only), which runs
+# that command against the real daemon in throwaway directories.
 #
 # The control module (phase 8) is not declared in this flake: the controlStateDir
 # coupling is exercised with a STUB option set declared here.
@@ -308,9 +309,9 @@ let
     command = hasInfixCtx "${binary} serve --config ${(opts on).configFile} --shutdown-deadline 8s --pprof &\n" e.script;
     commandWithoutPprof = hasInfixCtx "${binary} serve --config ${(opts onNoPprof).configFile} --shutdown-deadline 8s &\n" (entryOf agent onNoPprof)
     .script;
-    # exit 20 (schema_rebuild_required) is turned into exit 0 by the script, so KeepAlive restarts only after an unsuccessful exit
+    # exits 20 (schema_rebuild_required) and 21 (journal_format_newer) are turned into exit 0 by the script, so KeepAlive restarts only after an unsuccessful exit
     keepAliveOnlyAfterFailure = e.keepAlive == { SuccessfulExit = false; };
-    scriptTurnsRefusalIntoCleanExit = hasInfixCtx "if [ \"$rc\" -eq 20 ]; then\n  exit 0\nfi\nexit \"$rc\"" e.script;
+    scriptTurnsRefusalIntoCleanExit = hasInfixCtx "if [ \"$rc\" -eq 20 ] || [ \"$rc\" -eq 21 ]; then\n  exit 0\nfi\nexit \"$rc\"" e.script;
     runAtLoad = e.runAtLoad == true;
     noExecPath = e.execPath == null;
     manageLogsDefault = e.manageLogs.enable == true;

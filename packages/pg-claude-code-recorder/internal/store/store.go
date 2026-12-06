@@ -290,6 +290,10 @@ func OpenCtx(ctx context.Context, dir string, opt Options) (*Store, error) {
 			_ = lk.Close()
 		}
 	}()
+	// Before openLocked: everything that changes the journal or index.db is in it.
+	if err := checkJournalFormat(dir); err != nil {
+		return nil, err
+	}
 	s, err := openLocked(ctx, dir, opt)
 	if err != nil {
 		return nil, err

@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire"
 )
 
@@ -19,6 +21,11 @@ func actionable(name, msg, socket string) string {
 		return msg + "; the answer is partial, retry later or pass --allow-partial during the first backfill"
 	case wire.ErrSchemaRebuildRequired:
 		return msg + "; stop the launch agent, run \"pg-claude-code-recorder rebuild\" (it takes hours on a large index; the old file is kept as index.db.pre-rebuild), then start the launch agent again"
+	case wire.ErrJournalNewer:
+		if strings.Contains(msg, store.JournalUnparsableText) {
+			return msg + "; journal.format is damaged or was edited by hand: find out which pg-claude-code-recorder version last wrote this state directory before changing it; do not run rebuild and do not delete journal.format"
+		}
+		return msg + "; a newer pg-claude-code-recorder wrote this state directory: run that version or a newer one, or restore the pre-migration backup with its runbook; do not run rebuild and do not delete journal.format"
 	case wire.ErrUsage, wire.ErrBadRequest:
 		return msg + "; see pg-claude-code-recorder --help"
 	}

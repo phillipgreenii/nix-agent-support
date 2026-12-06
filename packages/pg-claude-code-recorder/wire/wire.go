@@ -28,8 +28,8 @@ const DeadlineHeader = "X-Recorder-Deadline-Ms"
 // MinDeadline is the floor of an accepted DeadlineHeader.
 const MinDeadline = time.Second
 
-// Exit codes of the recorder command: the shared codes of x/exitcode, plus one
-// app-specific code. The names stay; the values come from exitcode.
+// Exit codes of the recorder command: the shared codes of x/exitcode, plus two
+// app-specific codes. The names stay; the values come from exitcode.
 const (
 	ExitOK         = exitcode.OK
 	ExitUnexpected = exitcode.Error
@@ -57,6 +57,11 @@ const (
 	// launchd does not restart-loop, and a real config error must still restart
 	// loudly (or at least not be swallowed as success).
 	ExitSchemaRebuild = 20
+	// ExitJournalNewer is the exit of serve, rebuild and repair-duplicates when
+	// the state directory's journal format is newer than the binary reads (or
+	// its journal.format does not parse). The launch agent treats it like
+	// ExitSchemaRebuild: a restart cannot clear it.
+	ExitJournalNewer = 21
 )
 
 // Stable error names. The wire names are the daemon's; daemon_offline is the
@@ -86,6 +91,9 @@ const (
 	// ErrSchemaRebuildRequired: serve refused to start because index.db was
 	// written by an older schema; an operator runs the rebuild command.
 	ErrSchemaRebuildRequired = "schema_rebuild_required"
+	// ErrJournalNewer: a newer binary wrote the state directory's journal, or
+	// its journal.format does not parse (exit 21).
+	ErrJournalNewer = "journal_format_newer"
 )
 
 // ExitFor maps a stable error name to the recorder command's exit code.
@@ -109,6 +117,8 @@ func ExitFor(name string) int {
 		return ExitDenied
 	case ErrSchemaRebuildRequired:
 		return ExitSchemaRebuild
+	case ErrJournalNewer:
+		return ExitJournalNewer
 	case ErrBadConfig:
 		return ExitConfig
 	}
