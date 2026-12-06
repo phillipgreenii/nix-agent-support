@@ -46,6 +46,8 @@ var approvedWalkSites = map[string]string{
 	"internal/copier/privatescan.go:PrivateScanStep": "exempt: walks the recorder's own copies directory incrementally (state, not the Claude directory)",
 	"internal/settle/settle.go:Recover":              "exempt: lists the recorder's own archives directory (state, not the Claude directory)",
 	"internal/serve/disk.go:DirBytes":                "exempt: sizes the recorder's own state directory",
+	// developer tooling, run by hand from the module source tree
+	"scripts/settlecensus/main.go:filesFor": "exempt: lists only the internal/settle source directory, one level, to census its tests; never the Claude directory",
 	// generic seams
 	"internal/fsx/fsx.go:ReadDir":      "exempt: the filesystem seam; its callers are on this list individually",
 	"internal/fsx/recorder.go:ReadDir": "exempt: the recording wrapper of the filesystem seam",
