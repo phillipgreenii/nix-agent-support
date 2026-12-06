@@ -74,3 +74,29 @@ func TestFSTranscriptMissingAndCutTail(t *testing.T) {
 		t.Errorf("State = %+v, %v; want the last line read after a cut first line", got, err)
 	}
 }
+
+func TestFSTranscriptIdleClockIgnoresMtime(t *testing.T) {
+	dir := t.TempDir()
+	pd := filepath.Join(dir, "projects", "-w")
+	if err := os.MkdirAll(pd, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	last := `{"type":"assistant","timestamp":"2026-12-04T23:57:48.000Z","message":{"content":[{"type":"text","text":"done"}]}}`
+	turn := `{"type":"system","subtype":"turn_duration","timestamp":"2026-12-04T23:57:49.000Z"}`
+	path := filepath.Join(pd, "s.jsonl")
+	if err := os.WriteFile(path, []byte(userLine+"\n"+last+"\n"+turn+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	touched := time.Date(2026, 12, 5, 16, 57, 40, 0, time.UTC) // touched hours later, no new message
+	if err := os.Chtimes(path, touched, touched); err != nil {
+		t.Fatal(err)
+	}
+	got, err := FSTranscript{ConfigDir: dir}.State("/w", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2026, 12, 4, 23, 57, 48, 0, time.UTC)
+	if !got.TurnEnded || !got.ModTime.Equal(want) {
+		t.Errorf("State = %+v, want ended at the last message time %v, not the mtime", got, want)
+	}
+}

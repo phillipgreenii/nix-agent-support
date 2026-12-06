@@ -11,7 +11,7 @@ import (
 
 // TranscriptState is what the supervisor needs of a session's transcript.
 type TranscriptState struct {
-	ModTime   time.Time // the transcript file's last write
+	ModTime   time.Time // when the last user or assistant message was written (its timestamp); the file's mtime when that line has none
 	TurnEnded bool      // the last message is an assistant message with no tool call pending
 }
 
@@ -53,7 +53,11 @@ func (f FSTranscript) State(cwd, sessionID string) (TranscriptState, error) {
 			data = data[i+1:]
 		}
 	}
-	return TranscriptState{ModTime: fi.ModTime(), TurnEnded: lastTurnEnded(data)}, nil
+	ended, at := lastTurn(data)
+	if at.IsZero() {
+		at = fi.ModTime()
+	}
+	return TranscriptState{ModTime: at, TurnEnded: ended}, nil
 }
 
 // projectDir is Claude's directory name for a cwd: every character that is
@@ -69,24 +73,40 @@ func projectDir(cwd string) string {
 }
 
 type transcriptLine struct {
-	Type    string `json:"type"`
-	Message struct {
+	Type      string    `json:"type"`
+	Timestamp time.Time `json:"timestamp"`
+	Message   struct {
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
 }
 
-// lastTurnEnded reports whether the last user or assistant line of the
-// transcript data is an assistant message holding no tool call. A tool call
-// (a long Bash, a subagent) leaves the last message an assistant tool_use, so
-// a session running one is never reported as ended.
-func lastTurnEnded(data []byte) bool {
+// lastTurn reports whether the last user or assistant line of the transcript
+// data is an assistant message holding no tool call, and that line's timestamp
+// (zero when it has none). A tool call (a long Bash, a subagent) leaves the
+// last message an assistant tool_use, so a session running one is never
+// reported as ended. The idle clock is this timestamp, not the file's mtime,
+// because something other than a message can touch the file.
+func lastTurn(data []byte) (bool, time.Time) {
 	lines := bytes.Split(data, []byte{'\n'})
 	for i := len(lines) - 1; i >= 0; i-- {
 		var l transcriptLine
-		if json.Unmarshal(lines[i], &l) != nil || (l.Type != "assistant" && l.Type != "user") {
+		if json.Unmarshal(lines[i], &l) != nil {
+			// a line with a malformed timestamp still counts as a message
+			var t struct {
+				Type    string `json:"type"`
+				Message struct {
+					Content json.RawMessage `json:"content"`
+				} `json:"message"`
+			}
+			if json.Unmarshal(lines[i], &t) != nil {
+				continue
+			}
+			l.Type, l.Message.Content = t.Type, t.Message.Content
+		}
+		if l.Type != "assistant" && l.Type != "user" {
 			continue
 		}
-		return l.Type == "assistant" && !bytes.Contains(l.Message.Content, []byte(`"tool_use"`))
+		return l.Type == "assistant" && !bytes.Contains(l.Message.Content, []byte(`"tool_use"`)), l.Timestamp
 	}
-	return false
+	return false, time.Time{}
 }

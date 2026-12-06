@@ -100,9 +100,13 @@ meaning without a version bump, and a reader ignores fields it does not know.
 ### Idle sessions
 
 A session that ended its turn (typically on a question nobody can answer, such as a declined
-permission prompt) and then sits with no write to its transcript
+permission prompt) and then sits with no new user or assistant message in its transcript
 (`$CLAUDE_CONFIG_DIR/projects/<cwd>/<session>.jsonl`, default `~/.claude`) for `idle_after` is idle.
-`status` shows `IDLE <duration>` in `NOTE` (the time since the transcript last changed), and the
+The idle clock is the `timestamp` of the transcript's last user or assistant line, not the file's
+modification time, because something other than a message can touch the file without adding one (a
+file touched every two hours would otherwise never be idle); the file mtime is used only when that
+line carries no timestamp. `status` shows `IDLE <duration>` in `NOTE` (the time since that last
+message), and the
 meter ladder treats the session as having reached its nudge point: it sends the nudge (reason
 `idle for ...`), then interrupts after `grace.interrupt` and kills after `grace.kill` if it still
 has not exited, and the next session starts from the notes. A session in the middle of a long tool

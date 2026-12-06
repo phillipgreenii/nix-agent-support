@@ -1172,7 +1172,7 @@ func (l *assistantLoop) turnEnded() bool {
 }
 
 // idle reads the session's transcript and returns how long it has sat idle: its
-// turn has ended and the transcript has had no write for idle_after (by
+// turn has ended and its last message is older than idle_after (by
 // default the larger of twice the assistant's tick and the supervision
 // interval). Zero means not idle, including when the transcript cannot be read
 // (a new session has none yet). A tool call or subagent still running leaves
