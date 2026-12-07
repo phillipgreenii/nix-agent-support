@@ -6,7 +6,7 @@
 # ONE entry point, parameterised, so the registry commands only interpolate:
 #
 #   pgdr_tmp_sweep <dry|apply> <root> <marker-name> <basename> <idle-minutes> \
-#                  <depth 1|3> <liveness none|claude-session>
+#                  <depth 1|3> <liveness none|claude-session> [<go-build-minutes>]
 #
 # It is sourced by ABSOLUTE store path from registry commands of the form
 #   : ; ( . <lib> && pgdr_tmp_sweep apply '<root>' ... )
@@ -52,6 +52,22 @@
 #   KNOWN GAP: a headless `claude -p` worker has a session directory whose uuid
 #   is not in argv, so it is protected only by the idle cutoff; a path that is
 #   only in a process ENVIRONMENT is not detected either.
+#
+#   GO BUILD CACHES (depth 3 only, optional 8th argument). A top-level DIRECTORY
+#   of the root whose name matches go-build-* (a private, regenerable Go build
+#   cache) is judged as ONE unit, with the cutoff min(idle-minutes,
+#   go-build-minutes): it is idle when the newest file anywhere under it is older
+#   than that, and then removed whole through the same quarantine, re-check and
+#   liveness guards as any unit (a socket or FIFO, an open file, a path in a
+#   process argv, or a fresh mtime keeps it). The match is anchored at the root's
+#   own top level before descending, so a go-build-* directory under
+#   claude-<uid>/<project>/ is never matched, and a regular file or symlink with
+#   such a name is judged by its type, not the name. Without the argument (or at
+#   depth 1) nothing changes. There is deliberately no "a go process is running"
+#   check: a running go or golangci-lint that writes its cache keeps the files
+#   fresh (under the cutoff), and one idle for a day has no cache worth keeping;
+#   a process holding GOCACHE only in its environment is the same known gap as
+#   below.
 #
 #   OWNERSHIP. Entries not owned by the user are skipped with a log line and
 #   do NOT count as failures. Per-unit removal failures are logged, the sweep
@@ -508,11 +524,12 @@ pgdr_tmp_over_budget() {
   [ "${_PGDR_BUDGET:-0}" -gt 0 ] && [ $((SECONDS - _PGDR_T0)) -ge "$_PGDR_BUDGET" ]
 }
 
-# pgdr_tmp_sweep MODE ROOT MARKER BASENAME IDLE-MINUTES DEPTH LIVENESS
+# pgdr_tmp_sweep MODE ROOT MARKER BASENAME IDLE-MINUTES DEPTH LIVENESS [GO-BUILD-MINUTES]
 pgdr_tmp_sweep() {
   local LC_ALL=C
   local _PGDR_MODE="${1:-}" _PGDR_ROOT_GIVEN="${2:-}" marker="${3:-}" base="${4:-}"
-  local _PGDR_IDLE="${5:-}" depth="${6:-}" _PGDR_LIVENESS="${7:-}"
+  local _PGDR_IDLE="${5:-}" depth="${6:-}" _PGDR_LIVENESS="${7:-}" gb_min="${8:-}"
+  local gb_idle="" saved_idle=""
   local _PGDR_COLD_DIR="" _PGDR_BUSY="" _PGDR_BUSY_DIR="" _PGDR_BUSY_FAIL=0
   local _PGDR_TMP_ROOT="" _PGDR_PS="" _PGDR_LSOF="" _PGDR_LIVE_UUIDS=""
   local -a _PGDR_K0=() _PGDR_K1=() _PGDR_K2=() _PGDR_K3=()
@@ -524,7 +541,7 @@ pgdr_tmp_sweep() {
   case "$_PGDR_BUDGET" in '' | *[!0-9]*) _PGDR_BUDGET=1200 ;; esac
 
   case "$_PGDR_MODE" in dry | apply) ;; *)
-    pgdr_tmp_log "usage: pgdr_tmp_sweep <dry|apply> <root> <marker> <basename> <idle-minutes> <1|3> <none|claude-session>"
+    pgdr_tmp_log "usage: pgdr_tmp_sweep <dry|apply> <root> <marker> <basename> <idle-minutes> <1|3> <none|claude-session> [go-build-minutes]"
     return 2
     ;;
   esac
@@ -540,6 +557,11 @@ pgdr_tmp_sweep() {
   esac
   case "$_PGDR_IDLE" in '' | *[!0-9]* | 0*)
     pgdr_tmp_log "refusing: idle minutes must be a positive integer, not '$_PGDR_IDLE'"
+    return 2
+    ;;
+  esac
+  case "$gb_min" in *[!0-9]* | 0*)
+    pgdr_tmp_log "refusing: go-build minutes must be a positive integer, not '$gb_min'"
     return 2
     ;;
   esac
@@ -627,6 +649,19 @@ pgdr_tmp_sweep() {
       continue
     fi
     [ -d "$k1" ] || continue
+    if [ -n "$gb_min" ]; then
+      case "${k1##*/}" in go-build-*)
+        # One unit with the shorter of the two cutoffs (see GO BUILD CACHES).
+        saved_idle="$_PGDR_IDLE"
+        gb_idle="$gb_min"
+        [ "$_PGDR_IDLE" -ge "$gb_idle" ] || gb_idle="$_PGDR_IDLE"
+        _PGDR_IDLE="$gb_idle"
+        pgdr_tmp_unit "$k1" || true
+        _PGDR_IDLE="$saved_idle"
+        continue
+        ;;
+      esac
+    fi
     pre1="$(pgdr_tmp_idle_pre "$k1")"
     kept1=0
     pgdr_tmp_children "$k1" 2

@@ -1267,3 +1267,177 @@ mkunits() { # three top-level dirs, each holding two idle depth-3 units
   [ ! -e "$ROOT/go-build-oldsession" ]
   [ -f "$ROOT/go-build-newsession/cd/entry" ]
 }
+
+# ----- the shorter cutoff for top-level go-build-* caches (claude-code-tmp) -----
+
+# gsweep MODE MINUTES [GO-BUILD-MINUTES]: the claude-code-tmp item with the optional
+# eighth argument (the module passes goBuildMinutes there).
+gsweep() { sweep "$1" "$ROOT" .claude-code-tmp-root claude_code_tmp "$2" 3 claude-session "${3-1440}"; }
+
+@test "go-build: a top-level go-build-X whose newest file is older than 1 day is removed whole, a fresher one is kept, and the dry run lists exactly what apply removes" {
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-old/ab" "$ROOT/go-build-new/cd" "$ROOT/go-build-mixed/ef"
+  : >"$ROOT/go-build-old/ab/e1"
+  : >"$ROOT/go-build-old/README"
+  : >"$ROOT/go-build-new/cd/e2"
+  : >"$ROOT/go-build-mixed/ef/old"
+  age "$ROOT/go-build-old" $((2 * 24 * 60))
+  age "$ROOT/go-build-new" 60
+  age "$ROOT/go-build-mixed" $((3 * 24 * 60))
+  : >"$ROOT/go-build-mixed/ef/fresh"
+  gsweep dry 20160
+  [ "$status" -eq 0 ]
+  listed "$ROOT/go-build-old"
+  refute grep -F "go-build-new" <<<"$output"
+  refute grep -F "go-build-mixed" <<<"$output"
+  [ -d "$ROOT/go-build-old" ]
+  local dry_list
+  dry_list="$(grep '^would remove: ' <<<"$output" | sed 's/^would remove: //' | sort)"
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ "$(grep '^removed: ' <<<"$output" | sed 's/^removed: //' | sort)" = "$dry_list" ]
+  removed "$ROOT/go-build-old"
+  [ ! -e "$ROOT/go-build-old" ]
+  [ -f "$ROOT/go-build-new/cd/e2" ]
+  [ -f "$ROOT/go-build-mixed/ef/fresh" ]
+  [ -f "$ROOT/go-build-mixed/ef/old" ]
+}
+
+@test "go-build: the cutoff is min(level minutes, go-build minutes), so a level shorter than the go-build cutoff wins" {
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-a/ab"
+  : >"$ROOT/go-build-a/ab/e"
+  age "$ROOT/go-build-a" 120
+  # level 60 < go-build 1440: idle 2 h exceeds the 60 min level cutoff, removed
+  gsweep dry 60 1440
+  [ "$status" -eq 0 ]
+  listed "$ROOT/go-build-a"
+  # level 20160 and go-build 1440: 2 h is under the 1 day cutoff, kept
+  gsweep dry 20160 1440
+  [ "$status" -eq 0 ]
+  refute listed "$ROOT/go-build-a"
+}
+
+@test "go-build: without the eighth argument a root-level go-build-X keeps the 14-day session cutoff" {
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-a/ab"
+  : >"$ROOT/go-build-a/ab/e"
+  age "$ROOT/go-build-a" $((3 * 24 * 60))
+  csweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/go-build-a/ab/e" ]
+}
+
+@test "go-build: an invalid go-build minutes argument is refused with nothing removed" {
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-a"
+  age "$ROOT/go-build-a" 100000
+  local bad
+  for bad in 0 abc 05 -3; do
+    gsweep apply 20160 "$bad"
+    [ "$status" -eq 2 ]
+    [ -d "$ROOT/go-build-a" ]
+  done
+}
+
+@test "go-build: one holding a socket or a FIFO is kept however old" {
+  need_python
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-sock" "$ROOT/go-build-fifo"
+  mksock "$ROOT/go-build-sock/s"
+  mkfifo "$ROOT/go-build-fifo/p"
+  age "$ROOT/go-build-sock" 100000
+  age "$ROOT/go-build-fifo" 100000
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -S "$ROOT/go-build-sock/s" ]
+  [ -p "$ROOT/go-build-fifo/p" ]
+}
+
+@test "go-build: one with an open file held by a live process is kept (the lsof seam)" {
+  need_python
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-live/ab"
+  : >"$ROOT/go-build-live/ab/entry"
+  age "$ROOT/go-build-live" 100000
+  (
+    exec 3<"$ROOT/go-build-live/ab/entry"
+    holder
+  ) >/dev/null 2>&1 &
+  echo $! >>"$PIDS"
+  for _ in $(seq 1 300); do
+    [[ "$(lsof -n -w -Fn 2>/dev/null)" == *"go-build-live/ab/entry"* ]] && break
+  done
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/go-build-live/ab/entry" ]
+}
+
+@test "go-build: one whose path is in a process argv is kept" {
+  need_python
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/go-build-argv/ab"
+  : >"$ROOT/go-build-argv/ab/entry"
+  age "$ROOT/go-build-argv" 100000
+  spawn "$ROOT/go-build-argv"
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/go-build-argv/ab/entry" ]
+}
+
+@test "go-build: a regular file or symlink named go-build-X at the root is judged by its type, not the name rule" {
+  need_ps
+  mkclaude
+  : >"$ROOT/go-build-keep"
+  : >"$ROOT/go-build-old"
+  ln -s "$FX" "$ROOT/go-build-link"
+  age "$ROOT/go-build-keep" 600
+  age "$ROOT/go-build-old" $((15 * 24 * 60))
+  # the 10 h old file would go under the 1 day go-build rule; as a file it keeps the
+  # 14 day session cutoff, so only the 15 day one is removed
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/go-build-keep" ]
+  [ ! -e "$ROOT/go-build-old" ]
+  [ -L "$ROOT/go-build-link" ]
+}
+
+@test "go-build: a go-build-* directory under claude-501/<project>/ is not matched, and a session dir idle 2 days is kept" {
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/claude-501/proj/go-build-sess/ab" "$ROOT/claude-501/proj/$(uuid 7)/scratchpad"
+  : >"$ROOT/claude-501/proj/go-build-sess/ab/e"
+  : >"$ROOT/claude-501/proj/$(uuid 7)/scratchpad/f"
+  age "$ROOT/claude-501" $((2 * 24 * 60))
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/claude-501/proj/go-build-sess/ab/e" ]
+  [ -f "$ROOT/claude-501/proj/$(uuid 7)/scratchpad/f" ]
+}
+
+@test "go-build: the marker, the shared entry and quarantine names are still exempt, and build-tmp (depth 1) is unchanged" {
+  need_ps
+  mkclaude
+  mkdir -p "$ROOT/shared/go-build-x"
+  : >"$ROOT/shared/go-build-x/e"
+  age "$ROOT/shared" 100000
+  gsweep apply 20160
+  [ "$status" -eq 0 ]
+  [ -f "$ROOT/shared/go-build-x/e" ]
+  [ -f "$ROOT/.claude-code-tmp-root" ]
+  rm -rf "$FX/build_tmp"
+  mkroot
+  mkdir -p "$ROOT/go-build-a"
+  : >"$ROOT/go-build-a/e"
+  age "$ROOT/go-build-a" 100
+  bsweep dry 1440
+  [ "$status" -eq 0 ]
+  refute listed "$ROOT/go-build-a"
+}

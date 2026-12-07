@@ -48,10 +48,10 @@ Each enabled root adds one `pg-disk-reclaimer` registry item (`build-tmp`,
 `claude-code-tmp`) with two variants, selected by `reclaim --aggressiveness N [ID...]`
 (highest variant `<= N`; a dry run unless `--apply`; no prompt at levels 1 and 3):
 
-| Item              | Level 1                              | Level 3                             | Units judged                                                      |
-| ----------------- | ------------------------------------ | ----------------------------------- | ----------------------------------------------------------------- |
-| `build-tmp`       | idle `level1Minutes` (default 1440)  | idle `level3Minutes` (default 60)   | every top-level entry                                             |
-| `claude-code-tmp` | idle `level1Minutes` (default 20160) | idle `level3Minutes` (default 2880) | `<root>/claude-<uid>/<project>/<session>` plus files at depth 1-2 |
+| Item              | Level 1                              | Level 3                             | Units judged                                                                                                      |
+| ----------------- | ------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `build-tmp`       | idle `level1Minutes` (default 1440)  | idle `level3Minutes` (default 60)   | every top-level entry                                                                                             |
+| `claude-code-tmp` | idle `level1Minutes` (default 20160) | idle `level3Minutes` (default 2880) | `<root>/claude-<uid>/<project>/<session>` plus files at depth 1-2; a top-level `go-build-*` directory as one unit |
 
 Both commands call ONE function, `pgdr_tmp_sweep`, in
 `packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-tmp-sweep.bash`, sourced by absolute
@@ -72,6 +72,16 @@ contract; in short:
   before the tokenizer (three forks) runs. A scratch tree holding ~300k Go build
   cache files (`go-build-*`) once made the item outrun its 1800 s limit on every
   scheduled run, so it was killed before it freed anything; the verdicts are unchanged.
+- `claude-code-tmp` has a second, shorter cutoff for private Go build caches: a TOP-LEVEL
+  `go-build-*` directory of the root is judged as ONE unit (newest file anywhere under it)
+  at `min(level minutes, goBuildMinutes)`, `goBuildMinutes` defaulting to 1440 (1 day), so
+  level 1 uses 1 day instead of 14 and level 3 is never looser than level 1. The match is
+  anchored at the root's top level (a `go-build-*` under `claude-<uid>/<project>/` is a
+  session's own scratch and keeps the session cutoff), applies to directories only (a file
+  or symlink with that name is judged by its type), and uses the same quarantine, re-check
+  and liveness guards. There is no extra "go or golangci-lint is running" check: a process
+  writing its cache keeps files fresh, and a cache idle for a day is not worth keeping;
+  `build-tmp` is unchanged. The per-session default stays 14 days.
 - The root guard refuses (exit 2, nothing removed) unless the root is an absolute,
   non-symlink directory owned by the user, at least three path components deep, not
   `$HOME` or an ancestor of it, with the asserted basename, mode `0700` and its marker file.

@@ -32,14 +32,20 @@
   sweepDepth = 3;
   sweepLiveness = "claude-session";
   itemDescription = "Claude Code session scratch (per session directory) idle past the cutoff";
+  # Top-level go-build-* directories are private Go build caches: regenerable, so
+  # they use the shorter goBuildMinutes (1 day, the same as build-tmp's level 1)
+  # instead of the 14-day session cutoff; min() keeps level 3 no looser.
+  goBuildDefault = 1440;
   # Level 1 (tidy): finished sessions' scratch, untouched for the whole idle
-  # period; nothing to regenerate.
+  # period (14 days); nothing to regenerate. Top-level go-build-* caches are
+  # regenerable and go after 1 day (goBuildMinutes).
   level1Reason = "finished sessions' scratch, nothing to regenerate";
   # Level 3 (deep): scratch of a session idle for days is rarely wanted but is not
   # regenerable, so the idle time is longer than for build output. It stays below
   # the confirmation gate because the live-session guard (session uuid in argv,
   # open files) protects anything in use. Known gap: a headless claude -p worker
   # has a session directory whose uuid is not in argv, so only the idle cutoff
-  # protects it.
+  # protects it. Top-level go-build-* caches go at min(2 days, goBuildMinutes), so
+  # also after 1 day.
   level3Reason = "scratch of a session idle for days is rarely wanted but not regenerable";
 } { inherit config options; }

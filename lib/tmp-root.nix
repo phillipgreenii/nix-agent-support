@@ -133,6 +133,11 @@ let
       # descriptions AND kept as the justifying comment the scale document demands
       level1Reason,
       level3Reason,
+      # Default idle minutes for a top-level go-build-* directory of the root (a
+      # regenerable private Go build cache), judged as one unit at
+      # min(level minutes, this); null = no such option and no override (build-tmp,
+      # whose depth-1 sweep already judges each top-level entry whole).
+      goBuildDefault ? null,
     }:
     { config, options }:
     let
@@ -164,13 +169,18 @@ let
       # in-process eval, so a failing guard must not exit the CLI and no assignment
       # may clobber cmd_reclaim's locals. The idle minutes come from the module
       # options, so changing an option changes the command.
+      goBuildArg = lib.optionalString (goBuildDefault != null) " ${toString cfg.goBuildMinutes}";
       sweepCommand =
         mode: minutes:
-        ": ; ( . ${lib.escapeShellArg sweepLib} && pgdr_tmp_sweep ${mode} ${lib.escapeShellArg rootPath} ${marker} ${basename} ${toString minutes} ${toString sweepDepth} ${sweepLiveness} )";
+        ": ; ( . ${lib.escapeShellArg sweepLib} && pgdr_tmp_sweep ${mode} ${lib.escapeShellArg rootPath} ${marker} ${basename} ${toString minutes} ${toString sweepDepth} ${sweepLiveness}${goBuildArg} )";
 
       variant = level: minutes: reason: {
         aggressiveness = level;
-        variantDescription = "idle ${toString minutes} min: ${reason}";
+        variantDescription =
+          "idle ${toString minutes} min: ${reason}"
+          + lib.optionalString (
+            goBuildDefault != null
+          ) "; top-level go-build-* caches idle ${toString (lib.min minutes cfg.goBuildMinutes)} min";
         dryRunCommand = sweepCommand "dry" minutes;
         removeCommand = sweepCommand "apply" minutes;
       };
@@ -221,6 +231,20 @@ let
           type = lib.types.ints.positive;
           default = level3Default;
           description = "Idle time in minutes of the aggressiveness-3 cleanup variant. ${level3Doc}";
+        };
+      }
+      // lib.optionalAttrs (goBuildDefault != null) {
+        goBuildMinutes = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = goBuildDefault;
+          description = ''
+            Idle time in minutes of a TOP-LEVEL `go-build-*` directory of the root (a
+            private, regenerable Go build cache), judged as one unit. The effective
+            cutoff is the smaller of this and the variant's idle minutes, so a level is
+            never looser for these caches than the session default. Default 1440 (1
+            day), the same as build-tmp's level 1. Per-session scratch keeps its own
+            cutoff.
+          '';
         };
       }
       // extraOptions;

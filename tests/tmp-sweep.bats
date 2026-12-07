@@ -187,3 +187,28 @@ populate() {
   [ "$status" -eq 0 ]
   [ ! -e "$C/claude-1/proj/$idle" ]
 }
+
+@test "the rendered claude-code-tmp registry commands carry the go-build minutes after the liveness mode; build-tmp's carry none" {
+  grep -qF 'claude-session 1440 )' "$REG_CLAUDE"
+  [ "$(grep -oF 'claude-session 1440 )' "$REG_CLAUDE" | wc -l)" -eq 4 ]
+  grep -qF 'top-level go-build-* caches idle 1440 min' "$REG_CLAUDE"
+  grep -qF 'none )' "$REG_BUILD"
+  ! grep -qF 'go-build' "$REG_BUILD"
+}
+
+@test "claude-code-tmp: a top-level go-build-* cache idle 2 days is removed at level 1 while session scratch idle 2 days and a fresh cache are kept" {
+  need_ps
+  use "$REG_CLAUDE"
+  mkdir -p "$C/go-build-old/ab" "$C/go-build-new/cd"
+  : >"$C/go-build-old/ab/e"
+  : >"$C/go-build-new/cd/e"
+  age "$C/go-build-old" $((2 * 24 * 60))
+  mkdir -p "$C/claude-1/proj/$idle/scratchpad"
+  : >"$C/claude-1/proj/$idle/scratchpad/f"
+  age "$C/claude-1" $((2 * 24 * 60))
+  run_agent "$SCRIPT_CLAUDE"
+  [ "$status" -eq 0 ]
+  [ ! -e "$C/go-build-old" ]
+  [ -f "$C/go-build-new/cd/e" ]
+  [ -f "$C/claude-1/proj/$idle/scratchpad/f" ]
+}
