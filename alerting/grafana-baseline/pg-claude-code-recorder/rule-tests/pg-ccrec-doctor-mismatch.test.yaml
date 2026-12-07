@@ -12,7 +12,7 @@ evaluation_interval: 1m
 
 # The value is the mismatch flag plus the stale flag while the daemon is scraped (and on() up == 1),
 # 0 otherwise. doctor_last_run_timestamp is the end of the last completed rolling cycle (it does not
-# move per slice); the 2 day bound is doctor.interval (24h) plus one cycle. A last run of 0 means doctor
+# move per slice); the 8 day bound (691200 s) is doctor.interval (7d, weekly on Sunday) plus one cycle. A last run of 0 means doctor
 # has not completed a cycle yet and is not stale.
 tests:
   - name: a non-zero mismatch gauge fires critical after the 5m for
@@ -34,20 +34,20 @@ tests:
           - exp_labels:
               severity: critical
 
-  - name: a stale last run (older than 2 days) fires with no mismatch
+  - name: a stale last run (older than 8 days) fires with no mismatch
     interval: 1m
     input_series:
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x4400"
+        values: "1x12000"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x4400"
+        values: "0x12000"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "1000x4400"
+        values: "1000x12000"
     alert_rule_test:
-      - eval_time: 24h
+      - eval_time: 7d
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
-      - eval_time: 72h
+      - eval_time: 192h
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts:
           - exp_labels:
@@ -95,7 +95,7 @@ tests:
         eval_time: 60m
         exp_samples: []
       # The rule expression itself (refId A) reads 0, not absent, while the daemon is not scraped.
-      - expr: (((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)
+      - expr: (((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 691200) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)
         eval_time: 60m
         exp_samples:
           - labels: "{}"
@@ -105,17 +105,17 @@ tests:
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
 
-  - name: a rolling cycle that is mid-way (timestamp unchanged for 40h, under interval plus one cycle) does not fire
+  - name: a rolling cycle that is mid-way (timestamp unchanged for 7d, under interval plus one cycle) does not fire
     interval: 1m
     input_series:
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x2400"
+        values: "1x10200"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x2400"
+        values: "0x10200"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "1000x2400"
+        values: "1000x10200"
     alert_rule_test:
-      - eval_time: 40h
+      - eval_time: 7d
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
 

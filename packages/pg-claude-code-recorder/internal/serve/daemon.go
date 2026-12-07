@@ -333,7 +333,7 @@ func Open(opt Options) (*Daemon, error) {
 		MinFreeBytes: cfg.MinFreeBytes, MaxLineBytes: cfg.ParseMaxLineBytes, Free: settle.FreeFunc(FreeBytes),
 		RemoveEnable: cfg.RemoveEnable, RemoveAfter: cfg.RemoveAfter, MaxPerRun: cfg.RemoveMaxPerRun, MaxPerHour: cfg.RemoveMaxPerHour,
 		DueShare: cfg.RemoveDueShare, DueEvery: cfg.RemoveDueEvery, Mode: cfg.SettleMode, Reconcile: cfg.SettleReconcile, MinWake: cfg.SettleMinWake,
-		DoctorInterval: cfg.DoctorInterval, DoctorBytesPerSlice: cfg.DoctorBytesPerSlice, DoctorSliceEvery: cfg.DoctorSliceEvery,
+		DoctorInterval: cfg.DoctorInterval, DoctorBytesPerSlice: cfg.DoctorBytesPerSlice, DoctorSliceEvery: cfg.DoctorSliceEvery, DoctorWeekday: cfg.DoctorWeekday,
 		Ctx: d.ctx, Timer: func(step func() error) error { return d.runLoop(obs.LoopRemovalPass, step) },
 	})
 	d.loop, d.dirty, d.ops, d.doc = sett, sett, sett, sett

@@ -43,8 +43,11 @@ const minExpectedCycle = time.Hour
 // scratch index (Doctor.doctorJournal): the replay costs one full journal's
 // worth of SQLite writes and holds the store lock while it freezes, so a cycle
 // runs it only when the last clean replay is at least this old. A cycle that
-// skips it still hashes every file and archive.
-const journalEvery = 7 * 24 * time.Hour
+// skips it still hashes every file and archive. The period is six days, one
+// under the weekly doctor.interval: the replay happens part-way through a cycle,
+// so two weekly cycles can place it a few hours under seven days apart, and a
+// period of seven days would then skip it every second cycle.
+const journalEvery = 6 * 24 * time.Hour
 
 // defaultLagBound is the copy_lag_bytes above which a slice is deferred.
 const defaultLagBound = 1 << 30
@@ -135,6 +138,9 @@ type DoctorDeps struct {
 	BytesPerSlice int64
 	SliceEvery    time.Duration
 	LagBound      int64
+	// Weekday is doctor.weekday: a cycle starts only on that day of the week
+	// (nil: any day).
+	Weekday *time.Weekday
 	// Stopping reports that the daemon is shutting down (never stopping when nil).
 	Stopping func() bool
 	// OnFullRun runs after a synchronous (bytes_per_slice = 0) run wrote its
@@ -156,6 +162,7 @@ type Doctor struct {
 	bytesPerSlice int64
 	sliceEvery    time.Duration
 	lagLimit      int64
+	weekday       *time.Weekday
 	stopFn        func() bool
 	onFullRun     func()
 
@@ -171,7 +178,7 @@ func NewDoctor(deps DoctorDeps) *Doctor {
 	return &Doctor{
 		st: deps.Store, copier: deps.Copier, clock: deps.Clock, obs: deps.Obs,
 		claudeDir: deps.ClaudeDir, mtime: deps.Mtime, interval: deps.Interval,
-		bytesPerSlice: deps.BytesPerSlice, sliceEvery: deps.SliceEvery, lagLimit: deps.LagBound,
+		bytesPerSlice: deps.BytesPerSlice, sliceEvery: deps.SliceEvery, lagLimit: deps.LagBound, weekday: deps.Weekday,
 		stopFn: deps.Stopping, onFullRun: deps.OnFullRun,
 	}
 }
@@ -295,7 +302,7 @@ func (d *Doctor) cycleDue(cur DoctorCursor, now time.Time) bool {
 			last = r.AtNS
 		}
 	}
-	return cycleDueAt(interval, last, cur.LastDurationNS, now)
+	return cycleDueAt(interval, last, cur.LastDurationNS, now, d.weekday)
 }
 
 func (d *Doctor) cursorPath() string { return filepath.Join(d.st.Dir(), DoctorCursorFile) }

@@ -86,10 +86,12 @@ let
     ends.sweep_every = cfg.ends.sweep_every;
     fifo.sweep_every = cfg.fifo.sweep_every;
     doctor = {
+      interval = cfg.doctor.interval;
       bytes_per_slice = cfg.doctor.bytes_per_slice;
       slice_every = cfg.doctor.slice_every;
       allow_slow_cycle = cfg.doctor.allow_slow_cycle;
-    };
+    }
+    // lib.optionalAttrs (cfg.doctor.weekday != null) { inherit (cfg.doctor) weekday; };
     wal.truncate_above = cfg.wal.truncate_above;
     sweep.interval = cfg.sweep.interval;
     feed.retention = cfg.feed.retention;
@@ -284,6 +286,37 @@ in
     };
 
     doctor = {
+      interval = durationOption "7d" ''
+        How often the daemon starts a doctor cycle (the doctor hashes every
+        stored copy against its Claude original, checks archives against their
+        manifests and replays the journal into a scratch index). One cycle
+        takes hours, so the doctor is busy a fraction of the day on a daily
+        interval; the default is weekly, anchored by `doctor.weekday`. The
+        alert rule `pg-ccrec-doctor-mismatch` treats a last run older than
+        eight days (this default interval plus one cycle) as stale: change the
+        two together. Rendered as `doctor.interval`.
+      '';
+      weekday = lib.mkOption {
+        type = lib.types.nullOr (
+          lib.types.enum [
+            "sunday"
+            "monday"
+            "tuesday"
+            "wednesday"
+            "thursday"
+            "friday"
+            "saturday"
+          ]
+        );
+        default = "sunday";
+        description = ''
+          Day of the week (the daemon's local time zone) on which a doctor cycle
+          may start. The daemon alone holds the anchor, so a restart does not
+          move the schedule: after one on another day the next cycle waits for
+          this day. `null` removes the anchor (a cycle starts as soon as
+          `doctor.interval` allows). Rendered as `doctor.weekday`.
+        '';
+      };
       bytes_per_slice = lib.mkOption {
         type = lib.types.ints.unsigned;
         default = 268435456;

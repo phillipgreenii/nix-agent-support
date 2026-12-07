@@ -85,6 +85,11 @@ type Config struct {
 	DoctorBytesPerSlice  int64
 	DoctorSliceEvery     time.Duration
 	DoctorAllowSlowCycle bool
+	// DoctorWeekday is doctor.weekday: when non-nil, the rolling doctor starts a
+	// cycle only on that day of the week (in the daemon's local time zone), so a
+	// restart does not move the schedule. Nil (the default) starts a cycle as
+	// soon as doctor.interval allows.
+	DoctorWeekday *time.Weekday
 	// WALTruncateAbove is wal.truncate_above: the WAL size in bytes above which
 	// the checkpoint loop may attempt a TRUNCATE checkpoint, at most once an
 	// hour (default 512 MiB; 0 disables TRUNCATE).
@@ -189,6 +194,7 @@ type file struct {
 		BytesPerSlice  *int64 `toml:"bytes_per_slice"`
 		SliceEvery     string `toml:"slice_every"`
 		AllowSlowCycle bool   `toml:"allow_slow_cycle"`
+		Weekday        string `toml:"weekday"`
 	} `toml:"doctor"`
 	WAL struct {
 		TruncateAbove *int64 `toml:"truncate_above"`
@@ -510,6 +516,13 @@ func apply(c *Config, f file) error {
 		c.DoctorBytesPerSlice = *f.Doctor.BytesPerSlice
 	}
 	c.DoctorAllowSlowCycle = f.Doctor.AllowSlowCycle
+	if w := f.Doctor.Weekday; w != "" {
+		day, ok := parseWeekday(w)
+		if !ok {
+			return fmt.Errorf("doctor.weekday: %q is not a day name (sunday to saturday)", w)
+		}
+		c.DoctorWeekday = &day
+	}
 	if f.WAL.TruncateAbove != nil {
 		if *f.WAL.TruncateAbove < 0 {
 			return fmt.Errorf("wal.truncate_above must not be negative (0 disables TRUNCATE)")
@@ -556,4 +569,14 @@ func (c Config) Roots() []string {
 		roots = append(roots, e)
 	}
 	return roots
+}
+
+// parseWeekday maps an English day name (any case) to its time.Weekday.
+func parseWeekday(s string) (time.Weekday, bool) {
+	for d := time.Sunday; d <= time.Saturday; d++ {
+		if strings.EqualFold(s, d.String()) {
+			return d, true
+		}
+	}
+	return 0, false
 }

@@ -213,6 +213,8 @@ type Config struct {
 	DoctorBytesPerSlice int64
 	DoctorSliceEvery    time.Duration
 	DoctorLagBound      int64
+	// DoctorWeekday is doctor.weekday: a cycle starts only on that day (nil: any day).
+	DoctorWeekday *time.Weekday
 }
 
 // Settler runs the settle stage.
@@ -391,7 +393,7 @@ func New(cfg Config) *Settler {
 	}
 	s.doctor = NewDoctor(DoctorDeps{
 		Store: cfg.Store, Copier: cfg.Copier, Clock: cfg.Clock, Obs: cfg.Obs, ClaudeDir: cfg.ClaudeDir, Mtime: cfg.Mtime,
-		Interval: cfg.DoctorInterval, BytesPerSlice: cfg.DoctorBytesPerSlice, SliceEvery: cfg.DoctorSliceEvery, LagBound: cfg.DoctorLagBound,
+		Interval: cfg.DoctorInterval, BytesPerSlice: cfg.DoctorBytesPerSlice, SliceEvery: cfg.DoctorSliceEvery, LagBound: cfg.DoctorLagBound, Weekday: cfg.DoctorWeekday,
 		Stopping: s.stopping, OnFullRun: s.markRemovalGauges,
 	})
 	if cfg.Copier != nil {

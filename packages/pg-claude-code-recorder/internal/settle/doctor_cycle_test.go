@@ -44,10 +44,55 @@ func TestCycleDueAt(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := cycleDueAt(tc.interval, tc.end, tc.dur, now); got != tc.want {
+			if got := cycleDueAt(tc.interval, tc.end, tc.dur, now, nil); got != tc.want {
 				t.Fatalf("got %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// A weekday anchor makes a start wait for that day: a restart on a Wednesday
+// with a never-completed (or long-stale) doctor waits for the next Sunday, and
+// the following cycle (ended Sunday afternoon, interval seven days) is due again
+// exactly the next Sunday, not earlier and not later in the week.
+func TestCycleDueAtWeekdayAnchor(t *testing.T) {
+	sunday := time.Sunday
+	week := 7 * 24 * time.Hour
+	// 2026-12-09 is a Wednesday; 2026-12-13 the next Sunday.
+	wed := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
+	if wed.Weekday() != time.Wednesday {
+		t.Fatalf("fixture: %v", wed.Weekday())
+	}
+	// Walk a fake clock in 1h steps from the restart: the first due moment is the
+	// first hour of the next Sunday, never a weekday.
+	now := wed
+	for !cycleDueAt(week, 0, 0, now, &sunday) {
+		now = now.Add(time.Hour)
+		if now.After(wed.Add(8 * 24 * time.Hour)) {
+			t.Fatal("never due")
+		}
+	}
+	if want := time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC); !now.Equal(want) {
+		t.Fatalf("first start %v, want %v", now, want)
+	}
+	// That cycle ran 14h and ended Sunday 14:00. The next one is due the
+	// following Sunday at 00:00 (interval minus the 14h expected length), and not on
+	// any day before it.
+	end := time.Date(2026, 12, 13, 14, 0, 0, 0, time.UTC)
+	dur := int64(14 * time.Hour)
+	now = end
+	for !cycleDueAt(week, end.UnixNano(), dur, now, &sunday) {
+		now = now.Add(time.Hour)
+		if now.After(end.Add(9 * 24 * time.Hour)) {
+			t.Fatal("never due")
+		}
+	}
+	if want := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC); !now.Equal(want) {
+		t.Fatalf("second start %v, want %v", now, want)
+	}
+	// Without the anchor the same state is due on a weekday.
+	if !cycleDueAt(week, 0, 0, wed, nil) {
+		t.Fatal("unanchored never-completed doctor is not due")
 	}
 }
 

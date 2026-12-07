@@ -417,8 +417,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "pg-claude-code-recorder doctor reports a mismatch, or its last run is over 2 days old"
-          description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 172800 seconds (2 days: doctor.interval plus one cycle with the default 24h interval, so the rolling doctor is not finishing cycles). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one doctor.interval after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
+          summary: "pg-claude-code-recorder doctor reports a mismatch, or its last run is over 8 days old"
+          description: "doctor_mismatch_files is above 0 (a copy differs from its Claude file), or doctor_last_run_timestamp (the end of the last COMPLETED rolling cycle, not of a slice) is non-zero and older than 691200 seconds (8 days: doctor.interval plus one cycle with the default weekly interval, so the rolling doctor is not finishing cycles; a cycle takes about 14 hours, so a week and one day leaves a margin). A cycle that is mid-way never moves the timestamp, but doctor_mismatch_files is updated after every slice, so a find still pages within minutes. A last run of 0 means doctor has not completed a cycle yet since the state directory was created (the daemon first runs one on the first doctor.weekday after start), which the removal readiness checklist treats as not ready. Both are visible as gauges, never as a log line. A stale doctor also blocks the removal readiness checklist. Run pg-claude-code-recorder doctor (exit 11 on a mismatch; it writes doctor.json)."
           logql: '{service_name="pg-claude-code-recorder"}'
         data:
           - refId: A
@@ -430,7 +430,7 @@ groups:
               refId: A
               editorMode: code
               instant: true
-              expr: '(((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)'
+              expr: '(((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 691200) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)'
           - refId: B
             datasourceUid: __expr__
             model:

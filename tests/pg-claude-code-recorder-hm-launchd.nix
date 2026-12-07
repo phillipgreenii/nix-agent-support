@@ -190,6 +190,10 @@ let
     };
     wal.truncate_above = 0;
   } osWithObs;
+  onNoAnchor = case darwin {
+    daemon.enable = true;
+    doctor.weekday = null;
+  } osWithObs;
   onSettings = case darwin {
     daemon.enable = true;
     settings.doctor.interval = "6h";
@@ -386,12 +390,15 @@ let
     doctorDefaults =
       d.doctor.bytes_per_slice == 268435456
       && d.doctor.slice_every == "1m"
-      && d.doctor.allow_slow_cycle == false;
+      && d.doctor.allow_slow_cycle == false
+      && d.doctor.interval == "7d"
+      && d.doctor.weekday == "sunday";
     doctorKeysRendered =
       let
         r = data onRollingDoctor;
       in
       r.doctor.bytes_per_slice == 0 && r.doctor.slice_every == "30s" && r.doctor.allow_slow_cycle == true;
+    doctorAnchorUnset = !((data onNoAnchor).doctor ? weekday);
     walDefaults = d.wal.truncate_above == 536870912;
     walKeyRendered = (data onRollingDoctor).wal.truncate_above == 0;
     settleLoopKeysRendered =

@@ -39,3 +39,24 @@ func TestDoctorRollingKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestDoctorWeekdayKey(t *testing.T) {
+	e := env(map[string]string{"HOME": "/h"})
+	if d := Defaults(e); d.DoctorWeekday != nil {
+		t.Fatalf("default weekday %v, want none", *d.DoctorWeekday)
+	}
+	p := filepath.Join(t.TempDir(), "c.toml")
+	load := func(body string) (Config, error) {
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return Load(p, true, e)
+	}
+	c, err := load("[doctor]\ninterval = \"7d\"\nweekday = \"Sunday\"\n")
+	if err != nil || c.DoctorWeekday == nil || *c.DoctorWeekday != time.Sunday || c.DoctorInterval != 7*24*time.Hour {
+		t.Fatalf("%v %+v", err, c)
+	}
+	if _, err := load("[doctor]\nweekday = \"someday\"\n"); err == nil || !strings.Contains(err.Error(), "doctor.weekday") {
+		t.Fatalf("err %v, want one naming doctor.weekday", err)
+	}
+}

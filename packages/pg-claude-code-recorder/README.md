@@ -190,7 +190,7 @@ nothing expires that skip on a timer (`sweep.verify_every` was retired: a config
 refused at start with a message naming it). The full verification runs only on request:
 `pg-claude-code-recorder sweep --force [--wait]` empties the skip cache and the `seen` table and starts a
 sweep now that ingests every file (`--wait` blocks until it finishes). Residual risk: a rewrite that keeps
-the same size, mtime and inode is invisible to the incremental sweep; it is found by the doctor (its 24 h
+the same size, mtime and inode is invisible to the incremental sweep; it is found by the doctor (its weekly
 cycle) or by `sweep --force`.
 Snapshot files (tool results, subagent metadata, the registry and session-mode JSON files) follow the same skip rule
 as transcripts, with one guard against a rewrite that hides behind an unchanged mtime: a snapshot file whose mtime is
@@ -813,7 +813,7 @@ real child process.
 Removal takes a settled Conversation's files out of the Claude directory once it has been quiet for
 `remove.after` (30 days). It is **off by default** (`remove.enable = false`), and there is **no undo
 except `extract`**. Keys (all in `config.toml`): `remove.enable`, `remove.after`, `remove.maxPerRun` (50),
-`remove.maxPerHour` (200), `remove.dueShare` (0.10) and `remove.dueEvery` (30 days; see "When removal is due" below), `held.recheck` and `doctor.interval` (24h; doctor also runs from a timer
+`remove.maxPerHour` (200), `remove.dueShare` (0.10) and `remove.dueEvery` (30 days; see "When removal is due" below), `held.recheck` and `doctor.interval` (7d, with `doctor.weekday` = sunday; doctor also runs from a timer
 inside the daemon, so no external scheduler is needed). The doctor keys are described under "Doctor" below. Removal never judges the parse: the only gate on the bytes is the full-hash match between the original and the archive (a mismatch starts a new generation and removes nothing). A wrong parse is raised by the `bad-line-rate` and `unknown-key-burst` alerts instead, and fixed by re-parsing the archive, so no format hold stands in the way of removal.
 
 The order, so a crash at any point loses nothing: re-run the check and compare each Claude file's full hash
@@ -838,7 +838,7 @@ pg-claude-code-recorder doctor                           # exit 11 on a mismatch
 
 ### Doctor
 
-`doctor` verifies every copy against its original by full hash at least once per `doctor.interval` plus one cycle. It does
+`doctor` verifies every copy against its original by full hash at least once per `doctor.interval` plus one cycle (weekly by default: `doctor.interval = 7d`, anchored to Sunday by `doctor.weekday`). It does
 this in byte-budgeted slices that do not hold the copier lock across files: each slice hashes at most
 `doctor.bytes_per_slice` (256 MiB) of the copy, one slice runs every `doctor.slice_every` (1m, at least 1s), and a cursor
 file in the state directory carries the position and the mismatches found so far, so a restart loses nothing.
@@ -848,7 +848,7 @@ twice the budget. A file or copy that was reclaimed between the snapshot and the
 slice deferred because the copy is lagging counts as `deferred` and stretches the cycle. `doctor.bytes_per_slice = 0`
 selects the old synchronous doctor.
 
-The journal replay (the whole journal replayed into a scratch index and compared with the live index) is the costliest step of a cycle, so a cycle runs it only when the last clean replay is at least 7 days old (`journal_checked_ns` in the cursor file); every cycle still hashes every file and archive. A replay that finds a difference is repeated by the next cycle.
+The journal replay (the whole journal replayed into a scratch index and compared with the live index) is the costliest step of a cycle, so a cycle runs it only when the last clean replay is at least 6 days old (`journal_checked_ns` in the cursor file; six rather than seven so that every weekly cycle replays it, since the replay sits part-way through a cycle and two weekly cycles can place it a few hours under seven days apart); every cycle still hashes every file and archive. A replay that finds a difference is repeated by the next cycle.
 
 Non-critical notices. A settled snapshot file whose stored bytes are missing (`store: not found`) is not a mismatch.
 Doctor decides per file, and lists it under `notices` in `doctor.json` (and in the `--json` answer) instead of
@@ -864,6 +864,8 @@ the CLI exit 11:
 
 A missing copy of an append file, or any other failure to open stored bytes, stays an `archive_differs_from_manifest`
 mismatch. The repair needs no extra verb: run `pg-claude-code-recorder doctor` (or wait for the daemon's cycle).
+
+**Weekly schedule and the Sunday anchor.** The doctor runs once a week, on Sunday, instead of daily: a full cycle took about 13.9 hours on a large store, so a daily interval kept it busy about 58 percent of every day, and removal does not depend on it (each removal re-verifies the archive and hashes by itself). `doctor.interval` defaults to `7d` and `doctor.weekday` to `"sunday"` (a day name in the daemon's local time zone; omit the key to run without an anchor). The anchor is held by the daemon, not by a launchd calendar job: a 7-day interval alone starts a cycle one interval after the previous one ended and would drift with restarts, and a launchd calendar job would need the daemon's own timer switched off and a separate trigger path (the CLI `doctor` runs inside the daemon). With the anchor in the daemon, a restart on a weekday changes nothing: the next cycle waits for the next Sunday (the first cycle after a deploy therefore starts on a Sunday), and the following ones follow the previous end by interval minus the expected cycle length, so they land on Sunday again. A cycle that outlasts Sunday keeps running; only its start is anchored. The anchor applies to the rolling doctor (`doctor.bytes_per_slice` above 0). The `doctor-mismatch` staleness bound is 8 days, one interval plus about one cycle.
 
 At start the daemon projects the cycle length (copy bytes over `doctor.bytes_per_slice`, rounded up, times
 `doctor.slice_every`; `doctor_projected_cycle_seconds`) and refuses to start when it exceeds `doctor.interval`, unless
@@ -960,7 +962,7 @@ Alerts and their thresholds (the thresholds are the builder's calls; a literal t
 | `format-drift`        | (`bad_lines_total` plus `unknown_keys_total`) over `lines_parsed_total` above 1 percent (the default of the removed `format.holdRate`) over a day, with at least 100 lines parsed, for 15 minutes; replaces `unknown-key-burst` and `bad-line-rate`      |
 | `data-loss`           | any increase of `dropped_bytes_total` in an hour (the firing alert carries the `reason`)                                                                                                                                                                 | warning  | OK       | `coverage`; the log                                    |
 | `removal-due`         | `removal_due` is 1 for 30 minutes: over `remove.dueShare` (10 percent) of settled Conversations quiet longer than `remove.after`, or quiet ones exist and no removal run completed in `remove.dueEvery` (30 days); replaces `removal-backlog`            | warning  | OK       | `remove --dry-run`, then `remove --all-eligible --yes` |
-| `doctor-mismatch`     | `doctor_mismatch_files` above 0, or a non-zero `doctor_last_run_timestamp` older than 2 days                                                                                                                                                             | critical | Alerting | `doctor`                                               |
+| `doctor-mismatch`     | `doctor_mismatch_files` above 0, or a non-zero `doctor_last_run_timestamp` older than 8 days                                                                                                                                                             | critical | Alerting | `doctor`                                               |
 | `control-inbox-gone`  | a live Process in `control_inbox_state{state="gone"}` for 10 minutes (never `never_loaded`)                                                                                                                                                              | warning  | OK       | `pg-claude-control list`                               |
 | `crash-share`         | crashed plus suspected over 20 percent of a day's ends, with at least 20 ends                                                                                                                                                                            | warning  | OK       | `conversations --crashed --since`                      |
 | `removal-stuck`       | the oldest quarantined file is over an hour old                                                                                                                                                                                                          | warning  | OK       | `remove --dry-run`; the log                            |
@@ -974,7 +976,7 @@ Alerts and their thresholds (the thresholds are the builder's calls; a literal t
 
 Grafana has no inhibition, so each guard is in the expression: `daemon-down` adds the `router` resource level (1 while paused) to a value that is never empty (a pause cannot read as NoData), and adds 1 unless Prometheus's own self-scrape is dense (`sum_over_time(up{job="prometheus"}[5m]) >= 8`; operator ruling, Phillip, 2026-10-29: "a sleeping host MUST NOT read as the service being down"), because Prometheus is suspended with the Mac and scrapes only sparsely in a DarkWake, so every scrape target has a gap on wake and `daemon-down` cannot fire while the host sleeps (the host-activity full-wake gate it used before read "awake" for only a small share of awake minutes); `heartbeat-stale` takes the same self-scrape term, because the heartbeat is a wall-clock stamp whose age grows across a sleep; `heartbeat-stale` and
 `doctor-mismatch` read 0 while the daemon is not scraped (so `daemon-down` alone pages). The recorder ships no generic free-space alert (it does alert when it cannot do its own job for lack of space, `blocked-no-space`; operator ruling, Phillip, 2026-11-04: "there shouldn't be a pg-claud-code-recorder specific file system alert." and "it's ok to measure specifics about the app, but host level alerts belong elsewhere"); its uid `pg-ccrec-free-space` stays in `alerts-retired-delete.yaml` (loaded with the rules) and `alerts-delete.yaml` so Grafana drops the already-provisioned rule. The daemon still refuses to copy below `minFreeBytes`, and `doctor` and `status` still report the free bytes (read from the filesystem). A `doctor_last_run_timestamp`
-of 0 means doctor has not run yet (the daemon first runs it one `doctor.interval` after start): that is not stale, and the removal
+of 0 means doctor has not run yet (the daemon first runs it on the first `doctor.weekday` after start): that is not stale, and the removal
 readiness checklist treats it as not ready.
 
 `sweep.interval` is accepted from 1 minute to 24 hours: a smaller value is clamped to 1 minute with a
@@ -1192,7 +1194,7 @@ Readiness checklist, all of it before setting `remove.enable = true`:
 1. The `daemon-down` alert is registered and not firing (and `doctor-mismatch`, `data-loss` and `removal-stuck` are quiet).
 2. `doctor` has completed a rolling cycle that verified every copy against the Claude files by full hash, and that cycle is recent:
    `doctor_last_run_timestamp` (the end of the last completed cycle) is
-   non-zero and under 2 days old (`doctor.interval` plus one cycle) (a stale doctor, or one that never ran, is not ready) with `doctor_mismatch_files` at 0.
+   non-zero and under 8 days old (`doctor.interval` of 7 days plus one cycle) (a stale doctor, or one that never ran, is not ready) with `doctor_mismatch_files` at 0.
 3. The clients have moved: pa-monitor `sessions` and ccpool resume read the recorder, not the Claude directory.
 4. The state directory is backed up (excluding `recorder.sock` and temporary files).
 5. `pg-claude-code-recorder remove --dry-run` prints what would go and how many GB, and that is what you expect.
