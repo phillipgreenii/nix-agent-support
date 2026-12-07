@@ -326,3 +326,16 @@ func TestGroupCancelEscalatesToSigkill(t *testing.T) {
 	// group SIGKILL after grace can end the chain.
 	cancelTest(t, `trap '' TERM; sleep 600 & echo $! > "$1.tmp"; mv "$1.tmp" "$1"; wait`, 200*time.Millisecond)
 }
+
+// A strict drain worker must keep the launchd ssh-agent socket when the spec's
+// keep names it, and must not invent one when the parent has none.
+func TestBaseEnvKeepsSSHAuthSock(t *testing.T) {
+	got := BaseEnv([]string{"SSH_AUTH_SOCK=/private/tmp/agent.sock", "SECRET=x"}, []string{"SSH_AUTH_SOCK"})
+	want := []string{"SSH_AUTH_SOCK=/private/tmp/agent.sock", "PATH=/usr/bin:/bin:/usr/sbin:/sbin"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q\nwant %q", got, want)
+	}
+	if g := BaseEnv([]string{"SECRET=x"}, []string{"SSH_AUTH_SOCK"}); !reflect.DeepEqual(g, []string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin"}) {
+		t.Fatalf("unset parent: %q", g)
+	}
+}

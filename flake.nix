@@ -13227,7 +13227,7 @@
                         [ "$(jq -c .exec <<<"$cmd_spec_json")" = '[]' ]
                         [ "$(jq -r .strict_env <<<"$cmd_spec_json")" = true ]
                         [ "$(jq -c .wrap <<<"$cmd_spec_json")" = "[[\"$wrapFakePrefix\",\"CMD_VAR=cmd-value\"]]" ]
-                        jq -e '.keep | index("CMD_KEEP") != null and index("BEADS_ACTOR") != null' <<<"$cmd_spec_json" >/dev/null
+                        jq -e '.keep | index("CMD_KEEP") != null and index("BEADS_ACTOR") != null and index("SSH_AUTH_SOCK") != null' <<<"$cmd_spec_json" >/dev/null
                         # The rendered spec: version, strict_env, default exec = claude,
                         # keep = the ten module-owned names + the role's own keep + its
                         # sessionEnv extra, de-duplicated, and no child-session marker.
@@ -13240,7 +13240,7 @@
                           (.keep | sort) == ([
                             "BEADS_ACTOR","BEADS_DIR","WORKSPACE_ROOT","PG_ROUTER_ROLE",
                             "PG_ROUTER_ITEM_ID","PG_ROUTER_ITEM_TYPE","CCPOOL_EXTERNAL_ID",
-                            "CCPOOL_POOL","CCPOOL_AUTONOMOUS",
+                            "CCPOOL_POOL","CCPOOL_AUTONOMOUS","SSH_AUTH_SOCK",
                             "MY_KEEP","EXTRA_VAR"] | sort)' <<<"$spec_json" >/dev/null
                         jq -e '.keep | index("CLAUDECODE") == null and index("CLAUDE_CODE_CHILD_SESSION") == null' \
                           <<<"$spec_json" >/dev/null

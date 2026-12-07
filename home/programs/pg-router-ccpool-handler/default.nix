@@ -69,6 +69,10 @@ let
     "CCPOOL_EXTERNAL_ID"
     "CCPOOL_POOL"
     "CCPOOL_AUTONOMOUS"
+    # The launchd ssh-agent socket: pg-origin-guard (the ZR origin git/ssh
+    # wrapper) finds the agent through it, and without it a strict-env worker
+    # is refused (no-human) on every fetch and push.
+    "SSH_AUTH_SOCK"
   ];
 
   # claudeBaseline (design ruling 20, INTERIM until flox environments exist for
