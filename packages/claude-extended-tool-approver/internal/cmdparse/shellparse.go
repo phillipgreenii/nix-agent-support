@@ -29,6 +29,7 @@ package cmdparse
 // would newly clear the very predicate I4 exists to fence.
 
 import (
+	"io"
 	"regexp"
 	"sort"
 	"strconv"
@@ -76,6 +77,32 @@ var parserPool = sync.Pool{
 		// retiring the per-line comment pass by construction instead of replacing it.
 		return syntax.NewParser(syntax.Variant(syntax.LangBash), syntax.KeepComments(true))
 	},
+}
+
+// parseStrict is p.Parse plus the one failure mvdan.cc/sh no longer reports itself:
+// since v3.15.0 a heredoc whose terminator never arrives "ends at EOF like Bash"
+// and parses cleanly (the parser sets Redirect.ClosePos only for a heredoc closed
+// by its delimiter line). CETA's I1b/I10 treat an unterminated heredoc as a PARSE
+// FAILURE, so the body can never be mistaken for data and the rest of the input
+// judged as if it were swallowed. A heredoc in a backquote also has no ClosePos;
+// treating it as unparseable errs toward abstaining, the safe direction.
+func parseStrict(p *syntax.Parser, r io.Reader, name string) (*syntax.File, error) {
+	file, err := p.Parse(r, name)
+	if err != nil || file == nil {
+		return file, err
+	}
+	var open *syntax.Redirect
+	syntax.Walk(file, func(n syntax.Node) bool {
+		if r, ok := n.(*syntax.Redirect); ok && open == nil &&
+			(r.Op == syntax.Hdoc || r.Op == syntax.DashHdoc) && !r.ClosePos.IsValid() {
+			open = r
+		}
+		return open == nil
+	})
+	if open != nil {
+		return nil, syntax.ParseError{Filename: name, Pos: open.OpPos, Text: "unclosed here-document"}
+	}
+	return file, nil
 }
 
 // recoverParserPool holds parsers configured to RECOVER from missing mandatory
@@ -139,7 +166,7 @@ func ParseShell(command string) ShellParse {
 		(*obs)(command)
 	}
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(command), "command")
+	file, err := parseStrict(p, strings.NewReader(command), "command")
 	parserPool.Put(p)
 	if err != nil {
 		return unparseable(err)
@@ -208,7 +235,7 @@ func (g CoverageGap) String() string {
 // failure read as a coverage bug.
 func LeafCoverageGaps(command string) []CoverageGap {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(command), "coverage")
+	file, err := parseStrict(p, strings.NewReader(command), "coverage")
 	parserPool.Put(p)
 	if err != nil || file == nil {
 		return nil
@@ -1079,6 +1106,17 @@ func (lw *lowering) lowerDecl(st *syntax.Stmt, cmd *syntax.DeclClause, pid, idx,
 		PipelineIndex: idx,
 		AndChainID:    chain,
 	}
+	// PREFIX assignments (`WT=/x declare WT=/y`) land in DeclClause.Assigns since
+	// mvdan.cc/sh v3.15.0 (older versions parsed the whole statement as a CallExpr).
+	// They lower exactly as CallExpr.Assigns do, so the leaf shape is unchanged.
+	for _, a := range cmd.Assigns {
+		raw := lw.assignRaw(a)
+		if isEnvAssign(raw) {
+			leaf.EnvVars = append(leaf.EnvVars, newEnvAssignment(raw))
+			continue
+		}
+		lw.emitDataSpan(a.Pos(), a.End(), []syntax.Node{a}, DataOther)
+	}
 	for _, a := range cmd.Args {
 		// live mirrors wordToken's rule: a value carries a live expansion when its
 		// own *syntax.Word does (a.Array is a rarer *syntax.ArrayExpr shape this
@@ -1099,7 +1137,10 @@ func (lw *lowering) lowerDecl(st *syntax.Stmt, cmd *syntax.DeclClause, pid, idx,
 	// its fail-closed "return raw unchanged" branch and scanned the WHOLE
 	// statement. Matching that: every assignment argument plus every
 	// redirection, none excluded.
-	nodes := make([]syntax.Node, 0, len(cmd.Args)+len(st.Redirs))
+	nodes := make([]syntax.Node, 0, len(cmd.Assigns)+len(cmd.Args)+len(st.Redirs))
+	for _, a := range cmd.Assigns {
+		nodes = append(nodes, a)
+	}
 	for _, a := range cmd.Args {
 		nodes = append(nodes, a)
 	}
@@ -1848,7 +1889,7 @@ func (lw *lowering) heredocBody(r *syntax.Redirect) string {
 // the second structure model this migration removes.
 func CommandComment(command string) string {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(command), "command")
+	file, err := parseStrict(p, strings.NewReader(command), "command")
 	parserPool.Put(p)
 	if err != nil || file == nil {
 		return ""
@@ -1894,9 +1935,17 @@ func CommandComment(command string) string {
 // substitution verdicts through MostRestrictive); under-scanning would drop one.
 func StripLeadingEnvAssignments(raw string) string {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(raw), "leaf")
+	file, err := parseStrict(p, strings.NewReader(raw), "leaf")
 	parserPool.Put(p)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
+		return raw
+	}
+	if decl, ok := file.Stmts[0].Cmd.(*syntax.DeclClause); ok && len(decl.Assigns) > 0 && decl.Variant != nil {
+		// mvdan.cc/sh v3.15.0 lowers `A=1 declare B=2` to a DeclClause whose
+		// prefix assignments are DeclClause.Assigns; the command starts at Variant.
+		if off := int(decl.Variant.Pos().Offset()); off >= 0 && off <= len(raw) {
+			return raw[off:]
+		}
 		return raw
 	}
 	call, ok := file.Stmts[0].Cmd.(*syntax.CallExpr)
@@ -1940,7 +1989,7 @@ func UnquotedMask(s string) []bool {
 		mask[i] = true
 	}
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(s), "mask")
+	file, err := parseStrict(p, strings.NewReader(s), "mask")
 	parserPool.Put(p)
 	if err != nil || file == nil {
 		return mask
@@ -2025,7 +2074,7 @@ func UnquotedMask(s string) []bool {
 // exact extent to.
 func ScanSubstitutions(s string) SubstitutionScan {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(s), "command")
+	file, err := parseStrict(p, strings.NewReader(s), "command")
 	parserPool.Put(p)
 	if err == nil {
 		return SubstitutionScan{Substitutions: collectSubstitutions(s, file, true)}
@@ -2425,7 +2474,7 @@ func lowerSubtree(src string, stmts []*syntax.Stmt) []ParsedCommand {
 // intent ("exactly one leaf command") and closes that class by construction.
 func soleSimpleCommandLeaf(text string) (ParsedCommand, bool) {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(text), "command")
+	file, err := parseStrict(p, strings.NewReader(text), "command")
 	parserPool.Put(p)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
 		return ParsedCommand{}, false
@@ -2531,7 +2580,7 @@ func soleSimpleCommandLeaf(text string) (ParsedCommand, bool) {
 //     to soleSimpleCommandLeaf.
 func boundedFallbackShape(text string) (SubstitutionClearance, bool) {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(text), "command")
+	file, err := parseStrict(p, strings.NewReader(text), "command")
 	parserPool.Put(p)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
 		return SubstitutionRefused, false
@@ -2767,7 +2816,7 @@ func isLiteralOnlyWord(w *syntax.Word) bool {
 // ever WIDENS from that baseline for bodies it positively recognizes.
 func jobPollPidSourceShape(text string) (SubstitutionClearance, bool) {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(text), "command")
+	file, err := parseStrict(p, strings.NewReader(text), "command")
 	parserPool.Put(p)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
 		return SubstitutionRefused, false
@@ -3040,7 +3089,7 @@ var checksumUtilities = map[string]bool{
 // directly rather than via ClassifySubstitutionBody.
 func ContentDigestOfEchoedTextShape(text string) bool {
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(text), "command")
+	file, err := parseStrict(p, strings.NewReader(text), "command")
 	parserPool.Put(p)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
 		return false
@@ -3305,7 +3354,7 @@ func classifyExpansion(value string) ExpansionKind {
 func assignmentValue(value string) (string, syntax.Node, bool) {
 	src := expansionProbeName + "=" + value
 	p, _ := parserPool.Get().(*syntax.Parser)
-	file, err := p.Parse(strings.NewReader(src), "assignment")
+	file, err := parseStrict(p, strings.NewReader(src), "assignment")
 	parserPool.Put(p)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
 		return "", nil, false
