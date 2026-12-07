@@ -167,6 +167,9 @@ func TestCloneModeRemovalWritesAndVerifiesTheArchiveFromTheClone(t *testing.T) {
 	if rs, _ := e.st.Ranges(file, f.CurGen); len(rs) == 0 {
 		t.Fatal("removal did not write an archive from the clone")
 	}
+	if _, err := os.Stat(e.st.CopyPath(file, f.CurGen)); !os.IsNotExist(err) {
+		t.Fatalf("clone mode removal left the clone in place: %v", err)
+	}
 	if got := e.raw(file, len(content)); got != content {
 		t.Fatal("archived bytes differ")
 	}
