@@ -33,7 +33,7 @@ The section `## Rules for Interactive Sessions Only` applies only when working w
 
 ### Scratch Location
 
-- **S-3** Agent scratch (temporary files, clones, caches, drafts) MUST go under `$CLAUDE_CODE_TMPDIR` (set by `phillipgreenii.programs.claude-code-tmp`), never under `~/.cache`; a Go module cache created in scratch MUST use `GOFLAGS=-modcacherw` so the directory stays deletable.
+- **S-3** Agent scratch (temporary files, clones, caches, drafts; never `GOCACHE`, see L-5) MUST go under `$CLAUDE_CODE_TMPDIR` (set by `phillipgreenii.programs.claude-code-tmp`), never under `~/.cache`; a Go module cache created in scratch MUST use `GOFLAGS=-modcacherw` so the directory stays deletable.
 
 ### Development Standards
 

@@ -93,6 +93,10 @@ These bind every dispatch; "the lander" below means you.
     `... --abort --repo <root>` commands in `STOPPED-OP:`.
 11. **SHA.** Report the landed/pushed SHA per repo as the tip of `<work-branch>`, never a re-read
     of primary.
+12. **Go build cache.** A Go build cache (`GOCACHE`) is not scratch (S-3 does not apply): use the
+    shared one the `build-tmp` module exports, and never put a Go cache under `$CLAUDE_CODE_TMPDIR`.
+    After the documented cache error only, use the private fallback location that agent rule L-5
+    names.
 
 ## Report block
 

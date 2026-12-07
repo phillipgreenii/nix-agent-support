@@ -84,6 +84,7 @@ insert_after() {
 check_impl_constraints() {
   has_all "$(section "$1/$IMPL" 'Standing constraints')" \
     'bgwait NAME --timeout 540' 'timeout: 600000' 'CLAUDE_CODE_TMPDIR' 'GOFLAGS=-modcacherw' \
+    'a Go cache under `$CLAUDE_CODE_TMPDIR`' 'agent rule L-5' \
     'pg-go-mutate' 'bd claim' 'bd close' 'bd create' 'bd dep' 'pb gate create' '--all-files' \
     'until grep -q' 'no exceptions' 'persistent' 'NOT release the bead' 'NOT clean up its own' \
     'heredoc inside a `bgrun` payload' 'do NOT also run'
@@ -98,7 +99,8 @@ check_lander() {
   has_all "$(section "$1/$LANDER" 'Standing constraints')" \
     'rev-parse --abbrev-ref HEAD' 'stopped:wrong-branch' 'integrate-branch:integrate-branch' \
     'land-workforest' 'stopped:precommit-branch-diff-failed' 'stopped:eval-failed' '--ff-only' \
-    'bgwait NAME --timeout 540' 'until grep -q' || return 1
+    'bgwait NAME --timeout 540' 'until grep -q' \
+    'a Go cache under `$CLAUDE_CODE_TMPDIR`' 'agent rule L-5' || return 1
   has_all "$(section "$1/$LANDER" 'Report block')" \
     'OUTCOME:' 'SHA:' 'FAILURE:' 'ANOMALY:' 'STOPPED-OP:'
 }

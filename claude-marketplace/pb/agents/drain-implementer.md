@@ -28,7 +28,10 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
 
 1. **Scratch.** Scratch files MUST go under `$CLAUDE_CODE_TMPDIR`, never `~/.cache`, and a Go
    module cache created there MUST use `GOFLAGS=-modcacherw` (S-3). When `$CLAUDE_CODE_TMPDIR` is
-   unset, use a fresh directory under `/tmp` (for example from `mktemp -d`).
+   unset, use a fresh directory under `/tmp` (for example from `mktemp -d`). A Go BUILD cache
+   (`GOCACHE`) is not scratch: use the shared one the `build-tmp` module exports, and never put
+   a Go cache under `$CLAUDE_CODE_TMPDIR`. After the documented cache error only, use the
+   private fallback location that agent rule L-5 names.
 2. **Timeouts.** Explicit timeouts or `run_in_background` for builds/checks (L-3); never
    `run_in_background` for git commits.
 3. **Commit before gate.** COMMIT the change onto that worktree's branch AS SOON AS it is ready,
