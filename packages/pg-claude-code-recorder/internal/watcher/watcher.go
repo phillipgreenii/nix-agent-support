@@ -268,9 +268,13 @@ func (w *Watcher) loop(ctx context.Context, sweepFirst bool) {
 // sweepCheckEvery is the period of the check tick. The sweep cadence is
 // wall-clock: a ticker's monotonic clock does not advance while the host
 // sleeps, so a SweepInterval ticker would stretch "every 15 minutes" across
-// sleep and dark wakes. A short tick plus a wall-clock due check starts a
-// sweep within about one tick of any wake that follows a full interval.
-const sweepCheckEvery = time.Minute
+// sleep and dark wakes. A check tick has the same flaw: it fires only after
+// its period of AWAKE time. Overnight the host sleeps and runs dark wakes of
+// 2 to 15 seconds about every 15 minutes, so a one-minute tick needed about
+// ten such wakes (hours) to fire once, and the wall-clock sweep age reached
+// 6000 s. The tick is therefore shorter than the shortest dark wake; the due
+// check is a mutex and a clock read, so one tick per second costs nothing.
+const sweepCheckEvery = time.Second
 
 // sweepDue reports whether SweepInterval of wall-clock time has passed since
 // the last sweep started. Round(0) strips the monotonic reading so the

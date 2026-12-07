@@ -472,3 +472,13 @@ func TestWatcherNoSweepStormWithinInterval(t *testing.T) {
 	tick <- clk.now()
 	eventually(t, "the sweep once the interval passed", func() bool { return len(sink.paths()) > 0 })
 }
+
+// A dark wake can last only a couple of seconds and a ticker counts awake time
+// only, so the check tick must be shorter than the shortest dark wake or a
+// sweep waits for many wakes to accumulate one period.
+func TestSweepCheckTickFitsInsideADarkWake(t *testing.T) {
+	const shortestDarkWake = 2 * time.Second
+	if sweepCheckEvery >= shortestDarkWake {
+		t.Fatalf("sweepCheckEvery = %v, want under the shortest observed dark wake %v", sweepCheckEvery, shortestDarkWake)
+	}
+}
