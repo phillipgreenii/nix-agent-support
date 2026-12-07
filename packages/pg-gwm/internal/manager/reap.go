@@ -87,6 +87,8 @@ type reaper struct {
 	retryUntil time.Time
 	// standbyHold releases the operation hold of the standby being created.
 	standbyHold func()
+	// floorWarned is set once the create-floor warning was written.
+	floorWarned bool
 }
 
 func (r *reaper) warn(format string, args ...any) {
@@ -162,6 +164,13 @@ func (m *Manager) nowWall() time.Time {
 		return time.Now()
 	}
 	return m.Now()
+}
+
+// isGitSlow reports whether err is ErrGitSlow: git timed out and the
+// worktree was left as it was.
+func isGitSlow(err error) bool {
+	var ce *Error
+	return errors.As(err, &ce) && ce.Details["holder"] == "slow git"
 }
 
 func isBroken(err error) bool {
@@ -663,6 +672,8 @@ func (r *reaper) reclaimAll() {
 		case errors.Is(err, errHeld):
 		case isBroken(err):
 			r.res.Broken = append(r.res.Broken, id)
+		case isGitSlow(err):
+			r.warn("reclaiming %s later: %v", id, err)
 		case err != nil:
 			r.fail("reclaiming %s: %v", id, err)
 		case w.Status == state.Available:
@@ -812,6 +823,9 @@ func (r *reaper) standbys() {
 		if r.stop() {
 			return
 		}
+		if r.belowCreateFloor() {
+			return
+		}
 		id, path, stopped := r.reserveStandby()
 		if stopped || id == "" {
 			return
@@ -820,6 +834,33 @@ func (r *reaper) standbys() {
 			return
 		}
 	}
+}
+
+// belowCreateFloor reports whether the reap's remaining deadline is shorter
+// than the create floor, so a create started now would be killed at the
+// deadline and leave a broken worktree. It warns once; the next reap, with a
+// fresh deadline, does the create. A reap without a deadline never skips.
+func (r *reaper) belowCreateFloor() bool {
+	if r.o.Deadline.IsZero() {
+		return false
+	}
+	floor := r.m.CreateFloor
+	if floor == 0 {
+		floor = DefaultCreateFloor
+	}
+	left := r.o.Deadline.Sub(r.m.nowWall())
+	if left >= floor {
+		return false
+	}
+	if left < 0 {
+		left = 0
+	}
+	r.late = true
+	if !r.floorWarned {
+		r.floorWarned = true
+		r.warn("standby create skipped: %d s of the reap deadline left, need %d s", int(left.Seconds()), int(floor.Seconds()))
+	}
+	return true
 }
 
 // reserveStandby adds a Creating record when fewer than min worktrees are

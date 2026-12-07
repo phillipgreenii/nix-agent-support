@@ -68,6 +68,9 @@ func (e *env) manager(tune ...func(*config.RepoConfig)) *Manager {
 		Registry: state.Registry{Path: state.RegistryPath()},
 		Counters: state.Counters{Path: state.CountersPath()},
 		Now:      func() time.Time { return e.now },
+		// Existing tests run creates under short deadlines; the floor has its
+		// own tests.
+		CreateFloor: time.Nanosecond,
 	}
 }
 

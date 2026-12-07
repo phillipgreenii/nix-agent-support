@@ -31,7 +31,7 @@
 
 `pg-gwm list`
 
-- See what a reap would do, then reap this repository, or every configured and registered one with a deadline:
+- See what a reap would do, then reap this repository, or every configured and registered one with a deadline (a reap with under 2 minutes left starts no standby create; a reclaim whose git times out leaves the worktree for the next reap instead of marking it broken):
 
 `pg-gwm reap --dry-run`
 

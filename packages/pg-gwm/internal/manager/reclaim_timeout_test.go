@@ -1,0 +1,128 @@
+package manager
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/phillipgreenii/pg-gwm/internal/config"
+	"github.com/phillipgreenii/pg-gwm/internal/state"
+)
+
+// A reclaim whose unsaved-work check times out before any removal began
+// leaves the worktree as it was, not broken, and every later reap (whose
+// orphan step must not turn it broken) reclaims it again once git answers.
+func TestReapReclaimTimeoutBeforeRemovalKeepsWorktree(t *testing.T) {
+	for _, expired := range []bool{false, true} {
+		name := "released"
+		if expired {
+			name = "lease expired"
+		}
+		t.Run(name, func(t *testing.T) {
+			e := newFakeEnv(t)
+			rec := e.mustLease(LeaseRequest{Name: "a", Owner: "o", Detach: true})
+			if expired {
+				e.seed(func(st *state.State) {
+					past := e.now.Add(-time.Hour)
+					st.Worktrees[0].Lease.Expiry = &past
+				})
+			} else if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+				t.Fatal(err)
+			}
+			before := e.state()
+			calls := e.timeoutStatus()
+
+			for i := 0; i < 2; i++ { // the second reap runs the orphan step on what the first left
+				res := e.mustReap(ReapOptions{})
+				if calls.Load() == 0 {
+					t.Fatal("the unsaved-work check never ran")
+				}
+				got, ok := e.worktreeOf(rec.ID)
+				if !ok || got.Status == state.Broken || got.Status == state.Reclaiming || got.RemovalStarted {
+					t.Fatalf("reap %d: worktree = ok=%v %+v", i, ok, got)
+				}
+				if got.Effective(e.now) != before.Worktrees[0].Effective(e.now) || (got.Lease == nil) != (before.Worktrees[0].Lease == nil) {
+					t.Fatalf("reap %d: state not restored: %+v, was %+v", i, got, before.Worktrees[0])
+				}
+				if len(res.Broken) != 0 || len(res.Removed) != 0 || res.Outcome != ReapCompleted {
+					t.Fatalf("reap %d: res = %+v", i, res)
+				}
+				if len(res.Warnings) == 0 || !strings.Contains(res.Warnings[0], "later") {
+					t.Errorf("reap %d: warnings = %v", i, res.Warnings)
+				}
+			}
+			ev := e.events()
+			if strings.Contains(ev, `"kind":"broken"`) || !strings.Contains(ev, `"kind":"reclaim-retry"`) {
+				t.Errorf("events:\n%s", ev)
+			}
+			if n := len(e.state().Tombstones); n != len(before.Tombstones) {
+				t.Errorf("tombstones = %d, want %d", n, len(before.Tombstones))
+			}
+
+			e.fake.timeoutStatus.Store(false)
+			res := e.mustReap(ReapOptions{})
+			if _, ok := e.worktreeOf(rec.ID); ok || len(res.Removed) != 1 {
+				t.Errorf("not reclaimed once git answered: res=%+v", res)
+			}
+		})
+	}
+}
+
+// A lease that has to reclaim (at max) and meets a git timeout gets the
+// retry-later refusal, and the worktree is not broken.
+func TestLeaseReclaimTimeoutIsNotBroken(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Max = ptr(1) })
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+		t.Fatal(err)
+	}
+	e.timeoutStatus()
+	if _, err := e.lease(LeaseRequest{Name: "b", Detach: true}); err == nil || !isGitSlow(err) {
+		t.Fatalf("err = %v, want the git-slow refusal", err)
+	}
+	if got, ok := e.worktreeOf(rec.ID); !ok || got.Status != state.Released {
+		t.Fatalf("worktree = ok=%v %+v", ok, got)
+	}
+}
+
+// A reclaim timeout after the removal began still records broken with
+// RemovalStarted, so the retry path finishes it.
+func TestReapReclaimTimeoutAfterRemovalStartedIsBroken(t *testing.T) {
+	e := newFakeEnv(t)
+	e.commitFile("tracked.txt", "one\n")
+	kr := &killedRemove{Provisioner: e.m.Prov}
+	e.m.Prov = kr
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+		t.Fatal(err)
+	}
+	kr.on.Store(true)
+	res := e.mustReap(ReapOptions{})
+	got, ok := e.worktreeOf(rec.ID)
+	if !ok || got.Status != state.Broken || !got.RemovalStarted || len(res.Broken) != 1 {
+		t.Fatalf("worktree = ok=%v %+v res=%+v", ok, got, res)
+	}
+}
+
+// A reap with less deadline left than the create floor starts no standby
+// create and warns once; the next reap, with a fresh deadline, creates it.
+func TestReapSkipsStandbyCreateBelowFloor(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Min = ptr(1) })
+	e.m.CreateFloor = 2 * time.Minute
+	res := e.mustReap(ReapOptions{Deadline: e.now.Add(30 * time.Second)})
+	if len(res.Created) != 0 || len(res.Broken) != 0 || e.count(state.Broken) != 0 || len(e.state().Worktrees) != 0 {
+		t.Fatalf("a create started: res=%+v states=%+v", res, e.state().Worktrees)
+	}
+	want := "standby create skipped: 30 s of the reap deadline left, need 120 s"
+	if len(res.Warnings) != 1 || res.Warnings[0] != want {
+		t.Errorf("warnings = %q, want one %q", res.Warnings, want)
+	}
+	if res.Outcome != ReapDeadline {
+		t.Errorf("outcome = %s", res.Outcome)
+	}
+
+	res = e.mustReap(ReapOptions{Deadline: e.now.Add(10 * time.Minute)})
+	if len(res.Created) != 1 || e.count(state.Available) != 1 || len(res.Warnings) != 0 {
+		t.Errorf("next reap: res=%+v", res)
+	}
+}

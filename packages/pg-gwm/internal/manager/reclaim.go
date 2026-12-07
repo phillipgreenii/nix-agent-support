@@ -85,7 +85,8 @@ func (m *Manager) reclaimOne(ctx context.Context, l *state.Locked) (*state.Workt
 // worktree another command holds returns errHeld with l still locked and
 // nothing changed; any other return leaves l unlocked. A worktree whose work
 // cannot be preserved, or whose git step fails, is marked broken and reported
-// as the broken error.
+// as the broken error, except that a git timeout before a removal
+// began returns the worktree to its prior state and reports ErrGitSlow.
 func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id string, keep bool) (*state.Worktree, error) {
 	var w *state.Worktree
 	for i := range l.State().Worktrees {
@@ -160,6 +161,28 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 	leaseID, name, owner := "", "", ""
 	if snap.Lease != nil {
 		leaseID, name, owner = snap.Lease.ID, snap.Lease.Name, snap.Lease.Owner
+	}
+	if gitErr != nil && transient(gitErr) && !removalStarted(gitErr) {
+		// Slow git (host load) before any removal began is not damage: the
+		// worktree returns to the state it was reclaimed from, which a later
+		// reap or lease reclaims again. It is never left Reclaiming without
+		// a hold, which the reap's orphan step would mark broken.
+		cur.Status, cur.StatusSince, cur.Lease = snap.Status, snap.StatusSince, snap.Lease
+		if snap.Lease != nil && pb == "" {
+			// The retry writes its own tombstone.
+			for i := len(st.Tombstones) - 1; i >= 0; i-- {
+				if t := st.Tombstones[i]; t.Kind == "reclaimed" && t.LeaseID == snap.Lease.ID {
+					st.Tombstones = append(st.Tombstones[:i], st.Tombstones[i+1:]...)
+					break
+				}
+			}
+		}
+		_ = lk.Commit()
+		m.event(state.Event{
+			Kind: "reclaim-retry", WorktreeID: id, LeaseID: leaseID, Name: name, Owner: owner,
+			Outcome: "retry", Details: map[string]any{"reason": gitErr.Error()},
+		})
+		return nil, ErrGitSlow(id, gitErr.Error())
 	}
 	if gitErr != nil {
 		reason := gitErr.Error()

@@ -31,12 +31,21 @@ type Manager struct {
 	// SlowCreateAfter is the creation duration above which a "create-slow"
 	// event is logged; zero means DefaultSlowCreateAfter.
 	SlowCreateAfter time.Duration
+	// CreateFloor is the least time a reap must have left before it starts a
+	// standby create; zero means DefaultCreateFloor.
+	CreateFloor time.Duration
 }
 
 // DefaultSlowCreateAfter is the default of Manager.SlowCreateAfter: a
 // creation with core.fsmonitor overridden that still takes longer than this
 // is worth a log line.
 const DefaultSlowCreateAfter = 30 * time.Second
+
+// DefaultCreateFloor is the default of Manager.CreateFloor. Creates of a
+// large repository under host load took 96 to 269 seconds, so a create
+// started with less than this left in the reap deadline is likely to be
+// killed and recorded broken.
+const DefaultCreateFloor = 2 * time.Minute
 
 func (m *Manager) now() time.Time {
 	if m.Now == nil {

@@ -129,7 +129,14 @@ Extensions:
   `deadline`), so that one slow repository cannot delay the records of the others or its own next
   record past the stale-reaper alert's threshold. The deadline plus the reaper interval plus git's
   stop grace MUST stay under that threshold. The lease's own one-candidate reclaim (`INV-GWM-19`) complements it and MUST
-  NOT replace it. _(Operator ruling, Phillip, 2026-11-14: "yes".)_
+  NOT replace it. A reap MUST NOT start a standby creation when less of its deadline remains than the
+  create floor (default 2 minutes), because the deadline would kill it and leave a `broken` worktree;
+  it MUST warn once, naming the seconds left and the floor, and leave the creation to the next reap,
+  which has a fresh deadline. A reclaim (a reap's or a lease's) whose git times out before the removal
+  begins, including the unsaved-work check, MUST NOT mark the worktree `broken`: it MUST return the
+  worktree to the status it was reclaimed from, record a `reclaim-retry` event, and leave it for a later
+  reclaim; a timeout after the removal began still marks it `broken` with the removal recorded as
+  started. _(Operator ruling, Phillip, 2026-11-14: "yes".)_
 - **`INV-GWM-33`** <!-- uuid: 9d1cadda-27a6-4acc-9c9e-76a1d62a15c9 --> — The manager MUST emit, per
   repository: managed worktrees by status; the age of the oldest `lease-expired` lease; the age of the
   oldest lease with no expiry; worktrees removed and kept by reap; preserved branches; `broken`
