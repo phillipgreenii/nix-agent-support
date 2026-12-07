@@ -49,6 +49,8 @@ var approvedWalkSites = map[string]string{
 	// generic seams
 	"internal/fsx/fsx.go:ReadDir":      "exempt: the filesystem seam; its callers are on this list individually",
 	"internal/fsx/recorder.go:ReadDir": "exempt: the recording wrapper of the filesystem seam",
+	// developer tooling, never run by the daemon
+	"scripts/settlecensus/main.go:filesFor": "exempt: developer census tool; lists the module's own internal/settle source directory one level, never the Claude directory",
 	// test support, never run by the daemon
 	"internal/invariants/invariants.go:Violations":  "exempt: test support, deliberately whole-tree (a stray quarantine or an orphan temporary file anywhere is a defect)",
 	"internal/invariants/invariants.go:SnapshotDir": "exempt: test support, deliberately whole-tree so a test proves nothing in the Claude directory changed",
