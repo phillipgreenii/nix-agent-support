@@ -1179,27 +1179,6 @@ func (s *Settler) fileByID(id int64) (store.File, bool) {
 	return store.File{}, false
 }
 
-// lastSeenBatchFromStore is lastSeenFromStore for several files in one read
-// transaction; a read error leaves each file at its FirstSeen.
-func (s *Settler) lastSeenBatchFromStore(ctx context.Context, fs []store.File) []time.Time {
-	ids := make([]int64, len(fs))
-	for i, f := range fs {
-		ids[i] = f.ID
-	}
-	var got map[int64]int64
-	if err := s.st.ReadTxCtx(ctx, func(rd *store.Reader) (err error) {
-		got, err = rd.LastSeenByFile(ids)
-		return err
-	}); err != nil {
-		got = nil
-	}
-	out := make([]time.Time, len(fs))
-	for i, f := range fs {
-		out[i] = time.Unix(0, max(f.FirstSeen, got[f.ID]))
-	}
-	return out
-}
-
 // lastSeen is for callers that hold the run lock (it may read s.seen).
 func (s *Settler) lastSeen(ctx context.Context, f store.File) time.Time {
 	if v, ok := s.seen[f.ID]; ok {

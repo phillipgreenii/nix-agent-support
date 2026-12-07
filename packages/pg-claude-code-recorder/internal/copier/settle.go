@@ -86,6 +86,29 @@ func (c *Copier) ReplaceCopyLocked(f store.File, gen int, tmp string) error {
 // Claude directory ("" when none does).
 func (c *Copier) ReadOriginalPath(f store.File) string { return c.existingPath(f) }
 
+// QuietOriginalPath is ReadOriginalPath for the quiet age: it also accepts a
+// current path whose inode and birth time match the row but whose device
+// number differs (a duplicate row from an earlier reboot), so the original's
+// own mtime is used. A path with another inode or birth time never matches.
+func (c *Copier) QuietOriginalPath(f store.File) string {
+	ps, _ := c.st.CurrentPaths(f.ID)
+	loose := ""
+	for _, p := range ps {
+		fi, err := c.lstat(p)
+		if err != nil {
+			continue
+		}
+		if sameInode(p, fi, f) {
+			return p
+		}
+		id, ok := identityOf(p, fi)
+		if loose == "" && ok && f.Ino != 0 && id.Ino == f.Ino && (f.Birth == 0 || id.Birth == 0 || id.Birth == f.Birth) {
+			loose = p
+		}
+	}
+	return loose
+}
+
 // IdentityOfFile returns the identity (device, inode, birth time) of the file at
 // path, which extract registers before the copier sees the restored file.
 func IdentityOfFile(path string) (Identity, bool) {

@@ -416,7 +416,7 @@ WHERE f.mode='append' AND f.state!='deleted' GROUP BY 1,2,3 HAVING COUNT(*)>1;
 ```
 
 A full `rebuild` from the journal recreates the duplicate rows' records (the journal replays them);
-run `repair-duplicates` again afterwards.
+run `repair-duplicates` again afterwards (daemon stopped); that is the operator step after every rebuild.
 
 ## Shutdown
 
@@ -827,6 +827,12 @@ a matching entry with no new Process and restores any other; an unlisted entry i
 `quarantine_orphan_found_on_start` and left. A restore is an exclusive link: a new file at the path is never
 overwritten, both are kept and the Conversation is held with reason `restore_conflict`. The residual window is
 a write between the final re-check and the unlink by a holder the listing missed.
+
+The quiet age is the newest of the Claude files' own modification times. A file counts by its original's mtime when
+its current path still holds the same inode and birth time, even if the row's device number is stale (a duplicate
+row from an earlier reboot). Only a row whose original is gone, or is a different file, falls back to the recorder's
+last copy time, which a re-copy or a rebuild moves forward. A full `rebuild` recreates the duplicate rows (see
+"Duplicate append-file rows from earlier reboots"); run `repair-duplicates` with the daemon stopped afterwards.
 
 ```text
 pg-claude-code-recorder remove --dry-run                 # works while removal is disabled; says so first

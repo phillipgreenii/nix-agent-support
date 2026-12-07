@@ -80,7 +80,7 @@ func (q *storeQuiet) Newest(ctx context.Context, files []FileRow) time.Time {
 	var missing []store.File
 	for _, f := range q.resolve(files) {
 		var t time.Time
-		if p := q.cp.ReadOriginalPath(f); p != "" {
+		if p := q.cp.QuietOriginalPath(f); p != "" {
 			if mt, err := q.mtime(p); err == nil {
 				t = mt
 			}
