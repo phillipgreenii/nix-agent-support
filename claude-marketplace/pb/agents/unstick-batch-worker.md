@@ -99,7 +99,14 @@ already cached in `WORKDIR/probes/gate-check.json`.
    - **The trigger is another bead:** replace the defer with a `blocks` edge to that bead and
      clear the defer (D-8). A defer MUST NOT stand in for a dependency.
    - **The trigger is an external event that has not happened:** keep or retarget the defer to
-     when it can next be observed, and make sure the bead has no `human` label (D-10).
+     about the measured wait when known, otherwise the bead's own recheck date, never more than
+     30 days out and never a daily re-date for an unknown wait (operator rulings, Phillip,
+     2026-11-10: "we should not round up to a day if the wait time is much lower. ie, a waiting of
+     25 minutes could be resolved today, a deferral of 1 day causes thing to be pushed off way too
+     long."; Phillip, 2026-12-07, in the unstick sweep: he does not want daily deferments; measured
+     wait when known, otherwise the bead's own recheck date, capped at 30 days). Pass an ABSOLUTE
+     UTC time (`--defer 2026-12-08T09:30:00Z`), never a relative value: `bd` reads `+40m` as 40
+     MONTHS. Make sure the bead has no `human` label (D-10).
    - An elapsed date is NOT a green light by itself. A `status=deferred` bead with an elapsed
      date never returns to `bd ready` on its own, so "leave for the next sweep" is NOT an
      outcome for it. Use one of the branches above, or close it if the referent is gone.

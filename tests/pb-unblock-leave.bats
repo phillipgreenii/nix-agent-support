@@ -2,7 +2,7 @@
 # bats file_tags=type:integration
 # Guard for the LEAVE terminal action and the narrowed DEFER in /pb:unblock-human-beads
 # (bead pg2-8gvdfi). Operator rulings (Phillip, 2026-10-27): DEFER is only for a live external
-# event (at +1d) or the operator's explicitly stated window; operator unavailability selects
+# event (an absolute UTC time per D-10) or the operator's explicitly stated window; operator unavailability selects
 # LEAVE ("do nothing for now"), which keeps the bead in `bd ready --label human`.
 #
 # Two layers:
@@ -34,10 +34,10 @@ a1() {
   joined "$1" | grep -qF 'four terminal actions' && grep -qE '^- \*\*LEAVE\*\*' "$1"
 }
 
-# 2. Every value-like `--defer` (followed by +, < or a digit) is exactly `--defer +1d`.
+# 2. Every value-like `--defer` (followed by +, < or a digit) is exactly `--defer <absolute-utc-time>` (never a relative value).
 a2() {
   local bad
-  bad="$(grep -oE -- "--defer[ =]+[+<0-9][^ \`\"',.;)|]*" "$1" | grep -vxF -- '--defer +1d' || true)"
+  bad="$(grep -oE -- "--defer[ =]+[+<0-9][^ \`\"',.;)|]*" "$1" | grep -vxF -- '--defer <absolute-utc-time>' || true)"
   [ -z "$bad" ]
 }
 
@@ -189,10 +189,10 @@ leave() {
   [ "$output" = "2" ]
 }
 
-@test "control: --defer +1d on a bash bd create line fails assertion 6(i) only" {
+@test "control: --defer on a bash bd create line fails assertion 6(i) only" {
   copy
   mutate "$M" 'bd create "worktree-review: reconcile leftover isolation for <id>" \' \
-    'bd create "worktree-review: reconcile leftover isolation for <id>" --defer +1d \'
+    'bd create "worktree-review: reconcile leftover isolation for <id>" --defer <absolute-utc-time> \'
   run failing "$M"
   [ "$output" = "6i" ]
 }

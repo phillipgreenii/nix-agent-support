@@ -41,13 +41,20 @@ required".
    <!-- release-site: stuck-exit -->
 
    ```bash
-   bd update <id> --defer +1d --remove-label human --status open --assignee "" --actor "ID"
+   bd update <id> --defer <absolute-utc-time> --remove-label human --status open --assignee "" --actor "ID"
    ```
 
-   The window is exactly `+1d`, also on a re-defer (beads-lifecycle D-10; operator rulings,
-   Phillip, 2026-10-27: "automated deferral should be only one day"; "it is acceptable for
-   agents to suggest a longer deferral"). You MAY name a longer window you suggest in the
-   step-3 comment, but MUST NOT apply it: a longer defer is the operator's to set. `--defer`
+   `<absolute-utc-time>` MUST be an ABSOLUTE UTC time such as `2026-12-08T09:30:00Z`, never a
+   relative value: `bd` reads `+40m` as 40 MONTHS. Choose it by beads-lifecycle D-10: about the
+   MEASURED wait when it is known, otherwise the bead's OWN recheck date, never more than 30 days
+   out, and never a daily defer for a wait of unknown length, also on a re-defer. Operator
+   rulings: Phillip, 2026-11-10: "we should not round up to a day if the wait time is much
+   lower. ie, a waiting of 25 minutes could be resolved today, a deferral of 1 day causes thing
+   to be pushed off way too long."; Phillip, 2026-12-07, in the unstick sweep: he does not want
+   daily deferments, and 30 days was applied to unknown-wait events (the rule: measured wait when
+   known, otherwise the bead's own recheck date, capped at 30 days). A window past the 30-day
+   cap MAY be suggested in the step-3 comment (Phillip, 2026-10-27: "it is acceptable for agents
+   to suggest a longer deferral") but MUST NOT be applied. `--defer`
    is what keeps this out of `bd ready`, not a label — it clears itself on the date with no one
    having to remember to remove anything, and it never reaches `/unblock-human-beads`'
    `--label human` queue at all.

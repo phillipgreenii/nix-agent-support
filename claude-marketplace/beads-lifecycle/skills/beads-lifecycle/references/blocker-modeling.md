@@ -118,10 +118,20 @@ list` echoed both blockers as `(open) via blocks`, and the id was absent from `b
   Model it with `--defer <date>` (re-checked periodically, no label), never a dependency edge (a
   defer is a TIMER, D-8's last sentence) and never `human`. A DEFER is "very limitedly used" and
   is for the situation that nothing can be done right now regardless of the operator's
-  availability; an AUTOMATED defer MUST be one day (`--defer +1d`), also on a re-defer, and an
-  agent MAY suggest a longer one (in a comment) but MUST NOT apply it (operator rulings, Phillip,
-  2026-10-27: "automated deferral should be only one day"; "it is acceptable for agents to
-  suggest a longer deferral"). Verified live 2026-09-22:
+  availability; an AUTOMATED defer MUST last about the MEASURED wait when it is known (a 25-minute wait
+  is deferred about 25 minutes, never rounded up to a day), otherwise until the bead's OWN recheck
+  date (the date its own text or comments name for the next observation), and MUST NOT exceed 30
+  days; it MUST NOT be a daily defer for a wait of unknown length, also on a re-defer. The value
+  passed to `--defer` MUST be an ABSOLUTE UTC time (for example `2026-12-08T09:30:00Z`), never a
+  relative value: `bd` reads `+40m` as 40 MONTHS. Operator rulings (Phillip, 2026-11-10: "we
+  should not round up to a day if the wait time is much lower. ie, a waiting of 25 minutes could
+  be resolved today, a deferral of 1 day causes thing to be pushed off way too long."; Phillip,
+  2026-12-07, in the unstick sweep: he does not want daily deferments, and 30 days was applied to
+  unknown-wait events, the rule being the measured wait when known, otherwise the bead's own
+  recheck date, capped at 30 days). These supersede the earlier ruling (Phillip, 2026-10-27:
+  "automated deferral should be only one day"); the same 2026-10-27 ruling that "it is acceptable
+  for agents to suggest a longer deferral" still stands for anything past the 30-day cap.
+  Verified live 2026-09-22:
   one bead, "confirm block-limit-hit + nudge.deferred counters on next live 100% five-hour
   window", whose own 2026-07-21 comment already ruled "No human decision required" — was
   re-labeled `human` at least three times across 2026-07-21..09-22 because the classification step
