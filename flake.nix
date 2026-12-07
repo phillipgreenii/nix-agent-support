@@ -6427,6 +6427,24 @@
                   touch $out
                 '';
 
+              # test-ceta-assertion-messages: every CETA assertion message of a passing
+              # configuration evaluates (a null interpolation throws), with a source-guard
+              # negative control (tests/ceta-assertion-messages-eval.nix).
+              test-ceta-assertion-messages =
+                let
+                  r = import ./tests/ceta-assertion-messages-eval.nix { inherit lib pkgs llm-agents; };
+                in
+                assert r.forced;
+                pkgs.runCommand "test-ceta-assertion-messages" { } (
+                  if r.failures == [ ] then
+                    "touch $out"
+                  else
+                    ''
+                      echo "ceta assertion message cases failed: ${lib.concatStringsSep "; " r.failures}" >&2
+                      exit 1
+                    ''
+                );
+
               # test-claude-baseline-ceta-wrapper (bead pg2-1peo5k): the bare
               # `claude-extended-tool-approver` a pool session's hooks run MUST be the CETA
               # module's wrapper (`finalPackage`), never the bare package. The spec PATH

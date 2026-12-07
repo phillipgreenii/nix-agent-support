@@ -498,19 +498,19 @@ in
     assertions =
       map (root: {
         assertion = tempRootProblem root == null;
-        message = "phillipgreenii.programs.claude-extended-tool-approver.extraTempRoots: \"${root}\" ${tempRootProblem root}";
+        message = "phillipgreenii.programs.claude-extended-tool-approver.extraTempRoots: \"${root}\" ${toString (tempRootProblem root)}";
       }) cfg.extraTempRoots
       ++ map (entry: {
         assertion = prefixRootProblem entry == null;
-        message = "phillipgreenii.programs.claude-extended-tool-approver.extraReadOnlyPrefixRoots: \"${entry}\" ${prefixRootProblem entry}";
+        message = "phillipgreenii.programs.claude-extended-tool-approver.extraReadOnlyPrefixRoots: \"${entry}\" ${toString (prefixRootProblem entry)}";
       }) cfg.extraReadOnlyPrefixRoots
       ++ map (root: {
         assertion = unattendedRootProblem root == null;
-        message = "phillipgreenii.programs.claude-extended-tool-approver.unattendedExtraReadOnlyRoots: \"${root}\" ${unattendedRootProblem root}";
+        message = "phillipgreenii.programs.claude-extended-tool-approver.unattendedExtraReadOnlyRoots: \"${root}\" ${toString (unattendedRootProblem root)}";
       }) cfg.unattendedExtraReadOnlyRoots
       ++ map (r: {
         assertion = sweptRootProblem r == null;
-        message = "phillipgreenii.programs.claude-extended-tool-approver.sweptRoots: \"${r.path}\" ${sweptRootProblem r}";
+        message = "phillipgreenii.programs.claude-extended-tool-approver.sweptRoots: \"${r.path}\" ${toString (sweptRootProblem r)}";
       }) cfg.sweptRoots;
 
     # Base read-only inspection roots (pg2-t76k8): home dot-files/dirs that are
