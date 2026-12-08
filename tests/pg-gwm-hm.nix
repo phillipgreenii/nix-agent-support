@@ -58,6 +58,10 @@ let
           type = lib.types.bool;
           default = true;
         };
+        assertions = lib.mkOption {
+          type = lib.types.listOf lib.types.anything;
+          default = [ ];
+        };
         home = {
           packages = lib.mkOption {
             type = lib.types.listOf lib.types.package;
@@ -137,7 +141,17 @@ let
   # generated from. test-pg-gwm-hm's build step checks the file itself.
   repos = c: c.phillipgreenii.programs.pg-gwm.repos;
 
+  failedAssertions = c: lib.filter (a: !a.assertion) c.assertions;
+  # Failed entries of the stub's band assertion (the base rule, personal ADR 0063).
+  bandProblems =
+    c:
+    lib.filter (m: lib.hasInfix "(nix-personal ADR 0063)" m) (map (a: a.message) (failedAssertions c));
+
   cases = [
+    {
+      name = "every enabled launchd entry passes the Background band rule";
+      ok = bandProblems defaultC == [ ] && bandProblems customC == [ ];
+    }
     {
       name = "the reaper runs every 600 seconds by default and 300 when set";
       ok =

@@ -100,7 +100,10 @@ consumer; `darwin/modules/pa-monitor` keeps only the system-scope Grafana wiring
   (`phillipgreenii-nix-base.lib.launchdBackgroundBand`), which the stub takes as a
   `launchdBackgroundBand` argument: a test that imports the stub is a function of
   `{ lib, pkgs, launchdBackgroundBand }` and the flake passes the rule in. A non-serving
-  Background job declares `backgroundBand = { serves = false; reason = "..."; }`.
+  Background job declares `backgroundBand = { serves = false; reason = "..."; }`. When the
+  importing module set declares `assertions`, the stub also enforces the rule: each violation is a
+  failed `assertions` entry naming its rule id (LB1 to LB4), so a test that stubs `assertions` sees
+  an unannotated Background entry fail (`test-launchd-registry-stub-band`).
 - `execPath` is unsupported in the HM scope (asserted by the option). `manageLogs.enable` IS supported there,
   hourly-only (`phillipgreenii-nix-personal` ADR 0056): the shared rotator covers the PRIMARY user's
   HM entries; there is no startup-rotation preamble in an HM wrapper. `manageLogs.enable` now DEFAULTS

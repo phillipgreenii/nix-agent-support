@@ -184,7 +184,14 @@ let
   item = c: id: lib.findFirst (i: i.id == id) null (registryJson c);
   levels = c: id: map (v: v.aggressiveness) (item c id).variants;
 
+  # Failed entries of the stub's band assertion (the base rule, personal ADR 0063).
+  bandProblems = c: lib.filter (m: lib.hasInfix "(nix-personal ADR 0063)" m) (messages c);
+
   cases = [
+    {
+      name = "every enabled launchd entry passes the Background band rule";
+      ok = bandProblems autoC == [ ] && bandProblems customC == [ ] && bandProblems defaultC == [ ];
+    }
     {
       name = "the registry file is the JSON rendering of the registry entries";
       ok =

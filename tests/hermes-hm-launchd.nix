@@ -117,9 +117,12 @@ let
       ]
       ++ extraModules
       ++ [
-        (lib.optionalAttrs declareLaunchd (
-          import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; } { }
-        ))
+        (
+          if declareLaunchd then
+            import ./launchd-registry-stub.nix { inherit lib launchdBackgroundBand; }
+          else
+            { }
+        )
         {
           phillipgreenii.programs.hermes = {
             enable = true;

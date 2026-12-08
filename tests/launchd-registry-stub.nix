@@ -7,9 +7,13 @@
 # including manageLogs (enabled, its files defaulting to the entry's own
 # StandardOutPath and StandardErrorPath) and logCollection. backgroundBand takes its
 # type from the shared base rule (phillipgreenii-nix-base.lib.launchdBackgroundBand,
-# personal ADR 0063), which importers pass in as `launchdBackgroundBand`.
+# personal ADR 0063), which importers pass in as `launchdBackgroundBand`. When the
+# importing module set declares `assertions` the stub also enforces that rule: each
+# enabled entry becomes a rendered-job row and each violation is one failed
+# `assertions` entry whose message names its rule id (LB1..LB4). A set that
+# declares no `assertions` option evaluates as before, unchecked.
 { lib, launchdBackgroundBand }:
-_:
+{ options, config, ... }:
 let
   userAgentSubmodule = lib.types.submodule (
     { name, config, ... }:
@@ -114,10 +118,28 @@ let
       };
     }
   );
+  optionPath = "phillipgreenii.programs.launchdServices.userAgents";
+  rows = lib.mapAttrsToList (name: a: {
+    inherit name;
+    inherit (a) label;
+    optionPath = "${optionPath}.${name}";
+    processType = a.serviceConfig.ProcessType or "Standard";
+    band = a.backgroundBand;
+    signals = [ ];
+  }) (lib.filterAttrs (_: a: a.enable) config.phillipgreenii.programs.launchdServices.userAgents);
 in
 {
   options.phillipgreenii.programs.launchdServices.userAgents = lib.mkOption {
     type = lib.types.attrsOf userAgentSubmodule;
     default = { };
+  };
+
+  # Read inside `config`, so the check on `options` does not block collecting this
+  # module's own options.
+  config = lib.optionalAttrs (options ? assertions) {
+    assertions = map (message: {
+      assertion = false;
+      inherit message;
+    }) (launchdBackgroundBand.problems { jobs = rows; });
   };
 }

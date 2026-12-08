@@ -98,7 +98,16 @@ let
   has = needle: hay: lib.hasInfix needle hay;
   failedAssertions = c: lib.filter (a: !a.assertion) c.assertions;
 
+  # Failed entries of the stub's band assertion (the base rule, personal ADR 0063).
+  bandProblems =
+    c:
+    lib.filter (m: lib.hasInfix "(nix-personal ADR 0063)" m) (map (a: a.message) (failedAssertions c));
+
   cases = [
+    {
+      name = "every enabled launchd entry passes the Background band rule";
+      ok = bandProblems defaultC == [ ];
+    }
     {
       name = "the agent runs lander-stale over every repo with a 2h threshold by default";
       ok =

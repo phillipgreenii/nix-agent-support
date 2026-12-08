@@ -14197,6 +14197,21 @@
                     touch "$out"
                   '';
 
+              # test-launchd-registry-stub-band: the Background-band rule (the shared base
+              # rule, personal ADR 0063) as the HM registry stub enforces it through its
+              # `assertions` (tests/launchd-registry-stub-band.nix).
+              test-launchd-registry-stub-band =
+                let
+                  r = import ./tests/launchd-registry-stub-band.nix { inherit lib launchdBackgroundBand; };
+                in
+                pkgs.runCommand "test-launchd-registry-stub-band" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "launchd registry stub band cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch "$out"
+                '';
+
               # test-pg-router-probe-lander-stale-hm: the scheduled lander-stale launchd
               # entry of home/programs/pg-router-probe (eval cases in
               # tests/pg-router-probe-lander-stale-hm.nix, real module, stubbed registry).
