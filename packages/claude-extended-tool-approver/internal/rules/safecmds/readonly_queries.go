@@ -15,6 +15,7 @@ import "strings"
 // WHAT IS APPROVED, nothing else (mirrors the cmddesc schemas):
 //
 //   - pg-claude-code-recorder status [--json] [--short] [--allow-partial]
+//   - pg-claude-code-recorder where [--json] [--allow-partial] SESSION
 //   - pa-monitor sessions [--json] [--stats] [--since V] [--before V]
 //   - pa-monitor search [--json] [--substring] [--session V] [--since V]
 //     [--before V] WORD
@@ -39,6 +40,10 @@ var readOnlyQueries = map[string]readOnlyQuerySpec{
 	"pg-claude-code-recorder conversations": {
 		bools:  map[string]bool{"--json": true, "--crashed": true, "--suspected-crash": true, "--allow-partial": true},
 		values: map[string]bool{"--ended": true, "--since": true, "--limit": true},
+	},
+	"pg-claude-code-recorder where": {
+		bools:       map[string]bool{"--json": true, "--allow-partial": true},
+		positionals: 1,
 	},
 	"pa-monitor sessions": {
 		bools:  map[string]bool{"--json": true, "--stats": true},

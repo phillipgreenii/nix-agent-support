@@ -596,6 +596,21 @@ var recorderSchema = CommandSchema{
 			UnknownFlag:     UnknownFlagInsufficient,
 			EndOfOptions:    true,
 		},
+		// where sends the where op (a query) to the daemon and prints the
+		// Conversation's stage, blocked_by and next_eligible (removal.go where): a
+		// read. It takes exactly one positional (a session id) and only the shared
+		// flags; --socket/--config/--client stay unmodeled and abstain.
+		"where": {
+			Name:            "where",
+			Provenance:      "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go where, this repo 2026-12-07",
+			Flags:           map[string]FlagSpec{"--json": inert, "--allow-partial": inert},
+			Positionals:     PositionalSpec{Leading: []OperandRole{Literal}, Rest: Unmodeled},
+			ImplicitEffects: []ImplicitEffect{{Role: Remote("read"), Target: "pg-claude-code-recorder"}},
+			Stdin:           StdinNever,
+			Stdout:          StdoutContent,
+			UnknownFlag:     UnknownFlagInsufficient,
+			EndOfOptions:    true,
+		},
 		// coverage, query, search and doctor are read-only verbs of the installed tool's own
 		// `pg-claude-code-recorder --help` usage block (2026-11-29, version 0.0.0): coverage
 		// prints copy and parse offsets, query and search answer a request JSON (standard
