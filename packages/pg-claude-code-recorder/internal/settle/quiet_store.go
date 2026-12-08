@@ -76,33 +76,48 @@ func (q *storeQuiet) Newest(ctx context.Context, files []FileRow) time.Time {
 	if q.seen != nil {
 		seen = q.seen()
 	}
-	var best time.Time
-	var missing []store.File
+	var best, fallback time.Time
+	var unresolved []store.File
+	resolved := false
 	for _, f := range q.resolve(files) {
-		var t time.Time
 		if p := q.cp.QuietOriginalPath(f); p != "" {
 			if mt, err := q.mtime(p); err == nil {
-				t = mt
-			}
-		}
-		if t.IsZero() {
-			if v, ok := seen[f.ID]; ok {
-				t = time.Unix(0, max(f.FirstSeen, v))
-			} else {
-				missing = append(missing, f)
+				resolved = true
+				if mt.After(best) {
+					best = mt
+				}
 				continue
 			}
 		}
-		if t.After(best) {
-			best = t
+		unresolved = append(unresolved, f)
+	}
+	// A live row without its original, in a set where another row has its
+	// original, is a superseded duplicate (its path now names another row or
+	// another inode): its recorder time says nothing about the session. A row
+	// the recorder saw deleted still counts, as does every row when no row
+	// has an original.
+	var missing []store.File
+	for _, f := range unresolved {
+		if resolved && f.State != "deleted" {
+			continue
+		}
+		if v, ok := seen[f.ID]; ok {
+			if t := time.Unix(0, max(f.FirstSeen, v)); t.After(fallback) {
+				fallback = t
+			}
+		} else {
+			missing = append(missing, f)
 		}
 	}
 	if len(missing) > 0 {
 		for _, t := range lastSeenBatch(ctx, q.st, missing) {
-			if t.After(best) {
-				best = t
+			if t.After(fallback) {
+				fallback = t
 			}
 		}
+	}
+	if fallback.After(best) {
+		best = fallback
 	}
 	return best
 }

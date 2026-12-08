@@ -123,3 +123,38 @@ func TestQuietNewestOtherInodeFallsBackToRecorderTime(t *testing.T) {
 		t.Fatalf("Newest = %v, want the recorder fallback (at least first seen %v)", got, time.Unix(0, f.FirstSeen))
 	}
 }
+
+// A superseded duplicate row (live, but its inode no longer matches the path)
+// beside a row that has its original must not drag the quiet age to the
+// recorder's own time: the original's mtime wins.
+func TestQuietNewestIgnoresSupersededDuplicateRow(t *testing.T) {
+	e := newEnv(t, false)
+	e.seed(2, 40*24*time.Hour)
+	good, err := e.st.File(e.fileID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.clk.Advance(time.Hour)
+	const other = "projects/example-project/other.jsonl"
+	e.write(other, line(1), e.clk.Now().Add(-40*24*time.Hour), false)
+	e.ingest(other)
+	fl, err := e.st.FilesByCurrentPath(e.path(other))
+	if err != nil || len(fl) == 0 {
+		t.Fatalf("no second row: %v", err)
+	}
+	dup := fl[0]
+	if err := e.st.Commit(&store.Rec{T: store.TIdent, At: e.clk.Now().UnixNano(), File: dup.ID, Dev: dup.Dev, Ino: dup.Ino + 1, Birth: dup.Birth}); err != nil {
+		t.Fatal(err)
+	}
+	dup, err = e.st.File(dup.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.clk.Advance(time.Hour)
+	q := NewStoreQuietFacts(e.st, e.cp, lstatMtime)
+	want := e.clk.Now().Add(-2*time.Hour - 40*24*time.Hour)
+	got := q.Newest(context.Background(), []FileRow{fileRowOf(dup, nil), fileRowOf(good, nil)})
+	if !got.Equal(want) {
+		t.Fatalf("Newest = %v, want original mtime %v", got, want)
+	}
+}
