@@ -43,6 +43,12 @@
 
 `pg-gwm preserved prune --older-than {{30d}} --dry-run`
 
+- Recover work from a reaped worktree: lease the preserved branch under a new branch, then turn its `adding dirty WIP` commit back into staged changes:
+
+`pg-gwm lease --name {{task_name}} -b {{new_branch}} {{preserved_branch}}`
+
+`git reset --soft HEAD~1`
+
 - Check the configuration file (alone with `--config`; with repository lookups without it):
 
 `pg-gwm config check --config {{path/to/config.toml}}`

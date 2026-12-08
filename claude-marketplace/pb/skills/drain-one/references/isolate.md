@@ -18,6 +18,8 @@ Read in full when `pb drain isolate` exits non-zero, when a lease renewal report
 
 A renew that reports `lease-lost` (`pb drain renew` exit 25, `next=isolate`) is handled like the `lease-lost` row: run `pb drain isolate` again.
 
+A missing worktree path, or a `drain/<id>` branch with no commits where a report promised staged work, is the same lapse: re-run `pb drain isolate` (it re-leases the preserved branch), and MUST NOT write "lost" anywhere before running `pg-gwm preserved list` and matching on `name`. The manual recipe is in the `pg-gwm` skill, section "A missing worktree or an expired lease".
+
 ## Hooks and the stray `core.worktree`
 
 `pb drain isolate` asks `pg-hooks status --porcelain` about the hooks and writes nothing into the worktree: git runs the hooks from the shared common dir. `precommit=` is `bundle` (hooks run and are current), `n/a` (`pg-hooks` does not apply to the clone: say nothing about hooks to the subagent and do not suggest a reinstall), or `stale`, `missing` or `broken` (`missing` also covers `pg-hooks` absent), meaning the commit's own hook run will NOT happen as the repo intends (the stubs print one `pg-hooks:` notice and exit 0): tell the implementer the commit gate is not in force rather than let it report hooks as passed.

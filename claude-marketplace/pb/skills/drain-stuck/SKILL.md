@@ -194,7 +194,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    **6a — ordinary escalation**, carrying the step-4 block when there is a precondition:
 
    ```bash
-   bd comment <id> "stuck: <what you tried / why>. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo>.
+   bd comment <id> "stuck: <what you tried / why>. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list).
    NEEDS: SCOPE: <what must be split or re-curated and where the seam is> | NEEDS: DECISION: <question a person must answer> | NEEDS: unknown
    FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE
    PRECONDITION: <observable outcome that must hold before this is workable>
@@ -207,7 +207,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    restate the old precondition as though it were fresh:
 
    ```bash
-   bd comment <id> "stuck (SUSPECTED STALE PRECONDITION): SECOND escalation on PRECONDITION-KEY <slug>, so the precondition may be unsatisfiable rather than merely unmet. Re-derive it from its provenance (<repo>@<sha> — <path>) against CURRENT source before acting on it. Observed now: <what you ran and saw>. FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE. Do NOT re-escalate on this key. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo>." --actor "ID"
+   bd comment <id> "stuck (SUSPECTED STALE PRECONDITION): SECOND escalation on PRECONDITION-KEY <slug>, so the precondition may be unsatisfiable rather than merely unmet. Re-derive it from its provenance (<repo>@<sha> — <path>) against CURRENT source before acting on it. Observed now: <what you ran and saw>. FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE. Do NOT re-escalate on this key. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list)." --actor "ID"
    ```
 
 7. RECLAIM (below), then ESCALATE AND RELEASE in ONE `bd update` (B-1, B-2, B-3): add `escalated` (the single

@@ -33,7 +33,9 @@ bead isolated as a set.
   `git branch -d`), and a worktree that is dirty or whose branch has commits is KEPT and its lease
   ended with `pg-gwm expire`, never `release` (`lease=expired`): the reaper then frees the slot and
   preserves the unsaved work on a `pg-gwm/dirty-reaped-*` branch after its next reap, so a parked
-  bead's work is found there (`pg-gwm preserved list`) and `pb drain isolate` re-leases it on resume.
+  bead's work is found there (`pg-gwm preserved list`, matching on `name`, the lease name `drain/<id>`)
+  and `pb drain isolate` re-leases it on resume. A comment that records preserved work MUST name the
+  lease and say that, if the worktree is later reaped, the work is on that preserved branch.
   The agent MUST NOT run `pg-gwm release` or `pg-gwm expire` itself: `pb drain reclaim` decides.
 
 - (Legacy path.) The tool decides, never the agent: it removes the worktree (through `wtdone`, never forced) ONLY

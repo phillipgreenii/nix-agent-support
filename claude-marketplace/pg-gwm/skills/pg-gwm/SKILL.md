@@ -58,9 +58,36 @@ work (commit it, or discard what you do not need), then release again.
 - `name-held`: the name is already leased. If the lease is yours (your own earlier session), run the
   lease again with `--or-renew` (it ignores branch arguments and warns naming the current branch).
   Otherwise choose another name.
-- `lease-lost`: the lease expired and the manager reclaimed the worktree. Run `pg-gwm preserved list`
-  to find the branch it saved your work on, then lease that branch under a branch of your own with
-  `pg-gwm lease --name <task name> -b <your branch> <preserved branch>`.
+- `lease-lost`: the lease expired and the manager reclaimed the worktree. The work is not lost; follow
+  "A missing worktree or an expired lease" below.
+
+## A missing worktree or an expired lease
+
+When a leased worktree's path is missing or its lease expired, the work is not lost. The manager
+removes the worktree but keeps unsaved work on a branch named
+`pg-gwm/dirty-reaped-<UTC timestamp>-<branch>-<lease name or lease id>` (the leased branch with unsafe
+characters made safe, `detached` when there is none). The branch holds one commit with the subject
+`adding dirty WIP` (hooks skipped, untracked files included, ignored files excluded). Checking only your
+own branch or the old worktree path shows nothing and is not evidence of loss.
+
+Operator ruling (Phillip, 2026-12-08, verbatim): "when pg-gwm reclaims, it creates a branch for the
+contents, so nothing should be lost".
+
+1. Run `pg-gwm preserved list`. Each entry has `branch`, `name`, `lease_id` and `at`; match on `name`,
+   never by parsing the branch string.
+2. Lease the preserved branch under a branch of your own:
+   `pg-gwm lease --name <task name> -b <your branch> <preserved branch>`.
+3. In the new worktree, check that `git log -1 --format=%s` reads `adding dirty WIP`, then run
+   `git reset --soft HEAD~1` to turn the commit back into staged changes.
+
+Cautions:
+
+- Never lease the preserved branch under its own name or with `-B`: lease refuses to create a
+  `pg-gwm/` branch, and `pg-gwm preserved prune` will not delete a branch from under a requester.
+- Run the subject check before the reset. A clean tree with unreachable commits gets a preserved
+  branch with no WIP commit, and the reset would drop a real commit.
+- Preservation fails, and the worktree goes `broken`, for a merge or rebase in progress or for
+  submodule changes; resolve those before the lease can lapse.
 
 ## Never
 
