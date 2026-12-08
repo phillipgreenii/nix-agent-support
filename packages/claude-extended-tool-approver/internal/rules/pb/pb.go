@@ -52,7 +52,8 @@
 // NOT approved (abstain): any other verb or flag (notably gate check
 // --stale-handler, --stale-after, --last-n, --strict, pb completion, pb help), a
 // positional operand, a glued --flag=value (except --ready-arg=--label|priority|parent|type=V on claim-next), an end-of-options "--", a missing or
-// dash-leading flag value, an absolute-path executable, and any leaf with a
+// dash-leading flag value (except the free-text --title, --acceptance and --reason of
+// gate attach-verified-child, which may start with a dash and hold parentheses), an absolute-path executable, and any leaf with a
 // redirection, process substitution, heredoc or live expansion.
 package pb
 
@@ -191,6 +192,14 @@ var tokenOnly = map[string]bool{
 // the four typed narrowing flags of bd ready, each with a plain token value.
 var readyArgGlued = regexp.MustCompile(`^--ready-arg=--(label|priority|parent|type)=[A-Za-z0-9._,:+-]+$`)
 
+// freeText lists the flags whose value is free text the skill instructs, which
+// plain() would refuse for a dash-leading start or parentheses.
+var freeText = map[string]bool{
+	"gate attach-verified-child --title":      true,
+	"gate attach-verified-child --acceptance": true,
+	"gate attach-verified-child --reason":     true,
+}
+
 var groups = map[string]bool{"drain": true, "gate": true, "unstick": true}
 
 func isHelp(a string) bool { return a == "-h" || a == "--help" }
@@ -231,7 +240,20 @@ func classify(args []string) (string, bool) {
 		if !takesValue {
 			continue
 		}
-		if i+1 >= len(rest) || strings.HasPrefix(rest[i+1], "-") || !plain(rest[i+1]) {
+		if i+1 >= len(rest) {
+			return "", false
+		}
+		if freeText[path+" "+a] {
+			// A free-text flag value is an inert literal: it MAY start with a
+			// dash and MAY hold parentheses (the skill's title carries the impl
+			// id in parentheses and its acceptance starts with "- ").
+			if !plainText(rest[i+1]) {
+				return "", false
+			}
+			i++
+			continue
+		}
+		if strings.HasPrefix(rest[i+1], "-") || !plain(rest[i+1]) {
 			return "", false
 		}
 		if tokenOnly[path] && strings.ContainsAny(rest[i+1], " \t\n") {
@@ -254,4 +276,10 @@ func plain(tok string) bool {
 		}
 	}
 	return true
+}
+
+// plainText is plain() relaxed for free text: parentheses are allowed. Every
+// other shell metacharacter, quote, backslash and expansion still refuses.
+func plainText(tok string) bool {
+	return plain(strings.NewReplacer("(", "", ")", "").Replace(tok))
 }
