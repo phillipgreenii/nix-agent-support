@@ -79,10 +79,16 @@ func (q *storeQuiet) Newest(ctx context.Context, files []FileRow) time.Time {
 	var best, fallback time.Time
 	var unresolved []store.File
 	resolved := false
+	type ident struct {
+		ino   uint64
+		birth int64
+	}
+	have := map[ident]bool{}
 	for _, f := range q.resolve(files) {
 		if p := q.cp.QuietOriginalPath(f); p != "" {
 			if mt, err := q.mtime(p); err == nil {
 				resolved = true
+				have[ident{f.Ino, f.Birth}] = true
 				if mt.After(best) {
 					best = mt
 				}
@@ -95,10 +101,16 @@ func (q *storeQuiet) Newest(ctx context.Context, files []FileRow) time.Time {
 	// original, is a superseded duplicate (its path now names another row or
 	// another inode): its recorder time says nothing about the session. A row
 	// the recorder saw deleted still counts, as does every row when no row
-	// has an original.
+	// has an original. A row of any state that names the same inode and birth
+	// time as a row with its original is a duplicate of it (a device change
+	// leaves one, and the recorder marks the stale one deleted): its deletion
+	// time is the recorder's, not the session's.
 	var missing []store.File
 	for _, f := range unresolved {
 		if resolved && f.State != "deleted" {
+			continue
+		}
+		if f.Ino != 0 && have[ident{f.Ino, f.Birth}] {
 			continue
 		}
 		if v, ok := seen[f.ID]; ok {

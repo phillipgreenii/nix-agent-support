@@ -124,6 +124,48 @@ func TestQuietNewestOtherInodeFallsBackToRecorderTime(t *testing.T) {
 	}
 }
 
+// Rows the recorder marked deleted that share the live row's inode and birth
+// time (duplicates left by a device change), plus a snapshot row, must not drag
+// the quiet age to the recorder's deletion time: the original's mtime wins. A
+// deleted row with another inode still counts.
+func TestQuietNewestIgnoresDeletedDuplicateOfResolvedRow(t *testing.T) {
+	e := newEnv(t, false)
+	e.seed(2, 40*24*time.Hour)
+	good, err := e.st.File(e.fileID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.clk.Advance(time.Hour)
+	recent := e.clk.Now().UnixNano()
+	dupA, dupB, snap, other := good, good, good, good
+	dupA.ID, dupA.State, dupA.FirstSeen = good.ID+1000, "deleted", recent
+	dupB.ID, dupB.State, dupB.FirstSeen, dupB.Dev = good.ID+1001, "deleted", recent, good.Dev+1
+	snap.ID, snap.Mode, snap.Ino, snap.Birth, snap.FirstSeen = good.ID+1002, "snapshot", good.Ino+7, good.Birth+7, recent
+	other.ID, other.State, other.Ino, other.FirstSeen = good.ID+1003, "deleted", good.Ino+9, recent
+	rows := map[int64]store.File{}
+	for _, f := range []store.File{good, dupA, dupB, snap, other} {
+		rows[f.ID] = f
+	}
+	lookup := func(id int64) (store.File, bool) { f, ok := rows[id]; return f, ok }
+	seen := func() map[int64]int64 { return map[int64]int64{} }
+	q := NewRunLockQuietFacts(e.st, e.cp, lstatMtime, seen, lookup)
+	want := e.clk.Now().Add(-time.Hour - 40*24*time.Hour)
+	fr := func(fs ...store.File) []FileRow {
+		var out []FileRow
+		for _, f := range fs {
+			out = append(out, fileRowOf(f, nil))
+		}
+		return out
+	}
+	if got := q.Newest(context.Background(), fr(dupA, dupB, good, snap)); !got.Equal(want) {
+		t.Fatalf("Newest = %v, want original mtime %v", got, want)
+	}
+	// A deleted row with a different inode is not a duplicate: it still counts.
+	if got := q.Newest(context.Background(), fr(good, other)); !got.Equal(time.Unix(0, recent)) {
+		t.Fatalf("Newest with a deleted other-inode row = %v, want %v", got, time.Unix(0, recent))
+	}
+}
+
 // A superseded duplicate row (live, but its inode no longer matches the path)
 // beside a row that has its original must not drag the quiet age to the
 // recorder's own time: the original's mtime wins.
