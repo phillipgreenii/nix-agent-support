@@ -105,6 +105,7 @@ let
             # cannot carry the store paths the stray-nix-gcroots commands embed;
             # that item is covered by test-pg-disk-reclaimer-hm-registry.
             strayGcRoots.enable = lib.mkDefault false;
+            cacheScratch.enable = lib.mkDefault false;
           };
         }
         cfg

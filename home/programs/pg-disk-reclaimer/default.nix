@@ -257,6 +257,60 @@ let
     };
   };
 
+  # The cache-scratch-entries item (see the cacheScratch options). Same shape as
+  # the stray item: the library is sourced by ABSOLUTE store path inside a ( )
+  # subshell and reads $HOME/.cache, so a test harness overrides HOME.
+  cs = cfg.cacheScratch;
+  csLib = "${../../../packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-cache-scratch.bash}";
+  # Top-level ~/.cache names that other items of this module already own, read from
+  # their paths instead of being listed twice (a glob or a bare ~/.cache path owns
+  # no single name). Other modules' items cannot be read here (this item is itself
+  # part of registryEntries, so reading the merged list recurses infinitely); they
+  # extend `extraAllowlist` instead.
+  csDerivedNames = lib.concatMap (
+    e:
+    let
+      m = builtins.match "~/\\.cache/([^/*]+)(/.*)?" e.path;
+    in
+    lib.optional (m != null) (builtins.head m)
+  ) growerEntries;
+  csAllowlistFile = pkgs.writeText "pg-disk-reclaimer-cache-scratch-allowlist" (
+    lib.concatMapStrings (n: n + "\n") (
+      lib.unique (cs.allowlist ++ cs.extraAllowlist ++ csDerivedNames)
+    )
+  );
+  csInvoke =
+    mode:
+    ": ; ( . ${lib.escapeShellArg csLib} && pgdr_cache_scratch ${mode} ${toString cs.minAgeDays} ${lib.escapeShellArg csAllowlistFile} )";
+  csEntry = {
+    id = "cache-scratch-entries";
+    description = "~/.cache top-level entries not on the tool-cache allowlist, untouched for ${toString cs.minAgeDays} days and not open: abandoned agent scratch";
+    path = "~/.cache";
+    displayCommand = csInvoke "dry";
+    displayTimeoutSeconds = 300;
+    sizeCommand = csInvoke "size";
+    sizeKind = "upper_bound";
+    sizeMethod = "du-non-allowlisted-entries";
+    sizeBasis = "du -sk summed over every top-level ~/.cache entry that is not on the allowlist, including entries modified within ${toString cs.minAgeDays} days or held open that the variant keeps, so a reclaim frees at most this much.";
+    variants = [
+      {
+        # Level 2 (caches), by analogy with pg2-scratch-caches: this is scratch
+        # that agents leave directly under ~/.cache against the rule that scratch
+        # belongs under CLAUDE_CODE_TMPDIR; nothing needs it once no file in the
+        # tree changed for ${toString cs.minAgeDays} days (operator ruling, Phillip,
+        # 2026-12-03: "b, but make it 30 days") and no process holds a file open
+        # in it, so a removal loses only disposable files, never state a later
+        # step reads. Not level 1 because the allowlist is a denylist in disguise:
+        # an unlisted tool cache would be rebuilt, which costs time. Not level 3
+        # because nothing here is costly or manual to restore.
+        aggressiveness = 2;
+        variantDescription = "remove top-level ~/.cache entries not on the allowlist whose whole tree is untouched for ${toString cs.minAgeDays} days and that have no open file";
+        dryRunCommand = csInvoke "dry";
+        removeCommand = csInvoke "apply";
+      }
+    ];
+  };
+
   # The CLI's schema validator rejects a present-but-null displayTimeoutSeconds,
   # sizeCommand, sizeKind, sizeMethod, sizeBasis or heldSizeCommand (absent
   # means "use the default"), so an unset optional
@@ -372,6 +426,93 @@ in
           component not exempt) is removed with its unit by the sweep, so the
           backstop leaves it alone.
         '';
+      };
+    };
+
+    cacheScratch = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Contribute the registry item `cache-scratch-entries`: it removes a
+          top-level `~/.cache` entry when its name is not on the allowlist, no
+          file anywhere under it was modified in the last `minAgeDays` days and
+          no process has a file open under it. Entries are removed whole (after
+          `chmod -R u+w`, for read-only Go module trees). Level 2 (caches); the
+          item `pg2-scratch-caches` stays: it trims files in `pg2-*-scratch`
+          after 7 days, a shorter age than this item's.
+        '';
+      };
+      minAgeDays = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 30;
+        description = "An entry is a candidate only when nothing in its tree was modified within this many days (operator ruling, Phillip, 2026-12-03: \"b, but make it 30 days\").";
+      };
+      allowlist = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          ".DS_Store"
+          ".keep"
+          "bat"
+          "buf"
+          "bun"
+          "colima"
+          "dconf"
+          "devbox"
+          "fastfetch"
+          "flox"
+          "gh"
+          "ghostty"
+          "lua-language-server"
+          "nix"
+          "nix-output-monitor"
+          "node"
+          "nvim"
+          "opencode"
+          "pip"
+          "pre-commit"
+          "prek"
+          "prisma"
+          "puppeteer"
+          "pyright-python"
+          "starship"
+          "tilt-dev"
+          "tldr"
+          "treefmt"
+          "typescript"
+          "uv"
+          "yarn"
+          # tool-owned state found in the 2026-12-03 census keep list
+          "taskfile"
+          "chrome-tabs-exporter"
+          "lat-menubar"
+          "pa-monitor"
+          "pg-disk-reclaimer"
+          "pg-review"
+          "tmux-nerd-font-window-name"
+          # held until someone shows they are scratch
+          "claude-agents-tui"
+          "contained-claude-tests"
+          "gh-zpr"
+          "mmdr"
+          "otel-spool"
+          "pa-poll.last"
+          "pgm-store"
+          "pkg"
+          "tooling"
+        ];
+        description = ''
+          Top-level `~/.cache` entry names that are never removed. The seed is the
+          tool caches and tool-owned state found by the 2026-12-03 census. Names
+          that other items of this module already own (from their `path`) are
+          added automatically. A module that owns another top-level entry MUST add
+          its name to `extraAllowlist` rather than replacing this list.
+        '';
+      };
+      extraAllowlist = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Further top-level `~/.cache` names that are never removed, appended to `allowlist` (a `listOf` merges by concatenation, so any module can contribute).";
       };
     };
 
@@ -674,6 +815,10 @@ in
 
     (lib.mkIf (cfg.enable && cfg.strayGcRoots.enable) {
       phillipgreenii.programs.pg-disk-reclaimer.registryEntries = [ strayEntry ];
+    })
+
+    (lib.mkIf (cfg.enable && cfg.cacheScratch.enable) {
+      phillipgreenii.programs.pg-disk-reclaimer.registryEntries = [ csEntry ];
     })
 
     (lib.mkIf (cfg.enable && cfg.auto.enable) {

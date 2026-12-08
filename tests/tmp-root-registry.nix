@@ -102,6 +102,8 @@ let
             growerEntries.enable = false;
             # likewise the stray-nix-gcroots item (its own case below turns it on)
             strayGcRoots.enable = false;
+            # the cache-scratch-entries item is covered by test-pg-disk-reclaimer-hm-registry
+            cacheScratch.enable = false;
           };
         }
         cfg

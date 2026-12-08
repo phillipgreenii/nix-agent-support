@@ -13823,6 +13823,7 @@
                             # this check pins its own fixture entries, not the default grower items
                             growerEntries.enable = false;
                             strayGcRoots.enable = false;
+                            cacheScratch.enable = false;
                             registryEntries = [
                               {
                                 id = "with-optionals";
@@ -13875,6 +13876,14 @@
                     enable = lib.mkForce true;
                     removeAtLevel = null;
                   };
+                  # cache-scratch-entries alone, with an extended allowlist
+                  cacheReg =
+                    (evalWith {
+                      phillipgreenii.programs.pg-disk-reclaimer.cacheScratch = {
+                        enable = lib.mkForce true;
+                        extraAllowlist = [ "module-owned-cache" ];
+                      };
+                    }).xdg.configFile."pg-disk-reclaimer/registry.json".source;
                 in
                 pkgs.runCommand "test-pg-disk-reclaimer-hm-registry"
                   {
@@ -13887,6 +13896,7 @@
                       strayDefault
                       strayLevel1
                       strayNull
+                      cacheReg
                       ;
                   }
                   ''
@@ -13917,6 +13927,17 @@
                     pg-disk-reclaimer validate "$strayDefault"
                     pg-disk-reclaimer validate "$strayLevel1"
                     pg-disk-reclaimer validate "$strayNull"
+                    # cache-scratch-entries: one level-2 variant, upper-bound size, command
+                    # sources the library, the extra allowlist name reaches the allowlist file
+                    [ "$(jq -c '[.[] | select(.id == "cache-scratch-entries") | .variants[].aggressiveness]' "$cacheReg")" = "[2]" ]
+                    [ "$(jq -r '.[] | select(.id == "cache-scratch-entries") | .sizeKind' "$cacheReg")" = upper_bound ]
+                    jq -r '.[] | select(.id == "cache-scratch-entries") | .variants[0].removeCommand' "$cacheReg" | grep -q 'pgdr_cache_scratch apply 30 '
+                    allowFile="$(jq -r '.[] | select(.id == "cache-scratch-entries") | .variants[0].removeCommand' "$cacheReg" | sed -E "s/.* ([^ ]+) \)\$/\1/")"
+                    grep -qx module-owned-cache "$allowFile"
+                    grep -qx treefmt "$allowFile"
+                    grep -qx uv "$allowFile"
+                    [ "$(jq '[.. | nulls] | length' "$cacheReg")" = 0 ]
+                    pg-disk-reclaimer validate "$cacheReg"
                     touch $out
                   '';
 
@@ -14029,6 +14050,7 @@
                       ./home/programs/claude-code-tmp
                       ./packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-tmp-sweep.bash
                       ./packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-stray-gcroots.bash
+                      ./packages/pg-disk-reclaimer/pg-disk-reclaimer/pgdr-cache-scratch.bash
                       ./packages/pg-disk-reclaimer/pg-disk-reclaimer/docs
                     ];
                   };

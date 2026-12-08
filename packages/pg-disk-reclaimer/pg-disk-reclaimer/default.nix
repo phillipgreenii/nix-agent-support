@@ -33,6 +33,7 @@ mkBashScript {
     PGDR_TOOL_MV = "${pkgs.coreutils}/bin/mv";
     PGDR_TOOL_READLINK = "${pkgs.coreutils}/bin/readlink";
     PGDR_TOOL_MKDIR = "${pkgs.coreutils}/bin/mkdir";
+    PGDR_TOOL_CHMOD = "${pkgs.coreutils}/bin/chmod";
     PGDR_TOOL_JQ = "${pkgs.jq}/bin/jq";
     # The stray-nix-gcroots size estimate (pgdr_stray_size) reads nix's sqlite
     # database and asks nix for its keep-* settings through these.
