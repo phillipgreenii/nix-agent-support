@@ -31,6 +31,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pb"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgccaudit"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgconnector"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgdiskreclaimer"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pggitlander"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pggwm"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pggwmworktree"
@@ -386,6 +387,10 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// abstained live and a dontAsk drain session could not isolate a bead.
 		// Unmodeled forms (gate check --stale-handler, completion, help) abstain.
 		pb.New(),
+		// pg-disk-reclaimer approves its read-only forms (list, --help, and reclaim
+		// as a dry run with explicit item ids), per global agent rule C-3; --apply,
+		// auto, go-cache-* and a bare reclaim abstain.
+		pgdiskreclaimer.New(),
 		// pg-connector approves the `pg-connector issue show/comment/update/
 		// close` verb family already granted by
 		// PG_ROUTER_CCPOOL_HANDLER_CONFIG's allowedTools (bead pg2-s9zh5),

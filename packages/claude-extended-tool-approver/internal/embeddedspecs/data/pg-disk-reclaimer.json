@@ -1,0 +1,265 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "pg-disk-reclaimer",
+  "command": {
+    "name": "pg-disk-reclaimer",
+    "provenance": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.md, this repo 2026-12-07",
+    "citations": {
+      "provenance": {
+        "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+      },
+      "stdin": {
+        "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+      },
+      "stdout": {
+        "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+      },
+      "unknownFlag": {
+        "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "subcommands": {
+      "list": {
+        "name": "list",
+        "provenance": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash cmd_list and pg-disk-reclaimer.md, this repo 2026-12-07",
+        "citations": {
+          "provenance": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          },
+          "stdin": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          },
+          "stdout": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          },
+          "unknownFlag": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          }
+        },
+        "flags": {
+          "--aggressiveness": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      },
+      "reclaim": {
+        "name": "reclaim",
+        "provenance": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash cmd_reclaim and pg-disk-reclaimer.md, this repo 2026-12-07",
+        "citations": {
+          "provenance": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          },
+          "stdin": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          },
+          "stdout": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          },
+          "unknownFlag": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          }
+        },
+        "flags": {
+          "--aggressiveness": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+            }
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "leadingSkippedByFlags": ["-h", "--help"],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "packages/pg-disk-reclaimer/pg-disk-reclaimer/pg-disk-reclaimer.bash option parsing of cmd_list and cmd_reclaim, and pg-disk-reclaimer.md (this repo, 2026-12-07)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      }
+    }
+  }
+}

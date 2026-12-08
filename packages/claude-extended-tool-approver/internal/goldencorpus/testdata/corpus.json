@@ -151595,5 +151595,195 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Pin: the verb never aborts; an unmodeled flag must not approve."
+  },
+  {
+    "case": "pg_disk_reclaimer_reclaim_dry_run_item_id",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer reclaim --aggressiveness 1 claude-code-tmp"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Global agent rule C-3: reclaim as a dry run with explicit item ids."
+  },
+  {
+    "case": "pg_disk_reclaimer_list",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer list"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Read-only listing."
+  },
+  {
+    "case": "pg_disk_reclaimer_reclaim_help",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer reclaim --help"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "--help on a verb."
+  },
+  {
+    "case": "pg_disk_reclaimer_reclaim_apply_first_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer reclaim --apply --aggressiveness 1 claude-code-tmp"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: --apply deletes; first argument position."
+  },
+  {
+    "case": "pg_disk_reclaimer_reclaim_apply_middle_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer reclaim --aggressiveness 1 --apply claude-code-tmp"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: --apply deletes; middle argument position."
+  },
+  {
+    "case": "pg_disk_reclaimer_reclaim_apply_last_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer reclaim --aggressiveness 1 claude-code-tmp --apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: --apply deletes; last argument position."
+  },
+  {
+    "case": "pg_disk_reclaimer_bare_reclaim_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer reclaim --aggressiveness 1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Decision: a bare reclaim (no item ids) is not approved; rule C-3 says explicit item ids."
+  },
+  {
+    "case": "pg_disk_reclaimer_go_cache_wipe_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer go-cache-wipe --cache /tmp/go-build"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: go-cache-wipe without --dry-run deletes."
+  },
+  {
+    "case": "pg_disk_reclaimer_go_cache_trim_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer go-cache-trim --cache /tmp/go-build --older-than-days 3"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: go-cache-trim without --dry-run deletes."
+  },
+  {
+    "case": "pg_disk_reclaimer_auto_not_approve",
+    "tags": ["pg-disk-reclaimer", "tool-approver"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-disk-reclaimer auto"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Pin: scheduled mode can delete under --apply and is not an agent form."
   }
 ]

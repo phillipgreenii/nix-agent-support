@@ -281,7 +281,7 @@ func TestRegistryNames(t *testing.T) {
 	want = append(
 		want,
 		"cut", "df", "df-jira-refs", "lat-survey",
-		"pg-connector", "pg-desk", "pjira", "rc-branch", "rc-preflight", "rc-probe", "rc-sentinel",
+		"pg-connector", "pg-desk", "pg-disk-reclaimer", "pjira", "rc-branch", "rc-preflight", "rc-probe", "rc-sentinel",
 	)
 	// pg2-maars: the bd-writing class D scripts of the same plugins.
 	want = append(
