@@ -2,7 +2,7 @@
 
 **Status**: Draft, awaiting operator approval
 **Date**: 2026-12-08
-**Scope**: the beads lifecycle rules, the drain skills, the escalation triager, one new helper command, and a one-time conversion of existing beads
+**Scope**: the beads lifecycle rules, the drain skills, the escalation triager, one new helper command, a first part of the connector's dependency capability, and a one-time conversion of existing beads
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 2119.
 
@@ -52,7 +52,13 @@ The kind is stated from the filer's point of view. It says what the filer needs,
   "Room for the operator interfaces").
 - Aligning the router's drain role with the `/drain-beads` command. The router role claims only
   beads labeled as having acceptance criteria, so it will not claim an unlabeled support-request;
-  `/drain-beads` will. That gap stays as it is.
+  `/drain-beads` will. That gap stays as it is: `/drain-beads` is run regularly, so an unlabeled
+  request does not wait long (operator, 2026-12-08), and no staleness guard is added for it. Bead
+  grooming MUST skip the type, so a request never gains the acceptance-criteria label that would
+  hand it to the router as work.
+- The rest of the connector's dependency capability. This design builds only the part it needs
+  (see "The connector's dependency write"); the remainder is a follow-up bead with its own
+  planning.
 - Changing post-deploy verification beads, handoff beads or alert beads. None of them is a stop on
   a work bead.
 - Stops that router code writes onto a work bead with no agent involved. The operator ruled
@@ -85,7 +91,9 @@ The kind is stated from the filer's point of view. It says what the filer needs,
    step in every tracker, following `docs/runbooks/beads-custom-issue-types.md`; this design adds a
    declarative path (see "Declaring custom types").
 5. **The triager reaches beads through the connector, not `bd`.** Whatever the triager must do to a
-   support-request has to work through that path, as `hand-to-human --backend` does today.
+   support-request has to work through that path, as `hand-to-human --backend` does today. The
+   connector can read a bead's dependencies and cannot write one, and it can clear a deferral and
+   cannot set one, so two responder verbs (ask for context, not now) have no connector path today.
 6. **The pool handler's completion check treats an open, unassigned bead carrying `escalated` as the
    worker's own release.** After this change a worker releases the work bead with no label and an
    open support-request blocking it. The check MUST accept that as a legitimate release. The
@@ -141,6 +149,10 @@ manual tracker steps.
 - **Response**: the close reason. A responder closes the request when the question is answered or
   the action is done (operator, 2026-12-08). One response per support-request. The field is
   unbounded text, so an action's reported output fits. A support-request has no required comments.
+  A response is given through the helper, and later through the operator's own tooling.
+  `bd human respond` and a bare `bd close` are not response paths: the first records the response
+  in a comment, and neither sets `resolution`. The operator will not use them (2026-12-08), so the
+  fold rule does not allow for them.
 
 ### The body
 
@@ -202,6 +214,9 @@ flowchart TD
 5. The agent MUST release the work bead in one update (`open`, assignee cleared) after every edge
    exists and has been read back. It MUST NOT add `escalated`, `human` or `attention` to the work
    bead, and it MUST NOT write the stop into the work bead's comments or description.
+6. When filing fails, the agent MUST NOT end its work holding the claim, and MUST NOT release the
+   work bead unlabeled and unblocked. It takes the helper's failure exit (see "The helper
+   command").
 
 **Responding.** A responder does one of the following, each a helper verb:
 
@@ -233,9 +248,12 @@ in the `beads-lifecycle` skill, as part of what an agent does when it claims a b
 that claims a bead reaches the rule without restating it. The drain skills, the packet implementer
 and `/pb:unblock-human-beads` MUST NOT carry their own copy.
 
-One mechanical aid backs the rule, in code and not in instructions: the `pb` claim command that the
-drain flows run first reports, in its first output line, how many responses wait to be folded. A
-skipped fold means work done without the answer, and the drain flows are where most claims happen.
+One mechanical aid backs the rule, in code and not in instructions: `pb drain show --probe`, the
+first command every drain caller runs on a claimed bead, reports in its first output line how many
+responses wait to be folded (operator, 2026-12-08). `pb drain claim-next` prints the same line for a
+bead it claims. The count is on the probe and not only on the claim, because a router drain worker
+claims with a plain `bd update --claim` and never runs `pb drain claim-next`. A skipped fold means
+work done without the answer, and the drain flows are where most claims happen.
 
 **A response that does not settle the matter.** The agent files a new support-request with
 the earlier response and the reason it did not apply in its body. The triager MUST NOT answer the
@@ -243,7 +261,10 @@ same matter twice: a request that follows up a triager response goes to the oper
 
 **Closing a work bead with open requests.** Whoever closes a work bead MUST close as `withdrawn`
 each open support-request that blocks no other open bead. A request that still blocks another bead
-stays open. The periodic unstick sweep MUST catch any that were missed.
+stays open. The periodic unstick sweep MUST catch any that were missed. The requests are withdrawn
+first and the work bead is closed second, because bd refuses to close a bead that an open blocker
+still blocks. A work bead still blocked by a request that stays open is closed with bd's force
+option, which leaves that request untouched. The helper's cancel verb does both, in that order.
 
 ### Routing
 
@@ -286,9 +307,9 @@ One effect follows, and it is accepted. bd was recorded (2026-08-19) to hide the
 blocked parent, so while the request is open the children are not offered. This is a pause, not the
 deadlock the blocker-modeling rules warn about: that deadlock needs the parent to be blocked by its
 own child, and a support-request is never a child of the bead it blocks. The pause ends when the
-request closes. The behavior was not re-checked on the current bd version; the helper's tests MUST
-pin it, and the blocker-modeling rule about holding a parent out of the queue MUST gain this
-exception.
+request closes. The behavior was not re-checked on the current bd version; an integration test of
+the helper MUST pin it, and the blocker-modeling rule about holding a parent out of the queue MUST
+gain this exception.
 
 The case is rare by measurement. The container exit has fired on two beads in the tracker's
 history, both now closed, and no epic with children has ever been labeled `escalated`. Every open
@@ -326,7 +347,8 @@ bd ready --type support-request --label escalated --exclude-label human
 The responses waiting to be folded into a bead are its closed support-request blockers, minus the
 ids in its folded list. That takes the first query plus one read of the bead, so the helper offers
 it as one subcommand. The first query was verified against existing beads: it returns closed
-blockers with their type. The second is taken from the command's help and MUST be pinned by a test.
+blockers with their type. The second was run against the current bd (1.3.4) during review and
+returns the dependents. An integration test MUST pin both.
 
 ### The helper command
 
@@ -334,25 +356,80 @@ One command is the Facade over these mechanics, so agents spend no context on or
 operator interfaces have one thing to call. It follows the existing `hand-to-human` and
 `handoff-create` commands.
 
-- It MUST file a support-request, add the edge, read both back, and only then release the work bead,
-  in that order.
+- It MUST create a support-request and its blocking edge in ONE write (`bd create` with a `blocks`
+  dependency), and read both back. A request that exists without its edge reaches a responder but
+  its response never reaches the work bead, because folding follows edges.
+- Filing MUST NOT release the work bead. A stop can have several asks, so one release step runs
+  after the last one, and it MUST refuse unless every request filed for this stop is among the work
+  bead's open blockers.
+- On any filing failure (the create, the edge or the read-back) it MUST close as `withdrawn`
+  whatever it created for that ask and report the failure. The agent then takes the degraded exit
+  below. This is the only failure exit; the helper defines no other.
 - It MUST write the body from structured input, in one layout of its own choosing with the ask
   first, and set the metadata.
+- A support-request is filed in the tracker of the bead it blocks, because an edge cannot cross
+  trackers. This is the one exception to filing a bead where its fix lands.
+- The not-now verb MUST take an absolute UTC time (bd reads a relative value such as `+40m` as
+  months), and an agent's deferral keeps to the existing limits on automated deferrals.
 - It MUST provide every responder verb in the table above, the listings (a bead's support-requests,
   the responses waiting to be folded, the beads a request blocks), adding a bead to an existing
   request, and recording a fold.
 - It MUST print JSON on request for every subcommand.
-- It MUST work through the connector as well as through `bd`, for the verbs the triager uses.
+- It MUST work through the connector as well as through `bd`, for the verbs the triager uses (see
+  "The connector's dependency write").
 - It MUST refuse to run in a tracker where the `support-request` type is not registered, naming the
   runbook. It MUST NOT fall back to an ordinary task, because every query keys on the type.
-- Its behavior MUST be covered by automated tests that run the real `bd` in a hermetic fixture.
+- Its tests have two tiers (operator, 2026-12-08). Its own logic (the order of writes, the
+  refusals, the body layout, the failure exit) MUST be covered by unit tests against a fake `bd`.
+  The `bd` behavior it relies on MUST be covered by integration tests that run the real `bd` in a
+  hermetic fixture, including which bead types a support-request can block (task, bug, feature,
+  chore, epic and another support-request). A test that needs a real `bd` is an integration test
+  and MUST NOT run in the commit-time unit gate.
 
-**When the type is not registered.** These skills ship to machines and trackers where the operator
-step may not have happened. A stuck agent whose helper call is refused for that reason MUST take
-today's exit instead: one comment with the findings and the runbook's name, then one update that
-adds `escalated` to the work bead and releases the claim. This degraded mode is the only case in
-which an agent labels a work bead, and it MUST stay in the skills after the rollout; it is not dead
-code.
+**When the type is not registered, or filing fails.** These skills ship to machines and trackers
+where the operator step may not have happened, and a `bd` write can fail or a session can be stopped
+between two writes. A stuck agent whose helper call is refused because the type is not registered,
+or whose filing failed, MUST take today's exit instead: one comment with the findings (and, for an
+unregistered type, the runbook's name), then one update that adds `escalated` to the work bead and
+releases the claim. This degraded mode is the only case in which an agent labels a work bead, and
+it MUST stay in the skills after the rollout; it is not dead code.
+
+### The connector's dependency write
+
+The triager reaches beads only through the connector (constraint 5). The connector has two issue
+implementations, beads and Jira. Both answer the dependency read (`issue deps`), but only beads has
+dependencies: the Jira backend checks that the issue exists and answers an empty set. Nothing in
+the connector writes a dependency.
+
+**Direction** (operator, 2026-12-08). The connector gains a general dependency capability, not a
+flag that serves this project alone. A dependency has a type, and the types are not limited to
+parent and child or to blocking. The operator accepted building part of the capability now and
+deferring the rest, in preference to building a narrower mechanism that would be replaced.
+
+The model:
+
+- A dependency names an issue, the issue it relates to, and a type. Both issues belong to one
+  backend.
+- Each backend declares the types it accepts in its capabilities, as it does for states and
+  priorities. The beads backend declares bd's dependency types.
+- The write is an optional operation, as `children` is. A backend without dependencies does not
+  advertise it, and the connector refuses the write there with an error. The read's convention of
+  answering an empty result MUST NOT apply to a write: a silently dropped edge leaves a request that
+  blocks nothing.
+
+Built in this project, as the part the triager's verbs need:
+
+- `issue create` accepts typed dependencies, so a request and its edge are one write through the
+  connector too. The beads backend implements it and declares its type vocabulary.
+- `issue update` can set a deferral to an absolute time, for the not-now verb. This is not a
+  dependency matter; it is listed here because it is the connector's other gap.
+
+Deferred to a follow-up bead, filed when this design is approved: adding and removing a dependency
+on an existing issue; reading dependencies by type and direction; mapping Jira's issue links;
+bringing the existing parent field under the same model; and any other consumer of typed
+dependencies.
+
+The connector's behavior docs change before its code, as that package requires.
 
 ### Declaring custom types
 
@@ -384,15 +461,19 @@ flowchart LR
   adds. A type that is registered but not declared stays.
 - **When it runs.** At home-manager activation, once per tracker root, and by hand for a database
   created between applies. Activation is the operator's apply; an agent never runs it.
-- **What it never does.** It MUST NOT start a dolt server. When the shared server is unreachable it
-  MUST print a warning and exit successfully, so an apply never fails on it; the next apply
-  reconciles.
-- **Tests.** The command's behavior MUST be covered by automated tests against the real `bd` in a
-  hermetic fixture, including the runbook's case where the config value and bd's table differ. The
-  runbook records that `bd config set` replaces the whole list and that this was last verified on an
-  older bd; the tests MUST pin the behavior on the current one.
+- **What it never does.** It MUST NOT start a dolt server. When it cannot reconcile, for any reason
+  (the shared server is unreachable, a tracker root is missing, `bd` refuses the write because a
+  schema migration is pending), it MUST print a warning and exit successfully, so an apply never
+  fails on it; the next apply reconciles.
+- **Tests.** The same two tiers as the helper. The command's own logic (forming the union, writing
+  only when a declared type is missing, warning and succeeding) MUST be covered by unit tests
+  against a fake `bd`. Integration tests against the real `bd` in a hermetic fixture MUST pin the
+  `bd` behavior it relies on, including the runbook's case where the config value and bd's table
+  differ. The runbook records that `bd config set` replaces the whole list and that this was last
+  verified on an older bd; an integration test MUST pin it on the current one.
 - **The runbook** changes to describe the declarative path first and keeps the manual procedure as
-  the fallback.
+  the fallback. Its guidance that a creator of typed beads falls back to an ordinary task does not
+  apply to this type, and the runbook MUST say so.
 
 The degraded mode above remains, for a machine or tracker this path does not reach.
 
@@ -419,10 +500,16 @@ In this repository:
   references; the trigger table.
 - **`pb` drain skills**: `drain-stuck`'s escalate exit becomes "file support-requests"; `drain-one`
   gains the respond branch for a claimed support-request. Neither restates the fold rule.
-- **The `pb` claim command**: reports the count of responses waiting to be folded.
+- **`pb drain show --probe`**, and the same line where `pb drain claim-next` prints it: reports the
+  count of responses waiting to be folded.
+- **`pg-connector`**: typed dependencies on `issue create` and a deferral time on `issue update`,
+  in the beads backend, with the type vocabulary declared. Its behavior docs change first.
 - **The beads home module**: the two list options and the activation step for declared custom
   types, plus the reconcile command and its tests.
 - **Other producers of stuck beads**: bead grooming, and the phase-plan verifier's open-question bead.
+- **Bead grooming's sweep**: skips the type. This is one type exclusion in its query; bd accepts a
+  type name it has not registered in such a filter, so grooming gains no dependency on another
+  plugin or on the type being registered.
 - **`/pb:unblock-human-beads`**: the smallest change that lets it present a `human` support-request,
   take the operator's response and close it. This is the operator's interface until the follow-up
   beads land.
@@ -430,7 +517,9 @@ In this repository:
 - **The pool handler's completion checks** (constraint 6): the release check for work roles, and
   the "asked for context" and "not now" outcomes for triage roles. Its behavior docs change first.
 - **The escalation conformance tests**, the label vocabulary guide, the drain operations guide, the
-  custom-types runbook, and a new ADR that extends the two existing escalation ADRs.
+  custom-types runbook, and a new ADR that extends the two existing escalation ADRs and supersedes
+  the parts of them this design reverses (the escalate exit's label and comment, and the earlier
+  rejection of a stuck agent going straight to a person).
 
 In the deployment repository:
 
@@ -464,14 +553,17 @@ Rules for the sweep:
 - The support-requests and their edges MUST exist before the work bead's labels are removed, so the
   work bead is never visible to a work queue unlabeled and unblocked.
 - It MUST NOT delete or edit existing comments.
-- It MUST be safe to re-run: a converted bead carries no label and so is no longer a candidate.
+- It MUST be safe to re-run, including after an interruption. A converted bead carries no label and
+  so is no longer a candidate. For a bead that still carries its label, the sweep MUST first look
+  among the bead's blockers for requests marked as coming from the conversion, and MUST NOT file
+  those again.
 - Each support-request it files MUST record in metadata that it came from the conversion.
 
 ### Rollout order
 
 1. Land the declarative type registration with `support-request` and `handoff` declared. The
    operator's next apply registers the types in every listed tracker.
-2. Land the helper command and its tests.
+2. Land the connector's dependency write, then the helper command, each with its tests.
 3. Land the rule, skill and prompt changes together, in both repositories, so no agent files a
    support-request before responders know how to handle one. They take effect at the next apply.
 4. Run the conversion dry run; after the operator's check, convert in batches.
@@ -516,6 +608,17 @@ Both follow-up interfaces fit without further design changes:
 - Custom types are registered declaratively, for any type.
 - Stops filed by router code start on `escalated`.
 - When you respond, the request ends and the work bead returns to the work queue.
+- An unlabeled request is left to `/drain-beads`, which is run regularly; no staleness guard is
+  added for it.
+- Bead grooming skips the type.
+- The count of responses waiting to be folded is printed by `pb drain show --probe`.
+- Responses go through the helper and, later, the operator's own tooling. `bd human respond` and a
+  bare `bd close` are not supported response paths.
+- The helper's four rules: one write for a request and its edge; filing never releases; one failure
+  exit; the conversion looks for its own earlier requests before it files.
+- A test that needs a real `bd` is an integration test; unit tests use a fake.
+- The connector gains a general dependency capability whose dependencies have types. This project
+  builds the part it needs, and the rest is deferred.
 
 ## Calls made by the author, for the operator to check
 
@@ -525,7 +628,6 @@ Both follow-up interfaces fit without further design changes:
 - The fold record is a list on the blocked bead.
 - The agent that claims the work bead folds and then continues in the same session; it does not
   fold and release.
-- The `pb` claim command reporting the count of responses to fold, as the one mechanical aid.
 - Where a response is folded in: the affected field plus one line in the notes, leaving the intent
   untouched.
 - An agent files straight to the operator with `human` alone; `attention` stays with `hand-to-human`.
@@ -538,17 +640,25 @@ Both follow-up interfaces fit without further design changes:
 - The sweep's four outcomes and its dry run.
 - `/pb:unblock-human-beads` gets only a minimal change.
 - A support-request on a bead with children pauses the children until it closes; this is treated as
-  acceptable and pinned by a test.
+  acceptable and pinned by an integration test.
 - The split role's "cannot be split" outcome moves with the other code-written stops, not in this
   project.
+- Which part of the connector's dependency capability is built now: typed dependencies when an
+  issue is created, and a deferral time on an update.
+- The order when work is cancelled: the requests are withdrawn before the work bead is closed, and
+  a bead still blocked by a request that stays open is closed with bd's force option.
+- The reconcile command warns and succeeds on every failure, not only an unreachable server.
+- The not-now verb takes an absolute UTC time.
+- A request is filed in the tracker of the bead it blocks.
+- The new ADR supersedes parts of the earlier escalation ADRs, and does not only extend them.
 
 ## Left to the builder
 
 - The helper's name, language and package home, following the two existing helper commands.
-- Whether the connector can create a bead with metadata and add a dependency edge today, and what to
-  add if it cannot.
+- The connector's wire and flag names for a typed dependency, settled in its behavior docs.
 - How the pool handler recognises a release that left an open support-request behind.
 - How a claimed unlabeled support-request is isolated, since most responses need no worktree.
 - Rule identifiers and wording in the skill references.
-- The test design, within the rule that deterministic behavior gets an automated test.
+- The test design, within the two tiers: unit tests against a fake `bd`, and integration tests
+  against the real one.
 - The batch size and report format of the conversion.
