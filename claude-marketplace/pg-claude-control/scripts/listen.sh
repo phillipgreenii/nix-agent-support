@@ -77,9 +77,12 @@ prepare_dir "$inbox/payloads"
 printf 'listener_started: %s\n' "$parent" >&2
 
 trap cleanup EXIT
-trap 'leave signal_TERM 0' TERM
-trap 'leave signal_INT 0' INT
-trap 'leave signal_HUP 0' HUP
+# A signal handler only records the signal; the loop leaves once read returns (at most a second
+# later). Exiting inside a handler that interrupted the read left bash 3.2 stuck in cleanup.
+sig=
+trap 'sig=TERM' TERM
+trap 'sig=INT' INT
+trap 'sig=HUP' HUP
 
 make_fifo || {
   printf 'fifo_create_failed: %s\n' "$fifo" >&2
@@ -87,12 +90,15 @@ make_fifo || {
 }
 
 while :; do
+  if [ -n "$sig" ]; then leave "signal_$sig" 0; fi
   # the parent (the Claude) died, even by SIGKILL: leave, removing the FIFO
   kill -0 "$parent" 2>/dev/null || leave parent_gone 0
   if IFS= read -r -t 1 line <&3; then
+    if [ -n "$sig" ]; then leave "signal_$sig" 0; fi
     printf '%s\n' "$line" || leave stdout_closed 0
   else
     rc=$?
+    if [ -n "$sig" ]; then leave "signal_$sig" 0; fi
     # EOF cannot happen on a read-write FIFO. bash 5 reports a read -t timeout as >128, but bash
     # 3.2 (macOS /bin/bash) reports it as 1, so there a status <=128 is a timeout while fd 3 is open.
     if [ "$rc" -le 128 ] && { [ "${BASH_VERSINFO[0]}" -ge 4 ] || ! [ -e /dev/fd/3 ]; }; then leave read_failed "$rc"; fi

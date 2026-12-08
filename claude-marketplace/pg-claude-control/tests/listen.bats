@@ -212,6 +212,35 @@ mode_of() { ls -ld "$1" | cut -c1-10; }
   wait_for 3 grep -qx "listener_exit: signal_TERM rc=0" "$ERR"
 }
 
+# A signal during the one-second read must end the process even when cleanup is slow (the orphans
+# hung inside the EXIT trap, run from a signal handler, on bash 3.2). A shim rm sleeps 2 s once the
+# marker exists, so a listener that exits inside the handler stays alive.
+slow_rm_signal() { # <TERM|HUP>
+  local shim="$STATE.shim"
+  mkdir -p "$shim"
+  printf '#!/bin/sh\nif [ -e "%s" ]; then sleep 2; fi\nexec /bin/rm "$@"\n' "$STATE.marker" >"$shim/rm"
+  chmod +x "$shim/rm"
+  PATH="$shim:$PATH" start_listener
+  wait_for 3 grep -qx "listener_started: $PARENT" "$ERR"
+  touch "$STATE.marker"
+  local lpid
+  lpid=$(cat "$PIDF")
+  kill -"$1" "$lpid"
+  wait_healed bash -c "! kill -0 $lpid 2>/dev/null"
+  [ ! -e "$FIFO" ]
+  rm -rf "$shim" "$STATE.marker"
+}
+
+# bats test_tags=slow
+@test "a TERM during a slow cleanup still ends the listener" {
+  slow_rm_signal TERM
+}
+
+# bats test_tags=slow
+@test "a HUP during a slow cleanup still ends the listener" {
+  slow_rm_signal HUP
+}
+
 # bats test_tags=slow
 @test "a parent that dies names the exit as listener_exit: parent_gone rc=0" {
   start_listener
