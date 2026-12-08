@@ -226,7 +226,7 @@ slow_rm_signal() { # <TERM|HUP>
   local lpid
   lpid=$(cat "$PIDF")
   kill -"$1" "$lpid"
-  wait_healed bash -c "! kill -0 $lpid 2>/dev/null"
+  wait_healed bash -c "! kill -0 $lpid 2>/dev/null" || { cat "$ERR" >&3; ps -o pid,ppid,stat,command -p "$lpid" >&3; false; }
   [ ! -e "$FIFO" ]
   rm -rf "$shim" "$STATE.marker"
 }
@@ -238,6 +238,8 @@ slow_rm_signal() { # <TERM|HUP>
 
 # bats test_tags=slow
 @test "a HUP during a slow cleanup still ends the listener" {
+  # a shell started with HUP ignored (nohup, some runners) cannot trap it, so the test cannot apply
+  [ "$(bash -c 'trap "echo caught" HUP; kill -HUP $$; sleep 0.2' 2>/dev/null)" = caught ] || skip "HUP is ignored in this environment"
   slow_rm_signal HUP
 }
 
