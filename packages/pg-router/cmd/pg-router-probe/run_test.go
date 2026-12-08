@@ -226,8 +226,10 @@ func TestRunProbeDedupSkipsWhenNothingNew(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected exit 0, got %v", err)
 	}
-	if len(spy.created) != 0 || len(spy.updated) != 0 || len(spy.commented) != 0 {
-		t.Fatalf("expected no bd write when nothing changed: created=%d updated=%d commented=%d", len(spy.created), len(spy.updated), len(spy.commented))
+	// A first sight of an open bead is a seed: no comment, only the
+	// last-firing marker.
+	if len(spy.created) != 0 || len(spy.commented) != 0 || len(spy.updated) != 1 || len(spy.updated[0].metadata) != 1 || spy.updated[0].metadata[metaLastFiringAt] == "" {
+		t.Fatalf("expected only a last-firing marker write: created=%d updated=%+v commented=%d", len(spy.created), spy.updated, len(spy.commented))
 	}
 }
 

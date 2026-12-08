@@ -29,6 +29,12 @@ const (
 	metaFingerprintAlias = "pg_router_escalation_fingerprint_aliases"
 	metaState            = "pg_router_escalation_state"
 	metaEpisodeCount     = "pg_router_escalation_episode_count"
+	// metaLastFiringAt is the last time the probe wrote about this bead
+	// while its alert was firing; metaResolvedAt is when the probe saw the
+	// alert gone (both UTC, one-second RFC3339). The probe never closes a
+	// bead: these two keys are the evidence a later closer checks.
+	metaLastFiringAt = "pg_router_escalation_last_firing_at"
+	metaResolvedAt   = "pg_router_escalation_resolved_at"
 )
 
 // dedupAction is what run.go should do about one finding, given the
@@ -243,6 +249,27 @@ func trackedMetadata(f finding) map[string]string {
 	return m
 }
 
+// formatMetaTime is the metadata form of a timestamp: UTC, one second.
+func formatMetaTime(t time.Time) string { return t.UTC().Format(time.RFC3339) }
+
+// withLastFiring sets metaLastFiringAt = now on m and returns m.
+func withLastFiring(m map[string]string, now time.Time) map[string]string {
+	m[metaLastFiringAt] = formatMetaTime(now)
+	return m
+}
+
+// beadResolved reports whether the bead is in the resolved state: it has a
+// resolved marker later than its last-firing marker (or has no last-firing
+// marker). A recurrence moves last-firing past the marker and leaves it.
+func beadResolved(b *connectorIssue) bool {
+	res, err := time.Parse(time.RFC3339, b.Metadata[metaResolvedAt])
+	if err != nil {
+		return false
+	}
+	last, err := time.Parse(time.RFC3339, b.Metadata[metaLastFiringAt])
+	return err != nil || res.After(last)
+}
+
 // recurrenceMetadata is the metadata a recurrence writes on the matched
 // open bead: state, and the episode count incremented from the bead's
 // own value. A bead filed before this logic carries 0 (it already covers
@@ -277,6 +304,7 @@ func recordEpisode(st alertState, startsAt, now time.Time) alertState {
 	}
 	st.Episodes = episodes
 	st.LastNoted = now
+	st.LastSeen = now
 	return st
 }
 

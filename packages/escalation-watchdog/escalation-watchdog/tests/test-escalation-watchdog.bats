@@ -375,3 +375,21 @@ SHIM
   [ "$status" -eq 0 ]
   [[ $output == *"would-hand-off $id age=13h 0m"* ]]
 }
+
+@test "a probe bead whose resolved marker is inside the quiet window is not handed off; an old marker or a later last firing is" {
+  waiting="$(new_bead escalated)"
+  old="$(new_bead escalated)"
+  recur="$(new_bead escalated)"
+  t0="$(escalated_at "$waiting")"
+  now=$((t0 + 13 * 3600))
+  iso() { jq -nr --argjson e "$1" '$e | todate'; }
+  bd update "$waiting" --set-metadata pg_router_escalation_resolved_at="$(iso $((now - 3600)))" >/dev/null 2>&1
+  bd update "$old" --set-metadata pg_router_escalation_resolved_at="$(iso $((now - 8 * 86400)))" >/dev/null 2>&1
+  bd update "$recur" --set-metadata pg_router_escalation_resolved_at="$(iso $((now - 3600)))" --set-metadata pg_router_escalation_last_firing_at="$(iso $((now - 60)))" >/dev/null 2>&1
+  run_wd "$now" --stale-after 12h --quiet-for 0s
+  [ "$status" -eq 0 ]
+  [[ $output != *"handed-off $waiting"* ]]
+  [[ $output == *"handed-off $old"* ]]
+  [[ $output == *"handed-off $recur"* ]]
+  [ "$(labels_of "$waiting")" = "escalated" ]
+}

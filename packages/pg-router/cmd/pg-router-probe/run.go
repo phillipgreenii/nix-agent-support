@@ -492,7 +492,9 @@ sets the label escalation="human" is filed with labels "escalated", "human" AND
 "attention" instead: it skips the escalation triager and lands in the operator's
 attention list (the strict pair human + attention), with
 the alert's summary/description rendered as a Remediation: section. The probe
-never closes beads; close one once its alert clears after remediation.`,
+never closes beads: when the alert behind an open bead stops firing it adds one
+"Resolved:" comment and records pg_router_escalation_resolved_at. Closing needs
+an alert_close_verdict.`,
 		Args: cobra.NoArgs,
 	}
 	cmd.Flags().StringVar(&opts.grafanaURL, "grafana-url", "", "Grafana base URL; unset skips the Grafana alerts sub-check")
@@ -586,6 +588,9 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 	// alertsOK is set when this run read the alerts successfully: only then
 	// is "not firing" a fact (a settled remediation is resolved).
 	alertsOK := false
+	// presentFindings is one finding per alert in the successful read,
+	// suppressed ones included (presence, not firing-and-actionable).
+	var presentFindings []finding
 	var skipped []string
 	// degraded holds failures that exit 5 immediately (snapshot persist,
 	// dedup query) plus, once counted below, sub-check failures that reached
@@ -612,6 +617,9 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		} else {
 			ranAny = true
 			alertsOK = true
+			// Presence is judged on the read BEFORE suppressed alerts are
+			// dropped: a silenced alert is still present.
+			presentFindings = checkGrafanaAlerts(alerts)
 			active, notes := splitSuppressed(alerts)
 			for _, n := range notes {
 				warn(n)
@@ -741,6 +749,16 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		Degraded: nextDegraded, QueueDepth: prevSnap.QueueDepth, Backlog: prevSnap.Backlog, BinaryHash: prevSnap.BinaryHash, BinaryPath: prevSnap.BinaryPath, CheckedAt: deps.now().UTC().Format(time.RFC3339), Alerts: pruneAlertStates(prevSnap.Alerts, deps.now()),
 		RemediationAttempts: remSnap.RemediationAttempts, RemediationSuccesses: remSnap.RemediationSuccesses,
 	}
+	// Every tick whose read contains a fingerprint that already has state
+	// records it as seen, even when nothing is written to the bead.
+	if alertsOK {
+		for _, pf := range presentFindings {
+			if st, ok := next.Alerts[pf.Fingerprint]; ok {
+				st.LastSeen = deps.now()
+				next.Alerts[pf.Fingerprint] = st
+			}
+		}
+	}
 	if opts.haveQueueDepth {
 		next.QueueDepth = opts.queueDepth
 	}
@@ -777,9 +795,13 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		return context.WithTimeout(ctx, opts.pgConnectorTimeout)
 	}
 
+	var existing []connectorIssue
+	existingRead := false
 	if len(findings) > 0 {
 		listCtx, cancel := withPgTimeout()
-		existing, err := deps.listEscalated(listCtx, opts.dedupQuery, warn)
+		var err error
+		existing, err = deps.listEscalated(listCtx, opts.dedupQuery, warn)
+		existingRead = err == nil
 		cancel()
 		if err != nil {
 			// Not added to `skipped` -- this run is returning immediately
@@ -833,6 +855,32 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			}
 		}
 		// noted records a successful note about a grafana fingerprint.
+		// firingMeta is trackedMetadata plus the last-firing marker for a
+		// grafana finding (a write that happens on a firing tick).
+		firingMeta := func(f finding) map[string]string {
+			m := trackedMetadata(f)
+			if f.Kind == kindGrafanaAlert {
+				withLastFiring(m, now)
+			}
+			return m
+		}
+		// setBeadMeta writes meta to the matched bead and mirrors it in the
+		// in-memory copy on success.
+		setBeadMeta := func(f finding, match *connectorIssue, meta map[string]string) {
+			updateCtx, cancel := withPgTimeout()
+			err := deps.updateMetadata(updateCtx, match.ID, meta, warn)
+			cancel()
+			if err != nil {
+				writeFailed(f, fmt.Sprintf("failed to update bd issue %s for %s", match.ID, f.Fingerprint), err)
+				return
+			}
+			if match.Metadata == nil {
+				match.Metadata = map[string]string{}
+			}
+			for k, v := range meta {
+				match.Metadata[k] = v
+			}
+		}
 		noted := func(f finding) {
 			alertStates[f.Fingerprint] = recordEpisode(alertStates[f.Fingerprint], f.StartsAt, now)
 			alertsChanged = true
@@ -891,6 +939,12 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				f.GroupKey = burstFingerprint
 				action, match = decideAction(f, existing, dc)
 			}
+			// A firing tick on a resolved bead always notes it (comment and
+			// last-firing marker), whatever the throttle says, so the marker
+			// moves past the resolved one.
+			if match != nil && f.Kind == kindGrafanaAlert && (action == actionSeed || action == actionSkip) && beadResolved(match) {
+				action = actionStillFiring
+			}
 			if action == actionCreate {
 				if f.GroupKey == burstFingerprint {
 					f.Summary = "alert burst: more than 3 new alerts fired in one probe run"
@@ -908,7 +962,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				f.Context = gatherContext(ctx, opts, deps, f, existing)
 				body := renderBody(f, now, skippedNote, predecessor)
 				createCtx, cancel := withPgTimeout()
-				created, err := deps.createIssue(createCtx, escalationTitle(f), escalationLabels(f), trackedMetadata(f), body, warn)
+				created, err := deps.createIssue(createCtx, escalationTitle(f), escalationLabels(f), firingMeta(f), body, warn)
 				cancel()
 				if err != nil {
 					writeFailed(f, fmt.Sprintf("failed to create bd issue for %s", f.Fingerprint), err)
@@ -918,7 +972,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 					// just filed and comment on it instead of filing a
 					// second one; the dedup list above was read before
 					// this create.
-					meta := trackedMetadata(f)
+					meta := firingMeta(f)
 					if f.GroupKey != "" {
 						meta[metaEpisodeCount] = "1"
 					}
@@ -955,7 +1009,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				}
 				noted(f)
 				markBurst(f)
-				joinMeta := recurrenceMetadata(f, match)
+				joinMeta := withLastFiring(recurrenceMetadata(f, match), now)
 				updateCtx, cancel2 := withPgTimeout()
 				err = deps.updateMetadata(updateCtx, match.ID, joinMeta, warn)
 				cancel2()
@@ -985,9 +1039,11 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				// First tick with no state for an already-open bead
 				// (rollout, or a lost snapshot): remember the episode
 				// WITHOUT writing to the bead, so deploying this logic
-				// cannot burst a comment onto every open escalation.
+				// cannot burst a comment onto every open escalation. Only
+				// the last-firing marker is written (no comment).
 				alertStates[f.Fingerprint] = recordEpisode(st, f.StartsAt, now)
 				alertsChanged = true
+				setBeadMeta(f, match, withLastFiring(map[string]string{}, now))
 			case actionRecurrence, actionStillFiring:
 				after := recordEpisode(st, f.StartsAt, now)
 				commentCtx, cancel := withPgTimeout()
@@ -999,14 +1055,11 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 					continue
 				}
 				noted(f)
+				meta := map[string]string{}
 				if action == actionRecurrence {
-					updateCtx, cancel2 := withPgTimeout()
-					err := deps.updateMetadata(updateCtx, match.ID, recurrenceMetadata(f, match), warn)
-					cancel2()
-					if err != nil {
-						writeFailed(f, fmt.Sprintf("failed to update bd issue %s for %s", match.ID, f.Fingerprint), err)
-					}
+					meta = recurrenceMetadata(f, match)
 				}
+				setBeadMeta(f, match, withLastFiring(meta, now))
 			case actionSkip:
 				// Nothing new -- no write [Binding decisions: "'Nothing
 				// new' rule"].
@@ -1049,6 +1102,48 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			if err := saveSnapshot(opts.snapshotPath, next); err != nil {
 				warn(fmt.Sprintf("failed to persist snapshot: %v", err))
 				degraded = append(degraded, fmt.Sprintf("snapshot-persist: %v", err))
+			}
+		}
+	}
+
+	// Resolved pass: on every tick that read the alerts successfully (a
+	// failed read is unknown, never resolved), an open probe bead no alert
+	// matches gets one resolved comment and the resolved marker. The probe
+	// never closes a bead.
+	if alertsOK {
+		if !existingRead {
+			listCtx, cancel := withPgTimeout()
+			list, err := deps.listEscalated(listCtx, opts.dedupQuery, warn)
+			cancel()
+			if err != nil {
+				degraded = append(degraded, fmt.Sprintf("dedup query: %v", err))
+				return partialErrorf("run: partial (%s)", strings.Join(degraded, "; "))
+			}
+			existing = list
+		}
+		now := deps.now()
+		for _, b := range quietBeads(existing, presentFindings) {
+			last, known := lastFiringOf(b, next.Alerts)
+			cctx, cancelC := withPgTimeout()
+			err := deps.comment(cctx, b.ID, resolvedComment(now, last, known), warn)
+			cancelC()
+			if err != nil {
+				msg := fmt.Sprintf("failed to comment on bd issue %s", b.ID)
+				warn(fmt.Sprintf("%s: %v", msg, err))
+				degraded = append(degraded, fmt.Sprintf("%s: %v", msg, err))
+				continue
+			}
+			meta := map[string]string{metaResolvedAt: formatMetaTime(now)}
+			if known {
+				meta[metaLastFiringAt] = formatMetaTime(last)
+			}
+			mctx, cancelM := withPgTimeout()
+			err = deps.updateMetadata(mctx, b.ID, meta, warn)
+			cancelM()
+			if err != nil {
+				msg := fmt.Sprintf("failed to update bd issue %s", b.ID)
+				warn(fmt.Sprintf("%s: %v", msg, err))
+				degraded = append(degraded, fmt.Sprintf("%s: %v", msg, err))
 			}
 		}
 	}

@@ -97,6 +97,28 @@ ew_clock() {
   return 1
 }
 
+# The quiet window of a probe bead's resolved marker: 7 days.
+EW_QUIET_WINDOW_S=604800
+
+# ew_waiting_resolved METADATA_JSON NOW_EPOCH: succeed (0) when the bead carries
+# pg_router_escalation_resolved_at that is later than its
+# pg_router_escalation_last_firing_at (or has no last-firing marker) and younger
+# than the quiet window. Such a probe bead is waiting out the window, not stuck.
+# A recurrence after the marker, a missing or unparsable marker, or a marker
+# older than the window all fail (1), so the bead behaves as before.
+ew_waiting_resolved() {
+  local meta="${1:-null}" now="$2" res last res_e last_e=""
+  res="$(jq -r '(. // {}) | .pg_router_escalation_resolved_at // ""' <<<"$meta" 2>/dev/null)" || return 1
+  [[ -n $res ]] || return 1
+  res_e="$(ew_to_epoch "$res")" && [[ -n $res_e ]] || return 1
+  last="$(jq -r '(. // {}) | .pg_router_escalation_last_firing_at // ""' <<<"$meta" 2>/dev/null)" || return 1
+  if [[ -n $last ]]; then
+    last_e="$(ew_to_epoch "$last")" && [[ -n $last_e ]] || return 1
+    [[ $res_e -gt $last_e ]] || return 1
+  fi
+  [[ $((now - res_e)) -lt $EW_QUIET_WINDOW_S ]]
+}
+
 # ew_format_age SECONDS: "3h 5m", "45m" or "30s".
 ew_format_age() {
   local s="$1" h m

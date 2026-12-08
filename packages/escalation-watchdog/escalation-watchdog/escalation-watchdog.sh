@@ -34,7 +34,9 @@ blocker, a deferred, in-progress or claimed bead is never touched), minus every
 bead that already carries one of attention, human-focus, human-focus-required or
 human. The clock is the time of the LATEST "Added label: escalated" event in
 `bd history --events` (a re-escalation restarts it), falling back to the bead's
-updated_at only when no such event exists. A bead whose updated_at is younger than
+updated_at only when no such event exists. A probe bead whose
+pg_router_escalation_resolved_at is later than its pg_router_escalation_last_firing_at
+and younger than 7 days is skipped (it is waiting out the quiet window). A bead whose updated_at is younger than
 --quiet-for is skipped (a triager may be working it). Oldest escalations go first,
 at most --max-per-tick per run.
 
@@ -145,7 +147,7 @@ if ! CANDIDATES="$(jq -c --argjson human "$HUMAN_JSON" "$ENVELOPE"'
         and ((.assignee // "") == "")
         and (((.labels // []) | any(. as $l | $human | index($l) != null)) | not)
       ))
-    | .[] | {id, updated_at}' <<<"$READY_RAW" 2>&1)"; then
+    | .[] | {id, updated_at, metadata}' <<<"$READY_RAW" 2>&1)"; then
   echo "escalation-watchdog: could not parse bd ready output: $CANDIDATES" >&2
   exit 4
 fi
@@ -160,6 +162,12 @@ while IFS= read -r cand; do
   id="$(jq -r '.id' <<<"$cand")"
   updated_at="$(jq -r '.updated_at // ""' <<<"$cand")"
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || continue
+  # A probe bead whose alert resolved within the quiet window is waiting it
+  # out, not stuck: counted with the fresh ones.
+  if ew_waiting_resolved "$(jq -c '.metadata // null' <<<"$cand")" "$NOW"; then
+    fresh=$((fresh + 1))
+    continue
+  fi
   if ! history="$(bd -C "$BD_DIR" history "$id" --events --json 2>/dev/null)"; then
     history="[]"
   fi

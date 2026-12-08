@@ -75,7 +75,7 @@ func bodyFingerprint(f finding) string {
 // remediationSection renders the alert's static annotations for a bead filed
 // straight to the operator (escalation=human, pg2-x7ie2): such a bead never
 // passes through a triager, so the bead itself must say what to do. The
-// probe never closes beads, hence the closing instruction.
+// probe never closes beads, hence the close-contract instruction.
 func remediationSection(f finding) string {
 	var b strings.Builder
 	b.WriteString("\nRemediation:\n")
@@ -85,6 +85,6 @@ func remediationSection(f finding) string {
 	if f.AlertDescription != "" {
 		b.WriteString(f.AlertDescription + "\n")
 	}
-	b.WriteString("Close this bead once the alert clears after remediation (pg-router-probe never closes beads).\n")
+	b.WriteString("pg-router-probe never closes beads. Close contract: closing this alert bead needs alert_close_verdict metadata (fixed | alert-tuned | superseded | quiet-window | remediated | by-design-ruled); 'alert inactive now' is not a verdict.\n")
 	return b.String()
 }

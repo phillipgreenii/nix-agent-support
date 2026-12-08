@@ -85,8 +85,8 @@ func TestEpisodeRecurrenceBetweenConsecutiveTicks(t *testing.T) {
 	if err := tick(t, opts, spy1, t0.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if len(spy1.commented)+len(spy1.updated)+len(spy1.created) != 0 {
-		t.Fatalf("seeding tick must write nothing: %+v", spy1)
+	if len(spy1.commented)+len(spy1.created) != 0 || len(spy1.updated) != 1 || len(spy1.updated[0].metadata) != 1 {
+		t.Fatalf("seeding tick must write only the last-firing marker: %+v", spy1)
 	}
 
 	// Tick 2: the alert resolved and re-fired in between -> new startsAt.
@@ -140,8 +140,20 @@ func TestStillFiringThrottleBoundary(t *testing.T) {
 			if got := len(spy.commented) == 1; got != c.wantNote {
 				t.Fatalf("commented=%v want %v: %+v", got, c.wantNote, spy.commented)
 			}
-			if len(spy.updated) != 0 {
-				t.Fatalf("a still-firing note is comment-only, got metadata writes %+v", spy.updated)
+			// A noting tick writes the last-firing marker (and nothing else);
+			// a throttled tick that writes nothing does not write it.
+			wantUpdates := 0
+			if c.wantNote {
+				wantUpdates = 1
+			}
+			if len(spy.updated) != wantUpdates {
+				t.Fatalf("metadata writes = %+v, want %d", spy.updated, wantUpdates)
+			}
+			if c.wantNote {
+				m := spy.updated[0].metadata
+				if len(m) != 1 || m[metaLastFiringAt] != "2026-10-05T12:00:00Z" {
+					t.Fatalf("still-firing metadata = %v, want only last_firing_at in UTC Z", m)
+				}
 			}
 			if c.wantNote {
 				want := "still firing since 2026-10-05T09:00:00Z (3h); episodes in last 7d: 1; current value: B=5"
@@ -189,8 +201,8 @@ func TestFirstDeploySeedsOpenBeadWithoutCommenting(t *testing.T) {
 	if err := tick(t, opts, spy, t0); err != nil {
 		t.Fatal(err)
 	}
-	if len(spy.commented)+len(spy.updated)+len(spy.created) != 0 {
-		t.Fatalf("seeding must not write to any bead: %+v", spy)
+	if len(spy.commented)+len(spy.created) != 0 || len(spy.updated) != 1 || len(spy.updated[0].metadata) != 1 {
+		t.Fatalf("seeding must write only the last-firing marker: %+v", spy)
 	}
 	snap, ok := loadSnapshot(opts.snapshotPath)
 	if !ok {

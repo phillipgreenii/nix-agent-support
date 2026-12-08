@@ -59,9 +59,12 @@ func TestRenderBodyRemediationForEscalationHuman(t *testing.T) {
 	}
 	body := renderBody(f, time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC), "", "")
 	want := "\nRemediation:\norigin down\nrenew the cert\n" +
-		"Close this bead once the alert clears after remediation (pg-router-probe never closes beads).\n"
+		"pg-router-probe never closes beads. Close contract: closing this alert bead needs alert_close_verdict metadata (fixed | alert-tuned | superseded | quiet-window | remediated | by-design-ruled); 'alert inactive now' is not a verdict.\n"
 	if !strings.Contains(body, want+"\nContext:\n") {
 		t.Fatalf("body = %q, want Remediation then Context %q", body, want)
+	}
+	if strings.Contains(body, "once the alert clears") {
+		t.Fatalf("body still carries the old close text: %q", body)
 	}
 }
 

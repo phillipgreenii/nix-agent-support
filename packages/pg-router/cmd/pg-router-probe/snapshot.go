@@ -92,6 +92,11 @@ type alertState struct {
 	// LastNoted is when this probe last wrote about the fingerprint
 	// (bead create, comment, or first-sight seed).
 	LastNoted time.Time `json:"last_noted,omitzero"`
+	// LastSeen is the last tick whose alert read contained this
+	// fingerprint, whether or not anything was written to the bead. It is
+	// the exact last firing time written to the bead when the alert
+	// resolves. Additive and omitzero: snapshotVersion is NOT bumped.
+	LastSeen time.Time `json:"last_seen,omitzero"`
 	// Burst records that this fingerprint was absorbed into the shared
 	// burst summary bead, so later ticks keep noting it there instead of
 	// filing a bead of its own.
@@ -122,7 +127,7 @@ func pruneAlertStates(states map[string]alertState, now time.Time) map[string]al
 				kept = append(kept, e)
 			}
 		}
-		if inWindow == 0 && st.LastNoted.Before(cutoff) && (st.Remediation == nil || st.Remediation.StartsAt.Before(cutoff)) {
+		if inWindow == 0 && st.LastNoted.Before(cutoff) && st.LastSeen.Before(cutoff) && (st.Remediation == nil || st.Remediation.StartsAt.Before(cutoff)) {
 			continue
 		}
 		st.Episodes = kept

@@ -102,3 +102,25 @@ setup() {
   [[ ${lines[1]} == *"the bead's updated_at (no 'Added label: escalated' event was found)"* ]]
   [ "${lines[2]}" = "No comment on the bead records a triager outcome." ]
 }
+
+@test "ew_waiting_resolved: a resolved marker younger than 7 days and later than the last firing waits" {
+  now="$(ew_to_epoch 2026-10-26T00:00:00Z)"
+  run ew_waiting_resolved '{"pg_router_escalation_resolved_at":"2026-10-25T00:00:00Z","pg_router_escalation_last_firing_at":"2026-10-24T00:00:00Z"}' "$now"
+  [ "$status" -eq 0 ]
+  run ew_waiting_resolved '{"pg_router_escalation_resolved_at":"2026-10-25T00:00:00Z"}' "$now"
+  [ "$status" -eq 0 ]
+}
+
+@test "ew_waiting_resolved: older than 7 days, no marker, or a later last firing behave as today" {
+  now="$(ew_to_epoch 2026-10-26T00:00:00Z)"
+  run ew_waiting_resolved '{"pg_router_escalation_resolved_at":"2026-10-18T23:59:59Z"}' "$now"
+  [ "$status" -ne 0 ]
+  run ew_waiting_resolved '{"pg_router_escalation_fingerprint":"x"}' "$now"
+  [ "$status" -ne 0 ]
+  run ew_waiting_resolved 'null' "$now"
+  [ "$status" -ne 0 ]
+  run ew_waiting_resolved '{"pg_router_escalation_resolved_at":"2026-10-25T00:00:00Z","pg_router_escalation_last_firing_at":"2026-10-25T06:00:00Z"}' "$now"
+  [ "$status" -ne 0 ]
+  run ew_waiting_resolved '{"pg_router_escalation_resolved_at":"garbage"}' "$now"
+  [ "$status" -ne 0 ]
+}

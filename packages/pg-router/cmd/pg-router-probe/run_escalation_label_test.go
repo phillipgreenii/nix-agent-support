@@ -50,7 +50,7 @@ func TestEscalationHumanCreatesEscalatedHumanAndAttentionBead(t *testing.T) {
 		t.Fatalf("labels = %v, want [escalated human attention] (the strict operator pair plus the dedup label)", got)
 	}
 	body := spy.created[0].body
-	for _, want := range []string{"Remediation:", "origin is unavailable", "renew the step cert in an interactive shell", "Close this bead once the alert clears"} {
+	for _, want := range []string{"Remediation:", "origin is unavailable", "renew the step cert in an interactive shell", "Close contract: closing this alert bead needs alert_close_verdict"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body lacks %q:\n%s", want, body)
 		}
