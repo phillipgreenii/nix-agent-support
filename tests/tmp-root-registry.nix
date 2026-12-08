@@ -271,9 +271,9 @@ let
         in
         e != null
         && map (v: v.aggressiveness) e.variants == [ 4 ]
-        && e.sizeCommand == "echo 0"
-        && e.sizeKind == "lower_bound"
-        && e.sizeMethod == "none-yet";
+        && has "pgdr_stray_size" e.sizeCommand
+        && e.sizeKind == "estimate"
+        && e.sizeMethod == "gcroot-closure-delta";
     }
     {
       name = "a path with a space (expanded unquoted by the CLI) fails an assertion";
