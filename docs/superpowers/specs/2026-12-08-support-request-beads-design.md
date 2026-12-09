@@ -133,11 +133,11 @@ manual tracker steps.
 
 - **Type**: `support-request`.
 - **Title**: the ask itself, in one short line.
-- **Labels**: the work bead's labels that say where it belongs (its repository and project), plus
-  the routing labels of its rung (see "Routing"): none, `escalated`, `human`, or `human` with
-  `attention` after a hand-off. It MUST NOT carry the work bead's state or queue-selection labels
-  (for example the acceptance-criteria label, the split and budget-stop labels); the helper owns
-  that exclusion list.
+- **Labels**: the routing labels of its rung (see "Routing"): none, `escalated`, `human`, or `human`
+  with `attention` after a hand-off; plus any labels the filer names. The helper copies NO label
+  from the work bead (operator, 2026-12-09), so a state or queue-selection label on the work bead
+  cannot reach a request. The filer names the labels the repository's rules ask of any new bead,
+  such as its repository and project labels.
 - **Priority**: the work bead's priority.
 - **Edge**: each bead that waits on the support-request is blocked by it (`blocks`, the default edge
   type). The edges are the only link between a request and the beads it blocks; no metadata repeats
@@ -652,6 +652,7 @@ Both follow-up interfaces fit without further design changes:
 - An unlabeled request is left to `/drain-beads`, which is run regularly; no staleness guard is
   added for it.
 - Bead grooming skips the type.
+- A request copies no label from the work bead; the filer names any labels to add.
 - The count of responses waiting to be folded is printed by `pb drain show --probe`.
 - Responses go through the helper and, later, the operator's own tooling. `bd human respond` and a
   bare `bd close` are not supported response paths.
@@ -684,8 +685,6 @@ Both follow-up interfaces fit without further design changes:
   acceptable and pinned by an integration test.
 - The split role's "cannot be split" outcome moves with the other code-written stops, not in this
   project.
-- How a request's labels are chosen is NOT yet decided: a configured list of location labels to
-  copy, or a list of state labels to leave out. "The bead" still describes both.
 - The names `folded_requests` and `filed_by`.
 - A stop is filed whole or not at all: a failed ask withdraws the asks already filed for that stop.
 - What is folded for each `resolution`, and the one new request a decline permits when it leaves
