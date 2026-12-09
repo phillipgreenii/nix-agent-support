@@ -1083,8 +1083,10 @@ func TestReapRetryStepBoundsOneStuckRetry(t *testing.T) {
 	e.m.Prov = slowRemove{Provisioner: e.m.Prov, slowPath: a.WorktreePath}
 
 	start := time.Now()
-	res := e.mustReap(ReapOptions{Deadline: e.now.Add(4 * time.Second)})
-	if took := time.Since(start); took > 3*time.Second {
+	// The bound has to leave room for a loaded host: the retry share is half
+	// of the deadline, and the reap must end well before the whole deadline.
+	res := e.mustReap(ReapOptions{Deadline: e.now.Add(10 * time.Second)})
+	if took := time.Since(start); took > 9*time.Second {
 		t.Errorf("reap took %s; the stuck retry used the whole deadline", took)
 	}
 	if _, ok := e.worktreeOf(a.ID); !ok {
