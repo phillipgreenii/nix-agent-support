@@ -66,3 +66,24 @@ tests:
       - eval_time: 60m
         alertname: pg-ccrec-control-inbox-gone
         exp_alerts: []
+
+  # H8 gap case: a 10m hole (host asleep) after the alert fired; keep_firing_for (15m, the bridge)
+  # carries it across, so it is still firing after the gap closes.
+  - name: a 10m gap in the control inbox series is bridged and the alert still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_control_inbox_state{state="gone"}
+        values: "1x30 _x10 1x30"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pg-ccrec-control-inbox-gone
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder a Process lost its control inbox"
+              summary: "pg-claude-code-recorder has a live Process whose control inbox is gone"
+              description: "control_inbox_state has at least one Process in state gone for over 10 minutes: a Claude the recorder expected to have a control inbox (the mod had loaded) no longer has one, so control through the mod is lost for it. A Claude started without the mod is never_loaded and does not page. Run pg-claude-control list."
+              runbook_id: "pg-claude-code-recorder/control-inbox-gone"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-control-inbox-gone
+              severity: warning

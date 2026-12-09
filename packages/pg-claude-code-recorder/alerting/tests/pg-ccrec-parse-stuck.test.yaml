@@ -116,3 +116,24 @@ tests:
       - eval_time: 60m
         alertname: pg-ccrec-parse-stuck
         exp_alerts: []
+
+  # H8 gap case: a 10m hole (host asleep) after the alert fired; the 15m subquery of the rule is the
+  # bridge, so it is still firing after the gap closes.
+  - name: a 10m gap in the parse lag series is bridged and the alert still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_parse_lag_bytes{job="pg-claude-code-recorder"}
+        values: "1022927x30 _x10 1022927x20"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pg-ccrec-parse-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder parsing is stuck"
+              summary: "pg-claude-code-recorder parse lag has not reached zero for 15 minutes"
+              description: "parse_lag_bytes (copied bytes not yet parsed) did not reach 0 at any point in the last 15 minutes, for 10 minutes: the parser is not catching up. A Conversation with an unparsed file is held and never removed. Run pg-claude-code-recorder coverage, then read the recorder log for parse_failed."
+              runbook_id: "pg-claude-code-recorder/parse-stuck"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-parse-stuck
+              severity: warning

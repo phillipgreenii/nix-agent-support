@@ -7,14 +7,16 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: quarantine_oldest_age_seconds of 7200 held past the for fires with severity warning only
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
-        values: "7200x80"
+        values: "7200x161"
     alert_rule_test:
       - eval_time: 3m
         alertname: pg-ccrec-removal-stuck
@@ -33,20 +35,24 @@ tests:
               severity: warning
 
   - name: quarantine_oldest_age_seconds of 100 never fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
-        values: "100x80"
+        values: "100x161"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-ccrec-removal-stuck
         exp_alerts: []
 
   - name: a breach shorter than the for resolves without firing
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x82"
       - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
-        values: "100x10 7200x3 100x80"
+        values: "100x21 7200x7 100x161"
     alert_rule_test:
       - eval_time: 12m
         alertname: pg-ccrec-removal-stuck
@@ -56,15 +62,31 @@ tests:
         exp_alerts: []
 
   - name: an absent series gives no sample and no alert (noDataState OK in Grafana)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
-        values: "1x80"
+        values: "1x161"
     promql_expr_test:
-      - expr: count((max(pg_claude_code_recorder_quarantine_oldest_age_seconds)) > 3600)
+      - expr: count(((max(pg_claude_code_recorder_quarantine_oldest_age_seconds)) > 3600) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8))
         eval_time: 30m
         exp_samples: []
     alert_rule_test:
       - eval_time: 60m
+        alertname: pg-ccrec-removal-stuck
+        exp_alerts: []
+
+  # H8 sleep case: the host sleeps (a gap in the Prometheus self-scrape) while a quarantined file is
+  # older than the bar. Without the self-scrape gate the alert would be firing inside the gap.
+  - name: a host sleep (gap in the Prometheus self-scrape) with a quarantined file over the bar is quiet inside the gap
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x40 _x60 1x100"
+      - series: pg_claude_code_recorder_quarantine_oldest_age_seconds{job="pg-claude-code-recorder"}
+        values: "7200x200"
+    alert_rule_test:
+      - eval_time: 30m
         alertname: pg-ccrec-removal-stuck
         exp_alerts: []

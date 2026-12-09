@@ -7,14 +7,16 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: an increase fires with the source, type and field labels and severity warning
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x62"
       - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
-        values: "0x10 3x100"
+        values: "0x21 3x201"
     alert_rule_test:
       - eval_time: 5m
         alertname: pg-ccrec-field-type-mismatch
@@ -36,20 +38,24 @@ tests:
               severity: warning
 
   - name: a flat counter (no new mismatch) does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x242"
       - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
-        values: "7x200"
+        values: "7x401"
     alert_rule_test:
       - eval_time: 120m
         alertname: pg-ccrec-field-type-mismatch
         exp_alerts: []
 
   - name: the alert clears once the increase is more than an hour old
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x242"
       - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
-        values: "0x10 3x200"
+        values: "0x21 3x401"
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-field-type-mismatch
@@ -71,11 +77,28 @@ tests:
         exp_alerts: []
 
   - name: an absent counter gives no alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x242"
       - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
-        values: "1x200"
+        values: "1x401"
     alert_rule_test:
       - eval_time: 120m
+        alertname: pg-ccrec-field-type-mismatch
+        exp_alerts: []
+
+  # H8 sleep case: the host sleeps for 70m (a gap in the Prometheus self-scrape and in the counter) and
+  # the counter has risen by the time it wakes. Five minutes after the wake the 1h window holds too few
+  # samples (the coverage gate), so nothing fires; without the gate the increase would be firing.
+  - name: a host sleep leaves the 1h counter window sparse, so a counter step right after the wake is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x140 1x200"
+      - series: pg_claude_code_recorder_field_type_mismatch_total{source="s1",type="t1",field="f1"}
+        values: "0x20 _x140 3 5x100"
+    alert_rule_test:
+      - eval_time: 85m
         alertname: pg-ccrec-field-type-mismatch
         exp_alerts: []

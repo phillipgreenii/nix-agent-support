@@ -6,20 +6,22 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 # Every reason series is registered at zero at start, so the first increase fires; the alert carries
 # the reason label of the series that increased.
 tests:
   - name: an increase of one reason fires with that reason and severity warning, the zero-registered others stay quiet
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x62"
       - series: pg_claude_code_recorder_dropped_bytes_total{reason="file_vanished"}
-        values: "0x10 512x100"
+        values: "0x21 512x201"
       - series: pg_claude_code_recorder_dropped_bytes_total{reason="removal_race"}
-        values: "0x110"
+        values: "0x221"
       - series: pg_claude_code_recorder_dropped_bytes_total{reason="copy_trimmed"}
-        values: "0x110"
+        values: "0x221"
     alert_rule_test:
       - eval_time: 5m
         alertname: pg-ccrec-data-loss
@@ -39,22 +41,26 @@ tests:
               severity: warning
 
   - name: all reasons registered at zero and never increasing does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_dropped_bytes_total{reason="file_vanished"}
-        values: "0x110"
+        values: "0x221"
       - series: pg_claude_code_recorder_dropped_bytes_total{reason="removal_race"}
-        values: "0x110"
+        values: "0x221"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-ccrec-data-loss
         exp_alerts: []
 
   - name: the alert clears once the increase is more than an hour old
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x302"
       - series: pg_claude_code_recorder_dropped_bytes_total{reason="removal_race"}
-        values: "0x10 100x200"
+        values: "0x21 100x401"
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-data-loss
@@ -74,11 +80,28 @@ tests:
         exp_alerts: []
 
   - name: an absent counter gives no alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
-        values: "1x110"
+        values: "1x221"
     alert_rule_test:
       - eval_time: 60m
+        alertname: pg-ccrec-data-loss
+        exp_alerts: []
+
+  # H8 sleep case: the host sleeps for 70m (a gap in the Prometheus self-scrape and in the counter) and
+  # the counter has risen by the time it wakes. Five minutes after the wake the 1h window holds too few
+  # samples (the coverage gate), so nothing fires; without the gate the increase would be firing.
+  - name: a host sleep leaves the 1h counter window sparse, so a counter step right after the wake is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x140 1x200"
+      - series: pg_claude_code_recorder_dropped_bytes_total{reason="file_vanished"}
+        values: "0x20 _x140 512 600x100"
+    alert_rule_test:
+      - eval_time: 85m
         alertname: pg-ccrec-data-loss
         exp_alerts: []

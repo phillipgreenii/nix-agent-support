@@ -7,14 +7,16 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: oldest_held_age_seconds of 300000 held past the for fires with severity warning only
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_oldest_held_age_seconds{job="pg-claude-code-recorder"}
-        values: "300000x80"
+        values: "300000x161"
     alert_rule_test:
       - eval_time: 3m
         alertname: pg-ccrec-held-old
@@ -33,20 +35,24 @@ tests:
               severity: warning
 
   - name: oldest_held_age_seconds of 100000 never fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_oldest_held_age_seconds{job="pg-claude-code-recorder"}
-        values: "100000x80"
+        values: "100000x161"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-ccrec-held-old
         exp_alerts: []
 
   - name: a breach shorter than the for resolves without firing
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x82"
       - series: pg_claude_code_recorder_oldest_held_age_seconds{job="pg-claude-code-recorder"}
-        values: "100000x10 300000x3 100000x80"
+        values: "100000x21 300000x7 100000x161"
     alert_rule_test:
       - eval_time: 12m
         alertname: pg-ccrec-held-old
@@ -56,15 +62,31 @@ tests:
         exp_alerts: []
 
   - name: an absent series gives no sample and no alert (noDataState OK in Grafana)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
-        values: "1x80"
+        values: "1x161"
     promql_expr_test:
-      - expr: count((max(pg_claude_code_recorder_oldest_held_age_seconds)) > 259200)
+      - expr: count(((max(pg_claude_code_recorder_oldest_held_age_seconds)) > 259200) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8))
         eval_time: 30m
         exp_samples: []
     alert_rule_test:
       - eval_time: 60m
+        alertname: pg-ccrec-held-old
+        exp_alerts: []
+
+  # H8 sleep case: the host sleeps (a gap in the Prometheus self-scrape) while the held age stays over
+  # the bar. Without the self-scrape gate the alert would be firing inside the gap; with it, nothing fires.
+  - name: a host sleep (gap in the Prometheus self-scrape) with a held age over the bar is quiet inside the gap
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x40 _x60 1x100"
+      - series: pg_claude_code_recorder_oldest_held_age_seconds{job="pg-claude-code-recorder"}
+        values: "300000x200"
+    alert_rule_test:
+      - eval_time: 30m
         alertname: pg-ccrec-held-old
         exp_alerts: []

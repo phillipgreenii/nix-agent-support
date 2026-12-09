@@ -74,7 +74,7 @@ tests:
             exp_labels:
               rule_uid: pg-ccrec-removal-due
               severity: warning
-      - eval_time: 60m
+      - eval_time: 65m
         alertname: pg-ccrec-removal-due
         exp_alerts: []
 
@@ -91,3 +91,24 @@ tests:
       - eval_time: 60m
         alertname: pg-ccrec-removal-due
         exp_alerts: []
+
+  # H8 gap case: a 10m hole (host asleep) after the alert fired; keep_firing_for (15m, the bridge)
+  # carries it across, so it is still firing after the gap closes.
+  - name: a 10m gap in the removal_due series is bridged and the alert still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_removal_due{job="pg-claude-code-recorder"}
+        values: "1x60 _x10 1x60"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: pg-ccrec-removal-due
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder removal is due"
+              summary: "pg-claude-code-recorder removal is due: run remove --dry-run, then remove --all-eligible --yes"
+              description: "removal_due is 1: over remove.dueShare (default 10 percent) of the settled Conversations have been quiet longer than remove.after (default 30 days), or quiet Conversations exist and no removal run completed within remove.dueEvery (default 30 days). Run pg-claude-code-recorder remove --dry-run to see what would go, then pg-claude-code-recorder remove --all-eligible --yes."
+              runbook_id: "pg-claude-code-recorder/removal-due"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-removal-due
+              severity: warning

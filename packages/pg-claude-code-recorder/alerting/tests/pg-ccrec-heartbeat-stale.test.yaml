@@ -33,6 +33,7 @@ tests:
               description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
               runbook_id: "pg-claude-code-recorder/heartbeat-stale"
               sleep_class: "staleness"
+              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning
@@ -136,7 +137,7 @@ tests:
         exp_alerts: []
 
   - name: no data at all (the up of the Prometheus self-scrape has vanished) fires with the rule own labels, the absence form of noDataState Alerting
-    interval: 1m
+    interval: 30s
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-heartbeat-stale
@@ -147,6 +148,7 @@ tests:
               description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
               runbook_id: "pg-claude-code-recorder/heartbeat-stale"
               sleep_class: "staleness"
+              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning

@@ -68,3 +68,24 @@ tests:
       - eval_time: 60m
         alertname: pg-ccrec-settle-tick-slow
         exp_alerts: []
+
+  # H8 gap case: a 10m hole (host asleep) after the alert fired; keep_firing_for (15m, the bridge)
+  # carries it across, so it is still firing after the gap closes.
+  - name: a 10m gap in the settle tick series is bridged and the alert still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_settle_tick_last_duration_seconds{job="pg-claude-code-recorder"}
+        values: "130x30 _x10 130x20"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pg-ccrec-settle-tick-slow
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder settle tick is slow"
+              summary: "pg-claude-code-recorder settle tick has taken over 60 seconds for 15 minutes"
+              description: "settle_tick_last_duration_seconds is above 60 s, the tick interval, for 15 minutes: the settle pass is overrunning and burning CPU. Run pg-claude-code-recorder status, then read the recorder log for the settle_tick line, and take a 30 s CPU profile from the pprof socket."
+              runbook_id: "pg-claude-code-recorder/settle-tick-slow"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-settle-tick-slow
+              severity: warning

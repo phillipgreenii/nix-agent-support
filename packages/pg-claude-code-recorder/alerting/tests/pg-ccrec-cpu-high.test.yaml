@@ -9,16 +9,18 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: 1.5 cores held past the 10m window and the for fires with severity warning only
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: pg_claude_code_recorder_process_cpu_seconds_total{job="pg-claude-code-recorder"}
-        values: "0+90x100"
+        values: "0+45x200"
     promql_expr_test:
-      - expr: round((max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1, 0.01)
+      - expr: round(((max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1) unless on() (max(count_over_time(pg_claude_code_recorder_process_cpu_seconds_total[1h])) < 50), 0.01)
         eval_time: 60m
         exp_samples:
           - labels: "{}"
@@ -41,30 +43,36 @@ tests:
               severity: warning
 
   - name: the baseline 0.4 cores never fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x182"
       - series: pg_claude_code_recorder_process_cpu_seconds_total{job="pg-claude-code-recorder"}
-        values: "0+24x100"
+        values: "0+12x200"
     alert_rule_test:
       - eval_time: 90m
         alertname: pg-ccrec-cpu-high
         exp_alerts: []
 
   - name: exactly 1.0 core is not above the threshold
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x182"
       - series: pg_claude_code_recorder_process_cpu_seconds_total{job="pg-claude-code-recorder"}
-        values: "0+60x100"
+        values: "0+30x200"
     alert_rule_test:
       - eval_time: 90m
         alertname: pg-ccrec-cpu-high
         exp_alerts: []
 
   - name: a 12 minute burst at 3 cores resolves without firing (shorter than the for)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x182"
       - series: pg_claude_code_recorder_process_cpu_seconds_total{job="pg-claude-code-recorder"}
-        values: "0+24x20 480+180x12 2640+24x100"
+        values: "0+12x40 480 480+90x24 2640 2640+12x200"
     alert_rule_test:
       - eval_time: 33m
         alertname: pg-ccrec-cpu-high
@@ -74,10 +82,12 @@ tests:
         exp_alerts: []
 
   - name: stale data - the series stops while above the threshold and the alert resolves
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x152"
       - series: pg_claude_code_recorder_process_cpu_seconds_total{job="pg-claude-code-recorder"}
-        values: "0+90x60 stale"
+        values: "0+45x120 5400 stale stale"
     alert_rule_test:
       - eval_time: 55m
         alertname: pg-ccrec-cpu-high
@@ -96,15 +106,32 @@ tests:
         exp_alerts: []
 
   - name: an absent series gives no sample and no alert (noDataState OK in Grafana; daemon-down covers a daemon that is not scraped)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x182"
       - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
-        values: "1x100"
+        values: "1x201"
     promql_expr_test:
-      - expr: count((max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1)
+      - expr: count(((max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1) unless on() (max(count_over_time(pg_claude_code_recorder_process_cpu_seconds_total[1h])) < 50))
         eval_time: 60m
         exp_samples: []
     alert_rule_test:
       - eval_time: 90m
+        alertname: pg-ccrec-cpu-high
+        exp_alerts: []
+
+  # H8 sleep case: the host sleeps for 70m (a gap in the Prometheus self-scrape and in the counter) and
+  # the process uses 1.5 cores once awake. 32m after the wake (the for plus 2m) the coverage gate has only
+  # just reopened, so nothing fires yet; without the gate the alert would be firing.
+  - name: a host sleep leaves the 1h counter window sparse, so a busy process just after the wake is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x140 1x200"
+      - series: pg_claude_code_recorder_process_cpu_seconds_total{job="pg-claude-code-recorder"}
+        values: "0+45x20 _x140 9000+45x200"
+    alert_rule_test:
+      - eval_time: 112m
         alertname: pg-ccrec-cpu-high
         exp_alerts: []

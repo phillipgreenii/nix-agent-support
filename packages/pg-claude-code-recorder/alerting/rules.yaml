@@ -46,9 +46,11 @@ groups:
           description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
           runbook_id: pg-claude-code-recorder/heartbeat-stale
           sleep_class: staleness
+          sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
       - alert: pg-ccrec-copy-lag
         expr: (max(pg_claude_code_recorder_copy_lag_seconds)) > 120
         for: 10m
+        keep_firing_for: 15m
         labels:
           rule_uid: pg-ccrec-copy-lag
           severity: warning
@@ -71,7 +73,7 @@ groups:
           runbook_id: pg-claude-code-recorder/parse-stuck
           sleep_class: persistent
       - alert: pg-ccrec-held-old
-        expr: (max(pg_claude_code_recorder_oldest_held_age_seconds)) > 259200
+        expr: ((max(pg_claude_code_recorder_oldest_held_age_seconds)) > 259200) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)
         for: 10m
         labels:
           rule_uid: pg-ccrec-held-old
@@ -83,7 +85,7 @@ groups:
           runbook_id: pg-claude-code-recorder/held-old
           sleep_class: staleness
       - alert: pg-ccrec-format-drift
-        expr: (((sum(increase(pg_claude_code_recorder_bad_lines_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_unknown_keys_total[1d])) or vector(0))) / (sum(increase(pg_claude_code_recorder_lines_parsed_total[1d])) > 100)) > 0.01
+        expr: ((((sum(increase(pg_claude_code_recorder_bad_lines_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_unknown_keys_total[1d])) or vector(0))) / (sum(increase(pg_claude_code_recorder_lines_parsed_total[1d])) > 100)) > 0.01) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[1d:1m]) >= 8)
         for: 15m
         labels:
           rule_uid: pg-ccrec-format-drift
@@ -95,7 +97,7 @@ groups:
           runbook_id: pg-claude-code-recorder/format-drift
           sleep_class: rate
       - alert: pg-ccrec-data-loss
-        expr: (sum by (reason) (increase(pg_claude_code_recorder_dropped_bytes_total[1h]))) > 0
+        expr: ((sum by (reason) (increase(pg_claude_code_recorder_dropped_bytes_total[1h]))) > 0) unless on() (max(count_over_time(pg_claude_code_recorder_dropped_bytes_total[1h])) < 50)
         for: 1m
         labels:
           rule_uid: pg-ccrec-data-loss
@@ -109,6 +111,7 @@ groups:
       - alert: pg-ccrec-removal-due
         expr: (max(pg_claude_code_recorder_removal_due)) > 0
         for: 30m
+        keep_firing_for: 15m
         labels:
           rule_uid: pg-ccrec-removal-due
           severity: warning
@@ -119,7 +122,7 @@ groups:
           runbook_id: pg-claude-code-recorder/removal-due
           sleep_class: persistent
       - alert: pg-ccrec-doctor-mismatch
-        expr: ((((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)) > 0 or sum(absent_over_time(pg_claude_code_recorder_doctor_last_run_timestamp[10m]))
+        expr: ((((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) > 0 or (sum(absent_over_time(pg_claude_code_recorder_doctor_last_run_timestamp[10m])) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8))
         for: 5m
         labels:
           rule_uid: pg-ccrec-doctor-mismatch
@@ -134,6 +137,7 @@ groups:
       - alert: pg-ccrec-control-inbox-gone
         expr: (max(pg_claude_code_recorder_control_inbox_state{state="gone"})) > 0
         for: 10m
+        keep_firing_for: 15m
         labels:
           rule_uid: pg-ccrec-control-inbox-gone
           severity: warning
@@ -144,7 +148,7 @@ groups:
           runbook_id: pg-claude-code-recorder/control-inbox-gone
           sleep_class: persistent
       - alert: pg-ccrec-crash-share
-        expr: ((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2
+        expr: (((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[1d:1m]) >= 8)
         for: 15m
         labels:
           rule_uid: pg-ccrec-crash-share
@@ -156,7 +160,7 @@ groups:
           runbook_id: pg-claude-code-recorder/crash-share
           sleep_class: rate
       - alert: pg-ccrec-removal-stuck
-        expr: (max(pg_claude_code_recorder_quarantine_oldest_age_seconds)) > 3600
+        expr: ((max(pg_claude_code_recorder_quarantine_oldest_age_seconds)) > 3600) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)
         for: 10m
         labels:
           rule_uid: pg-ccrec-removal-stuck
@@ -170,6 +174,7 @@ groups:
       - alert: pg-ccrec-settle-tick-slow
         expr: (max(pg_claude_code_recorder_settle_tick_last_duration_seconds)) > 60
         for: 15m
+        keep_firing_for: 15m
         labels:
           rule_uid: pg-ccrec-settle-tick-slow
           severity: warning
@@ -180,7 +185,7 @@ groups:
           runbook_id: pg-claude-code-recorder/settle-tick-slow
           sleep_class: persistent
       - alert: pg-ccrec-field-type-mismatch
-        expr: (sum by (source, type, field) (increase(pg_claude_code_recorder_field_type_mismatch_total[1h]))) > 0
+        expr: ((sum by (source, type, field) (increase(pg_claude_code_recorder_field_type_mismatch_total[1h]))) > 0) unless on() (max(count_over_time(pg_claude_code_recorder_field_type_mismatch_total[1h])) < 50)
         for: 1m
         labels:
           rule_uid: pg-ccrec-field-type-mismatch
@@ -192,7 +197,7 @@ groups:
           runbook_id: pg-claude-code-recorder/field-type-mismatch
           sleep_class: rate
       - alert: pg-ccrec-blocked-no-space
-        expr: (sum by (op) (increase(pg_claude_code_recorder_blocked_no_space_total[30m]))) > 0
+        expr: ((sum by (op) (increase(pg_claude_code_recorder_blocked_no_space_total[30m]))) > 0) unless on() (max(count_over_time(pg_claude_code_recorder_blocked_no_space_total[30m])) < 24)
         for: 1m
         labels:
           rule_uid: pg-ccrec-blocked-no-space
@@ -205,7 +210,7 @@ groups:
           runbook_id: pg-claude-code-recorder/blocked-no-space
           sleep_class: rate
       - alert: pg-ccrec-cpu-high
-        expr: (max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1
+        expr: ((max(rate(pg_claude_code_recorder_process_cpu_seconds_total[10m]))) > 1) unless on() (max(count_over_time(pg_claude_code_recorder_process_cpu_seconds_total[1h])) < 50)
         for: 30m
         labels:
           rule_uid: pg-ccrec-cpu-high
@@ -219,6 +224,7 @@ groups:
       - alert: pg-ccrec-wal-large
         expr: (max(pg_claude_code_recorder_wal_bytes)) > 1073741824
         for: 15m
+        keep_firing_for: 15m
         labels:
           rule_uid: pg-ccrec-wal-large
           severity: warning
@@ -229,7 +235,7 @@ groups:
           runbook_id: pg-claude-code-recorder/wal-large
           sleep_class: persistent
       - alert: pg-ccrec-loop-stalled
-        expr: (((time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop="watcher_sweep"} > 0)) > 2700 or (time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop=~"tracker_tick|tracker_poll"} > 0)) > 120 or (time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop="status_refresh"} > 0)) > 60 or pg_claude_code_recorder_loop_in_flight_seconds > 600) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) > 0
+        expr: (((time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop="watcher_sweep"} > 0)) > 2700 or (time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop=~"tracker_tick|tracker_poll"} > 0)) > 120 or (time() - (pg_claude_code_recorder_loop_last_timestamp_seconds{loop="status_refresh"} > 0)) > 60 or pg_claude_code_recorder_loop_in_flight_seconds > 600) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 0
         for: 10m
         labels:
           rule_uid: pg-ccrec-loop-stalled
@@ -241,7 +247,7 @@ groups:
           runbook_id: pg-claude-code-recorder/loop-stalled
           sleep_class: staleness
       - alert: pg-ccrec-request-slow
-        expr: (((sum(increase(pg_claude_code_recorder_query_duration_seconds_count[1h])) - sum(increase(pg_claude_code_recorder_query_duration_seconds_bucket{le="10"}[1h]))) / (sum(increase(pg_claude_code_recorder_query_duration_seconds_count[1h])) > 50))) > 0.02
+        expr: ((((sum(increase(pg_claude_code_recorder_query_duration_seconds_count[1h])) - sum(increase(pg_claude_code_recorder_query_duration_seconds_bucket{le="10"}[1h]))) / (sum(increase(pg_claude_code_recorder_query_duration_seconds_count[1h])) > 50))) > 0.02) unless on() (max(count_over_time(pg_claude_code_recorder_query_duration_seconds_count[1h])) < 50)
         for: 15m
         labels:
           rule_uid: pg-ccrec-request-slow

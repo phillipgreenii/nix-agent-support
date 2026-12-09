@@ -6,7 +6,7 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 # The value is the mismatch flag plus the stale flag while the daemon is scraped (and on() up == 1),
 # 0 otherwise. doctor_last_run_timestamp is the end of the last completed rolling cycle (it does not
@@ -14,14 +14,16 @@ evaluation_interval: 1m
 # has not completed a cycle yet and is not stale.
 tests:
   - name: a non-zero mismatch gauge fires critical after the 5m for
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x120"
+        values: "1x241"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "3x120"
+        values: "3x241"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "0+60x120"
+        values: "0+30x240"
     alert_rule_test:
       - eval_time: 3m
         alertname: pg-ccrec-doctor-mismatch
@@ -41,14 +43,16 @@ tests:
               severity: critical
 
   - name: a stale last run (older than 2 days) fires with no mismatch
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x8642"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x4400"
+        values: "1x8801"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x4400"
+        values: "0x8801"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "1000x4400"
+        values: "1000x8801"
     alert_rule_test:
       - eval_time: 24h
         alertname: pg-ccrec-doctor-mismatch
@@ -68,48 +72,54 @@ tests:
               severity: critical
 
   - name: a recent last run and no mismatch does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x120"
+        values: "1x241"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x120"
+        values: "0x241"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "0+60x120"
+        values: "0+30x240"
     alert_rule_test:
       - eval_time: 60m
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
 
   - name: a last run of 0 (doctor has not run yet) is not stale, so a fresh deploy does not page
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x8642"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x4400"
+        values: "1x8801"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x4400"
+        values: "0x8801"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "0x4400"
+        values: "0x8801"
     alert_rule_test:
       - eval_time: 72h
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
 
   - name: guarded - a mismatch while the daemon is not scraped (up 0) reads 0, so daemon-down alone pages
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x122"
       - series: up{job="pg-claude-code-recorder"}
-        values: "0x120"
+        values: "0x241"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "3x120"
+        values: "3x241"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "0+60x120"
+        values: "0+30x240"
     promql_expr_test:
-      - expr: count(((((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)) > 0 or sum(absent_over_time(pg_claude_code_recorder_doctor_last_run_timestamp[10m])))
+      - expr: count(((((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) > 0 or (sum(absent_over_time(pg_claude_code_recorder_doctor_last_run_timestamp[10m])) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)))
         eval_time: 60m
         exp_samples: []
       # The rule expression itself (refId A) reads 0, not absent, while the daemon is not scraped.
-      - expr: (((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1)) or vector(0)
+      - expr: (((max(pg_claude_code_recorder_doctor_mismatch_files) > bool 0) + ((time() - max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 172800) * (max(pg_claude_code_recorder_doctor_last_run_timestamp) > bool 0))) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)
         eval_time: 60m
         exp_samples:
           - labels: "{}"
@@ -120,28 +130,32 @@ tests:
         exp_alerts: []
 
   - name: a rolling cycle that is mid-way (timestamp unchanged for 40h, under interval plus one cycle) does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x4802"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x2400"
+        values: "1x4801"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x2400"
+        values: "0x4801"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "1000x2400"
+        values: "1000x4801"
     alert_rule_test:
       - eval_time: 40h
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
 
   - name: a mismatch found by one slice fires while the cycle-end timestamp has not moved
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x262"
       - series: up{job="pg-claude-code-recorder"}
-        values: "1x600"
+        values: "1x1201"
       - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
-        values: "0x120 1x480"
+        values: "0x241 1x961"
       - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
-        values: "1000x600"
+        values: "1000x1201"
     alert_rule_test:
       - eval_time: 119m
         alertname: pg-ccrec-doctor-mismatch
@@ -161,7 +175,10 @@ tests:
               severity: critical
 
   - name: no data at all (the doctor last-run gauge has vanished) fires with the rule own labels, the absence form of noDataState Alerting
-    interval: 1m
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x62"
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-doctor-mismatch
@@ -176,3 +193,21 @@ tests:
             exp_labels:
               rule_uid: pg-ccrec-doctor-mismatch
               severity: critical
+
+  # H8 sleep case: the host sleeps (a gap in the Prometheus self-scrape) while doctor reports a
+  # mismatch. Without the self-scrape gate the alert would be firing inside the gap.
+  - name: a host sleep (gap in the Prometheus self-scrape) with a doctor mismatch is quiet inside the gap
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x40 _x60 1x100"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x200"
+      - series: pg_claude_code_recorder_doctor_mismatch_files{job="pg-claude-code-recorder"}
+        values: "3x200"
+      - series: pg_claude_code_recorder_doctor_last_run_timestamp{job="pg-claude-code-recorder"}
+        values: "0+30x200"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []

@@ -68,3 +68,24 @@ tests:
       - eval_time: 60m
         alertname: pg-ccrec-copy-lag
         exp_alerts: []
+
+  # H8 gap case: the series has a 10m hole (host asleep) while the lag is over the bar; keep_firing_for
+  # (15m, the bridge) carries the alert across it, so it is still firing after the gap closes.
+  - name: a 10m gap in the copy lag series is bridged and the alert still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_copy_lag_seconds{job="pg-claude-code-recorder"}
+        values: "130x30 _x10 130x20"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pg-ccrec-copy-lag
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder copy lag is high"
+              summary: "pg-claude-code-recorder copy lag has been over 120 seconds for 10 minutes"
+              description: "copy_lag_seconds (the age of the oldest byte the recorder has seen but not yet copied) has been above 120 seconds for over 10 minutes: copying is behind. Run pg-claude-code-recorder coverage to see which files lag, then read the recorder log for copy errors or a state directory low on space."
+              runbook_id: "pg-claude-code-recorder/copy-lag"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-copy-lag
+              severity: warning

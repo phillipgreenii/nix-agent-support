@@ -8,14 +8,16 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: an increase fires with the op label and severity warning
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x42"
       - series: pg_claude_code_recorder_blocked_no_space_total{op="archive"}
-        values: "0x10 2x100"
+        values: "0x21 2x201"
     alert_rule_test:
       - eval_time: 5m
         alertname: pg-ccrec-blocked-no-space
@@ -36,32 +38,38 @@ tests:
               severity: warning
 
   - name: a counter registered at zero and never incremented does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x242"
       - series: pg_claude_code_recorder_blocked_no_space_total{op="copy"}
-        values: "0x200"
+        values: "0x401"
     alert_rule_test:
       - eval_time: 120m
         alertname: pg-ccrec-blocked-no-space
         exp_alerts: []
 
   - name: low host free space alone does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x242"
       - series: pg_claude_code_recorder_blocked_no_space_total{op="copy"}
-        values: "0x200"
+        values: "0x401"
       - series: pg_claude_code_recorder_state_dir_low_space
-        values: "1x200"
+        values: "1x401"
     alert_rule_test:
       - eval_time: 120m
         alertname: pg-ccrec-blocked-no-space
         exp_alerts: []
 
   - name: the alert clears once the increase is more than 30 minutes old
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x182"
       - series: pg_claude_code_recorder_blocked_no_space_total{op="rebuild"}
-        values: "0x10 1x200"
+        values: "0x21 1x401"
     alert_rule_test:
       - eval_time: 20m
         alertname: pg-ccrec-blocked-no-space
@@ -78,5 +86,20 @@ tests:
               op: rebuild
               severity: warning
       - eval_time: 90m
+        alertname: pg-ccrec-blocked-no-space
+        exp_alerts: []
+
+  # H8 sleep case: the host sleeps for 70m (a gap in the Prometheus self-scrape and in the counter) and
+  # the counter has risen by the time it wakes. Five minutes after the wake the 30m window holds too few
+  # samples (the coverage gate), so nothing fires; without the gate the increase would be firing.
+  - name: a host sleep leaves the 30m counter window sparse, so a counter step right after the wake is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x140 1x200"
+      - series: pg_claude_code_recorder_blocked_no_space_total{op="archive"}
+        values: "0x20 _x140 2 3x100"
+    alert_rule_test:
+      - eval_time: 85m
         alertname: pg-ccrec-blocked-no-space
         exp_alerts: []

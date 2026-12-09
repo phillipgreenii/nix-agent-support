@@ -95,7 +95,7 @@ tests:
             exp_labels:
               rule_uid: pg-ccrec-wal-large
               severity: warning
-      - eval_time: 45m
+      - eval_time: 50m
         alertname: pg-ccrec-wal-large
         exp_alerts: []
 
@@ -112,3 +112,24 @@ tests:
       - eval_time: 60m
         alertname: pg-ccrec-wal-large
         exp_alerts: []
+
+  # H8 gap case: a 10m hole (host asleep) after the alert fired; keep_firing_for (15m, the bridge)
+  # carries it across, so it is still firing after the gap closes.
+  - name: a 10m gap in the WAL size series is bridged and the alert still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_wal_bytes{job="pg-claude-code-recorder"}
+        values: "1610612736x30 _x10 1610612736x20"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pg-ccrec-wal-large
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder write-ahead log is large"
+              summary: "pg-claude-code-recorder write-ahead log is over 1 GiB"
+              description: "wal_bytes has been above 1 GiB (1073741824 bytes, twice the default wal.truncate_above) for 15 minutes: the periodic TRUNCATE checkpoint is not shrinking the log. The baseline after the phase 1 apply was flat at 24.3 MiB. Check wal_truncate_total{outcome} (busy means a long reader blocks it). Run pg-claude-code-recorder status, then read the recorder log for wal_checkpoint_failed lines (a long reader holds the checkpoint back)."
+              runbook_id: "pg-claude-code-recorder/wal-large"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-wal-large
+              severity: warning

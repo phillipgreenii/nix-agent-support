@@ -6,16 +6,18 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 tests:
   - name: 2 bad lines in every 100 parsed (2 percent) fires after the 15m for
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+100x2000"
+        values: "0+50x4000"
       - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
-        values: "0+2x2000"
+        values: "0+1x4000"
     alert_rule_test:
       - eval_time: 2m
         alertname: pg-ccrec-format-drift
@@ -34,46 +36,54 @@ tests:
               severity: warning
 
   - name: 1 bad line in every 200 parsed (0.5 percent) does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+200x2000"
+        values: "0+100x4000"
       - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
-        values: "0+1x2000"
+        values: "0+0.5x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
         exp_alerts: []
 
   - name: every line bad but under 100 lines parsed in the day does not fire (the floor)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+0.01x2000"
+        values: "0+0.005x4000"
       - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
-        values: "0+0.01x2000"
+        values: "0+0.005x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
         exp_alerts: []
 
   - name: no bad-line series at all (nothing was ever bad) gives no alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+100x2000"
+        values: "0+50x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
         exp_alerts: []
 
   - name: bad lines alone over the threshold (2 in 100 parsed) fire, with no unknown-key series
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+100x2000"
+        values: "0+50x4000"
       - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
-        values: "0+2x2000"
+        values: "0+1x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
@@ -89,12 +99,14 @@ tests:
               severity: warning
 
   - name: unknown keys alone over the threshold (2 in 100 parsed) fire, with no bad-line series
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+100x2000"
+        values: "0+50x4000"
       - series: pg_claude_code_recorder_unknown_keys_total{job="pg-claude-code-recorder",source="s",type="t"}
-        values: "0+2x2000"
+        values: "0+1x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
@@ -110,14 +122,16 @@ tests:
               severity: warning
 
   - name: each signal below the threshold (0.6 percent each) but together over it (1.2 percent) fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+500x2000"
+        values: "0+250x4000"
       - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
-        values: "0+3x2000"
+        values: "0+1.5x4000"
       - series: pg_claude_code_recorder_unknown_keys_total{job="pg-claude-code-recorder",source="s",type="t"}
-        values: "0+3x2000"
+        values: "0+1.5x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
@@ -133,26 +147,46 @@ tests:
               severity: warning
 
   - name: both signals present but quiet (0.2 percent each, 0.4 together) does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+500x2000"
+        values: "0+250x4000"
       - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
-        values: "0+1x2000"
+        values: "0+0.5x4000"
       - series: pg_claude_code_recorder_unknown_keys_total{job="pg-claude-code-recorder",source="s",type="t"}
-        values: "0+1x2000"
+        values: "0+0.5x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift
         exp_alerts: []
 
   - name: a flood of unknown keys under the 100-line floor does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x3002"
       - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
-        values: "0+0.01x2000"
+        values: "0+0.005x4000"
       - series: pg_claude_code_recorder_unknown_keys_total{job="pg-claude-code-recorder",source="s",type="t"}
-        values: "0+0.01x2000"
+        values: "0+0.005x4000"
+    alert_rule_test:
+      - eval_time: 1500m
+        alertname: pg-ccrec-format-drift
+        exp_alerts: []
+
+  # H8 sleep case: a 40m gap in the Prometheus self-scrape (host asleep) inside the 1d counter window,
+  # 10m before the evaluation. Without the 1d self-scrape gate the 2 percent ratio would be firing.
+  - name: a host sleep inside the day window keeps the ratio quiet until the day has passed
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x2899 _x80 1x1100"
+      - series: pg_claude_code_recorder_lines_parsed_total{job="pg-claude-code-recorder"}
+        values: "0+50x4000"
+      - series: pg_claude_code_recorder_bad_lines_total{job="pg-claude-code-recorder"}
+        values: "0+1x4000"
     alert_rule_test:
       - eval_time: 1500m
         alertname: pg-ccrec-format-drift

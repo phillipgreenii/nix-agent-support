@@ -6,7 +6,7 @@
 rule_files:
   - ../rules.yaml
 
-evaluation_interval: 1m
+evaluation_interval: 30s
 
 # Crash share over 1 day: (crashed evidence class + stale-at-discovery) / (all ends + stale-at-discovery),
 # above 0.2, with at least 20 ends in the day. The crashed class is registry_present=true,
@@ -15,16 +15,18 @@ evaluation_interval: 1m
 # Counters rise linearly from t=0; the cases evaluate at 2d, so the 1d window is full.
 tests:
   - name: a crashed class of 1/min against 3/min of closed fires (share 1440 / 5760 = 0.25 over 1d)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x5762"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
-        values: "0+3x2900"
+        values: "0+1.5x5800"
       - series: pg_claude_code_recorder_registry_stale_at_discovery_total
-        values: "0x2900"
+        values: "0x5801"
     promql_expr_test:
-      - expr: round(((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2, 0.01)
+      - expr: round((((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[1d:1m]) >= 8), 0.01)
         eval_time: 2d
         exp_samples:
           - labels: "{}"
@@ -44,28 +46,32 @@ tests:
               severity: warning
 
   - name: exited, cleared and unknown-class ends never count as crashed (the same volume, no crashed class)
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x5762"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="true"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="false",clear_entry="true",exit_entry="false"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="false",clear_entry="false",exit_entry="false"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="true"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
     alert_rule_test:
       - eval_time: 2d
         alertname: pg-ccrec-crash-share
         exp_alerts: []
 
   - name: a power loss (stale registries at discovery, no crashed class) counts as suspected and fires
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x5762"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
       - series: pg_claude_code_recorder_registry_stale_at_discovery_total
-        values: "0+0.5x2900"
+        values: "0+0.25x5800"
     alert_rule_test:
       - eval_time: 2d
         alertname: pg-ccrec-crash-share
@@ -81,26 +87,30 @@ tests:
               severity: warning
 
   - name: a low crashed share (1440 against 28800 closed, 0.048) does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x5762"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
-        values: "0+1x2900"
+        values: "0+0.5x5800"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
-        values: "0+20x2900"
+        values: "0+10x5800"
     alert_rule_test:
       - eval_time: 2d
         alertname: pg-ccrec-crash-share
         exp_alerts: []
 
   - name: the volume floor - every end crashed but only about 5 ends in the day does not fire
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x5762"
       - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
-        values: "0+0.0035x2900"
+        values: "0+0.00175x5800"
       - series: pg_claude_code_recorder_registry_stale_at_discovery_total
-        values: "0x2900"
+        values: "0x5801"
     promql_expr_test:
-      - expr: count(((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2)
+      - expr: count((((((sum(increase(pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) / (((sum(increase(pg_claude_code_recorder_conversation_end_total[1d])) or vector(0)) + (sum(increase(pg_claude_code_recorder_registry_stale_at_discovery_total[1d])) or vector(0))) > 20))) > 0.2) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[1d:1m]) >= 8))
         eval_time: 2d
         exp_samples: []
     alert_rule_test:
@@ -109,10 +119,30 @@ tests:
         exp_alerts: []
 
   - name: absent counters give no alert
-    interval: 1m
+    interval: 30s
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x5762"
       - series: pg_claude_code_recorder_caught_up{job="pg-claude-code-recorder"}
-        values: "1x2900"
+        values: "1x5801"
+    alert_rule_test:
+      - eval_time: 2d
+        alertname: pg-ccrec-crash-share
+        exp_alerts: []
+
+  # H8 sleep case: a 25m gap in the Prometheus self-scrape (host asleep) inside the 1d counter window,
+  # 5m before the evaluation. Without the 1d self-scrape gate the 0.25 share would be firing.
+  - name: a host sleep inside the day window keeps the crash share quiet until the day has passed
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x5699 _x50 1x100"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="true",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+0.5x5800"
+      - series: pg_claude_code_recorder_conversation_end_total{registry_present="false",exit_observed="true",clear_entry="false",exit_entry="false"}
+        values: "0+1.5x5800"
+      - series: pg_claude_code_recorder_registry_stale_at_discovery_total
+        values: "0x5801"
     alert_rule_test:
       - eval_time: 2d
         alertname: pg-ccrec-crash-share
