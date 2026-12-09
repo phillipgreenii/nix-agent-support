@@ -941,8 +941,15 @@ func (r *reaper) createStandby(id, path string) bool {
 		}
 	}
 	if err != nil && deadlineHit() {
+		// A create that outlived the deadline is slow host, not damage: what
+		// the killed git left is removed and the reservation dropped, so the
+		// next reap, with a fresh deadline, creates it again.
 		r.late = true
-		err = fmt.Errorf("creation was stopped at the reap deadline: %w", err)
+		r.warn("standby create for %s stopped at the reap deadline; the next reap creates it again: %v", id, err)
+		_ = os.RemoveAll(path)
+		_ = m.Prov.Unlock(r.ctx, path) // a locked leftover registration blocks the prune
+		_ = m.Prov.Prune(r.ctx)
+		return r.dropReservation(id)
 	}
 	lk, cancel, lerr := m.lockDetached(r.ctx)
 	if lerr != nil {

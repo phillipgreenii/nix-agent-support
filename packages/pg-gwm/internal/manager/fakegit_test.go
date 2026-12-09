@@ -45,7 +45,10 @@ type fakeGit struct {
 	// timeoutStatus makes every Unsaved and Preserve call time out, as a
 	// loaded host does; statusCalls counts those calls.
 	timeoutStatus atomic.Bool
-	statusCalls   atomic.Int32
+	// blockCreate makes Create leave a half-made directory and wait for its
+	// context to end, as a git worktree add killed at the reap deadline does.
+	blockCreate atomic.Bool
+	statusCalls atomic.Int32
 	// switches records the runHook flag of every Switch.
 	switches []bool
 }
@@ -341,7 +344,14 @@ func (f *fakeGit) apply(w *fakeWT, b provision.BranchSpec) {
 	}
 }
 
-func (f *fakeGit) Create(_ context.Context, dir string, b provision.BranchSpec, reason string) error {
+func (f *fakeGit) Create(ctx context.Context, dir string, b provision.BranchSpec, reason string) error {
+	if f.blockCreate.Load() {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		<-ctx.Done()
+		return fmt.Errorf("git worktree add: %w", ctx.Err())
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := os.MkdirAll(dir, 0o755); err != nil {

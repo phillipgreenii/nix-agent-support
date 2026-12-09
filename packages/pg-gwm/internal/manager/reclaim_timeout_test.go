@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -170,5 +171,36 @@ func TestReapSkipsStandbyCreateWhenHoldWaitUsedTheFloor(t *testing.T) {
 	}
 	if o.res.Outcome != ReapDeadline {
 		t.Errorf("outcome = %s", o.res.Outcome)
+	}
+}
+
+// A standby create that starts with the floor left but runs past the reap
+// deadline is stopped, leaves no broken worktree and no half-made directory,
+// and the next reap creates it.
+func TestReapStandbyCreatePastDeadlineIsRetriedNotBroken(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Min = ptr(1) })
+	e.m.CreateFloor = 10 * time.Millisecond
+	e.fake.blockCreate.Store(true)
+	res := e.mustReap(ReapOptions{Deadline: e.now.Add(300 * time.Millisecond)})
+	if len(res.Created) != 0 || len(res.Broken) != 0 || e.count(state.Broken) != 0 || len(e.state().Worktrees) != 0 {
+		t.Fatalf("the stopped create left a record: res=%+v states=%+v", res, e.state().Worktrees)
+	}
+	if res.Outcome != ReapDeadline {
+		t.Errorf("outcome = %s", res.Outcome)
+	}
+	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "next reap creates it again") {
+		t.Errorf("warnings = %q", res.Warnings)
+	}
+	if ev := e.events(); strings.Contains(ev, `"kind":"broken"`) {
+		t.Errorf("events:\n%s", ev)
+	}
+	if ents, _ := os.ReadDir(e.m.Cfg.WorktreeRoot); len(ents) != 0 {
+		t.Errorf("half-made directory left: %v", ents)
+	}
+
+	e.fake.blockCreate.Store(false)
+	res = e.mustReap(ReapOptions{Deadline: e.now.Add(10 * time.Minute)})
+	if len(res.Created) != 1 || e.count(state.Available) != 1 {
+		t.Errorf("next reap: res=%+v", res)
 	}
 }

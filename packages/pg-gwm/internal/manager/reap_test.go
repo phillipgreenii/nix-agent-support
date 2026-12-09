@@ -826,17 +826,17 @@ func TestReapRecordsTimestampAndStepDurations(t *testing.T) {
 }
 
 // A create that never returns ends at the run deadline: the reap does not
-// wait for create-timeout, the half-made worktree is recorded broken for the
-// next run to retry, and the outcome is deadline.
+// wait for create-timeout, nothing is left broken (the next run creates it
+// again), and the outcome is deadline.
 func TestReapBoundsCreateAtRunDeadline(t *testing.T) {
 	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Min = ptr(1) })
 	blk := newBlocking(e.m.Prov)
 	e.m.Prov = blk
 	res := e.mustReap(ReapOptions{Deadline: e.now.Add(100 * time.Millisecond)})
-	if res.Outcome != ReapDeadline || len(res.Created) != 0 || len(res.Broken) != 1 {
+	if res.Outcome != ReapDeadline || len(res.Created) != 0 || len(res.Broken) != 0 {
 		t.Fatalf("reap = %+v", res)
 	}
-	if e.count(state.Broken) != 1 {
+	if e.count(state.Broken) != 0 || len(e.state().Worktrees) != 0 {
 		t.Errorf("states = %+v", e.state().Worktrees)
 	}
 	rec, err := state.ReadReaperRecord(state.ReaperPath())
