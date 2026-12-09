@@ -46,6 +46,9 @@ fail() {
 
 # The native rule is `(<query>) > <threshold>`; the label table is read through the query alone.
 expr="$(yq -o=json '.' "$alerts" | jq -r '.groups[].rules[] | select(.alert == "pg-ccrec-crash-share") | .expr')"
+expr="${expr%% and on() *}"
+expr="${expr#(}"
+expr="${expr%)}"
 expr="${expr% > 0.2}"
 [ -n "$expr" ] || fail "no pg-ccrec-crash-share rule in $alerts"
 
