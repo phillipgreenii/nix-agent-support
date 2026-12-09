@@ -61,13 +61,12 @@ nix-agent-support/tests/check-gate-names-gone.bats
 # --- the private work-deployment repo (pass NAME=work-deployment=ROOT when checking it) ---
 work-deployment/docs/superpowers/**
 work-deployment/docs/investigations/**
-# The conversion golden records the old registrations next to their new requirements.
-work-deployment/modules/zm/pg-router/conversion-golden.json
 # Statements that the old gates, the non_blocking_gates key, the disk watchdog and its timer
-# are gone, and the negative guards in flake.nix that fail if they return.
+# are gone.
 work-deployment/CLAUDE.md
-work-deployment/flake.nix
-work-deployment/modules/zm/default.nix
+# The disk-check-tick negative guards, which fail if the retired names return.
+work-deployment/modules/zm/router/wrap-checks.nix
+work-deployment/modules/zm/features/probes/checks.nix
 
 # --- nix-support-apps ---
 nix-support-apps/docs/superpowers/**
