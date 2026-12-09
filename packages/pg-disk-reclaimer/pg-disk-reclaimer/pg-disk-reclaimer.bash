@@ -670,7 +670,10 @@ pgdr_command_exists() {
 #
 # Deliberately best-effort: it CANNOT validate arbitrary shell logic inside
 # a command string -- a pipe, a subshell, or a later command in a `&&`
-# chain -- only that the first invoked command/function exists. See also
+# chain -- only that the first invoked command/function exists. A command
+# whose leading word is a shell variable assignment (NAME=value, e.g.
+# `procs=$(/bin/ps -axo comm=) || ...`) is skipped, because the first
+# invoked command is not knowable without parsing the shell. See also
 # cmd_validate below, --help, and the tldr page.
 #
 # Fails fast: on the first item/field whose leading token does not
@@ -688,6 +691,10 @@ pgdr_validate_commands_exist() {
     cmd=$(jq -r '.cmd' <<<"$entry")
 
     read -r token _ <<<"$cmd"
+
+    # A leading variable assignment: the first invoked command cannot be
+    # known without parsing shell, so skip the existence check.
+    [[ "$token" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && continue
 
     if ! pgdr_command_exists "$token"; then
       echo "pg-disk-reclaimer: registry '$path' item '$id' has a $field whose command does not exist: '$token'" >&2

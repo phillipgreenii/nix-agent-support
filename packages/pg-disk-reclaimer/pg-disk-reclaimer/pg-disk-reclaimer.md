@@ -15,7 +15,7 @@
 
 `pg-disk-reclaimer list --verbose`
 
-- Validate a registry file (schema checks plus a best-effort check that each command's leading token exists; it cannot validate pipes, subshells, or later commands in a `&&` chain):
+- Validate a registry file (schema checks plus a best-effort check that each command's leading token exists; it cannot validate pipes, subshells, or later commands in a `&&` chain; a command starting with a `NAME=value` assignment is skipped):
 
 `pg-disk-reclaimer validate {{path/to/registry.json}}`
 

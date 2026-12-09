@@ -1,0 +1,16 @@
+[
+  {
+    "id": "assignment-item",
+    "description": "item whose removeCommand starts with a shell variable assignment",
+    "path": "/tmp/assignment-item",
+    "displayCommand": "true",
+    "variants": [
+      {
+        "aggressiveness": 1,
+        "variantDescription": "leading assignment is not a command and is skipped",
+        "dryRunCommand": "true",
+        "removeCommand": "x=$(true) || exit 1"
+      }
+    ]
+  }
+]

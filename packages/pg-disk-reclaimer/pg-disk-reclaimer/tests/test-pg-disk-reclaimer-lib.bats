@@ -216,6 +216,19 @@ install_list_resilience_registry() {
   [[ "$output" =~ "pg-disk-reclaimer-test-nonexistent-cmd-xyz" ]]
 }
 
+@test "cmd_validate skips the existence check for a command that starts with a variable assignment" {
+  run cmd_validate "$FIXTURES_DIR/command-assignment.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "is valid" ]]
+}
+
+@test "cmd_validate still rejects a missing first word when another item starts with an assignment" {
+  run cmd_validate "$FIXTURES_DIR/command-assignment-then-missing.json"
+  [ "$status" -ne 0 ]
+  [[ "$output" =~ "missing-after-assignment" ]]
+  [[ "$output" =~ "pg-disk-reclaimer-test-nonexistent-cmd-xyz" ]]
+}
+
 @test "pgdr_command_exists accepts a real command" {
   run pgdr_command_exists true
   [ "$status" -eq 0 ]
