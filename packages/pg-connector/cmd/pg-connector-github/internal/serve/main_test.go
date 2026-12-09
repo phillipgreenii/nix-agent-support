@@ -103,10 +103,24 @@ var firstSightingGroups = []string{"summary", "detail", "conversation", "runs"}
 func awaitFirstSightingFetches(t *testing.T, d *servetest.Daemon, prs int) {
 	t.Helper()
 	db := d.OpenStore(t)
-	until(t, 60*time.Second, "every first-sighting group of the fixture pull requests to be stored", func() bool {
+	// The wait is for progress, not a fixed span: a host under heavy load can
+	// take longer than any fixed span to store the groups, so the deadline
+	// restarts whenever another group lands and only a stall of a minute fails.
+	const stall = time.Minute
+	last, lastProgress := -1, time.Now()
+	for {
 		var n int
 		err := db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM entity_group WHERE kind = 'pr' AND fetched_at IS NOT NULL AND group_name IN (?, ?, ?, ?)`,
 			firstSightingGroups[0], firstSightingGroups[1], firstSightingGroups[2], firstSightingGroups[3]).Scan(&n)
-		return err == nil && n >= prs*len(firstSightingGroups)
-	})
+		if err == nil && n >= prs*len(firstSightingGroups) {
+			return
+		}
+		if err == nil && n != last {
+			last, lastProgress = n, time.Now()
+		}
+		if time.Since(lastProgress) > stall {
+			t.Fatalf("timed out after %s without progress (%d of %d groups stored) waiting for every first-sighting group of the fixture pull requests to be stored", stall, last, prs*len(firstSightingGroups))
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
 }

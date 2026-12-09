@@ -96,8 +96,10 @@ func TestWatchedFlip_TheFeedDeliversWatchedRowsOnlyWithoutAQueryAndTheFlagIsStic
 		res = pollUnscoped(t, d, "unscoped-reader")
 		return len(res.Changes) >= 2
 	})
-	// prC's own state change (it is MERGED now) is delivered with its departure.
-	want := []string{"added " + prD.Ref(), "changed " + prC.Ref(), "removed " + prC.Ref()}
+	// prC's own state change (it is MERGED now) and its departure are one log
+	// row (kinds merged and left_query), and an unscoped consumer gets one word
+	// per row, which follows the left kind: removed.
+	want := []string{"added " + prD.Ref(), "removed " + prC.Ref()}
 	if got := changeWords(res); !slices.Equal(got, want) {
 		t.Errorf("unscoped changes = %v, want %v (and nothing for the PR that was only read)", got, want)
 	}

@@ -135,14 +135,24 @@ func TestTheTrackedWatchedAndLimitGaugesFollowTheStoreAndTheConfiguredKey(t *tes
 	cfg["tracked_set_limit"] = 900
 	d := servetest.NewDaemon(t, servetest.Options{Before: seedUnqueried, Config: cfg})
 	reader := sdkmetric.NewManualReader()
-	runInProcess(t, d, func(o *serve.Options) { o.MeterProvider = sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)) })
+	runInProcess(t, d, func(o *serve.Options) {
+		o.MeterProvider = sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
+		// The gauges serve the last background poll of the store, so a fast
+		// poll lets them catch up with the writes below.
+		o.Hooks.PollInterval = 100 * time.Millisecond
+	})
 	settle(t, d)
 	awaitBaselines(t, d, servetest.QueryMine, servetest.QueryTeam)
 	callOK(t, d, "pr", "show", map[string]any{"id": prW.Ref(), "watch": true})
 
 	// Three fixture PRs are listed by the queries (members); prW is only read
 	// (other open) and watched.
-	tracked := gaugeSeries(t, reader, telemetry.MetricTrackedEntities)
+	var tracked map[string]int64
+	until(t, 30*time.Second, "the tracked and watched gauges to catch up with the store", func() bool {
+		tracked = gaugeSeries(t, reader, telemetry.MetricTrackedEntities)
+		return tracked[telemetry.ClassMembers] == 3 && tracked[telemetry.ClassOtherOpen] == 1 &&
+			gaugeSeries(t, reader, telemetry.MetricWatchedEntities)[""] == 1
+	})
 	if tracked[telemetry.ClassMembers] != 3 || tracked[telemetry.ClassOtherOpen] != 1 || tracked[telemetry.ClassClosedGrace] != 0 || len(tracked) != 3 {
 		t.Errorf("tracked.entities = %v, want members 3, other_open 1, closed_grace 0", tracked)
 	}
