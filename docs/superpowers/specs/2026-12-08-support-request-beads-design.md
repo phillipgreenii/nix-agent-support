@@ -138,25 +138,31 @@ manual tracker steps.
   from the work bead (operator, 2026-12-09), so a state or queue-selection label on the work bead
   cannot reach a request. The filer names the labels the repository's rules ask of any new bead,
   such as its repository and project labels.
-- **Priority**: the work bead's priority.
+- **Priority**: the work bead's priority. When one request blocks several beads, the highest of their
+  priorities (the lowest number); adding a bead to an existing request raises the request's priority
+  to that bead's when it is higher.
 - **Edge**: each bead that waits on the support-request is blocked by it (`blocks`, the default edge
   type). The edges are the only link between a request and the beads it blocks; no metadata repeats
   it. One request MAY block several beads: one operator action that unblocks several beads, one
   decision that affects several packets, one fault they share.
 - **Metadata on the support-request**:
 
-  | Key          | Values                                      | Purpose                                                      |
-  | ------------ | ------------------------------------------- | ------------------------------------------------------------ |
-  | `kind`       | `question`, `action`, `fault`               | What the filer needs                                         |
-  | `resolution` | `answered`, `done`, `declined`, `withdrawn` | Set at close; tells an agent or a page how the request ended |
+  | Key          | Values                                      | Purpose                                                                              |
+  | ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------ |
+  | `kind`       | `question`, `action`, `fault`               | What the filer needs                                                                 |
+  | `resolution` | `answered`, `done`, `declined`, `withdrawn` | Set at close; tells an agent or a page how the request ended                         |
+  | `responder`  | `agent`, `triager`, `operator`              | Set with `resolution`; tells who responded, whatever the rung label (see "Resuming") |
+
+  `bd close` sets no metadata, so the helper MUST write `resolution` and `responder` before it
+  closes the request, and MUST NOT close a request whose metadata write failed.
 
   A request filed by something other than a stuck agent also carries `filed_by`: `conversion` for
   the one-time conversion, and the value the follow-up for router code defines for its stops. The
   helper MUST accept further metadata keys from a filer and store them unchanged; that follow-up
   adds `stop_cause` and `stop_session`.
 
-- **Metadata on the blocked bead**: one key, `folded_requests`, listing the ids of the
-  support-requests whose responses have been folded into it. The record sits on the blocked bead
+- **Metadata on the blocked bead**: one key, `folded_requests`, a JSON array of the ids
+  (strings) of the support-requests whose responses have been folded into it; absent means empty. The record sits on the blocked bead
   because folding happens once per blocked bead, and one request can block several. The helper and
   `pb drain show --probe` both read this key, so its name is part of the design.
 - **Response**: the close reason. A responder closes the request when the question is answered or
@@ -165,7 +171,8 @@ manual tracker steps.
   A response is given through the helper, and later through the operator's own tooling.
   `bd human respond` and a bare `bd close` are not response paths: the first records the response
   in a comment, and neither sets `resolution`. The operator will not use them (2026-12-08), so the
-  fold rule does not allow for them.
+  design supports neither. A request that nonetheless closes with no `resolution` is not lost: the
+  fold rule reads it as `answered` and folds its close reason (see "Resuming").
 
 ### The body
 
@@ -201,11 +208,14 @@ flowchart TD
   P -->|"needs an answer, an action, or a diagnosis"| L["list earlier support-requests for this work bead"]
   L --> F["file one support-request per ask, each blocking the work bead"]
   F --> R["release the work bead: open, no assignee, no label"]
+  F -->|"filing fails, or the helper is absent"| D["degraded exit: one comment, then escalated on the work bead and release"]
+  F -->|"every request already closed before release"| N["no release: the agent keeps the claim, folds and continues"]
+  N --> I
   R --> Q["support-request waits on its rung"]
   Q --> A["responder closes it with the response"]
   A --> U["work bead becomes ready when its last blocker closes"]
   U --> C["next agent claims the work bead"]
-  C --> I["fold in each closed, not-yet-incorporated response, mark it incorporated"]
+  C --> I["fold in each closed, not-yet-folded response, record it as folded"]
   I --> G["continue the work"]
 ```
 
@@ -225,10 +235,12 @@ flowchart TD
    situation adds, instead of filing a duplicate.
 4. The agent MUST preserve unfinished work as it does today.
 5. The agent MUST release the work bead in one update (`open`, assignee cleared) after every edge
-   exists and has been read back. It MUST NOT add `escalated`, `human` or `attention` to the work
+   exists and has been read back, and only when the work bead has at least one open blocking edge
+   (see "The helper command"). It MUST NOT add `escalated`, `human` or `attention` to the work
    bead, and it MUST NOT write the stop into the work bead's comments or description.
 6. When filing fails, the agent MUST NOT end its work holding the claim, and MUST NOT release the
-   work bead unlabeled and unblocked. It takes the degraded exit (see "The helper command"), which
+   work bead unlabeled and unblocked. It withdraws what it filed for the stop as far as it can, and takes the
+   degraded exit (see "The helper command"), which
    is the one case where step 5's label rule does not hold.
 7. A session MUST NOT claim a request it filed itself. bd offers the newest bead first among equal
    priorities, so a `/drain-beads` session that files an unlabeled request would otherwise take it
@@ -248,7 +260,7 @@ flowchart TD
 
 An agent that claims an unlabeled support-request MUST respond and MUST NOT implement. It answers
 the question, performs the action or diagnoses the fault, then closes the request with the
-response. An agent responder that lacks context asks for it (see "Missing context"). One that
+response, with `responder` `agent`. An agent responder that lacks context asks for it (see "Missing context"). One that
 cannot respond for any other reason MUST hand the request up and release its claim in one update.
 
 **Resuming (the next agent on the work bead).** The agent that claims the work bead folds, then
@@ -261,8 +273,8 @@ intent unless the response changes the intent itself.
 
 What is folded depends on how the request ended:
 
-- `answered` and `done` are folded as above. A closed request with no `resolution` is read as
-  `answered`.
+- `answered` and `done` are folded as above. A closed request with no `resolution` (a bare close,
+  which the design does not support) is read as `answered`, and its close reason is folded.
 - `declined` is folded as a decision: the notes line records the refusal and its reason, and the
   agent looks for another way. When there is none, the decline is the changed context that permits
   a new request: the agent files one, on the operator rung, that recounts what was asked and why it
@@ -286,8 +298,8 @@ work done without the answer, and the drain flows are where most claims happen.
 **A response that does not settle the matter.** The agent files a new support-request with
 the earlier response and the reason it did not apply in its body. The triager MUST NOT answer the
 same matter twice: a request that follows up a triager response goes to the operator. The filer
-tells who responded from the rung label the closed request still carries: `escalated` for the
-triager, `human` for the operator, none for an agent.
+tells who responded from the closed request's `responder` value, not from its rung label: the
+operator may answer a request that never carried `human`.
 
 **Closing a work bead with open requests.** Whoever closes a work bead MUST close as `withdrawn`
 each open support-request that blocks no other open bead. A request that still blocks another bead
@@ -371,12 +383,15 @@ bd dep list <bead-id> --type blocks --json
 bd dep list <support-request-id> --type blocks --direction=up --json
 
 # what waits on each rung
-bd ready --type support-request --label human
-bd ready --type support-request --label escalated --exclude-label human
+bd ready --type support-request --label human --limit 0
+bd ready --type support-request --label escalated --exclude-label human --limit 0
 
 # every open request in the tracker, to find one that already asks the same thing
-bd list --type support-request --status open --json
+bd list --type support-request --status open --limit 0 --json
 ```
+
+`bd list` returns at most 50 rows unless given `--limit 0`, so the helper MUST pass `--limit 0` on
+every list and ready query it runs, including the two rung queries above.
 
 The responses waiting to be folded into a bead are its closed support-request blockers whose
 `resolution` is not `withdrawn`, minus the ids in its folded list. The listing carries each
@@ -396,14 +411,21 @@ operator interfaces have one thing to call. It follows the existing `hand-to-hum
   dependency), and read both back. A request that exists without its edge reaches a responder but
   its response never reaches the work bead, because folding follows edges.
 - Filing MUST NOT release the work bead. A stop can have several asks, so one release step runs
-  after the last one. It MUST check that every request filed for this stop is among the work bead's
-  blockers, open or closed. When at least one is still open, it releases. When all of them have
-  already closed, because a responder was quick, it MUST NOT release: the agent folds the responses
-  and continues.
-- A stop is filed whole or not at all. On any filing failure (the create, the edge or the
-  read-back) it MUST close as `withdrawn` every request it filed for this stop and report the
-  failure. The agent then takes the degraded exit below, and its comment carries every ask. The
-  degraded exit is the only exit on a failure.
+  after the last one. The helper keeps no record of which requests belong to a stop; the agent
+  passes the ids it filed to any verb that needs them. The release step MUST release when the work
+  bead has at least one open blocking edge of any origin (a request filed now, a request the bead
+  was added to, or a bead-blocker edge the agent added), and MUST NOT release when it has none,
+  because every request has already closed (a responder was quick) or none was filed: the agent
+  keeps the claim, folds the responses and continues. The release is one update.
+- A stop is filed whole where it can be. On any filing failure (the create, the edge or the
+  read-back) the helper MUST, for the ids the agent passes, close as `withdrawn` each request the
+  stop created and remove the edge from the work bead to each existing request the stop added it
+  to, and report the failure. Rollback is best-effort, because the closes can fail for the reason
+  the filing failed: the helper MUST report each request it could not withdraw or unlink, and the
+  agent's degraded-exit comment MUST name each of them and carry every ask, so the unstick sweep and
+  the operator can find them. The repeat check MUST NOT count a `withdrawn` request as asked, so an
+  ask can be filed again after a transient failure. The degraded exit is the only exit on a
+  failure.
 - It runs `bd`, and MUST take the tracker root explicitly (constraint 5).
 - It MUST write the body from structured input, in one layout of its own choosing with the ask
   first, and set the metadata.
@@ -450,12 +472,12 @@ flowchart LR
   A -->|"once per tracker root"| R["reconcile command"]
   R -->|"reads"| C["types in the tracker: config value and bd's own table"]
   R -->|"writes only if a declared type is missing"| S["config value = union of both, plus the declared types"]
-  R -->|"server unreachable"| W["warn and exit successfully"]
+  R -->|"any reason it cannot reconcile"| W["warn and exit successfully"]
 ```
 
 - **Declaring.** The beads home module gains a list option of custom type names. Any module that
   needs a type appends its name next to the code that uses it. This project appends
-  `support-request`; the handoff tooling SHOULD append `handoff` in the same change, so the option
+  `support-request`; the handoff tooling MUST append `handoff` in the same change, so the option
   has a second user from the start.
 - **Trackers.** A second list option holds the tracker roots. The deployment fills it in; it already
   runs an activation step per tracker to provision the client configuration.
@@ -463,6 +485,8 @@ flowchart LR
   places the runbook names, forms the union with the declared types, writes only when a declared
   type is missing, and then checks that every type registered before is still listed. It only ever
   adds. A type that is registered but not declared stays.
+- **Which `bd`.** It runs the machine's wrapped `bd`, the one that sets
+  `BEADS_DOLT_AUTO_START=0`, never a bare unmanaged one.
 - **When it runs.** At home-manager activation, once per tracker root, and by hand for a database
   created between applies. Activation is the operator's apply; an agent never runs it.
 - **What it never does.** It MUST NOT start a dolt server. When it cannot reconcile, for any reason
@@ -520,9 +544,9 @@ In this repository:
   one type exclusion in its query; bd accepts a type name it has not registered in such a filter,
   so grooming gains no dependency on another plugin or on the type being registered.
 - **`/pb:unblock-human-beads`**: the smallest change that lets it present a `human` support-request,
-  take the operator's response and close it through the helper. That command releases beads and
-  does not close them today, so the change is one new class in its triage with a closing action,
-  not only a query change. This is the operator's interface until the follow-up beads land.
+  take the operator's response and close it through the helper. That command already has a closing action
+  among its terminal actions, so the change is one new class in its triage whose closing action goes
+  through the helper, so that `resolution` and `responder` are set, and not only a query change. This is the operator's interface until the follow-up beads land.
 - **The unstick sweep**: its label logic, and the withdrawn-request cleanup.
 - **The pool handler's completion check for triage roles** (constraint 6): the "asked for context"
   and "not now" outcomes, and a test that pins the work-role release it already accepts. Its
@@ -596,8 +620,9 @@ Rules for the sweep:
 
 ### Rollout order
 
-1. Land the declarative type registration with `support-request` and `handoff` declared, together
-   with the deployment's list of tracker roots. The operator's next apply registers the types in
+1. Land the beads home module's two list options and the reconcile command first, then, in the same
+   change or after it, the appends of `support-request` and `handoff` by the modules that need
+   them, together with the deployment's list of tracker roots. The operator's next apply registers the types in
    every listed tracker.
 2. Land the helper command, the fold count on `pb drain show --probe`, and the pool handler's
    completion change for triage roles, each with its tests. Build the integration checks once
@@ -685,16 +710,19 @@ Both follow-up interfaces fit without further design changes:
   acceptable and pinned by an integration test.
 - The split role's "cannot be split" outcome moves with the other code-written stops, not in this
   project.
-- The names `folded_requests` and `filed_by`.
-- A stop is filed whole or not at all: a failed ask withdraws the asks already filed for that stop.
+- The names `folded_requests` (a JSON array of ids), `filed_by` and `responder`.
+- A stop is filed whole where it can be: a failed ask triggers a best-effort rollback of the asks
+  already filed for that stop, the agent passes the ids, and the repeat check ignores withdrawn
+  requests.
 - What is folded for each `resolution`, and the one new request a decline permits when it leaves
   no other way.
-- The release step does not release when every request it filed has already closed.
+- The release step releases when the work bead has any open blocking edge, and does not otherwise.
 - A session does not claim a request it filed itself.
 - Bead grooming folds when it starts on a bead, and skips a bead with an open request.
 - The helper is a `uses` dependency of the plugins that call it, and its absence is a third case of
   the degraded exit.
-- The rung label a closed request carries tells who responded.
+- The `responder` value written with `resolution` tells who responded; the rung label does not.
+- The priority of a request that blocks several beads is the highest of theirs.
 - The order when work is cancelled: the requests are withdrawn before the work bead is closed, and
   a bead still blocked by a request that stays open is closed with bd's force option.
 - The reconcile command warns and succeeds on every failure, not only an unreachable server.
