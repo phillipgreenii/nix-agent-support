@@ -1,9 +1,13 @@
 package session
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 	"time"
 
@@ -95,13 +99,13 @@ func (s *Service) SendWithConfirm(ctx context.Context, externalID, prompt string
 			return e
 		}
 		if markErr != nil {
-			return s.withHookEvidence(ctx, externalID, res.sentGen, fmt.Errorf("%w: could not take the feed position before delivery: %v", ErrIngestUnknown, markErr))
+			return s.withHookEvidence(ctx, externalID, res, fmt.Errorf("%w: could not take the feed position before delivery: %v", ErrIngestUnknown, markErr))
 		}
 		if feed {
-			return s.withHookEvidence(ctx, externalID, res.sentGen, s.confirmIngestedFeed(ctx, fw, externalID, mark, window))
+			return s.withHookEvidence(ctx, externalID, res, s.confirmIngestedFeed(ctx, fw, externalID, mark, window))
 		}
 		if window > 0 && (mode == ModeNoWait || mode == ModeQueue) {
-			return s.withHookEvidence(ctx, externalID, res.sentGen, s.confirmIngested(ctx, externalID, window))
+			return s.withHookEvidence(ctx, externalID, res, s.confirmIngested(ctx, externalID, window))
 		}
 		return nil
 	})
@@ -119,15 +123,67 @@ func (s *Service) SendWithConfirm(ctx context.Context, externalID, prompt string
 // prompt was dropped. A queue-mode delivery into a busy session can also see the
 // earlier turn's hook; that errs toward "ingested", the direction that does not
 // kill a working session.
-func (s *Service) withHookEvidence(ctx context.Context, externalID string, sentGen int64, verdict error) error {
+func (s *Service) withHookEvidence(ctx context.Context, externalID string, res Result, verdict error) error {
 	if verdict == nil || (!errors.Is(verdict, ErrPromptNotIngested) && !errors.Is(verdict, ErrIngestUnknown)) {
 		return verdict
 	}
 	row, ok, err := s.d.Store.GetByExternalID(ctx, externalID)
-	if err == nil && ok && sentGen > 0 && row.Generation > sentGen {
+	if err == nil && ok && res.sentGen > 0 && row.Generation > res.sentGen {
+		return nil
+	}
+	// A turn still running has fired no hook yet, and a recorder that lags (or
+	// whose feed long poll returned nothing) has not indexed its first record.
+	// The transcript file itself is the ground truth neither depends on: a user
+	// or assistant record written since the delivery proves the model started.
+	if err == nil && ok && row.TranscriptPath != "" && !res.sentAt.IsZero() && transcriptShowsTurnSince(row.TranscriptPath, res.sentAt) {
 		return nil
 	}
 	return verdict
+}
+
+// transcriptTailBytes bounds how much of the transcript's end the disk-evidence
+// read scans: a first turn lands at the end of the file.
+const transcriptTailBytes = 4 << 20
+
+// transcriptShowsTurnSince reports whether the transcript file at path holds a
+// main-chain user or assistant record stamped at or after since. A missing or
+// unreadable file, or a line that does not parse, is "no evidence" (false).
+func transcriptShowsTurnSince(path string, since time.Time) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	off := st.Size() - transcriptTailBytes
+	if off < 0 {
+		off = 0
+	}
+	if _, err := f.Seek(off, io.SeekStart); err != nil {
+		return false
+	}
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 16<<20)
+	for sc.Scan() {
+		var rec struct {
+			Type      string `json:"type"`
+			Timestamp string `json:"timestamp"`
+			Sidechain bool   `json:"isSidechain"`
+		}
+		if json.Unmarshal(sc.Bytes(), &rec) != nil || rec.Sidechain {
+			continue
+		}
+		if rec.Type != "user" && rec.Type != "assistant" {
+			continue
+		}
+		if t, err := time.Parse(time.RFC3339Nano, rec.Timestamp); err == nil && !t.Before(since) {
+			return true
+		}
+	}
+	return false
 }
 
 // FeedWaiter is the optional Transcript extension backed by the recorder's change
@@ -257,7 +313,7 @@ func (s *Service) sendLocked(ctx context.Context, externalID, prompt string, mod
 	}
 
 	if mode == ModeNoWait || mode == ModeQueue {
-		return Result{State: store.Working, sentGen: since}, nil
+		return Result{State: store.Working, sentGen: since, sentAt: sentAt}, nil
 	}
 
 	out, err := s.d.Wait.Wait(ctx, externalID, since)

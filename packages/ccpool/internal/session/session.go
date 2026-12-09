@@ -184,6 +184,9 @@ type Result struct {
 	// sentGen is the row generation stamped when a fire-and-forget prompt was
 	// delivered; a later generation means a hook fired since.
 	sentGen int64
+	// sentAt is the instant before that delivery; the disk-evidence fallback of
+	// the ingest confirmation looks for a turn written at or after it.
+	sentAt time.Time
 }
 
 // LaunchWaiter is an optional Waiter extension: WaitLaunch is Wait for a launch
