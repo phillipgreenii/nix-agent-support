@@ -71,7 +71,8 @@ The kind is stated from the filer's point of view. It says what the filer needs,
   unclaimed end; a second consecutive eviction (each `human`); and the split role's "cannot be
   split" outcome (`human` and `attention`). Until that bead lands, the triager and the operator
   still receive these as labeled work beads, and the paths that handle a labeled work bead MUST
-  stay.
+  stay. The handling of an `escalated` work bead stays after that as well, because the degraded
+  exit writes one (see "The helper command").
 
 ## Anti-goals
 
@@ -96,13 +97,24 @@ The kind is stated from the filer's point of view. It says what the filer needs,
    step in every tracker, following `docs/runbooks/beads-custom-issue-types.md`; this design adds a
    declarative path (see "Declaring custom types").
 5. **A triager session can run `bd`, but not always from inside its tracker.** The triager roles
-   are granted `bd`. The workspace tracker's triager prompt already runs `bd dep add`, because the
-   connector has no dependency write; the other tracker's prompt uses only the connector today, and
-   its session can run in a directory that belongs to a different tracker. The helper therefore
-   runs `bd` and MUST take the tracker root explicitly, as `hand-to-human` does. That `bd` reaches
-   each tracker from its triager's session MUST be confirmed before the implementation plan is
-   written. The hand-up verb keeps `hand-to-human` and its connector option.
-6. **The pool handler's completion checks.** The check for work roles already counts an open,
+   are granted `bd`, and the pool handler sets the tracker for every session it starts (the role's
+   configured tracker directory, or the handler's own), whatever directory the session runs in.
+   That is read from the handler's behavior docs and the deployed role settings (2026-12-09); it
+   has not been watched live. The workspace tracker's triager prompt already runs `bd dep add`,
+   because the connector has no dependency write; the other tracker's prompt uses only the
+   connector today, and its session runs in a directory that belongs to a different tracker
+   whenever it finds no worktree. The helper therefore runs `bd` and MUST take the tracker root
+   explicitly, as `hand-to-human` does, and the pre-land smoke test of each changed triager role
+   (see "Verification") MUST show the helper reaching that role's tracker. The hand-up verb keeps
+   `hand-to-human` and its connector option.
+6. **One triager finds preserved work by the id of the bead it was dispatched on.** The second
+   tracker's triager runs in the worktree of the branch named after the dispatched bead, and in
+   the workspace root when there is none. A dispatched support-request has no such worktree; the
+   work is on the branch of the bead it blocks. The handler's lookup is left as it is. A `fault`
+   body already names the repository and branch that preserve the work, and that triager reads
+   the branch by repository path with read-only git commands, as the workspace tracker's triager
+   does today; the deployment grants them (see "What changes, by place").
+7. **The pool handler's completion checks.** The check for work roles already counts an open,
    unassigned bead with an open blocker as the worker's own release, so a worker that released the
    work bead with no label and a support-request blocking it is handled today; a test MUST pin it.
    The check for triage roles is not ready: it counts a dispatch as finished only when the bead is
@@ -110,9 +122,9 @@ The kind is stated from the filer's point of view. It says what the filer needs,
    support-request open and blocked, and one that answers "not now" leaves it deferred. Each MUST
    count as a finished dispatch, or the handler reads the session's end as a failure and writes
    `human` on the request.
-7. **Claims in the operator's name are refused.** An operator response MUST NOT need a claim; closing
+8. **Claims in the operator's name are refused.** An operator response MUST NOT need a claim; closing
    a support-request is enough.
-8. **This repository is public.** The triager prompts and queue definitions live in the private
+9. **This repository is public.** The triager prompts and queue definitions live in the private
    deployment repository and change there.
 
 ## Approaches
@@ -136,8 +148,10 @@ manual tracker steps.
 - **Labels**: the routing labels of its rung (see "Routing"): none, `escalated`, `human`, or `human`
   with `attention` after a hand-off; plus any labels the filer names. The helper copies NO label
   from the work bead (operator, 2026-12-09), so a state or queue-selection label on the work bead
-  cannot reach a request. The filer names the labels the repository's rules ask of any new bead,
-  such as its repository and project labels.
+  cannot reach a request. The filer MUST name the labels the tracker's rules require of any new
+  bead, such as its repository and project labels. The helper cannot know those rules and does not
+  check them. A request that router code files has no agent to name labels; the follow-up for
+  router code decides whether a role's configuration may name them.
 - **Priority**: the work bead's priority. When one request blocks several beads, the highest of their
   priorities (the lowest number); adding a bead to an existing request raises the request's priority
   to that bead's when it is higher.
@@ -244,24 +258,44 @@ flowchart TD
    is the one case where step 5's label rule does not hold.
 7. A session MUST NOT claim a request it filed itself. bd offers the newest bead first among equal
    priorities, so a `/drain-beads` session that files an unlabeled request would otherwise take it
-   on its next pass, with no fresh context; it skips the ids it filed for the rest of the session.
+   on its next pass, with no fresh context; it skips the ids it filed for the rest of the session,
+   by passing each to its claim step's existing skip option.
 
 **Responding.** A responder does one of the following, each a helper verb:
 
-| Verb            | Effect                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Respond         | Close with the answer, or with "done" and anything reported back (`resolution` `answered` or `done`)                                             |
-| Decline         | Close with a refusal and the reason (`declined`); the work bead's next agent must find another way                                               |
-| Ask for context | File a new support-request that blocks this one, stating what is missing (see "Missing context")                                                 |
-| Hand up         | Move it to the next rung: an agent adds `escalated`; the triager runs `hand-to-human`                                                            |
-| Send back       | Remove the routing label, with a note in the body, when the responder judges an agent can handle it. Rarely needed: the normal end is a response |
-| Cancel the work | Close the work bead with the reason; its open requests that block no other open bead close as `withdrawn`                                        |
-| Not now         | Defer it to a date                                                                                                                               |
+| Verb            | Effect                                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Respond         | Close with the answer, or with "done" and anything reported back (`resolution` `answered` or `done`)                                                             |
+| Decline         | Close with a refusal and the reason (`declined`); the work bead's next agent must find another way                                                               |
+| Ask for context | File a new support-request that blocks this one, stating what is missing (see "Missing context")                                                                 |
+| Hand up         | Move it to the next rung. An agent adds `escalated` and clears its claim in one update. The triager amends the body with its findings, then runs `hand-to-human` |
+| Send back       | Remove the routing label, with a note amended to the body, when the responder judges an agent can handle it. Rarely needed: the normal end is a response         |
+| Cancel the work | Close the work bead with the reason; its open requests that block no other open bead close as `withdrawn`                                                        |
+| Not now         | Defer it to a date                                                                                                                                               |
+
+Who may use which verb:
+
+| Verb            | Agent responder                                                                        | Triager                                                         | Operator      |
+| --------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------- |
+| Respond         | Yes                                                                                    | Yes                                                             | Yes           |
+| Ask for context | Yes                                                                                    | Yes                                                             | Yes           |
+| Hand up         | Yes                                                                                    | Yes                                                             | No rung above |
+| Decline         | No: it hands up                                                                        | No: it hands up                                                 | Yes           |
+| Send back       | No                                                                                     | Yes                                                             | Yes           |
+| Not now         | No: it hands up                                                                        | Yes, within the existing limits on automated deferrals          | Yes           |
+| Cancel the work | Only for a moot premise (the existing exit) or after the last decline (see "Resuming") | Only when the evidence shows the work is moot or done, as today | Yes           |
+
+A refusal is the operator's to give. A triager that would refuse an action hands the request up
+with its reasoning; one that knows the answer is "do it differently" gives that as a response.
+
+A request is sent back at most once. One whose body already carries a send-back note MUST NOT be
+sent back again: the responder responds or hands it up, so a request cannot circle between the
+agent rung and the triager.
 
 An agent that claims an unlabeled support-request MUST respond and MUST NOT implement. It answers
 the question, performs the action or diagnoses the fault, then closes the request with the
 response, with `responder` `agent`. An agent responder that lacks context asks for it (see "Missing context"). One that
-cannot respond for any other reason MUST hand the request up and release its claim in one update.
+cannot respond for any other reason MUST hand the request up.
 
 **Resuming (the next agent on the work bead).** The agent that claims the work bead folds, then
 continues with the work in the same session. Before any other work it MUST list the bead's closed
@@ -278,7 +312,9 @@ What is folded depends on how the request ended:
 - `declined` is folded as a decision: the notes line records the refusal and its reason, and the
   agent looks for another way. When there is none, the decline is the changed context that permits
   a new request: the agent files one, on the operator rung, that recounts what was asked and why it
-  was refused.
+  was refused, and offers cancelling the work as one of its options. That request is the last. When
+  it is declined too, the agent MUST NOT file again: it closes the work bead through the helper's
+  cancel verb, with both refusals as the reason. The operator can reopen the bead.
 - `withdrawn` carries no response. It is not counted as waiting, and nothing is folded.
 
 **Where the fold check lives.** Folding is part of the bead lifecycle, so the rule is written once,
@@ -307,6 +343,26 @@ stays open. The periodic unstick sweep MUST catch any that were missed. The requ
 first and the work bead is closed second, because bd refuses to close a bead that an open blocker
 still blocks. A work bead still blocked by a request that stays open is closed with bd's force
 option, which leaves that request untouched. The helper's cancel verb does both, in that order.
+The same refusal applies one level down: a request that is itself waiting on a context request
+cannot close while that context request is open. Every site that withdraws a request therefore
+withdraws first, deepest first, the request's own open context requests that block no other open
+bead.
+
+The owner of this rule is the helper's cancel verb, and every place that closes a work bead
+without finishing it MUST close through it when the bead has an open support-request blocker:
+`drain-stuck`'s close of a moot bead, the closing action of `/pb:unblock-human-beads`, the unstick
+sweep's close of a stale bead, and a triager's close. A site that forgets fails loudly, because bd
+refuses the plain close.
+
+**A fault that says the work is too large.** The triager judges whether the work can be split, as
+today. When it can, the triager adds `needs-split-review` to the WORK bead first and closes the
+request second, with the seam it proposes as the response. The order matters: closing the request
+makes the work bead ready, and the label is what keeps it out of the work queues. That label is a
+routing label the triager writes, not a stop an agent left, so it stays on the work bead. The split
+triager reads the closed request, which it finds among the work bead's blockers, where it reads
+the `stuck:` comment today. The agent that later claims the work bead folds that request like any
+other. A child of the split has no edge to the request and does not fold it; the split triager
+writes what a child needs into the child, as it does today.
 
 ### Routing
 
@@ -365,10 +421,24 @@ A responder who cannot respond for lack of context files a new support-request (
 that blocks the first one and states exactly what is missing. By default it carries no label, so an
 ordinary agent claims it; the responder MAY choose another rung.
 
-The agent that responds to the context request MUST rewrite the first request's body to include the
-context, so the first request again stands alone, and MUST add its own request's id to the first
-request's folded list before closing its own. The responder who asked then sees the first request
-reappear, complete, in its queue. No separate "needs context" flag exists.
+The context request is answered like any other, by whoever its rung reaches: an agent, the triager
+or the operator. The helper, not the responder, carries the result to the first request, so the
+flow does not depend on who answered. When a request that blocks another support-request closes
+through the helper, the same call first does this to the blocked request, and closes the context
+request only afterwards. It MUST NOT close the context request when the append failed, because
+the close makes the first request ready, and a responder could be sent to it without the context:
+
+- `answered` or `done`: it appends the response to the blocked request's body as added context,
+  naming the context request, and records the fold on the blocked request. The first request again
+  stands alone.
+- `declined`: it appends that the context was refused and why, and records the fold. The responder
+  who asked then responds with what it has, or hands the first request up.
+- `withdrawn`: it appends nothing.
+
+The helper appends; it never rewrites what a body already says. The responder who asked then sees
+the first request reappear in its queue. A context request closed outside the helper carries
+nothing across, and whoever next takes up the first request folds it under the general rule (see
+"Resuming"). No separate "needs context" flag exists.
 
 ### Queries
 
@@ -427,15 +497,32 @@ operator interfaces have one thing to call. It follows the existing `hand-to-hum
   ask can be filed again after a transient failure. The degraded exit is the only exit on a
   failure.
 - It runs `bd`, and MUST take the tracker root explicitly (constraint 5).
+- It is a command of its own and not a set of `pb drain` verbs, because the triager, bead grooming
+  and the operator's command call it outside a drain session. It adopts the two conventions that
+  ADR 0135 of this repository sets for drain verbs. The first stdout line of every subcommand is
+  `key=value` pairs starting `outcome=<word>`, printed before any non-zero exit, and callers
+  branch on it. Free text never rides a flag: a title, the parts of a body, a response, a reason
+  and an amendment are read from a file or from stdin, and a flag takes a plain token, a word from
+  a closed vocabulary or a path.
+- Its release step releases the bead's CLAIM. It does not replace `pb drain release`, which gives
+  back a worktree lease after a landing, or `pb drain reclaim`, which cleans up the worktree of a
+  bead that did not land. A drain session that stops runs the helper's release for the claim,
+  where `drain-stuck` runs a plain update today, and `pb drain reclaim` for the worktree as before.
 - It MUST write the body from structured input, in one layout of its own choosing with the ask
   first, and set the metadata.
+- It MUST provide an amend verb that appends a dated section to a request's body and names who
+  added it. It serves a second filer's added context (filing step 3), the triager's findings before
+  a hand-up, the note of a send-back, and the context carried across from a context request. No
+  verb rewrites or removes what a body already says.
 - A support-request is filed in the tracker of the bead it blocks, because an edge cannot cross
   trackers. This is the one exception to filing a bead where its fix lands.
 - The not-now verb MUST take an absolute UTC time (bd reads a relative value such as `+40m` as
-  months), and an agent's deferral keeps to the existing limits on automated deferrals.
+  months), and a triager's deferral keeps to the existing limits on automated deferrals.
 - It MUST provide every responder verb in the table above, the listings (a bead's support-requests,
   the responses waiting to be folded, the beads a request blocks, the open requests in the
-  tracker), adding a bead to an existing request, and recording a fold.
+  tracker), adding a bead to an existing request, and recording a fold. The listing of a bead's
+  support-requests MUST be able to select by `filed_by`, which is how the conversion finds its own
+  earlier requests.
 - It MUST print JSON on request for every subcommand.
 - It MUST refuse to run in a tracker where the `support-request` type is not registered, naming the
   runbook. It MUST NOT fall back to an ordinary task, because every query keys on the type.
@@ -456,6 +543,20 @@ agent MUST then take today's exit instead: one comment with the findings (and, f
 type, the runbook's name), then one update that adds `escalated` to the work bead and releases the
 claim. This is the only case in which an agent labels a work bead, and it MUST stay in the skills
 after the rollout; it is not dead code.
+
+The degraded exit covers filing. A session without the helper also cannot respond or record a
+fold, so two more rules apply to it, and both leave the bead exactly as it was:
+
+- It MUST NOT claim a support-request. One it claimed is released at once (`open`, assignee
+  cleared) and skipped for the rest of the session.
+- A work bead it claimed that has a closed support-request blocker whose `resolution` is not
+  `withdrawn` and whose id is not in the bead's `folded_requests` is released the same way and
+  skipped. `bd` alone answers that check. Working the bead would be working without the answer.
+
+The skip holds only inside one `/drain-beads` session. A router drain worker is a new session on
+every dispatch and remembers nothing, so it makes both checks before it claims and ends without
+claiming. The handler already counts consecutive unclaimed ends and stops redispatching at its
+limit, which bounds the repeat.
 
 ### Declaring custom types
 
@@ -520,6 +621,15 @@ The degraded exit above remains, for a machine or tracker this path does not rea
 | The "own decision already recorded" probe over comments                 | The "responses waiting to be folded in" query                                                                                           |
 | A separate `human` decision bead as the mixed-blocker exception         | The general rule                                                                                                                        |
 
+Each row describes a stop that an agent files after the rollout. Nothing in the left column is
+removed by this project: the skills, prompts and commands keep every one of those mechanisms for a
+work bead that still carries a label. Two things go on writing such a bead. The degraded exit
+writes a findings comment and `escalated` on a work bead, permanently, so the triager's handling
+of an `escalated` work bead stays permanently too, including the `TRIAGER-ANSWER:` comment, the
+`ANSWER-DOES-NOT-APPLY:` line and the "own decision already recorded" probe. Router code writes
+`human` and `attention` on a work bead until its follow-up lands (see "Non-goals"); only the paths
+that router code alone reaches may be removed after that.
+
 ### What changes, by place
 
 In this repository:
@@ -527,8 +637,12 @@ In this repository:
 - **`beads-lifecycle` skill**: a new reference for support-requests, which holds the filing,
   responding and fold rules; the escalation-labels, blocker-modeling and premise-freshness
   references; the trigger table.
-- **`pb` drain skills**: `drain-stuck`'s escalate exit becomes "file support-requests"; `drain-one`
-  gains the respond branch for a claimed support-request. Neither restates the fold rule.
+- **`pb` drain skills**: `drain-stuck`'s escalate exit becomes "file support-requests", and its
+  close of a moot bead goes through the helper's cancel verb when the bead has an open request;
+  `drain-one` gains the respond branch for a claimed support-request. Neither restates the fold
+  rule.
+- **The `/pb:drain-beads` command**: its claim loop passes the ids of the requests the session
+  filed to the claim step's existing skip option, for the rest of the session (filing step 7).
 - **`pb drain show --probe`**, and the same line where `pb drain claim-next` prints it: reports the
   count of responses waiting to be folded.
 - **The helper's delivery**: a home module with its own enable flag, the command's entry in the
@@ -547,8 +661,27 @@ In this repository:
   take the operator's response and close it through the helper. That command already has a closing action
   among its terminal actions, so the change is one new class in its triage whose closing action goes
   through the helper, so that `resolution` and `responder` are set, and not only a query change. This is the operator's interface until the follow-up beads land.
-- **The unstick sweep**: its label logic, and the withdrawn-request cleanup.
-- **The pool handler's completion check for triage roles** (constraint 6): the "asked for context"
+  The class is recognised by the bead's type alone and is the FIRST class of the first-match
+  rubric, ahead of the class for work that tears down worktrees, which reads a bead's text and
+  would otherwise take a request whose action is such a teardown and close it with a plain close.
+  The command presents the request's body and maps the operator's verb to its existing terminal
+  actions: a response, a decline or a cancellation is its CLOSE; a send-back is its RELEASE; "not
+  now" is its DEFER, which already needs the operator's explicit instruction; asking for context
+  files the context request through the helper and is its LEAVE, with the label kept and the claim
+  released; and an operator who cannot act now is its LEAVE too. Every close of a support-request
+  by this command goes through the helper, including the close its freshness check makes, before
+  the rubric, of a request whose blocked beads have all closed (`withdrawn`).
+- **The unstick sweep**: its label logic; a bead whose open blockers include a support-request is
+  validly blocked and is left alone; an open request that blocks no open bead is closed as
+  `withdrawn`; and its close of a stale bead goes through the helper's cancel verb.
+- **The conversion** (see "Conversion of existing beads"): a one-time command in the `pb` plugin,
+  built like the unstick sweep, where `pb` lists the candidates deterministically and cheaper-model
+  subagents judge each one. It is removed after its last run, which rollout step 5 allows to follow
+  the follow-up for code-written stops.
+- **The reference split-triager prompt** kept beside the handler's behavior docs: it reads the
+  closed request where it reads the `stuck:` comment (see "A fault that says the work is too
+  large").
+- **The pool handler's completion check for triage roles** (constraint 7): the "asked for context"
   and "not now" outcomes, and a test that pins the work-role release it already accepts. Its
   behavior docs change first.
 - **The escalation conformance tests** (see "Verification"), the label vocabulary guide, the drain
@@ -560,7 +693,11 @@ In this repository:
 In the deployment repository:
 
 - The escalation-triager prompts (one per tracker) and the split-triager prompt, which pass the
-  tracker root to the helper.
+  tracker root to the helper. The escalation prompts gain the order for a splittable fault (label
+  the work bead, then close the request), and the split prompt reads the closed request.
+- For the second tracker's triager, the read-only git commands on its repository (constraint 6),
+  and a prompt line that the preserved work is on the branch the request names, not in the
+  session's directory. Its isolation setting does not change.
 - The queue definitions, if any needs the new type named.
 - Putting the helper on the path of the roles that need it, and granting those roles the command.
 - Filling in the list of tracker roots for the declared custom types, in the same apply as rollout
@@ -570,22 +707,30 @@ In the deployment repository:
 
 Each required behavior is covered at the tier that can prove it.
 
-| Behavior                                                                                                                                                      | Tier                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The helper's own logic: one write per request, filing never releases, the release check, the degraded exit, the body layout, the refusals, the cancel order   | Unit tests against a fake `bd`                                                                   |
-| The count on `pb drain show --probe`, including that a `withdrawn` request is not counted                                                                     | Unit tests against a fake `bd`                                                                   |
-| The reconcile command's own logic                                                                                                                             | Unit tests against a fake `bd`                                                                   |
-| The pool handler: the work-role release with an open blocker, and the two new triage outcomes                                                                 | The handler's unit tests, and its existing real-`bd` contract check                              |
-| The `bd` behavior relied on: a request and its edge in one create; the blocker and dependent listings; which types a request can block; the forced close      | Integration tests against the real `bd`, in an opt-in `integration-checks` attribute             |
-| The `bd` behavior relied on: a blocked parent hides its children; a type filter accepts an unregistered type; `bd config set` replaces the custom-type list   | The same integration tests                                                                       |
-| The home module's options and activation step                                                                                                                 | A module evaluation check, as the other home modules have                                        |
-| Skill text: no skill but the lifecycle skill states the fold rule; the stop exit releases with no label; grooming's query excludes the type                   | The escalation conformance test, each assertion with a negative control                          |
-| Skill text: `escalated` is written on a work bead only inside the degraded exit; the list of direct `human` writes includes a request filed to the operator   | The same conformance test, replacing the assertion that pins today's escalate line               |
-| The conversion                                                                                                                                                | The operator's check of the dry run; its re-run check is unit-tested where a helper verb does it |
-| A changed router role produces its intended effect; the type is registered in each listed tracker; the helper is on the path and granted in the role sessions | One live exercise after the operator's apply, which a test cannot prove                          |
+| Behavior                                                                                                                                                                                                                                            | Tier                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The helper's own logic: one write per request, filing never releases, the release check, the degraded exit, the body layout, the refusals, the cancel order                                                                                         | Unit tests against a fake `bd`                                                                                                                                                                                                  |
+| The count on `pb drain show --probe`, including that a `withdrawn` request is not counted                                                                                                                                                           | Unit tests against a fake `bd`                                                                                                                                                                                                  |
+| The reconcile command's own logic                                                                                                                                                                                                                   | Unit tests against a fake `bd`                                                                                                                                                                                                  |
+| The pool handler: the work-role release with an open blocker, and the two new triage outcomes                                                                                                                                                       | The handler's unit tests against its fake; the cases that need a real `bd` go in the handler's existing opt-in integration suite, not in its real-`bd` contract check, which is an attribute of the flake's `checks`            |
+| `pb unstick`: a bead blocked by an open request is left alone; an open request that blocks no open bead is withdrawn                                                                                                                                | Unit tests against a fake `bd`                                                                                                                                                                                                  |
+| The responses waiting to be folded, computed by the helper and by `pb`                                                                                                                                                                              | One shared table of cases that both unit suites read, so the two cannot drift                                                                                                                                                   |
+| The helper is the only writer of `human` on a request an agent files, and writes it without `attention`                                                                                                                                             | The helper's unit tests (the conformance test scans label flags and cannot see a helper option)                                                                                                                                 |
+| The drain guards still hold with the new skill text: the context budget, the pinned phrases, the release paths, the registered verbs                                                                                                                | The existing guard suites, updated in the same change as the text they pin                                                                                                                                                      |
+| The `bd` behavior relied on: a request and its edge in one create; the blocker and dependent listings; which types a request can block; the forced close                                                                                            | Integration tests against the real `bd`, in an opt-in `integration-checks` attribute                                                                                                                                            |
+| The `bd` behavior relied on: a blocked parent hides its children; a type filter accepts an unregistered type; `bd config set` replaces the custom-type list                                                                                         | The same integration tests                                                                                                                                                                                                      |
+| The home module's options and activation step                                                                                                                                                                                                       | A module evaluation check, as the other home modules have                                                                                                                                                                       |
+| Skill text: no skill but the lifecycle skill states the fold rule; the stop exit releases with no label; grooming's query excludes the type                                                                                                         | The escalation conformance test, each assertion with a negative control                                                                                                                                                         |
+| Skill text: `escalated` is written on a work bead only inside the degraded exit; no skill writes `human` or `attention` with a label flag outside the paths kept for a labeled work bead                                                            | The same conformance test, replacing the assertion that pins today's escalate line                                                                                                                                              |
+| Skill text: the drain command skips the requests its session filed; grooming's query skips a bead with an open request                                                                                                                              | The same conformance test, each assertion with a negative control                                                                                                                                                               |
+| The conversion                                                                                                                                                                                                                                      | The operator's check of the dry run; its re-run check is unit-tested where a helper verb does it                                                                                                                                |
+| Each changed router role produces its intended effect, and the helper reaches that role's tracker: the two escalation triagers dispatched on a support-request, and the split triager dispatched on a work bead whose closed request names the seam | An isolated smoke test before landing: the role is run once against a scratch router configuration, scratch state and a scratch tracker, with a negative control, as the repository's wiring rule for a changed role prescribes |
+| A changed router role produces its intended effect; the type is registered in each listed tracker; the helper is on the path and granted in the role sessions                                                                                       | One live exercise after the operator's apply, which a test cannot prove                                                                                                                                                         |
 
-The repository requires a changed router role to be exercised live once, so the last row is part of
-this work and not a later check.
+The repository requires a changed router role to be smoke-tested in isolation before it lands and
+exercised live once after the apply, so the last two rows are part of this work and not a later
+check. The handler's real-`bd` contract check stays where it is; moving it out of the flake's
+`checks` is not part of this project.
 
 ### Conversion of existing beads
 
@@ -629,12 +774,15 @@ Rules for the sweep:
    here, and stop if one fails: they confirm the `bd` behavior the rules in step 3 rely on. The
    handler change MUST be applied before step 3, or a triager that asks for context or defers has
    `human` written on its request.
-3. Land the rule, skill and prompt changes together, in both repositories, so no agent files a
+3. Run the isolated smoke test of each changed triager role (see "Verification"). Then land the
+   rule, skill and prompt changes together, in both repositories, so no agent files a
    support-request before responders know how to handle one. They take effect at the next apply,
    after which the live exercise in "Verification" runs.
 4. Run the conversion dry run; after the operator's check, convert in batches.
-5. Remove only the paths that nothing can reach any more. The handling of a labeled work bead stays
-   until the follow-up bead for code-written stops lands, and the degraded exit stays permanently.
+5. Remove only the paths that nothing can reach any more. The degraded exit stays permanently, and
+   so does the handling of an `escalated` work bead, which it writes. The handling of a work bead
+   that router code labels `human` or `attention` stays until the follow-up bead for code-written
+   stops lands.
    The conversion MAY be run again after that follow-up lands.
 
 ### Room for the operator interfaces
@@ -699,7 +847,8 @@ Both follow-up interfaces fit without further design changes:
   untouched.
 - An agent files straight to the operator with `human` alone; `attention` stays with `hand-to-human`.
 - The triager does not answer the same matter twice; the follow-up goes to the operator.
-- The agent answering a context request rewrites the first request's body.
+- The helper carries a context request's result to the request it blocks, by appending to that
+  request's body, whoever answered; no responder rewrites a body.
 - Closing a work bead withdraws its open requests.
 - The extra responder verbs: decline, send back, cancel the work, not now.
 - No fallback to an ordinary task where the type is not registered; the stuck agent falls back to
@@ -729,6 +878,27 @@ Both follow-up interfaces fit without further design changes:
 - The not-now verb takes an absolute UTC time.
 - A request is filed in the tracker of the bead it blocks.
 - The new ADR supersedes parts of the earlier escalation ADRs, and does not only extend them.
+- Who may use which verb: only the operator declines; an agent responder responds, asks for context
+  or hands up; the triager may also send back and defer; an agent or the triager cancels work only
+  on the evidence named in the table.
+- After a decline the agent's one new request offers cancelling the work, and when that is declined
+  too the agent closes the work bead with both refusals as the reason.
+- A session without the helper does not claim a support-request, and releases unchanged a work bead
+  that has a response it has not folded.
+- The second tracker's triager reads preserved work from the branch the request names, with
+  read-only git commands; the handler's worktree lookup is not changed.
+- The helper is its own command and follows ADR 0135's two conventions for drain verbs (the
+  `outcome=` first line, and no free text on a flag); it has an amend verb that only appends.
+- A splittable fault: the triager labels the work bead for split review before it closes the
+  request.
+- The filer MUST name the labels its tracker requires, and the helper does not check them.
+- `/pb:unblock-human-beads` places the new class first in its rubric, and closes a request only
+  through the helper.
+- A request is sent back at most once.
+- A router drain worker without the helper checks before it claims and ends unclaimed.
+- The conversion is a one-time command in the `pb` plugin.
+- New real-`bd` tests for the handler go in its opt-in integration suite; its existing contract
+  check under the flake's `checks` is left where it is.
 
 ## Left to the builder
 
