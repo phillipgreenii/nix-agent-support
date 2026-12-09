@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/pg-gwm/internal/config"
+	"github.com/phillipgreenii/pg-gwm/internal/gitrun"
 	"github.com/phillipgreenii/pg-gwm/internal/state"
 )
 
@@ -202,5 +204,43 @@ func TestReapStandbyCreatePastDeadlineIsRetriedNotBroken(t *testing.T) {
 	res = e.mustReap(ReapOptions{Deadline: e.now.Add(10 * time.Minute)})
 	if len(res.Created) != 1 || e.count(state.Available) != 1 {
 		t.Errorf("next reap: res=%+v", res)
+	}
+}
+
+// A reclaim whose preservation meets a held index.lock (git add -A exit 128)
+// before any removal began leaves the worktree as it was, not broken, and is
+// reclaimed once the lock clears.
+func TestReapReclaimHeldIndexLockIsRetriedNotBroken(t *testing.T) {
+	e := newFakeEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "a", Owner: "o", Detach: true})
+	if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+		t.Fatal(err)
+	}
+	e.fake.statusCalls.Store(0)
+	lockErr := error(fmt.Errorf("git add -A: %w", gitrun.ErrStaleLock))
+	e.fake.statusErr.Store(&lockErr)
+
+	for i := 0; i < 2; i++ {
+		res := e.mustReap(ReapOptions{})
+		if e.fake.statusCalls.Load() == 0 {
+			t.Fatal("the unsaved-work check never ran")
+		}
+		got, ok := e.worktreeOf(rec.ID)
+		if !ok || got.Status != state.Released || got.RemovalStarted {
+			t.Fatalf("reap %d: worktree = ok=%v %+v", i, ok, got)
+		}
+		if len(res.Broken) != 0 || len(res.Removed) != 0 || res.Outcome != ReapCompleted {
+			t.Fatalf("reap %d: res = %+v", i, res)
+		}
+	}
+	ev := e.events()
+	if strings.Contains(ev, `"kind":"broken"`) || !strings.Contains(ev, `"kind":"reclaim-retry"`) {
+		t.Errorf("events:\n%s", ev)
+	}
+
+	e.fake.statusErr.Store(nil)
+	res := e.mustReap(ReapOptions{})
+	if _, ok := e.worktreeOf(rec.ID); ok || len(res.Removed) != 1 {
+		t.Errorf("not reclaimed once the lock cleared: res=%+v", res)
 	}
 }

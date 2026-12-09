@@ -45,6 +45,9 @@ type fakeGit struct {
 	// timeoutStatus makes every Unsaved and Preserve call time out, as a
 	// loaded host does; statusCalls counts those calls.
 	timeoutStatus atomic.Bool
+	// statusErr, when set, is returned by every Unsaved and Preserve call
+	// instead of the timeout (a held index.lock, for one).
+	statusErr atomic.Pointer[error]
 	// blockCreate makes Create leave a half-made directory and wait for its
 	// context to end, as a git worktree add killed at the reap deadline does.
 	blockCreate atomic.Bool
@@ -403,6 +406,9 @@ func (f *fakeGit) Clean(_ context.Context, dir string, keep []string) error {
 // test injected one.
 func (f *fakeGit) statusTimedOut() error {
 	f.statusCalls.Add(1)
+	if p := f.statusErr.Load(); p != nil {
+		return *p
+	}
 	if f.timeoutStatus.Load() {
 		return fmt.Errorf("git status --porcelain=v2 -z: %w after 1m0s", gitrun.ErrTimedOut)
 	}

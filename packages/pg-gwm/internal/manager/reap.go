@@ -528,9 +528,13 @@ func (m *Manager) neverLeased(w state.Worktree) bool {
 	return w.NeverLeased || m.Store.NoLeaseEvent(w.ID, w.CreatedAt)
 }
 
-// transient reports whether err only shows that git was slow, which says
-// nothing about the worktree's condition.
-func transient(err error) bool { return errors.Is(err, gitrun.ErrTimedOut) }
+// transient reports whether err only shows that git was slow, or that another
+// git process held a lock file (such as index.lock) that the stale-lock sweep
+// rightly left alone and that clears by itself. Neither says anything about
+// the worktree's condition.
+func transient(err error) bool {
+	return errors.Is(err, gitrun.ErrTimedOut) || errors.Is(err, gitrun.ErrStaleLock)
+}
 
 func (r *reaper) preserveAndRemove(w state.Worktree) error {
 	m := r.m
