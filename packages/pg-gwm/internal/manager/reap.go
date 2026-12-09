@@ -477,6 +477,7 @@ func (r *reaper) retryBroken() {
 
 // retryShareDen makes the retry step's share of the remaining reap deadline
 // 1/retryShareDen, so one stuck retry cannot starve the create step.
+// The reclaim step has no such share: see INV-GWM-32.
 const retryShareDen = 2
 
 // removeWithin is preserveAndRemove bounded by reap-item-timeout, so one slow
@@ -666,7 +667,7 @@ func (r *reaper) reclaimAll() {
 			lk.Unlock()
 			continue
 		}
-		w, err := m.reclaimWorktree(r.ctx, lk, id, budget > 0)
+		w, err := r.reclaimWithin(lk, id, budget > 0)
 		lk.Unlock()
 		switch {
 		case errors.Is(err, errHeld):
@@ -683,6 +684,33 @@ func (r *reaper) reclaimAll() {
 			r.res.Removed = append(r.res.Removed, id)
 		}
 	}
+}
+
+// reclaimWithin is reclaimWorktree bounded by the run deadline and
+// reap-item-timeout, so one slow removal cannot hold the run past its
+// deadline. A reclaim that outlasts a bound ends as slow git
+// before the removal began (the worktree returns to its prior status) or as
+// broken with the removal recorded as started; either way the record stays
+// for a later reap, a warning says so, and the run moves on.
+func (r *reaper) reclaimWithin(lk *state.Locked, id string, keep bool) (*state.Worktree, error) {
+	limit := r.m.Cfg.ReapItemTimeout
+	dctx, dcancel, deadlineHit := r.withinDeadline(r.ctx)
+	defer dcancel()
+	ictx, cancel := dctx, func() {}
+	if !limit.None && limit.D > 0 {
+		ictx, cancel = context.WithTimeout(dctx, limit.D)
+	}
+	defer cancel()
+	w, err := r.m.reclaimWorktree(ictx, lk, id, keep)
+	if err != nil && ictx.Err() != nil && r.ctx.Err() == nil {
+		if deadlineHit() {
+			r.late = true
+			r.warn("reclaiming %s outlasted the reap deadline; it is left for the next reap", id)
+		} else {
+			r.warn("reclaiming %s outlasted reap-item-timeout %s; it is left for the next reap", id, limit.D)
+		}
+	}
+	return w, err
 }
 
 func (m *Manager) reclaimable(st *state.State, id string) bool {

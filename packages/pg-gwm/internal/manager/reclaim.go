@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -132,6 +133,12 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 		} else {
 			gitErr = m.removeWorktree(ctx, snap.Path)
 		}
+	}
+
+	if gitErr != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) && !transient(gitErr) {
+		// The caller's bound (a reap's deadline or item timeout) ended the
+		// git: slow git, handled as a git timeout is.
+		gitErr = fmt.Errorf("%w: %w", gitErr, gitrun.ErrTimedOut)
 	}
 
 	lk, cancel, err := m.lockDetached(ctx)

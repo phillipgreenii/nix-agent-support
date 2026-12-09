@@ -115,13 +115,21 @@ Extensions:
   that no command holds has a dead creator: it MUST NOT count toward `max`, and reap MUST stop any
   git still creating that worktree (a lease client killed with SIGKILL cannot) before removing the
   record. A lease MUST NOT start a creation while `max-concurrent-creates` (default 2: one running, one queued, since creations run one at a time) worktrees are already being prepared or created by a live command; it MUST fail with `busy` and record nothing, so a burst of requesters queues behind the pool instead of starting one checkout each. A retry of a name already being prepared is not a new creation. A removal in a reap is bounded by `reap-item-timeout` (default 5 minutes); one that
-  outlasts it is left for the next reap while the reap moves on.
+  outlasts it is left for the next reap while the reap moves on. This holds for a reap's reclaim
+  removal as it does for a retry removal.
 - **`INV-GWM-32`** <!-- uuid: 715fb890-c503-4988-9e55-0a239bbdfa41 --> — A scheduled job MUST run
   `pg-gwm reap --all-repos` every reaper interval (the reaper's own setting, `reaper.intervalSeconds`, default 600 seconds; it is not a per-repository key), over every repository in the
   user configuration and every repository in which a lease has been made (the manager MUST record each
   such repository in a user-level registry), single-flight per repository and bounded by a deadline,
   and MUST record each run. The deadline MUST bind git that is already running: a creation, the wait
-  for the creation hold and a retry removal MUST end when the deadline passes. The retry step of a reap MUST use
+  for the creation hold, a retry removal and a reclaim removal MUST end when the deadline passes. A
+  reclaim removal that the deadline or `reap-item-timeout` ends MUST be left for a later reap and the
+  run MUST move on: a timeout before the removal began returns the worktree to its prior status with a
+  `reclaim-retry` event, and one after it marks the worktree `broken` with the removal recorded as
+  started, for the retry step to finish; the reap MUST warn, and a reclaim ended by the deadline ends
+  the repository's reap as `deadline`. The reclaim step MUST NOT have a share of the deadline as the
+  retry step does: each removal is bounded by `reap-item-timeout` and every removal is progress that
+  later reaps converge on, whereas a stuck retry makes none. The retry step of a reap MUST use
   at most half of the time left to the deadline when the step began: it MUST end a retry that outlasts that
   share (left for the next reap as slow git, not as a late reap) and start no further retry after it, so one stuck
   retry cannot starve the create step (the worktree being
