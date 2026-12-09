@@ -929,6 +929,13 @@ func (r *reaper) createStandby(id, path string) bool {
 		var rel func()
 		rel, err = m.Store.HoldCreate(cctx, span(m.Cfg.CreateTimeout, 24*time.Hour))
 		if err == nil {
+			// The wait for the hold can use up the time the floor check at
+			// the top of the loop saw, so the floor is checked again: a
+			// create started now would be killed at the deadline.
+			if r.belowCreateFloor() {
+				rel()
+				return r.dropReservation(id)
+			}
 			err = m.createWorktree(cctx, state.Worktree{ID: id}, path, provision.BranchSpec{Detach: true})
 			rel()
 		}
@@ -965,6 +972,28 @@ func (r *reaper) createStandby(id, path string) bool {
 	m.event(state.Event{Kind: "create", WorktreeID: id, Outcome: "ok", Details: map[string]any{"path": path}})
 	r.res.Created = append(r.res.Created, id)
 	return true
+}
+
+// dropReservation forgets the Creating record of a standby whose create never
+// started, so nothing is left broken for the next reap to clean up. It always
+// returns false: the create loop ends.
+func (r *reaper) dropReservation(id string) bool {
+	lk, cancel, err := r.m.lockDetached(r.ctx)
+	if err != nil {
+		r.fail("%v", err)
+		return false
+	}
+	defer cancel()
+	defer lk.Unlock()
+	ws := lk.State().Worktrees
+	for i := range ws {
+		if ws[i].ID == id {
+			lk.State().Worktrees = append(ws[:i:i], ws[i+1:]...)
+			break
+		}
+	}
+	_ = lk.Commit()
+	return false
 }
 
 // dry computes what a run would do from a copy of the state, touching

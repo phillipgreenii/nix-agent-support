@@ -2,6 +2,7 @@ package manager
 
 import (
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -124,5 +125,50 @@ func TestReapSkipsStandbyCreateBelowFloor(t *testing.T) {
 	res = e.mustReap(ReapOptions{Deadline: e.now.Add(10 * time.Minute)})
 	if len(res.Created) != 1 || e.count(state.Available) != 1 || len(res.Warnings) != 0 {
 		t.Errorf("next reap: res=%+v", res)
+	}
+}
+
+// A standby create that waits for the create hold past the point where less
+// than the floor is left does not start git, and leaves no broken worktree.
+func TestReapSkipsStandbyCreateWhenHoldWaitUsedTheFloor(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Min = ptr(1) })
+	e.m.CreateFloor = 2 * time.Minute
+	var late atomic.Bool
+	e.m.Now = func() time.Time {
+		if late.Load() {
+			return e.now.Add(4 * time.Minute)
+		}
+		return e.now
+	}
+	hold, err := e.m.Store.HoldCreate(t.Context(), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type out struct {
+		res ReapResult
+		err error
+	}
+	done := make(chan out, 1)
+	go func() {
+		res, err := e.m.Reap(t.Context(), ReapOptions{Deadline: e.now.Add(5 * time.Minute)})
+		done <- out{res, err}
+	}()
+	for deadline := time.Now().Add(10 * time.Second); len(e.state().Worktrees) == 0; {
+		if time.Now().After(deadline) {
+			t.Fatal("the reap never reserved a standby")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	late.Store(true)
+	hold()
+	o := <-done
+	if o.err != nil {
+		t.Fatal(o.err)
+	}
+	if len(o.res.Created) != 0 || len(o.res.Broken) != 0 || len(e.state().Worktrees) != 0 {
+		t.Fatalf("a create started or left a record: res=%+v states=%+v", o.res, e.state().Worktrees)
+	}
+	if o.res.Outcome != ReapDeadline {
+		t.Errorf("outcome = %s", o.res.Outcome)
 	}
 }
