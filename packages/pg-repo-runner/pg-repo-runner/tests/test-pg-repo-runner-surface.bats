@@ -215,6 +215,28 @@ assert_repos_untouched() {
 
 # ---- green to red ----------------------------------------------------------
 
+@test "a timeout-only red verdict (exit 124) files a P3 bead whose body says it is a timeout" {
+  verify nix-alpha "$ALPHA_SHA" 124
+  [ "$status" -eq 0 ]
+  [ "$(jq -r .timedOut "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = true ]
+  [ "$(bead_count nix-alpha)" -eq 1 ]
+  local b
+  b="$(runner_beads nix-alpha | jq -c '.[0]')"
+  [ "$(jq -r .priority <<<"$b")" = 3 ]
+  [ "$(jq -r '.metadata.runner' <<<"$b")" = pg-repo-runner ]
+  [ "$(jq -r '.metadata.kind' <<<"$b")" = red ]
+  bd_fixture_show_json "$(jq -r .id <<<"$b")" | jq -r '.description' | grep -q 'This verdict is a TIMEOUT'
+}
+
+@test "a red verdict that names a failing check files a P1 bead, not marked as a timeout" {
+  verify nix-alpha "$ALPHA_SHA" 1
+  [ "$status" -eq 0 ]
+  local b
+  b="$(runner_beads nix-alpha | jq -c '.[0]')"
+  [ "$(jq -r .priority <<<"$b")" = 1 ]
+  ! bd_fixture_show_json "$(jq -r .id <<<"$b")" | jq -r '.description' | grep -q 'This verdict is a TIMEOUT'
+}
+
 @test "green to red files exactly one P1 bead with the repo label and the runner metadata" {
   local before
   before="$(bd_fixture_count)"

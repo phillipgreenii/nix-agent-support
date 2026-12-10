@@ -726,6 +726,11 @@ rr_surface_body() {
   local repo="$1" kind="$2" sha="$3" detail="$4" replaces="${5:-}"
   printf 'pg-repo-runner saw a transition on %s: %s (at %s).\n\n' "$repo" "$kind" "$sha"
   [[ -z $detail ]] || printf 'Evidence: %s\n\n' "$detail"
+  if [[ $(rr_surface_priority "$kind" "$detail") != 1 ]]; then
+    printf 'This verdict is a TIMEOUT: the check exceeded its wall-clock cap, and no failing check is named. '
+    printf 'It is filed at a lower priority than a verdict that names a failing check. Re-running the check, '
+    printf 'or finding what made it slow or hung, is the work; there is usually nothing to fix forward.\n\n'
+  fi
   if [[ -n $replaces ]]; then
     printf 'Replaces %s: that bead was closed while the repo was still in this state, and the state is now ' "$replaces"
     printf 'reported at a newer tip (%s). The closed bead is left as it was; this one tracks the newer report.\n\n' "$sha"
@@ -758,7 +763,22 @@ rr_bead_find() {
   rr_bd_norm <<<"$out" | rr_jq -r 'if type == "array" then (.[0].id // empty) else empty end'
 }
 
-# rr_bead_create REPO KIND SHA DETAIL [REPLACES]: files the P1 bead and prints its id.
+# The DETAIL prefix a timeout-only red verdict carries; the one place the priority
+# rule and the verdict writer agree on what "timeout only" means.
+RR_TIMEOUT_DETAIL_PREFIX='check timed out after'
+
+# rr_surface_priority KIND DETAIL: the bead priority. A red verdict that is only a
+# check timeout (no failing check named) is P3: it is not drain work. Everything
+# else, including a red verdict that names a failing check, is P1.
+rr_surface_priority() {
+  if [[ $1 == red && $2 == "$RR_TIMEOUT_DETAIL_PREFIX"* ]]; then
+    printf 3
+  else
+    printf 1
+  fi
+}
+
+# rr_bead_create REPO KIND SHA DETAIL [REPLACES]: files the bead (P1, or P3 for a timeout-only red) and prints its id.
 # Refuses (return 1) without a repo label: a bead with no repo label would be
 # invisible to its owner.
 rr_bead_create() {
@@ -771,7 +791,7 @@ rr_bead_create() {
   # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   meta="$(rr_jq -nc --arg repo "$repo" --arg kind "$kind" --arg sha "$sha" \
     '{runner: "pg-repo-runner", repo: $repo, kind: $kind, sha: $sha}')" || return 1
-  out="$(rr_bd create "$(rr_surface_title "$repo" "$kind" "$sha")" --type task --priority 1 \
+  out="$(rr_bd create "$(rr_surface_title "$repo" "$kind" "$sha")" --type task --priority "$(rr_surface_priority "$kind" "$detail")" \
     --labels "$label" --metadata "$meta" --description "$(rr_surface_body "$repo" "$kind" "$sha" "$detail" "$replaces")" \
     --json 2>/dev/null)" || return 1
   rr_bd_norm <<<"$out" | rr_jq -r 'if type == "array" then .[0].id else .id end // empty'

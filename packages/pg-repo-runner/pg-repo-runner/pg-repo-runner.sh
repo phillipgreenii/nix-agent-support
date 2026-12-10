@@ -437,7 +437,7 @@ act_verify() {
     # window and re-run for the full cap each time); no sibling-override check
     extra="$(rr_jq -c '. + {timedOut: true}' <<<"$extra")" || return 1
     rr_verdict_write "$repo" "$full" check red locked "$started" "$finished" "$rc" "$log" "$extra" || return 1
-    rr_surface_raise "$repo" red "$full" "check timed out after ${cap}s: the check exceeded the cap, hung or slow, not a failing check; exit $rc, log $log" ||
+    rr_surface_raise "$repo" red "$full" "$RR_TIMEOUT_DETAIL_PREFIX ${cap}s: the check exceeded the cap, hung or slow, not a failing check; exit $rc, log $log" ||
       rr_log "surface: raising the red transition failed for $repo@$full"
   elif ((rc == 0)); then
     rr_verdict_write "$repo" "$full" check green locked "$started" "$finished" "$rc" "$log" "$extra" || return 1

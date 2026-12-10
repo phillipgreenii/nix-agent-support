@@ -268,6 +268,20 @@ Bead `pg2-loswfh` (F3). The kernel surfaces TRANSITIONS, never steady states (de
 surfacing", decision D7: a P1 bead per repo plus a notification on transitions; no SwiftBar
 plugin). It is off unless the config carries `[surface] enabled = true`.
 
+### Bead priority
+
+A bead is filed at P1, with one exception: a `red` verdict that is only a check timeout (exit 124,
+the wall-clock cap fired, no failing check named; the `timedOut` verdict) is filed at P3, and its body
+says the verdict is a timeout. A `red` verdict that names a failing check, `diverged`, `needs-relock`
+and `build-red` stay P1. The rule is `rr_surface_priority` in `pg-repo-runner.bash`. Ruling (operator,
+2026-12-10, verbatim): "a timeout should not be a P1 drain, but not being able to land multiple
+branches shoudl be considered a P1 problem."
+
+The second half of the ruling, several branches that cannot land, is OUT OF SCOPE for this runner: it
+verifies tips and files per-repo transitions, but it never lands a branch and holds no record of landing
+attempts, so it cannot see landing fail across branches. Detecting that needs the landing component (the
+integrate-branch landers and the drain that calls them), which owns those outcomes.
+
 | Transition                                   | Raised by                                                 |
 | -------------------------------------------- | --------------------------------------------------------- |
 | `red`: a repo's primary tip fails its check  | `verify` (this version)                                   |
