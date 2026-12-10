@@ -194,7 +194,9 @@ rr_kill_switch_active() {
 # can be had.
 rr_loadavg1() {
   local v=""
-  if [[ -n ${PG_REPO_RUNNER_LOADAVG:-} ]]; then
+  if [[ -n ${PG_REPO_RUNNER_LOADAVG_FILE:-} && -r $PG_REPO_RUNNER_LOADAVG_FILE ]]; then
+    read -r v <"$PG_REPO_RUNNER_LOADAVG_FILE" || true
+  elif [[ -n ${PG_REPO_RUNNER_LOADAVG:-} ]]; then
     v="$PG_REPO_RUNNER_LOADAVG"
   elif [[ -r /proc/loadavg ]]; then
     read -r v _ </proc/loadavg
@@ -563,6 +565,88 @@ rr_verdict_exists() {
   [[ -f $RR_STATE_DIR/verdicts/$1/$2.$3.json ]]
 }
 
+# rr_check_recheck_due REPO SHA: the stored check verdict is a locked red that only
+# timed out and has not been re-checked yet. Such a tip is offered once more, when
+# the load is under the threshold, because a timeout reflects host load, not a
+# failing check. The re-check's own verdict carries recheck = true, so it is the
+# last one: a second timeout is final.
+rr_check_recheck_due() {
+  local f="$RR_STATE_DIR/verdicts/$1/$2.check.json"
+  [[ -f $f ]] || return 1
+  rr_jq -e '.result == "red" and .timedOut == true and .recheck != true' "$f" >/dev/null 2>&1
+}
+
+# --- load during a run ---------------------------------------------------------
+#
+# The admission check reads the load only when a run starts, but a check lasts
+# minutes to an hour. A sampler subshell appends the 1-minute load to a file every
+# PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL seconds (default 30) while the check runs;
+# rr_load_summary folds the samples and the start and end readings into the
+# verdict fields loadMax, maxLoad and loadUnderMax.
+
+# rr_load_sampler_start: starts the sampler. Sets RR_LOAD_SAMPLES and RR_LOAD_PID.
+rr_load_sampler_start() {
+  local interval="${PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL:-30}"
+  [[ $interval =~ ^[0-9]+(\.[0-9]+)?$ ]] || interval=30
+  RR_LOAD_SAMPLES="$(mktemp "${TMPDIR:-/tmp}/pg-repo-runner-load.XXXXXX")" || {
+    RR_LOAD_SAMPLES=""
+    return 0
+  }
+  (
+    # the sleep runs in the background and is waited for, so a TERM ends the sampler
+    # at once (bash defers a trap while a foreground sleep runs)
+    sp=""
+    trap '[[ -z $sp ]] || kill "$sp" 2>/dev/null; exit 0' TERM
+    while :; do
+      if v="$(rr_loadavg1 2>/dev/null)"; then echo "$v" >>"$RR_LOAD_SAMPLES"; fi
+      sleep "$interval" &
+      sp=$!
+      wait "$sp" || true
+    done
+  ) >/dev/null 2>&1 3>&- &
+  RR_LOAD_PID=$!
+}
+
+# rr_load_sampler_stop: stops the sampler (idempotent; also an exit cleanup).
+rr_load_sampler_stop() {
+  if [[ -n ${RR_LOAD_PID:-} ]]; then
+    kill "$RR_LOAD_PID" 2>/dev/null || true
+    wait "$RR_LOAD_PID" 2>/dev/null || true
+    RR_LOAD_PID=""
+  fi
+}
+
+# rr_load_summary LOAD0 LOAD1: prints a JSON object {loadMax, maxLoad, loadUnderMax}
+# over LOAD0, LOAD1 and every sample; removes the sample file. loadUnderMax is true
+# only when every reading was strictly below the threshold (null without a reading).
+rr_load_summary() {
+  local max v top="" topc=-1 c under=true any=false
+  local -a vals=("$1" "$2")
+  max="$(rr_max_load)" || max=""
+  if [[ -n ${RR_LOAD_SAMPLES:-} && -f $RR_LOAD_SAMPLES ]]; then
+    while IFS= read -r v; do vals+=("$v"); done <"$RR_LOAD_SAMPLES"
+  fi
+  for v in "${vals[@]}"; do
+    [[ $v =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
+    any=true
+    c="$(rr_to_centi "$v")"
+    if ((c > topc)); then
+      topc=$c
+      top="$v"
+    fi
+  done
+  [[ -z ${RR_LOAD_SAMPLES:-} ]] || rm -f "$RR_LOAD_SAMPLES"
+  RR_LOAD_SAMPLES=""
+  if [[ $any != true || -z $max ]]; then
+    echo '{"loadMax":null,"maxLoad":null,"loadUnderMax":null}'
+    return 0
+  fi
+  rr_load_admits "$top" "$max" || under=false
+  # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
+  rr_jq -nc --arg t "$top" --arg m "$max" --argjson u "$under" \
+    '{loadMax: ($t | tonumber), maxLoad: ($m | tonumber), loadUnderMax: $u}'
+}
+
 # rr_repo_branch ROOT KEY: the primary branch of KEY, from pn-workspace.toml
 # (repos.<key>.branch), `main` when it names none.
 rr_repo_branch() {
@@ -778,11 +862,13 @@ rr_surface_priority() {
   fi
 }
 
-# rr_bead_create REPO KIND SHA DETAIL [REPLACES]: files the bead (P1, or P3 for a timeout-only red) and prints its id.
+# rr_bead_create REPO KIND SHA DETAIL [REPLACES] [PRIORITY]: files the bead and prints its id.
+# PRIORITY defaults to rr_surface_priority (P3 for a timeout-only red, else P1).
 # Refuses (return 1) without a repo label: a bead with no repo label would be
 # invisible to its owner.
 rr_bead_create() {
-  local repo="$1" kind="$2" sha="$3" detail="$4" replaces="${5:-}" label meta out
+  local repo="$1" kind="$2" sha="$3" detail="$4" replaces="${5:-}" prio="${6:-}" label meta out
+  [[ -n $prio ]] || prio="$(rr_surface_priority "$kind" "$detail")"
   label="$(rr_surface_label "$repo")"
   if [[ -z $label ]]; then
     rr_err "surface: no repo label for '$repo' in surface.repo_labels: no bead is filed"
@@ -791,7 +877,7 @@ rr_bead_create() {
   # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   meta="$(rr_jq -nc --arg repo "$repo" --arg kind "$kind" --arg sha "$sha" \
     '{runner: "pg-repo-runner", repo: $repo, kind: $kind, sha: $sha}')" || return 1
-  out="$(rr_bd create "$(rr_surface_title "$repo" "$kind" "$sha")" --type task --priority "$(rr_surface_priority "$kind" "$detail")" \
+  out="$(rr_bd create "$(rr_surface_title "$repo" "$kind" "$sha")" --type task --priority "$prio" \
     --labels "$label" --metadata "$meta" --description "$(rr_surface_body "$repo" "$kind" "$sha" "$detail" "$replaces")" \
     --json 2>/dev/null)" || return 1
   rr_bd_norm <<<"$out" | rr_jq -r 'if type == "array" then .[0].id else .id end // empty'
@@ -870,7 +956,8 @@ rr_surface_flush() {
   detail="$(rr_jq -r '.detail // ""' <<<"$rec")"
   if [[ -z $bead ]]; then
     if id="$(rr_bead_find "$repo" "$kind")" && [[ -z $id ]]; then
-      id="$(rr_bead_create "$repo" "$kind" "$sha" "$detail" "$(rr_jq -r '.replaces // ""' <<<"$rec")")" || id=""
+      id="$(rr_bead_create "$repo" "$kind" "$sha" "$detail" "$(rr_jq -r '.replaces // ""' <<<"$rec")" \
+        "$(rr_jq -r '.priority // 1' <<<"$rec")")" || id=""
     fi
     if [[ -n ${id:-} ]]; then
       bead="$id"
@@ -905,7 +992,10 @@ rr_surface_flush_repo() {
   done
 }
 
-# rr_surface_raise REPO KIND SHA [DETAIL]: REPO is in a bad state of KIND at SHA.
+# rr_surface_raise REPO KIND SHA [DETAIL] [PRIORITY]: REPO is in a bad state of KIND at SHA.
+# PRIORITY defaults to rr_surface_priority (3 for a check that only timed out, else 1).
+# A later report at priority 1 for an open record raises it (the record and
+# the bead); a report at a lower priority never lowers it.
 # The first report after a clear (or ever) is the TRANSITION: it opens a record
 # and surfaces it (one bead, one notification). A report while the record is
 # already open is a steady state: no bead, no notification; a newer red sha is
@@ -913,8 +1003,9 @@ rr_surface_flush_repo() {
 # newer sha is a NEW transition (one new bead naming the closed one, one
 # notification; the closed bead is never reopened or commented). Returns 2 on a bad argument.
 rr_surface_raise() {
-  local repo="$1" kind="$2" sha="$3" detail="${4:-}" rec last bead now status
+  local repo="$1" kind="$2" sha="$3" detail="${4:-}" prio="" rec last bead now status cur
   rr_surface_enabled || return 0
+  [[ -n $prio ]] || prio="$(rr_surface_priority "$kind" "$detail")"
   rr_valid_key "$repo" && rr_surface_kind_valid "$kind" && rr_valid_sha "$sha" || {
     rr_err "surface: bad arguments: $repo $kind $sha"
     return 2
@@ -929,12 +1020,29 @@ rr_surface_raise() {
   fi
   if [[ "$(rr_jq -r '.state // ""' <<<"$rec")" != open ]]; then
     # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
-    rec="$(rr_jq -nc --arg repo "$repo" --arg kind "$kind" --arg sha "$sha" --arg detail "$detail" --arg now "$now" \
+    rec="$(rr_jq -nc --arg repo "$repo" --arg kind "$kind" --arg sha "$sha" --arg detail "$detail" --arg now "$now" --arg p "$prio" \
       '{repo: $repo, kind: $kind, state: "open", sha: $sha, lastSha: $sha, detail: $detail,
-        bead: "", notified: false, openedAt: $now, updatedAt: $now}')" || return 1
+        bead: "", notified: false, openedAt: $now, updatedAt: $now, priority: ($p | tonumber)}')" || return 1
     rr_surface_store "$repo" "$kind" "$rec" || return 1
     rr_log "surface: $repo $kind: transition at $sha"
   else
+    # a more urgent report (lower number) raises the open record and its bead
+    cur="$(rr_jq -r '.priority // 1' <<<"$rec")"
+    if ((prio < cur)); then
+      bead="$(rr_jq -r '.bead // ""' <<<"$rec")"
+      if [[ -z $bead ]] || rr_bd update "$bead" --priority "$prio" >/dev/null 2>&1; then
+        # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
+        rec="$(rr_jq -c --arg p "$prio" --arg now "$now" '.priority = ($p | tonumber) | .updatedAt = $now' <<<"$rec")"
+        rr_surface_store "$repo" "$kind" "$rec" || return 1
+        rr_log "surface: $repo $kind: raised from P$cur to P$prio${bead:+ (bead $bead)}"
+        if [[ -n $bead ]]; then
+          rr_bd comments add "$bead" "Raised from P$cur to P$prio at $sha. ${detail}" >/dev/null 2>&1 ||
+            rr_log "surface: $repo $kind: could not comment on $bead"
+        fi
+      else
+        rr_log "surface: $repo $kind: could not raise $bead to P$prio"
+      fi
+    fi
     last="$(rr_jq -r '.lastSha // ""' <<<"$rec")"
     if [[ ($kind == red || $kind == build-red) && $sha != "$last" ]]; then
       bead="$(rr_jq -r '.bead // ""' <<<"$rec")"
@@ -952,9 +1060,9 @@ rr_surface_raise() {
       if [[ $status == closed ]]; then
         # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
         rec="$(rr_jq -nc --arg repo "$repo" --arg kind "$kind" --arg sha "$sha" --arg detail "$detail" \
-          --arg now "$now" --arg old "$bead" \
+          --arg now "$now" --arg old "$bead" --arg p "$prio" \
           '{repo: $repo, kind: $kind, state: "open", sha: $sha, lastSha: $sha, detail: $detail,
-            bead: "", notified: false, replaces: $old, openedAt: $now, updatedAt: $now}')" || return 1
+            bead: "", notified: false, replaces: $old, openedAt: $now, updatedAt: $now, priority: ($p | tonumber)}')" || return 1
         rr_surface_store "$repo" "$kind" "$rec" || return 1
         rr_log "surface: $repo $kind: $bead was closed outside the runner; new transition at $sha"
       else
@@ -987,16 +1095,20 @@ rr_surface_resolve() {
   rr_surface_flush "$repo" "$kind"
 }
 
-# rr_surface_green REPO REPOPATH SHA EVIDENCE: a green check verdict at SHA. It
+# rr_surface_green REPO REPOPATH SHA EVIDENCE [RECHECK]: a green check verdict at SHA. It
 # resolves an open red transition when SHA descends from the red tip (a later
 # tip, so the red state is really over); an unrelated green leaves it open.
+# RECHECK = recheck means the green is the re-check of the red tip itself after a
+# timeout: it resolves the transition at that same tip.
 rr_surface_green() {
-  local repo="$1" path="$2" sha="$3" evidence="$4" rec last
+  local repo="$1" path="$2" sha="$3" evidence="$4" recheck="${5:-}" rec last
   rr_surface_enabled || return 0
   rec="$(rr_surface_load "$repo" red)"
   [[ "$(rr_jq -r '.state // ""' <<<"$rec")" == open ]] || return 0
   last="$(rr_jq -r '.lastSha // ""' <<<"$rec")"
-  if [[ $sha != "$last" ]] && rr_git -C "$path" merge-base --is-ancestor "$last" "$sha" 2>/dev/null; then
+  if [[ $recheck == recheck && $sha == "$last" ]]; then
+    rr_surface_resolve "$repo" red "$sha" "$evidence"
+  elif [[ $sha != "$last" ]] && rr_git -C "$path" merge-base --is-ancestor "$last" "$sha" 2>/dev/null; then
     rr_surface_resolve "$repo" red "$sha" "$evidence"
   else
     rr_log "surface: $repo red: green at $sha does not descend from the red tip $last; left open"

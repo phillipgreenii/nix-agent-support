@@ -223,6 +223,8 @@ Files and environment:
                                                 push-audit.jsonl, push-live/<repo>
   PG_ROUTER_ITEM_ID    the item pg-router offers; the roles read the repo from it
   PG_REPO_RUNNER_LOADAVG   replaces the 1-minute load reading (test seam)
+  PG_REPO_RUNNER_LOADAVG_FILE  file whose first line replaces the load reading (test seam; wins over LOADAVG)
+  PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL  seconds between load samples during a check (default 30)
   PG_REPO_RUNNER_MAX_LOAD  replaces the load threshold
   PG_REPO_RUNNER_NCPU      replaces the core count used as the default threshold
   PG_REPO_RUNNER_NIX_BIN   replaces the nix binary (test seam)
@@ -292,7 +294,7 @@ rr_role_exit() {
 # run, 1 to carry on.
 # shellcheck disable=SC2329  # invoked indirectly as "early_$role"
 early_verify() {
-  if rr_verdict_exists "$RR_ITEM_REPO" "$RR_ITEM_SHA" check; then
+  if rr_verdict_exists "$RR_ITEM_REPO" "$RR_ITEM_SHA" check && ! rr_check_recheck_due "$RR_ITEM_REPO" "$RR_ITEM_SHA"; then
     rr_log "exit=0 skipped: a check verdict for $RR_ITEM_REPO@$RR_ITEM_SHA is already stored"
     return 0
   fi
@@ -353,7 +355,7 @@ rr_verify_override() {
 # working tree is never read (the check runs on an immutable git snapshot).
 # shellcheck disable=SC2329  # invoked indirectly as "act_$role"
 act_verify() {
-  local repo="$RR_ITEM_REPO" root branch full tip url log rc cap timedout=0 t0 t1 started finished load0 load1 extra now left cls reason failed n=0 environmental
+  local repo="$RR_ITEM_REPO" root branch full tip url log rc cap timedout=0 t0 t1 started finished load0 load1 extra now left cls reason failed n=0 environmental recheck=0 loadsum
   root="$(rr_cfg '.workspace_root // empty')"
 
   # precheck: the sha exists as a commit
@@ -362,7 +364,11 @@ act_verify() {
     return 0
   fi
   # the full sha is the verdict key (an abbreviated item sha resolves here)
-  if rr_verdict_exists "$repo" "$full" check; then
+  # a locked red that only timed out is checked once more (see rr_check_recheck_due)
+  if rr_check_recheck_due "$repo" "$full"; then
+    recheck=1
+    rr_log "re-check: the stored verdict for $repo@$full only timed out; checking the tip again"
+  elif rr_verdict_exists "$repo" "$full" check; then
     rr_log "skipped: a check verdict for $repo@$full is already stored"
     return 0
   fi
@@ -408,7 +414,11 @@ act_verify() {
   rr_log "check start: nix flake check --keep-going --no-write-lock-file $url (load $load0)"
   rc=0
   cap="$(rr_check_cap "$repo")"
+  # the load is sampled while the check runs, not only at its start and end
+  RR_EXIT_CLEANUP+=(rr_load_sampler_stop)
+  rr_load_sampler_start
   RR_NIX_CAP="$cap" rr_nix_run flake check --keep-going --no-write-lock-file "$url" >"$log" 2>&1 || rc=$?
+  rr_load_sampler_stop
   t1="$(rr_epoch)"
   # 124 is the cap's TERM; 137 is its --kill-after KILL, but a nix killed by a stray
   # SIGKILL also exits 137, so 137 counts as a timeout only once the cap has elapsed
@@ -430,8 +440,12 @@ act_verify() {
   # The duration and the load are the calibration input for thresholds.max_load:
   # the 1-minute load average sampled when the check started and when it ended.
   # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
-  extra="$(rr_jq -nc --argjson d "$((t1 - t0))" --arg l0 "$load0" --arg l1 "$load1" \
-    '{durationS: $d, loadStart: ($l0 | tonumber? // null), loadEnd: ($l1 | tonumber? // null)}')" || return 1
+  loadsum="$(rr_load_summary "$load0" "$load1")" || loadsum='{}'
+  extra="$(rr_jq -nc --argjson d "$((t1 - t0))" --arg l0 "$load0" --arg l1 "$load1" --argjson s "$loadsum" \
+    '{durationS: $d, loadStart: ($l0 | tonumber? // null), loadEnd: ($l1 | tonumber? // null)} + $s')" || return 1
+  if ((recheck)); then
+    extra="$(rr_jq -c '. + {recheck: true}' <<<"$extra")" || return 1
+  fi
   if ((timedout)); then
     # a hung or slow check is red, not error (error would be re-offered every retry
     # window and re-run for the full cap each time); no sibling-override check
@@ -443,7 +457,8 @@ act_verify() {
     rr_verdict_write "$repo" "$full" check green locked "$started" "$finished" "$rc" "$log" "$extra" || return 1
     # surfacing never changes the exit status of the run: a failure stays owed
     rr_surface_green "$repo" "$RR_REPO_PATH" "$full" \
-      "Green verdict for $repo@$full (nix flake check, finished $finished, log $log). This tip descends from the red one." ||
+      "Green verdict for $repo@$full (nix flake check, finished $finished, log $log). $( ((recheck)) && echo 'This is the re-check of the tip whose check timed out.' || echo 'This tip descends from the red one.')" \
+      "$( ((recheck)) && echo recheck)" ||
       rr_log "surface: green handling failed for $repo@$full"
   elif rr_locked_enospc_only "$log" && n="$(rr_enospc_attempts_bump "$repo" "$full")" && ((n <= $(rr_enospc_retries))); then
     # environmental: the disk was full and no check attribute failed. No verdict is
@@ -864,7 +879,7 @@ run_role() {
 # Returns 1, after logging "tips: FAILED '<key>': <reason>", when the repo cannot
 # be read (not a plain key, not in pn-workspace.toml, path check, branch, ref).
 tips_one() {
-  local key="$1" branch tip rc left
+  local key="$1" branch tip rc left load max
   if ! rr_valid_key "$key"; then
     rr_log "tips: FAILED '$key': not a plain repo key"
     return 1
@@ -890,9 +905,13 @@ tips_one() {
   RR_TIP_SHA="$tip"
   if rr_verdict_exists "$key" "$tip" check; then
     RR_TIP_UNV=0
-    return 0
+    # a tip whose check only timed out is offered once more, but only while the
+    # load is under the threshold (a declined item would hold the queue)
+    rr_check_recheck_due "$key" "$tip" || return 0
+    load="$(rr_loadavg1)" && max="$(rr_max_load)" && rr_load_admits "$load" "$max" || return 0
+  else
+    RR_TIP_UNV=1
   fi
-  RR_TIP_UNV=1
   # inside the verify throttle window nothing is emitted: an offered item would be
   # settled without a check, and a still-unverified tip is not a failure
   if left="$(rr_check_throttle_wait "$key")"; then

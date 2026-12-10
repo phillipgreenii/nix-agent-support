@@ -154,6 +154,10 @@ make_nix_shim() {
   cat >"$TEST_DIR/nix-shim" <<EOF
 #!$BASH
 echo "\$*" >>"$TEST_DIR/nix.argv"
+# \$TEST_DIR/nix.sleep: seconds to run (over the cap = a timeout); \$TEST_DIR/nix.load: a load to
+# publish through the PG_REPO_RUNNER_LOADAVG_FILE seam while running
+if [[ -f "$TEST_DIR/nix.load" ]]; then cp "$TEST_DIR/nix.load" "$TEST_DIR/loadavg"; fi
+if [[ -f "$TEST_DIR/nix.sleep" ]]; then sleep "\$(cat "$TEST_DIR/nix.sleep")"; fi
 exit "\$(cat "$TEST_DIR/nix.exit")"
 EOF
   chmod +x "$TEST_DIR/nix-shim"
@@ -615,4 +619,105 @@ lib() {
   [ "$(bead_count nix-beta)" -eq 1 ]
   [ "$(notifications)" -eq 1 ]
   [ -z "$(comments_of "$id")" ]
+}
+
+# ---- timeouts: P3, the load during the run, the re-check ----------------------
+
+# timeout_verify: a check that runs 3s under a 1s cap (a timeout, exit 124).
+timeout_verify() {
+  echo 3 >"$TEST_DIR/nix.sleep"
+  echo 1 >"$TEST_DIR/nix.exit"
+  PG_REPO_RUNNER_CHECK_TIMEOUT=1 PG_ROUTER_ITEM_ID="nix-alpha@$ALPHA_SHA" run "${RUNNER[@]}" verify
+}
+
+# recheck_verify EXIT: the re-check of the tip: a quick check that ends with EXIT.
+recheck_verify() {
+  rm -f "$TEST_DIR/nix.sleep"
+  echo "$1" >"$TEST_DIR/nix.exit"
+  PG_ROUTER_ITEM_ID="nix-alpha@$ALPHA_SHA" run "${RUNNER[@]}" verify
+}
+
+bead_priority() { runner_beads nix-alpha | jq -r '.[0].priority'; }
+
+@test "a check that times out files its bead at P3, a named failure still at P1" {
+  timeout_verify
+  [ "$status" -eq 0 ]
+  [ "$(jq -r .timedOut "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = true ]
+  [ "$(bead_count nix-alpha)" -eq 1 ]
+  [ "$(bead_priority)" = 3 ]
+  [ "$(record nix-alpha red | jq -r .priority)" = 3 ]
+  rm -rf "$STATE/verdicts" "$STATE/surface"
+  local id
+  for id in $(runner_beads nix-alpha | jq -r '.[].id'); do bd -C "$TDIR" close "$id" >/dev/null; done
+  rm -f "$TEST_DIR/nix.sleep"
+  verify nix-alpha "$ALPHA_SHA" 1
+  [ "$status" -eq 0 ]
+  [ "$(runner_beads nix-alpha | jq -r 'map(select(.status == "open"))[0].priority')" = 1 ]
+}
+
+@test "every check verdict records whether the load stayed under max_load for the whole run" {
+  # green and under: the start, sample and end readings are all below 11.0
+  verify nix-alpha "$ALPHA_SHA" 0
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '[.loadUnderMax, (.maxLoad == 11)]' "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = '[true,true]' ]
+  rm -rf "$STATE/verdicts"
+  # the load rises during the run (the shim publishes it through the file seam): green, over
+  echo 0.5 >"$TEST_DIR/loadavg"
+  echo 50.5 >"$TEST_DIR/nix.load"
+  echo 1 >"$TEST_DIR/nix.sleep"
+  PG_REPO_RUNNER_LOADAVG_FILE="$TEST_DIR/loadavg" PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL=0.1 verify nix-alpha "$ALPHA_SHA" 0
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '[.loadUnderMax, .loadMax]' "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = '[false,50.5]' ]
+  # red carries it too
+  rm -rf "$STATE/verdicts"
+  echo 0.5 >"$TEST_DIR/loadavg"
+  PG_REPO_RUNNER_LOADAVG_FILE="$TEST_DIR/loadavg" PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL=0.1 verify nix-alpha "$ALPHA_SHA" 1
+  [ "$(jq -c '[.result, .loadUnderMax]' "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = '["red",false]' ]
+}
+
+@test "after a timeout, tips offers the tip again only while the load is under max_load" {
+  timeout_verify
+  [ "$status" -eq 0 ]
+  PG_REPO_RUNNER_LOADAVG=50 run --separate-stderr "${RUNNER[@]}" tips --repo nix-alpha
+  [ -z "$output" ]
+  PG_REPO_RUNNER_LOADAVG=0.5 run --separate-stderr "${RUNNER[@]}" tips --repo nix-alpha
+  [[ $output == *"nix-alpha@$ALPHA_SHA"* ]]
+}
+
+@test "re-check green closes the P3 bead" {
+  timeout_verify
+  local id
+  id="$(runner_beads nix-alpha | jq -r '.[0].id')"
+  recheck_verify 0
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '[.result, .recheck] | @csv' "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = '"green",true' ]
+  [ "$(bd_fixture_show_json "$id" | jq -r .status)" = closed ]
+  comments_of "$id" | grep -q "re-check"
+  [ "$(record nix-alpha red | jq -r .state)" = clear ]
+}
+
+@test "re-check failure raises the bead to P1" {
+  timeout_verify
+  local id
+  id="$(runner_beads nix-alpha | jq -r '.[0].id')"
+  recheck_verify 1
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.timedOut // false' "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = false ]
+  [ "$(bead_count nix-alpha)" -eq 1 ]
+  [ "$(bd_fixture_show_json "$id" | jq -r .priority)" = 1 ]
+  [ "$(record nix-alpha red | jq -r .priority)" = 1 ]
+  comments_of "$id" | grep -q "Raised from P3 to P1"
+}
+
+@test "a second timeout leaves the bead at P3 and is final" {
+  timeout_verify
+  [ "$status" -eq 0 ]
+  timeout_verify
+  [ "$status" -eq 0 ]
+  [ "$(jq -r .recheck "$STATE/verdicts/nix-alpha/$ALPHA_SHA.check.json")" = true ]
+  [ "$(bead_priority)" = 3 ]
+  [ "$(bead_count nix-alpha)" -eq 1 ]
+  # no third offer
+  PG_REPO_RUNNER_LOADAVG=0.5 run --separate-stderr "${RUNNER[@]}" tips --repo nix-alpha
+  [ -z "$output" ]
 }

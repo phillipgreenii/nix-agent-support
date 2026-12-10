@@ -279,8 +279,15 @@ branches shoudl be considered a P1 problem."
 
 The second half of the ruling, several branches that cannot land, is OUT OF SCOPE for this runner: it
 verifies tips and files per-repo transitions, but it never lands a branch and holds no record of landing
-attempts, so it cannot see landing fail across branches. Detecting that needs the landing component (the
-integrate-branch landers and the drain that calls them), which owns those outcomes.
+attempts, so it cannot see landing fail across branches. That signal is not part of the runner.
+
+A check verdict (green or red, timeout or not) records `loadMax`, `maxLoad` and `loadUnderMax`: the
+highest 1-minute load seen over the whole run (start, end and a sample every
+`PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL` seconds, default 30) against `thresholds.max_load`, and whether
+every reading stayed under it. A timeout reflects host load, so a locked red that only timed out is
+offered once more by `tips` while the load is under `max_load`, and `verify` re-checks the same tip
+(the new verdict carries `recheck: true`): green closes the P3 bead, a failure that names a check raises
+the bead to P1, and a second timeout is final and leaves it at P3.
 
 | Transition                                   | Raised by                                                 |
 | -------------------------------------------- | --------------------------------------------------------- |
