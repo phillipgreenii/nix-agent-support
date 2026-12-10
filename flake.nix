@@ -918,6 +918,9 @@
         # The alert contract checks C1 to C8 (checks.<system>.alert-contract-c1 .. -c8) over the native
         # rule files this repo registers.
         inputs.phillipgreenii-nix-base.flakeModules.alert-contract
+        # The host-sleep check (checks.<system>.alert-host-sleep): every alert rule declares a sleep_class
+        # and carries the gate or bridge that class needs (docs/alert-host-sleep.md in nix-repo-base).
+        inputs.phillipgreenii-nix-base.flakeModules.alert-host-sleep
         # The pre-commit hook definitions. Edits to hooks.nix and the files it
         # lists in `stampPaths` change the hooks; edits to this file do not.
         ./hooks.nix
@@ -937,6 +940,44 @@
           "pg-claude-code-recorder"
           "pg-claude-control"
         ];
+      };
+
+      # What the host-sleep check reads: every `grafana/alerting/` rule file under ./packages (resolved at
+      # eval time, so a new package is checked with no change here), the recorder's native Prometheus and
+      # Loki rules, and the promtool cases of H8 under ./packages.
+      phillipgreenii.alertHostSleep = {
+        repo = "nix-agent-support";
+        ruleRoots = [ ./packages ];
+        prometheusRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/rules.yaml ];
+        lokiRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml ];
+        testRoots = [ ./packages ];
+        # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
+        # pg_router_source_last_success_age_seconds is computed on pg-router's awake clock
+        # (pg-router/internal/metrics/metrics.go:1992-1999). pg_router_listener_oldest_pending_age_seconds is
+        # NOT listed: its help text says it is measured "from the event's own stamped time" (metrics.go:1111),
+        # so it does grow across a sleep.
+        monotonicAges = [ "pg_router_source_last_success_age_seconds" ];
+        # Router-cadenced metrics: while pg-router backs producer load off on purpose they stop moving, so a
+        # non-event rule reading one carries this clause (the 11 rules that carry it today). Incidental
+        # metrics a rule only mentions (pg_desk_liveness, pg_desk_pr_lane_mode) are not listed.
+        causes.producer-backoff = {
+          metrics = [
+            "pg_router_source_last_success_age_seconds"
+            "pg_desk_dashboard_stale"
+            "pg_desk_sources_stale"
+            "pg_desk_ingest_failed_oldest_age_seconds"
+            "pg_desk_oldest_orphan_read_age_seconds"
+            "pg_desk_focus_oldest_pending_bead_age_seconds"
+            "pg_desk_consumer_lag"
+            "pg_connector_issue_jira_consumer_oldest_unacked_age_seconds"
+            "pg_connector_github_consumer_oldest_unacked_age_seconds"
+            "pg_repo_runner_tips_last_run_timestamp_seconds"
+          ];
+          clause = "unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)";
+        };
+        counterReplacements.pg_router_requirement_blocked_total = "pg_router_requirement_blocked_seconds_total";
+        # One waiver: the recorder's heartbeat rule (H3 self-liveness, prometheus-self-liveness is circular).
+        waiverCeiling = 1;
       };
 
       # pg-test-runner rewiring (bead pg2-0ppig): the per-module `nix build`
