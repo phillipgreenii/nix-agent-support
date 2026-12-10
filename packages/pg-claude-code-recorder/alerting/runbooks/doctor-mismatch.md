@@ -2,7 +2,7 @@
 
 ## What it means
 
-The doctor reports mismatched files, or its last completed cycle is more than 2 days old (`pg-ccrec-doctor-mismatch`, critical). The doctor compares the recorder copies with the source files; a mismatch means the archive differs from what Claude Code wrote. The rule also fires when the doctor gauge has been absent for 10 minutes (the no-data form).
+The doctor reports mismatched files, or its last completed cycle is more than 8 days old (`pg-ccrec-doctor-mismatch`, critical). The doctor compares the recorder copies with the source files; a mismatch means the archive differs from what Claude Code wrote. The rule also fires when the doctor gauge has been absent for 10 minutes (the no-data form).
 
 ## Where to check
 

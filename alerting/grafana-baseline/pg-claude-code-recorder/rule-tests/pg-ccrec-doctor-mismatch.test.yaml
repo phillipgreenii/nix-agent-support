@@ -47,7 +47,7 @@ tests:
       - eval_time: 7d
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts: []
-      - eval_time: 192h
+      - eval_time: 193h
         alertname: pg-ccrec-doctor-mismatch
         exp_alerts:
           - exp_labels:
