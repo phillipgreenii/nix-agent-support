@@ -275,15 +275,15 @@ flowchart TD
 
 Who may use which verb:
 
-| Verb            | Agent responder                                                                        | Triager                                                         | Operator      |
-| --------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------- |
-| Respond         | Yes                                                                                    | Yes                                                             | Yes           |
-| Ask for context | Yes                                                                                    | Yes                                                             | Yes           |
-| Hand up         | Yes                                                                                    | Yes                                                             | No rung above |
-| Decline         | No: it hands up                                                                        | No: it hands up                                                 | Yes           |
-| Send back       | No                                                                                     | Yes                                                             | Yes           |
-| Not now         | No: it hands up                                                                        | Yes, within the existing limits on automated deferrals          | Yes           |
-| Cancel the work | Only for a moot premise (the existing exit) or after the last decline (see "Resuming") | Only when the evidence shows the work is moot or done, as today | Yes           |
+| Verb            | Agent responder                             | Triager                                                         | Operator      |
+| --------------- | ------------------------------------------- | --------------------------------------------------------------- | ------------- |
+| Respond         | Yes                                         | Yes                                                             | Yes           |
+| Ask for context | Yes                                         | Yes                                                             | Yes           |
+| Hand up         | Yes                                         | Yes                                                             | No rung above |
+| Decline         | No: it hands up                             | No: it hands up                                                 | Yes           |
+| Send back       | No                                          | Yes                                                             | Yes           |
+| Not now         | No: it hands up                             | Yes, within the existing limits on automated deferrals          | Yes           |
+| Cancel the work | Only for a moot premise (the existing exit) | Only when the evidence shows the work is moot or done, as today | Yes           |
 
 A refusal is the operator's to give. A triager that would refuse an action hands the request up
 with its reasoning; one that knows the answer is "do it differently" gives that as a response.
@@ -310,11 +310,12 @@ What is folded depends on how the request ended:
 - `answered` and `done` are folded as above. A closed request with no `resolution` (a bare close,
   which the design does not support) is read as `answered`, and its close reason is folded.
 - `declined` is folded as a decision: the notes line records the refusal and its reason, and the
-  agent looks for another way. When there is none, the decline is the changed context that permits
-  a new request: the agent files one, on the operator rung, that recounts what was asked and why it
-  was refused, and offers cancelling the work as one of its options. That request is the last. When
-  it is declined too, the agent MUST NOT file again: it closes the work bead through the helper's
-  cancel verb, with both refusals as the reason. The operator can reopen the bead.
+  agent looks for another way. When there is none, the agent cannot make progress, and it does what
+  any agent that cannot make progress does: it files a new support-request (operator, 2026-12-09).
+  That request is not the refused ask again. It describes the situation: what was asked, why it was
+  refused, and that the agent sees no way forward. The response may be to cancel the work, to take
+  a different direction, or something else. There is no special case and no limit on such requests,
+  and an agent never closes a work bead because a request was refused.
 - `withdrawn` carries no response. It is not counted as waiting, and nothing is folded.
 
 **Where the fold check lives.** Folding is part of the bead lifecycle, so the rule is written once,
@@ -834,6 +835,17 @@ Both follow-up interfaces fit without further design changes:
 - A test that needs a real `bd` is an integration test; unit tests use a fake.
 - A general dependency capability for the connector, whose dependencies have types, is wanted but
   is not part of this work. The helper runs `bd` in a triager's session.
+- Only the operator refuses a request; an agent or a triager that would refuse hands it up
+  (2026-12-09).
+- An agent left with no way forward after a refusal files a new request that describes the
+  situation, as any stuck agent does. It is not the refused ask again, and the response may be to
+  cancel the work, to take a different direction, or something else (2026-12-09).
+- The second tracker's triager reads preserved work from the branch the request names, with
+  read-only git commands; the handler's worktree lookup is not changed (2026-12-09).
+- A session without the helper does not claim a support-request, and releases unchanged a work bead
+  that has a response it has not folded (2026-12-09).
+- A failed ask triggers a best-effort rollback of the asks already filed for that stop; the agent
+  passes the ids, and the repeat check ignores withdrawn requests (2026-12-09).
 
 ## Calls made by the author, for the operator to check
 
@@ -860,11 +872,7 @@ Both follow-up interfaces fit without further design changes:
 - The split role's "cannot be split" outcome moves with the other code-written stops, not in this
   project.
 - The names `folded_requests` (a JSON array of ids), `filed_by` and `responder`.
-- A stop is filed whole where it can be: a failed ask triggers a best-effort rollback of the asks
-  already filed for that stop, the agent passes the ids, and the repeat check ignores withdrawn
-  requests.
-- What is folded for each `resolution`, and the one new request a decline permits when it leaves
-  no other way.
+- What is folded for each `resolution`.
 - The release step releases when the work bead has any open blocking edge, and does not otherwise.
 - A session does not claim a request it filed itself.
 - Bead grooming folds when it starts on a bead, and skips a bead with an open request.
@@ -878,15 +886,9 @@ Both follow-up interfaces fit without further design changes:
 - The not-now verb takes an absolute UTC time.
 - A request is filed in the tracker of the bead it blocks.
 - The new ADR supersedes parts of the earlier escalation ADRs, and does not only extend them.
-- Who may use which verb: only the operator declines; an agent responder responds, asks for context
-  or hands up; the triager may also send back and defer; an agent or the triager cancels work only
-  on the evidence named in the table.
-- After a decline the agent's one new request offers cancelling the work, and when that is declined
-  too the agent closes the work bead with both refusals as the reason.
-- A session without the helper does not claim a support-request, and releases unchanged a work bead
-  that has a response it has not folded.
-- The second tracker's triager reads preserved work from the branch the request names, with
-  read-only git commands; the handler's worktree lookup is not changed.
+- Who may use the other verbs: an agent responder responds, asks for context or hands up; the
+  triager may also send back and defer; an agent or the triager cancels work only on the evidence
+  named in the table.
 - The helper is its own command and follows ADR 0135's two conventions for drain verbs (the
   `outcome=` first line, and no free text on a flag); it has an amend verb that only appends.
 - A splittable fault: the triager labels the work bead for split review before it closes the
