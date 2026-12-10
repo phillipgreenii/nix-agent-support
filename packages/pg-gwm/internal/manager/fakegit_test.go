@@ -48,6 +48,10 @@ type fakeGit struct {
 	// statusErr, when set, is returned by every Unsaved and Preserve call
 	// instead of the timeout (a held index.lock, for one).
 	statusErr atomic.Pointer[error]
+	// cleanErr and switchErr, when set, are returned by Clean and Switch
+	// (before they change anything).
+	cleanErr  atomic.Pointer[error]
+	switchErr atomic.Pointer[error]
 	// blockCreate makes Create leave a half-made directory and wait for its
 	// context to end, as a git worktree add killed at the reap deadline does.
 	blockCreate atomic.Bool
@@ -373,6 +377,9 @@ func (f *fakeGit) Create(ctx context.Context, dir string, b provision.BranchSpec
 }
 
 func (f *fakeGit) Switch(_ context.Context, dir string, b provision.BranchSpec, runHook bool) error {
+	if p := f.switchErr.Load(); p != nil {
+		return *p
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.switches = append(f.switches, runHook)
@@ -385,6 +392,9 @@ func (f *fakeGit) Switch(_ context.Context, dir string, b provision.BranchSpec, 
 }
 
 func (f *fakeGit) Clean(_ context.Context, dir string, keep []string) error {
+	if p := f.cleanErr.Load(); p != nil {
+		return *p
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	kept := map[string]bool{".git": true}

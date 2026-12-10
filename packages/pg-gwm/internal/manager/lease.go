@@ -498,12 +498,12 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 		}
 		if m.Cfg.Clean {
 			if err := m.Prov.Clean(ctx, p.w.Path, m.Cfg.KeepList); err != nil {
-				return m.fail(ctx, p, err)
+				return m.failOrDecline(ctx, p, err)
 			}
 		}
 		runHook := m.Cfg.ReuseHookPolicy != "skip"
 		if err := m.Prov.Switch(ctx, p.w.Path, p.spec, runHook); err != nil {
-			return m.fail(ctx, p, err)
+			return m.failOrDecline(ctx, p, err)
 		}
 		m.phase(ctx, "switch", t0)
 	} else {
@@ -587,6 +587,17 @@ func (m *Manager) lockDetached(ctx context.Context) (*state.Locked, context.Canc
 		return nil, nil, err
 	}
 	return lk, cancel, nil
+}
+
+// failOrDecline handles a Clean or Switch failure on a reused worktree. A held
+// lock file or a git timeout clears by itself and the prior work is already
+// preserved, so the worktree goes back to its prior status, as decline does,
+// and the requester retries; any other failure marks it broken.
+func (m *Manager) failOrDecline(ctx context.Context, p *plan, err error) (Record, error) {
+	if transient(err) && ctx.Err() == nil {
+		return m.decline(ctx, p, err)
+	}
+	return m.fail(ctx, p, err)
 }
 
 // decline puts a worktree the lease took back to the status it had, because
