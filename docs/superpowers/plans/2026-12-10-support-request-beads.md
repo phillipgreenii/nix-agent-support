@@ -114,22 +114,22 @@ Two more choices of that second kind are not in the table because they need a se
   `--meta filed_by=conversion`, and refuses `human` and `escalated` as `--label` values, because
   the rung flag owns them.
 
-| Decision                    | Choice                                                                                                                                                                                                                                                                        |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Helper name and home        | `support-request`, a Go command in `packages/support-request` with its own module. It follows `hand-to-human` and `handoff-create` in delivery (home module, enable flag, tldr page, `--bd-dir`, read-backs) and `pb` in language, because it has 18 verbs and ordering logic |
-| Reconcile command           | `bd-reconcile-types`, bash, in `packages/bd-reconcile-types`, built like the two existing helpers                                                                                                                                                                             |
-| The fold count on the probe | A `fold=<n>` pair appended to the first line of `pb drain show --probe` and of the claimed line of `pb drain claim-next`; `fold=unknown` when `bd` fails                                                                                                                      |
-| Triage completion           | For `close-or-triage`, a bead that is open with an open `blocks` blocker, or deferred to a future time, is a finished dispatch                                                                                                                                                |
-| Isolating a claimed request | None. The respond branch creates no worktree and no lease; a response that needs a repository reads it by path                                                                                                                                                                |
-| Rule identifiers            | `SR-1` to `SR-13`, in a new `references/support-requests.md` of the `beads-lifecycle` skill                                                                                                                                                                                   |
-| Conversion                  | `pb convert-stops prepare` and `report`, the command `/pb:convert-stops` and the agent `pb:convert-batch-worker`; batches of 10; the dry run covers the first batch only                                                                                                      |
-| Landing order for step 3    | Responder-side changes land first and filer-side changes last, with dependency edges between the packets, so any apply in between leaves a consistent system. This replaces the design's single landing of rules, skills and prompts, which drain agents cannot do            |
-| Operator applies            | Two: apply A after phases 1 and 2, apply B after phase 3 and Task 25. The filer-side packets of phase 3 are gated on apply A                                                                                                                                                  |
-| Rollout step 5 (removals)   | Nothing is removed by this plan. The design keeps every old path until the follow-up for code-written stops lands. The last task files one removal bead blocked by that follow-up                                                                                             |
-| The shared case table       | Two byte-identical copies, one per Go module, and a check that fails when they differ. One file cannot be read by both unit suites, because each suite's nix source is its own package directory                                                                              |
-| Who may run which verb      | The tool approver is the one policy point: it approves the helper's verbs for every session and abstains on `decline` in an unattended session. Roles get the helper on their `PATH` and no per-role grant for it                                                             |
-| The triagers' fold step     | The two escalation triagers are granted the `Skill` tool for the `beads-lifecycle` skill, so their prompts can point at the fold rule as the design requires; today they cannot load any skill                                                                                |
-| The dry-run report          | It reaches the operator as a `question` support-request on the `human` rung, which is the model this project builds                                                                                                                                                           |
+| Decision                    | Choice                                                                                                                                                                                                                                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Helper name and home        | `support-request`, a Go command in `packages/support-request` with its own module. It follows `hand-to-human` and `handoff-create` in delivery (home module, enable flag, tldr page, `--bd-dir`, read-backs) and `pb` in language, because it has 18 verbs and ordering logic                                                 |
+| Reconcile command           | `bd-reconcile-types`, bash, in `packages/bd-reconcile-types`, built like the two existing helpers                                                                                                                                                                                                                             |
+| The fold count on the probe | A `fold=<n>` pair appended to the first line of `pb drain show --probe` and of the claimed line of `pb drain claim-next`; `fold=unknown` when `bd` fails                                                                                                                                                                      |
+| Triage completion           | For `close-or-triage`, a bead that is open with an open `blocks` blocker, or deferred to a future time, is a finished dispatch                                                                                                                                                                                                |
+| Isolating a claimed request | None. The respond branch creates no worktree and no lease; a response that needs a repository reads it by path                                                                                                                                                                                                                |
+| Rule identifiers            | `SR-1` to `SR-13`, in a new `references/support-requests.md` of the `beads-lifecycle` skill                                                                                                                                                                                                                                   |
+| Conversion                  | `pb convert-stops prepare` and `report`, the command `/pb:convert-stops` and the agent `pb:convert-batch-worker`; batches of 10; the dry run covers the first batch only                                                                                                                                                      |
+| Landing order for step 3    | Responder-side changes land first and filer-side changes last, with dependency edges between the packets, so any apply in between leaves a consistent system. This replaces the design's single landing of rules, skills and prompts, which drain agents cannot do                                                            |
+| Operator applies            | Two: apply A after phases 1 and 2, apply B after phase 3 and Task 25. The filer-side packets of phase 3 are gated on apply A                                                                                                                                                                                                  |
+| Rollout step 5 (removals)   | Nothing is removed by this plan. The design keeps every old path until the follow-up for code-written stops lands. The last task files one removal bead blocked by that follow-up                                                                                                                                             |
+| The shared case table       | Two byte-identical copies, one per Go module, and a check that fails when they differ. One file cannot be read by both unit suites, because each suite's nix source is its own package directory                                                                                                                              |
+| Who may run which verb      | The tool approver is the one policy point: it approves the helper's verbs for every session and abstains on `decline` in every session, so an attended session's `decline` goes to the operator's permission prompt and an unattended session's is refused. Roles get the helper on their `PATH` and no per-role grant for it |
+| The triagers' fold step     | The two escalation triagers are granted the `Skill` tool for the `beads-lifecycle` skill, so their prompts can point at the fold rule as the design requires; today they cannot load any skill                                                                                                                                |
+| The dry-run report          | It reaches the operator as a `question` support-request on the `human` rung, which is the model this project builds                                                                                                                                                                                                           |
 
 ## Rollout and gates
 
@@ -245,6 +245,10 @@ call).
 | `withdraw`    | `--request ID`, `--responder agent\|triager\|operator`, `--reason-file` (optional)                                                                                                                                                                                | `outcome=withdrawn ids=<csv>`                                                      |
 | `cancel-work` | `--bead ID`, `--responder agent\|triager\|operator`, `--reason-file`                                                                                                                                                                                              | `outcome=cancelled bead=<id> withdrawn=<csv> kept=<csv> forced=yes\|no`            |
 | `amend`       | `--request ID`, then either `--append --by filer\|agent\|triager\|operator --heading added-context\|findings\|send-back --text-file`, or `--replace` with the body flags of `file` (`--title-file` optional; the kind does not change)                            | `outcome=amended id=<id> form=append\|replace`                                     |
+
+**Labels a caller may pass.** On `file` and `ask-context`, `--label human` and `--label escalated`
+are `outcome=usage` (the rung flag owns them), and `--label attention` is `outcome=usage` unless the
+call also carries `--meta filed_by=conversion`.
 
 **Failure lines that carry rollback results.** A failed create in `file` or a failed edge in
 `add-bead` prints
@@ -472,7 +476,9 @@ flags and the three outcomes.
 
 **Rules:**
 
-- An empty `Dir` means plain `bd`; a non-empty one means `bd -C <dir>` on every call.
+- An empty `Dir` means plain `bd`; a non-empty one means `bd -C <dir>` on every call, with
+  `BEADS_DIR` removed from the child's environment, so that an inherited tracker (a pool session's
+  handler exports one) cannot win over the flag. Task 7 pins this against the real `bd`.
 - `Blockers` decodes each record's `id`, `issue_type`, `status` and `labels`. No existing code reads
   an issue type from this listing, so the key name is an expectation that Task 7 pins against the
   real `bd`; when a record carries no type, the client reads it with one `bd show`.
@@ -513,8 +519,9 @@ flags and the three outcomes.
       `--label attention` is one without `--meta filed_by=conversion`; an unregistered type prints `outcome=unregistered` with the
       runbook path, exit 6, and no `create` call; a bead the tracker does not hold prints
       `outcome=not-found`, exit 4, no write, and with `--bd-dir` set no call lacks `-C`; a failed
-      create with two `--stop-filed` ids closes both as `withdrawn` and reports them; a rollback
-      close that fails lists the id under `stranded`; a read-back mismatch prints
+      create with two `--stop-filed` ids closes both as `withdrawn` and reports them; a
+      `--stop-filed` id that is already closed is not closed again and is listed under `kept`; a
+      rollback close that fails lists the id under `stranded`; a read-back mismatch prints
       `outcome=mismatch stage=readback`, exit 4; the first line is printed before the non-zero exit;
       `--json` output parses.
 - [ ] **Step 4: tests of `release`** (`cmd/support-request/release_test.go`): an open blocker gives
@@ -720,7 +727,10 @@ flags and the three outcomes.
       compared byte-for-byte, Review Focus 2); `close reason is the response` (`pending --json`
       returns it); `not-now hides and wakes` (`defer_until` reads back as written);
       `hand-up through the real hand-to-human` (`--from triager --bd-dir`: the request ends with
-      `human` and `attention` and without `escalated`); `unregistered tracker is refused` (exit 6).
+      `human` and `attention` and without `escalated`); `unregistered tracker is refused` (exit 6);
+      `--bd-dir wins over an inherited BEADS_DIR` (with `BEADS_DIR` naming a second fixture
+      tracker, `file --bd-dir <first>` creates the request in the first and nothing in the second;
+      this one test sets the variable the fixture otherwise scrubs).
 - [ ] **Step 2: verify.** Build `integration-checks.support-request-integration-tests` in the
       background. A failing test here is a finding about `bd`, not a test to weaken: stop and report
       it, because a rule of phase 3 relies on it.
@@ -754,11 +764,15 @@ flags and the three outcomes.
   command on `PATH`, its tldr page, and the append
   `phillipgreenii.programs.beads.customTypes = [ "support-request" ]`.
 - Produces: the tool approver's live decision for `support-request`: approve a call whose verb and
-  flags are the helper's; abstain on an unknown verb or flag; abstain on `decline` when the session
-  is unattended. This is the plan's one policy point for who may run the helper (see "Decisions this
-  plan makes").
+  flags are the helper's; abstain on an unknown verb or flag; abstain on `decline` in every session.
+  This is the plan's one policy point for who may run the helper (see "Decisions this plan makes").
 
 **Rules:**
+
+- Operator ruling (Phillip, 2026-12-10), verbatim: "approve everywhere except when declining.
+  decline will be abstained". The rule MUST NOT read whether the session is attended: an abstain
+  leaves `decline` to the session's own permission handling, which prompts the operator in an
+  attended session and refuses in an unattended one, because no role holds a grant for the helper.
 
 - The plugins declare `uses`, never `requires`, so the lifecycle skill still loads where the helper
   is absent and the degraded exit applies.
@@ -770,7 +784,7 @@ flags and the three outcomes.
       `programs.tldr.enable`. Register it as `checks.<system>.test-support-request-hm`.
 - [ ] **Step 2: tool-approver tests**: `support-request file --blocks x --kind question --title-file <tmp> …`
       is approved; each verb family has one approved case; an unknown verb and an unknown flag
-      abstain; `decline` is approved in an attended session and abstains in an unattended one; the
+      abstain; `decline` abstains in an attended session and in an unattended one; the
       schema-parity test covers the new rule.
 - [ ] **Step 3: implement** the module, the rule, the registrations and the tldr page (one example
       per verb family: file and release; respond; pending and fold).
@@ -897,7 +911,7 @@ Follows Task 9 in the chain.
   each open support-request that blocks no open bead.
 - Produces: `pb unstick withdraw-orphans --workdir DIR --actor ID [--root DIR]`, which resolves the
   tracker root exactly as `pb unstick prepare` does (`--root`, else the same defaults), runs
-  `support-request withdraw --request <id> --responder agent --bd-dir <root> --actor <id>` for each
+  `support-request withdraw --request <id> --responder agent --bd-dir <root> --actor <actor>` for each
   id of that section, and prints `outcome=withdrawn count=<n> refused=<csv> failed=<csv>`, or
   `outcome=skipped reason=no-helper` when the helper is not on `PATH`.
 
@@ -1123,9 +1137,11 @@ can fail. The conformance check's fileset already covers every new file under `c
 **Rules:**
 
 - A bead whose open blockers include a support-request is validly blocked and is left alone.
-- The command runs `pb unstick withdraw-orphans` once, after `prepare`, and reports its line.
+- The command runs `pb unstick withdraw-orphans --workdir WORKDIR --root ROOT --actor ACTOR` once,
+  after `prepare` and with the same `ROOT` it gave `prepare`, and reports its line.
 - The batch worker's "stale or done" close of a bead that has an open support-request blocker goes
-  through `support-request cancel-work --responder agent`.
+  through `support-request cancel-work --responder agent --bd-dir ROOT`, the root its `bd -C ROOT`
+  calls already use.
 - The batch worker's rule that removes a `human` label no person is needed for MUST NOT apply to a
   bead of type `support-request`: there the label is the request's rung.
 
@@ -1274,7 +1290,8 @@ Filer side.
 - The degraded exit is today's exit, kept word for word where the guard suites pin it: one findings
   comment, then one `bd update` that adds `escalated` and releases. It applies when the helper
   prints `outcome=unregistered`, when a filing fails, and when the helper is absent or denied; its
-  comment names every ask and every id a failure line listed under `stranded`.
+  comment names every ask and every id a failure line listed under `stranded`, and says of each id
+  listed under `kept` that its response stands and waits to be folded.
 - The close of a moot bead goes through `support-request cancel-work` when the bead has an open
   support-request blocker. The container exit files a `fault`.
 
@@ -1372,15 +1389,18 @@ this machine.
       denial.
 - [ ] **Step 2: the escalation triager.** Amend that request so its answer is in its own body (or
       file a second one that is), on the `escalated` rung, and watch the triager to a real outcome:
-      a close with `resolution` and `responder=triager`. Then file one request that lacks context.
-      Pass: the triager files a context request, the first request stays open with its label, and
+      a close with `resolution` and `responder=triager`. Then file one request that lacks context,
+      blocking a second throwaway bead that carries no acceptance-criteria label, so that no drain
+      worker takes that bead during the exercise. Pass: the triager files a context request, the first request stays open with its label, and
       no `human` appears on it. Close the context request with an answer. Pass: the triager is
       dispatched again, folds the answer into the request and responds.
 - [ ] **Step 3: the fold.** The work bead of step 1 is ready again and still carries the
       acceptance-criteria label, so either the exerciser or a drain worker claims it first; both are
       a pass. Pass: a probe line (the exerciser's, or the drain session's in its log) shows `fold`
       at 1 or more, and afterwards the bead's `folded_requests` holds each answered request's id,
-      its notes hold one `Folded <id>` line per request, and a new probe shows `fold=0`.
+      its notes hold one `Folded <id>` line per request, and `support-request pending --bead <id>`
+      reports a count of 0 (the exerciser cannot run a probe on a bead a drain worker holds). When a
+      drain worker took the bead, wait for its session to end before step 5.
 - [ ] **Step 4: the split triager**, on the workspace tracker: a throwaway work bead labeled
       `needs-split-review` whose closed `fault` request names a seam. Pass: its children reflect the
       seam.
@@ -1420,7 +1440,7 @@ its command from an applied system.
   `filed_by=conversion` already exists; and `pb convert-stops report --workdir DIR`, which assembles
   the per-bead results the workers wrote. First lines: `outcome=prepared batches=<n> beads=<n>` and
   `outcome=reported leave=<n> fold-in=<n> convert=<n> cannot-tell=<n>`.
-- Produces: `/pb:convert-stops [--dry-run] [--batch <n>]`, built like `/pb:unstick-beads`: `pb` lists
+- Produces: `/pb:convert-stops <tracker-root> [--dry-run] [--batch <n>]`, built like `/pb:unstick-beads`: `pb` lists
   the candidates deterministically and one `pb:convert-batch-worker` subagent per batch, on a
   cheaper model, judges each bead. The command takes the tracker root as its one required argument
   and passes it on everywhere: to `prepare --dir`, to every helper call as `--bd-dir`, and to the
