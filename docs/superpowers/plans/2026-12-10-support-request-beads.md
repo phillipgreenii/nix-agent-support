@@ -98,9 +98,21 @@ that owns the code.
 
 ## Decisions this plan makes
 
-The design leaves the first seven to the builder. The last six are choices the plan makes where the
-design is silent or where its text cannot be followed literally; the operator's approval of this
-plan approves them.
+The design leaves the first seven to the builder. The rows after them are choices the plan makes
+where the design is silent or where its text cannot be followed literally; the operator's approval
+of this plan approves them.
+
+Two more choices of that second kind are not in the table because they need a sentence each:
+
+- **The tracker root is optional on the helper.** The design says the helper "MUST take the tracker
+  root explicitly, as `hand-to-human` does". `hand-to-human` takes `--bd-dir` and defaults to the
+  caller's own tracker resolution, and every skill calls `bd` that way today. The helper does the
+  same: `--bd-dir` is accepted on every verb, a triager prompt MUST pass it, and a skill omits it.
+- **A converted request keeps `attention`.** The design says `attention` is written only by a
+  hand-off to the operator. A bead that already carries it was handed off, so the conversion keeps
+  the label on the request it files (Task 25). `file` accepts `--label attention` only together with
+  `--meta filed_by=conversion`, and refuses `human` and `escalated` as `--label` values, because
+  the rung flag owns them.
 
 | Decision                    | Choice                                                                                                                                                                                                                                                                        |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -112,7 +124,7 @@ plan approves them.
 | Rule identifiers            | `SR-1` to `SR-13`, in a new `references/support-requests.md` of the `beads-lifecycle` skill                                                                                                                                                                                   |
 | Conversion                  | `pb convert-stops prepare` and `report`, the command `/pb:convert-stops` and the agent `pb:convert-batch-worker`; batches of 10; the dry run covers the first batch only                                                                                                      |
 | Landing order for step 3    | Responder-side changes land first and filer-side changes last, with dependency edges between the packets, so any apply in between leaves a consistent system. This replaces the design's single landing of rules, skills and prompts, which drain agents cannot do            |
-| Operator applies            | Two: apply A after phases 1 and 2, apply B after phase 3. The filer-side packets of phase 3 are gated on apply A                                                                                                                                                              |
+| Operator applies            | Two: apply A after phases 1 and 2, apply B after phase 3 and Task 25. The filer-side packets of phase 3 are gated on apply A                                                                                                                                                  |
 | Rollout step 5 (removals)   | Nothing is removed by this plan. The design keeps every old path until the follow-up for code-written stops lands. The last task files one removal bead blocked by that follow-up                                                                                             |
 | The shared case table       | Two byte-identical copies, one per Go module, and a check that fails when they differ. One file cannot be read by both unit suites, because each suite's nix source is its own package directory                                                                              |
 | Who may run which verb      | The tool approver is the one policy point: it approves the helper's verbs for every session and abstains on `decline` in an unattended session. Roles get the helper on their `PATH` and no per-role grant for it                                                             |
@@ -129,11 +141,11 @@ flowchart TD
   A --> VA["Task 13: verify apply A"]
   G2 --> R["Phase 3 responder side (Tasks 14 to 19, and the deployment prompts)"]
   R --> S["Deployment: isolated smoke test of each changed triager role"]
-  S --> F["Phase 3 filer side (Tasks 20 to 23)"]
+  S --> F["Phase 3 filer side (Tasks 20 to 23), then the conversion command (Task 25)"]
   VA --> F
   F --> B["Operator apply B"]
   B --> VB["Task 24: live exercise"]
-  VB --> C["Phase 4: conversion (Tasks 25, 26)"]
+  VB --> C["Task 26: run the conversion"]
   C --> Z["Task 27: close out"]
 ```
 
@@ -146,7 +158,7 @@ flowchart TD
 drain sessions never collide: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11 form one chain (each touches `flake.nix`
 or the same Go module), and Task 10 is independent of all of them. Tasks 14 to 19 form one chain,
 and Tasks 20 to 23 another, because every one of them edits the same guard suites. Task 25 follows
-Task 22.
+Task 22 and lands before apply B, because Task 26 runs its command from an applied system.
 
 ## Standard task cycle
 
@@ -218,7 +230,7 @@ call).
 | `file`        | `--blocks ID`, `--kind question\|action\|fault`, `--rung none\|escalated\|human` (default `escalated`), `--title-file`, `--ask-file`, `--context-file`, the kind's part files (below), `--label L`…, `--meta key=value`…, `--stop-filed ID`…, `--stop-linked ID`… | `outcome=filed id=<new> blocks=<id> kind=<k> rung=<r> priority=<n>`                |
 | `add-bead`    | `--request ID`, `--bead ID`, `--context-file` (optional), `--stop-filed ID`…, `--stop-linked ID`…                                                                                                                                                                 | `outcome=added request=<id> bead=<id> priority=<n>`                                |
 | `release`     | `--bead ID`                                                                                                                                                                                                                                                       | `outcome=released bead=<id> blockers=<n>` or `outcome=kept reason=no-open-blocker` |
-| `rollback`    | `--bead ID`, `--withdraw ID`…, `--unlink ID`…                                                                                                                                                                                                                     | `outcome=rolled-back withdrawn=<csv> unlinked=<csv>`                               |
+| `rollback`    | `--bead ID`, `--withdraw ID`…, `--unlink ID`…                                                                                                                                                                                                                     | `outcome=rolled-back withdrawn=<csv> unlinked=<csv> kept=<csv>`                    |
 | `list`        | `--bead ID`, `--status open\|closed\|all` (default `all`), `--filed-by VALUE` (optional)                                                                                                                                                                          | `outcome=ok count=<n>`, then one line per request                                  |
 | `pending`     | `--bead ID`                                                                                                                                                                                                                                                       | `outcome=ok count=<n>`, then one line per response waiting to be folded            |
 | `blocks`      | `--request ID`                                                                                                                                                                                                                                                    | `outcome=ok count=<n>`, then one line per blocked bead                             |
@@ -235,12 +247,13 @@ call).
 | `amend`       | `--request ID`, then either `--append --by filer\|agent\|triager\|operator --heading added-context\|findings\|send-back --text-file`, or `--replace` with the body flags of `file` (`--title-file` optional; the kind does not change)                            | `outcome=amended id=<id> form=append\|replace`                                     |
 
 **Failure lines that carry rollback results.** A failed create in `file` or a failed edge in
-`add-bead` prints `outcome=failed stage=create|edge withdrawn=<csv> unlinked=<csv> stranded=<csv>`
-(exit 3). A read-back that disagrees prints
-`outcome=mismatch stage=readback withdrawn=<csv> unlinked=<csv> stranded=<csv>` (exit 4). A
-`rollback` that could not undo everything prints
-`outcome=partial withdrawn=<csv> unlinked=<csv> stranded=<csv>` (exit 3). `stranded` lists the ids
-the rollback could not withdraw or unlink.
+`add-bead` prints
+`outcome=failed stage=create|edge withdrawn=<csv> unlinked=<csv> kept=<csv> stranded=<csv>` (exit
+3). A read-back that disagrees prints `outcome=mismatch stage=readback` with the same four pairs
+(exit 4). A `rollback` that could not undo everything prints `outcome=partial` with the same four
+pairs (exit 3), and a complete one adds `kept=<csv>` to its success line. `kept` lists the ids the
+rollback left alone because a responder had already closed them: their responses stand and wait to
+be folded. `stranded` lists the ids the rollback could not withdraw or unlink.
 
 **Listing line forms.**
 
@@ -468,14 +481,18 @@ flags and the three outcomes.
   `bd create --type support-request --title <t> --body-file <tmp> --priority <n> --deps blocks:<bead> --metadata <json> [--labels <csv>] --actor <a> --silent`.
   The labels are the rung's (`none`: no label; `escalated`; `human`: `human` alone, never
   `attention`) plus each `--label`. No label is copied from the blocked bead. The metadata is `kind`
-  plus each `--meta` pair, stored unchanged.
+  plus each `--meta` pair, stored unchanged. `--label human` and `--label escalated` are
+  `outcome=usage` (the rung flag owns them), and `--label attention` is `outcome=usage` unless the
+  call also carries `--meta filed_by=conversion`.
 - It then reads back the new bead (type, labels, metadata, priority) and the blocked bead's blockers
   (the new id is among them).
 - `file` never releases, and prints no instruction to.
 - On a failed create or a read-back that disagrees, `file` rolls back what the stop already did:
-  each `--stop-filed` id is closed as `withdrawn` (with `responder` `agent`), the new request too
-  when it exists, and the edge from the blocked bead to each `--stop-linked` id is removed. It then
-  prints the failure line of "The helper's interface".
+  each `--stop-filed` id that is still open is closed as `withdrawn` (with `responder` `agent`), the
+  new request too when it exists, and the edge from the blocked bead to each `--stop-linked` id is
+  removed. A `--stop-filed` id that a responder has already closed is left as it is and reported
+  under `kept`: its response is never overwritten. It then prints the failure line of "The helper's
+  interface".
 - `release` reads the bead's blockers; with at least one whose status is not `closed` it runs ONE
   `bd update <bead> --status open --assignee "" --if-assignee <actor> --actor <actor>` and reads
   back; with none it prints `outcome=kept reason=no-open-blocker` and writes nothing. A bead already
@@ -492,7 +509,8 @@ flags and the three outcomes.
       whose argv holds `--deps blocks:<bead>` and no free text other than the title; the body
       reaches `bd` through a file; `--rung human` writes `human` and not `attention` (the design's
       conformance row); `--rung none` writes no `--labels`; no label of the blocked bead appears;
-      priority is the blocked bead's; an unregistered type prints `outcome=unregistered` with the
+      priority is the blocked bead's; `--label human` and `--label escalated` are usage errors, and
+      `--label attention` is one without `--meta filed_by=conversion`; an unregistered type prints `outcome=unregistered` with the
       runbook path, exit 6, and no `create` call; a bead the tracker does not hold prints
       `outcome=not-found`, exit 4, no write, and with `--bd-dir` set no call lacks `-C`; a failed
       create with two `--stop-filed` ids closes both as `withdrawn` and reports them; a rollback
@@ -634,8 +652,9 @@ flags and the three outcomes.
 - `add-bead` runs `bd dep add <bead> <request>`, reads the edge back, raises the request's priority
   to the bead's when the bead's number is lower, adds a `## Reference` line, and appends the context
   when given. On a failure it rolls back the stop as `file` does.
-- `rollback` is the same best-effort routine as a verb: it closes each `--withdraw` id as
-  `withdrawn` and removes the edge from `--bead` to each `--unlink` id.
+- `rollback` is the same best-effort routine as a verb: it closes each `--withdraw` id that is still
+  open as `withdrawn`, reports an already closed one under `kept`, and removes the edge from
+  `--bead` to each `--unlink` id.
 - "Open bead" means any status other than `closed`.
 - `withdraw` first withdraws, deepest first, the request's own open context requests that block no
   other open bead, then writes `resolution=withdrawn` and the given `responder` and closes the
@@ -652,7 +671,8 @@ flags and the three outcomes.
       shared with another open bead is kept and the close is forced; a request shared with a closed
       bead is withdrawn; a deferred sharing bead counts as open; `withdraw` of a request that blocks
       an open bead is refused; `withdraw` writes the `responder` it was given; a partial rollback
-      prints `outcome=partial` with `stranded`, exit 3; `cancel-work` run again after its withdrawals
+      prints `outcome=partial` with `stranded`, exit 3; a rollback of an id that already closed with
+      `resolution=answered` leaves that resolution and lists the id under `kept`; `cancel-work` run again after its withdrawals
       completes the close (Review Focus 4).
 - [ ] **Step 2: implement.**
 - [ ] **Step 3: verify** with `support-request-go-tests`, and commit.
@@ -662,7 +682,10 @@ flags and the three outcomes.
 **Files:**
 
 - Create: `packages/support-request/internal/realbd/realbd_integration_test.go` (build tag
-  `integration`; every test is named `TestRealBD_…`) and its fixture file in the same package. The
+  `integration`; every test is named `TestRealBD_…`) and its fixture file in the same package; and
+  `packages/support-request/internal/tracker/bdfacts.go`, which records as named constants, each
+  with a comment, the two facts later tasks copy: the JSON key that carries a blocker's type in
+  `bd dep list --json`, and the form in which `bd` stores `folded_requests`. The
   fixture is a hermetic embedded database set up as
   `packages/pg-router/internal/handlers/dtest/realbd_contract.go` does (scrubbed `BEADS_*` and
   `BD_*` variables, `BEADS_DOLT_AUTO_START=0`, `BD_BACKUP_ENABLED=0`); that file is in another
@@ -681,10 +704,10 @@ flags and the three outcomes.
 
 - [ ] **Step 1: write the tests.** Each pins one `bd` behavior the design relies on:
       `a request and its edge in one create` (`file`, then `bd dep list <bead> --type blocks`
-      returns the request, and the bead is absent from `bd ready`); `the blocker and dependent
-listings` (both queries of the design's "Queries"; this test asserts the JSON keys `id`,
-      `issue_type`, `status` and `labels` on each record, and when `bd` names the type differently
-      the client's decoder and Task 9's are corrected to the real key in this task);
+      returns the request, and the bead is absent from `bd ready`); `the dependency listings` (both
+      queries of the design's "Queries"; this test asserts the JSON keys `id`, `issue_type`,
+      `status` and `labels` on each record, and when `bd` names the type differently the client's
+      decoder is corrected to the real key in this task);
       `which types a request can block` (task, bug, feature, chore, epic and another
       support-request, one subtest each); `the forced close` (a bead blocked by an open request
       refuses a plain close and closes with force, and the request is untouched);
@@ -692,7 +715,7 @@ listings` (both queries of the design's "Queries"; this test asserts the JSON ke
       and return when it closes); `a type filter accepts an unregistered type` (in a second fixture
       without the type, `bd list --exclude-type support-request` succeeds);
       `the fold record round-trips` (`fold` stores `folded_requests`, another metadata key written
-      before it survives, `pending` reads it; the test records which form `bd` stored);
+      before it survives, `pending` reads it; the test asserts which form `bd` stored);
       `a large and hostile response survives the round trip` (100 KB with backticks and `$(…)`,
       compared byte-for-byte, Review Focus 2); `close reason is the response` (`pending --json`
       returns it); `not-now hides and wakes` (`defer_until` reads back as written);
@@ -771,8 +794,10 @@ Follows Task 8 in the chain; it needs the case table of Task 4 and the listing k
 
 **Interfaces:**
 
-- Consumes: the case table (Task 4), copied byte-for-byte; the listing's JSON keys as Task 7 found
-  them.
+- Consumes: the case table (Task 4), copied byte-for-byte; and the two facts Task 7 recorded in
+  `packages/support-request/internal/tracker/bdfacts.go` (the JSON key that carries a blocker's
+  type in `bd dep list --json`, and the stored form of `folded_requests`), which this task's
+  decoder copies.
 - Produces:
   `drain.PendingFolds(ctx context.Context, d Deps, dir, beadID string, metadata map[string]json.RawMessage) (int, error)`.
   `dir` is the tracker directory the verb already carries (`ShowParams.Dir`), so the count is taken
@@ -870,10 +895,11 @@ Follows Task 9 in the chain.
   the `Live` partition (the one that is left alone) with the reason word `support-request`, whatever
   label the request carries; and the report gains a section `orphan-requests`, one id per line, for
   each open support-request that blocks no open bead.
-- Produces: `pb unstick withdraw-orphans --workdir DIR --actor ID`, which runs
-  `support-request withdraw --request <id> --responder agent` for each id of that section and prints
-  `outcome=withdrawn count=<n> refused=<csv>`, or `outcome=skipped reason=no-helper` when the helper
-  is not on `PATH`.
+- Produces: `pb unstick withdraw-orphans --workdir DIR --actor ID [--root DIR]`, which resolves the
+  tracker root exactly as `pb unstick prepare` does (`--root`, else the same defaults), runs
+  `support-request withdraw --request <id> --responder agent --bd-dir <root> --actor <id>` for each
+  id of that section, and prints `outcome=withdrawn count=<n> refused=<csv> failed=<csv>`, or
+  `outcome=skipped reason=no-helper` when the helper is not on `PATH`.
 
 **Rules:**
 
@@ -888,7 +914,8 @@ Follows Task 9 in the chain.
 - [ ] **Step 1: tests** with `run.FakeRunner`: a bead blocked by an open request is in `Live`, for a
       request with no label, with `escalated` and with `human`; a bead blocked by a closed request
       is unaffected; an open request with no open dependent is listed; one with an open dependent is
-      not; `withdraw-orphans` runs one helper call per id, reports a refusal, and skips cleanly
+      not; `withdraw-orphans` runs one helper call per id with the resolved root in its argv,
+      reports a refusal under `refused` and any other failure under `failed`, and skips cleanly
       without the helper.
 - [ ] **Step 2: implement.**
 - [ ] **Step 3: verify** with `pb-go-tests`, `claude-extended-tool-approver-go-tests` and
@@ -1349,8 +1376,11 @@ this machine.
       Pass: the triager files a context request, the first request stays open with its label, and
       no `human` appears on it. Close the context request with an answer. Pass: the triager is
       dispatched again, folds the answer into the request and responds.
-- [ ] **Step 3: the fold.** Claim the work bead of step 1. Pass: the probe line shows `fold=1`; fold
-      the response and record it; the next probe shows `fold=0`.
+- [ ] **Step 3: the fold.** The work bead of step 1 is ready again and still carries the
+      acceptance-criteria label, so either the exerciser or a drain worker claims it first; both are
+      a pass. Pass: a probe line (the exerciser's, or the drain session's in its log) shows `fold`
+      at 1 or more, and afterwards the bead's `folded_requests` holds each answered request's id,
+      its notes hold one `Folded <id>` line per request, and a new probe shows `fold=0`.
 - [ ] **Step 4: the split triager**, on the workspace tracker: a throwaway work bead labeled
       `needs-split-review` whose closed `fault` request names a seam. Pass: its children reflect the
       seam.
@@ -1366,7 +1396,8 @@ open.
 
 ### Task 25: the conversion command
 
-Follows Task 22 (both edit the conformance suite).
+Follows Task 22 (both edit the conformance suite) and lands before apply B, so that Task 26 can run
+its command from an applied system.
 
 **Files:**
 
@@ -1391,8 +1422,10 @@ Follows Task 22 (both edit the conformance suite).
   `outcome=reported leave=<n> fold-in=<n> convert=<n> cannot-tell=<n>`.
 - Produces: `/pb:convert-stops [--dry-run] [--batch <n>]`, built like `/pb:unstick-beads`: `pb` lists
   the candidates deterministically and one `pb:convert-batch-worker` subagent per batch, on a
-  cheaper model, judges each bead. The command runs against the tracker of the directory it is run
-  in.
+  cheaper model, judges each bead. The command takes the tracker root as its one required argument
+  and passes it on everywhere: to `prepare --dir`, to every helper call as `--bd-dir`, and to the
+  worker's own `bd -C`. It never relies on the session's directory or environment to pick the
+  tracker, because a pool session's tracker is pinned by its handler.
 
 **Rules** (design section "Conversion of existing beads"):
 
@@ -1418,7 +1451,8 @@ Follows Task 22 (both edit the conformance suite).
       reaches every `bd` call; the report totals.
 - [ ] **Step 2: conformance assertions** for the two markdown files: the worker removes labels only
       after filing; the dry run names no writing verb outside a clearly marked non-dry-run section;
-      the worker names `--meta filed_by=conversion`.
+      the worker names `--meta filed_by=conversion`; every helper call and every `bd` call in the
+      worker carries the tracker root (`--bd-dir`, `-C`).
 - [ ] **Step 3: implement.**
 - [ ] **Step 4: verify.** Build `pb-go-tests`, `test-pb-escalation-conformance`,
       `claude-extended-tool-approver-go-tests` and `claude-extended-tool-approver-spec-help-drift`.
@@ -1428,8 +1462,8 @@ Follows Task 22 (both edit the conformance suite).
 
 Runs after Task 24, once per tracker.
 
-- [ ] **Step 1:** run `/pb:convert-stops --dry-run --batch 1` from each tracker's root and assemble
-      the report.
+- [ ] **Step 1:** run `/pb:convert-stops <tracker root> --dry-run --batch 1` for each tracker and
+      assemble the report.
 - [ ] **Step 2:** put the report to the operator as this model prescribes: file one `question` on
       the `human` rung that blocks this task's own bead, whose body holds the per-bead proposals and
       asks for approval or corrections, then release.
@@ -1471,7 +1505,7 @@ because tasks above depend on them.
 ## Operator checkpoints
 
 1. **Apply A**, after Task 12 passes and D1 and D2 have landed. Task 13 verifies it.
-2. **Apply B**, after Tasks 20 to 23 and D4 have landed. Task 24 exercises it.
+2. **Apply B**, after Tasks 20 to 23, Task 25 and D4 have landed. Task 24 exercises it.
 3. **The conversion's dry-run report**, which arrives as a support-request (Task 26).
 
 Each apply is modelled at decomposition with the apply gate of `pb` (a gate keyed on the landed
