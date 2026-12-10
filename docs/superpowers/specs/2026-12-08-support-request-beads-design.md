@@ -1,6 +1,6 @@
 # Support-request beads: a stop on a work bead becomes its own blocking bead
 
-**Status**: Draft, awaiting operator approval
+**Status**: Approved by the operator on 2026-12-10; not yet implemented
 **Date**: 2026-12-08
 **Scope**: the beads lifecycle rules, the drain skills, the escalation triager, one new helper command, and a one-time conversion of existing beads
 
