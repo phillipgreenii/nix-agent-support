@@ -248,7 +248,7 @@ call).
 
 **Labels a caller may pass.** On `file` and `ask-context`, `--label human` and `--label escalated`
 are `outcome=usage` (the rung flag owns them), and `--label attention` is `outcome=usage` unless the
-call also carries `--meta filed_by=conversion`.
+call also carries `--meta filed_by=conversion`, which only `file` accepts.
 
 **Failure lines that carry rollback results.** A failed create in `file` or a failed edge in
 `add-bead` prints
@@ -1468,7 +1468,8 @@ its command from an applied system.
 
 - [ ] **Step 1: unit tests** of `internal/convert` with `run.FakeRunner`: the candidate filter
       (labels, type, status); batching; the "already converted" marker read from blockers; `--dir`
-      reaches every `bd` call; the report totals.
+      reaches every `bd` call, and with `--dir` given `BEADS_DIR` is removed from the child's
+      environment (as the helper does, Task 3); the report totals.
 - [ ] **Step 2: conformance assertions** for the two markdown files: the worker removes labels only
       after filing; the dry run names no writing verb outside a clearly marked non-dry-run section;
       the worker names `--meta filed_by=conversion`; every helper call and every `bd` call in the
@@ -1483,7 +1484,9 @@ its command from an applied system.
 Runs after Task 24, once per tracker.
 
 - [ ] **Step 1:** run `/pb:convert-stops <tracker root> --dry-run --batch 1` for each tracker and
-      assemble the report.
+      assemble the report. Run a tracker's conversion from a session whose `BEADS_DIR` is unset or
+      names that tracker: the worker's own `bd -C` calls inherit the variable, and no test pins
+      which of the two `bd` prefers.
 - [ ] **Step 2:** put the report to the operator as this model prescribes: file one `question` on
       the `human` rung that blocks this task's own bead, whose body holds the per-bead proposals and
       asks for approval or corrections, then release.
@@ -1528,8 +1531,22 @@ because tasks above depend on them.
 2. **Apply B**, after Tasks 20 to 23, Task 25 and D4 have landed. Task 24 exercises it.
 3. **The conversion's dry-run report**, which arrives as a support-request (Task 26).
 
-Each apply is modelled at decomposition with the apply gate of `pb` (a gate keyed on the landed
-changes), never with a deferral.
+Each apply is modelled with the apply gate of `pb` (a gate keyed on the landed changes), never with
+a deferral. That gate is keyed on a commit that has landed, so it cannot exist when the packets are
+created:
+
+- Decomposition wires plain dependency edges: Task 13 after Task 12, D1 and D2; Tasks 20 to 23
+  after Task 13 and D3; Task 24 after Tasks 20 to 23, Task 25 and D4; Task 26 after Task 24.
+- The packets of Task 13 and Task 24 each open with a precondition: the newest apply log shows a
+  successful apply whose applied refs contain the primary tip of both repositories as they stand
+  once every blocker of the packet has landed.
+- When the precondition does not hold, the session that holds the bead attaches the gate instead of
+  verifying: `pb gate create --blocks <this bead> --repo <key> --commit <that repository's primary tip>`
+  once per repository, then confirms the bead is absent from `bd ready` and releases its claim. In
+  a drain session this is the orchestrator's action, not the implementer subagent's, which reports
+  the unmet precondition. The next apply resolves the gates and the bead returns to the queue.
+- The session MUST NOT defer the bead and MUST NOT run the checks against a system the apply has not
+  reached. A check that fails for that reason is not a finding about the change.
 
 ## Design coverage
 
