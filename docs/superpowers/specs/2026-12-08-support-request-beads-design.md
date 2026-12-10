@@ -300,10 +300,16 @@ cannot respond for any other reason MUST hand the request up.
 **Resuming (the next agent on the work bead).** The agent that claims the work bead folds, then
 continues with the work in the same session. Before any other work it MUST list the bead's closed
 support-requests that are not in the bead's folded list, fold each response into the bead, and add
-each id to the folded list. Folding in means changing the part of the work bead the response changes
-(acceptance criteria or design), and adding one line to the bead's notes that names the
-support-request and states the decision. The agent MUST NOT rewrite the description's statement of
-intent unless the response changes the intent itself.
+each id to the folded list.
+
+**A fold is an agent's work, because it takes judgment** (operator, 2026-12-09). A response is not
+always something to copy in. It can change the bead's acceptance criteria or design, call for the
+bead to be rewritten, split or closed, or leave it as it was. The agent makes whatever change the
+response calls for, and adds one line to the bead's notes that names the support-request and states
+the decision. The requests were moved off the bead so that it would not fill with other material,
+so the agent MUST NOT paste the exchange into it: after a fold the bead states the work as it now
+stands. The agent rewrites the description's statement of intent only when the response changes
+the intent itself. The helper records that a fold happened and never performs one.
 
 What is folded depends on how the request ended:
 
@@ -423,23 +429,25 @@ that blocks the first one and states exactly what is missing. By default it carr
 ordinary agent claims it; the responder MAY choose another rung.
 
 The context request is answered like any other, by whoever its rung reaches: an agent, the triager
-or the operator. The helper, not the responder, carries the result to the first request, so the
-flow does not depend on who answered. When a request that blocks another support-request closes
-through the helper, the same call first does this to the blocked request, and closes the context
-request only afterwards. It MUST NOT close the context request when the append failed, because
-the close makes the first request ready, and a responder could be sent to it without the context:
+or the operator. Its answer reaches the first request by the same fold that brings any response to
+the bead it unblocked (see "Resuming"), and an agent does it, for the same reason: the answer may
+change the ask, split it or make it moot, not only add a paragraph to it (operator, 2026-12-09).
+The helper carries nothing across.
 
-- `answered` or `done`: it appends the response to the blocked request's body as added context,
-  naming the context request, and records the fold on the blocked request. The first request again
-  stands alone.
-- `declined`: it appends that the context was refused and why, and records the fold. The responder
-  who asked then responds with what it has, or hands the first request up.
-- `withdrawn`: it appends nothing.
+The agent that next takes up the first request folds before it does anything else:
 
-The helper appends; it never rewrites what a body already says. The responder who asked then sees
-the first request reappear in its queue. A context request closed outside the helper carries
-nothing across, and whoever next takes up the first request folds it under the general rule (see
-"Resuming"). No separate "needs context" flag exists.
+- an agent responder, when it claims the request;
+- the triager, when it is dispatched on the request;
+- the `/pb:unblock-human-beads` session, before it puts the request to the operator.
+
+Folding into a request means rewriting its body so that it again stands alone, and recording the
+fold on it. It can equally end with the request withdrawn, or handed up. What is folded depends on
+how the context request ended, as in "Resuming": an answer is folded in; a refusal is folded as a
+decision, and the agent responds with what it has or hands the first request up; a withdrawn
+context request carries nothing.
+
+The operator is therefore never shown a request with an unfolded answer by this project's own
+interface, which is an agent session. No separate "needs context" flag exists.
 
 ### Queries
 
@@ -511,10 +519,12 @@ operator interfaces have one thing to call. It follows the existing `hand-to-hum
   where `drain-stuck` runs a plain update today, and `pb drain reclaim` for the worktree as before.
 - It MUST write the body from structured input, in one layout of its own choosing with the ask
   first, and set the metadata.
-- It MUST provide an amend verb that appends a dated section to a request's body and names who
-  added it. It serves a second filer's added context (filing step 3), the triager's findings before
-  a hand-up, the note of a send-back, and the context carried across from a context request. No
-  verb rewrites or removes what a body already says.
+- It MUST provide an amend verb with two forms. One appends a dated section to a request's body
+  and names who added it; it serves a second filer's added context (filing step 3), the triager's
+  findings before a hand-up, and the note of a send-back. The other replaces the body with one the
+  caller supplies, in the helper's layout; it serves an agent folding a context answer into a
+  request (see "Missing context"). The helper writes what it is given and decides nothing about a
+  body's content.
 - A support-request is filed in the tracker of the bead it blocks, because an edge cannot cross
   trackers. This is the one exception to filing a bead where its fix lands.
 - The not-now verb MUST take an absolute UTC time (bd reads a relative value such as `+40m` as
@@ -669,7 +679,8 @@ In this repository:
   actions: a response, a decline or a cancellation is its CLOSE; a send-back is its RELEASE; "not
   now" is its DEFER, which already needs the operator's explicit instruction; asking for context
   files the context request through the helper and is its LEAVE, with the label kept and the claim
-  released; and an operator who cannot act now is its LEAVE too. Every close of a support-request
+  released; and an operator who cannot act now is its LEAVE too. Before it presents a request it
+  folds any context answer that is waiting, under the lifecycle rule. Every close of a support-request
   by this command goes through the helper, including the close its freshness check makes, before
   the rubric, of a request whose blocked beads have all closed (`withdrawn`).
 - **The unstick sweep**: its label logic; a bead whose open blockers include a support-request is
@@ -695,7 +706,9 @@ In the deployment repository:
 
 - The escalation-triager prompts (one per tracker) and the split-triager prompt, which pass the
   tracker root to the helper. The escalation prompts gain the order for a splittable fault (label
-  the work bead, then close the request), and the split prompt reads the closed request.
+  the work bead, then close the request) and a first step that folds any context answer waiting on
+  the dispatched request, pointing at the lifecycle rule without restating it. The split prompt
+  reads the closed request.
 - For the second tracker's triager, the read-only git commands on its repository (constraint 6),
   and a prompt line that the preserved work is on the branch the request names, not in the
   session's directory. Its isolation setting does not change.
@@ -792,6 +805,10 @@ Both follow-up interfaces fit without further design changes:
 
 - "Blocked on me" is `bd ready --type support-request --label human`, which already hides a request
   waiting on context.
+- A request whose context request has been answered needs an agent's fold before it reads
+  complete. An interface that is not an agent session MUST either have an agent fold first or show
+  the answers still waiting beside the body; the helper's listing of responses waiting to be folded
+  works on a request as it does on a work bead.
 - The operator's verbs (list, view, answer, ask for more information, confirm an action with its
   output, decline, send back, cancel the work, not now) are the helper's responder verbs.
 - One response field matches one text input; `kind` tells a page which buttons to show; the fixed
@@ -835,6 +852,9 @@ Both follow-up interfaces fit without further design changes:
 - A test that needs a real `bd` is an integration test; unit tests use a fake.
 - A general dependency capability for the connector, whose dependencies have types, is wanted but
   is not part of this work. The helper runs `bd` in a triager's session.
+- A fold is an agent's work and takes judgment: it may rewrite the bead, split it, close it or
+  change nothing, and it keeps the exchange out of the bead. The helper records a fold and never
+  performs one. This holds for a context answer folded into a request as well (2026-12-09).
 - Only the operator refuses a request; an agent or a triager that would refuse hands it up
   (2026-12-09).
 - An agent left with no way forward after a refusal files a new request that describes the
@@ -855,12 +875,14 @@ Both follow-up interfaces fit without further design changes:
 - The fold record is a list on the blocked bead.
 - The agent that claims the work bead folds and then continues in the same session; it does not
   fold and release.
-- Where a response is folded in: the affected field plus one line in the notes, leaving the intent
-  untouched.
+- A fold adds one line to the bead's notes naming the request and the decision, and leaves the
+  statement of intent alone unless the response changes the intent.
 - An agent files straight to the operator with `human` alone; `attention` stays with `hand-to-human`.
 - The triager does not answer the same matter twice; the follow-up goes to the operator.
-- The helper carries a context request's result to the request it blocks, by appending to that
-  request's body, whoever answered; no responder rewrites a body.
+- Who folds a context answer into a request: the agent that next takes it up (an agent responder
+  at its claim, the triager at its dispatch, the `/pb:unblock-human-beads` session before it
+  presents the request).
+- The helper's amend verb has an append form and a replace form.
 - Closing a work bead withdraws its open requests.
 - The extra responder verbs: decline, send back, cancel the work, not now.
 - No fallback to an ordinary task where the type is not registered; the stuck agent falls back to
@@ -890,7 +912,7 @@ Both follow-up interfaces fit without further design changes:
   triager may also send back and defer; an agent or the triager cancels work only on the evidence
   named in the table.
 - The helper is its own command and follows ADR 0135's two conventions for drain verbs (the
-  `outcome=` first line, and no free text on a flag); it has an amend verb that only appends.
+  `outcome=` first line, and no free text on a flag).
 - A splittable fault: the triager labels the work bead for split review before it closes the
   request.
 - The filer MUST name the labels its tracker requires, and the helper does not check them.
