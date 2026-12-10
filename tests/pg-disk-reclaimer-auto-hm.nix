@@ -231,6 +231,10 @@ let
         && (agent autoC).serviceConfig.StartInterval == 900;
     }
     {
+      name = "the scheduled run time-boxes the scratch-root sweeps at 300 s by default";
+      ok = has "export PGDR_TMP_SWEEP_BUDGET_SECONDS=300" (agent autoC).script;
+    }
+    {
       name = "a job that exits between runs: keepAlive and healthCheck off, runAtLoad on";
       ok =
         (agent autoC).keepAlive == false

@@ -567,7 +567,25 @@ in
       intervalSeconds = lib.mkOption {
         type = lib.types.ints.positive;
         default = 900;
-        description = "How often launchd runs the job (StartInterval).";
+        description = ''
+          How often launchd runs the job (StartInterval). This is a cadence, not
+          a duration bound: a run that outlasts it makes launchd skip the tick
+          (and the run lock would refuse an overlap anyway), so a long run only
+          delays the next one. See docs/adr/0137.
+        '';
+      };
+
+      sweepBudgetSeconds = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 300;
+        description = ''
+          Time box (PGDR_TMP_SWEEP_BUDGET_SECONDS, 0 = unlimited) for each
+          scratch-root idle sweep (claude-code-tmp, build-tmp) inside the
+          scheduled run. A sweep that spends it stops cleanly and the next run
+          resumes from a cursor, so a smaller value spreads one walk over more
+          runs instead of holding every run for the whole walk. Applies to the
+          scheduled run only; the daily sweep keeps the library default.
+        '';
       };
     };
 
@@ -847,6 +865,7 @@ in
             # --apply is safe here: `auto` only ever chooses levels 1 to 3, and the
             # confirmation gate is level 4.
             script = ''
+              export PGDR_TMP_SWEEP_BUDGET_SECONDS=${toString cfg.auto.sweepBudgetSeconds}
               exec ${cfg.package}/bin/pg-disk-reclaimer auto --apply \
                 --below1-gb ${toString cfg.auto.thresholds.level1BelowGb} \
                 --below2-gb ${toString cfg.auto.thresholds.level2BelowGb} \
