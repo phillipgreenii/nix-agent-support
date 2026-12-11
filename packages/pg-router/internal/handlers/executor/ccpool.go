@@ -1643,6 +1643,9 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	maxWait := effectiveMaxWait(r.deps.Cfg, d.Role.CCPool)
 	actor := d.Role.CCPool.Actor
 	release := completion == roles.CloseOrRelease
+	// A triage role reads the blocker and deferral marks too: a bead left open
+	// with an open blocker or a future deferral is a finished triage.
+	readMarks := release || completion == roles.CloseOrTriage
 	deadline := r.deps.clock().Add(maxWait)
 	var tr complete.Tracker
 	alertedNeedsInput := false // edge latch: fire the needs_input alert at most once
@@ -1659,7 +1662,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	check := func(ended bool) (bool, complete.Observation, bool) {
 		iss, err := beads.ShowObj(ctx, r.deps.BD, d.Item.ID)
 		obs := complete.Observation{Status: iss.Status, Labels: iss.Labels, Comments: iss.CommentCount, Assignee: iss.Assignee}
-		if release {
+		if readMarks {
 			obs.FutureDefer = iss.DeferredUntilAfter(r.deps.clock())
 			obs.Blocked = iss.HasOpenBlocker()
 		}

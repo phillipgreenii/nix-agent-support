@@ -185,6 +185,10 @@ Extensions:
 - 3d. The role's completion is `close-or-release` and its session has ended (`INV-CCH-28`): this
   module settles it as described in `USECASE-CCH-RELEASE-END`, which includes the case of a
   session that ended without ever claiming its bead.
+- 3g. The role's completion is `close-or-triage` (`INV-CCH-42`): its session works an escalated bead it does not claim, and the
+  dispatch is finished when the bead is closed, no longer escalated, has a new comment, is still open with an open blocker (the
+  triager asked for context) or is deferred to a future time (the triager answered "not now"). A blocked or future-deferred bead
+  is not a failure, so the role's failure action does not run for it.
 - 3e. The role's completion is `close-or-split-triage` (`INV-CCH-13`): its session works a bead
   parked for split review, and this module settles the dispatch as described in
   `USECASE-CCH-SPLIT-TRIAGE`.

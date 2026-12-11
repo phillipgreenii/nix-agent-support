@@ -2398,6 +2398,34 @@ func TestWaitDone_triager_escalateIsSuccess(t *testing.T) {
 	}
 }
 
+func TestWaitDone_triager_openBlockerIsSuccessAndNotHumanLabeled(t *testing.T) {
+	bd := &dtest.ScriptBD{
+		StatusSeq:     map[string][]string{"pg2-x": {"open"}},
+		Labels:        map[string][]string{"pg2-x": {"escalated"}},
+		BlockerStatus: map[string]string{"pg2-x": "open"},
+	}
+	if err := triagerRun(t, bd, false); err != nil {
+		t.Fatalf("a triage left open with an open blocker (asked for context) must succeed: %v", err)
+	}
+	if dtest.HasUpdate(bd, "add-label human") {
+		t.Errorf("the failure action must not run; updates=%v", bd.Updates)
+	}
+}
+
+func TestWaitDone_triager_futureDeferralIsSuccessAndNotHumanLabeled(t *testing.T) {
+	bd := &dtest.ScriptBD{
+		StatusSeq:  map[string][]string{"pg2-x": {"open"}},
+		Labels:     map[string][]string{"pg2-x": {"escalated"}},
+		DeferUntil: map[string]string{"pg2-x": "2099-01-01T00:00:00Z"},
+	}
+	if err := triagerRun(t, bd, false); err != nil {
+		t.Fatalf("a triage deferred to a future time (not now) must succeed: %v", err)
+	}
+	if dtest.HasUpdate(bd, "add-label human") {
+		t.Errorf("the failure action must not run; updates=%v", bd.Updates)
+	}
+}
+
 func TestWaitDone_triager_exitWithoutChangeStillFails(t *testing.T) {
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"pg2-x": {"open"}}, Labels: map[string][]string{"pg2-x": {"escalated"}}}
 	if err := triagerRun(t, bd, false); err == nil {

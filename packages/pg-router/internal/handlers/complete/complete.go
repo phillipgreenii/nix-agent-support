@@ -52,10 +52,10 @@ type Observation struct {
 	// reads it (claim latch, hand-back test); the other modes ignore it.
 	Assignee string
 	// FutureDefer is true when the bead's defer_until is later than now (the
-	// caller owns the clock). Read by close-or-release only.
+	// caller owns the clock). Read by close-or-release and close-or-triage.
 	FutureDefer bool
 	// Blocked is true when the bead has an open blocks dependency, read from a
-	// single-bead read. Read by close-or-release only.
+	// single-bead read. Read by close-or-release and close-or-triage.
 	Blocked bool
 }
 
@@ -73,7 +73,9 @@ type Tracker struct {
 // close-or-triage (pg2-2grpj) the triager never claims its bead, so besides
 // closed / hand-back it is also done when the `escalated` label is gone
 // (Escalate: human added, escalated removed) or the comment count grew since the
-// first read (Triage: comment appended, bead left escalated). For
+// first read (Triage: comment appended, bead left escalated), or when the bead
+// is still open with an open blocker (the triager asked for context) or is
+// deferred to a future time (the triager answered "not now"). For
 // close-or-split-triage (pg2-47rsh) the bead is done on close or once
 // needs-split-review is gone (split or not-splittable both remove it); a
 // hand-back is not an outcome there. sessionEnded is read by close-or-release
@@ -99,7 +101,8 @@ func (t *Tracker) Done(c roles.Completion, obs Observation, ok bool, sessionEnde
 	if !t.haveBase {
 		t.haveBase, t.baseComment = true, obs.Comments
 	}
-	return !slices.Contains(obs.Labels, EscalatedLabel) || obs.Comments > t.baseComment
+	return !slices.Contains(obs.Labels, EscalatedLabel) || obs.Comments > t.baseComment ||
+		obs.Blocked || obs.FutureDefer
 }
 
 // releaseMark reports whether an open, unassigned bead carries a mark that

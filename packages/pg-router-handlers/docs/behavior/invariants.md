@@ -1526,3 +1526,19 @@ changes a core gate or `INV-LIFE-2`.
     handler/daemn", given in reply to the plan and to a recommendation to approve this change;
     orphans stay inline as one unit (verbatim: "do the orphan processing as one unit of work
     before"). Epic `pg2-fx5x0l`; see ADR 0117.
+
+- **`INV-CCH-42`** <!-- uuid: 6367534b-8f64-4fcc-95f9-cc41837d1d76 --> — a dispatch for a `close-or-triage` role (the escalation triager, which works a bead it does
+  not claim) is FINISHED when the bead, as re-read, meets ANY of these conditions, and in no other case:
+  - **Closed.** The bead is `closed`.
+  - **De-escalated.** The bead no longer carries `escalated` (the triager removed it, as a hand-to-human does).
+  - **A new comment.** The bead has more comments than it had at the first read of the dispatch (the triager answered and left the
+    bead escalated).
+  - **An open blocker.** The bead is still open and has an open `blocks` dependency (the triager asked for context by filing a
+    request that blocks the bead). The dependency is read from the single-bead read, as for the release completion of
+    `INV-CCH-28`.
+  - **A future deferral.** The bead has a `defer_until` later than now (the triager answered "not now").
+    A bead left open that is blocked or deferred to a future time MUST NOT be treated as a failed dispatch: the role's failure
+    action (the `human` label) MUST NOT run for it. A bead deferred to a past time, still escalated, with no new comment is NOT
+    finished. A hand-back of an open bead the dispatch had seen claimed also finishes it, as for `close-or-handback`. The
+    completions `close-or-split-triage` and `close-or-release`, and the dispatch precheck of the `triage` kind, are unchanged by this
+    invariant (the precheck already declines a blocked or deferred bead and writes nothing).

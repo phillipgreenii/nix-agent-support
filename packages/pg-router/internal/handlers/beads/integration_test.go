@@ -156,3 +156,45 @@ func TestIntegration_ReadyEmptyStoreIsEmptyNotError(t *testing.T) {
 		t.Errorf("empty store should yield no ready beads, got %d: %v", len(got), got)
 	}
 }
+
+// TestIntegration_BlockerAndDeferralMarksFromRealBd proves the two marks the
+// close-or-triage completion reads, from real bd output: an issue blocked by an
+// open bead reports HasOpenBlocker, and a deferred one reports
+// DeferredUntilAfter.
+func TestIntegration_BlockerAndDeferralMarksFromRealBd(t *testing.T) {
+	_, r := bdRepo(t)
+	// bdRepo's context covers init alone; this test makes several more bd calls
+	// (each can take many seconds on a loaded host), so it has its own budget.
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+
+	blocker := quickCreate(ctx, t, r, "the blocker")
+	blocked := quickCreate(ctx, t, r, "the blocked bead")
+	if out, err := r.Run(ctx, "dep", "add", blocked, "--blocked-by", blocker); err != nil {
+		t.Fatalf("dep add: %v\n%s", err, out)
+	}
+	iss, err := ShowObj(ctx, r, blocked)
+	if err != nil {
+		t.Fatalf("ShowObj blocked: %v", err)
+	}
+	if !iss.HasOpenBlocker() {
+		t.Errorf("HasOpenBlocker = false for a bead blocked by an open bead; deps=%+v", iss.Dependencies)
+	}
+
+	// The blocking bead is itself open and unblocked: defer it for the deferral
+	// half of the check.
+	until := time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
+	if out, err := r.Run(ctx, "update", blocker, "--defer", until); err != nil {
+		t.Fatalf("defer: %v\n%s", err, out)
+	}
+	d, err := ShowObj(ctx, r, blocker)
+	if err != nil {
+		t.Fatalf("ShowObj deferred: %v", err)
+	}
+	if d.HasOpenBlocker() {
+		t.Errorf("HasOpenBlocker = true for the unblocked bead; deps=%+v", d.Dependencies)
+	}
+	if !d.DeferredUntilAfter(time.Now()) {
+		t.Errorf("DeferredUntilAfter = false for a bead deferred 48h ahead; defer_until=%q", d.DeferUntil)
+	}
+}

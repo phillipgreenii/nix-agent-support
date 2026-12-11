@@ -198,6 +198,25 @@ func TestTracker_closeOrTriage(t *testing.T) {
 			t.Error("escalated removed (Escalate) must be done")
 		}
 	})
+	t.Run("open, escalated kept, open blocker: done", func(t *testing.T) {
+		var tr Tracker
+		if !tr.Done(c, Observation{Status: "open", Labels: esc, Blocked: true}, true, false) {
+			t.Error("an open blocker (the triager asked for context) must be done")
+		}
+	})
+	t.Run("deferred to a future time: done", func(t *testing.T) {
+		var tr Tracker
+		if !tr.Done(c, Observation{Status: "open", Labels: esc, FutureDefer: true}, true, false) {
+			t.Error("a future deferral (the triager answered not now) must be done")
+		}
+	})
+	t.Run("deferred to a past time, escalated kept, no new comment: not done", func(t *testing.T) {
+		var tr Tracker
+		// A past deferral reads as FutureDefer=false; nothing else changed.
+		if tr.Done(c, Observation{Status: "open", Labels: esc, Comments: 2, FutureDefer: false}, true, false) {
+			t.Error("a lapsed deferral with nothing else changed must not be done")
+		}
+	})
 	t.Run("failed read is not done", func(t *testing.T) {
 		var tr Tracker
 		if tr.Done(c, Observation{}, false, false) {
@@ -420,5 +439,20 @@ func TestTracker_closeOrReleaseEndKind(t *testing.T) {
 	var tr Tracker
 	if got := tr.EndKind(roles.CloseOrHandback, Observation{Status: "open"}, true, relActor); got != EndFailed {
 		t.Errorf("only close-or-release classifies an end, got %v", got)
+	}
+}
+
+// TestTracker_closeOrReleaseCountsOpenBlockerAsOwnRelease pins the design's
+// constraint 7: a work role (close-or-release) counts an open, unassigned bead
+// with an open blocker and no label as the worker's own release, once the
+// session has ended.
+func TestTracker_closeOrReleaseCountsOpenBlockerAsOwnRelease(t *testing.T) {
+	var tr Tracker
+	obs := Observation{Status: "open", Assignee: "", Labels: nil, Blocked: true}
+	if !tr.Done(roles.CloseOrRelease, obs, true, true) {
+		t.Error("an open, unassigned, label-free bead with an open blocker is the worker's own release")
+	}
+	if tr.Done(roles.CloseOrRelease, obs, true, false) {
+		t.Error("the release needs the session to have ended")
 	}
 }
