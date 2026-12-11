@@ -1,0 +1,14 @@
+# Grafana deleteRules for the pg-origin-guard alert rule, registered in alertRuleFiles by
+# darwin/modules/pg-origin-guard.
+#
+# The rule now lives as a native Loki rule (../../alerting/loki-rules.yaml), so Grafana must stop
+# evaluating the old one: Grafana's file provisioner only adds and updates rules present in the
+# provisioned YAML, so dropping a rule from its file leaves the already-provisioned rule live
+# (provenance=file) until a `deleteRules:` entry names its uid, applied on a provisioning reload or
+# restart. Keep the entry for as long as any Grafana database may still hold the rule; it is
+# harmless once the rule is gone. The verbatim Grafana original is in
+# alerting/grafana-baseline/pg-origin-guard/ at the repo root.
+apiVersion: 1
+deleteRules:
+  - orgId: 1
+    uid: pg-origin-guard-auth-unavailable

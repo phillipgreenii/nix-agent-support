@@ -947,6 +947,7 @@
           ./packages/pg-connector/alerting/issue-jira/loki-rules.yaml
           ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml
           ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml
+          ./packages/pg-origin-guard/alerting/loki-rules.yaml
         ];
         grafanaDeleteFiles = [
           ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
@@ -958,6 +959,7 @@
           ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
           ./packages/pg-gwm/grafana/alerting/alerts-delete.yaml
           ./packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml
           ./packages/pg-review/grafana/alerting/alerts-delete.yaml
           ./packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml
         ];
@@ -969,6 +971,7 @@
         };
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
+        runbookDirs.pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks;
         runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
@@ -980,6 +983,7 @@
           "pg-connector-issue-jira"
           "pg-connector-issue-beads"
           "pg-connector-thread-slack"
+          "pg-origin-guard"
         ];
       };
 
@@ -1006,6 +1010,7 @@
           ./packages/pg-connector/alerting/issue-jira/loki-rules.yaml
           ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml
           ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml
+          ./packages/pg-origin-guard/alerting/loki-rules.yaml
         ];
         testRoots = [ ./packages ];
         # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
@@ -3867,6 +3872,14 @@
                                 type = lib.types.listOf lib.types.path;
                                 default = [ ];
                               };
+                              lokiRuleFiles = lib.mkOption {
+                                type = lib.types.listOf lib.types.path;
+                                default = [ ];
+                              };
+                              alertRunbookDirs = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.path;
+                                default = { };
+                              };
                             };
                           };
                           config = {
@@ -3902,13 +3915,17 @@
                 assert guardOff.logSources == { };
                 assert noUsers.logSources == { };
                 assert obsOff.logSources == { };
-                # the alert rule file is registered with the log source and nothing else is
+                # the alert files are registered with the log source and nothing else is
                 assert enabled.metricsTargets == { };
                 assert enabled.dashboardProviders == { };
-                assert enabled.alertRuleFiles == [ ./packages/pg-origin-guard/grafana/alerting/alerts.yaml ];
-                assert guardOff.alertRuleFiles == [ ];
-                assert noUsers.alertRuleFiles == [ ];
-                assert obsOff.alertRuleFiles == [ ];
+                assert enabled.alertRuleFiles == [ ./packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml ];
+                assert enabled.lokiRuleFiles == [ ./packages/pg-origin-guard/alerting/loki-rules.yaml ];
+                assert
+                  enabled.alertRunbookDirs == { pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks; };
+                assert guardOff.alertRuleFiles == [ ] && guardOff.lokiRuleFiles == [ ];
+                assert noUsers.alertRuleFiles == [ ] && noUsers.lokiRuleFiles == [ ];
+                assert obsOff.alertRuleFiles == [ ] && obsOff.lokiRuleFiles == [ ];
+                assert obsOff.alertRunbookDirs == { };
                 pkgs.runCommand "test-pg-origin-guard-darwin-module-ok" { } ''
                   # The registered glob matches the file names the tool writes
                   # (events-YYYY-MM-DD.jsonl) and not its other state files.
@@ -8944,30 +8961,26 @@
                     touch "$out"
                   '';
 
-              # pg-origin-guard: the auth-unavailable alert rule. check-alert-rules.sh pins the
-              # structure and the contract's expression, then runs both pipelines with
-              # `logcli --stdin` over the event fixtures under grafana/alerting/rule-tests/ (promtool
-              # cannot evaluate LogQL), followed by its mutant self-test. The rule must not be
-              # registered with pg-router-probe (no bead filing).
+              # pg-origin-guard: the auth-unavailable alert rule is a native Loki rule. The contract
+              # checks (alert-contract-c1 to c8) run its log fixtures through the shared harness; this
+              # check pins what they do not: the Grafana delete file names exactly the native rule's
+              # uid, and the rule must not be registered with pg-router-probe (no bead filing).
               test-pg-origin-guard-alert-rules =
                 pkgs.runCommand "test-pg-origin-guard-alert-rules"
                   {
                     nativeBuildInputs = [
-                      pkgs.bash
                       pkgs.jq
                       pkgs.yq-go
-                      pkgs.gnused
                       pkgs.gnugrep
-                      pkgs.grafana-loki
                       pkgs.coreutils
                     ];
                   }
                   ''
-                    export HOME="$TMPDIR"
-                    alerts=${./packages/pg-origin-guard/grafana/alerting/alerts.yaml}
-                    tests=${./packages/pg-origin-guard/grafana/alerting/rule-tests}
-                    bash ${./packages/pg-origin-guard/grafana/check-alert-rules.sh} "$alerts" "$tests"
-                    bash ${./packages/pg-origin-guard/grafana/check-alert-rules.sh} --self-test "$alerts" "$tests"
+                    yq -o=json '.' ${./packages/pg-origin-guard/alerting/loki-rules.yaml} > rules.json
+                    yq -o=json '.' ${./packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml} > delete.json
+                    jq -e '.apiVersion == 1 and (has("groups") | not)' delete.json >/dev/null || { echo "FAIL: the Grafana file is not delete-only" >&2; exit 1; }
+                    jq -e --slurpfile r rules.json '([.deleteRules[].uid] | sort) == ([$r[0].groups[].rules[].alert] | sort)' delete.json >/dev/null || { echo "FAIL: delete uids differ from the native rules" >&2; exit 1; }
+                    jq -e '[.groups[].rules[]] | length == 1' rules.json >/dev/null || { echo "FAIL: expected 1 rule" >&2; exit 1; }
                     if grep -rq pg-origin-guard ${./packages/pg-router/cmd/pg-router-probe}; then
                       echo "FAIL: pg-router-probe names pg-origin-guard" >&2
                       exit 1

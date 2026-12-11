@@ -116,13 +116,16 @@ picked up without a restart and a pruned file just disappears.
 
 ## Alert
 
-The Grafana rule `pg-origin-guard-auth-unavailable` (`grafana/alerting/alerts.yaml`, folder Work, severity
-critical, `noDataState: OK`, static annotations, no awake gate, not registered with `pg-router-probe`) fires per
-realm when the last 15 minutes hold an `available="0"` event and no `available="1"` event, for 10 minutes. A
-recovery event or a flapping realm keeps it quiet. Known limit: with no caller at all (no wrapper run, no
-`check`, no periodic runner) heartbeats stop and the alert resolves after the 15 minute window; the handler gate
-(follow-up work) and a periodic runner (planned elsewhere) supply callers. The rule is tested by
-`grafana/check-alert-rules.sh` over the fixtures in `grafana/alerting/rule-tests/`.
+The native Loki rule `pg-origin-guard-auth-unavailable` (`alerting/loki-rules.yaml`, severity critical,
+`sleep_class: persistent`, static annotations, no awake gate, not registered with `pg-router-probe`) fires per
+realm when the last `guard_state` event of the realm in the past 2 hours has `available=0`, for 10 minutes. A
+recovery event or a flapping realm whose newest event is `available=1` keeps it quiet. Known limit: with no
+caller at all (no wrapper run, no `check`, no periodic runner) no events are written and the alert resolves
+once the 2 hour window passes; the handler gate (follow-up work) and a periodic runner (planned elsewhere)
+supply callers. The runbook is `alerting/runbooks/auth-unavailable.md`. The rule is tested by the alert
+contract check C8 (`alert-contract-check log-rules`) over the fixtures in `alerting/tests/loki/`; the
+Grafana original and its fixtures are kept in `alerting/grafana-baseline/pg-origin-guard/` at the repo root,
+and `grafana/alerting/alerts-delete.yaml` makes Grafana drop the rule it provisioned before the port.
 
 ## Nix
 

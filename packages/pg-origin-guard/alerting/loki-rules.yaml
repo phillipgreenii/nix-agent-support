@@ -1,0 +1,37 @@
+# pg-origin-guard: native rule file evaluated by the Loki ruler over the tool's own event log
+# (events-YYYY-MM-DD.jsonl under XDG_STATE_HOME/pg-origin-guard, shipped by the logSources entry of
+# darwin/modules/pg-origin-guard, service_name pg-origin-guard).
+#
+# Ported from the Grafana rule kept verbatim in ../../../alerting/grafana-baseline/pg-origin-guard/rules/,
+# with the same rule_uid, severity, `for` and one-minute group interval. The Grafana query ended in
+# `< bool 1` with a `gt 0` threshold; the native expression is the same comparison as a filter
+# (`< 1`), so a realm whose last guard_state event in the past 2 hours has available=0 is the only
+# series that fires.
+#
+# The tool writes a guard_state event only when some caller runs it (a wrapper run or `check`), so the
+# gap between events is routinely 30 to 60 minutes; looking at the LAST event over a 2 hour window
+# makes one continuous outage one continuous firing. With no caller at all no events are written and
+# the alert resolves once the window passes. The rule cannot see an absence, so the Grafana rule had
+# noDataState OK and this one keeps its plain expression with no absence form. No awake gate: a
+# sleeping host runs nothing, so it writes no heartbeats and the rule is quiet. NOT registered with
+# pg-router-probe (it files no bead for this rule).
+#
+# Runbook: runbooks/auth-unavailable.md (runbook_id pg-origin-guard/auth-unavailable). The Grafana
+# delete file ../grafana/alerting/alerts-delete.yaml stays registered so Grafana drops the rule it
+# provisioned before the port. Fixtures: tests/loki/.
+groups:
+  - name: pg-origin-guard-alerts
+    interval: 1m
+    rules:
+      - alert: pg-origin-guard-auth-unavailable
+        expr: 'last_over_time({service_name="pg-origin-guard"} | json realm, available, event | event="guard_state" | __error__="" | unwrap available [2h]) by (realm) < 1'
+        for: 10m
+        labels:
+          rule_uid: pg-origin-guard-auth-unavailable
+          severity: critical
+        annotations:
+          title: "pg-origin-guard git authentication unavailable"
+          summary: "Git authentication to a realm has been unavailable for at least 10 minutes"
+          description: "pg-origin-guard has reported git authentication to a realm as unavailable (its last guard_state event in the past 2 hours has available=0). The reason is in the guard_state event of the pg-origin-guard log."
+          runbook_id: "pg-origin-guard/auth-unavailable"
+          sleep_class: "persistent"

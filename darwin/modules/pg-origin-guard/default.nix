@@ -33,10 +33,13 @@ in
       path = "\${env:XDG_STATE_HOME}/pg-origin-guard/events-*.jsonl";
     };
 
-    # The auth-unavailable alert reads that log stream. Its folder "Work" converges
-    # by title (never pin a folderUid). Not registered with pg-router-probe.
-    phillipgreenii.observability.alertRuleFiles = [
-      ../../../packages/pg-origin-guard/grafana/alerting/alerts.yaml
-    ];
+    # The auth-unavailable alert is a native Loki rule over that log stream; Grafana keeps only the
+    # deleteRules file that removes the rule it provisioned before the port. Not registered with
+    # pg-router-probe.
+    phillipgreenii.observability = {
+      alertRuleFiles = [ ../../../packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml ];
+      lokiRuleFiles = [ ../../../packages/pg-origin-guard/alerting/loki-rules.yaml ];
+      alertRunbookDirs.pg-origin-guard = ../../../packages/pg-origin-guard/alerting/runbooks;
+    };
   };
 }

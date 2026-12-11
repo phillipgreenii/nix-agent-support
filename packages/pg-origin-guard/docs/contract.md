@@ -201,9 +201,9 @@ than `heartbeat_interval` while the realm is unavailable; `guard_fault` on a con
 event per check or per connection while available. The first write of a new day deletes `events-*.jsonl` older
 than `retention_days`; a prune failure MUST NOT fail the write; no size cap.
 
-Alert (Grafana, folder and conventions of `packages/pg-router/grafana/alerting/alerts.yaml`, severity critical,
+Alert (native Loki rule `alerting/loki-rules.yaml`, severity critical; the Grafana rule it replaced had
 `noDataState: OK`): `pg-origin-guard-auth-unavailable` fires when
-`last_over_time({service_name="pg-origin-guard"} | json realm, available, event | event="guard_state" | __error__="" | unwrap available [2h]) by (realm) < bool 1`
+`last_over_time({service_name="pg-origin-guard"} | json realm, available, event | event="guard_state" | __error__="" | unwrap available [2h]) by (realm) < 1`
 holds for 10 minutes, that is, when the last `guard_state` event of a realm in the past 2 hours has
 `available=0`. The window is longer than the log cadence on purpose: events are written only when a caller
 runs the tool, callers come every 20 to 55 minutes (gaps of 120 minutes occur), so one continuous outage is one

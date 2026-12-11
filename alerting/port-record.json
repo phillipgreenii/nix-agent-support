@@ -72,7 +72,8 @@
     "pg-repo-runner-diverged",
     "pg-repo-runner-surface-stuck",
     "pg-repo-runner-no-green",
-    "pg-repo-runner-check-timeouts"
+    "pg-repo-runner-check-timeouts",
+    "pg-origin-guard-auth-unavailable"
   ],
   "new-rules": [],
   "retired": [],
