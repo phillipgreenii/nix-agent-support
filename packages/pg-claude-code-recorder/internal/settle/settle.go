@@ -150,10 +150,15 @@ type Config struct {
 	Copier *copier.Copier
 	// Book, Files and Quiet are optional port overrides for tests; nil means the
 	// real adapter over Store and Copier (the production wiring).
-	Book   StageBook
-	Files  FileDirectory
-	Quiet  QuietFacts
-	Parser Parser
+	Book  StageBook
+	Files FileDirectory
+	Quiet QuietFacts
+	// ArchiveWriter and CopyRemover are optional effect-port overrides for
+	// tests; nil CopyRemover means the real adapter over Copier. A nil
+	// ArchiveWriter stays nil until the real WriteArchive exists.
+	ArchiveWriter ArchiveWriter
+	CopyRemover   CopyRemover
+	Parser        Parser
 	// Live returns the sessions a live Process holds now.
 	Live  func() (map[string]bool, error)
 	Clock clock.Clock
@@ -227,6 +232,9 @@ type Settler struct {
 	book  StageBook
 	dir   FileDirectory
 	quiet QuietFacts
+	// The effect ports (see Config).
+	archive ArchiveWriter
+	remover CopyRemover
 
 	run lockcheck.Mutex // one pass at a time
 
@@ -390,6 +398,10 @@ func New(cfg Config) *Settler {
 	}
 	if s.quiet == nil {
 		s.quiet = NewRunLockQuietFacts(cfg.Store, cfg.Copier, cfg.Mtime, func() map[int64]int64 { return s.seen }, s.fileByID)
+	}
+	s.archive, s.remover = cfg.ArchiveWriter, cfg.CopyRemover
+	if s.remover == nil {
+		s.remover = NewStoreCopyRemover(cfg.Store, cfg.Copier)
 	}
 	s.doctor = NewDoctor(DoctorDeps{
 		Store: cfg.Store, Copier: cfg.Copier, Clock: cfg.Clock, Obs: cfg.Obs, ClaudeDir: cfg.ClaudeDir, Mtime: cfg.Mtime,
@@ -1108,7 +1120,7 @@ func (s *Settler) RecheckHeldCtx(ctx context.Context) ([]Outcome, error) {
 			continue
 		}
 		o, err := s.RecheckCtx(ctx, r.Session)
-		if err != nil && !errors.Is(err, store.ErrNotFound) {
+		if err != nil && !errors.Is(err, store.ErrNotFound) && !errors.Is(err, ErrNotFound) {
 			return outs, err
 		}
 		outs = append(outs, o)
@@ -1447,6 +1459,9 @@ func (s *Settler) parsedState(ctx context.Context, file int64, gen int) bool {
 // it reports the files whose full hash differs from the original's in clone
 // mode (the caller starts a new generation for them).
 func (s *Settler) check(ctx context.Context, c *conv, quiet bool, now time.Time) (fails []Failure, regen []store.File, err error) {
+	prev := s.quietConv
+	s.quietConv = c
+	defer func() { s.quietConv = prev }()
 	for _, f := range c.files {
 		rel := c.rel[f.ID]
 		switch f.Mode {
@@ -1496,19 +1511,18 @@ func (s *Settler) checkAppend(ctx context.Context, c *conv, f store.File, rel st
 	if f.CurGen == 0 {
 		return nil, false, nil
 	}
-	g, err := s.st.Generation(f.ID, f.CurGen)
+	g, err := s.generation(f.ID, f.CurGen)
 	if err != nil {
 		return nil, false, err
 	}
+	fr := fileRowOf(f, nil)
 	add := func(reason, detail string) {
 		fails = append(fails, Failure{File: f.ID, Path: rel, Reason: reason, Detail: detail})
 	}
 	orig := s.cfg.Copier.ReadOriginalPath(f)
-	if orig != "" {
-		if fi, err := os.Stat(orig); err == nil {
-			if reason, detail := appendOriginalFailure(fi.Size(), g.CopyOffset, g.TailLen, func() bool { return tailMatches(orig, g) }); reason != "" {
-				add(reason, detail)
-			}
+	if size, ok := s.quiet.OriginalSize(fr); ok {
+		if reason, detail := appendOriginalFailure(size, g.CopyOffset, g.TailLen, func() bool { return s.quiet.TailMatches(fr, g.CopyOffset) }); reason != "" {
+			add(reason, detail)
 		}
 	}
 	if s.cfg.Parser.HasSource(f.Source) && g.CopyOffset > 0 {
@@ -1521,9 +1535,9 @@ func (s *Settler) checkAppend(ctx context.Context, c *conv, f store.File, rel st
 		if err != nil {
 			return nil, false, err
 		}
-		if fact, ok := s.st.TornTailOf(f.ID, g.Gen); ok && tornFactStale(fact.Off, fact.Len, nl, g.CopyOffset) {
+		if fact, ok, _ := s.book.TornTailOf(f.ID, g.Gen); ok && tornFactStale(fact.Off, fact.Len, nl, g.CopyOffset) {
 			// Later growth invalidates the fact.
-			if err := s.st.CommitCtx(ctx, &store.Rec{T: store.TTorn, At: now.UnixNano(), File: f.ID, Gen: g.Gen, Reset: true}); err != nil {
+			if err := s.book.CommitTornReset(ctx, f.ID, g.Gen, now); err != nil {
 				return nil, false, err
 			}
 			s.Dirty(f.ID, g.CopyOffset)
@@ -1540,11 +1554,11 @@ func (s *Settler) checkAppend(ctx context.Context, c *conv, f store.File, rel st
 					return nil, false, err
 				}
 				if parsed {
-					if g, err = s.st.Generation(f.ID, g.Gen); err != nil {
+					if g, err = s.generation(f.ID, g.Gen); err != nil {
 						return nil, false, err
 					}
-				} else if _, ok := s.st.TornTailOf(f.ID, g.Gen); !ok {
-					if err := s.st.CommitCtx(ctx, &store.Rec{T: store.TTorn, At: now.UnixNano(), File: f.ID, Gen: g.Gen, From: nl, To: g.CopyOffset}); err != nil {
+				} else if _, ok, _ := s.book.TornTailOf(f.ID, g.Gen); !ok {
+					if err := s.book.CommitTornFact(ctx, f.ID, g.Gen, nl, g.CopyOffset, now); err != nil {
 						return nil, false, err
 					}
 					s.Dirty(f.ID, g.CopyOffset)
@@ -1569,6 +1583,16 @@ func (s *Settler) checkAppend(ctx context.Context, c *conv, f store.File, rel st
 		}
 	}
 	return fails, regen, nil
+}
+
+// generation reads a generation through the StageBook; an absent one is the
+// store's not-found error, as the check always returned it.
+func (s *Settler) generation(file int64, gen int) (GenRow, error) {
+	g, err := s.book.Generation(file, gen)
+	if errors.Is(err, ErrNotFound) {
+		return GenRow{}, store.ErrNotFound
+	}
+	return g, err
 }
 
 func tailMatches(orig string, g store.Generation) bool {
@@ -1637,18 +1661,17 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 
 func (s *Settler) hold(ctx context.Context, c *conv, fails []Failure, now time.Time, wasHeld bool) (Outcome, error) {
 	detail, _ := json.Marshal(fails)
-	row, has, _ := s.st.Stage(c.session)
+	row, has, _ := s.book.Stage(c.session)
 	facts := CheckFacts{Fails: fails, FailsJSON: string(detail), WasHeld: wasHeld, Now: now}
 	if has {
-		sr := stageRowOf(row)
-		facts.Row = &sr
+		facts.Row = &row
 	}
 	d := decideAfterCheck(facts)
 	out := Outcome{Session: c.session, Stage: StageHeld, Reason: d.Reason, Failures: fails}
 	if !d.CommitHold {
 		return out, nil
 	}
-	if err := s.st.CommitCtx(ctx, &store.Rec{T: store.TStage, At: d.Since.UnixNano(), Session: c.session, State: StageHeld, Reason: out.Reason, Val: string(detail)}); err != nil {
+	if err := s.book.CommitHeld(ctx, c.session, d.Since, out.Reason, fails); err != nil {
 		return out, err
 	}
 	s.setReason(c.session, out.Reason)
@@ -1743,30 +1766,7 @@ func (s *Settler) manifest(ctx context.Context, c *conv, method string, now time
 
 // writeManifestFile durably writes archives/<session>/manifest.json.
 func (s *Settler) writeManifestFile(session string, b []byte) error {
-	dir := s.st.SegDir(session)
-	if err := s.fs.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	final := filepath.Join(dir, "manifest.json")
-	tmp := final + ".tmp"
-	f, err := s.fs.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(b)
-	if err == nil {
-		err = fsx.FullSync(f)
-	}
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	if err := s.fs.Rename(tmp, final); err != nil {
-		return err
-	}
-	return fsx.FullSyncDir(s.fs, dir)
+	return writeManifestFile(s.fs, s.st, session, b)
 }
 
 // settleBytes compresses the Conversation's copies into a new archive segment,

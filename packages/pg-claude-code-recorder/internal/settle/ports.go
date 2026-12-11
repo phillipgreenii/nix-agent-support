@@ -93,6 +93,10 @@ type ArchiveWriter interface {
 	// ReplaceCopy swaps the temporary clone for the preserved copy of the
 	// generation, clone mode only.
 	ReplaceCopy(f FileRow, gen int, tmp string) error
+	// WriteCloneManifest writes the manifest file of a clone settle (Session and
+	// Manifest of the SettledCommit WriteArchive returned), after every
+	// ReplaceCopy and before CommitSettled. Clone mode only.
+	WriteCloneManifest(ctx context.Context, sc SettledCommit) error
 }
 
 // CopyRemover is the removal half of the effect port.
