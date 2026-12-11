@@ -59,6 +59,13 @@ type Config struct {
 	SweepDirs  []string
 	SweepFiles []string
 	Sink       func(Event)
+	// HintSink, when set, receives the events of filesystem hints instead of
+	// Sink (sweep events still go to Sink). Its ctx ends when the watcher is
+	// closed; a call that returns after ctx is done is taken to have been
+	// abandoned, so its hint is not checkpointed and the next start's replay or
+	// sweep covers it. A HintSink SHOULD return promptly once ctx is done, so a
+	// shutdown does not wait on a call queued behind a lock.
+	HintSink func(ctx context.Context, e Event)
 	// OnSweep, when set, receives the full filtered file list of every
 	// successful sweep (identity for the copier's deletion decision).
 	OnSweep func([]FileInfo)
@@ -207,7 +214,7 @@ func (w *Watcher) Close() error {
 func (w *Watcher) Wake(path string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.handle(path)
+	w.handle(context.Background(), path)
 }
 
 // Rescan forces a sweep now (test seam) and returns its error.
@@ -306,14 +313,23 @@ func (w *Watcher) drain(ctx context.Context) {
 	var maxID uint64
 	w.mu.Lock()
 	for _, h := range hints {
-		if h.EventID > maxID {
-			maxID = h.EventID
+		// Stop at the next hint once shutdown began, like a sweep stops at the
+		// next file. Neither this hint nor a later one is checkpointed: the
+		// next start's replay or sweep covers them.
+		if ctx.Err() != nil {
+			break
 		}
 		if h.MustScan {
 			mustScan = true
-			continue
+		} else {
+			w.handle(ctx, h.Path)
+			if ctx.Err() != nil {
+				break // the call may have been abandoned: not handled
+			}
 		}
-		w.handle(h.Path)
+		if h.EventID > maxID {
+			maxID = h.EventID
+		}
 	}
 	if maxID > w.state.EventID {
 		w.state.EventID = maxID
@@ -328,19 +344,26 @@ func (w *Watcher) drain(ctx context.Context) {
 
 // handle is the per-event path: filter first, then one lstat, then report.
 // Callers hold w.mu.
-func (w *Watcher) handle(path string) {
+func (w *Watcher) handle(ctx context.Context, path string) {
+	sink := func(e Event) {
+		if w.cfg.HintSink != nil {
+			w.cfg.HintSink(ctx, e)
+			return
+		}
+		w.cfg.Sink(e)
+	}
 	if w.cfg.Filter != nil && !w.cfg.Filter(path) {
 		return
 	}
 	info, regular, err := lstatInfo(path)
 	switch {
 	case err == nil && regular:
-		w.cfg.Sink(Event{Path: path, Info: info})
+		sink(Event{Path: path, Info: info})
 	case err == nil:
 		// A directory or other non-file: nothing to report; new directories
 		// are covered by the backend's own scan and by the sweeps.
 	case errors.Is(err, fs.ErrNotExist):
-		w.cfg.Sink(Event{Path: path, Gone: true})
+		sink(Event{Path: path, Gone: true})
 	default:
 		w.cfg.Logger.Warn("watcher lstat failed", "path", path, "err", err)
 	}

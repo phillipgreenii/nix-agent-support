@@ -15,6 +15,7 @@ import (
 	xlifecycle "github.com/phillipgreenii/x/lifecycle"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/watcher"
 )
 
 // Close logs shutdown_started, one shutdown_phase per step in order, then
@@ -108,6 +109,46 @@ func TestGroupSeesLoopsAndCloseFinishesBeforeDeadline(t *testing.T) {
 	case <-exited:
 		t.Fatal("hard exit after a finished Close")
 	default:
+	}
+}
+
+// A hint's ingest queued behind the copier lock (held as the settle removal
+// pass holds it through WithLock) returns once the watcher's context ends, so
+// the watcher phase of a shutdown is not pinned by it, and it is dropped
+// without an ingest_failed log.
+func TestHintSinkQueuedBehindCopierLockReturnsOnShutdown(t *testing.T) {
+	e := newEnv(t, false)
+	d := e.open(t)
+	defer func() { _ = d.Close() }()
+	held := make(chan struct{})
+	release := make(chan struct{})
+	holderDone := make(chan struct{})
+	go func() {
+		_ = d.cp.WithLock(func() error { close(held); <-release; return nil })
+		close(holderDone)
+	}()
+	<-held
+	ctx, cancel := context.WithCancel(context.Background())
+	returned := make(chan struct{})
+	go func() {
+		d.hintSink(ctx, watcher.Event{Path: "/example/projects/p/a.jsonl"})
+		close(returned)
+	}()
+	select {
+	case <-returned:
+		t.Fatal("hintSink returned while the copier lock was held and ctx live")
+	case <-time.After(50 * time.Millisecond):
+	}
+	cancel()
+	select {
+	case <-returned:
+	case <-time.After(5 * time.Second):
+		t.Fatal("hintSink still queued on the copier lock after ctx ended")
+	}
+	close(release)
+	<-holderDone
+	if strings.Contains(e.log.String(), "ingest_failed") {
+		t.Fatalf("abandoned hint logged a failed ingest: %s", e.log.String())
 	}
 }
 

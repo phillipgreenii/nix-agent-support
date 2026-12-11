@@ -9,6 +9,7 @@
 package copier
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -175,6 +176,49 @@ type Result struct {
 }
 
 func (c *Copier) now() int64 { return c.cfg.Clock.Now().UnixNano() }
+
+// lockContext is lock that gives up when ctx ends while the caller is queued,
+// returning ctx's error with the lock NOT held. The queued attempt keeps
+// waiting in a helper goroutine, which releases the lock at once when it gets
+// it, so an abandoned wait never leaves the lock held.
+func (c *Copier) lockContext(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if c.mu.TryLock() {
+		return nil
+	}
+	start := c.cfg.Clock.Now()
+	if c.onContended != nil {
+		c.onContended()
+	}
+	got := make(chan struct{})
+	go func() {
+		c.mu.Lock()
+		close(got)
+	}()
+	select {
+	case <-got:
+		c.cfg.Obs.Reg.Observe(obs.MCopierLockWait, c.cfg.Clock.Now().Sub(start).Seconds())
+		return nil
+	case <-ctx.Done():
+		go func() {
+			<-got
+			c.mu.Unlock()
+		}()
+		return ctx.Err()
+	}
+}
+
+// IngestContext is Ingest whose wait for the copier lock ends with ctx: it
+// returns ctx's error, having ingested nothing, once ctx is done first.
+func (c *Copier) IngestContext(ctx context.Context, path string) (Result, error) {
+	if err := c.lockContext(ctx); err != nil {
+		return Result{}, err
+	}
+	defer c.mu.Unlock()
+	return c.ingestLocked(path) //nolint:contextcheck // ctx bounds only the wait for the lock; the copy itself runs to completion
+}
 
 // Ingest processes one changed path (a hint only).
 func (c *Copier) Ingest(path string) (Result, error) {

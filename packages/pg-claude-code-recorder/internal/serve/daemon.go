@@ -361,6 +361,7 @@ func Open(opt Options) (*Daemon, error) {
 		SweepDirs:     d.scope.SweepDirs(),
 		SweepFiles:    d.scope.SweepFiles(),
 		Sink:          d.sink,
+		HintSink:      d.hintSink,
 		OnSweep:       d.onSweep,
 		OnSweepWalked: d.onSweepWalked,
 		SweepTimer:    d.timeSweep,
@@ -457,6 +458,25 @@ func (d *Daemon) afterIngest(ctx context.Context, p string, res copier.Result, e
 		d.tr.ObserveEnd(p)
 	}
 	return res
+}
+
+// hintSink is the sink of a filesystem hint. Its wait for the copier lock ends
+// with ctx (the watcher's, which ends at shutdown), so a hint queued behind a
+// settle removal does not pin the watcher loop past the shutdown deadline. An
+// ingest abandoned that way is dropped unlogged: the watcher does not
+// checkpoint it and the next start's replay or sweep covers it.
+func (d *Daemon) hintSink(ctx context.Context, e watcher.Event) {
+	d.noteSeen(e) //nolint:contextcheck // the seen-file bookkeeping takes no context and must finish a started write
+	start := d.clock.Now()
+	res, err := d.cp.IngestContext(ctx, e.Path)
+	if err != nil && ctx.Err() != nil && errors.Is(err, ctx.Err()) {
+		return
+	}
+	out := d.afterIngest(d.rootCtx(), e.Path, res, err) //nolint:contextcheck // same root context the non-hint ingest path uses
+	end := d.clock.Now()
+	d.obs.Reg.ObserveL(obs.MLoopDuration, ingestLabels, end.Sub(start).Seconds())
+	d.loops.noteIngest(end.Sub(start), end, err != nil)
+	d.noteCaughtUp(e, out, err) //nolint:contextcheck // same context-free bookkeeping as the sink
 }
 
 func (d *Daemon) sink(e watcher.Event) {

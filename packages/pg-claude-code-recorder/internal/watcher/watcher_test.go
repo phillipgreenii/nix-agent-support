@@ -2,6 +2,7 @@ package watcher
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -480,5 +481,66 @@ func TestSweepCheckTickFitsInsideADarkWake(t *testing.T) {
 	const shortestDarkWake = 2 * time.Second
 	if sweepCheckEvery >= shortestDarkWake {
 		t.Fatalf("sweepCheckEvery = %v, want under the shortest observed dark wake %v", sweepCheckEvery, shortestDarkWake)
+	}
+}
+
+// A hint whose sink call is queued (as an ingest behind a settle removal is)
+// does not pin Close; the hints queued behind it are not handled, and none of
+// them is checkpointed, so the next start's replay covers them.
+func TestCloseDoesNotWaitOnABlockedHintSinkAndLeavesHintsUncheckpointed(t *testing.T) {
+	root := t.TempDir()
+	cp := &fakeCheckpoint{}
+	fb := &fakeBackend{canReplay: true, uuid: "example-uuid"}
+	entered := make(chan string, 4)
+	var mu sync.Mutex
+	var handled []string
+	w, err := New(Config{
+		Roots: []string{root}, backend: fb, Checkpoint: cp, SweepInterval: time.Hour,
+		Sink: func(Event) {},
+		HintSink: func(ctx context.Context, e Event) {
+			mu.Lock()
+			handled = append(handled, e.Path)
+			mu.Unlock()
+			entered <- e.Path
+			<-ctx.Done() // a lock wait that ends only with shutdown
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Start(); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "initial sweep", func() bool { return !cp.get().LastSweep.IsZero() })
+
+	first := filepath.Join(root, "example-first.jsonl")
+	second := filepath.Join(root, "example-second.jsonl")
+	write(t, first, "x")
+	write(t, second, "x")
+	// Queue both hints before the loop drains, so one drain holds the two.
+	w.qmu.Lock()
+	w.queue = append(w.queue, Hint{Path: first, EventID: 7}, Hint{Path: second, EventID: 8})
+	w.qmu.Unlock()
+	w.notify <- struct{}{}
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the first hint never reached the sink")
+	}
+
+	closed := make(chan struct{})
+	go func() { _ = w.Close(); close(closed) }()
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Close did not return while a hint's sink call was blocked")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(handled) != 1 || handled[0] != first {
+		t.Fatalf("handled = %v, want only the first hint", handled)
+	}
+	if got := cp.get().EventID; got != 0 {
+		t.Fatalf("checkpoint EventID = %d, want 0 (no abandoned or unhandled hint checkpointed)", got)
 	}
 }
