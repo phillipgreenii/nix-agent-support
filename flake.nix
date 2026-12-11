@@ -974,6 +974,7 @@
           ./packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
+          ./packages/pg-desk/grafana/alerting/alerts-delete.yaml
           ./packages/pg-gwm/grafana/alerting/alerts-delete.yaml
           ./packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml
           ./packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml
@@ -996,6 +997,7 @@
         runbookDirs.pg-task-focus = ./packages/pg-task-focus/alerting/runbooks;
         runbookDirs.pg-router = ./packages/pg-router/alerting/runbooks;
         runbookDirs.pa-monitor = ./packages/pa-monitor/alerting/runbooks;
+        runbookDirs.pg-desk = ./packages/pg-desk/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -1023,6 +1025,7 @@
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
+          ./packages/pg-desk/alerting/rules.yaml
           ./packages/pg-gwm/alerting/rules.yaml
           ./packages/pg-keep-awake/alerting/rules.yaml
           ./packages/pg-review/alerting/rules.yaml
@@ -9063,65 +9066,10 @@
                     touch "$out"
                   '';
 
-              # pg-desk PR lane tripwire rule (pg-desk-pr-never-hydrated, PR lane refactor P0b):
-              # structure rules T1-T5 over packages/pg-desk/grafana/alerting/alerts.yaml (uid,
-              # noDataState OK, the router-pause guard copied from pg-desk-sync-stale, the absence
-              # branch, the rule shape), then the script's plain negative cases: a rule file whose
-              # guard has been removed, one whose noDataState differs and one whose absence branch
-              # has been removed each MUST fail with exactly their own rule. The behaviour of the
-              # rule's expression is modelled by internal/alertrules (in pg-desk-go-tests).
-              test-pg-desk-alert-structure =
-                pkgs.runCommand "test-pg-desk-alert-structure"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.yq-go
-                      pkgs.jq
-                      pkgs.gnugrep
-                      pkgs.gnused
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    script=${./packages/pg-desk/grafana/check-alert-structure.sh}
-                    alerts=${./packages/pg-desk/grafana/alerting/alerts.yaml}
-                    deletes=${./packages/pg-desk/grafana/alerting/alerts-delete.yaml}
-                    bash "$script" "$alerts" "$deletes"
-                    bash "$script" --self-test "$alerts" "$deletes"
-                    touch "$out"
-                  '';
-
-              # pg-desk PR lane outcome alerts, PromQL behaviour (PR lane refactor, P8a-1): the
-              # promtool harness modelled on test-pg-router-alert-rules. Query A of each rule listed
-              # in packages/pg-desk/grafana/check-alert-rules.sh is wrapped as a Prometheus alert and
-              # the cases under grafana/alerting/rule-tests/ run under `promtool test rules`: a firing,
-              # a healthy and an empty-input case for every new rule, the primary rule's four states
-              # and the replay of 2026-10-19, and the residual rule ignoring mode="plan". The script's
-              # own --self-test then breaks one guard at a time (router-pause, absence branch, apply
-              # gate, mode selector, first-event branch, scope, role selector) and requires the cases
-              # to REJECT each broken rule file. The structure check (test-pg-desk-alert-structure)
-              # pins noDataState and the guards; the same harness runs as the pg-desk-alert-rules-test
-              # commit hook.
-              test-pg-desk-alert-rules =
-                pkgs.runCommand "test-pg-desk-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                      pkgs.diffutils
-                    ];
-                  }
-                  ''
-                    script=${./packages/pg-desk/grafana/check-alert-rules.sh}
-                    alerts=${./packages/pg-desk/grafana/alerting/alerts.yaml}
-                    cases=${./packages/pg-desk/grafana/alerting/rule-tests}
-                    bash "$script" "$alerts" "$cases"
-                    bash "$script" --self-test "$alerts" "$cases"
-                    touch "$out"
-                  '';
+              # The pg-desk rule structure and promtool checks (test-pg-desk-alert-structure,
+              # test-pg-desk-alert-rules) are gone: the rules are native Prometheus rules whose promtool
+              # tests run in the contract check alert-contract-c8, whose structure the checks C2 and C7
+              # pin, and whose expressions internal/alertrules (in pg-desk-go-tests) models.
 
               # Marketplace shebang check: every EXECUTABLE file that carries a shebang under the
               # built agent-support marketplace (and the hook-router plugin skeleton) MUST start
@@ -15377,6 +15325,16 @@
                                     type = lib.types.listOf lib.types.path;
                                     default = [ ];
                                   };
+                                  # The native rule files and their runbook directories (the module registers
+                                  # packages/pg-desk/alerting through these two options).
+                                  prometheusRuleFiles = lib.mkOption {
+                                    type = lib.types.listOf lib.types.path;
+                                    default = [ ];
+                                  };
+                                  alertRunbookDirs = lib.mkOption {
+                                    type = lib.types.attrsOf lib.types.path;
+                                    default = { };
+                                  };
                                   # pg2-fdtvv: darwin/modules/pg-desk-serve/default.nix now
                                   # also sets logSources.pg-desk-serve unconditionally when
                                   # cfg.enable -- same "stub needs the real option's shape or
@@ -15753,21 +15711,25 @@
                   darwinRouterOverride.phillipgreenii.system.launchdServices.userAgents.pg-desk-serve.script;
                 assert
                   !lib.hasInfix derivedRouterPath darwinRouterOverride.phillipgreenii.system.launchdServices.userAgents.pg-desk-serve.script;
-                # alertRuleFiles (pg2-02n5o): gated on this module's own
-                # cfg.enable (same gate as the LaunchAgent above), so absent
-                # when disabled and present once enabled. Path literal here
-                # (relative to flake.nix at the repo root) resolves to the
-                # same absolute path as
-                # darwin/modules/pg-desk-serve/default.nix's own
+                # The alert rules: gated on this module's own cfg.enable (same gate as the
+                # LaunchAgent above), so absent when disabled and present once enabled. The native
+                # Prometheus rules and their runbooks are registered, and Grafana keeps only the
+                # delete-only file (it keeps a file-provisioned rule live after its file drops it).
+                # Path literals here (relative to flake.nix at the repo root) resolve to the same
+                # absolute paths as darwin/modules/pg-desk-serve/default.nix's own
                 # ../../../packages/... spelling (relative to ITS location).
                 assert darwinDisabled.phillipgreenii.observability.alertRuleFiles == [ ];
-                assert lib.elem ./packages/pg-desk/grafana/alerting/alerts.yaml
-                  darwinEnabledNoSoak.phillipgreenii.observability.alertRuleFiles;
-                # PR lane refactor P9b: the delete-only file for the four retired sync_error rules is
-                # registered next to alerts.yaml (Grafana keeps a file-provisioned rule live after
-                # its file drops it), and only while the module is enabled.
-                assert lib.elem ./packages/pg-desk/grafana/alerting/alerts-delete.yaml
-                  darwinEnabledNoSoak.phillipgreenii.observability.alertRuleFiles;
+                assert darwinDisabled.phillipgreenii.observability.prometheusRuleFiles == [ ];
+                assert
+                  darwinEnabledNoSoak.phillipgreenii.observability.alertRuleFiles
+                  == [ ./packages/pg-desk/grafana/alerting/alerts-delete.yaml ];
+                assert
+                  darwinEnabledNoSoak.phillipgreenii.observability.prometheusRuleFiles
+                  == [ ./packages/pg-desk/alerting/rules.yaml ];
+                assert
+                  darwinEnabledNoSoak.phillipgreenii.observability.alertRunbookDirs == {
+                    pg-desk = ./packages/pg-desk/alerting/runbooks;
+                  };
                 # logSources.pg-desk-serve (pg2-fdtvv): absent when disabled, present once
                 # enabled, pointed at the real Go default (serve.go's defaultServeLogPathSuffix)
                 # since no HM user is stubbed here (pgDeskUsers is always []), and correctly

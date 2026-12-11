@@ -1,0 +1,113 @@
+# promtool unit tests for the pg-desk-watch-listing-degraded alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor
+# `ann`, the rest alias it).
+#
+# Time model: 1m series. The rule is `sum` over the issue and thread series of
+# pg_desk_watch_listing_status whose status is not ok (scoped in P8a: the PR inputs vanish after P3b2)
+# and fires above 0 held for 30m: not at 25m, firing at 35m. A pr series is not selected at all.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a degraded issue listing fires after 30m
+    interval: 1m
+    input_series:
+      - series: pg_desk_watch_listing_status{type="issue",status="degraded",job="pg-desk"}
+        values: "1x90"
+      - series: pg_desk_watch_listing_status{type="issue",status="ok",job="pg-desk"}
+        values: "2x90"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk watch query listing is degraded or failed"
+              summary: "A watch query's last listing was not complete"
+              description: "At least one configured watch query has a persisted listing status of degraded or failed for over 30 minutes, so the watch sets (and the focus candidate set built on them) may be incomplete. Run `pg-desk focus show` for the coverage header and check the connector that serves the query."
+              runbook_id: "pg-desk/watch-listing-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-watch-listing-degraded
+              severity: warning
+
+  - name: a failed thread listing fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_watch_listing_status{type="thread",status="failed",job="pg-desk"}
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-watch-listing-degraded
+              severity: warning
+
+  - name: a degraded pr listing is scoped out
+    interval: 1m
+    input_series:
+      - series: pg_desk_watch_listing_status{type="pr",status="degraded",job="pg-desk"}
+        values: "3x90"
+      - series: pg_desk_watch_listing_status{type="pr",status="failed",job="pg-desk"}
+        values: "2x90"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts: []
+
+  - name: healthy listings and an empty input are quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_watch_listing_status{type="issue",status="ok",job="pg-desk"}
+        values: "2x90"
+      - series: pg_desk_watch_listing_status{type="issue",status="degraded",job="pg-desk"}
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts: []
+
+  - name: no series at all is quiet
+    interval: 1m
+    input_series:
+      - series: unrelated_metric{job="other"}
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts: []
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_watch_listing_status{type="issue",status="partial",job="pg-desk"}
+        values: "1x39 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-watch-listing-degraded
+              severity: warning
+      - eval_time: 47m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-watch-listing-degraded
+              severity: warning
+      - eval_time: 55m
+        alertname: pg-desk-watch-listing-degraded
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-watch-listing-degraded
+              severity: warning

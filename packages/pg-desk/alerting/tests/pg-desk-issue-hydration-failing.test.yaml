@@ -1,0 +1,128 @@
+# promtool unit tests for the pg-desk-issue-hydration-failing alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor
+# `ann`, the rest alias it).
+#
+# Time model: 1m series. The rule reads the existing persisted hydration counters for type issue: more than
+# 5 failures in 30m, or any entity with repeated degraded hydrations, held for 15m. A counter rising
+# by 1 a minute crosses 5 at about 6m, so it fires after the hold: not at 15m, firing at 30m.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: issue hydration failures at one a minute fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
+      - series: pg_desk_hydration_failures_total{type="issue",job="pg-desk"}
+        values: "_x70 0+0.5x241"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk issue hydration keeps failing or degrading"
+              summary: "Issue hydrations are failing or repeatedly degraded"
+              description: 'More than 5 issue hydrations failed or came back degraded in the last 30 minutes (pg_desk_hydration_failures_total{type="issue"}), or pg_desk_repeated_degraded_entities{type="issue"} is above 0, for 15 minutes. Check the Jira daemon (pg-conn-jira-* alerts), its config hash against the running pg-desk, and the pg-desk poll log for the failing issue keys. Suppressed while a pg-router router pause is active.'
+              runbook_id: "pg-desk/issue-hydration-failing"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-desk-issue-hydration-failing
+              severity: warning
+
+  - name: a repeated-degraded issue fires on its own gauge
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
+      - series: pg_desk_repeated_degraded_entities{type="issue",job="pg-desk"}
+        values: "_x70 2x241"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-hydration-failing
+              severity: warning
+
+  - name: PR and thread hydration trouble is not this rule's
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
+      - series: pg_desk_hydration_failures_total{type="pr",job="pg-desk"}
+        values: "_x70 0+2.5x241"
+      - series: pg_desk_repeated_degraded_entities{type="thread",job="pg-desk"}
+        values: "_x70 9x241"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+
+  - name: a few failures (below the rate) and a healthy gauge are quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x313"
+      - series: pg_desk_hydration_failures_total{type="issue",job="pg-desk"}
+        values: "_x70 0x41 3x201"
+      - series: pg_desk_repeated_degraded_entities{type="issue",job="pg-desk"}
+        values: "_x70 0x241"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+      - eval_time: 135m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+
+  - name: empty input is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
+      - series: unrelated_metric{job="other"}
+        values: "_x70 1x241"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+
+  - name: router pause suppresses it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x311"
+      - series: pg_desk_hydration_failures_total{type="issue",job="pg-desk"}
+        values: "_x70 0+0.5x241"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "_x70 1x241"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+
+  - name: a 40m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x80 1x139"
+      - series: pg_desk_hydration_failures_total{type="issue",job="pg-desk"}
+        values: "_x20 0+0.5x219"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []
+      - eval_time: 53m
+        alertname: pg-desk-issue-hydration-failing
+        exp_alerts: []

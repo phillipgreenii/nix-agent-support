@@ -17,17 +17,17 @@ import (
 )
 
 // The metrics catalog check (PR lane refactor, P8a-1): every pg-desk or pg-decider
-// metric that an alert rule of grafana/alerting/alerts.yaml names MUST be emitted
+// metric that an alert rule of the native rule file alerting/rules.yaml names MUST be emitted
 // by a real scrape of a schema-2 store, and the lane series by the composed
 // command's own write path. A rule that reads a name nothing emits is silent
 // forever, which is the failure that let the 2026-10-19 outage read healthy.
 
 // namedMetrics returns, for every rule, the pg_desk_ and pg_decider_ metric names
-// its refId A expression names (other services' series are out of scope here:
+// its expression names (other services' series are out of scope here:
 // each service's own catalog check owns them).
 func namedMetrics(t *testing.T) map[string][]string {
 	t.Helper()
-	rules, err := alertrules.ReadFile("../../grafana/alerting/alerts.yaml")
+	rules, err := alertrules.ReadFile("../../alerting/rules.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func namedMetrics(t *testing.T) map[string][]string {
 		}
 	}
 	if len(out) < 20 {
-		t.Fatalf("read only %d rules from alerts.yaml; the parse is wrong", len(out))
+		t.Fatalf("read only %d rules from rules.yaml; the parse is wrong", len(out))
 	}
 	return out
 }

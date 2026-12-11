@@ -301,52 +301,6 @@ in
       pass_filenames = true;
     };
 
-    # PR lane refactor, P8a-1: the pg-desk outcome alert rules (grafana/alerting/alerts.yaml)
-    # have a promtool rule-test harness (checks.<system>.test-pg-desk-alert-rules) and a
-    # structure check (test-pg-desk-alert-structure). This path-scoped hook puts both, with
-    # their negative self-tests, under the commit-time and `pg-hooks run pre-land` runs, so a
-    # rule edit that breaks a case or drops a guard fails before it lands. The scripts are the
-    # ones in the working tree (never a store copy), run with promtool, yq and jq from the
-    # nix store. Inside the nix build sandbox the flake checks above cover it, so the hook
-    # skips there.
-    pg-desk-alert-rules-test = {
-      enable = true;
-      name = "pg-desk-alert-rules-test";
-      description = "pg-desk alert rules: promtool rule tests and the structure check, with their negative self-tests (PR lane refactor, P8a-1)";
-      entry = "${
-        pkgs.writeShellApplication {
-          name = "pg-desk-alert-rules-test-hook";
-          runtimeInputs = [
-            pkgs.bash
-            pkgs.git
-            pkgs.jq
-            pkgs.yq-go
-            pkgs.prometheus.cli
-            pkgs.coreutils
-            pkgs.diffutils
-            pkgs.gnugrep
-            pkgs.gnused
-          ];
-          text = ''
-            if [ -n "''${IN_NIX_BUILD:-}" ] || [ -n "''${NIX_BUILD_TOP:-}" ]; then
-              echo "pg-desk-alert-rules-test: inside the nix build sandbox; skipping (checks.*.test-pg-desk-alert-rules covers this)" >&2
-              exit 0
-            fi
-            top="$(git rev-parse --show-toplevel)"
-            g="$top/packages/pg-desk/grafana"
-            bash "$g/check-alert-structure.sh" "$g/alerting/alerts.yaml" "$g/alerting/alerts-delete.yaml"
-            bash "$g/check-alert-structure.sh" --self-test "$g/alerting/alerts.yaml" "$g/alerting/alerts-delete.yaml"
-            bash "$g/check-alert-rules.sh" "$g/alerting/alerts.yaml" "$g/alerting/rule-tests"
-            bash "$g/check-alert-rules.sh" --self-test "$g/alerting/alerts.yaml" "$g/alerting/rule-tests"
-          '';
-        }
-      }/bin/pg-desk-alert-rules-test-hook";
-      language = "system";
-      files = "^packages/pg-desk/grafana/";
-      pass_filenames = false;
-      require_serial = true;
-    };
-
     # pg2-cahkj: a dependency bump synced into ONE Go module breaks every
     # module that consumes it through a local `replace => ../<module>`
     # (pg2-z5fax.2.3's pg-connector sqlite bump broke `go build ./...` in
@@ -891,7 +845,6 @@ in
       identifier-allowlist = "check";
       no-reexec-test-doubles = "check";
       pg-connector-filesets = "check";
-      pg-desk-alert-rules-test = "check";
       # Runs `pg-go-vet ./...` (no fixes): verifies only.
       pg-go-vet = "check";
       pg-disk-reclaimer-pty-test = "check";

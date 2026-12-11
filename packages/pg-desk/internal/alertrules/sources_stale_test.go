@@ -2,8 +2,6 @@ package alertrules
 
 import (
 	"context"
-	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -17,38 +15,16 @@ import (
 // evalStaleRule models it too.
 var wantSourcesExpr = gated5(`(pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`)
 
-func sourcesRuleBlock(t *testing.T) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: pg-desk-sources-stale")
-	if i < 0 {
-		t.Fatal("rule pg-desk-sources-stale not found")
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
-
 func TestSourcesStaleRuleExprMatchesModel(t *testing.T) {
-	rest := sourcesRuleBlock(t)
+	rest := ruleBlockOf(t, "pg-desk-sources-stale")
 	r := readRule(t, "pg-desk-sources-stale")
-	if r.Expr != wantSourcesExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, wantSourcesExpr)
+	if want := nativeExpr(wantSourcesExpr, ">= 1"); r.Expr != want {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, want)
 	}
-	if r.For != "10m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
-		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
+	if nd := noDataStateOf(t, "pg-desk-sources-stale"); r.For != "10m" || nd != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, nd, r.Labels["severity"])
 	}
-	for _, need := range []string{"for: 10m", "keepFiringFor: 15m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]", "router pause"} {
-		if !strings.Contains(rest, need) {
-			t.Errorf("rule lost %q", need)
-		}
-	}
+	requireText(t, rest, "for: 10m", "keep_firing_for: 15m", "severity: warning", "router pause")
 }
 
 // staleSourcesSeries is pg_desk_sources_stale as pg-desk exports it: the count

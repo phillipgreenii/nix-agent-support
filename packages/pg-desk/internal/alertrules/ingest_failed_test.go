@@ -78,27 +78,9 @@ func ingestFailedFiring(o ingestOutcome, noDataState string) (backends []string,
 	return backends, false
 }
 
-func ingestFailedRuleBlock(t *testing.T) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: pg-desk-ingest-failed-old")
-	if i < 0 {
-		t.Fatal("rule pg-desk-ingest-failed-old not found")
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
-
 func ingestFailedNoDataState(t *testing.T) string {
 	t.Helper()
-	nd := readRule(t, "pg-desk-ingest-failed-old").NoDataState
+	nd := noDataStateOf(t, "pg-desk-ingest-failed-old")
 	if nd == "" {
 		t.Fatal("no noDataState in rule")
 	}
@@ -106,15 +88,14 @@ func ingestFailedNoDataState(t *testing.T) string {
 }
 
 func TestIngestFailedRuleExprMatchesModel(t *testing.T) {
-	rest := ingestFailedRuleBlock(t)
+	rest := ruleBlockOf(t, "pg-desk-ingest-failed-old")
 	expr := readRule(t, "pg-desk-ingest-failed-old").Expr
-	if expr != wantIngestFailedExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, wantIngestFailedExpr)
+	if want := nativeExpr(wantIngestFailedExpr, "> 1800"); expr != want {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, want)
 	}
-	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gt", "params: [1800]"} {
-		if !strings.Contains(rest, need) {
-			t.Errorf("rule lost %q", need)
-		}
+	requireText(t, rest, "for: 10m", "severity: warning")
+	if nd := ingestFailedNoDataState(t); nd != "OK" {
+		t.Errorf("noDataState = %q, want OK", nd)
 	}
 	// A rule that read process liveness only (pg_desk_liveness without the
 	// failed-ingest series) would never see an old entry.

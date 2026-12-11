@@ -1,31 +1,11 @@
 package alertrules
 
 import (
-	"os"
-	"strings"
 	"testing"
 )
 
 // neverHydratedExpr MUST equal the expr of rule pg-desk-pr-never-hydrated.
 const neverHydratedExpr = `((pg_desk_pr_unhydrated > 0) or (pg_desk_liveness == 1 unless on() pg_desk_pr_unhydrated)) unless on() (pg_router_resource_level{resource="router"} == 1)`
-
-func neverHydratedBlock(t *testing.T) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: pg-desk-pr-never-hydrated")
-	if i < 0 {
-		t.Fatal("rule pg-desk-pr-never-hydrated not found")
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
 
 // evalNeverHydrated models neverHydratedExpr at one instant.
 //
@@ -72,19 +52,15 @@ func firesAbove0(res []series) bool {
 }
 
 func TestNeverHydratedRuleMatchesModel(t *testing.T) {
-	rest := neverHydratedBlock(t)
+	rest := ruleBlockOf(t, "pg-desk-pr-never-hydrated")
 	r := readRule(t, "pg-desk-pr-never-hydrated")
-	if r.Expr != neverHydratedExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, neverHydratedExpr)
+	if want := nativeExpr(neverHydratedExpr, "> 0"); r.Expr != want {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, want)
 	}
-	if r.For != "30m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
-		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 30m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
+	if nd := noDataStateOf(t, "pg-desk-pr-never-hydrated"); r.For != "30m" || nd != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 30m/OK/warning", r.For, nd, r.Labels["severity"])
 	}
-	for _, need := range []string{"for: 30m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gt", "params: [0]", "reducer: last", "router pause"} {
-		if !strings.Contains(rest, need) {
-			t.Errorf("rule lost %q", need)
-		}
-	}
+	requireText(t, rest, "for: 30m", "severity: warning", "router pause")
 }
 
 var (

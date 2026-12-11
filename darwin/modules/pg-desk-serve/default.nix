@@ -273,15 +273,17 @@ in
       };
 
       observability = {
-        # pg2-02n5o: liveness/stale-snapshot/outcome alert rules for
-        # the pg_desk_* metric catalog (see the file's own header for the
-        # incident context and the folder-convergence mechanism). Gated on this
-        # module's own `cfg.enable`, mirroring pg-router's darwin module's
-        # `obs.enable`-only gate for its own alertRuleFiles entry.
+        # The liveness/stale-snapshot/outcome alert rules for the pg_desk_*
+        # metric catalog are native Prometheus rules (packages/pg-desk/alerting/
+        # rules.yaml, with a runbook per rule). Gated on this module's own
+        # `cfg.enable`, mirroring pg-router's darwin module's `obs.enable`-only
+        # gate for its own rule registration.
+        prometheusRuleFiles = [ ../../../packages/pg-desk/alerting/rules.yaml ];
+        alertRunbookDirs.pg-desk = ../../../packages/pg-desk/alerting/runbooks;
+        # deleteRules-only file: the 27 ported rules and the five retired ones (the four sync_error rules and
+        # the lookup ceiling rule). Grafana keeps a file-provisioned rule live after its file drops it, so the
+        # entries stay until no Grafana database can hold the rules.
         alertRuleFiles = [
-          ../../../packages/pg-desk/grafana/alerting/alerts.yaml
-          # PR lane refactor P9b: deleteRules-only file for the retired rules (the four sync_error rules and the lookup ceiling rule)
-          # (Grafana keeps a file-provisioned rule live after its file drops it).
           ../../../packages/pg-desk/grafana/alerting/alerts-delete.yaml
         ];
 

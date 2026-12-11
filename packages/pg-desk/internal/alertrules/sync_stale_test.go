@@ -1,21 +1,20 @@
-// Package alertrules guards the Grafana alert rules in grafana/alerting/alerts.yaml.
+// Package alertrules guards the pg-desk alert rules in the native Prometheus rule file
+// alerting/rules.yaml.
 //
 // No PromQL engine is a dependency of this module, so the semantics of the
 // rule's `unless on()` suppression are modelled here and the test pins the YAML
 // expression to the exact text the model implements (the same approach as
 // packages/pg-router/internal/alertrules). The expression itself was also
 // checked against a live Prometheus over the 2026-10-02 router pause incident
-// window (pg2-9awkw).
+// window.
 package alertrules
 
 import (
-	"os"
-	"strings"
 	"testing"
 )
 
-// wantExpr MUST equal the expr of rule pg-desk-sync-stale.
-var wantExpr = gated5(`pg_desk_dashboard_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`)
+// wantExpr MUST equal the expr of rule pg-desk-sync-stale, threshold included.
+var wantExpr = nativeExpr(gated5(`pg_desk_dashboard_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`), ">= 1")
 
 // series is one sample of an instant vector: the job label (only used to show
 // that label sets differing between the two sides do not matter) and its value.
@@ -55,38 +54,16 @@ func firing(res []series) bool {
 	return false
 }
 
-func ruleBlock(t *testing.T) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: pg-desk-sync-stale")
-	if i < 0 {
-		t.Fatal("rule pg-desk-sync-stale not found")
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
-
 func TestSyncStaleRuleExprMatchesModel(t *testing.T) {
-	rest := ruleBlock(t)
+	rest := ruleBlockOf(t, "pg-desk-sync-stale")
 	r := readRule(t, "pg-desk-sync-stale")
 	if r.Expr != wantExpr {
 		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", r.Expr, wantExpr)
 	}
-	if r.For != "10m" || r.NoDataState != "OK" || r.Labels["severity"] != "warning" {
-		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, r.NoDataState, r.Labels["severity"])
+	if nd := noDataStateOf(t, "pg-desk-sync-stale"); r.For != "10m" || nd != "OK" || r.Labels["severity"] != "warning" {
+		t.Errorf("rule for/noDataState/severity = %q/%q/%q, want 10m/OK/warning", r.For, nd, r.Labels["severity"])
 	}
-	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gte", "params: [1]", "router pause"} {
-		if !strings.Contains(rest, need) {
-			t.Errorf("rule lost %q", need)
-		}
-	}
+	requireText(t, rest, "for: 10m", "severity: warning", "router pause")
 }
 
 // Both the job=pg-desk series and its job=pg-desk-legacy duplicate are stale.

@@ -1,0 +1,44 @@
+# promtool unit tests for the pg-desk-focus-rank-degraded alert in ../rules.yaml, run against the real rule file
+# by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every
+# expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor `ann`, the
+# rest alias it).
+#
+# Time model: 1m series.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_focus_rank_degraded_inputs{input="unparseable_due",job="pg-desk"}
+        values: "1x39 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-desk-focus-rank-degraded
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk focus rank is running on degraded inputs"
+              summary: "The focus rank is silently degraded"
+              description: "A tracker format change has been silently degrading the rank for over 30 minutes: due values that do not parse (unparseable_due) or Jira issues with no status category (status_category_absent). The input label of pg_desk_focus_rank_degraded_inputs names which; run `pg-desk focus explain` on an affected item. The other inputs (age_fallback, unblocks_unavailable, unmapped_priority) are standing conditions that are non-zero in normal operation and are dashboard-only, not alerted."
+              runbook_id: "pg-desk/focus-rank-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-focus-rank-degraded
+              severity: warning
+      - eval_time: 47m
+        alertname: pg-desk-focus-rank-degraded
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-focus-rank-degraded
+              severity: warning
+      - eval_time: 55m
+        alertname: pg-desk-focus-rank-degraded
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-focus-rank-degraded
+              severity: warning

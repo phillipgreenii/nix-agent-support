@@ -1,0 +1,154 @@
+# promtool unit tests for the pg-desk-pr-annotation-consumer-lag alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor
+# `ann`, the rest alias it), and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: 1m series. The lag of the pr annotation feed's consumer (annotations:pr-lane) above 50
+# for 30m fires; another consumer or type is out of scope; a router pause suppresses it (the
+# query does not run then, so lag grows on purpose).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a stuck annotation feed fires after 30m, not before
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "80x120"
+    promql_expr_test:
+      - expr: 'count((max(pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane"}) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) > 50)'
+        eval_time: 40m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk pr annotation feed is lagging"
+              summary: "The pr annotation feed (consumer annotations:pr-lane) is over 50 changes behind"
+              description: "pg_desk_consumer_lag for type pr and consumer annotations:pr-lane (highest pr change sequence minus the consumer cursor) has exceeded 50 for over 30 minutes, so annotation changes (hide, unhide, wip, annotate, suppress, feedback, force-review) are not reaching the pr-change role: the desk-pr-annotations query is failing or never runs. An empty poll is a success to the router source alerts, so this lag is the only signal of a stuck feed. The verb advances its cursor past the rows it scanned, so a feed that runs keeps the lag near 0 even when most pr rows are hydrations. The 50 threshold is provisional. Suppressed while a pg-router router pause is active (the query does not run then, so lag grows on purpose), and while a pg-router host-load backoff was set in the last 10 minutes (the poll was skipped)."
+              runbook_id: "pg-desk/pr-annotation-consumer-lag"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-pr-annotation-consumer-lag
+              severity: warning
+
+  - name: a healthy feed (lag 0, and exactly at the threshold) is quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "0x60 50x60"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+      - eval_time: 115m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+
+  - name: another consumer or another type is out of scope
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="router",job="pg-desk"}
+        values: "900x120"
+      - series: pg_desk_consumer_lag{type="issue",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "900x120"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+
+  - name: empty input is quiet
+    interval: 1m
+    input_series:
+      - series: unrelated_metric{job="other"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+
+  - name: router pause suppresses it
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "800x120"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+
+  # The lag grows 10 per minute while pg-router skips every producer tick (host-load backoff,
+  # gauge 1 from minute 4 to 39) and the feed is not polled. Without the exemption the lag passes
+  # 50 at minute 5 and the alert fires at minute 36; with it the rule is quiet through minute 49.
+  - name: a lag grown only under a router backoff does not fire
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "0+10x60"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "0x4 1x36 0x20"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+
+  # A lag still over the bound long after the backoff ended is a stuck feed: fires.
+  - name: a stuck feed fires once the backoff window has passed
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "800x120"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "1x5 0x115"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-annotation-consumer-lag
+              severity: warning
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane",job="pg-desk"}
+        values: "60x39 _x10 60x40"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-annotation-consumer-lag
+              severity: warning
+      - eval_time: 47m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-annotation-consumer-lag
+              severity: warning
+      - eval_time: 55m
+        alertname: pg-desk-pr-annotation-consumer-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-annotation-consumer-lag
+              severity: warning

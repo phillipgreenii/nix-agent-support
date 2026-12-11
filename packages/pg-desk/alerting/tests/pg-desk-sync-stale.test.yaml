@@ -1,0 +1,108 @@
+# promtool unit tests for the pg-desk-sync-stale alert in ../rules.yaml, run against the real rule file by the
+# contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor `ann`, the rest
+# alias it). Covers the pg-router host-load backoff exemption and the router pause guard.
+#
+# Time model: 1m series. pg_desk_dashboard_stale at 1 for 10m fires; a router pause or a backoff
+# set in the last 10m drops it (the heartbeat that refreshes the snapshot is a polled trigger).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a stale snapshot fires after 10m
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_dashboard_stale{job="pg-desk"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: pg-desk-sync-stale
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk-serve dashboard snapshot is stale"
+              summary: "pg-desk-serve's dashboard snapshot has been stale for over 10 minutes"
+              description: 'pg_desk_dashboard_stale has reported 1 for over 10 minutes -- the served snapshot has not been refreshed within its configured staleAfterSeconds bound. See pg_desk_dashboard_age_seconds for the actual age in seconds. This rule is suppressed while a pg-router router pause is active (pg_router_resource_level{resource="router"} == 1), because a pause deliberately stops the desk-heartbeat dispatch, and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks stop the heartbeat too; if it fires, neither was in force.'
+              runbook_id: "pg-desk/sync-stale"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-desk-sync-stale
+              job: pg-desk
+              severity: warning
+
+  - name: a router pause suppresses it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_dashboard_stale{job="pg-desk"}
+        values: "_x10 1x121"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []
+
+  # The flag flips to stale at minute 8 because the heartbeat stopped with the producer ticks
+  # (backoff gauge 1 from minute 4 to 39). Without the exemption it fires at minute 18; with it the
+  # rule is quiet through minute 49.
+  - name: a snapshot stale only under a router backoff does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x135"
+      - series: pg_desk_dashboard_stale{job="pg-desk"}
+        values: "_x10 0x15 1x107"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "_x10 0x9 1x73 0x41"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []
+
+  - name: a snapshot still stale once the backoff window has passed fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
+      - series: pg_desk_dashboard_stale{job="pg-desk"}
+        values: "_x10 1x121"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "_x10 1x11 0x111"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-desk-sync-stale
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-sync-stale
+              job: pg-desk
+              severity: warning
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_dashboard_stale{job="pg-desk"}
+        values: "_x20 1x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-sync-stale
+        exp_alerts: []

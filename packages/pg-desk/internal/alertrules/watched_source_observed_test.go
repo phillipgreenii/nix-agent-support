@@ -80,47 +80,25 @@ func outcomeFiring(o outcomeResult, bound float64, noDataState string) (backends
 	return backends, false
 }
 
-func outcomeRuleBlock(t *testing.T, uid string) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: "+uid+"\n")
-	if i < 0 {
-		t.Fatalf("rule %s not found", uid)
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
-
 func outcomeNoDataState(t *testing.T, uid string) string {
 	t.Helper()
-	nd := readRule(t, uid).NoDataState
+	nd := noDataStateOf(t, uid)
 	if nd == "" {
 		t.Fatal("no noDataState in rule")
 	}
 	return nd
 }
 
-// pinOutcomeRule asserts the rule's expression text equals the modelled one and
-// that it keeps its fixed Grafana fields.
+// pinOutcomeRule asserts the rule's expression text equals the modelled one with
+// its threshold (`> <threshold>`) and that it keeps its fixed fields.
 func pinOutcomeRule(t *testing.T, uid, wantExpr, series, threshold string) {
 	t.Helper()
-	rest := outcomeRuleBlock(t, uid)
+	rest := ruleBlockOf(t, uid)
 	expr := readRule(t, uid).Expr
-	if expr != wantExpr {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, wantExpr)
+	if want := nativeExpr(wantExpr, "> "+threshold); expr != want {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", expr, want)
 	}
-	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "type: gt", "params: [" + threshold + "]"} {
-		if !strings.Contains(rest, need) {
-			t.Errorf("rule lost %q", need)
-		}
-	}
+	requireText(t, rest, "for: 10m", "severity: warning")
 	// A rule that read process liveness only would never see the outcome.
 	if !strings.Contains(expr, series) {
 		t.Errorf("the expression does not read %s", series)

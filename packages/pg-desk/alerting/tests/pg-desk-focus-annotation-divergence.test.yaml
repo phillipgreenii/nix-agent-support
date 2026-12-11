@@ -1,0 +1,44 @@
+# promtool unit tests for the pg-desk-focus-annotation-divergence alert in ../rules.yaml, run against the real
+# rule file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor
+# `ann`, the rest alias it).
+#
+# Time model: 1m series.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_focus_divergence{kind="row_without_annotation",job="pg-desk"}
+        values: "1x24 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: pg-desk-focus-annotation-divergence
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk focus - plan rows and focus_selected annotations disagree"
+              summary: "Focus plan rows and focus_selected annotations disagree"
+              description: "A plan row has no matching focus_selected annotation (row_without_annotation) or an annotation names a period with no row (annotation_without_row) for over 15 minutes, so a select was interrupted between its row and its annotation write. Re-run `pg-desk focus select` for the period to repair it."
+              runbook_id: "pg-desk/focus-annotation-divergence"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-focus-annotation-divergence
+              severity: warning
+      - eval_time: 32m
+        alertname: pg-desk-focus-annotation-divergence
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-focus-annotation-divergence
+              severity: warning
+      - eval_time: 40m
+        alertname: pg-desk-focus-annotation-divergence
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-focus-annotation-divergence
+              severity: warning

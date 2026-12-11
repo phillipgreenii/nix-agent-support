@@ -1,6 +1,6 @@
 package alertrules
 
-// Guards the daily-focus alert rules of grafana/alerting/alerts.yaml (Phase 15
+// Guards the daily-focus alert rules of the native rule file alerting/rules.yaml (Phase 15
 // metrics families: internal/metrics/focus.go and the change-flow families).
 //
 // No PromQL engine is a dependency of this module, so each rule's semantics are
@@ -314,52 +314,25 @@ func (r focusRule) cold() []focusSample {
 	panic("unknown rule " + r.uid)
 }
 
-// focusRuleBlock returns the text of one rule from its uid line up to the next
-// rule.
-func focusRuleBlock(t *testing.T, uid string) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: "+uid+"\n")
-	if i < 0 {
-		t.Fatalf("rule %s not found", uid)
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
-
-// TestFocusRulesPinTheYAML pins, per rule, the exact expression, `for:`,
-// threshold and the fixed rule shape (severity warning, noDataState OK,
-// execErrState Error, instant query A on datasource prometheus, B reduce last,
-// C threshold gt).
+// TestFocusRulesPinTheYAML pins, per rule, the exact expression (the modelled
+// query wrapped with its `>` threshold), `for:` and the fixed rule shape
+// (severity warning, noDataState OK, a single expr line).
 func TestFocusRulesPinTheYAML(t *testing.T) {
 	for _, r := range focusRules {
 		t.Run(r.uid, func(t *testing.T) {
-			blk := focusRuleBlock(t, r.uid)
+			blk := ruleBlockOf(t, r.uid)
 			rule := readRule(t, r.uid)
-			if rule.Expr != r.expr {
-				t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", rule.Expr, r.expr)
+			wantExpr := nativeExpr(r.expr, "> "+strconv.FormatFloat(r.threshold, 'f', -1, 64))
+			if rule.Expr != wantExpr {
+				t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", rule.Expr, wantExpr)
 			}
 			if rule.For != r.forText {
 				t.Errorf("for: = %q, want %q", rule.For, r.forText)
 			}
-			if rule.Threshold == nil || strconv.FormatFloat(*rule.Threshold, 'f', -1, 64) != strconv.FormatFloat(r.threshold, 'f', -1, 64) {
-				t.Errorf("threshold = %v, want %v", rule.Threshold, r.threshold)
+			if nd := noDataStateOf(t, r.uid); nd != "OK" {
+				t.Errorf("noDataState = %q, want OK", nd)
 			}
-			for _, need := range []string{
-				"condition: C", "noDataState: OK", "execErrState: Error", "severity: warning",
-				"datasourceUid: prometheus", "instant: true", "reducer: last", "type: threshold", "type: gt",
-			} {
-				if !strings.Contains(blk, need) {
-					t.Errorf("rule lost %q", need)
-				}
-			}
+			requireText(t, blk, "severity: warning")
 			if strings.Count(blk, "expr:") != 1 {
 				t.Errorf("rule has %d expr lines, want exactly one", strings.Count(blk, "expr:"))
 			}

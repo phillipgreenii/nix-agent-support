@@ -1,0 +1,140 @@
+# promtool unit tests for the pg-desk-issue-unflagged-members alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations, with the backend template expanded
+# (the first one is the YAML anchor `ann`, the rest alias it).
+#
+# Time model: 1m series, one poll every 5 minutes. The rule reads the count the last poll stored of
+# watched-query members whose pg-desk entity is not flagged watched. Any non-zero value held for 10m
+# (two consecutive polls) fires; a count that is non-zero for one poll only does not. The rule's Grafana
+# noDataState was OK, so an empty result is quiet; the absence semantics of the expression are pinned with
+# promql_expr_test: with pg-desk up and the series absent the expression is EMPTY, and with pg-desk down it
+# answers 0.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a non-zero count held for two polls fires per backend, a zero count does not
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
+        values: "_x10 3x121"
+      - series: pg_desk_issue_unflagged_members{backend="jira-b",job="pg-desk"}
+        values: "_x10 0x121"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk holds watched-query members that are not flagged watched"
+              summary: "pg-desk backend jira-a holds members of its watched queries that are not flagged watched, or cannot read the count"
+              description: "pg_desk_issue_unflagged_members has been non-zero for backend jira-a for over 10 minutes (two consecutive polls), or the series is missing while pg-desk is up. Members whose baseline has been open under one day are excluded; a member pg-desk does not hold is not counted."
+              runbook_id: "pg-desk/issue-unflagged-members"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-desk-issue-unflagged-members
+              backend: jira-a
+              severity: warning
+
+  - name: a count that is non-zero for one poll only does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
+      - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
+        values: "_x10 0x21 2x9 0x91"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []
+
+  - name: the duplicate job series of one backend is one alert instance
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
+        values: "_x10 1x121"
+      - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk-legacy"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-unflagged-members
+              backend: jira-a
+              severity: warning
+
+  - name: the alert clears when the members are flagged
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
+      - series: pg_desk_issue_unflagged_members{backend="jira-a",job="pg-desk"}
+        values: "_x10 3x41 0x81"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-unflagged-members
+              backend: jira-a
+              severity: warning
+      - eval_time: 45m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []
+
+  - name: pg-desk down (no series at all) is quiet, the liveness rule speaks
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: unrelated_metric{job="other"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []
+
+  - name: the expression is empty (NoData) with pg-desk up and the series absent, and 0 with pg-desk down
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x30 _x30"
+    promql_expr_test:
+      - expr: max by (backend) (pg_desk_issue_unflagged_members) or (vector(0) and on() absent(pg_desk_liveness == 1))
+        eval_time: 10m
+        exp_samples: []
+      - expr: max by (backend) (pg_desk_issue_unflagged_members) or (vector(0) and on() absent(pg_desk_liveness == 1))
+        eval_time: 50m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_issue_unflagged_members{backend="b",job="pg-desk"}
+        values: "_x20 3x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-issue-unflagged-members
+        exp_alerts: []

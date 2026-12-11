@@ -1,0 +1,245 @@
+# promtool unit tests for the pg-desk-pr-never-hydrated alert in ../rules.yaml, run against the real rule file
+# by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every
+# expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor `ann`, the
+# rest alias it).
+#
+# The rule's four states (design 9.2): the gauge live and absent (fires), live and 0 (quiet),
+# pg-desk liveness down (quiet), router pause set (quiet), plus the replay of 2026-10-19 and an
+# empty input. Every series has a 1m interval; a condition that has held for the `for` duration
+# (30m) fires: not at 25m, firing at 35m.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # The replay of 2026-10-19: all 495 PR rows unhydrated, the legacy sync_error rows zero (the
+  # signal that read healthy for the whole outage), and no anchors created. The primary alert
+  # fires, and the outcome rules that need an applying lane stay quiet (the lane was not applying).
+  - name: the 2026-10-19 replay - 495 unhydrated, sync_error rows zero, no anchors - fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x251"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x10 1x241"
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "_x10 495x241"
+      - series: pg_desk_pr_unhydrated_oldest_age_seconds{job="pg-desk"}
+        values: "_x10 86400+30x241"
+      - series: pg_desk_sync_error_rows{job="pg-desk"}
+        values: "_x10 0x241"
+      - series: pg_desk_sync_error_exhausted_rows{job="pg-desk"}
+        values: "_x10 0x241"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "_x10 0x241"
+    promql_expr_test:
+      - expr: pg_desk_sync_error_exhausted_rows
+        eval_time: 65m
+        exp_samples:
+          - labels: 'pg_desk_sync_error_exhausted_rows{job="pg-desk"}'
+            value: 0
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk has PRs that were never hydrated"
+              summary: "pg-desk lists PRs that no hydration has ever written, or cannot count them"
+              description: 'pg_desk_pr_unhydrated (open, not hidden, not inactive, version 0) has been above 0 for over 30 minutes, or has no series while pg-desk is up (the store cannot answer: not migrated to schema 2, or the read failed). The PR lane is not running or not hydrating: see the pr lane line of pg-desk status and doctor, and pg_desk_pr_unhydrated_oldest_age_seconds for how long the oldest has waited. This rule is suppressed while a pg-router router pause is active (pg_router_resource_level{resource="router"} == 1).'
+              runbook_id: "pg-desk/pr-never-hydrated"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning
+      - eval_time: 65m
+        alertname: pg-desk-pr-stale-anchor
+        exp_alerts: []
+
+  - name: one unhydrated row above the threshold fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning
+
+  # State 1: the gauge is absent while pg-desk liveness is up (the store cannot answer).
+  - name: gauge absent while liveness is up fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning
+
+  # State 2: the gauge is live and reads 0 (emitted when healthy): quiet.
+  - name: gauge live and 0 is quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "0x120"
+      - series: pg_desk_pr_unhydrated_oldest_age_seconds{job="pg-desk"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  # State 3: pg-desk liveness is down. With no gauge and liveness 0, or no liveness series at all,
+  # nothing is reported here (pg-desk-liveness-down speaks).
+  - name: liveness down with no gauge is quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  - name: no liveness series and no gauge is quiet
+    interval: 1m
+    input_series:
+      - series: pg_router_liveness{job="pg-router"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  # State 4: router pause set suppresses both branches.
+  - name: router pause suppresses the gauge above 0
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "495x120"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  - name: router pause suppresses the absent gauge
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  # A level of another resource, or a router level reading 0, is not a pause.
+  - name: another resource or a router level reading 0 does not suppress
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "495x120"
+      - series: pg_router_resource_level{resource="disk",job="pg-router"}
+        values: "1x120"
+      - series: pg_router_resource_level{resource="router",job="pg-router-other"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning
+
+  # Empty input: no series of any kind.
+  - name: empty input is quiet
+    interval: 1m
+    input_series:
+      - series: unrelated_metric{job="other"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  # The hold: a gauge above 0 for less than the `for` duration does not fire, and a gauge that
+  # recovers to 0 resolves.
+  - name: a gauge that recovers before 30m never fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x120"
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "5x20 0x100"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts: []
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_unhydrated{job="pg-desk"}
+        values: "3x39 _x10 3x40"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning
+      - eval_time: 47m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning
+      - eval_time: 55m
+        alertname: pg-desk-pr-never-hydrated
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-never-hydrated
+              job: pg-desk
+              severity: warning

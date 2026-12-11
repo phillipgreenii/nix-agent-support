@@ -1,0 +1,155 @@
+# promtool unit tests for the pg-desk-pr-lane-failure-rate alert in ../rules.yaml, run against the real rule file
+# by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every
+# expected alert gains the rule_uid label and the rule's annotations, with the stage and class templates expanded
+# (the YAML anchors `transient` and `hydrate_error` hold the two expansions).
+#
+# Time model: 1m series. The rule sums increase(pg_desk_pr_lane_runs_total[1h]) over the classes other
+# than unauthenticated and decide_failed, by stage and class, and fires above 5 held for 15m. A
+# counter rising by 1 a minute crosses 5 at about 6m and fires after the 15m hold: not at 15m,
+# firing at 30m.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: transient failures at one a minute fire, labelled by stage and class
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
+        values: "_x130 0+0.5x241"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts:
+          - exp_annotations: &transient
+              title: "pg-desk PR lane runs keep failing (by stage and class)"
+              summary: "More than 5 PR lane runs failed in the last hour (stage hydrate, class transient)"
+              description: 'sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class!~"unauthenticated|decide_failed"}[1h])) has exceeded 5 for 15 minutes for stage hydrate, class transient. transient is the only signal that a delivery failed every router attempt; not_found, degraded, unhydrated, hydrate_error and decide_partial name what failed. Read pr-change-runs.jsonl for the PRs, then run the composed command by hand in plan mode. Suppressed while a pg-router router pause is active.'
+              runbook_id: "pg-desk/pr-lane-failure-rate"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-desk-pr-lane-failure-rate
+              stage: hydrate
+              class: transient
+              severity: warning
+
+  - name: each class is its own alert instance
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
+        values: "_x130 0+0.5x241"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="hydrate_error",job="pg-desk"}
+        values: "_x130 0+0.5x241"
+      - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_partial",job="pg-desk"}
+        values: "_x130 0x241"
+    alert_rule_test:
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts:
+          - exp_annotations: &hydrate_error
+              title: "pg-desk PR lane runs keep failing (by stage and class)"
+              summary: "More than 5 PR lane runs failed in the last hour (stage hydrate, class hydrate_error)"
+              description: 'sum by (stage, class) (increase(pg_desk_pr_lane_runs_total{class!~"unauthenticated|decide_failed"}[1h])) has exceeded 5 for 15 minutes for stage hydrate, class hydrate_error. transient is the only signal that a delivery failed every router attempt; not_found, degraded, unhydrated, hydrate_error and decide_partial name what failed. Read pr-change-runs.jsonl for the PRs, then run the composed command by hand in plan mode. Suppressed while a pg-router router pause is active.'
+              runbook_id: "pg-desk/pr-lane-failure-rate"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-desk-pr-lane-failure-rate
+              stage: hydrate
+              class: hydrate_error
+              severity: warning
+          - exp_annotations: *transient
+            exp_labels:
+              rule_uid: pg-desk-pr-lane-failure-rate
+              stage: hydrate
+              class: transient
+              severity: warning
+
+  - name: the hard classes are not this rule's
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="unauthenticated",job="pg-desk"}
+        values: "_x130 0+0.5x241"
+      - series: pg_desk_pr_lane_runs_total{stage="decide",class="decide_failed",job="pg-desk"}
+        values: "_x130 0+0.5x241"
+    alert_rule_test:
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+
+  - name: a few failures an hour (below the rate) are quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x375"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
+        values: "_x130 0x41 2x41 4x161"
+    alert_rule_test:
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+      - eval_time: 165m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+
+  - name: healthy zero-filled series are quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
+        values: "_x130 0x241"
+    alert_rule_test:
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+
+  - name: empty input is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
+      - series: unrelated_metric{job="other"}
+        values: "_x130 1x241"
+    alert_rule_test:
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+
+  - name: router pause suppresses it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x371"
+      - series: pg_desk_pr_lane_runs_total{stage="hydrate",class="transient",job="pg-desk"}
+        values: "_x130 0+0.5x241"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "_x130 1x241"
+    alert_rule_test:
+      - eval_time: 95m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+
+  - name: a 40m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x80 1x139"
+      - series: pg_desk_pr_lane_runs_total{stage="decide",class="transient",job="pg-desk"}
+        values: "_x20 0+0.5x219"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []
+      - eval_time: 53m
+        alertname: pg-desk-pr-lane-failure-rate
+        exp_alerts: []

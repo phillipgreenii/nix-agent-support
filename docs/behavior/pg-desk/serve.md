@@ -74,8 +74,9 @@ the retired gauges: the four rules that did
 `sync_error` column they read. Their uids are listed in the delete-only file
 `packages/pg-desk/grafana/alerting/alerts-delete.yaml` (Grafana keeps a file-provisioned rule live
 after its file drops it, so each is removed by a `deleteRules` entry), and `pg-desk-sync-stale`, the
-dashboard-snapshot staleness rule, stays. `grafana/check-alert-structure.sh` (rule T10) and the
-`internal/alertrules` tests pin that the delete file names exactly the five retired uids (these four and `pg-desk-pr-lookup-ceiling`). `serve`'s WARN/ERROR-level operational
+dashboard-snapshot staleness rule, stays as a native Prometheus rule (`packages/pg-desk/alerting/rules.yaml`;
+its Grafana rule uid is in the delete file too, like every ported rule). The
+`internal/alertrules` tests pin that the delete file names exactly the five retired uids (these four and `pg-desk-pr-lookup-ceiling`) plus the uid of every native rule. `serve`'s WARN/ERROR-level operational
 log lines additionally export over OTLP as `{service_name="pg-desk-serve"}`
 (`internal/telemetry`'s `Init`, wired at `serve` startup only — `run`/`run issue` are untouched);
 `serve` still logs to the path its launchd module configures, defaulting to
@@ -120,7 +121,7 @@ half.
   the path from the pg-router daemon's own declarative config (the very file the router runs on)
   and lets an operator override it; where no router daemon is configured, the metric stays absent.
 
-The Grafana rule `pg-desk-sweep-bound-violated` (`packages/pg-desk/grafana/alerting/alerts.yaml`,
+The alert rule `pg-desk-sweep-bound-violated` (`packages/pg-desk/alerting/rules.yaml`,
 expression `max by (type, tier) (pg_desk_sweep_bound_violated{type=~"issue|thread"})`, threshold `>= 1`, `for: 15m`,
 warning) fires per (type, tier) while a bound is violated. Its selector still names issue and thread (PR lane
 refactor: the PR inputs of the bound vanish with the PR sweep, so a `pr` series is not read), but the issue
@@ -140,7 +141,7 @@ its bound is checked and alerting. An absent series (no verdict) is Normal, not 
   still counted in `pg_desk_ingest_failed` and its age in the oldest-age series, so the rule below keeps
   firing until the entry is cleared.
 
-The Grafana rule `pg-desk-ingest-failed-old` (`packages/pg-desk/grafana/alerting/alerts.yaml`)
+The alert rule `pg-desk-ingest-failed-old` (`packages/pg-desk/alerting/rules.yaml`)
 fires per `backend` while the oldest failed-ingest entry is older than `1800` seconds, held for
 `for: 10m`, severity `warning`. It reads the outcome of ingest, not that the poll ran: the poll retries the
 table at every run (level-triggered, no counter), so an entry this old is one that cannot be hydrated.
@@ -159,9 +160,9 @@ This is INGEST recovery (a row that could not be hydrated), not decider recovery
 - Its uid is registered with the router probe (`registeredRuleUIDs` in `pg-router-probe`), so a
   firing instance reaches the escalation flow. The rule is modelled in `internal/alertrules` (a model
   test pinning the expression, the firing and clearing, and the NoData behaviour), has a promtool case
-  file (`grafana/alerting/rule-tests/pg-desk-ingest-failed-old.test.yaml`) run by
-  `grafana/check-alert-rules.sh`, and has its `noDataState` and liveness guard pinned by
-  `grafana/check-alert-structure.sh`.
+  file (`alerting/tests/pg-desk-ingest-failed-old.test.yaml`) run against the real rule file by the
+  contract check `alert-contract-c8`, and keeps its liveness guard in the expression (its Grafana
+  `noDataState` was OK, so an empty result is quiet).
 
 - `pg_desk_watched_source_observed_age_seconds{backend}` — for an owning backend instance (Jira), the age
   in seconds of the OLDEST `change_flow.feed_observed.<instance>.<query>` value across the instance's
@@ -197,8 +198,7 @@ guarded by pg-desk liveness with the same expression tail as `pg-desk-ingest-fai
 (`... or (vector(0) and on() absent(pg_desk_liveness == 1))`), so they are quiet while pg-desk is down and
 alert while pg-desk is up and the series is missing; neither has a router-pause guard. Each uid is
 registered with the router probe, is modelled in `internal/alertrules`, has a promtool case file under
-`grafana/alerting/rule-tests/`, and has its `noDataState` and liveness guard pinned by
-`grafana/check-alert-structure.sh`. The `doctor` report "an entity nothing watches" stays a report, not
+`alerting/tests/`, and keeps its liveness guard in the expression. The `doctor` report "an entity nothing watches" stays a report, not
 an alert.
 
 - `pg_desk_watched_entities{type,backend}` — the count of active entities whose watched flag is true,
@@ -212,7 +212,7 @@ an alert.
   (`read_ok_at`), else its `hydrated_at`, else the time it was first seen, so an orphan whose reads
   keep failing keeps ageing. With no orphan it is one series with an empty `backend`, valued `0`.
 
-The Grafana rule `pg-desk-issue-orphan-read-lag` fires per `backend` while
+The alert rule `pg-desk-issue-orphan-read-lag` fires per `backend` while
 `pg_desk_oldest_orphan_read_age_seconds` is over `1800` seconds (30 minutes: 6 polls of 5 minutes, the
 longest an orphan waits under the recommended `hydration.orphan_max_per_poll` cap), held for
 `for: 10m`, severity `warning`. It carries `noDataState: Alerting` guarded by pg-desk liveness with the
@@ -225,8 +225,8 @@ and an absent backoff gauge exempts nothing. The expression is
 (`(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))`),
 so it is quiet while pg-desk is down and alerts while pg-desk is up and the series is missing; it has no
 router-pause guard. Its uid is registered with the router probe, it is modelled in
-`internal/alertrules`, has a promtool case file under `grafana/alerting/rule-tests/`, and has its
-`noDataState` and liveness guard pinned by `grafana/check-alert-structure.sh`.
+`internal/alertrules`, has a promtool case file under `alerting/tests/`, and keeps its
+liveness guard in the expression.
 
 On a store that has not been cut over to the new schema these families MUST be absent from the
 scrape; `serve` keeps answering with the dashboard families and MUST NOT refuse or fail the scrape.
@@ -250,7 +250,7 @@ Both unhydrated gauges are computed from the store at scrape time. A scrape whos
 exports NO series for them, never `0`, and a store that has not been cut over has none either; the
 mode gauge and every other family are unaffected.
 
-The Grafana rule `pg-desk-pr-never-hydrated` (`packages/pg-desk/grafana/alerting/alerts.yaml`; warning,
+The alert rule `pg-desk-pr-never-hydrated` (`packages/pg-desk/alerting/rules.yaml`; warning,
 `for: 30m`, `noDataState: OK`) fires when `pg_desk_pr_unhydrated` is above `0`, OR when that gauge has
 no series while `pg_desk_liveness` is `1` (the store cannot answer). The absence test is in the
 expression, not in `noDataState`. It is suppressed while the pg-router `router` resource is at `PAUSED`,
@@ -423,7 +423,7 @@ stderr line ([`focus.md`](focus.md)). The scrape computation logs nothing.
 ### Focus alert rules
 
 The focus and watch-listing families have eight Grafana alert rules in
-`packages/pg-desk/grafana/alerting/alerts.yaml`, in the same folder and group as the other `pg-desk`
+`packages/pg-desk/alerting/rules.yaml`, in the same folder and group as the other `pg-desk`
 rules. Each is a warning with `noDataState: OK` and `execErrState: Error`: query A is the instant
 expression below, B reduces it with `last`, and C is a `gt` threshold. An empty state (no draft, no
 plan, no series) is no data and is Normal, never an alert. Each rule fires only after its condition
@@ -456,7 +456,7 @@ Two exemption forms exist, and which one a rule carries depends on whether the g
 - **Gauge form** (`unless on() (B)` above): while the backoff gate is on, a rule that waits on a router poll **MUST** carry it. The gate may be disabled by configuration (threshold 0 or less), and then the gauge is a constant 0 and the gauge form exempts nothing.
 - **Requirement-blocked accrual form**: where a source can be held by a role's level requirement, the rule **MUST** carry an exemption keyed to that role, so a held (paused, not failed) source is not read as a stall. For every rule that waits on `desk-issue-changes` the role is `issue-decider`, whose `cpu >= OK` requirement holds that source. With `A` = `sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0`, the form is `unless on() (A)`, and in the orphan-read-lag shape both branches that carry `B` take `A` instead, so the exemption never turns into NoData. Once the gate is gone only this accrual form exists.
 
-Each exempted rule has promtool cases under `grafana/alerting/rule-tests/` for a backoff-grown signal that stays quiet and a signal that fires once the window has passed. The backoff itself is reported once by `pg-router-producer-load-backoff`.
+Each exempted rule has promtool cases under `alerting/tests/` for a backoff-grown signal that stays quiet and a signal that fires once the window has passed. The backoff itself is reported once by `pg-router-producer-load-backoff`.
 
 `pg-desk-focus-pending-beads-age` is suppressed while the lane mode is not `apply`: its expression ends\nin `and on() (pg_desk_pr_lane_mode{mode="apply"} == 1)`, so with the lane in `off` or `plan` mode, or with\nno lane-mode series at all, the whole result is empty and the rule stays Normal. In those modes nothing\nmints a focus bead by design, and `pg-desk doctor` keeps reporting the unminted selections.\n\nThe lag threshold of `pg-desk-focus-consumer-lag` is provisional: the design does not fix it, and
 the operator checkpoint sets the final budget from the decider cost it measures. Decider failures
@@ -465,7 +465,7 @@ existing `pg-router-failure-rate` rule already watches.
 
 ### PR lane outcome alerts
 
-Eight Grafana rules in `packages/pg-desk/grafana/alerting/alerts.yaml` read OUTCOMES, never "the
+Eight Grafana rules in `packages/pg-desk/alerting/rules.yaml` read OUTCOMES, never "the
 process ran" (the outage of 2026-10-19 read `sync_errors: 0` throughout). Each is a `warning` with
 `noDataState: OK` and `execErrState: Error`; query A is the instant expression below, B reduces it
 with `last`, C is a `gt` threshold. Every rule ends with the router-pause guard of `pg-desk-sync-stale`,
@@ -505,12 +505,11 @@ The two stale-anchor rules read the store's links, not the tracker and not the d
 absent mode gauge drops the result. The decisions metric `pg_decider_decisions_total` has a dashboard
 panel and NO alert: it exists so an operator can see what the decider is doing over time.
 
-Tests. `grafana/check-alert-rules.sh` wraps query A of each rule as a Prometheus alert and runs the
-cases under `grafana/alerting/rule-tests/` with `promtool test rules`: each new rule has a firing, a
-healthy and an empty-input case, the primary rule its four states and the replay of 2026-10-19, and the
-residual rule a case showing it ignores `mode="plan"` series. `grafana/check-alert-structure.sh` pins
-`noDataState` and the router-pause guard of every outcome rule with plain negative fixtures (a rule
-file with the guard removed and one with another `noDataState` each fail). A catalog test
+Tests. The contract check `alert-contract-c8` runs the cases under `alerting/tests/` against the real
+native rule file with `promtool test rules`: each rule has a firing and a healthy case, the primary rule its
+four states and the replay of 2026-10-19, and the residual rule a case showing it ignores `mode="plan"`
+series. The Go models in `internal/alertrules` pin the expression text, `for` and the router-pause guard
+of every outcome rule. A catalog test
 (`internal/httpapi`) asserts that every `pg_desk_` and `pg_decider_` metric a rule names is emitted by a
 real scrape of a schema-2 store and, for the lane-run, decisions and residual series, after a run is
 recorded the way the composed command records it.
@@ -520,7 +519,7 @@ recorded the way the composed command records it.
 One more Grafana rule of the same file follows the outcome rules' shape (`noDataState: OK`, query A the
 instant expression below, B reducing with `last`, C a `gt` threshold, the router-pause guard of
 `pg-desk-sync-stale` at the end of every expression) and has a firing, a healthy and an empty-input case
-under `grafana/alerting/rule-tests/` (plus a hidden-but-still-open quiet case). Its uid is registered with the alert probe as an exempt rule.
+under `alerting/tests/` (plus a hidden-but-still-open quiet case). Its uid is registered with the alert probe as an exempt rule.
 
 | uid                             | severity | signal                                                                                                                                                   | threshold | for   | meaning                                                                                                                                                                                                      |
 | ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

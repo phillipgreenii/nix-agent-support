@@ -1,0 +1,74 @@
+# promtool unit tests for the pg-desk-liveness-down alert in ../rules.yaml, run against the real rule file by the
+# contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor `ann`, the rest
+# alias it). The firing and healthy cases at the end are new: the Grafana test file only had the host-sleep case.
+#
+# Time model: 30s series (the self-scrape gate needs 8 samples of up{job="prometheus"} in 5m).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: pg-desk-liveness-down
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-liveness-down
+        exp_alerts: []
+
+  - name: a liveness gauge reading 0 fires after the 5m hold, not before
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x199"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "0x199"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-desk-liveness-down
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-desk-liveness-down
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk-serve liveness is down"
+              summary: "pg-desk-serve liveness has been down for over 5 minutes"
+              description: "pg_desk_liveness has reported 0, or gone missing from Prometheus entirely, for over 5 minutes -- pg-desk-serve's /metrics endpoint is unreachable. Check the com.phillipg.pg-desk-serve LaunchAgent."
+              runbook_id: "pg-desk/liveness-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-desk-liveness-down
+              severity: critical
+
+  - name: a liveness series that is gone while Prometheus scrapes itself densely fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x199"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-desk-liveness-down
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-liveness-down
+              severity: critical
+
+  - name: a liveness gauge reading 1 is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x199"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x199"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-desk-liveness-down
+        exp_alerts: []

@@ -1,0 +1,215 @@
+# promtool unit tests for the pg-desk-issue-orphan-read-lag alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations, with the backend template expanded
+# (the first one is the YAML anchor `ann`, the rest alias it).
+#
+# Time model: 1m series. The rule reads the age of the oldest orphan per backend, counted from its
+# last successful read, FIXED threshold 1800 seconds (6 polls of 5 minutes), held for 10m: the age
+# must be STRICTLY above 1800 (1800 itself is quiet). The rule's Grafana noDataState was OK, so an empty
+# result is quiet; the absence semantics of the expression are pinned with promql_expr_test: with pg-desk up
+# and the series absent the expression is EMPTY, and with pg-desk down it answers 0 so pg-desk-liveness-down
+# speaks alone.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: an old orphan fires per backend after the hold, a younger one does not
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
+        values: "_x10 2400x121"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="b",job="pg-desk"}
+        values: "_x10 600x121"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk has not read an orphaned watched issue for over 30 minutes"
+              summary: "pg-desk has a watched issue of backend a that no watched query holds and that has not been read successfully for over 30 minutes, or cannot read the series"
+              description: "pg_desk_oldest_orphan_read_age_seconds has read over 1800 seconds for backend a for over 10 minutes (the oldest orphan has had no successful read for 30 minutes: its reads fail, or hydration.orphan_max_per_poll is too small for the number of orphans; a pg-router host-load backoff in the last 10 minutes exempts it, because no poll ran), or the series is missing while pg-desk is up (the store cannot answer)."
+              runbook_id: "pg-desk/issue-orphan-read-lag"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-desk-issue-orphan-read-lag
+              backend: a
+              severity: warning
+
+  - name: the duplicate job series of one backend is one alert instance
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
+        values: "_x10 2400x121"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk-legacy"}
+        values: "_x10 2400x121"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-orphan-read-lag
+              backend: a
+              severity: warning
+
+  - name: an age growing past the bound fires, exactly the bound does not
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
+        values: "_x10 0x21 1801x101"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="b",job="pg-desk"}
+        values: "_x10 1800x121"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-orphan-read-lag
+              backend: a
+              severity: warning
+
+  - name: the alert clears when the orphan is read again
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
+        values: "_x10 2400x41 0x81"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-orphan-read-lag
+              backend: a
+              severity: warning
+      - eval_time: 45m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+
+  - name: no orphan (age 0) is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="",job="pg-desk"}
+        values: "_x10 0x121"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+
+  - name: pg-desk down (no series at all) is quiet, the liveness rule speaks
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x131"
+      - series: unrelated_metric{job="other"}
+        values: "_x10 1x121"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+
+  - name: the expression is empty (NoData) with pg-desk up and the series absent, and 0 with pg-desk down
+    interval: 1m
+    input_series:
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "1x30 _x30"
+    promql_expr_test:
+      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+        eval_time: 10m
+        exp_samples: []
+      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+        eval_time: 50m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+
+  # The age grows 1 s per second while pg-router skips every producer tick (host-load
+  # backoff, gauge 1 from minute 5 to 40), nothing failed. Quiet throughout, and the
+  # exemption never reads as NoData (promql_expr_test shows a label-less 0).
+  - name: an age grown only under a router backoff does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x135"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
+        values: "_x10 0+30x121"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x10 1x121"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "_x10 0x9 1x73 0x41"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+    promql_expr_test:
+      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+        eval_time: 40m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+
+  # The backoff ended long ago and the orphan is still unread: fires again.
+  - name: a failing orphan fires once the backoff window has passed
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x133"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
+        values: "_x10 2400x121"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "_x10 1x11 0x111"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-issue-orphan-read-lag
+              backend: a
+              severity: warning
+
+  - name: a 30m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x60 1x139"
+      - series: pg_desk_liveness{job="pg-desk"}
+        values: "_x20 1x199"
+      - series: pg_desk_oldest_orphan_read_age_seconds{backend="b",job="pg-desk"}
+        values: "_x20 5000x199"
+    alert_rule_test:
+      - eval_time: 23m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: pg-desk-issue-orphan-read-lag
+        exp_alerts: []

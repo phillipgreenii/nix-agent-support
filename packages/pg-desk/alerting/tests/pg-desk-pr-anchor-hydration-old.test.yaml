@@ -1,0 +1,174 @@
+# promtool unit tests for the pg-desk-pr-anchor-hydration-old alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor
+# `ann`, the rest alias it), and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: 1m series. The gauge is the oldest last hydration among PRs that have an open anchor
+# and that the store shows as open (a lost or failed `merged` hydration leaves it saying "open"). It
+# fires after 30m above 604800s (7 days, provisional) while the lane mode is apply: not at 20m,
+# firing at 40m.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: an old reading while the lane applies fires after 30m, not before
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x62 605200x241"
+      - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x62 1x241"
+    promql_expr_test:
+      - expr: 'count(((max(pg_desk_pr_open_anchor_oldest_hydration_age_seconds) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 604800)'
+        eval_time: 71m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+    alert_rule_test:
+      - eval_time: 51m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk has open anchors on PRs not hydrated for a week"
+              summary: "A PR with an open anchor has not been hydrated for over 7 days"
+              description: "pg_desk_pr_open_anchor_oldest_hydration_age_seconds has exceeded 604800 for 30 minutes while the lane is in apply mode: a PR that has an open anchor, and that the store still shows as open, was last hydrated over 7 days ago. A lost or failed hydration of its merged or closed state leaves the store saying open. Run `pg-desk pr refresh <id>` for the oldest PRs. The 7 day threshold is provisional and is set from the measured hydration cadence at the plan-period checkpoint. Suppressed while a pg-router router pause is active."
+              runbook_id: "pg-desk/pr-anchor-hydration-old"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-desk-pr-anchor-hydration-old
+              severity: warning
+
+  - name: the duplicate job series of the same gauge are one alert
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x62 605200x241"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk-legacy"}
+        values: "_x62 605200x241"
+      - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x62 1x241"
+    alert_rule_test:
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-anchor-hydration-old
+              severity: warning
+
+  - name: in plan mode the same reading is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x62 12096000x241"
+      - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
+        values: "_x62 1x241"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x62 0x241"
+    alert_rule_test:
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+
+  - name: with the mode gauge absent it is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x62 12096000x241"
+    alert_rule_test:
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+
+  - name: a healthy reading (0, and exactly at the threshold) is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x305"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x62 0x121 604800x121"
+      - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x62 1x241"
+    alert_rule_test:
+      - eval_time: 81m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+      - eval_time: 146m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+
+  - name: empty input is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
+      - series: unrelated_metric{job="other"}
+        values: "_x62 1x241"
+    alert_rule_test:
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+
+  - name: router pause suppresses it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x303"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x62 605200x241"
+      - series: pg_desk_pr_lane_mode{mode="off",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
+        values: "_x62 0x241"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x62 1x241"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "_x62 1x241"
+    alert_rule_test:
+      - eval_time: 71m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+
+  - name: a 70m host sleep (up{job="prometheus"} gap) with the condition present throughout stays quiet inside the gap and just after it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x19 _x140 1x139"
+      - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
+        values: "_x20 1x279"
+      - series: pg_desk_pr_open_anchor_oldest_hydration_age_seconds{job="pg-desk"}
+        values: "_x20 700000x279"
+    alert_rule_test:
+      - eval_time: 43m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []
+      - eval_time: 83m
+        alertname: pg-desk-pr-anchor-hydration-old
+        exp_alerts: []

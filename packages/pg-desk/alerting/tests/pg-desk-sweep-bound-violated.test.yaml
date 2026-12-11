@@ -1,0 +1,130 @@
+# promtool unit tests for the pg-desk-sweep-bound-violated alert in ../rules.yaml, run against the real rule file
+# by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every
+# expected alert gains the rule_uid label and the rule's annotations, with the type and tier templates expanded
+# (the YAML anchors `issue_local` and `thread_remote` hold the two expansions).
+#
+# Time model: 1m series. The rule is `max by (type, tier)` over the issue and thread series of
+# pg_desk_sweep_bound_violated (the PR inputs of the bound are gone) and fires at 1 held for 15m: not at 10m,
+# firing at 20m. A pr series is not selected at all.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a violated issue bound fires per type and tier, the duplicate job series being one
+    interval: 1m
+    input_series:
+      - series: pg_desk_sweep_bound_violated{type="issue",tier="local",job="pg-desk"}
+        values: "1x60"
+      - series: pg_desk_sweep_bound_violated{type="issue",tier="local",job="pg-desk-legacy"}
+        values: "1x60"
+      - series: pg_desk_sweep_bound_violated{type="issue",tier="remote",job="pg-desk"}
+        values: "0x60"
+      - series: pg_desk_sweep_bound_violated{type="thread",tier="local",job="pg-desk"}
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_annotations: &issue_local
+              title: "pg-desk sweep sizing bound is violated (by type and tier)"
+              summary: "pg-desk sweep bound violated for type issue, tier local"
+              description: "pg_desk_sweep_bound_violated has read 1 for type issue, tier local for over 15 minutes -- active_count / sweep.max_per_poll x poll_interval exceeds the tier's age (tier=remote: sweep.max_age; tier=local: sweep.reconcile_age), so the sweep falls behind and some active entities go longer than that age between refreshes. Only types with an age sweep carry the series (the issue type has none, so it never fires this rule). Run `pg-desk doctor --router-config <path>` for the inputs, then raise sweep.max_per_poll, lengthen the age, or shorten the poll interval."
+              runbook_id: "pg-desk/sweep-bound-violated"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-sweep-bound-violated
+              type: issue
+              tier: local
+              severity: warning
+
+  - name: a violated thread bound fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_sweep_bound_violated{type="thread",tier="remote",job="pg-desk"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_annotations: &thread_remote
+              title: "pg-desk sweep sizing bound is violated (by type and tier)"
+              summary: "pg-desk sweep bound violated for type thread, tier remote"
+              description: "pg_desk_sweep_bound_violated has read 1 for type thread, tier remote for over 15 minutes -- active_count / sweep.max_per_poll x poll_interval exceeds the tier's age (tier=remote: sweep.max_age; tier=local: sweep.reconcile_age), so the sweep falls behind and some active entities go longer than that age between refreshes. Only types with an age sweep carry the series (the issue type has none, so it never fires this rule). Run `pg-desk doctor --router-config <path>` for the inputs, then raise sweep.max_per_poll, lengthen the age, or shorten the poll interval."
+              runbook_id: "pg-desk/sweep-bound-violated"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-sweep-bound-violated
+              type: thread
+              tier: remote
+              severity: warning
+
+  - name: a violated pr bound is scoped out
+    interval: 1m
+    input_series:
+      - series: pg_desk_sweep_bound_violated{type="pr",tier="local",job="pg-desk"}
+        values: "1x60"
+      - series: pg_desk_sweep_bound_violated{type="pr",tier="remote",job="pg-desk"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts: []
+
+  - name: a holding bound and an empty input are quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_sweep_bound_violated{type="issue",tier="local",job="pg-desk"}
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts: []
+
+  - name: no series at all (poll interval unknown) is quiet
+    interval: 1m
+    input_series:
+      - series: unrelated_metric{job="other"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts: []
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_sweep_bound_violated{type="issue",tier="local",job="pg-desk"}
+        values: "1x24 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_annotations: *issue_local
+            exp_labels:
+              rule_uid: pg-desk-sweep-bound-violated
+              type: issue
+              tier: local
+              severity: warning
+      - eval_time: 32m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_annotations: *issue_local
+            exp_labels:
+              rule_uid: pg-desk-sweep-bound-violated
+              type: issue
+              tier: local
+              severity: warning
+      - eval_time: 40m
+        alertname: pg-desk-sweep-bound-violated
+        exp_alerts:
+          - exp_annotations: *issue_local
+            exp_labels:
+              rule_uid: pg-desk-sweep-bound-violated
+              type: issue
+              tier: local
+              severity: warning

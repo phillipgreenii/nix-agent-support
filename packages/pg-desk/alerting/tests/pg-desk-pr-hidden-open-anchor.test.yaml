@@ -1,0 +1,161 @@
+# promtool unit tests for the pg-desk-pr-hidden-open-anchor alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests with the mechanical mapping of check C7:
+# every expected alert gains the rule_uid label and the rule's annotations (the first one is the YAML anchor
+# `ann`, the rest alias it), and a `wrapped:<uid>` query reads the rule's expr. Severity is info.
+#
+# Time model: the gauge pg_desk_pr_open_anchors_hidden_finished (hidden PRs that are merged or closed
+# and still have an open anchor) is unlabelled, emitted with a value (0) when
+# healthy, one sample per 1m scrape. A count above 0 that holds for 30m fires: not at 20m, firing at 40m.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a finished hidden PR with an open anchor fires after 30m, not before, at info severity
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "2x80"
+    promql_expr_test:
+      - expr: 'count((max(last_over_time(pg_desk_pr_open_anchors_hidden_finished[30m])) unless on() (pg_router_resource_level{resource="router"} == 1)) > 0)'
+        eval_time: 40m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: &ann
+              title: "pg-desk has hidden PRs with an open anchor"
+              summary: "A hidden PR has an open anchor"
+              description: "pg_desk_pr_open_anchors_hidden_finished has been above 0 for 30 minutes: at least one merged or closed PR carrying the hidden annotation still has an open anchor. The decider runs the closure rule for a hidden PR once it is merged or closed, so the anchor should have closed; check the pg-decider lane for a failure on that PR, or close the anchor by hand. A hidden PR that is still open is not counted. Low severity; suppressed while a pg-router router pause is active."
+              runbook_id: "pg-desk/pr-hidden-open-anchor"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info
+
+  - name: a healthy gauge at 0 is quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+
+  - name: empty input is quiet
+    interval: 1m
+    input_series:
+      - series: unrelated_metric{job="other"}
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+
+  - name: a hidden PR that is un-hidden before 30m never fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "1x10 0x70"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+
+  - name: router pause suppresses it
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "2x80"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+
+  - name: hidden PRs that are still open (the all-hidden gauge above 0, the finished gauge at 0) are quiet
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden{job="pg-desk"}
+        values: "3x80"
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+
+  - name: a 7 minute scrape gap (host sleep) does not resolve a firing alert
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "21x40 _x7 21x30"
+    alert_rule_test:
+      - eval_time: 46m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info
+
+  - name: a firing alert resolves once the gauge reads 0
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "21x40 0x40"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info
+      - eval_time: 60m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts: []
+
+  - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors_hidden_finished{job="pg-desk"}
+        values: "1x39 _x10 1x40"
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info
+      - eval_time: 47m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info
+      - eval_time: 55m
+        alertname: pg-desk-pr-hidden-open-anchor
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-desk-pr-hidden-open-anchor
+              severity: info

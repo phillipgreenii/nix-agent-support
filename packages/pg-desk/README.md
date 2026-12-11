@@ -45,3 +45,20 @@ over the socket instead.
 The runbook `docs/go-daemon-profiling-runbook.md` in `phillipg-nix-repo-base` is the authoritative
 home of how to capture and read a profile. The listener accepts only an absolute socket path or a
 loopback `host:port`; any other value is refused with a line on stderr and the daemon keeps running.
+
+## Alerting
+
+The 27 pg-desk alert rules are native Prometheus rules in `alerting/rules.yaml`, registered by
+`darwin/modules/pg-desk-serve` through `prometheusRuleFiles`, with one runbook per rule in
+`alerting/runbooks/` (registered under the `pg-desk` key of `alertRunbookDirs`; a rule's `runbook_id` is
+`pg-desk/<name>`). Each rule keeps the uid it had in Grafana as `rule_uid` and as the alert name.
+
+- Tests: `alerting/tests/<uid>.test.yaml` are `promtool` unit tests run against the real rule file by the
+  contract check `alert-contract-c8` (build `nix build --no-link .#checks.<system>.alert-contract-c8`). The
+  Go models in `internal/alertrules` pin the expression text of the outcome rules.
+- Grafana: the original rules and their tests are kept verbatim, unregistered, in
+  `alerting/grafana-baseline/pg-desk/` (repo root), which the contract check C7 compares the native rules
+  with. `grafana/alerting/alerts-delete.yaml` is the only Grafana file registered: its `deleteRules`
+  entries remove the rules Grafana provisioned before the port (the 27 ported uids and the five retired
+  ones).
+- `alerting/port-record.json` (repo root) lists the ported uids.
