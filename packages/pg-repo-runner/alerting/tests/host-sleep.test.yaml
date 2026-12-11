@@ -1,0 +1,195 @@
+# promtool unit tests for the host-sleep contract of the pg-repo-runner alert rules (the `sleep_class`
+# annotation and the checks that read it). Run against the real rule file
+# ../rules.yaml by the contract check C8.
+#
+# staleness and rate: a sleep case. The condition holds, then `up{job="prometheus"}` and the series
+# the rule reads go missing together (Prometheus scrapes nothing while the host sleeps), then both
+# come back. The rule must stay quiet inside the gap and for the first minutes after the wake,
+# while its gate is still closed, and fire once the gate is open and `for` has passed.
+#
+# persistent: a gap case. The condition holds, the series has a gap of 7m or more (a sleep), and
+# the rule fires after the gap. keepFiringFor carries the value across a gap in Grafana; promtool
+# does not model it, so here the rule resolves in the gap and fires again after `for` once the
+# series is back.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a failing tip run that spans a sleep fires again after the wake
+    interval: 1m
+    input_series:
+      - series: 'pg_repo_runner_tips_ok{repo="alpha"}'
+        values: "0x20 _x11 0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-repo-runner-tips-failing
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: error
+              rule_uid: pg-repo-runner-tips-failing
+            exp_annotations:
+              title: pg-repo-runner tips run failing for a repo
+              summary: "pg-repo-runner could not read a repo's tips for over 15 minutes"
+              description: "pg_repo_runner_tips_ok has been 0 for over 15 minutes for this repo: the tips run exits 1 for it. Run `pg-repo-runner tips --repo <repo>` by hand and read the run log under the runner's state directory; check that the clone exists and the repo key is still in the workspace."
+              runbook_id: pg-repo-runner/tips-failing
+              sleep_class: "persistent"
+      - eval_time: 53m
+        alertname: pg-repo-runner-tips-failing
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: error
+              rule_uid: pg-repo-runner-tips-failing
+            exp_annotations:
+              title: pg-repo-runner tips run failing for a repo
+              summary: "pg-repo-runner could not read a repo's tips for over 15 minutes"
+              description: "pg_repo_runner_tips_ok has been 0 for over 15 minutes for this repo: the tips run exits 1 for it. Run `pg-repo-runner tips --repo <repo>` by hand and read the run log under the runner's state directory; check that the clone exists and the repo key is still in the workspace."
+              runbook_id: pg-repo-runner/tips-failing
+              sleep_class: "persistent"
+  - name: a diverged sync that spans a sleep fires again after the wake
+    interval: 1m
+    input_series:
+      - series: 'pg_repo_runner_sync_diverged{repo="alpha"}'
+        values: "1x65 _x11 1x65"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: pg-repo-runner-diverged
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: warning
+              rule_uid: pg-repo-runner-diverged
+            exp_annotations:
+              title: pg-repo-runner clone diverged
+              summary: "A repo's clone has been diverged from its remote for over 1 hour"
+              description: "pg_repo_runner_sync_diverged has been 1 for over 1 hour: the clone has commits the remote lacks and the remote has commits the clone lacks. Use the reconcile-repo skill to rebase and resolve it."
+              runbook_id: pg-repo-runner/diverged
+              sleep_class: "persistent"
+      - eval_time: 143m
+        alertname: pg-repo-runner-diverged
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: warning
+              rule_uid: pg-repo-runner-diverged
+            exp_annotations:
+              title: pg-repo-runner clone diverged
+              summary: "A repo's clone has been diverged from its remote for over 1 hour"
+              description: "pg_repo_runner_sync_diverged has been 1 for over 1 hour: the clone has commits the remote lacks and the remote has commits the clone lacks. Use the reconcile-repo skill to rebase and resolve it."
+              runbook_id: pg-repo-runner/diverged
+              sleep_class: "persistent"
+  - name: a stuck surface that spans a sleep keeps firing after the wake (the 2h window carries the gap)
+    interval: 1m
+    input_series:
+      - series: 'pg_repo_runner_surface_open{repo="alpha",kind="red"}'
+        values: "1x10090 _x9 1x300"
+    alert_rule_test:
+      - eval_time: 10085m
+        alertname: pg-repo-runner-surface-stuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: alpha
+              kind: red
+              rule_uid: pg-repo-runner-surface-stuck
+            exp_annotations:
+              title: pg-repo-runner failure surfacing stuck
+              summary: "A runner failure transition has stayed open for over 7 days"
+              description: "pg_repo_runner_surface_open (labels repo and kind: red, diverged, needs-relock, build-red) has been 1 for over 7 days: the surfaced item for this repo has not been resolved. Find the open item for the kind, fix the cause or close it if it is stale."
+              runbook_id: pg-repo-runner/surface-stuck
+              sleep_class: "persistent"
+      - eval_time: 10395m
+        alertname: pg-repo-runner-surface-stuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: alpha
+              kind: red
+              rule_uid: pg-repo-runner-surface-stuck
+            exp_annotations:
+              title: pg-repo-runner failure surfacing stuck
+              summary: "A runner failure transition has stayed open for over 7 days"
+              description: "pg_repo_runner_surface_open (labels repo and kind: red, diverged, needs-relock, build-red) has been 1 for over 7 days: the surfaced item for this repo has not been resolved. Find the open item for the kind, fix the cause or close it if it is stale."
+              runbook_id: pg-repo-runner/surface-stuck
+              sleep_class: "persistent"
+  - name: an unverified tip stays quiet through a sleep and fires again once the 1h gate is open and 2h have passed
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x199 _x119 1x199"
+      - series: 'pg_repo_runner_unverified_tip{repo="alpha"}'
+        values: "1x199 _x119 1x199"
+    alert_rule_test:
+      - eval_time: 195m
+        alertname: pg-repo-runner-tip-unverified
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: warning
+              rule_uid: pg-repo-runner-tip-unverified
+            exp_annotations:
+              title: pg-repo-runner tip unverified
+              summary: "A repo's primary tip is unverified and verify has recorded no green or red verdict for over 2 hours plus twice the repo's typical check duration"
+              description: "pg_repo_runner_unverified_tip has been 1 and, for over 2 hours, the newest green or red verdict (pg_repo_runner_check_last_timestamp_seconds, max over result) has been older than 2 hours plus twice the repo's typical check duration (pg_repo_runner_check_window_duration_seconds: the longest duration among its last 30 non-superseded verdicts, timed-out ones excluded, so one fast evaluation failure does not shrink the window); both read as the last known value over 1d, so a runner hold does not reset the timer. A repo whose check outlasts the gap between its commits keeps an unverified current tip, so the tip alone is not the signal: verify is not keeping up with the repo (no verdicts recorded). Check that verify is enabled for the repo in the runner allow-list, that pg-router is running, whether every item is load-declined, and the verify role's run log."
+              runbook_id: pg-repo-runner/tip-unverified
+              sleep_class: "staleness"
+      - eval_time: 230m
+        alertname: pg-repo-runner-tip-unverified
+        exp_alerts: []
+      - eval_time: 322m
+        alertname: pg-repo-runner-tip-unverified
+        exp_alerts: []
+      - eval_time: 515m
+        alertname: pg-repo-runner-tip-unverified
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: warning
+              rule_uid: pg-repo-runner-tip-unverified
+            exp_annotations:
+              title: pg-repo-runner tip unverified
+              summary: "A repo's primary tip is unverified and verify has recorded no green or red verdict for over 2 hours plus twice the repo's typical check duration"
+              description: "pg_repo_runner_unverified_tip has been 1 and, for over 2 hours, the newest green or red verdict (pg_repo_runner_check_last_timestamp_seconds, max over result) has been older than 2 hours plus twice the repo's typical check duration (pg_repo_runner_check_window_duration_seconds: the longest duration among its last 30 non-superseded verdicts, timed-out ones excluded, so one fast evaluation failure does not shrink the window); both read as the last known value over 1d, so a runner hold does not reset the timer. A repo whose check outlasts the gap between its commits keeps an unverified current tip, so the tip alone is not the signal: verify is not keeping up with the repo (no verdicts recorded). Check that verify is enabled for the repo in the runner allow-list, that pg-router is running, whether every item is load-declined, and the verify role's run log."
+              runbook_id: pg-repo-runner/tip-unverified
+              sleep_class: "staleness"
+  - name: an old green stays quiet through a sleep and fires again once the 1h gate is open and 1h has passed
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x199 _x119 1x199"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "-200000x199 _x119 -200000x199"
+    alert_rule_test:
+      - eval_time: 195m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: warning
+              rule_uid: pg-repo-runner-no-green
+            exp_annotations:
+              title: pg-repo-runner no locked green check for a repo
+              summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
+              description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
+              runbook_id: pg-repo-runner/no-green
+              sleep_class: "staleness"
+      - eval_time: 230m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+      - eval_time: 322m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+      - eval_time: 515m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              repo: alpha
+              severity: warning
+              rule_uid: pg-repo-runner-no-green
+            exp_annotations:
+              title: pg-repo-runner no locked green check for a repo
+              summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
+              description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
+              runbook_id: pg-repo-runner/no-green
+              sleep_class: "staleness"

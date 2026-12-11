@@ -19,7 +19,7 @@ let
   gate = (obs.enable or false) && runnerUsers != [ ];
 in
 {
-  # Only alertRuleFiles and dashboardProviders are registered. The runner PUSHES
+  # Only the alert rule files, the runbooks and dashboardProviders are registered. The runner PUSHES
   # OTLP gauges (through ccpool emit-gauge) and listens on no port, so there is
   # no metricsTargets entry, and it writes no jsonl log for a Loki source. The
   # rule group and the dashboard provider are both titled "Host" so they
@@ -28,7 +28,11 @@ in
   # pg-router-probe in the deployment repo.
   config = lib.mkIf gate {
     phillipgreenii.observability = {
-      alertRuleFiles = [ ../../../packages/pg-repo-runner/grafana/alerting/alerts.yaml ];
+      # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
+      # rules it provisioned before the port.
+      alertRuleFiles = [ ../../../packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml ];
+      prometheusRuleFiles = [ ../../../packages/pg-repo-runner/alerting/rules.yaml ];
+      alertRunbookDirs.pg-repo-runner = ../../../packages/pg-repo-runner/alerting/runbooks;
       dashboardProviders.pg-repo-runner = {
         folder = "Host";
         dashboards = [ ../../../packages/pg-repo-runner/grafana/pg-repo-runner.json ];

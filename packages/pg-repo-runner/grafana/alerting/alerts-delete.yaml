@@ -1,0 +1,28 @@
+# Grafana deleteRules for the pg-repo-runner alert rules, registered in alertRuleFiles by
+# darwin/modules/pg-repo-runner.
+#
+# The rules now live as native Prometheus rules (../../alerting/rules.yaml), so Grafana must stop
+# evaluating the old ones: Grafana's file provisioner only adds and updates rules present in the
+# provisioned YAML, so dropping a rule from its file leaves the already-provisioned rule live
+# (provenance=file) until a `deleteRules:` entry names its uid, applied on a provisioning reload or
+# restart. Keep the entries for as long as any Grafana database may still hold the rules; they are
+# harmless once the rules are gone. The verbatim Grafana originals are in
+# alerting/grafana-baseline/pg-repo-runner/ at the repo root.
+apiVersion: 1
+deleteRules:
+  - orgId: 1
+    uid: pg-repo-runner-check-timeouts
+  - orgId: 1
+    uid: pg-repo-runner-diverged
+  - orgId: 1
+    uid: pg-repo-runner-no-green
+  - orgId: 1
+    uid: pg-repo-runner-red-no-newer-tip
+  - orgId: 1
+    uid: pg-repo-runner-surface-stuck
+  - orgId: 1
+    uid: pg-repo-runner-tip-unverified
+  - orgId: 1
+    uid: pg-repo-runner-tips-failing
+  - orgId: 1
+    uid: pg-repo-runner-tips-stale

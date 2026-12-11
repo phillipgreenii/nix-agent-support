@@ -1,0 +1,48 @@
+# promtool unit tests for the pg-repo-runner-tips-failing alert. Run against the real rule file
+# ../rules.yaml by the contract check C8.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: bad value held past the wait fires, for that repo only
+    interval: 1m
+    input_series:
+      - series: 'pg_repo_runner_tips_ok{repo="alpha"}'
+        values: "0x60"
+      - series: 'pg_repo_runner_tips_ok{repo="beta"}'
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-repo-runner-tips-failing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: pg-repo-runner-tips-failing
+        exp_alerts:
+          - exp_labels:
+              severity: error
+              repo: alpha
+              rule_uid: pg-repo-runner-tips-failing
+            exp_annotations:
+              title: pg-repo-runner tips run failing for a repo
+              summary: "pg-repo-runner could not read a repo's tips for over 15 minutes"
+              description: "pg_repo_runner_tips_ok has been 0 for over 15 minutes for this repo: the tips run exits 1 for it. Run `pg-repo-runner tips --repo <repo>` by hand and read the run log under the runner's state directory; check that the clone exists and the repo key is still in the workspace."
+              runbook_id: pg-repo-runner/tips-failing
+              sleep_class: "persistent"
+  - name: the good value never fires
+    interval: 1m
+    input_series:
+      - series: 'pg_repo_runner_tips_ok{repo="alpha"}'
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-repo-runner-tips-failing
+        exp_alerts: []
+  - name: recovery inside the wait never fires
+    interval: 1m
+    input_series:
+      - series: 'pg_repo_runner_tips_ok{repo="alpha"}'
+        values: "0x3 1x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-repo-runner-tips-failing
+        exp_alerts: []

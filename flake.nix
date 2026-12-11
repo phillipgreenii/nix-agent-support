@@ -938,6 +938,7 @@
           ./packages/pg-gwm/alerting/rules.yaml
           ./packages/pg-keep-awake/alerting/rules.yaml
           ./packages/pg-review/alerting/rules.yaml
+          ./packages/pg-repo-runner/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -958,11 +959,13 @@
           ./packages/pg-gwm/grafana/alerting/alerts-delete.yaml
           ./packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml
           ./packages/pg-review/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
           pg-claude-code-recorder = ./packages/pg-claude-code-recorder/alerting/runbooks;
           pg-gwm = ./packages/pg-gwm/alerting/runbooks;
+          pg-repo-runner = ./packages/pg-repo-runner/alerting/runbooks;
         };
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
@@ -994,6 +997,7 @@
           ./packages/pg-gwm/alerting/rules.yaml
           ./packages/pg-keep-awake/alerting/rules.yaml
           ./packages/pg-review/alerting/rules.yaml
+          ./packages/pg-repo-runner/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -8971,9 +8975,6 @@
                     touch "$out"
                   '';
 
-              # pg-repo-runner: the alert rules. The script pins the Grafana-only fields (for,
-              # severity, noDataState) and runs the cases under grafana/alerting/rule-tests/
-              # under `promtool test rules`.
               # pg-task-focus: the PromQL behaviour of its Grafana alert rules, which only the
               # host-sleep cases under grafana/alerting/rule-tests/ exercise. check-alert-rules.sh
               # wraps refId A of every rule as a Prometheus alert and runs them under promtool.
@@ -8992,24 +8993,6 @@
                     bash ${./packages/pg-task-focus/check-alert-rules.sh} \
                       ${./packages/pg-task-focus/grafana/alerting/alerts.yaml} \
                       ${./packages/pg-task-focus/grafana/alerting/rule-tests}
-                    touch "$out"
-                  '';
-
-              test-pg-repo-runner-alert-rules =
-                pkgs.runCommand "test-pg-repo-runner-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/pg-repo-runner/check-alert-rules.sh} \
-                      ${./packages/pg-repo-runner/grafana/alerting/alerts.yaml} \
-                      ${./packages/pg-repo-runner/grafana/alerting/rule-tests}
                     touch "$out"
                   '';
 

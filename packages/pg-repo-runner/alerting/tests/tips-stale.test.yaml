@@ -1,0 +1,223 @@
+# promtool unit tests for the pg-repo-runner-tips-stale alert. The runner stamps the run time
+# ../rules.yaml by the contract check C8.
+# The rule also needs the host awake (Prometheus self-scrape count above 20 in 30 minutes) and
+# pg-router out of load backoff; firing cases carry an up{job="prometheus"} series every minute.
+# Stamps are epoch seconds: the series value at minute m is 60*m, so time() equals the stamp
+# while the runner is running (zero gap).
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a repo whose runs stopped fires once the gap passes 30 minutes plus the wait
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="beta"}'
+        values: "0+30x201"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts:
+          - exp_labels:
+              severity: error
+              repo: alpha
+              rule_uid: pg-repo-runner-tips-stale
+            exp_annotations:
+              title: pg-repo-runner has not run for a repo
+              summary: "pg-repo-runner has not run for a repo for over 30 minutes"
+              description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
+              runbook_id: pg-repo-runner/tips-stale
+              sleep_class: "staleness"
+  - name: a runner that keeps running never fires
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x201"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+  - name: a gap under 30 minutes never fires
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+  # Suppression while pg-router holds the repo-tip-source-<repo> registration behind a
+  # resource level. The router accrues pg_router_requirement_blocked_seconds_total{role}
+  # (role is the registration name, emitters included) every tick while the poll is blocked.
+  - name: a repo held by a level stays quiet while its runs are stale
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'pg_router_requirement_blocked_seconds_total{role="repo-tip-source-alpha",resource="disk_usage",sole="true",steps_below="1"}'
+        values: "0+30x201"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+  - name: a repo admitted by pg-router but not running fires while another repo is held
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="beta"}'
+        values: "0+30x21"
+      - series: 'pg_router_requirement_blocked_seconds_total{role="repo-tip-source-alpha",resource="disk_usage",sole="true",steps_below="1"}'
+        values: "0+30x201"
+      - series: 'pg_router_requirement_blocked_seconds_total{role="repo-tip-source-beta",resource="disk_usage",sole="true",steps_below="1"}'
+        values: "0+30x21 600x181"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts:
+          - exp_labels:
+              severity: error
+              repo: beta
+              rule_uid: pg-repo-runner-tips-stale
+            exp_annotations:
+              title: pg-repo-runner has not run for a repo
+              summary: "pg-repo-runner has not run for a repo for over 30 minutes"
+              description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
+              runbook_id: pg-repo-runner/tips-stale
+              sleep_class: "staleness"
+  - name: a hold that ended resumes alerting once the 30 minute window drains
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'pg_router_requirement_blocked_seconds_total{role="repo-tip-source-alpha",resource="disk_usage",sole="true",steps_below="1"}'
+        values: "0+30x41 1200x161"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts:
+          - exp_labels:
+              severity: error
+              repo: alpha
+              rule_uid: pg-repo-runner-tips-stale
+            exp_annotations:
+              title: pg-repo-runner has not run for a repo
+              summary: "pg-repo-runner has not run for a repo for over 30 minutes"
+              description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
+              runbook_id: pg-repo-runner/tips-stale
+              sleep_class: "staleness"
+  # A host-wide scrape gap leaves the counter with no samples for a stretch of an active hold.
+  # increase() over a short window then returns no series and the suppression would drop out;
+  # the 30 minute hold window still reaches the samples taken before the gap. The counter has
+  # samples for minutes 0 to 20, none for minutes 21 to 50, then resumes. At minute 46 the
+  # stale gap has run past the 30 minutes plus the 5 minute wait, and a 10 minute hold
+  # window would hold no sample.
+  - name: a scrape gap during a hold keeps the repo quiet
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'pg_router_requirement_blocked_seconds_total{role="repo-tip-source-alpha",resource="disk_usage",sole="true",steps_below="1"}'
+        values: "0+30x41 _x61 3000+30x99"
+    alert_rule_test:
+      - eval_time: 42m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 46m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+  # The router's cadence uses a monotonic clock that stops during sleep, so a stale stamp on a
+  # host that was asleep is not a defect. A sleeping host takes about one self-scrape per 10
+  # minutes (3 in 30 minutes), below the awake threshold of 20.
+  - name: a stale stamp while the host is asleep stays quiet
+    interval: 30s
+    input_series:
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'up{job="prometheus"}'
+        values: "1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19 1 _ _x19"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+  # While pg-router is in load backoff it skips the whole produce tick, tips source included.
+  # The suppression holds for the 10 minute window after backoff clears, then the rule fires.
+  - name: load backoff keeps a stale repo quiet and alerting resumes after it clears
+    interval: 30s
+    input_series:
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+      - series: "pg_router_producer_load_backoff"
+        values: "1x121 0x81"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts:
+          - exp_labels:
+              severity: error
+              repo: alpha
+              rule_uid: pg-repo-runner-tips-stale
+            exp_annotations:
+              title: pg-repo-runner has not run for a repo
+              summary: "pg-repo-runner has not run for a repo for over 30 minutes"
+              description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
+              runbook_id: pg-repo-runner/tips-stale
+              sleep_class: "staleness"
+  # A missing backoff series (router wedged or stopped) must not suppress: the host is awake and
+  # nothing explains the stale stamp.
+  - name: an absent backoff series on an awake host still fires
+    interval: 30s
+    input_series:
+      - series: 'pg_repo_runner_tips_last_run_timestamp_seconds{repo="alpha"}'
+        values: "0+30x21"
+      - series: 'up{job="prometheus"}'
+        values: "1x201"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-repo-runner-tips-stale
+        exp_alerts:
+          - exp_labels:
+              severity: error
+              repo: alpha
+              rule_uid: pg-repo-runner-tips-stale
+            exp_annotations:
+              title: pg-repo-runner has not run for a repo
+              summary: "pg-repo-runner has not run for a repo for over 30 minutes"
+              description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
+              runbook_id: pg-repo-runner/tips-stale
+              sleep_class: "staleness"

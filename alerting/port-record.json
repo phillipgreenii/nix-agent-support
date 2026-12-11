@@ -64,7 +64,15 @@
     "pg-review-pending-too-large",
     "pg-review-lens-not-running",
     "pg-review-runs-failing",
-    "pg-review-window-unfiled"
+    "pg-review-window-unfiled",
+    "pg-repo-runner-tips-failing",
+    "pg-repo-runner-tips-stale",
+    "pg-repo-runner-tip-unverified",
+    "pg-repo-runner-red-no-newer-tip",
+    "pg-repo-runner-diverged",
+    "pg-repo-runner-surface-stuck",
+    "pg-repo-runner-no-green",
+    "pg-repo-runner-check-timeouts"
   ],
   "new-rules": [],
   "retired": [],

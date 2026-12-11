@@ -455,10 +455,12 @@ errors rule. Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
 
 ### pg-repo-runner alerts and dashboard
 
-`darwin/modules/pg-repo-runner` registers `packages/pg-repo-runner/grafana/alerting/alerts.yaml` (seven rules over
-the runner's `pg_repo_runner_*` gauges, folder "Host") and the dashboard `packages/pg-repo-runner/grafana/pg-repo-runner.json`,
-gated on `observability.enable` and some `home-manager.users.<u>` enabling `pg-repo-runner`. Checks:
-`test-pg-repo-runner-alert-rules` (promtool, `check-alert-rules.sh`) and `test-grafana-dashboards-lint`. Each rule uid
+`darwin/modules/pg-repo-runner` registers the native Prometheus rules `packages/pg-repo-runner/alerting/rules.yaml` (eight rules over
+the runner's `pg_repo_runner_*` gauges), their runbooks (`alerting/runbooks`, key `pg-repo-runner`), the Grafana delete file
+`packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml` and the dashboard `packages/pg-repo-runner/grafana/pg-repo-runner.json`
+(folder "Host"), gated on `observability.enable` and some `home-manager.users.<u>` enabling `pg-repo-runner`. The verbatim Grafana
+originals are in `alerting/grafana-baseline/pg-repo-runner/`. Checks: the alert contract checks `alert-contract-c1` to `-c8` (promtool
+cases in `alerting/tests/`) and `test-grafana-dashboards-lint`. Each rule uid
 MUST also be registered with `pg-router-probe` in the deployment repo (see its "Probe Registration" section), or it
 never escalates to a bead.
 

@@ -1,0 +1,118 @@
+# promtool unit tests for the pg-repo-runner-no-green alert. The gauge value is the epoch second
+# ../rules.yaml by the contract check C8.
+# fires when the age exceeds 2 days (172800 s = 2880 min) and holds for 1h.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a series older than 2 days fires after the wait, for that repo only
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="beta"}'
+        values: "0+60x6009"
+    alert_rule_test:
+      - eval_time: 2800m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: alpha
+              rule_uid: pg-repo-runner-no-green
+            exp_annotations:
+              title: pg-repo-runner no locked green check for a repo
+              summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
+              description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
+              runbook_id: pg-repo-runner/no-green
+              sleep_class: "staleness"
+  - name: a fresh green never fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0+60x6009"
+    alert_rule_test:
+      - eval_time: 3600m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+  - name: a green 1 day old never fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "86400x6009"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+  - name: an old green with a current tip that is locked green stays quiet
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x6009"
+      - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
+        values: "1x6009"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts: []
+  - name: an old green with an unverified tip (gauge 0) still fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x6009"
+      - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
+        values: "0x6009"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: alpha
+              rule_uid: pg-repo-runner-no-green
+            exp_annotations:
+              title: pg-repo-runner no locked green check for a repo
+              summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
+              description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
+              runbook_id: pg-repo-runner/no-green
+              sleep_class: "staleness"
+  - name: only the repo whose tip is locked green is silenced
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="alpha"}'
+        values: "0x6009"
+      - series: 'pg_repo_runner_check_last_green_or_epoch_seconds{repo="beta"}'
+        values: "0x6009"
+      - series: 'pg_repo_runner_tip_locked_green{repo="alpha"}'
+        values: "1x6009"
+      - series: 'pg_repo_runner_tip_locked_green{repo="beta"}'
+        values: "0x6009"
+    alert_rule_test:
+      - eval_time: 3000m
+        alertname: pg-repo-runner-no-green
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: beta
+              rule_uid: pg-repo-runner-no-green
+            exp_annotations:
+              title: pg-repo-runner no locked green check for a repo
+              summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
+              description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
+              runbook_id: pg-repo-runner/no-green
+              sleep_class: "staleness"
