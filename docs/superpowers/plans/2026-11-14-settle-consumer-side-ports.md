@@ -162,11 +162,19 @@ type QuietFacts interface {
 type ArchiveWriter interface {
 	// WriteArchive writes and verifies the archive segment (byte mode) or the temporary clone
 	// (clone mode) and returns what the commit needs. It does NOT commit and does NOT delete.
+	// In clone mode it does NOT write the clone manifest file (WriteCloneManifest does, after
+	// ReplaceCopy). A clone settle that discards (see SettledCommit.Discarded) returns no error.
 	WriteArchive(ctx context.Context, c ConvFiles, mode SettleMode) (SettledCommit, error)
 	NewGeneration(f FileRow, reason string) error // copier.NewGenerationLocked, from the original's path
 	// ReplaceCopy is copier.ReplaceCopyLocked, clone mode only: it swaps the temporary clone that
 	// WriteArchive returned in SettledCommit.Clones for the preserved copy of the generation.
 	ReplaceCopy(f FileRow, gen int, tmp string) error
+	// WriteCloneManifest writes the manifest file of a clone settle (the writeManifestFile step
+	// that today follows the copy replacements). It is clone mode only, takes the SettledCommit
+	// that WriteArchive returned (its Session and Manifest), and is called after every ReplaceCopy
+	// and before CommitSettled, so the order stays today's. Byte mode writes its manifest inside
+	// WriteArchive and never calls it.
+	WriteCloneManifest(ctx context.Context, sc SettledCommit) error
 }
 type CopyRemover interface {
 	// RemoveCopies is copier.ReclaimLocked per covered generation, in the given order, and
@@ -287,6 +295,7 @@ type SettledCommit struct { // what CommitSettled writes and WriteArchive return
 	Manifest []byte          // the marshalled store.Manifest
 	Ranges   []RangeRec      // archived ranges (File, Gen, From, To, Seg); empty in clone mode
 	Clones   map[FileGen]string // clone mode: temporary clone path per generation, input of ReplaceCopy; never persisted
+	Discarded bool // clone mode: WriteArchive discarded the settle at one of its three no-error exits; never persisted
 }
 
 type RemovedCommit struct { // what CommitRemoved writes: one atomic full flush
@@ -328,8 +337,15 @@ Decisions that the design settles:
   (`evaluate`, `Remove`, `Extract`) calls `Copier.WithLock`, and `settleLocked`, `settleBytes` and
   `settleClone` run inside it. The effect-port adapters are the `*Locked` copier operations and MUST NOT
   take the lock again; the pure core and the fakes never see the lock. The shell, not an adapter, calls
-  `CommitSettled` between `WriteArchive` and `RemoveCopies`, so "archive, then commit, then remove" is
-  a sequence of shell calls the effect log can assert. `WriteArchive` includes the manifest build and
+  `CommitSettled` between `WriteArchive` and `RemoveCopies` in byte mode, so "archive, then commit,
+  then remove" is a sequence of shell calls the effect log can assert. The clone settle keeps today's
+  order, so the `fsx.Recorder` operation list stays identical: `WriteArchive`, then `ReplaceCopy` per
+  clone, then `WriteCloneManifest`, then `CommitSettled` (operator, 2026-12-10: "1 A"; the manifest
+  write moved out of `WriteArchive` into its own method for this). `settleClone` has three no-error
+  discard exits (the clone failed, its size differs from the committed offset, its hash differs from
+  the preserved copy); there the real adapter returns `SettledCommit.Discarded` set (operator,
+  2026-12-10: "2 discarded bool on SettltedCommit", sic), and the shell returns `(false, nil)` and
+  calls nothing after `WriteArchive`. `WriteArchive` includes the manifest build and
   the ranges (the work of `manifest`, `Snapshots` and `registryVersions`), which is why those raw-SQL
   reads stay behind it in the real adapter; the fake returns a canned `SettledCommit`, so the fake
   proves ordering and the shell's decisions, not the archive's content (the real tier does).
@@ -498,6 +514,7 @@ value is written `key=` (so `covered=` for an empty list). This table is the who
 | `ArchiveWriter` | `WriteArchive`         | `ConvFiles.Session`     | `mode=<mode> files=<n>`                                             |
 | `ArchiveWriter` | `NewGeneration`        | `""`                    | `file=<id> reason=<reason>`                                         |
 | `ArchiveWriter` | `ReplaceCopy`          | `""`                    | `file=<id> gen=<n> tmp=<tmp>`                                       |
+| `ArchiveWriter` | `WriteCloneManifest`   | `SettledCommit.Session` | `manifest_bytes=<n>`                                                |
 | `CopyRemover`   | `RemoveCopies`         | `""`                    | `covered=<file>:<gen>,<file>:<gen>` in call order (duplicates kept) |
 | `QuietFacts`    | `Newest`               | `""`                    | `files=<n>`                                                         |
 | `QuietFacts`    | `OriginalSize`         | `""`                    | `file=<id>`                                                         |
@@ -506,7 +523,8 @@ value is written `key=` (so `covered=` for an empty list). This table is the who
 `Port` is the exact string in the first column and `Method` the exact string in the second.
 
 What it is for: asserting "ClearStage(new_writes) happens before the check, the archive is written
-before `CommitSettled`, copies are removed after `CommitSettled`" as an ordered slice. That ordering
+before `CommitSettled`, copies are removed after `CommitSettled`" as an ordered slice; for a clone
+settle, `WriteArchive`, `ReplaceCopy` per clone, `WriteCloneManifest`, then `CommitSettled`. That ordering
 is the crash-safety order the package comment states, and it is exactly what today's tests check by
 building a real store and a recorder.
 
@@ -908,10 +926,20 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   This packet commits the shell effect-log order test: a fake-world byte settle and a clone settle
   whose `EffectLog` snapshot is compared with the exact ordered `Call` slice of the crash-safety order
   (`ClearStage` before the check, `WriteArchive` before `CommitSettled`, `RemoveCopies` after
-  `CommitSettled`; for clone, `WriteArchive`, `CommitSettled`, then `ReplaceCopy`). It is a required
-  committed test, not a throwaway check. Its measurement row counts the byte and the clone case as two
-  test functions, both `added_other` (they use the fake and build no real store), so `added_real` is 0
-  and `added_other` is 2 for that test.
+  `CommitSettled`; for clone, `WriteArchive`, `ReplaceCopy` per clone, `WriteCloneManifest`, then
+  `CommitSettled`, per the operator's ruling of 2026-12-10, "1 A"). The clone manifest write moves out
+  of `WriteArchive` into the fourth `ArchiveWriter` method, `WriteCloneManifest`, which the shell
+  calls; `SettledCommit` gains `Discarded bool`, set by the real adapter at each of `settleClone`'s
+  three no-error discard exits, on which the shell returns `(false, nil)` and calls no port after
+  `WriteArchive`. The test builds each Settler over a temporary real store and Copier only because
+  `settle.New` needs a concrete `*store.Store`; every port it asserts on is a `settletest` recorder and
+  nothing is asserted against the real store. It is a required committed test, not a throwaway check.
+  Its measurement row counts the byte and the clone case as two test functions, both `added_real`, so
+  `added_real` is 2 and `added_other` is 0 for that test (operator, 2026-12-10: "not using a real store
+  is a goal of these changes. if we have to keep a test with a real store in the short term, that is
+  acceptable."). No wide `Store` interface with a mock is added, because it would rebuild the
+  dependency this plan removes. The phase 5/6 work MUST convert these two tests to pure fakes (no real
+  store or Copier) once `Config.Store` is optional.
 - **4c, removal and extract.** Move `Remove` and `Extract` onto `CommitRemovalPending`,
   `CommitRemoved`, `CommitExtracting`, the `restore_conflict` `CommitHeld` and `ClearStage` with the
   right `Durability`. This packet introduces the per-generation `covered` loop of "The ports" (`FilesOf`, then `ArchivedTo` per generation; no new `StageBook` method). The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
