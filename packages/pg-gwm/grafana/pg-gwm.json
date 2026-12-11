@@ -1,7 +1,7 @@
 {
   "uid": "pg-gwm",
   "title": "pg-gwm",
-  "description": "Managed worktrees: status, leases, reaping, refusals and lease phase times. The alert rules under grafana/alerting link to the panels that show the number they read.",
+  "description": "Managed worktrees: status, leases, reaping, refusals and lease phase times. The native alert rules in alerting/rules.yaml read the numbers shown in these panels.",
   "tags": ["pg-gwm"],
   "schemaVersion": 39,
   "editable": false,

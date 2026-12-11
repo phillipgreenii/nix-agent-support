@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/pg-gwm/internal/state"
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 	"github.com/phillipgreenii/x/scrapesnap"
 )
 
@@ -43,14 +44,31 @@ func exportedNames() map[string]bool {
 // the exporter serves; a rename in Render without the rule files fails here.
 func TestGrafanaFilesOnlyReadExportedSeries(t *testing.T) {
 	names := exportedNames()
-	for _, f := range []string{
-		"../../grafana/alerting/alerts.yaml", "../../grafana/alerting/alerts-reaper.yaml", "../../grafana/pg-gwm.json",
-	} {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
+	// The native rule file is read through the shared rule reader; its expressions and annotation
+	// text are what the old Grafana files carried.
+	rules, err := alertrules.ReadFile("../../alerting/rules.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rules) != 6 {
+		t.Fatalf("the rule file holds %d rules, want 6", len(rules))
+	}
+	var ruleText strings.Builder
+	for _, r := range rules {
+		ruleText.WriteString(r.UID + "\n" + r.Expr + "\n")
+		for _, v := range r.Annotations {
+			ruleText.WriteString(v + "\n")
 		}
-		toks := metricToken.FindAllString(string(b), -1)
+	}
+	dash, err := os.ReadFile("../../grafana/pg-gwm.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, in := range []struct{ name, text string }{
+		{"alerting/rules.yaml", ruleText.String()}, {"grafana/pg-gwm.json", string(dash)},
+	} {
+		f := in.name
+		toks := metricToken.FindAllString(in.text, -1)
 		if len(toks) == 0 && strings.HasSuffix(f, ".json") {
 			t.Fatalf("%s: no metric tokens found", f)
 		}

@@ -1640,7 +1640,6 @@
                 "pg-failsig"
                 "alert-rules"
                 "pg-connector"
-                "pg-gwm"
                 "pg-task-focus"
                 "pg-keep-awake"
                 "pg-assistants"
@@ -1826,6 +1825,18 @@
                       # pg-desk imports the router api/event contract via a local replace.
                       ./packages/pg-router/go.mod
                       ./packages/pg-router/api/event
+                    ];
+                  };
+                })
+                (goLint {
+                  module = "pg-gwm";
+                  modRoot = "pg-gwm";
+                  src = lib.fileset.toSource {
+                    root = ./packages;
+                    fileset = lib.fileset.unions [
+                      ./packages/pg-gwm
+                      # the metrics test reads the native rule file through the shared reader (go.mod replace)
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -8738,7 +8749,15 @@
               # writes and the status command; temp dirs and a fake clock; the provisioner tests use real git.
               pg-gwm-go-tests = pkgs._agentSupportGoBuilders.mkGoTest {
                 pname = "pg-gwm-go-tests";
-                src = lib.cleanSource ./packages/pg-gwm; # matches default.nix
+                # matches default.nix: the shared alert rule reader is a go.mod replace
+                src = lib.fileset.toSource {
+                  root = ./packages;
+                  fileset = lib.fileset.unions [
+                    ./packages/pg-gwm
+                    ./packages/alert-rules
+                  ];
+                };
+                modRoot = "pg-gwm";
                 gomod2nixToml = ./packages/pg-gwm/gomod2nix.toml;
                 # The provision tests drive real git in temp dirs.
                 testDeps = [ pkgs.git ];
@@ -22729,7 +22748,15 @@
             pg-gwm-integration-tests =
               (pkgs._agentSupportGoBuilders.mkGoTest {
                 pname = "pg-gwm-integration-tests";
-                src = lib.cleanSource ./packages/pg-gwm; # matches default.nix
+                # matches default.nix: the shared alert rule reader is a go.mod replace
+                src = lib.fileset.toSource {
+                  root = ./packages;
+                  fileset = lib.fileset.unions [
+                    ./packages/pg-gwm
+                    ./packages/alert-rules
+                  ];
+                };
+                modRoot = "pg-gwm";
                 gomod2nixToml = ./packages/pg-gwm/gomod2nix.toml;
                 testDeps = [
                   pkgs.git

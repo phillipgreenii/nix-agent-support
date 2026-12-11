@@ -42,5 +42,5 @@ Consequences a rule author MUST allow for:
 Each package's alert check fails when any rule expression reads `host_power_last_wake` or
 `host_power_last_sleep`: `packages/pg-router/check-alert-rules.sh` (and the Go test
 `TestNoRuleGatesOnFullWakeGauges` in `packages/pg-router/internal/alertrules`),
-`packages/pg-gwm/grafana/check-alert-rules.sh` and the pg-connector structure checks
+the `alert-host-sleep` check over `packages/pg-gwm/alerting/rules.yaml` and the pg-connector structure checks
 `check-alert-structure.sh` and `check-jira-alert-structure.sh` (rule S5).

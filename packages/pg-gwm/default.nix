@@ -6,11 +6,18 @@
 mkGoApp {
   pname = "pg-gwm";
 
-  # Pattern A (phillipg-nix-repo-base ADR 0008): a single module
-  # rooted at this package dir, no local `replace`, modRoot or parent-rooted
-  # fileset (same shape as packages/pg-router-probe).
-  src = lib.cleanSource ./.;
-  modRoot = null;
+  # Pattern B (phillipg-nix-repo-base ADR 0008): go.mod replaces the shared
+  # alert rule reader (the metrics test reads the native rule file through
+  # it), so the build sandbox holds both package dirs at their relative
+  # positions.
+  src = lib.fileset.toSource {
+    root = ./..;
+    fileset = lib.fileset.unions [
+      ./.
+      ../alert-rules
+    ];
+  };
+  modRoot = "pg-gwm";
 
   gomod2nixToml = ./gomod2nix.toml;
 
