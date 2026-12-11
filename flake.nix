@@ -11022,7 +11022,7 @@
                   };
 
                   evalDarwin =
-                    daemonEnable: pprofEnable:
+                    daemonEnable: pprofEnable: loadBackoffThreshold:
                     (lib.evalModules {
                       specialArgs = { inherit pkgs lib; };
                       modules = [
@@ -11142,6 +11142,13 @@
                                         type = lib.types.nullOr lib.types.str;
                                         default = "/tmp/fake-ccpool-pool";
                                       };
+                                      # loadBackoffThreshold stub: the darwin module reads
+                                      # daemonCfg.loadBackoffThreshold, so the field MUST be
+                                      # mirrored here (see the note above).
+                                      loadBackoffThreshold = lib.mkOption {
+                                        type = lib.types.number;
+                                        default = 50;
+                                      };
                                       # pprof.enable stub: same convention -- the darwin
                                       # module reads daemonCfg.pprof.enable, so a
                                       # missing attribute here fails evaluation.
@@ -11158,8 +11165,11 @@
                           }
                         )
                         {
-                          home-manager.users.tester.phillipgreenii.programs.pg-router.daemon.enable = daemonEnable;
-                          home-manager.users.tester.phillipgreenii.programs.pg-router.daemon.pprof.enable = pprofEnable;
+                          home-manager.users.tester.phillipgreenii.programs.pg-router.daemon = {
+                            enable = daemonEnable;
+                            pprof.enable = pprofEnable;
+                            inherit loadBackoffThreshold;
+                          };
                           # pg2-02n5o: force obs.enable so both darwinWithDaemon
                           # and darwinWithoutDaemon exercise the
                           # alertRuleFiles/logSources block below (independent of
@@ -11299,10 +11309,39 @@
                     };
                   };
 
-                  darwinWithDaemon = evalDarwin true true;
-                  darwinWithoutDaemon = evalDarwin false true;
+                  darwinWithDaemon = evalDarwin true true 50;
+                  darwinWithoutDaemon = evalDarwin false true 50;
                   # pprof.enable = false: daemon on, profiling endpoint opted out.
-                  darwinPprofOff = evalDarwin true false;
+                  darwinPprofOff = evalDarwin true false 50;
+                  # loadBackoffThreshold: a set value and 0 (gate disabled).
+                  darwinThreshold7 = evalDarwin true true 7;
+                  darwinThreshold0 = evalDarwin true true 0;
+                  daemonThreshold7 = evalHM {
+                    enable = true;
+                    periodicDrain = {
+                      repoRoot = "/repo";
+                      configText = baseConfigText;
+                    };
+                    daemon = {
+                      enable = true;
+                      repoRoot = "/repo";
+                      configText = baseConfigText;
+                      loadBackoffThreshold = 7;
+                    };
+                  };
+                  daemonThreshold0 = evalHM {
+                    enable = true;
+                    periodicDrain = {
+                      repoRoot = "/repo";
+                      configText = baseConfigText;
+                    };
+                    daemon = {
+                      enable = true;
+                      repoRoot = "/repo";
+                      configText = baseConfigText;
+                      loadBackoffThreshold = 0;
+                    };
+                  };
                 in
                 # Drain unit: run-until-idle, never the bare "drain" alias.
                 assert lib.hasInfix "run-until-idle" drainService.ExecStart;
@@ -11326,6 +11365,22 @@
                 # `null` default).
                 assert lib.elem "CCPOOL_POOL=/state/pg-router-ccpool" daemonService.Environment;
                 assert !(lib.any (v: lib.hasPrefix "CCPOOL_POOL" v) drainService.Environment);
+                # loadBackoffThreshold: the default renders 50, a set value renders
+                # that value and 0 renders 0 (gate disabled), in the Linux unit
+                # environment and the darwin launchd script alike; the drain
+                # oneshot never carries it.
+                assert lib.elem "PG_ROUTER_LOAD_BACKOFF_THRESHOLD=50" daemonService.Environment;
+                assert lib.elem "PG_ROUTER_LOAD_BACKOFF_THRESHOLD=7"
+                  daemonThreshold7.systemd.user.services.pg-router-daemon.Service.Environment;
+                assert lib.elem "PG_ROUTER_LOAD_BACKOFF_THRESHOLD=0"
+                  daemonThreshold0.systemd.user.services.pg-router-daemon.Service.Environment;
+                assert !(lib.any (v: lib.hasPrefix "PG_ROUTER_LOAD_BACKOFF" v) drainService.Environment);
+                assert lib.hasInfix "export PG_ROUTER_LOAD_BACKOFF_THRESHOLD=50\n"
+                  darwinWithDaemon.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.script;
+                assert lib.hasInfix "export PG_ROUTER_LOAD_BACKOFF_THRESHOLD=7\n"
+                  darwinThreshold7.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.script;
+                assert lib.hasInfix "export PG_ROUTER_LOAD_BACKOFF_THRESHOLD=0\n"
+                  darwinThreshold0.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.script;
                 # Mutual-exclusion assertion fires when both are enabled.
                 assert firedAssertion != null;
                 # darwin LaunchAgent mirrors the daemon (pa-monitor pattern),

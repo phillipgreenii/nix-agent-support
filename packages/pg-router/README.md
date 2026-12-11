@@ -438,7 +438,9 @@ configured via env (use `config.toml`). See `internal/config` for the full set.
 - `PG_ROUTER_LOAD_BACKOFF_THRESHOLD` — host 1-minute load average above which the long-running
   producer tick skips polling sources (it still dispatches, expires and publishes; skipped sources
   stay due and are polled by the first tick at or below the threshold). 0 or less disables; an
-  unreadable load never backs off (default 50)
+  unreadable load never backs off (default 50). The Nix module option
+  `phillipgreenii.programs.pg-router.daemon.loadBackoffThreshold` (number, default 50) sets this
+  for the daemon only; a hand-run `pg-router run` and the `periodicDrain` oneshot keep 50
   A skipped tick sets the gauge `pg_router_producer_load_backoff` to 1 and counts on
   `pg_router_producer_ticks_skipped_total`; the `pg-router-producer-load-backoff` alert fires for a
   sustained backoff.
