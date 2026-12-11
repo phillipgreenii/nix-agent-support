@@ -1,5 +1,7 @@
 {
   "ported": [
+    "beads-collect-failing",
+    "beads-claims-no-live-owner",
     "pg-ccrec-daemon-down",
     "pg-ccrec-heartbeat-stale",
     "pg-ccrec-copy-lag",

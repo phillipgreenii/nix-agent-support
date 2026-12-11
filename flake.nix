@@ -930,10 +930,19 @@
       # record and the verbatim Grafana baseline of the ported apps (alerting/port-record.json).
       phillipgreenii.alertContract = {
         repo = "nix-agent-support";
-        prometheusRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/rules.yaml ];
+        prometheusRuleFiles = [
+          ./packages/beads-exporter/alerting/rules.yaml
+          ./packages/pg-claude-code-recorder/alerting/rules.yaml
+        ];
         lokiRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml ];
-        grafanaDeleteFiles = [ ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml ];
-        runbookDirs.pg-claude-code-recorder = ./packages/pg-claude-code-recorder/alerting/runbooks;
+        grafanaDeleteFiles = [
+          ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml
+        ];
+        runbookDirs = {
+          beads-exporter = ./packages/beads-exporter/alerting/runbooks;
+          pg-claude-code-recorder = ./packages/pg-claude-code-recorder/alerting/runbooks;
+        };
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -948,7 +957,10 @@
       phillipgreenii.alertHostSleep = {
         repo = "nix-agent-support";
         ruleRoots = [ ./packages ];
-        prometheusRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/rules.yaml ];
+        prometheusRuleFiles = [
+          ./packages/beads-exporter/alerting/rules.yaml
+          ./packages/pg-claude-code-recorder/alerting/rules.yaml
+        ];
         lokiRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml ];
         testRoots = [ ./packages ];
         # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
@@ -8658,29 +8670,6 @@
                     touch "$out"
                   '';
 
-              # beads-exporter: the alert rules. A jq wrapper over the static alerts YAML
-              # (Grafana-only fields read with yq) plus `promtool test rules` over refId A
-              # wrapped as a Prometheus alert. The stranded-claim rule's cases and panels
-              # are added to this check and to the dashboard check by its own work.
-              test-beads-exporter-alert-rules =
-                pkgs.runCommand "test-beads-exporter-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/beads-exporter/check-alert-rules.sh} \
-                      ${./packages/beads-exporter/grafana/alerting/alerts.yaml} \
-                      ${./packages/beads-exporter/grafana/beads.json} \
-                      ${./packages/beads-exporter/grafana/alerting/rule-tests}
-                    touch "$out"
-                  '';
-
               # pg-router: the PromQL behaviour of its Grafana alert rules (pg2-owccx).
               # refId A of each rule listed in packages/pg-router/check-alert-rules.sh is
               # wrapped as a Prometheus alert and the cases under
@@ -9486,6 +9475,14 @@
                                     type = lib.types.listOf lib.types.path;
                                     default = [ ];
                                   };
+                                  prometheusRuleFiles = lib.mkOption {
+                                    type = lib.types.listOf lib.types.path;
+                                    default = [ ];
+                                  };
+                                  alertRunbookDirs = lib.mkOption {
+                                    type = lib.types.attrsOf lib.types.path;
+                                    default = { };
+                                  };
                                 };
                               };
                               system.primaryUser = lib.mkOption {
@@ -9612,7 +9609,10 @@
                 assert
                   obs.dashboardProviders.beads-exporter.dashboards
                   == [ ./packages/beads-exporter/grafana/beads.json ];
-                assert obs.alertRuleFiles == [ ./packages/beads-exporter/grafana/alerting/alerts.yaml ];
+                # Grafana keeps only the deleteRules file; the rules are native Prometheus rules with runbooks.
+                assert obs.alertRuleFiles == [ ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml ];
+                assert obs.prometheusRuleFiles == [ ./packages/beads-exporter/alerting/rules.yaml ];
+                assert obs.alertRunbookDirs == { beads-exporter = ./packages/beads-exporter/alerting/runbooks; };
                 # Defaults of the option table.
                 assert defaulted.port == 9146;
                 assert defaulted.pollIntervalSeconds == 120;

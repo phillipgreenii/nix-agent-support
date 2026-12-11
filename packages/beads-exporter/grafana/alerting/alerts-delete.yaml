@@ -1,0 +1,16 @@
+# Grafana deleteRules for the beads-exporter alert rules, registered in alertRuleFiles by
+# darwin/modules/beads-exporter.
+#
+# The rules now live as native Prometheus rules (../../alerting/rules.yaml), so Grafana must stop
+# evaluating the old ones: Grafana's file provisioner only adds and updates rules present in the
+# provisioned YAML, so dropping a rule from its file leaves the already-provisioned rule live
+# (provenance=file) until a `deleteRules:` entry names its uid, applied on a provisioning reload or
+# restart. Keep the entries for as long as any Grafana database may still hold the rules; they are
+# harmless once the rules are gone. The verbatim Grafana originals are in
+# alerting/grafana-baseline/beads-exporter/ at the repo root.
+apiVersion: 1
+deleteRules:
+  - orgId: 1
+    uid: beads-claims-no-live-owner
+  - orgId: 1
+    uid: beads-collect-failing

@@ -1,0 +1,124 @@
+# promtool unit tests for the beads-claims-no-live-owner alert in ../rules.yaml, run against the real rule file by the
+# contract check C8 (carried over from the Grafana tests with the mechanical mapping of check C7).
+#
+# Time model: promtool's clock starts at 0 and every series has a 1m interval. A stranded
+# claim (not updated within staleClaimHours) is reported from the first sample (t=0); the
+# age itself is judged by the exporter, not by this rule. The expression is true
+# from then on and `for: 30m` has to elapse before the alert fires: not at 29m
+# (t=1740s), yes at 31m (t=1860s).
+#
+# The series carry the label set the exporter publishes (db, status) plus the scrape
+# job and instance; the rule sums over status, so one alert instance exists per database.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a stranded claim is pending at 29m and firing at 31m
+    interval: 1m
+    input_series:
+      - series: beads_stranded_claims{db="alpha",status="in_progress",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "1x80"
+      - series: beads_stranded_claims{db="alpha",status="open",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "0x80"
+      - series: beads_stranded_claims{db="alpha",status="hooked",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 1740s
+        alertname: beads-claims-no-live-owner
+        exp_alerts: []
+      - eval_time: 1860s
+        alertname: beads-claims-no-live-owner
+        exp_alerts:
+          - exp_annotations:
+              title: "Bead claims not updated for the stale-claim age"
+              summary: "1 bead claim(s) in alpha not updated for staleClaimHours (12h by default)"
+              description: 'Claimed beads (open, in progress or hooked, with an assignee) whose updated_at is older than staleClaimHours; a bd comment does not count as an update. Which beads: Beads → Claims and age → Which beads. An escalation consumer may already have filed a bead — check bd list --label escalated before acting. To release one: bd update <id> --status open --assignee "" --append-notes "dormant since <t>, may resume". Nothing auto-releases. Clears when the claim is released or the bead is updated.'
+              runbook_id: "beads-exporter/claims-no-live-owner"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: beads-claims-no-live-owner
+              db: alpha
+              severity: warning
+
+  - name: claims in different statuses add up per database
+    interval: 1m
+    input_series:
+      - series: beads_stranded_claims{db="alpha",status="in_progress",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "1x80"
+      - series: beads_stranded_claims{db="alpha",status="open",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "2x80"
+    promql_expr_test:
+      - expr: (sum by (db) (beads_stranded_claims)) > 0
+        eval_time: 1860s
+        exp_samples:
+          - labels: '{db="alpha"}'
+            value: 3
+    alert_rule_test:
+      - eval_time: 1860s
+        alertname: beads-claims-no-live-owner
+        exp_alerts:
+          - exp_annotations:
+              title: "Bead claims not updated for the stale-claim age"
+              summary: "3 bead claim(s) in alpha not updated for staleClaimHours (12h by default)"
+              description: 'Claimed beads (open, in progress or hooked, with an assignee) whose updated_at is older than staleClaimHours; a bd comment does not count as an update. Which beads: Beads → Claims and age → Which beads. An escalation consumer may already have filed a bead — check bd list --label escalated before acting. To release one: bd update <id> --status open --assignee "" --append-notes "dormant since <t>, may resume". Nothing auto-releases. Clears when the claim is released or the bead is updated.'
+              runbook_id: "beads-exporter/claims-no-live-owner"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: beads-claims-no-live-owner
+              db: alpha
+              severity: warning
+
+  - name: a database with no stranded claims never fires
+    interval: 1m
+    input_series:
+      - series: beads_stranded_claims{db="alpha",status="in_progress",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "0x80"
+      - series: beads_stranded_claims{db="alpha",status="open",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 1860s
+        alertname: beads-claims-no-live-owner
+        exp_alerts: []
+      - eval_time: 4500s
+        alertname: beads-claims-no-live-owner
+        exp_alerts: []
+
+  - name: a claim released before 30m never fires
+    interval: 1m
+    input_series:
+      - series: beads_stranded_claims{db="alpha",status="in_progress",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "1x20 0x60"
+    alert_rule_test:
+      - eval_time: 1860s
+        alertname: beads-claims-no-live-owner
+        exp_alerts: []
+
+  - name: only the database holding the stranded claim fires
+    interval: 1m
+    input_series:
+      - series: beads_stranded_claims{db="alpha",status="in_progress",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "1x80"
+      - series: beads_stranded_claims{db="beta",status="in_progress",job="beads-exporter",instance="127.0.0.1:9000"}
+        values: "0x80"
+    promql_expr_test:
+      - expr: count((sum by (db) (beads_stranded_claims)) > 0)
+        eval_time: 1860s
+        exp_samples:
+          - labels: "{}"
+            value: 1
+    alert_rule_test:
+      - eval_time: 1860s
+        alertname: beads-claims-no-live-owner
+        exp_alerts:
+          - exp_annotations:
+              title: "Bead claims not updated for the stale-claim age"
+              summary: "1 bead claim(s) in alpha not updated for staleClaimHours (12h by default)"
+              description: 'Claimed beads (open, in progress or hooked, with an assignee) whose updated_at is older than staleClaimHours; a bd comment does not count as an update. Which beads: Beads → Claims and age → Which beads. An escalation consumer may already have filed a bead — check bd list --label escalated before acting. To release one: bd update <id> --status open --assignee "" --append-notes "dormant since <t>, may resume". Nothing auto-releases. Clears when the claim is released or the bead is updated.'
+              runbook_id: "beads-exporter/claims-no-live-owner"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: beads-claims-no-live-owner
+              db: alpha
+              severity: warning

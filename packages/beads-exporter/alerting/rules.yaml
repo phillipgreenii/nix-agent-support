@@ -1,0 +1,56 @@
+# beads-exporter alert rules (Prometheus rule file) over the exporter's own metrics (catalogued in
+# ../metrics.txt).
+#
+#   beads-collect-failing      a database's bead metrics have not been collected for 15+ min
+#   beads-claims-no-live-owner a claimed bead has not been updated for staleClaimHours (12h default)
+#
+# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/beads-exporter/, with
+# the same rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks
+# C2 and C7 compare them). Each expr is the Grafana query wrapped with its threshold:
+# `(<query>) <op> <threshold>`. Both rules had noDataState OK, so an empty result stays quiet and no
+# absence form is added.
+#
+# max_over_time(...[10m]) rides out a failed collection shorter than 10 minutes and `for: 5m` then makes
+# beads-collect-failing fire about 15 minutes after the last good collection. The expression is suppressed
+# for a database while the dolt probe reports the server, or that database, down: per database for the
+# read probe, global for the connect probe (a connect failure is a server-wide fault). The exporter
+# process being down is covered by the launchd health rules and the database server being unreachable by
+# the mysql-probe rule for the beads-dolt target.
+#
+# beads-claims-no-live-owner reads beads_stranded_claims, which counts claims (open, in_progress or
+# hooked, with an assignee) whose bd updated_at is older than staleClaimHours (12h by default; the
+# summary text names the option, since the rule cannot read it). A bd comment does not move updated_at.
+# The claim only counts once the stranded pass has seen it, and `for: 30m` rides out one transient
+# reading. Nothing in this rule or in the exporter releases a claim.
+#
+# Registered by darwin/modules/beads-exporter. Runbooks: runbooks/.
+groups:
+  - name: beads-exporter
+    interval: 1m
+    rules:
+      - alert: beads-collect-failing
+        expr: (max_over_time(beads_exporter_up[10m]) unless on(db) (mysql_probe_success{target="beads-dolt",mode="read"} < 1) unless on() (mysql_probe_success{target="beads-dolt",mode="connect"} < 1)) < 1
+        for: 5m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: beads-collect-failing
+          severity: warning
+        annotations:
+          title: Beads metrics not collected
+          summary: "Beads metrics for {{ $labels.db }} not collected for 15+ min"
+          description: "Dashboard numbers for this db are missing. Find the reason in Beads → Collection health (errors by reason). stale_issues_jsonl: run mv $BEADS_DIR/issues.jsonl $BEADS_DIR/issues.jsonl.disabled-$(date +%s) (bd would auto-import it and clobber rows), then wait one poll. Otherwise run BEADS_DIR=<dir> bd --readonly --sandbox list -n 0 --json to see the bd error. Suppressed while the dolt probe reports the server or this db down."
+          runbook_id: beads-exporter/collect-failing
+          sleep_class: persistent
+      - alert: beads-claims-no-live-owner
+        expr: (sum by (db) (beads_stranded_claims)) > 0
+        for: 30m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: beads-claims-no-live-owner
+          severity: warning
+        annotations:
+          title: Bead claims not updated for the stale-claim age
+          summary: "{{ $value }} bead claim(s) in {{ $labels.db }} not updated for staleClaimHours (12h by default)"
+          description: 'Claimed beads (open, in progress or hooked, with an assignee) whose updated_at is older than staleClaimHours; a bd comment does not count as an update. Which beads: Beads → Claims and age → Which beads. An escalation consumer may already have filed a bead — check bd list --label escalated before acting. To release one: bd update <id> --status open --assignee "" --append-notes "dormant since <t>, may resume". Nothing auto-releases. Clears when the claim is released or the bead is updated.'
+          runbook_id: beads-exporter/claims-no-live-owner
+          sleep_class: persistent

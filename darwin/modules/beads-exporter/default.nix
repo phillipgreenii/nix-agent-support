@@ -261,7 +261,11 @@ in
           dashboards = [ ../../../packages/beads-exporter/grafana/beads.json ];
         };
 
-        alertRuleFiles = [ ../../../packages/beads-exporter/grafana/alerting/alerts.yaml ];
+        # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
+        # rules it provisioned before the port.
+        alertRuleFiles = [ ../../../packages/beads-exporter/grafana/alerting/alerts-delete.yaml ];
+        prometheusRuleFiles = [ ../../../packages/beads-exporter/alerting/rules.yaml ];
+        alertRunbookDirs.beads-exporter = ../../../packages/beads-exporter/alerting/runbooks;
       };
     };
   };

@@ -390,24 +390,21 @@ running.
   owner" column, and the Claims and age row the "Oldest no-live-owner claim" tile and the Loki
   "Which beads" panel. On the dashboard, "no live owner" means stranded: not updated within
   `staleClaimHours` (see [Stranded claims](#stranded-claims)).
-- `grafana/alerting/alerts.yaml`: the `beads-collect-failing` rule, which fires about 15 minutes
-  after a database's last successful collection and is suppressed while the database probe reports
-  the server, or that database, down; and the `beads-claims-no-live-owner` rule ("Bead claims not
+- `alerting/rules.yaml`: the native Prometheus rules `beads-collect-failing`, which fires about 15
+  minutes after a database's last successful collection and is suppressed while the database probe
+  reports the server, or that database, down; and `beads-claims-no-live-owner` ("Bead claims not
   updated for the stale-claim age"), which fires after `beads_stranded_claims` has been above zero
   for 30 minutes, so about 30 minutes after the first pass that sees a claim whose `updated_at` is
-  older than `staleClaimHours`. Its uid is unchanged from the transcript-based rule it replaces:
-  Grafana keeps a file-provisioned rule live after its file stops declaring it, so a rename would
-  need a `deleteRules` entry.
-- Alert-rule `uid` limit: Grafana rejects a rule or contact-point receiver `uid` longer than 40
-  characters and then refuses to start, so a `uid` in this file MUST stay at most 40 characters and
-  unique. The shared `check-grafana-alert-uids` pre-commit hook rejects a violation at commit time
-  (once the clone's hook bundle has been rebuilt), and the nix-support-apps funnel validator
-  (`darwin/modules/observability/alerting-validate.nix`) fails the system build for the same cases;
-  see the `service-daemon-checklist` skill, item 4.
+  older than `staleClaimHours`. Both keep their old Grafana uid as `rule_uid`, carry
+  `sleep_class: persistent` with `keep_firing_for: 15m`, and have a runbook under
+  `alerting/runbooks/`. Promtool cases are in `alerting/tests/`. The verbatim Grafana originals are
+  in `alerting/grafana-baseline/beads-exporter/` at the repo root, and
+  `grafana/alerting/alerts-delete.yaml` removes the rules Grafana provisioned before the port.
+- Alert-rule `rule_uid` limit: at most 40 characters and unique across all registered rule files
+  (checked by the alert contract checks).
 - Checks: `test-beads-exporter-dashboard` (a `jq` lint against `metrics.txt` plus mutant
-  self-tests, `check-dashboard.sh`), `test-beads-exporter-alert-rules` (Grafana-only fields plus
-  `promtool test rules`, cases in `grafana/alerting/rule-tests/`, `check-alert-rules.sh`) and
-  `test-beads-exporter-darwin-module`.
+  self-tests, `check-dashboard.sh`), the alert contract checks `alert-contract-c1` to `-c8` and
+  `alert-host-sleep` (promtool cases in `alerting/tests/`), and `test-beads-exporter-darwin-module`.
 
 ## Development
 
@@ -419,5 +416,5 @@ go test ./internal/collect -update        # rewrite goldens and metrics.txt
 
 Nix checks: `beads-exporter-go-tests`, `beads-exporter-golangci`, `beads-exporter-golangci-tagged`,
 `beads-exporter-promtool-metrics`, `test-beads-exporter-bd-flags`, `test-beads-exporter-dashboard`,
-`test-beads-exporter-alert-rules`, `test-beads-exporter-darwin-module`,
+`alert-contract-c1` to `-c8`, `test-beads-exporter-darwin-module`,
 `test-beads-exporter-version-stamped` and `go-deps-wired`.
