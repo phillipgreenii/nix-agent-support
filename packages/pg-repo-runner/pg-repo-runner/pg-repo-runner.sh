@@ -439,8 +439,8 @@ act_verify() {
 
   # The duration and the load are the calibration input for thresholds.max_load:
   # the 1-minute load average sampled when the check started and when it ended.
-  # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   loadsum="$(rr_load_summary "$load0" "$load1")" || loadsum='{}'
+  # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   extra="$(rr_jq -nc --argjson d "$((t1 - t0))" --arg l0 "$load0" --arg l1 "$load1" --argjson s "$loadsum" \
     '{durationS: $d, loadStart: ($l0 | tonumber? // null), loadEnd: ($l1 | tonumber? // null)} + $s')" || return 1
   if ((recheck)); then
