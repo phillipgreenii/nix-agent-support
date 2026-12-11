@@ -36,7 +36,7 @@ tests:
           - exp_annotations: &ann
               title: "pg-desk has not read an orphaned watched issue for over 30 minutes"
               summary: "pg-desk has a watched issue of backend a that no watched query holds and that has not been read successfully for over 30 minutes, or cannot read the series"
-              description: "pg_desk_oldest_orphan_read_age_seconds has read over 1800 seconds for backend a for over 10 minutes (the oldest orphan has had no successful read for 30 minutes: its reads fail, or hydration.orphan_max_per_poll is too small for the number of orphans; a pg-router host-load backoff in the last 10 minutes exempts it, because no poll ran), or the series is missing while pg-desk is up (the store cannot answer)."
+              description: "pg_desk_oldest_orphan_read_age_seconds has read over 1800 seconds for backend a for over 10 minutes (the oldest orphan has had no successful read for 30 minutes: its reads fail, or hydration.orphan_max_per_poll is too small for the number of orphans; requirement-blocked accrual of the pg-router role issue-decider in the last 30 minutes exempts it, because no poll ran), or the series is missing while pg-desk is up (the store cannot answer)."
               runbook_id: "pg-desk/issue-orphan-read-lag"
               sleep_class: "staleness"
             exp_labels:
@@ -137,19 +137,19 @@ tests:
       - series: pg_desk_liveness{job="pg-desk"}
         values: "1x30 _x30"
     promql_expr_test:
-      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
         eval_time: 10m
         exp_samples: []
-      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
         eval_time: 50m
         exp_samples:
           - labels: "{}"
             value: 0
 
-  # The age grows 1 s per second while pg-router skips every producer tick (host-load
-  # backoff, gauge 1 from minute 5 to 40), nothing failed. Quiet throughout, and the
-  # exemption never reads as NoData (promql_expr_test shows a label-less 0).
-  - name: an age grown only under a router backoff does not fire
+  # The age grows 1 s per second while issue-decider is held by a level requirement and the issue
+  # poll does not run (requirement-blocked accrual from minute 9.5 to 45.5), nothing failed. Quiet
+  # throughout, and the exemption never reads as NoData (promql_expr_test shows a label-less 0).
+  - name: an age grown only while issue-decider is held does not fire
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
@@ -158,8 +158,8 @@ tests:
         values: "_x10 0+30x121"
       - series: pg_desk_liveness{job="pg-desk"}
         values: "_x10 1x121"
-      - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "_x10 0x9 1x73 0x41"
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
+        values: "_x10 0x9 0+30x72 2160x41"
     alert_rule_test:
       - eval_time: 35m
         alertname: pg-desk-issue-orphan-read-lag
@@ -168,27 +168,27 @@ tests:
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
     promql_expr_test:
-      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
+      - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
         eval_time: 40m
         exp_samples:
           - labels: "{}"
             value: 0
 
-  # The backoff ended long ago and the orphan is still unread: fires again.
-  - name: a failing orphan fires once the backoff window has passed
+  # The accrual ended long ago and the orphan is still unread: fires again.
+  - name: a failing orphan fires once the accrual window has passed
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x133"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
         values: "_x10 2400x121"
-      - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "_x10 1x11 0x111"
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
+        values: "_x10 0+30x11 330x111"
     alert_rule_test:
       - eval_time: 15m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 60m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts:
           - exp_annotations: *ann

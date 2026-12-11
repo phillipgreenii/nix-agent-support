@@ -62,6 +62,8 @@ func TestListenerOldestPendingOverridesPinned(t *testing.T) {
 	// Each `or` arm carries the 1h self-scrape gate (G60): a wall-clock age grows through a sleep.
 	const gate = ` and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)`
 	want = "(" + strings.Replace(want, " or ", gate+") or (", 1) + gate + ")"
+	// A role held by an unmet level requirement keeps its pending event by design.
+	want = "(" + want + ") unless on(role) " + issueDeciderHoldExemption
 	if got := ruleExpr(t, ruleBlock(t, "pg-router-listener-oldest-pending")); got != want {
 		t.Errorf("rule expr does not match the override file:\n got %q\nwant %q", got, want)
 	}
@@ -74,7 +76,13 @@ func TestListenerOldestPendingOverridesPinned(t *testing.T) {
 // fields promtool cannot run. The derivation of 14400 is in the alerts.yaml comment above
 // the rule. Raise it there and here together. The per-listener pending count gauge has no
 // alert by operator ruling (Phillip, 2026-11-02).
-const wantListenerOldestPendingExpr = `(max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))`
+const wantListenerOldestPendingExpr = `((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))) unless on(role) ` + issueDeciderHoldExemption
+
+// issueDeciderHoldExemption drops the issue-decider series while the role accrued
+// requirement-blocked seconds in the last 30 minutes: a held listener keeps its
+// already-enqueued event pending by design (the hold is reported by
+// pg-router-gate-held), and the event is not stuck.
+const issueDeciderHoldExemption = `(sum by (role) (increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)`
 
 func TestListenerOldestPendingRule(t *testing.T) {
 	r := ruleBlock(t, "pg-router-listener-oldest-pending")

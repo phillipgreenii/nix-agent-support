@@ -379,7 +379,7 @@ groups:
           runbook_id: pg-router/ccpool-no-launch-while-queued
           sleep_class: staleness
       - alert: pg-router-listener-oldest-pending
-        expr: ((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))) > 0
+        expr: (((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))) unless on(role) (sum by (role) (increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 0
         for: 30m
         labels:
           rule_uid: pg-router-listener-oldest-pending
@@ -387,7 +387,7 @@ groups:
         annotations:
           title: pg-router listener has had work pending a long time (by role)
           summary: a pg-router listener has had an item pending for over 4 hours
-          description: pg_router_listener_oldest_pending_age_seconds, the age of the oldest item still pending for a role's listener, stayed above 4 hours (14400 s) for 30 minutes for at least one role (the role label is on the alert). The threshold is 1.8 times the highest oldest-pending age of any healthy role over about three days of local data (7994 s) and below the one real backlog seen in that window (21737 s). Check `pg-router status` for the role's queue and busy declines, and the role's handler pool, for what the item is waiting on.
+          description: pg_router_listener_oldest_pending_age_seconds, the age of the oldest item still pending for a role's listener, stayed above 4 hours (14400 s) for 30 minutes for at least one role (the role label is on the alert). The threshold is 1.8 times the highest oldest-pending age of any healthy role over about three days of local data (7994 s) and below the one real backlog seen in that window (21737 s). Check `pg-router status` for the role's queue and busy declines, and the role's handler pool, for what the item is waiting on. The issue-decider role is exempt while it accrued requirement-blocked seconds in the last 30 minutes, because a held role keeps its enqueued event pending by design, and pg-router-gate-held reports the hold.
           runbook_id: pg-router/listener-oldest-pending
           sleep_class: staleness
       - alert: pg-router-sensor-stale

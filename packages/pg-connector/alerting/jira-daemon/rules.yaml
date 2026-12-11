@@ -35,7 +35,7 @@ groups:
           runbook_id: "pg-connector/jira-query-stale"
           sleep_class: "staleness"
       - alert: pg-conn-jira-consumer-stuck
-        expr: '(max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) > 900'
+        expr: '(max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 900'
         for: 5m
         labels:
           rule_uid: pg-conn-jira-consumer-stuck
@@ -43,7 +43,7 @@ groups:
         annotations:
           title: "pg-connector-issue-jira consumer is stuck"
           summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-          description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+          description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
           runbook_id: "pg-connector/jira-consumer-stuck"
           sleep_class: "staleness"
       - alert: pg-conn-jira-settle-holding

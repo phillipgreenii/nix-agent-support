@@ -13,7 +13,7 @@ import (
 // wantSourcesExpr MUST equal the expr of rule pg-desk-sources-stale. It reuses
 // the `unless on()` router pause suppression of pg-desk-sync-stale, so
 // evalStaleRule models it too.
-var wantSourcesExpr = gated5(`(pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`)
+var wantSourcesExpr = gated5(`(pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)`)
 
 func TestSourcesStaleRuleExprMatchesModel(t *testing.T) {
 	rest := ruleBlockOf(t, "pg-desk-sources-stale")

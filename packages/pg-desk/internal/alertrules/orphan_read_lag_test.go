@@ -14,17 +14,18 @@ const orphanReadLagUID = "pg-desk-issue-orphan-read-lag"
 
 // wantOrphanReadLagExpr MUST equal the expr of rule pg-desk-issue-orphan-read-lag
 // (the approach of watched_source_observed_test.go).
-var wantOrphanReadLagExpr = gated5(`(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (` + orphanBackoffRecent + `)) or (vector(0) and on() (` + orphanBackoffRecent + `))` + outcomeGuard)
+var wantOrphanReadLagExpr = gated5(`(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (` + orphanHoldRecent + `)) or (vector(0) and on() (` + orphanHoldRecent + `))` + outcomeGuard)
 
-// orphanBackoffRecent is true while pg-router's host-load backoff gauge was set
-// at any point in the last 10 minutes.
-const orphanBackoffRecent = `max_over_time(pg_router_producer_load_backoff[10m]) > 0`
+// orphanHoldRecent is true while the issue-decider role accrued
+// requirement-blocked seconds at any point in the last 30 minutes (its
+// desk-issue-changes poll was held by an unmet level requirement).
+const orphanHoldRecent = `sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0`
 
-// evalOrphanExpr models the rule's expression: during a recent backoff the
-// per-backend series is dropped and a label-less 0 answers (never NoData);
+// evalOrphanExpr models the rule's expression: while the accrual is present
+// the per-backend series is dropped and a label-less 0 answers (never NoData);
 // otherwise it is evalOutcomeExpr.
-func evalOrphanExpr(series []outcomeSample, livenessUp, backoffRecent bool) outcomeResult {
-	if backoffRecent {
+func evalOrphanExpr(series []outcomeSample, livenessUp, holdRecent bool) outcomeResult {
+	if holdRecent {
 		return outcomeResult{values: map[string]float64{"": 0}}
 	}
 	return evalOutcomeExpr(series, livenessUp)
@@ -134,26 +135,26 @@ func TestOrphanReadLagUIDIsRegisteredWithTheRouterProbe(t *testing.T) {
 	assertProbeRegistered(t, orphanReadLagUID)
 }
 
-// TestOrphanReadLagIgnoresAgeGrownUnderRouterBackoff replays the 2026-11-12 episode:
-// the age passed the bound only because the router skipped every producer tick.
-func TestOrphanReadLagIgnoresAgeGrownUnderRouterBackoff(t *testing.T) {
+// TestOrphanReadLagIgnoresAgeGrownWhileIssueDeciderIsHeld replays the stall shape:
+// the age passed the bound only because the held issue-decider stopped the issue poll.
+func TestOrphanReadLagIgnoresAgeGrownWhileIssueDeciderIsHeld(t *testing.T) {
 	nd := outcomeNoDataState(t, orphanReadLagUID)
 	grown := []outcomeSample{{"pg-desk", "a", 2759}}
 	got, noData := outcomeFiring(evalOrphanExpr(grown, true, true), orphanReadLagBoundSeconds, nd)
 	if len(got) != 0 || noData {
-		t.Errorf("backoff-only stall fired %v (noData alert %v), want quiet", got, noData)
+		t.Errorf("hold-only stall fired %v (noData alert %v), want quiet", got, noData)
 	}
-	// A backoff with no orphan series at all must not turn into NoData either.
+	// An accrual with no orphan series at all must not turn into NoData either.
 	got, noData = outcomeFiring(evalOrphanExpr(nil, true, true), orphanReadLagBoundSeconds, nd)
 	if len(got) != 0 || noData {
-		t.Errorf("backoff without series fired %v (noData alert %v), want quiet", got, noData)
+		t.Errorf("accrual without series fired %v (noData alert %v), want quiet", got, noData)
 	}
-	// No backoff in the window: a failing orphan still fires, and the series
+	// No accrual in the window: a failing orphan still fires, and the series
 	// missing while pg-desk is up still alerts.
 	if got, _ := outcomeFiring(evalOrphanExpr(grown, true, false), orphanReadLagBoundSeconds, nd); len(got) != 1 {
-		t.Errorf("failing orphan without backoff: firing = %v, want one backend", got)
+		t.Errorf("failing orphan without accrual: firing = %v, want one backend", got)
 	}
 	if _, noData := outcomeFiring(evalOrphanExpr(nil, true, false), orphanReadLagBoundSeconds, nd); noData {
-		t.Error("series missing with pg-desk up and no backoff alerted: the host-sleep gate maps NoData to Normal")
+		t.Error("series missing with pg-desk up and no accrual alerted: the host-sleep gate maps NoData to Normal")
 	}
 }
