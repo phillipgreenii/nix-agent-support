@@ -30,6 +30,8 @@ mkGoApp {
       ../claude-transcript
       ../pg-claude-code-recorder
       ../pg-sqlite
+      # go.mod replaces the shared rule reader used by the usage-limit rule tests.
+      ../alert-rules
     ];
   };
   modRoot = "pa-monitor";

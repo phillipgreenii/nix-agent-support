@@ -1,0 +1,80 @@
+# promtool unit tests for the pa-monitor-weekly-usage-limit-hit alert in ../rules.yaml, run against the
+# real rule file by the contract check C8. The Grafana rule had no promtool tests, so these cases are
+# new: the percentage arm, the limit-hit counter arm, the 5m keep_firing_for hold is a static field
+# (promtool does not model it, check C7 compares it), the quiet case and no data.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a percentage over the cap fires at once with the reset countdown
+    interval: 1m
+    input_series:
+      - series: pa_monitor_week_usage_percentage
+        values: "50 100x10"
+      - series: pa_monitor_week_usage_resets_at
+        values: "7200x11"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: pa-monitor-weekly-usage-limit-hit
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: pa-monitor-weekly-usage-limit-hit
+        exp_alerts:
+          - exp_labels:
+              rule_uid: pa-monitor-weekly-usage-limit-hit
+              severity: warning
+              window: weekly
+            exp_annotations:
+              title: pa-monitor weekly usage limit hit
+              summary: pa-monitor weekly usage limit hit
+              description: The account weekly usage limit is at the cap (100% used). Window resets in 1h 58m 0s.
+              runbook_id: pa-monitor/weekly-usage-limit-hit
+              sleep_class: event
+
+  - name: a limit hit counted in 5m fires although the percentage reads 90
+    interval: 1m
+    input_series:
+      - series: pa_monitor_week_usage_percentage
+        values: "90x20"
+      - series: pa_monitor_week_usage_resets_at
+        values: "7200x20"
+      - series: pa_monitor_week_usage_limit_hits_total
+        values: "0x5 1x15"
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: pa-monitor-weekly-usage-limit-hit
+        exp_alerts:
+          - exp_labels:
+              rule_uid: pa-monitor-weekly-usage-limit-hit
+              severity: warning
+              window: weekly
+            exp_annotations:
+              title: pa-monitor weekly usage limit hit
+              summary: pa-monitor weekly usage limit hit
+              description: The account weekly usage limit is at the cap (90% used). Window resets in 1h 53m 0s.
+              runbook_id: pa-monitor/weekly-usage-limit-hit
+              sleep_class: event
+
+  - name: a percentage at or under 99 with no limit hit does not fire
+    interval: 1m
+    input_series:
+      - series: pa_monitor_week_usage_percentage
+        values: "99x20"
+      - series: pa_monitor_week_usage_resets_at
+        values: "7200x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pa-monitor-weekly-usage-limit-hit
+        exp_alerts: []
+
+  - name: no series at all does not fire
+    interval: 1m
+    input_series:
+      - series: pa_monitor_week_usage_percentage
+        values: "_x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pa-monitor-weekly-usage-limit-hit
+        exp_alerts: []

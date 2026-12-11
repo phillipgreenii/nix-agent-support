@@ -1,0 +1,125 @@
+# promtool unit tests for the pa-monitor-scan-stale alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. Carried over from the Grafana tests (the scan-stale cases and the
+# host-sleep case of the baseline) with the mechanical mapping of check C7: every expected alert gains
+# the rule_uid label and the rule's annotations, and the input series are unchanged.
+#
+# The gauge holds the epoch seconds of the last successful scan; the rule is
+# `time() - max(gauge) > 900` with `for: 5m`, gated on the Prometheus self-scrape. Under promtool time()
+# is the eval offset in seconds, so a fresh stamp is one that grows 30 per 30s sample; a real stamp is an
+# epoch, which makes a never-scanned daemon (stamp 0) fire at once, while here it needs 15m.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a scan that keeps succeeding never fires
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x481"
+      - series: pa_monitor_scan_last_success_timestamp
+        values: "0+30x481"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pa-monitor-scan-stale
+        exp_alerts: []
+
+  - name: scans that stop succeeding fire once the age passes 15m plus the 5m hold
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x463"
+      - series: pa_monitor_scan_last_success_timestamp
+        # advances for 30m then freezes at its last value
+        values: "0+30x61 1800x401"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pa-monitor-scan-stale
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: pa-monitor-scan-stale
+        exp_alerts:
+          - &fires
+            exp_labels:
+              rule_uid: pa-monitor-scan-stale
+              severity: warning
+            exp_annotations: &annotations
+              title: pa-monitor session metrics are stale
+              summary: pa-monitor has not scanned the session corpus successfully for over 15m
+              description: The last successful corpus scan is more than 15 minutes old (or none has succeeded since the daemon started, in which case the age is the whole epoch). The session gauges are the last good values or absent, not current. Check that the recorder (pg-claude-code-recorder) is answering and not timing out, then the pa-monitor daemon log.
+              runbook_id: pa-monitor/scan-stale
+              sleep_class: staleness
+      - eval_time: 100m
+        alertname: pa-monitor-scan-stale
+        exp_alerts:
+          - *fires
+
+  - name: a recovered scan resolves the alert
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x305"
+      - series: pa_monitor_scan_last_success_timestamp
+        # frozen from minute 10 to 50, then advancing again in step with the clock
+        values: "0+30x21 600x81 3060+30x201"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: pa-monitor-scan-stale
+        exp_alerts:
+          - *fires
+      - eval_time: 70m
+        alertname: pa-monitor-scan-stale
+        exp_alerts: []
+
+  - name: a daemon that never completed a scan (stamp 0) fires
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x241"
+      - series: pa_monitor_scan_last_success_timestamp
+        values: "0x241"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pa-monitor-scan-stale
+        exp_alerts:
+          - *fires
+
+  - name: no series at all does not fire
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x241"
+      - series: pa_monitor_scan_last_success_timestamp
+        values: "_x241"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pa-monitor-scan-stale
+        exp_alerts: []
+
+  # The sleep case: the condition holds, then `up{job="prometheus"}` and the stamp go missing together
+  # (Prometheus scrapes nothing while the host sleeps), then both come back. The rule stays quiet inside
+  # the gap and for the first minutes after the wake, while its gate is still closed, and fires once the
+  # gate is open and `for` has passed.
+  - name: a stale scan stamp stays quiet through a sleep and fires again once the gate is open
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x119 _x239 1x119"
+      - series: "pa_monitor_scan_last_success_timestamp"
+        values: "1000x119 _x239 1000x119"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pa-monitor-scan-stale
+        exp_alerts:
+          - *fires
+      - eval_time: 90m
+        alertname: pa-monitor-scan-stale
+        exp_alerts: []
+      - eval_time: 182m
+        alertname: pa-monitor-scan-stale
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: pa-monitor-scan-stale
+        exp_alerts:
+          - *fires

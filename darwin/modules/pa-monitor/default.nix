@@ -36,12 +36,11 @@ in
         folder = "Claude Agents";
         dashboards = [ ../../../packages/pa-monitor/grafana/pa-monitor-overview.json ];
       };
-      alertRuleFiles = [
-        ../../../packages/pa-monitor/grafana/alerting/auth-failure.yaml
-        ../../../packages/pa-monitor/grafana/alerting/daemon-connection.yaml
-        ../../../packages/pa-monitor/grafana/alerting/scan-stale.yaml
-        ../../../packages/pa-monitor/grafana/alerting/usage-limits.yaml
-      ];
+      # The rules are native Prometheus rules with runbooks; the Grafana file only deletes the
+      # rules Grafana provisioned before the port.
+      alertRuleFiles = [ ../../../packages/pa-monitor/grafana/alerting/alerts-delete.yaml ];
+      prometheusRuleFiles = [ ../../../packages/pa-monitor/alerting/rules.yaml ];
+      alertRunbookDirs.pa-monitor = ../../../packages/pa-monitor/alerting/runbooks;
     };
   };
 }

@@ -180,7 +180,7 @@ import (
 // A machine where pg-gwm is not deployed never holds the rules.
 //
 // pa-monitor-scan-stale is the age alert on pa-monitor's last successful corpus scan
-// (packages/pa-monitor/grafana/alerting/scan-stale.yaml): a failing scan keeps the last good
+// (packages/pa-monitor/alerting/rules.yaml): a failing scan keeps the last good
 // session gauges, so only the age shows it. Registered the same way, with no escalation label.
 //
 // pg-router-pr-dispatch-failed (pg2-87pjb1: three or more pr.changed dispatches

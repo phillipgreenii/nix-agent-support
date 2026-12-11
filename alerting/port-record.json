@@ -2,6 +2,11 @@
   "ported": [
     "beads-collect-failing",
     "beads-claims-no-live-owner",
+    "pa-monitor-auth-failure",
+    "pa-monitor-daemon-connection-lost",
+    "pa-monitor-scan-stale",
+    "pa-monitor-5h-usage-limit-hit",
+    "pa-monitor-weekly-usage-limit-hit",
     "pg-ccrec-daemon-down",
     "pg-ccrec-heartbeat-stale",
     "pg-ccrec-copy-lag",

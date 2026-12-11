@@ -327,10 +327,11 @@ The daemon emits:
   gauge, epoch seconds of the daemon's last successful corpus scan, 0 until the first. A failed scan
   (for example the recorder query hitting its deadline) keeps serving the last good session tree
   instead of zeroing it, so the session gauges stay present but age; this stamp is the staleness
-  signal. A provisioned Grafana alert (`grafana/alerting/scan-stale.yaml`, uid
+  signal. A native Prometheus alert (`alerting/rules.yaml`, uid
   `pa-monitor-scan-stale`, registered with the router probe) fires when
-  `time() - max(pa_monitor_scan_last_success_timestamp) > 900` for 5m (`noDataState: OK`).
-  Check: `test-pa-monitor-alert-rules`.
+  `time() - max(pa_monitor_scan_last_success_timestamp) > 900` for 5m while Prometheus is scraping itself
+  densely (an empty result is quiet). Tests: `alerting/tests/`, run by the contract check C8
+  (`alert-contract-c8`); runbook: `alerting/runbooks/scan-stale.md`.
 - **`pa_monitor.scan.dirty_files`** (Prometheus `pa_monitor_scan_dirty_files`) — gauge, the number of
   transcript files still waiting for a read after each scan's fold. Non-zero means a recorder read
   failed or timed out and the cost totals may be undercounted until a later scan converges; 0 means
@@ -378,8 +379,8 @@ The daemon emits:
 The cmux-bridge and TUI additionally emit:
 
 - **`pa_monitor.daemon.connected{component="cmux-bridge"|"tui"}`** — gauge, 1 = connected, 0 =
-  disconnected. A provisioned Grafana alert (`grafana/alerting/daemon-connection.yaml`) fires when
-  `min by (component)(pa_monitor_daemon_connected) < 1` for more than 1m (`noDataState: OK`).
+  disconnected. A native Prometheus alert (`pa-monitor-daemon-connection-lost` in `alerting/rules.yaml`) fires when
+  `min by (component)(pa_monitor_daemon_connected) < 1` for more than 5m and holds for 15m (an empty result is quiet).
 - **`pa_monitor.client.reexec{component,attempt,outcome}`** — counter, incremented once per
   client self-restart decision (see [Client self-restart](#client-self-restart-on-version-mismatch)).
   `outcome` is `attempt` (a re-exec is about to run), `exhausted` (the attempt budget was spent), or
@@ -414,6 +415,12 @@ reverts to the disabled warn-only behavior, and surfaces a persistent "restart t
 error. Config is read once at startup, so a client already running when the flag is first enabled
 only warns on the first upgrade — restart it once manually; every later upgrade auto-restarts. See
 `docs/adr/0027-pa-monitor-client-self-restart-on-version-mismatch.md` and `internal/reexec`.
+
+All pa-monitor alert rules (authentication failure, daemon connection lost, stale scan and the 5h and
+weekly usage limits) are native Prometheus rules in `alerting/rules.yaml` with runbooks in
+`alerting/runbooks/` and promtool tests in `alerting/tests/`. Their former Grafana definitions are kept
+verbatim, unregistered, in `alerting/grafana-baseline/pa-monitor/` at the repository root, and
+`grafana/alerting/alerts-delete.yaml` removes the rules Grafana provisioned before the port.
 
 A Grafana dashboard ships at `grafana/pa-monitor-overview.json` and is registered via
 `phillipgreenii.observability.dashboardProviders.pa-monitor` when observability is enabled.

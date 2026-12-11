@@ -53,6 +53,7 @@ The readers this module serves, and the only ones the alert port cleanup keeps:
 - the router handlers' `alert_contract_test.go` (`packages/pg-router/cmd/pg-router-handler-ccpool`
   and `packages/pg-router/cmd/pg-router-handler-command`)
 - pg-desk `internal/alertrules/*_test.go`
+- pa-monitor `internal/alertrules/usage_limits_test.go` (the pa-monitor native rule file)
 - pg-desk `internal/httpapi/alert_catalog_test.go`
 - the `registeredRuleUIDs` test of `packages/pg-router/cmd/pg-router-probe` (the recorder native rule files)
 - the `registeredRuleUIDs` and signals-registration flake checks

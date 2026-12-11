@@ -1,111 +1,123 @@
-// Package alertrules guards the provisioned Grafana alert rules shipped under
-// packages/pa-monitor/grafana/alerting. The rules are YAML consumed by Grafana,
-// so these tests pin the load-bearing fields textually (same approach as
-// pg-router's internal/alertrules).
+// Package alertrules guards the pa-monitor alert rules shipped in
+// packages/pa-monitor/alerting/rules.yaml (native Prometheus rules). The rules are read through the
+// shared alert-rules reader, so these tests pin the load-bearing fields the promtool cases cannot
+// (keep_firing_for, the group interval, the threshold and counter terms of the expression).
 package alertrules
 
 import (
 	"os"
-	"regexp"
 	"strings"
 	"testing"
+
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
+	"gopkg.in/yaml.v3"
 )
 
-// usageRule returns the YAML block of the rule with the given uid in
-// usage-limits.yaml, from its "- uid:" line up to the next rule (or EOF).
-func usageRule(t *testing.T, uid string) string {
+const rulesFile = "../../alerting/rules.yaml"
+
+// usageRule returns the rule with the given uid from the native rule file.
+func usageRule(t *testing.T, uid string) alertrules.Rule {
 	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/usage-limits.yaml")
+	rules, err := alertrules.ReadFile(rulesFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(b)
-	marker := "- uid: " + uid
-	i := strings.Index(src, marker)
-	if i < 0 {
+	rule, ok := alertrules.Find(rules, uid)
+	if !ok {
 		t.Fatalf("rule %s not found", uid)
 	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
+	return rule
 }
 
-// pg2-hog2v: the 5h rule and its notification are WANTED (operator ruling
-// 2026-09-30). It must exist, stay at warning severity, fire immediately
-// (for: 0m) and NOT carry keepFiringFor, which would delay the clear after the
-// window resets.
+// keepFiringFor reads keep_firing_for of the rule with the given uid; the shared reader does not
+// expose it.
+func keepFiringFor(t *testing.T, uid string) string {
+	t.Helper()
+	b, err := os.ReadFile(rulesFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Groups []struct {
+			Rules []struct {
+				Labels        map[string]string `yaml:"labels"`
+				KeepFiringFor string            `yaml:"keep_firing_for"`
+			} `yaml:"rules"`
+		} `yaml:"groups"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range doc.Groups {
+		for _, r := range g.Rules {
+			if r.Labels["rule_uid"] == uid {
+				return r.KeepFiringFor
+			}
+		}
+	}
+	t.Fatalf("rule %s not found", uid)
+	return ""
+}
+
+// The 5h rule and its notification are WANTED (operator ruling 2026-09-30). It must exist, stay at
+// warning severity, fire immediately (for: 0m) and NOT carry keep_firing_for, which would delay the
+// clear after the window resets.
 func TestFiveHourUsageLimitRuleFiresAndClearsPromptly(t *testing.T) {
 	rule := usageRule(t, "pa-monitor-5h-usage-limit-hit")
 
-	for _, need := range []string{
-		"title: pa-monitor 5h usage limit hit",
-		"condition: C",
-		"for: 0m",
-		"noDataState: OK",
-		"execErrState: OK",
-		"severity: warning",
-		"window: 5h",
-		"params: [0]",
-	} {
-		if !strings.Contains(rule, need) {
-			t.Errorf("5h rule lost %q", need)
-		}
+	if rule.Title != "pa-monitor 5h usage limit hit" {
+		t.Errorf("5h rule title = %q", rule.Title)
 	}
-
-	// Only look at live YAML keys, not the explanatory comments (which mention
-	// keepFiringFor on purpose).
-	keepFiring := regexp.MustCompile(`(?m)^\s*keepFiringFor:`)
-	if keepFiring.MatchString(rule) {
-		t.Error("5h rule must not set keepFiringFor: it delays the clear after the window resets (pg2-hog2v)")
+	if rule.Labels["severity"] != "warning" {
+		t.Errorf("5h rule severity = %q, want warning", rule.Labels["severity"])
 	}
-	forDelay := regexp.MustCompile(`(?m)^\s*for:\s*(\S+)`).FindStringSubmatch(rule)
-	if forDelay == nil || forDelay[1] != "0m" {
-		t.Errorf("5h rule must fire immediately with for: 0m, got %v", forDelay)
+	if rule.Labels["window"] != "5h" {
+		t.Errorf("5h rule window = %q, want 5h", rule.Labels["window"])
+	}
+	if rule.For != "0m" {
+		t.Errorf("5h rule must fire immediately with for: 0m, got %q", rule.For)
+	}
+	if got := keepFiringFor(t, "pa-monitor-5h-usage-limit-hit"); got != "" {
+		t.Errorf("5h rule must not set keep_firing_for (it delays the clear after the window resets), got %q", got)
 	}
 }
 
-// The 5h rule's condition must keep both triggers: the percentage gauge and the
-// limit-hit counter (pg2-l7s2l).
+// The 5h rule's condition must keep both triggers: the percentage gauge and the limit-hit counter.
 func TestFiveHourUsageLimitRuleCondition(t *testing.T) {
 	rule := usageRule(t, "pa-monitor-5h-usage-limit-hit")
 	for _, need := range []string{
-		"expr: max(pa_monitor_block_usage_percentage)",
-		"expr: sum(increase(pa_monitor_block_usage_limit_hits_total[5m])) or vector(0)",
-		`expression: "($B > 99) || ($L > 0)"`,
+		"max(pa_monitor_block_usage_percentage) > 99",
+		"sum(increase(pa_monitor_block_usage_limit_hits_total[5m])) or vector(0)",
 	} {
-		if !strings.Contains(rule, need) {
-			t.Errorf("5h rule lost %q", need)
+		if !strings.Contains(rule.Expr, need) {
+			t.Errorf("5h rule expr lost %q: %s", need, rule.Expr)
 		}
 	}
 }
 
-// The group must evaluate every minute: the evaluation interval is part of the
-// documented worst-case detection delay.
+// The group must evaluate every minute: the evaluation interval is part of the documented
+// worst-case detection delay in rules.yaml.
 func TestUsageLimitsGroupInterval(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/usage-limits.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !regexp.MustCompile(`(?m)^    interval: 1m$`).Match(b) {
-		t.Error("usage-limits group interval drifted from 1m; update the worst-case detection delay comment in usage-limits.yaml")
+	for _, uid := range []string{"pa-monitor-5h-usage-limit-hit", "pa-monitor-weekly-usage-limit-hit"} {
+		if got := usageRule(t, uid).Interval; got != "1m" {
+			t.Errorf("%s group interval = %q, want 1m; update the worst-case detection delay comment in rules.yaml", uid, got)
+		}
 	}
 }
 
-// The sibling weekly rule is intentionally untouched by pg2-hog2v.
+// The sibling weekly rule keeps its 5m keep_firing_for hold.
 func TestWeeklyUsageLimitRuleUnchanged(t *testing.T) {
 	rule := usageRule(t, "pa-monitor-weekly-usage-limit-hit")
-	for _, need := range []string{
-		"for: 0m",
-		"keepFiringFor: 5m",
-		"noDataState: OK",
-		"severity: warning",
-		"window: weekly",
-		"expr: max(pa_monitor_week_usage_percentage)",
-	} {
-		if !strings.Contains(rule, need) {
-			t.Errorf("weekly rule lost %q", need)
-		}
+	if rule.For != "0m" {
+		t.Errorf("weekly rule for = %q, want 0m", rule.For)
+	}
+	if got := keepFiringFor(t, "pa-monitor-weekly-usage-limit-hit"); got != "5m" {
+		t.Errorf("weekly rule keep_firing_for = %q, want 5m", got)
+	}
+	if rule.Labels["severity"] != "warning" || rule.Labels["window"] != "weekly" {
+		t.Errorf("weekly rule labels = %v", rule.Labels)
+	}
+	if !strings.Contains(rule.Expr, "max(pa_monitor_week_usage_percentage) > 99") {
+		t.Errorf("weekly rule expr lost its percentage arm: %s", rule.Expr)
 	}
 }

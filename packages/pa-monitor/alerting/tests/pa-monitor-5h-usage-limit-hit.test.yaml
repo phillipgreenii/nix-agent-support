@@ -1,0 +1,108 @@
+# promtool unit tests for the pa-monitor-5h-usage-limit-hit alert in ../rules.yaml, run against the real
+# rule file by the contract check C8. The Grafana rule had no promtool tests (its text was pinned by a Go
+# test), so these cases are new: the percentage arm, the limit-hit counter arm, the quiet case below the
+# cap, and no data (the gauge absent is quiet, as noDataState OK was).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a percentage over the cap fires at once with the reset countdown
+    interval: 1m
+    input_series:
+      - series: pa_monitor_block_usage_percentage
+        values: "50 100x10"
+      - series: pa_monitor_block_usage_resets_at
+        values: "3600x11"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts:
+          - exp_labels:
+              rule_uid: pa-monitor-5h-usage-limit-hit
+              severity: warning
+              window: 5h
+            exp_annotations:
+              title: pa-monitor 5h usage limit hit
+              summary: pa-monitor 5h usage limit hit
+              description: The account 5h usage limit is at the cap (100% used). Window resets in 57m 0s.
+              runbook_id: pa-monitor/5h-usage-limit-hit
+              sleep_class: event
+
+  - name: a limit hit counted in 5m fires although the percentage reads 90
+    interval: 1m
+    input_series:
+      - series: pa_monitor_block_usage_percentage
+        values: "90x20"
+      - series: pa_monitor_block_usage_resets_at
+        values: "3600x20"
+      - series: pa_monitor_block_usage_limit_hits_total
+        values: "0x5 1x15"
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts:
+          - exp_labels:
+              rule_uid: pa-monitor-5h-usage-limit-hit
+              severity: warning
+              window: 5h
+            exp_annotations:
+              title: pa-monitor 5h usage limit hit
+              summary: pa-monitor 5h usage limit hit
+              description: The account 5h usage limit is at the cap (90% used). Window resets in 53m 0s.
+              runbook_id: pa-monitor/5h-usage-limit-hit
+              sleep_class: event
+      - eval_time: 15m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts: []
+
+  - name: a percentage at or under 99 with no limit hit does not fire
+    interval: 1m
+    input_series:
+      - series: pa_monitor_block_usage_percentage
+        values: "99x20"
+      - series: pa_monitor_block_usage_resets_at
+        values: "3600x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts: []
+
+  - name: the rule clears on the first evaluation after the percentage drops
+    interval: 1m
+    input_series:
+      - series: pa_monitor_block_usage_percentage
+        values: "100x5 10x10"
+      - series: pa_monitor_block_usage_resets_at
+        values: "3600x15"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts:
+          - exp_labels:
+              rule_uid: pa-monitor-5h-usage-limit-hit
+              severity: warning
+              window: 5h
+            exp_annotations:
+              title: pa-monitor 5h usage limit hit
+              summary: pa-monitor 5h usage limit hit
+              description: The account 5h usage limit is at the cap (100% used). Window resets in 57m 0s.
+              runbook_id: pa-monitor/5h-usage-limit-hit
+              sleep_class: event
+      - eval_time: 6m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts: []
+
+  - name: no series at all does not fire
+    interval: 1m
+    input_series:
+      - series: pa_monitor_block_usage_percentage
+        values: "_x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pa-monitor-5h-usage-limit-hit
+        exp_alerts: []

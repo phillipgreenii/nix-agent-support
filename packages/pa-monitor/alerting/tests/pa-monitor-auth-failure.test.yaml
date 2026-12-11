@@ -1,0 +1,61 @@
+# promtool unit tests for the pa-monitor-auth-failure alert in ../rules.yaml, run against the real rule
+# file by the contract check C8. The Grafana rule had no tests, so these cases are new: a terminal
+# authentication failure fires at once (for: 0s), and no error, a non-terminal error or no series at all
+# stays quiet (the expression falls back to vector(0), noDataState was OK).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a terminal authentication failure fires critical at once
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_sessions_errored{kind="authentication_failed", is_terminal="true"}'
+        values: "0 1x10"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: pa-monitor-auth-failure
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: pa-monitor-auth-failure
+        exp_alerts:
+          - exp_labels:
+              rule_uid: pa-monitor-auth-failure
+              severity: critical
+            exp_annotations:
+              title: pa-monitor authentication failure
+              summary: Authentication failure - run /login
+              description: One or more Claude Code sessions have a terminal authentication failure (HTTP 401). Run /login to re-authenticate.
+              runbook_id: pa-monitor/auth-failure
+              sleep_class: event
+
+  - name: a count of zero never fires
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_sessions_errored{kind="authentication_failed", is_terminal="true"}'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pa-monitor-auth-failure
+        exp_alerts: []
+
+  - name: a non-terminal authentication failure does not fire
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_sessions_errored{kind="authentication_failed", is_terminal="false"}'
+        values: "2x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pa-monitor-auth-failure
+        exp_alerts: []
+
+  - name: no series at all does not fire
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_sessions_errored{kind="other", is_terminal="true"}'
+        values: "_x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pa-monitor-auth-failure
+        exp_alerts: []

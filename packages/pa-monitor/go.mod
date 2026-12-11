@@ -24,6 +24,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.48.0
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
+	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.64.0
 )
 
@@ -77,3 +78,8 @@ replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-c
 
 // pg-sqlite is the shared sqlite-open helper (ADR 0125), resolved by a local replace like claude-transcript.
 replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite => ../pg-sqlite
+
+// alert-rules is the shared alert rule reader used by the usage-limit rule tests.
+require github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules v0.0.0
+
+replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules => ../alert-rules

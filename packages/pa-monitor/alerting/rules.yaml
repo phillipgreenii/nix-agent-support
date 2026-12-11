@@ -1,0 +1,93 @@
+# pa-monitor alert rules (Prometheus rule file), ported from the Grafana rules kept verbatim in
+# ../../../alerting/grafana-baseline/pa-monitor/ with the same rule_uid, severity, labels, `for`,
+# `keep_firing_for` and one-minute group interval (the contract checks C2 and C7 compare them).
+# Each expr is the Grafana query wrapped with its threshold: `(<query>) <op> <threshold>`.
+#
+# Every Grafana rule had noDataState OK, so an empty result is quiet and no absence form is needed.
+# The usage-limit rules are the Grafana math `($B > 99) || ($L > 0)` written as one expression: the
+# percentage gauge over the cap, or (only while the gauge exists) a limit hit counted in the last 5
+# minutes. The description counts down to the window reset through a template query.
+#
+# pa-monitor-5h-usage-limit-hit is WANTED and MUST NOT be downgraded, silenced or deleted (operator
+# ruling, Phillip, 2026-09-30, verbatim: "i'm ok with a notification for pa-monitor 5h limit ... it is
+# important that we know as soon as the limit is hit and notify and then clear as soon as it resets.").
+# It fires with `for: 0m` and carries no keep_firing_for, so it clears on the first evaluation after the
+# window resets. The worst-case detection delay from the cap being reached is about 2m10s: daemon tick
+# 5s, OTel SDK periodic export 60s, collector batch 5s and the 1m group interval 60s. The weekly rule
+# keeps keep_firing_for 5m: against a 7 day window a late clear is immaterial and the hold damps
+# flapping. Guarded by internal/alertrules/usage_limits_test.go.
+#
+# pa-monitor-scan-stale is the age of the last successful corpus scan; the `and on()` term is the
+# awake gate (Prometheus scraping itself densely), so a sleeping host does not read as a stale scan.
+# The uid is also registered with the router probe (registeredRuleUIDs in
+# packages/pg-router/cmd/pg-router-probe/run.go).
+#
+# Registered by darwin/modules/pa-monitor. Runbooks: runbooks/.
+groups:
+  - name: pa-monitor
+    interval: 1m
+    rules:
+      - alert: pa-monitor-auth-failure
+        expr: (sum(pa_monitor_sessions_errored{kind="authentication_failed", is_terminal="true"}) or vector(0)) > 0
+        for: 0s
+        labels:
+          rule_uid: pa-monitor-auth-failure
+          severity: critical
+        annotations:
+          title: pa-monitor authentication failure
+          summary: Authentication failure - run /login
+          description: One or more Claude Code sessions have a terminal authentication failure (HTTP 401). Run /login to re-authenticate.
+          runbook_id: pa-monitor/auth-failure
+          sleep_class: event
+      - alert: pa-monitor-daemon-connection-lost
+        expr: min by (component) (pa_monitor_daemon_connected) < 1
+        for: 5m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pa-monitor-daemon-connection-lost
+          severity: warning
+        annotations:
+          title: pa-monitor lost connection to daemon
+          summary: pa-monitor cannot reach the daemon (>5m)
+          description: A pa-monitor component (cmux-bridge or tui) has not reached the daemon for over five minutes. Check that the pa-monitor daemon is running (launchctl / pa-monitor status).
+          runbook_id: pa-monitor/daemon-connection-lost
+          sleep_class: persistent
+      - alert: pa-monitor-scan-stale
+        expr: ((time() - max(pa_monitor_scan_last_success_timestamp)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 900
+        for: 5m
+        labels:
+          rule_uid: pa-monitor-scan-stale
+          severity: warning
+        annotations:
+          title: pa-monitor session metrics are stale
+          summary: pa-monitor has not scanned the session corpus successfully for over 15m
+          description: The last successful corpus scan is more than 15 minutes old (or none has succeeded since the daemon started, in which case the age is the whole epoch). The session gauges are the last good values or absent, not current. Check that the recorder (pg-claude-code-recorder) is answering and not timing out, then the pa-monitor daemon log.
+          runbook_id: pa-monitor/scan-stale
+          sleep_class: staleness
+      - alert: pa-monitor-5h-usage-limit-hit
+        expr: (max(pa_monitor_block_usage_percentage) > 99) or ((sum(increase(pa_monitor_block_usage_limit_hits_total[5m])) or vector(0)) > 0 and on() max(pa_monitor_block_usage_percentage))
+        for: 0m
+        labels:
+          rule_uid: pa-monitor-5h-usage-limit-hit
+          severity: warning
+          window: 5h
+        annotations:
+          title: pa-monitor 5h usage limit hit
+          summary: pa-monitor 5h usage limit hit
+          description: 'The account 5h usage limit is at the cap ({{ with query "max(pa_monitor_block_usage_percentage)" }}{{ . | first | value | printf "%.0f" }}{{ end }}% used). Window resets in {{ with query "clamp_min(max(pa_monitor_block_usage_resets_at) - time(), 0)" }}{{ . | first | value | humanizeDuration }}{{ end }}.'
+          runbook_id: pa-monitor/5h-usage-limit-hit
+          sleep_class: event
+      - alert: pa-monitor-weekly-usage-limit-hit
+        expr: (max(pa_monitor_week_usage_percentage) > 99) or ((sum(increase(pa_monitor_week_usage_limit_hits_total[5m])) or vector(0)) > 0 and on() max(pa_monitor_week_usage_percentage))
+        for: 0m
+        keep_firing_for: 5m
+        labels:
+          rule_uid: pa-monitor-weekly-usage-limit-hit
+          severity: warning
+          window: weekly
+        annotations:
+          title: pa-monitor weekly usage limit hit
+          summary: pa-monitor weekly usage limit hit
+          description: 'The account weekly usage limit is at the cap ({{ with query "max(pa_monitor_week_usage_percentage)" }}{{ . | first | value | printf "%.0f" }}{{ end }}% used). Window resets in {{ with query "clamp_min(max(pa_monitor_week_usage_resets_at) - time(), 0)" }}{{ . | first | value | humanizeDuration }}{{ end }}.'
+          runbook_id: pa-monitor/weekly-usage-limit-hit
+          sleep_class: event

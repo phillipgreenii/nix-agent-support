@@ -944,6 +944,7 @@
         repo = "nix-agent-support";
         prometheusRuleFiles = [
           ./packages/beads-exporter/alerting/rules.yaml
+          ./packages/pa-monitor/alerting/rules.yaml
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
@@ -966,6 +967,7 @@
         ];
         grafanaDeleteFiles = [
           ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
+          ./packages/pa-monitor/grafana/alerting/alerts-delete.yaml
           ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/pg-connector-github-alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml
@@ -993,6 +995,7 @@
         runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
         runbookDirs.pg-task-focus = ./packages/pg-task-focus/alerting/runbooks;
         runbookDirs.pg-router = ./packages/pg-router/alerting/runbooks;
+        runbookDirs.pa-monitor = ./packages/pa-monitor/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -1016,6 +1019,7 @@
         ruleRoots = [ ./packages ];
         prometheusRuleFiles = [
           ./packages/beads-exporter/alerting/rules.yaml
+          ./packages/pa-monitor/alerting/rules.yaml
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
@@ -1783,6 +1787,7 @@
                       ./packages/pg-claude-code-recorder
                       ./packages/pg-sqlite
                       ./packages/claude-transcript
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -1961,6 +1966,7 @@
                       ./packages/pg-claude-code-recorder
                       ./packages/pg-sqlite
                       ./packages/claude-transcript
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -8925,28 +8931,6 @@
                     touch "$out"
                   '';
 
-              # pa-monitor: the scan-stale alert rule. The script pins the Grafana-only fields and the
-              # expression, then wraps refId A as a Prometheus alert and runs the cases under
-              # grafana/alerting/rule-tests/ under `promtool test rules`.
-              test-pa-monitor-alert-rules =
-                pkgs.runCommand "test-pa-monitor-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/pa-monitor/check-alert-rules.sh} \
-                      ${./packages/pa-monitor/grafana/alerting/scan-stale.yaml} \
-                      ${./packages/pa-monitor/grafana/alerting/daemon-connection.yaml} \
-                      ${./packages/pa-monitor/grafana/alerting/rule-tests}
-                    touch "$out"
-                  '';
-
               # pg-origin-guard: the auth-unavailable alert rule is a native Loki rule. The contract
               # checks (alert-contract-c1 to c8) run its log fixtures through the shared harness; this
               # check pins what they do not: the Grafana delete file names exactly the native rule's
@@ -10552,6 +10536,7 @@
                     ./packages/claude-transcript
                     ./packages/pg-claude-code-recorder
                     ./packages/pg-sqlite
+                    ./packages/alert-rules
                   ];
                 };
                 modRoot = "pa-monitor";

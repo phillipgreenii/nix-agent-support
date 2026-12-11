@@ -1,0 +1,67 @@
+# promtool unit tests for the pa-monitor-daemon-connection-lost alert in ../rules.yaml, run against the
+# real rule file by the contract check C8. The sleep case is carried over from the Grafana tests with
+# the mechanical mapping of check C7 (rule_uid label and the rule's annotations added, series unchanged);
+# the firing and quiet cases are new (the Grafana rule had no tests of its own).
+#
+# keep_firing_for carries the value across a gap in Grafana; promtool does model it, so the rule stays
+# firing through the gap here only for the 15m hold.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a lost daemon connection that spans a sleep fires again after the wake
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_daemon_connected{component="tui"}'
+        values: "0x9 _x11 0x9"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pa-monitor-daemon-connection-lost
+        exp_alerts:
+          - &fires
+            exp_labels:
+              rule_uid: pa-monitor-daemon-connection-lost
+              severity: warning
+              component: tui
+            exp_annotations: &annotations
+              title: pa-monitor lost connection to daemon
+              summary: pa-monitor cannot reach the daemon (>5m)
+              description: A pa-monitor component (cmux-bridge or tui) has not reached the daemon for over five minutes. Check that the pa-monitor daemon is running (launchctl / pa-monitor status).
+              runbook_id: pa-monitor/daemon-connection-lost
+              sleep_class: persistent
+      - eval_time: 31m
+        alertname: pa-monitor-daemon-connection-lost
+        exp_alerts:
+          - *fires
+
+  - name: a connected component never fires
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_daemon_connected{component="tui"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pa-monitor-daemon-connection-lost
+        exp_alerts: []
+
+  - name: a disconnect shorter than the 5m hold does not fire
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_daemon_connected{component="cmux-bridge"}'
+        values: "1x5 0x2 1x30"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pa-monitor-daemon-connection-lost
+        exp_alerts: []
+
+  - name: no series at all does not fire
+    interval: 1m
+    input_series:
+      - series: 'pa_monitor_daemon_connected{component="tui"}'
+        values: "_x30"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pa-monitor-daemon-connection-lost
+        exp_alerts: []

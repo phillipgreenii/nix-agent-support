@@ -356,11 +356,16 @@ func TestServeWithMeterProviderRecordsRPCDuration(t *testing.T) {
 	if dp.Count < 1 {
 		t.Errorf("rpc.server.call.duration data point Count = %d, want >= 1", dp.Count)
 	}
+	// otelgrpc v0.73.0 names the status attribute rpc.status_code; later semconv
+	// releases name it rpc.response.status_code. Accept either spelling.
 	status, present := dp.Attributes.Value("rpc.response.status_code")
 	if !present {
-		t.Errorf("rpc.server.call.duration data point missing rpc.response.status_code attribute: %+v", dp.Attributes)
+		status, present = dp.Attributes.Value("rpc.status_code")
+	}
+	if !present {
+		t.Errorf("rpc.server.call.duration data point missing the rpc status code attribute: %+v", dp.Attributes)
 	} else if status.AsString() != "OK" {
-		t.Errorf("rpc.response.status_code = %q, want %q", status.AsString(), "OK")
+		t.Errorf("rpc status code = %q, want %q", status.AsString(), "OK")
 	}
 }
 
