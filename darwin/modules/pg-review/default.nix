@@ -18,13 +18,15 @@ let
   gate = (obs.enable or false) && reviewUsers != [ ];
 in
 {
-  # Only alertRuleFiles is registered: the tool PUSHES OTLP gauges (metrics.catalog) and listens
+  # Only the alert options are registered: the tool PUSHES OTLP gauges (metrics.catalog) and listens
   # on no port, so there is nothing to scrape, writes no event log for a log source, and has no
-  # dashboard. The rule group's folder "Host" is created by alerting provisioning BY TITLE
-  # (never pin a folderUid: grafana/grafana#125079).
+  # dashboard. The rules are native Prometheus rules; Grafana keeps only the deleteRules file that
+  # removes the rules it provisioned before the port.
   config = lib.mkIf gate {
-    phillipgreenii.observability.alertRuleFiles = [
-      ../../../packages/pg-review/grafana/alerting/alerts.yaml
-    ];
+    phillipgreenii.observability = {
+      alertRuleFiles = [ ../../../packages/pg-review/grafana/alerting/alerts-delete.yaml ];
+      prometheusRuleFiles = [ ../../../packages/pg-review/alerting/rules.yaml ];
+      alertRunbookDirs.pg-review = ../../../packages/pg-review/alerting/runbooks;
+    };
   };
 }

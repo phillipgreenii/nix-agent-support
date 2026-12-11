@@ -937,6 +937,7 @@
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
           ./packages/pg-gwm/alerting/rules.yaml
           ./packages/pg-keep-awake/alerting/rules.yaml
+          ./packages/pg-review/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -956,6 +957,7 @@
           ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
           ./packages/pg-gwm/grafana/alerting/alerts-delete.yaml
           ./packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-review/grafana/alerting/alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
@@ -964,6 +966,7 @@
         };
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
+        runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -990,6 +993,7 @@
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
           ./packages/pg-gwm/alerting/rules.yaml
           ./packages/pg-keep-awake/alerting/rules.yaml
+          ./packages/pg-review/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -4171,6 +4175,14 @@
                                 type = lib.types.listOf lib.types.path;
                                 default = [ ];
                               };
+                              prometheusRuleFiles = lib.mkOption {
+                                type = lib.types.listOf lib.types.path;
+                                default = [ ];
+                              };
+                              alertRunbookDirs = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.path;
+                                default = { };
+                              };
                             };
                           };
                           config = {
@@ -4183,7 +4195,9 @@
                   reviewUser = enable: {
                     phillipgreenii.programs.pg-review.enable = enable;
                   };
-                  alertsFile = ./packages/pg-review/grafana/alerting/alerts.yaml;
+                  deleteFile = ./packages/pg-review/grafana/alerting/alerts-delete.yaml;
+                  rulesFile = ./packages/pg-review/alerting/rules.yaml;
+                  runbooks = ./packages/pg-review/alerting/runbooks;
                   enabled = evalDarwin {
                     obsEnable = true;
                     users.alice = reviewUser true;
@@ -4202,11 +4216,16 @@
                   };
                 in
                 # present when the tool is enabled (and the stack is on) ...
-                assert enabled.alertRuleFiles == [ alertsFile ];
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.prometheusRuleFiles == [ rulesFile ];
+                assert enabled.alertRunbookDirs == { pg-review = runbooks; };
                 # ... and absent otherwise
                 assert reviewOff.alertRuleFiles == [ ];
                 assert noUsers.alertRuleFiles == [ ];
                 assert obsOff.alertRuleFiles == [ ];
+                assert reviewOff.prometheusRuleFiles == [ ];
+                assert obsOff.prometheusRuleFiles == [ ];
+                assert obsOff.alertRunbookDirs == { };
                 # nothing else is registered: the tool pushes OTel, has no jsonl log, no dashboard
                 assert enabled.metricsTargets == { };
                 assert enabled.logSources == { };
@@ -4220,13 +4239,13 @@
                     ];
                   }
                   ''
-                    # The registered file is well-formed, holds the four rules in one
-                    # "Host" folder, and pins no folderUid.
-                    yq -o=json '.' ${alertsFile} > alerts.json
-                    jq -e '.apiVersion == 1' alerts.json >/dev/null
-                    jq -e '[.groups[].folder] | unique == ["Host"]' alerts.json >/dev/null || { echo "FAIL: the alert folder is not Host" >&2; exit 1; }
-                    jq -e '[.groups[].rules[]] | length == 4' alerts.json >/dev/null || { echo "FAIL: expected 4 rules" >&2; exit 1; }
-                    jq -e '[.. | objects | select(has("folderUid"))] | length == 0' alerts.json >/dev/null || { echo "FAIL: a folderUid is pinned" >&2; exit 1; }
+                    # The registered Grafana file only deletes the four provisioned rules, and the native
+                    # rule file holds the same four uids.
+                    yq -o=json '.' ${deleteFile} > delete.json
+                    yq -o=json '.' ${rulesFile} > rules.json
+                    jq -e '.apiVersion == 1 and (has("groups") | not)' delete.json >/dev/null || { echo "FAIL: the Grafana file is not delete-only" >&2; exit 1; }
+                    jq -e --slurpfile r rules.json '([.deleteRules[].uid] | sort) == ([$r[0].groups[].rules[].alert] | sort)' delete.json >/dev/null || { echo "FAIL: delete uids differ from the native rules" >&2; exit 1; }
+                    jq -e '[.groups[].rules[]] | length == 4' rules.json >/dev/null || { echo "FAIL: expected 4 rules" >&2; exit 1; }
                     touch $out
                   '';
 
@@ -8949,28 +8968,6 @@
                       echo "FAIL: pg-router-probe names pg-origin-guard" >&2
                       exit 1
                     fi
-                    touch "$out"
-                  '';
-
-              # pg-review: the alert rules. The script pins the Grafana-only fields (for,
-              # severity, noDataState) and the expressions, then wraps refId A of each rule as a
-              # Prometheus alert and runs the cases under grafana/alerting/rule-tests/ under
-              # `promtool test rules`.
-              test-pg-review-alert-rules =
-                pkgs.runCommand "test-pg-review-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/pg-review/check-alert-rules.sh} \
-                      ${./packages/pg-review/grafana/alerting/alerts.yaml} \
-                      ${./packages/pg-review/grafana/alerting/rule-tests}
                     touch "$out"
                   '';
 

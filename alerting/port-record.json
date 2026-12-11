@@ -60,7 +60,11 @@
     "pg-gwm-reaper-stale",
     "pg-keep-awake-keeper-down-leases-live",
     "pg-keep-awake-keeper-down-pa-monitor",
-    "pg-keep-awake-held-on-low-battery"
+    "pg-keep-awake-held-on-low-battery",
+    "pg-review-pending-too-large",
+    "pg-review-lens-not-running",
+    "pg-review-runs-failing",
+    "pg-review-window-unfiled"
   ],
   "new-rules": [],
   "retired": [],

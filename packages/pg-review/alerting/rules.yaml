@@ -1,0 +1,91 @@
+# pg-review alert rules (Prometheus rule file): four warnings (the review queue is too large, a lens
+# has stopped running on its schedule, a schedule keeps failing, a scheduled window has no Filed run
+# an eighth of its length after it ended).
+#
+#   pg-review-pending-too-large  the sum of pg_review_pending_items is above 12, for 1h
+#   pg-review-lens-not-running   per schedule, time() minus the last Filed window end exceeds twice that
+#                                window, for 30m
+#   pg-review-runs-failing       pg_review_consecutive_failed_runs is 3 or more for one schedule, for 30m
+#   pg-review-window-unfiled     pg_review_unfiled_window_fraction is above 0.125 for one schedule, for 30m
+#
+# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-review/, with the
+# same rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks C2
+# and C7 compare them). Each expr is the Grafana query wrapped with its threshold:
+# `(<query>) <op> <threshold>`. All four rules had noDataState OK, so an empty result stays quiet and no
+# absence form is added.
+#
+# The series are OTLP gauges computed from the ledger and pushed every 5 minutes (metrics.catalog).
+# OTLP gauges go stale when the pusher stops, so every expression reads max_over_time and ends in
+# `or vector(0)`: a missing series becomes 0, which no rule treats as firing. A schedule that has
+# never filed has no last-success series, so rule 2 cannot fire for it; rule 4 covers it, because
+# pg_review_unfiled_window_fraction has a series for every schedule with a scheduled run (rule 3
+# covers three Failed runs in a row). A manual run carries no schedule id, so it produces no
+# schedule-labelled series: it can neither mask a dead schedule nor clear its alert.
+#
+# Rule 2 compares, per schedule, the time since the schedule's last Filed window end with twice
+# that run's window length (windows tile their period, so no schedule knowledge is needed).
+# Both sides are aggregated to the labels lens, scope and schedule and matched on exactly those,
+# so a lens and scope with a daily and a weekly schedule is judged per schedule. The 1d lookback
+# keeps the last values alive across a pusher outage (the values only move forward).
+#
+# Rules 2 to 4 are gated on Prometheus scraping itself (`sum_over_time(up{job="prometheus"}[1h]) >= 60`):
+# the pushed gauges stop arriving while the host sleeps, so the gate keeps a sleep from reading as a
+# dead schedule.
+#
+# Router registration: a new alert uid must also be registered with the router's probe in the
+# deployment repository, or it never escalates to a bead; see docs/metrics.md.
+#
+# Registered by darwin/modules/pg-review. Runbooks: runbooks/. Cases: tests/.
+groups:
+  - name: pg-review-alerts
+    interval: 1m
+    rules:
+      - alert: pg-review-pending-too-large
+        expr: "(sum(max_over_time(pg_review_pending_items[10m])) or vector(0)) > 12"
+        for: 1h
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-review-pending-too-large
+          severity: warning
+        annotations:
+          title: pg-review pending items above the cap
+          summary: "pg-review has more than 12 items awaiting a ruling for over an hour"
+          description: "The sum of pg_review_pending_items has been above 12 (the pending cap) for over an hour: reviews are filing faster than they are ruled on. Run `pg-review human pending` and rule on the items, or `pg-review job status` to see held lenses. The cap pauses filing, so this also means new findings are waiting."
+          runbook_id: pg-review/pending-too-large
+          sleep_class: persistent
+      - alert: pg-review-lens-not-running
+        expr: '((((time() - max by (lens, scope, schedule) (max_over_time(pg_review_last_success_timestamp_seconds[1d]))) - on (lens, scope, schedule) 2 * max by (lens, scope, schedule) (max_over_time(pg_review_last_window_seconds[1d]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or vector(0)) > 0'
+        for: 30m
+        labels:
+          rule_uid: pg-review-lens-not-running
+          severity: warning
+        annotations:
+          title: pg-review lens not running on its schedule
+          summary: "A pg-review lens has not filed for more than twice its window"
+          description: "For the lens, scope and schedule on this alert, time() minus the end of the schedule's latest Filed window is more than twice that window's length (pg_review_last_success_timestamp_seconds, pg_review_last_window_seconds). Run `pg-review job status` and `pg-review job show-run`, check the router and the maintain heartbeat, and run the lens by hand with `pg-review job run`. A manual run does not clear this alert."
+          runbook_id: pg-review/lens-not-running
+          sleep_class: staleness
+      - alert: pg-review-runs-failing
+        expr: '(((max by (lens, scope, schedule) (max_over_time(pg_review_consecutive_failed_runs[10m]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or vector(0)) > 2'
+        for: 30m
+        labels:
+          rule_uid: pg-review-runs-failing
+          severity: warning
+        annotations:
+          title: pg-review schedule failing repeatedly
+          summary: "A pg-review schedule has failed 3 or more runs in a row"
+          description: "pg_review_consecutive_failed_runs is 3 or more for the schedule on this alert: its Failed runs since its last Filed run. A Filed run resets the count; a Skipped run neither adds nor resets it. Run `pg-review job status` and `pg-review job show-run <id>` for the failure reason."
+          runbook_id: pg-review/runs-failing
+          sleep_class: rate
+      - alert: pg-review-window-unfiled
+        expr: '(((max by (lens, scope, schedule) (max_over_time(pg_review_unfiled_window_fraction[10m]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or vector(0)) > 0.125'
+        for: 30m
+        labels:
+          rule_uid: pg-review-window-unfiled
+          severity: warning
+        annotations:
+          title: pg-review scheduled window not filed
+          summary: "A pg-review scheduled window has no Filed run"
+          description: "For the lens, scope and schedule on this alert, the latest scheduled window ended more than an eighth of its length ago with no Filed run (skipped for ccpool capacity, a usage limit or a busy pool, or failed). Catch-up retries a skipped window hourly until the next slot. Run pg-review job status and pg-review job show-run <run id> to read the cause, then pg-review job catch-up <lens> --scope <scope> --force to re-run exactly that window; a plain pg-review job run does not clear this alert."
+          runbook_id: pg-review/window-unfiled
+          sleep_class: rate

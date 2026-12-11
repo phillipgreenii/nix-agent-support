@@ -1041,9 +1041,9 @@ metric carries the labels `lens` and `scope` unless stated.
 | `pg_review_subjects` | `type` | subjects tracked, by type |
 | `pg_review_outbox_failed` | | Adopted decisions whose work bead could not be filed |
 
-Alert rules live in `packages/pg-review/grafana/alerting/alerts.yaml`, with promtool rule tests
-and a check script modelled on the existing alert-rule checks, and are registered through the
-observability module's alert-rule files in a darwin module gated on observability and on the tool
+Alert rules are native Prometheus rules in `packages/pg-review/alerting/rules.yaml`, with promtool rule tests
+under `alerting/tests/` and runbooks under `alerting/runbooks/`, and are registered through the
+observability module's Prometheus rule files in a darwin module gated on observability and on the tool
 being enabled. OTLP gauges go stale, so each expression uses `max_over_time` with a default for
 a missing series.
 
