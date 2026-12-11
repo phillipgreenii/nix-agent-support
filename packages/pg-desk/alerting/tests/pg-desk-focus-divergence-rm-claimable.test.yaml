@@ -42,3 +42,13 @@ tests:
             exp_labels:
               rule_uid: pg-desk-focus-divergence-rm-claimable
               severity: warning
+
+  - name: a healthy signal (value 0) never fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_focus_divergence{kind="removed_bead_open_unclaimed",job="pg-desk"}
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: pg-desk-focus-divergence-rm-claimable
+        exp_alerts: []

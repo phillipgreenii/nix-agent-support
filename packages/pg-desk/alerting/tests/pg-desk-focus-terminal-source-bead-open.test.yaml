@@ -42,3 +42,13 @@ tests:
             exp_labels:
               rule_uid: pg-desk-focus-terminal-source-bead-open
               severity: warning
+
+  - name: a healthy signal (value 0) never fires
+    interval: 1m
+    input_series:
+      - series: pg_desk_focus_divergence{kind="terminal_source_bead_open",job="pg-desk"}
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: pg-desk-focus-terminal-source-bead-open
+        exp_alerts: []
