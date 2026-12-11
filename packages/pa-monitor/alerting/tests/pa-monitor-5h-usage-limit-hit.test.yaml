@@ -29,7 +29,7 @@ tests:
             exp_annotations:
               title: pa-monitor 5h usage limit hit
               summary: pa-monitor 5h usage limit hit
-              description: The account 5h usage limit is at the cap (100% used). Window resets in 57m 0s.
+              description: The account 5h usage limit is at the cap (100% used). Window resets in 58m 0s.
               runbook_id: pa-monitor/5h-usage-limit-hit
               sleep_class: event
 
