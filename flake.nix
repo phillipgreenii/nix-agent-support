@@ -935,6 +935,7 @@
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
+          ./packages/pg-gwm/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -952,10 +953,12 @@
           ./packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
+          ./packages/pg-gwm/grafana/alerting/alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
           pg-claude-code-recorder = ./packages/pg-claude-code-recorder/alerting/runbooks;
+          pg-gwm = ./packages/pg-gwm/alerting/runbooks;
         };
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
@@ -982,6 +985,7 @@
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
+          ./packages/pg-gwm/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -8996,10 +9000,10 @@
                     touch "$out"
                   '';
 
-              # pg-gwm: the alert rules. The script pins the Grafana-only fields (for,
-              # severity, noDataState, thresholds, dashboard panel links), compares the rule uids with
-              # the router probe's registeredRuleUIDs, then wraps refId A of each rule as a Prometheus
-              # alert and runs the cases under grafana/alerting/rule-tests/ under `promtool test rules`.
+              # pg-gwm: the rules' fields, tests and runbooks are checked by the alert contract checks
+              # (alert-contract-c1 to -c8). The script pins what they do not cover: the dashboard's
+              # Current leases table, and the rule uids against the router probe's registeredRuleUIDs
+              # and the Grafana delete file.
               test-pg-gwm-alert-rules =
                 pkgs.runCommand "test-pg-gwm-alert-rules"
                   {
@@ -9007,7 +9011,6 @@
                       pkgs.bash
                       pkgs.jq
                       pkgs.yq-go
-                      pkgs.prometheus.cli
                       pkgs.coreutils
                       pkgs.gnugrep
                       # the shared rule reader's uid lister (packages/alert-rules)
@@ -9015,11 +9018,10 @@
                     ];
                   }
                   ''
-                    bash ${./packages/pg-gwm/grafana/check-alert-rules.sh} \
-                      ${./packages/pg-gwm/grafana/alerting/alerts.yaml} \
-                      ${./packages/pg-gwm/grafana/alerting/alerts-reaper.yaml} \
+                    bash ${./packages/pg-gwm/grafana/check-registration.sh} \
+                      ${./packages/pg-gwm/alerting/rules.yaml} \
+                      ${./packages/pg-gwm/grafana/alerting/alerts-delete.yaml} \
                       ${./packages/pg-gwm/grafana/pg-gwm.json} \
-                      ${./packages/pg-gwm/grafana/alerting/rule-tests} \
                       ${./packages/pg-router/cmd/pg-router-probe/run.go}
                     touch "$out"
                   '';

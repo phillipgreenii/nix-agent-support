@@ -51,7 +51,13 @@
     "pg-conn-jira-tracked-over",
     "pg-conn-jira-unavailable",
     "pg-conn-thread-slack-auth-failing",
-    "pg-conn-thread-slack-unavailable"
+    "pg-conn-thread-slack-unavailable",
+    "pg-gwm-exporter-down",
+    "pg-gwm-broken-persisting",
+    "pg-gwm-max-reached-rate",
+    "pg-gwm-unmanaged-worktrees",
+    "pg-gwm-collector-stale",
+    "pg-gwm-reaper-stale"
   ],
   "new-rules": [],
   "retired": [],

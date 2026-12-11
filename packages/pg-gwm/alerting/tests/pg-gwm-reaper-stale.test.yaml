@@ -1,0 +1,244 @@
+# promtool unit tests for the pg-gwm-reaper-stale alert. Run against the real rule file ../rules.yaml by the
+# contract check C8. promtool's clock starts at 0.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+# The rule had noDataState OK, so it keeps its plain expression with no absence form: a reaper that never ran leaves no
+# series at all, and the expression itself turns that absence into 1801 while the host is settled.
+# The host-running gate is Prometheus's own self-scrape being dense for the last 18 minutes:
+# `min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8`. At a 30s
+# scrape a dense `1x<n>` series passes 8 samples in 5m at its 4m mark and the 18 minute settling window
+# is full 22 minutes after it starts (the window is 18m), so the gate opens about 22m after a dense
+# start. Every case carries a dense self-scrape from 0 unless it says otherwise, so the cases that
+# expect a fire eval after 22m. All series have a 30s interval; ages grow one second per second (+30 per sample).
+tests:
+  - name: a last success older than 1800 seconds fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "0+30x300"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-reaper-stale
+            exp_annotations:
+              title: pg-gwm reaper is stale
+              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
+              runbook_id: pg-gwm/reaper-stale
+              sleep_class: staleness
+  - name: a repository whose reap keeps being skipped fires on its own age
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "0+5x300"
+      - series: pg_gwm_last_reap_age_seconds{repo="r-aaaaaa"}
+        values: "0+30x300"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: r-aaaaaa
+              rule_uid: pg-gwm-reaper-stale
+            exp_annotations:
+              title: pg-gwm reaper is stale
+              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
+              runbook_id: pg-gwm/reaper-stale
+              sleep_class: staleness
+  - name: a fresh reaper stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "0+5x300"
+      - series: pg_gwm_last_reap_age_seconds{repo="r-aaaaaa"}
+        values: "0+5x300"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+  - name: missed scrapes with ages under 1800 seconds stay quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      # Ages grow 5 per sample; samples 40 to 42 (minutes 20 to 21) are timed-out scrapes (stale markers).
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "0+5x39 stale stale stale 0+5x200"
+      - series: pg_gwm_last_reap_age_seconds{repo="r-aaaaaa"}
+        values: "0+5x39 stale stale stale 0+5x200"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      - eval_time: 21m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      - eval_time: 22m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+  - name: an age over 1800 seconds still fires through missed scrapes
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "2000+30x70 stale stale stale 4200+30x100"
+    alert_rule_test:
+      # Samples 71 to 73 (minutes 35.5 to 36.5) are stale markers; the 5 minute last_over_time
+      # still carries the age of sample 70.
+      - eval_time: 36m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-reaper-stale
+            exp_annotations:
+              title: pg-gwm reaper is stale
+              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
+              runbook_id: pg-gwm/reaper-stale
+              sleep_class: staleness
+  - name: running with no reaper series at all returns the constant 1801, which fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+    promql_expr_test:
+      - expr: (max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or vector(0)
+        eval_time: 60m
+        exp_samples:
+          - labels: "{}"
+            value: 1801
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-reaper-stale
+            exp_annotations:
+              title: pg-gwm reaper is stale
+              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
+              runbook_id: pg-gwm/reaper-stale
+              sleep_class: staleness
+  - name: a sleeping host does not fire on a wall-clock age, and returns a 0 sample (not no data)
+    interval: 30s
+    input_series:
+      # The self-scrape stops with the host at 10m; the reaper age keeps growing in the data we have.
+      - series: up{job="prometheus"}
+        values: "1x20 _x300"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "2100+30x240"
+    promql_expr_test:
+      - expr: (max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or vector(0)
+        eval_time: 60m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+  - name: a dark wake (sparse self-scrape) with a stale age neither fires nor reads as no data
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "2100+30x90"
+    promql_expr_test:
+      - expr: (max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or vector(0)
+        eval_time: 40m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+  - name: no self-scrape series at all neither fires nor reads as no data
+    interval: 30s
+    input_series:
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "2100+30x240"
+    promql_expr_test:
+      - expr: (max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or vector(0)
+        eval_time: 60m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+  # Wake: the host slept until 50m (self-scrape gone), the age is still the pre-sleep wall-clock one.
+  # The gate opens about 22m after the dense self-scrape resumes (the 4m window fill plus the
+  # 18 minute settling window), so the age counts again only at about 72m.
+  - name: just woken, within the settling window, a stale wall-clock age does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "_x100 1x200"
+      - series: pg_gwm_reaper_last_success_age_seconds
+        values: "2100+30x300"
+    alert_rule_test:
+      # 5m after the wake: the gate is closed.
+      - eval_time: 55m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      # 20m after the wake: the 18 minute window is not yet full.
+      - eval_time: 70m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      # 24m after the wake: the gate is open, so the age counts again.
+      - eval_time: 74m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-reaper-stale
+            exp_annotations:
+              title: pg-gwm reaper is stale
+              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
+              runbook_id: pg-gwm/reaper-stale
+              sleep_class: staleness
+  # 2026-12-03 00:43Z: a reaper run straddled the sleep, so the first post-wake run started
+  # deadline + grace + one 600 s interval after the wake. A fast repository's last-reap age kept
+  # growing through the gap and was well over 1800 s when the gate opened, but it was already
+  # reaped by the run about to land. Here: dense self-scrape to 10m, sleep from 10m to 40m (gap in
+  # both series), wake at 40m (the age resumes at 2400 s), the first post-wake reap at 60m
+  # (deadline 10m + 600 s after the wake, grace left out) resets the age. A 10 minute window opened
+  # the gate at 54m and fired at 59m; the 18 minute window opens it at 62m, after the reap.
+  - name: a run straddling a sleep does not fire for a repository reaped by the first post-wake run
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x60 1x300"
+      - series: pg_gwm_last_reap_age_seconds{repo="r-aaaaaa"}
+        values: "0+30x19 _x60 2400+30x39 0+30x200"
+    alert_rule_test:
+      # Just before the first post-wake reap: the age is 3540 s, the gate is still closed.
+      - eval_time: 59m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []
+      # After the reap the age is fresh and the gate is open.
+      - eval_time: 63m
+        alertname: pg-gwm-reaper-stale
+        exp_alerts: []

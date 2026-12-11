@@ -1,0 +1,164 @@
+# pg-gwm alert rules (Prometheus rule file) over the series `pg-gwm serve` exports (the
+# phillipgreenii.services.pg-gwm-exporter darwin module; Prometheus scrapes it as job="pg-gwm").
+#
+#   pg-gwm-exporter-down       the exporter's scrape fails or is missing, for 10m (critical)
+#   pg-gwm-broken-persisting   a worktree stays broken for 1h
+#   pg-gwm-max-reached-rate    more than 5 max-reached refusals in an hour; the rate is a literal
+#                              here (the rule file is the configuration; changing it is a one-line edit)
+#   pg-gwm-unmanaged-worktrees the weekly audit found worktrees that are neither managed nor excepted
+#   pg-gwm-collector-stale     the background collector has not published a snapshot for over 10 minutes
+#   pg-gwm-reaper-stale        the reaper has not completed a reap for over 30 minutes, or never ran
+#
+# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-gwm/, with the same
+# rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks C2 and C7
+# compare them). Each expr is the Grafana query wrapped with its threshold: `(<query>) <op> <threshold>`.
+# Every rule had noDataState OK, so an empty result stays quiet and no absence form is added; the
+# absences that matter (a missing `up` series, a reaper that never ran) are written into the
+# expressions themselves. The Grafana dashboard-panel links (the __dashboardUid__ and __panelId__
+# annotations) are Grafana-only and are not carried over.
+#
+# The exporter collects every series in a background loop (scrapesnap.Poller, one pass a minute) and a
+# scrape only renders the last snapshot, so a scrape never misses on a loaded host but every gauge, the
+# reaper ages included, is as old as the last pass. pg-gwm-collector-stale watches the loop's own
+# last-success timestamp, so a wedged or failing collector still alerts while the snapshot is frozen.
+#
+# The exporter-down rule is the exporter's working signal (nix-support-apps ADR 0041, option a): it is
+# the only rule that fires when the exporter dies. A missing `up` series is written into the expression
+# (a constant 0 while the host is settled).
+#
+# Every uid is also in registeredRuleUIDs of packages/pg-router-probe/cmd/pg-router-probe/run.go (a firing
+# instance reaches the escalation flow), and a deployment that passes its own --rule-uid list to the probe
+# MUST add them to that list too.
+#
+# pg-gwm-reaper-stale: a reaper that has never run leaves no series, and that is the failure the rule
+# reports: the expression turns the absence into 1801 (above the 1800 threshold) while the host is
+# settled. So the deployment registers this file only together with the reaper it watches
+# (phillipgreenii.programs.pg-gwm).
+#
+# The expression takes the larger of the last successful run's age (no repository label) and each
+# repository's last-reap age, so either going over 1800 seconds (three 600-second reaper intervals)
+# fires. A repository whose reap keeps being skipped keeps its entry and ages until this fires.
+#
+# A repository's age is the gap between its two records, so it stays under 1800 seconds only while a run
+# is bounded: the run deadline (--deadline, default 5 minutes) ends an in-flight create, its wait for the
+# create hold and a retry removal, not only the gap between steps. A run therefore ends within the
+# deadline plus git's 30-second stop grace, and the gap between two records is at most about deadline +
+# the 600-second interval + that grace. An operator who sets --deadline MUST keep deadline + 600 s + 30 s
+# under 1800 s.
+#
+# The reaper expression reads each age through last_over_time over 5 minutes (five 1-minute scrape
+# intervals), so one or a few timed-out scrapes, which leave stale markers and an empty instant query,
+# do not fire the rule while the last recorded age is under 1800 seconds. The rule still fires when an
+# age is over 1800 seconds, and through the constant 1801 branch when no sample exists in the whole window
+# (the reaper never ran, or the exporter has been unreadable for over 5 minutes; the exporter-down rule
+# names the second case).
+#
+# Host sleep gate (the self-scrape gate family of pg-router-liveness-down and pg-router-sensor-stale in
+# the pg-router alerts). The reaper is a launchd agent and does not run while the host sleeps, so its
+# wall-clock ages keep growing through a sleep, and the first evaluation after a wake finds no sample at
+# all (Prometheus did not scrape while asleep); both used to page though the reaper was healthy. The
+# expression is
+#   (<ages> and on() <settled>) or ((vector(1801) unless on() (count(<ages>) > 0)) and on() <settled>) or vector(0)
+# where <settled> is Prometheus's own self-scrape being dense for the last 18 minutes:
+#   min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8
+# Every minute of the last 18 must see at least 8 of the 10 samples a 30 second scrape interval leaves in
+# 5 minutes, so the gate opens about 22 minutes after a wake (4 for the first window to fill, then the 18
+# minute settling window). Post-wake timing constraint: the settling window MUST cover deadline + git's
+# 30-second stop grace + the 600-second reaper interval (about 20.5 minutes with --deadline 10m), so the
+# first run that starts after the wake has reaped before a wall-clock age counts. A run that straddles a
+# sleep is the worst case: the run deadline and git's stop grace do not count sleep, so it ends up to
+# deadline + grace after the wake, and launchd starts the next run one interval after that end; the fast
+# repositories keep their pre-sleep records, aged through the whole sleep, until that next run. A 10
+# minute window (gate open about 14 minutes after a wake) let such a straddling run page for repositories
+# it had already reaped. An operator who raises --deadline MUST keep gate opening (4 + window) at or above
+# deadline + 30 s + 600 s, so also widen the window. The sum(...) or vector(0) wrapper makes a missing
+# series count as 0 inside the subquery. While the host sleeps, or has just woken, <settled> is empty and
+# the last branch returns a single 0 sample: Normal, not NoData. The earlier gate, the host-activity "user
+# full wake" timestamps newer than its last-sleep timestamp, read asleep for most awake time (an hourly
+# Maintenance Sleep refreshes the last-sleep stamp while full wakes are rare) and must not gate any alert
+# rule. A sleep, a dark wake or a Prometheus restart leaves too few samples and closes the gate, while an
+# exporter that is down or a reaper that never ran, with the host awake and Prometheus scraping, still
+# fires. Cases: tests/pg-gwm-reaper-stale.test.yaml.
+#
+# Runbooks: runbooks/.
+groups:
+  - name: pg-gwm
+    interval: 1m
+    rules:
+      - alert: pg-gwm-exporter-down
+        expr: '((min(up{job="pg-gwm"}) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or ((vector(0) unless on() (count(up{job="pg-gwm"}) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(1)) < 1'
+        for: 10m
+        labels:
+          rule_uid: pg-gwm-exporter-down
+          severity: critical
+        annotations:
+          title: pg-gwm exporter is down
+          summary: "The pg-gwm exporter has not answered a scrape for over 10 minutes"
+          description: 'up{job="pg-gwm"} has been 0, or has gone missing, for over 10 minutes: the exporter (pg-gwm serve, launchd agent com.phillipg.pg-gwm-exporter) is down or its listener is not on the scraped port, so the pg-gwm series are blind. Read the launchd log under ~/.local/state/pg-gwm-exporter/ and restart the agent.'
+          runbook_id: pg-gwm/exporter-down
+          sleep_class: staleness
+      - alert: pg-gwm-broken-persisting
+        expr: "(max by (repo) (pg_gwm_broken_worktrees)) > 0"
+        for: 1h
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-gwm-broken-persisting
+          severity: warning
+        annotations:
+          title: pg-gwm worktree stays broken
+          summary: "A pg-gwm worktree has been broken for over an hour"
+          description: "pg_gwm_broken_worktrees has been above 0 for an hour. Run: pg-gwm list, then pg-gwm info <id> for the broken worktree, read the event log under the repository git directory (pg-gwm/events-*.jsonl), then run pg-gwm reap to retry its removal."
+          runbook_id: pg-gwm/broken-persisting
+          sleep_class: persistent
+      - alert: pg-gwm-max-reached-rate
+        expr: '((sum by (repo) (increase(pg_gwm_refusals_total{error="max-reached"}[1h]))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 5'
+        for: 0m
+        labels:
+          rule_uid: pg-gwm-max-reached-rate
+          severity: warning
+        annotations:
+          title: pg-gwm refuses leases at max
+          summary: "More than 5 pg-gwm leases an hour were refused with max-reached"
+          description: 'increase(pg_gwm_refusals_total{error="max-reached"}[1h]) is above 5: requesters are waiting on a full set. Run pg-gwm list to see who holds the worktrees, pg-gwm reap to reclaim expired and released ones, and raise max if the load is real.'
+          runbook_id: pg-gwm/max-reached-rate
+          sleep_class: rate
+      - alert: pg-gwm-unmanaged-worktrees
+        expr: "(max(pg_gwm_unmanaged_worktrees)) > 0"
+        for: 0m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-gwm-unmanaged-worktrees
+          severity: warning
+        annotations:
+          title: pg-gwm unmanaged worktrees exist
+          summary: "The weekly audit found worktrees that are neither pg-gwm-managed nor excepted"
+          description: "pg_gwm_unmanaged_worktrees is above 0: the last weekly wtaudit unmanaged run found worktrees of a configured repository that are not locked by pg-gwm and not covered by a standing exception. Run: wtaudit unmanaged --repo <repo> to list them, then move each into pg-gwm or add an entry to the repository's exceptions in the pg-gwm config (pg-gwm list --exceptions shows the current list). The audit log is under ~/.local/state/pg-gwm-unmanaged-audit/."
+          runbook_id: pg-gwm/unmanaged-worktrees
+          sleep_class: persistent
+      - alert: pg-gwm-collector-stale
+        expr: '(((time() - max(last_over_time(pg_gwm_collector_last_success_timestamp_seconds[5m]))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)) or vector(0)) > 600'
+        for: 0m
+        labels:
+          rule_uid: pg-gwm-collector-stale
+          severity: warning
+        annotations:
+          title: pg-gwm collector has not published
+          summary: "The pg-gwm exporter has not collected a fresh snapshot for over 10 minutes"
+          description: "time() minus pg_gwm_collector_last_success_timestamp_seconds is above 600 seconds (ten poll intervals) while the host is awake: the exporter's background collection loop is wedged or every pass fails or times out, so every pg_gwm_ gauge served is a frozen snapshot, the reaper ages included. Read the launchd log under ~/.local/state/pg-gwm-exporter/ and restart the agent (com.phillipg.pg-gwm-exporter). pg_gwm_collector_collect_errors_total and pg_gwm_collector_collect_duration_seconds show how the passes end."
+          runbook_id: pg-gwm/collector-stale
+          sleep_class: staleness
+  - name: pg-gwm-reaper
+    interval: 1m
+    rules:
+      - alert: pg-gwm-reaper-stale
+        expr: '((max by (repo) (last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or ((vector(1801) unless on() (count(last_over_time({__name__=~"pg_gwm_reaper_last_success_age_seconds|pg_gwm_last_reap_age_seconds"}[5m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[18m:1m]) >= 8)) or vector(0)) > 1800'
+        for: 0m
+        labels:
+          rule_uid: pg-gwm-reaper-stale
+          severity: warning
+        annotations:
+          title: pg-gwm reaper is stale
+          summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+          description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
+          runbook_id: pg-gwm/reaper-stale
+          sleep_class: staleness

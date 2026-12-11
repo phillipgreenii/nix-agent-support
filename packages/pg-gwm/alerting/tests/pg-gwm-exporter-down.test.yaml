@@ -1,0 +1,64 @@
+# promtool unit tests for the pg-gwm-exporter-down alert (for 10m, critical). Run against the real rule file
+# ../rules.yaml by the contract check C8. promtool's clock starts at 0 and every series has a 1m interval.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a failing scrape fires after 10m and not before
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x413"
+      - series: up{job="pg-gwm"}
+        values: "1x11 0x401"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: pg-gwm-exporter-down
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: pg-gwm-exporter-down
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-gwm-exporter-down
+            exp_annotations:
+              title: pg-gwm exporter is down
+              summary: "The pg-gwm exporter has not answered a scrape for over 10 minutes"
+              description: 'up{job="pg-gwm"} has been 0, or has gone missing, for over 10 minutes: the exporter (pg-gwm serve, launchd agent com.phillipg.pg-gwm-exporter) is down or its listener is not on the scraped port, so the pg-gwm series are blind. Read the launchd log under ~/.local/state/pg-gwm-exporter/ and restart the agent.'
+              runbook_id: pg-gwm/exporter-down
+              sleep_class: staleness
+  - name: a healthy exporter never fires
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x401"
+      - series: up{job="pg-gwm"}
+        values: "1x401"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pg-gwm-exporter-down
+        exp_alerts: []
+  - name: a blip shorter than 10m never fires
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x431"
+      - series: up{job="pg-gwm"}
+        values: "1x11 0x17 1x401"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-exporter-down
+        exp_alerts: []
+  - name: another job's failing scrape does not count
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x401"
+      - series: up{job="pg-gwm"}
+        values: "1x401"
+      - series: up{job="beads-exporter"}
+        values: "0x401"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-exporter-down
+        exp_alerts: []

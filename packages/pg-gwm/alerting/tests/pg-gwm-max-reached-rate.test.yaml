@@ -1,0 +1,49 @@
+# promtool unit tests for the pg-gwm-max-reached-rate alert. Run against the real rule file ../rules.yaml by the
+# contract check C8. promtool's clock starts at 0.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: more than 5 max-reached refusals in an hour fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x120"
+      - series: pg_gwm_refusals_total{repo="r-aaaaaa",error="max-reached"}
+        values: "0+1x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-gwm-max-reached-rate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: r-aaaaaa
+              rule_uid: pg-gwm-max-reached-rate
+            exp_annotations:
+              title: pg-gwm refuses leases at max
+              summary: "More than 5 pg-gwm leases an hour were refused with max-reached"
+              description: 'increase(pg_gwm_refusals_total{error="max-reached"}[1h]) is above 5: requesters are waiting on a full set. Run pg-gwm list to see who holds the worktrees, pg-gwm reap to reclaim expired and released ones, and raise max if the load is real.'
+              runbook_id: pg-gwm/max-reached-rate
+              sleep_class: rate
+  - name: a trickle of refusals stays quiet
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x120"
+      - series: pg_gwm_refusals_total{repo="r-aaaaaa",error="max-reached"}
+        values: "0+0.05x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-gwm-max-reached-rate
+        exp_alerts: []
+  - name: other refusals do not count
+    interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x120"
+      - series: pg_gwm_refusals_total{repo="r-aaaaaa",error="busy"}
+        values: "0+1x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-gwm-max-reached-rate
+        exp_alerts: []

@@ -1,0 +1,61 @@
+# promtool unit tests for the pg-gwm-unmanaged-worktrees alert. Run against the real rule file ../rules.yaml by the
+# contract check C8. promtool's clock starts at 0.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+# The gauge is rewritten by the weekly audit and served by pg-gwm serve, so it holds its value
+# between audits. the rule keeps its plain expression with no absence form: before the first audit
+# there is no series.
+tests:
+  - name: a count above zero fires
+    interval: 1m
+    input_series:
+      - series: pg_gwm_unmanaged_worktrees
+        values: "0 0 2x30"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: pg-gwm-unmanaged-worktrees
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-gwm-unmanaged-worktrees
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-unmanaged-worktrees
+            exp_annotations:
+              title: pg-gwm unmanaged worktrees exist
+              summary: "The weekly audit found worktrees that are neither pg-gwm-managed nor excepted"
+              description: "pg_gwm_unmanaged_worktrees is above 0: the last weekly wtaudit unmanaged run found worktrees of a configured repository that are not locked by pg-gwm and not covered by a standing exception. Run: wtaudit unmanaged --repo <repo> to list them, then move each into pg-gwm or add an entry to the repository's exceptions in the pg-gwm config (pg-gwm list --exceptions shows the current list). The audit log is under ~/.local/state/pg-gwm-unmanaged-audit/."
+              runbook_id: pg-gwm/unmanaged-worktrees
+              sleep_class: persistent
+  - name: a count of zero stays quiet
+    interval: 1m
+    input_series:
+      - series: pg_gwm_unmanaged_worktrees
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-gwm-unmanaged-worktrees
+        exp_alerts: []
+  - name: clearing the strays resolves the alert
+    interval: 1m
+    input_series:
+      - series: pg_gwm_unmanaged_worktrees
+        values: "3x10 0x20"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-gwm-unmanaged-worktrees
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-unmanaged-worktrees
+            exp_annotations:
+              title: pg-gwm unmanaged worktrees exist
+              summary: "The weekly audit found worktrees that are neither pg-gwm-managed nor excepted"
+              description: "pg_gwm_unmanaged_worktrees is above 0: the last weekly wtaudit unmanaged run found worktrees of a configured repository that are not locked by pg-gwm and not covered by a standing exception. Run: wtaudit unmanaged --repo <repo> to list them, then move each into pg-gwm or add an entry to the repository's exceptions in the pg-gwm config (pg-gwm list --exceptions shows the current list). The audit log is under ~/.local/state/pg-gwm-unmanaged-audit/."
+              runbook_id: pg-gwm/unmanaged-worktrees
+              sleep_class: persistent
+      # keep_firing_for holds the alert for 15m after the last reading above zero (10m), so it resolves by 40m.
+      - eval_time: 40m
+        alertname: pg-gwm-unmanaged-worktrees
+        exp_alerts: []

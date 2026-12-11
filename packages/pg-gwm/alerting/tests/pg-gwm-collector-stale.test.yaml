@@ -1,0 +1,76 @@
+# promtool unit tests for the pg-gwm-collector-stale alert (age of the background collector's last
+# success above 600 seconds, host settled). Run against the real rule file ../rules.yaml by the contract
+# check C8. promtool's clock starts at 0, so a collector that publishes every sample interval has a
+# last-success timestamp equal to the eval time in seconds: `0+30x300` at a 30s interval.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a collector that keeps publishing stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: pg_gwm_collector_last_success_timestamp_seconds
+        values: "0+30x300"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-collector-stale
+        exp_alerts: []
+  - name: a wedged collector, whose timestamp freezes at 20m while scrapes keep succeeding, fires once 10 minutes old
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      # Sample 40 (20m) is the last publish; the exporter keeps serving that snapshot.
+      - series: pg_gwm_collector_last_success_timestamp_seconds
+        values: "0+30x40 1200x260"
+    alert_rule_test:
+      - eval_time: 28m
+        alertname: pg-gwm-collector-stale
+        exp_alerts: []
+      - eval_time: 32m
+        alertname: pg-gwm-collector-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-gwm-collector-stale
+            exp_annotations:
+              title: pg-gwm collector has not published
+              summary: "The pg-gwm exporter has not collected a fresh snapshot for over 10 minutes"
+              description: "time() minus pg_gwm_collector_last_success_timestamp_seconds is above 600 seconds (ten poll intervals) while the host is awake: the exporter's background collection loop is wedged or every pass fails or times out, so every pg_gwm_ gauge served is a frozen snapshot, the reaper ages included. Read the launchd log under ~/.local/state/pg-gwm-exporter/ and restart the agent (com.phillipg.pg-gwm-exporter). pg_gwm_collector_collect_errors_total and pg_gwm_collector_collect_duration_seconds show how the passes end."
+              runbook_id: pg-gwm/collector-stale
+              sleep_class: staleness
+  - name: a few slow passes under 10 minutes stay quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      # Samples 40 to 55 (20m to 27.5m) repeat the last publish, then publishing resumes at the clock.
+      - series: pg_gwm_collector_last_success_timestamp_seconds
+        values: "0+30x40 1200x15 1680+30x200"
+    alert_rule_test:
+      - eval_time: 26m
+        alertname: pg-gwm-collector-stale
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-gwm-collector-stale
+        exp_alerts: []
+  - name: a sleeping host does not fire on the wall-clock age, and returns a 0 sample
+    interval: 30s
+    input_series:
+      # The self-scrape and the exporter stop with the host at 10m.
+      - series: up{job="prometheus"}
+        values: "1x20 _x300"
+      - series: pg_gwm_collector_last_success_timestamp_seconds
+        values: "0+30x20 _x300"
+    promql_expr_test:
+      - expr: ((time() - max(last_over_time(pg_gwm_collector_last_success_timestamp_seconds[5m]))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[10m:1m]) >= 8)) or vector(0)
+        eval_time: 60m
+        exp_samples:
+          - labels: "{}"
+            value: 0
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-gwm-collector-stale
+        exp_alerts: []
