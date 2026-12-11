@@ -330,6 +330,43 @@ func RunFileDirectoryContract(t *testing.T, factory Factory) {
 		}
 	})
 
+	t.Run("AllFiles returns every file in id order with its current paths", func(t *testing.T) {
+		w, seed := factory(t)
+		placeAndPut(seed, "s", settle.FileRow{ID: 2, Source: "claude-transcript", Mode: "append", LastSize: 300, Paths: []string{"proj/b.jsonl"}},
+			settle.GenRow{File: 2, Gen: 0, Method: "bytes", Reason: "first", Start: base},
+			settle.GenRow{File: 2, Gen: 1, Method: "bytes", Reason: "reset", Start: base.Add(time.Minute)})
+		placeAndPut(seed, "other", settle.FileRow{ID: 1, Source: "claude-transcript", Mode: "append", LastSize: 42, Paths: []string{"proj/a.jsonl"}},
+			settle.GenRow{File: 1, Gen: 0, Method: "bytes", Reason: "first", Start: base})
+
+		got, err := w.Files.AllFiles()
+		mustNoErr(t, err)
+		want := []settle.FileRow{
+			{ID: 1, Source: "claude-transcript", Mode: "append", CurGen: 0, LastSize: 42, State: "ok", Paths: []string{"proj/a.jsonl"}},
+			{ID: 2, Source: "claude-transcript", Mode: "append", CurGen: 1, LastSize: 300, State: "ok", Paths: []string{"proj/b.jsonl"}},
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("AllFiles = %+v\nwant %+v", got, want)
+		}
+	})
+
+	t.Run("AllFiles drops a closed path and is empty on an empty world", func(t *testing.T) {
+		w, seed := factory(t)
+		files, err := w.Files.AllFiles()
+		if err != nil || len(files) != 0 {
+			t.Fatalf("AllFiles of an empty world = %+v, %v", files, err)
+		}
+		seed.PlaceFile("s", settle.FileRow{ID: 6, Source: "claude-transcript", Mode: "append", LastSize: 5, Paths: []string{"proj/x.jsonl", "proj/y.jsonl"}})
+		mustNoErr(t, w.Book.CommitRemoved(ctxBG, settle.RemovedCommit{
+			Session: "s", At: base, Plan: []byte(`{}`),
+			PathCloses: []settle.PathClose{{File: 6, Path: "proj/x.jsonl"}},
+		}))
+		got, err := w.Files.AllFiles()
+		mustNoErr(t, err)
+		if len(got) != 1 || !reflect.DeepEqual(got[0].Paths, []string{"proj/y.jsonl"}) {
+			t.Fatalf("AllFiles after a path close = %+v", got)
+		}
+	})
+
 	t.Run("an unknown id or session returns an empty list, not an error", func(t *testing.T) {
 		w, _ := factory(t)
 		files, err := w.Files.FilesOf("no-such-session")

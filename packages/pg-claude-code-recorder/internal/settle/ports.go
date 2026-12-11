@@ -71,6 +71,9 @@ type FileDirectory interface {
 	// SessionsOfFile returns every session a file is placed in; an unknown id
 	// returns an empty list, not an error.
 	SessionsOfFile(file int64) ([]string, error)
+	// AllFiles returns every recorded file with its current paths
+	// (FileRow.Paths), ordered by file id; its caller is the Tick group build.
+	AllFiles() ([]FileRow, error)
 }
 
 // QuietFacts are the facts about quietness, each read on demand.

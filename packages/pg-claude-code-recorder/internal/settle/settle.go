@@ -146,8 +146,15 @@ type Hooks struct {
 
 // Config configures a Settler.
 type Config struct {
+	// Store is the production ledger. It is optional: a Settler built with no
+	// Store runs on the Book, Files, Quiet, ArchiveWriter and CopyRemover
+	// overrides and on FS, builds no Doctor, and skips what has no port (see
+	// New). A Settler built with a Store behaves as before.
 	Store  *store.Store
 	Copier *copier.Copier
+	// CloneMode is the copy mode a Settler built with no Copier reports; with a
+	// Copier its CloneMode is used.
+	CloneMode bool
 	// Book, Files and Quiet are optional port overrides for tests; nil means the
 	// real adapter over Store and Copier (the production wiring).
 	Book  StageBook
@@ -191,7 +198,8 @@ type Config struct {
 	// default Holders stops its lsof.
 	Ctx context.Context
 	// FS is the file system removal and extract act on in the Claude directory
-	// (the store's when nil), so the recording wrapper sees the order.
+	// (the store's when nil), so the recording wrapper sees the order. A Settler
+	// built with no Store uses it as its file system (the OS one when nil).
 	FS fsx.FS
 	// Timer, when set, runs the removal pass of every Tick through it (the
 	// removal_pass loop; its time is nested inside the tick's). It returns
@@ -387,7 +395,14 @@ func New(cfg Config) *Settler {
 		ctx := cfg.Ctx
 		cfg.Holders = func(path string) ([]int, error) { return LsofHoldersCtx(ctx, path) }
 	}
-	s := &Settler{cfg: cfg, st: cfg.Store, fs: cfg.Store.FS(), last: map[string]string{}, reasons: map[string]string{}, checkedAt: map[string]time.Time{}, gauges: newGaugeState()}
+	var fsys fsx.FS = fsx.OS{}
+	switch {
+	case cfg.Store != nil:
+		fsys = cfg.Store.FS()
+	case cfg.FS != nil:
+		fsys = cfg.FS
+	}
+	s := &Settler{cfg: cfg, st: cfg.Store, fs: fsys, last: map[string]string{}, reasons: map[string]string{}, checkedAt: map[string]time.Time{}, gauges: newGaugeState()}
 	s.book, s.dir, s.quiet = cfg.Book, cfg.Files, cfg.Quiet
 	if s.book == nil {
 		s.book = NewStoreStageBook(cfg.Store)
@@ -405,32 +420,62 @@ func New(cfg Config) *Settler {
 	if s.remover == nil {
 		s.remover = NewStoreCopyRemover(cfg.Store, cfg.Copier)
 	}
-	s.doctor = NewDoctor(DoctorDeps{
-		Store: cfg.Store, Copier: cfg.Copier, Clock: cfg.Clock, Obs: cfg.Obs, ClaudeDir: cfg.ClaudeDir, Mtime: cfg.Mtime,
-		Interval: cfg.DoctorInterval, BytesPerSlice: cfg.DoctorBytesPerSlice, SliceEvery: cfg.DoctorSliceEvery, LagBound: cfg.DoctorLagBound, Weekday: cfg.DoctorWeekday,
-		Stopping: s.stopping, OnFullRun: s.markRemovalGauges,
-	})
+	if cfg.Store != nil {
+		// The doctor is out of scope of the ports and keeps its own deps; a
+		// Settler with no Store has none.
+		s.doctor = NewDoctor(DoctorDeps{
+			Store: cfg.Store, Copier: cfg.Copier, Clock: cfg.Clock, Obs: cfg.Obs, ClaudeDir: cfg.ClaudeDir, Mtime: cfg.Mtime,
+			Interval: cfg.DoctorInterval, BytesPerSlice: cfg.DoctorBytesPerSlice, SliceEvery: cfg.DoctorSliceEvery, LagBound: cfg.DoctorLagBound, Weekday: cfg.DoctorWeekday,
+			Stopping: s.stopping, OnFullRun: s.markRemovalGauges,
+		})
+	}
 	if cfg.Copier != nil {
 		// Every file-state change the copier commits (a backfill batch, a
 		// tombstone, a new generation, the settler's and doctor's own) feeds the
 		// dirty set.
 		cfg.Copier.SetOnFileChange(s.Dirty)
 	}
-	if rows, err := s.st.Stages(); err == nil {
+	if rows, err := s.book.Stages(); err == nil {
 		for _, r := range rows {
 			s.last[r.Session] = r.Stage
-			if r.Stage == store.StageRemoved && cfg.Clock.Now().Sub(time.Unix(0, r.SinceNS)) < time.Hour {
-				s.removedAt = append(s.removedAt, time.Unix(0, r.SinceNS))
+			if r.Stage == store.StageRemoved && cfg.Clock.Now().Sub(r.Since) < time.Hour {
+				s.removedAt = append(s.removedAt, r.Since)
 			}
 		}
 	}
 	return s
 }
 
+// withCopierLock runs fn under the copier's lock; a Settler built with no
+// Copier has no lock to take.
+func (s *Settler) withCopierLock(fn func() error) error {
+	if s.cfg.Copier == nil {
+		return fn()
+	}
+	return s.cfg.Copier.WithLock(fn)
+}
+
+// originalPath is the copier's current original path of f, "" with no Copier.
+func (s *Settler) originalPath(f store.File) string {
+	if s.cfg.Copier == nil {
+		return ""
+	}
+	return s.cfg.Copier.ReadOriginalPath(f)
+}
+
+// cloneMode reports whether the copy mode is clone: the Copier's, else
+// Config.CloneMode.
+func (s *Settler) cloneMode() bool {
+	if s.cfg.Copier == nil {
+		return s.cfg.CloneMode
+	}
+	return s.cfg.Copier.CloneMode()
+}
+
 // freeBytesStr is the free bytes of the state directory as a decimal string, ""
 // when it cannot be read; it feeds the "had" figure of a no-space event.
 func (s *Settler) freeBytesStr() string {
-	if s.cfg.Free == nil {
+	if s.cfg.Free == nil || s.st == nil {
 		return ""
 	}
 	free, err := s.cfg.Free.Free(s.st.Dir())
@@ -514,13 +559,28 @@ func (s *Settler) claudeRoot() string { return strings.TrimRight(s.cfg.ClaudeDir
 // groupsFull builds the file-to-Conversation map from every file and path. It
 // is the definition of the map; groups keeps a copy of it up to date.
 func (s *Settler) groupsFull() (map[string]*conv, map[int64]string, error) {
-	files, err := s.st.AllFiles()
-	if err != nil {
-		return nil, nil, err
-	}
-	paths, err := s.st.AllPaths()
-	if err != nil {
-		return nil, nil, err
+	var files []store.File
+	var paths map[int64][]string
+	if s.st != nil && s.cfg.Files == nil {
+		// The production wiring keeps the store's own rows: a FileRow does not
+		// carry the identity and first-seen columns the checks read.
+		var err error
+		if files, err = s.st.AllFiles(); err != nil {
+			return nil, nil, err
+		}
+		if paths, err = s.st.AllPaths(); err != nil {
+			return nil, nil, err
+		}
+	} else {
+		rows, err := s.dir.AllFiles()
+		if err != nil {
+			return nil, nil, err
+		}
+		paths = make(map[int64][]string, len(rows))
+		for _, r := range rows {
+			files = append(files, store.File{ID: r.ID, Source: r.Source, Mode: r.Mode, CurGen: r.CurGen, LastSize: r.LastSize, Link: r.Link, State: r.State})
+			paths[r.ID] = r.Paths
+		}
 	}
 	root := s.claudeRoot()
 	out := map[string]*conv{}
@@ -565,10 +625,14 @@ func (s *Settler) groups(ctx context.Context) (map[string]*conv, error) {
 // syncGroups brings the kept map up to date without copying it; the event loop
 // reads s.gcache directly so a wake costs nothing per Conversation it skips.
 func (s *Settler) syncGroups(ctx context.Context) error {
-	if s.trk == nil {
-		s.trk = s.st.TrackFiles()
+	var ids []int64
+	full := true // with no Store there is no file tracker: every call rebuilds the map
+	if s.st != nil {
+		if s.trk == nil {
+			s.trk = s.st.TrackFiles()
+		}
+		ids, full = s.trk.Take()
 	}
-	ids, full := s.trk.Take()
 	if full || s.gcache == nil {
 		c, owner, err := s.groupsFull()
 		if err != nil {
@@ -916,7 +980,7 @@ func (s *Settler) tickLockedWaited(ctx context.Context, wait time.Duration) (Tic
 	if s.stopping() {
 		return stats, first
 	}
-	if s.cfg.RemoveEnable {
+	if s.cfg.RemoveEnable && s.st != nil { // removal reads the store directly: skipped with none
 		removal := func() error {
 			_, err := s.removeLocked(ctx, RemoveOptions{}, now)
 			return err
@@ -1040,6 +1104,9 @@ func (s *Settler) prefetchLastSeen(ctx context.Context, groups map[string]*conv,
 	if len(ids) == 0 {
 		return
 	}
+	if s.st == nil {
+		return // no store to batch-read; the Quiet override answers per file
+	}
 	var got map[int64]int64
 	if err := s.st.ReadTxCtx(ctx, func(rd *store.Reader) (err error) {
 		got, err = rd.LastSeenByFile(ids)
@@ -1112,7 +1179,7 @@ func (s *Settler) RecheckHeld() ([]Outcome, error) { return s.RecheckHeldCtx(s.d
 
 // RecheckHeldCtx is RecheckHeld under ctx (values only, see RecheckCtx).
 func (s *Settler) RecheckHeldCtx(ctx context.Context) ([]Outcome, error) {
-	rows, err := s.st.Stages()
+	rows, err := s.book.Stages()
 	if err != nil {
 		return nil, err
 	}
@@ -1131,8 +1198,8 @@ func (s *Settler) RecheckHeldCtx(ctx context.Context) ([]Outcome, error) {
 }
 
 func (s *Settler) checkLow() {
-	if s.cfg.Free == nil || s.cfg.MinFreeBytes <= 0 {
-		return
+	if s.cfg.Free == nil || s.cfg.MinFreeBytes <= 0 || s.st == nil {
+		return // no state directory to measure without a Store
 	}
 	free, err := s.cfg.Free.Free(s.st.Dir())
 	if err != nil {
@@ -1246,7 +1313,7 @@ func (s *Settler) evaluate(ctx context.Context, c *conv, live bool, now time.Tim
 		Newest:             func() time.Time { return s.newest(ctx, c) },
 		PathReappeared: func() bool {
 			for _, f := range c.files {
-				if s.cfg.Copier.ReadOriginalPath(f) != "" {
+				if s.originalPath(f) != "" {
 					return true
 				}
 			}
@@ -1269,9 +1336,11 @@ func (s *Settler) evaluate(ctx context.Context, c *conv, live bool, now time.Tim
 	s.mu.Lock()
 	s.checkedAt[c.session] = now
 	s.mu.Unlock()
-	_ = s.cfg.Parser.Drain()
+	if s.cfg.Parser != nil {
+		_ = s.cfg.Parser.Drain()
+	}
 	var res Outcome
-	err = s.cfg.Copier.WithLock(func() error {
+	err = s.withCopierLock(func() error {
 		var e error
 		res, e = s.settleLocked(ctx, c, now, d.WasHeld)
 		return e
@@ -1506,7 +1575,7 @@ func (s *Settler) checkSnapshot(f store.File, rel string) ([]Failure, error) {
 	if err != nil {
 		return nil, err
 	}
-	orig := s.cfg.Copier.ReadOriginalPath(f)
+	orig := s.originalPath(f)
 	if orig == "" {
 		return nil, nil
 	}
@@ -1532,13 +1601,13 @@ func (s *Settler) checkAppend(ctx context.Context, c *conv, f store.File, rel st
 	add := func(reason, detail string) {
 		fails = append(fails, Failure{File: f.ID, Path: rel, Reason: reason, Detail: detail})
 	}
-	orig := s.cfg.Copier.ReadOriginalPath(f)
+	orig := s.originalPath(f)
 	if size, ok := s.quiet.OriginalSize(fr); ok {
 		if reason, detail := appendOriginalFailure(size, g.CopyOffset, g.TailLen, func() bool { return s.quiet.TailMatches(fr, g.CopyOffset) }); reason != "" {
 			add(reason, detail)
 		}
 	}
-	if s.cfg.Parser.HasSource(f.Source) && g.CopyOffset > 0 {
+	if s.cfg.Parser != nil && s.cfg.Parser.HasSource(f.Source) && g.CopyOffset > 0 {
 		ptr, err := s.st.OpenPointer(f.ID, g.Gen)
 		if err != nil {
 			return nil, false, err
@@ -1585,7 +1654,7 @@ func (s *Settler) checkAppend(ctx context.Context, c *conv, f store.File, rel st
 			add(ReasonUnparsed, "no record of a parse of this generation")
 		}
 	}
-	if len(fails) == 0 && s.cfg.Copier.CloneMode() && orig != "" {
+	if len(fails) == 0 && s.cloneMode() && orig != "" {
 		ch, openErr, cerr := s.hashCopy(c, f.ID, g.Gen, g.CopyOffset)
 		if openErr != nil {
 			return nil, false, openErr
@@ -1635,7 +1704,7 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 	if len(fails) > 0 {
 		return s.hold(ctx, c, fails, now, wasHeld)
 	}
-	d := decideAfterCheck(CheckFacts{Regen: fileRowsOf(regen), WasHeld: wasHeld, Clone: s.cfg.Copier.CloneMode(), Newest: newest, Now: now})
+	d := decideAfterCheck(CheckFacts{Regen: fileRowsOf(regen), WasHeld: wasHeld, Clone: s.cloneMode(), Newest: newest, Now: now})
 	if d.Action == checkRegen {
 		// A full-hash mismatch at settle starts a new generation from byte 0 and
 		// keeps the old one (a reset entry follows); the Conversation stays Quiet.
@@ -1776,6 +1845,9 @@ func (s *Settler) settleClone(ctx context.Context, c *conv, now time.Time) (bool
 // segments that were renamed into place but never committed, removes leftover
 // temporary files, and finishes the delete a crash after "settled" cut short.
 func (s *Settler) Recover() error {
+	if s.st == nil {
+		return nil // the crash recovery reads the store's ranges: nothing to do without one
+	}
 	ctx := s.detached()
 	defer s.lockRun("recover")()
 	root := filepath.Join(s.st.Dir(), store.ArchivesDir)
@@ -1880,13 +1952,16 @@ func (s *Settler) LastCounts() (counts map[string]int, at time.Time, ok bool) {
 // event mode it compares the stage counts kept since the last reconciliation
 // with what the store says now, logs a difference once and meters it.
 func (s *Settler) refresh(ctx context.Context, groups map[string]*conv, live map[string]bool, now time.Time) {
-	rows, _ := s.st.Stages()
-	persisted := map[string]store.StageRow{}
+	rows, _ := s.book.Stages()
+	persisted := map[string]StageRow{}
 	for _, r := range rows {
 		persisted[r.Session] = r
 	}
-	offsets, _ := s.st.CopyOffsets()
-	arch, _ := s.st.AllRanges()
+	offsets, _ := s.book.CopyOffsets()
+	var arch []store.Range
+	if s.st != nil { // no port serves the archived ranges: none without a Store
+		arch, _ = s.st.AllRanges()
+	}
 	archived := map[[2]int64]int64{}
 	for _, r := range arch {
 		k := [2]int64{r.File, int64(r.Gen)}
@@ -1896,8 +1971,8 @@ func (s *Settler) refresh(ctx context.Context, groups map[string]*conv, live map
 	}
 	pendingByFile := map[int64]int64{}
 	for k, off := range offsets {
-		if p := off - archived[k]; p > 0 {
-			pendingByFile[k[0]] += p
+		if p := off - archived[[2]int64{k.File, int64(k.Gen)}]; p > 0 {
+			pendingByFile[k.File] += p
 		}
 	}
 	checkDrift := s.cfg.Mode == ModeEvent && s.seeded
@@ -1934,7 +2009,7 @@ func (s *Settler) refresh(ctx context.Context, groups map[string]*conv, live map
 		ng.setStage(session, stage)
 		var held *heldFact
 		if r, ok := persisted[session]; ok && stage == StageHeld {
-			held = &heldFact{reason: r.Reason, sinceNS: r.SinceNS}
+			held = &heldFact{reason: r.Reason, sinceNS: r.Since.UnixNano()}
 		}
 		ng.setFacts(session, held, pend, nil)
 		s.mu.Unlock()
@@ -1949,7 +2024,9 @@ func (s *Settler) refresh(ctx context.Context, groups map[string]*conv, live map
 			ng.setStage(session, r.Stage)
 		}
 	}
-	if facts, err := s.st.TornTails(); err == nil {
+	if s.st == nil {
+		// no port serves the torn-tail facts: none without a Store
+	} else if facts, err := s.st.TornTails(); err == nil {
 		ids := make([]int64, 0, len(facts))
 		for _, t := range facts {
 			ids = append(ids, t.File)
@@ -1987,7 +2064,9 @@ func (s *Settler) refresh(ctx context.Context, groups map[string]*conv, live map
 	s.mu.Lock()
 	s.gauges = ng
 	s.mu.Unlock()
-	s.refreshRemovalGaugesIfDue(ctx, groups, live, now)
+	if s.st != nil { // the removal gauges read the store directly
+		s.refreshRemovalGaugesIfDue(ctx, groups, live, now)
+	}
 	s.publishGauges(now)
 }
 

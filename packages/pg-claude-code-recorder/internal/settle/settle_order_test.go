@@ -3,61 +3,32 @@ package settle_test
 import (
 	"context"
 	"fmt"
-	"io"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/clock"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/copier"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/parser"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/scope"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/settle"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/settle/settletest"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/sources"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/testkit/storetpl"
 )
 
-// The shell effect-log order tests. Each builds the Settler over a temporary
-// real store and Copier only because settle.New needs a concrete *store.Store
-// and *copier.Copier; every port the test asserts on is a settletest fake or
-// recorder, and nothing is asserted against the real store. They are the two
-// settle tests that keep a real store in the short term; they move to pure
-// fakes once Config.Store is optional.
+// The shell effect-log order tests. Each builds the Settler over the fake
+// world with no Store, no Copier and no Parser: every port is a settletest fake
+// or recorder, and the test touches no real store, copier, parser or file.
 
 const orderSess = "0a1b2c3d-0000-4000-8000-000000000001"
 
 var orderT0 = time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
 
-// orderClone is a copier.ClonePolicy that copies bytes; it makes the copier
-// report clone mode.
-type orderClone struct{ ok bool }
+const (
+	orderFile   = int64(1)
+	orderGen    = 1
+	orderOffset = int64(312)
+)
 
-func (c orderClone) Probe(string, string) (bool, string) { return c.ok, "test" }
-func (orderClone) Clone(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
-}
-func (orderClone) PrivateSize(string) (int64, error) { return 0, nil }
-
-// orderEnv is a held session of one ingested, parsed transcript, ready for a
-// forced re-check, with every port of the Settler a settletest recorder.
+// orderEnv is a held session of one transcript, ready for a forced re-check,
+// with every port of the Settler a settletest recorder.
 type orderEnv struct {
 	sett    *settle.Settler
 	log     *settletest.EffectLog
@@ -66,65 +37,15 @@ type orderEnv struct {
 	archive *settletest.ArchiveRecorder
 }
 
-// orderStoreOpts are the options of the temporary real store settle.New needs;
-// each test opens it in its own body and hands it, with its directory, to
-// newOrderEnv.
-var orderStoreOpts = store.Options{NoCloseStats: true}
-
-func newOrderEnv(t *testing.T, root string, st *store.Store, cloneMode bool) *orderEnv {
+func newOrderEnv(t *testing.T, cloneMode bool) *orderEnv {
 	t.Helper()
-	claude := filepath.Join(root, "claude")
-	rel := "projects/example-project/" + orderSess + ".jsonl"
-	if err := os.MkdirAll(filepath.Dir(filepath.Join(claude, rel)), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	var body string
-	for i := 1; i <= 3; i++ {
-		body += fmt.Sprintf(`{"type":"user","uuid":"u%d","sessionId":%q,"timestamp":"2026-10-29T20:00:%02dZ","cwd":"/example/work","message":{"role":"user","content":"example message %d"}}`+"\n", i, orderSess, i, i)
-	}
-	orig := filepath.Join(claude, rel)
-	if err := os.WriteFile(orig, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	orig := "/example/claude/projects/example-project/" + orderSess + ".jsonl"
 	old := orderT0.Add(-48 * time.Hour)
-	if err := os.Chtimes(orig, old, old); err != nil {
-		t.Fatal(err)
-	}
-
 	clk := clock.NewFake(orderT0)
-	o := obs.New(nil)
-	ccfg := copier.Config{Store: st, Scope: scope.New(claude, ""), Clock: clk, Clone: orderClone{ok: cloneMode}, Obs: o, JSONRetries: 1, JSONRetryDelay: time.Millisecond}
-	cp, err := copier.New(ccfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	prs := parser.New(parser.Config{Store: st, Sources: sources.All(), ClaudeDir: claude, Obs: o, Clock: clk})
-	res, err := cp.Ingest(orig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	prs.Notify(res.File)
-	if err := prs.Drain(); err != nil {
-		t.Fatal(err)
-	}
-	if err := prs.ParseAll(); err != nil {
-		t.Fatal(err)
-	}
 
-	// Mirror the ingested file and its generation into the fake world, so the
-	// ledger reads of the shell come from the fake.
-	sf, err := st.File(res.File)
-	if err != nil {
-		t.Fatal(err)
-	}
-	gens, err := st.Generations(res.File)
-	if err != nil || len(gens) != 1 {
-		t.Fatalf("generations = %v, %v", gens, err)
-	}
-	g := gens[0]
 	world := settletest.NewFakeWorld()
-	world.PlaceFile(orderSess, settle.FileRow{ID: sf.ID, Source: sf.Source, Mode: sf.Mode, LastSize: sf.LastSize, State: "ok", Paths: []string{orig}})
-	world.PutGeneration(settle.GenRow{File: g.File, Gen: g.Gen, Method: g.Method, Reason: g.Reason, CopyOffset: g.CopyOffset, ParseOffset: g.ParseOffset, TailHash: g.TailHash, TailLen: g.TailLen})
+	world.PlaceFile(orderSess, settle.FileRow{ID: orderFile, Source: "claude-transcript", Mode: "append", LastSize: orderOffset, State: "ok", Paths: []string{orig}})
+	world.PutGeneration(settle.GenRow{File: orderFile, Gen: orderGen, Method: "bytes", Reason: "first", CopyOffset: orderOffset, ParseOffset: orderOffset, TailHash: 1, TailLen: 8})
 	// The session is held since after the file's last write, so a forced
 	// re-check settles it and clears the hold first. The seeding is not part of
 	// the order under test.
@@ -136,24 +57,24 @@ func newOrderEnv(t *testing.T, root string, st *store.Store, cloneMode bool) *or
 	log := world.Log
 	archive := &settletest.ArchiveRecorder{Log: log, Commit: settle.SettledCommit{
 		Session: orderSess, At: orderT0, Method: "bytes", Manifest: []byte("{}"),
-		Ranges: []settle.RangeRec{{File: g.File, Gen: g.Gen, From: 0, To: g.CopyOffset, Seg: "000001.seg"}},
+		Ranges: []settle.RangeRec{{File: orderFile, Gen: orderGen, From: 0, To: orderOffset, Seg: "000001.seg"}},
 	}}
 	if cloneMode {
 		archive.Commit.Method = "clone"
 		archive.Commit.Ranges = nil
-		archive.Commit.Clones = map[settle.FileGen]string{{File: g.File, Gen: g.Gen}: "clone.tmp"}
+		archive.Commit.Clones = map[settle.FileGen]string{{File: orderFile, Gen: orderGen}: "clone.tmp"}
 	}
 	sett := settle.New(settle.Config{
-		Store: st, Copier: cp, Parser: prs, Clock: clk, Obs: o, ClaudeDir: claude,
-		After: 24 * time.Hour, Recheck: time.Hour, MinFreeBytes: 1 << 30, MaxLineBytes: 1 << 20,
+		Clock: clk, Obs: obs.New(nil), ClaudeDir: "/example/claude", CloneMode: cloneMode,
+		After: 24 * time.Hour, Recheck: time.Hour, MaxLineBytes: 1 << 20,
 		Live:          func() (map[string]bool, error) { return map[string]bool{}, nil },
 		Book:          world,
 		Files:         world,
-		Quiet:         &settletest.QuietRecorder{Log: log, NewestAt: old, Size: g.CopyOffset, SizeOK: true, Tail: true},
+		Quiet:         &settletest.QuietRecorder{Log: log, NewestAt: old, Size: orderOffset, SizeOK: true, Tail: true},
 		ArchiveWriter: archive,
 		CopyRemover:   &settletest.RemoverRecorder{Log: log},
 	})
-	return &orderEnv{sett: sett, log: log, file: g.File, offset: g.CopyOffset, archive: archive}
+	return &orderEnv{sett: sett, log: log, file: orderFile, offset: orderOffset, archive: archive}
 }
 
 func (e *orderEnv) settle(t *testing.T) settle.Outcome {
@@ -171,14 +92,7 @@ func (e *orderEnv) settle(t *testing.T) settle.Outcome {
 func orderAt(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 func TestSettleShellOrder_Bytes(t *testing.T) {
-	root := t.TempDir()
-	storetpl.Prepare(t, filepath.Join(root, "state"), orderStoreOpts)
-	st, err := store.Open(filepath.Join(root, "state"), orderStoreOpts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = st.Close() })
-	e := newOrderEnv(t, root, st, false)
+	e := newOrderEnv(t, false)
 	e.settle(t)
 	f := fmt.Sprint(e.file)
 	want := []settletest.Call{
@@ -197,14 +111,7 @@ func TestSettleShellOrder_Bytes(t *testing.T) {
 }
 
 func TestSettleShellOrder_Clone(t *testing.T) {
-	root := t.TempDir()
-	storetpl.Prepare(t, filepath.Join(root, "state"), orderStoreOpts)
-	st, err := store.Open(filepath.Join(root, "state"), orderStoreOpts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = st.Close() })
-	e := newOrderEnv(t, root, st, true)
+	e := newOrderEnv(t, true)
 	e.settle(t)
 	f := fmt.Sprint(e.file)
 	want := []settletest.Call{
@@ -224,14 +131,7 @@ func TestSettleShellOrder_Clone(t *testing.T) {
 
 	// A clone settle that the archive writer discards returns (false, nil) and
 	// calls no port after WriteArchive.
-	droot := t.TempDir()
-	storetpl.Prepare(t, filepath.Join(droot, "state"), orderStoreOpts)
-	dst, err := store.Open(filepath.Join(droot, "state"), orderStoreOpts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = dst.Close() })
-	d := newOrderEnv(t, droot, dst, true)
+	d := newOrderEnv(t, true)
 	d.archive.Commit = settle.SettledCommit{Discarded: true}
 	out, err := d.sett.Recheck(orderSess)
 	if err != nil {
@@ -243,5 +143,31 @@ func TestSettleShellOrder_Clone(t *testing.T) {
 	calls := d.log.Snapshot()
 	if last := calls[len(calls)-1]; last.Port != "ArchiveWriter" || last.Method != "WriteArchive" {
 		t.Fatalf("last call = %v, want WriteArchive", last)
+	}
+}
+
+// A Settler built with no Store, over the fake world, completes a Tick: the
+// startup stage scan, the group build from AllFiles, the prefilter and the
+// refresh all read the fake ledger.
+func TestTickWithNoStoreReadsTheFakeLedger(t *testing.T) {
+	e := newOrderEnv(t, false)
+	if err := e.sett.Recover(); err != nil {
+		t.Fatalf("Recover with no store = %v, want nil", err)
+	}
+	stats, err := e.sett.Tick()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.Examined != 1 {
+		t.Fatalf("Examined = %d, want 1 (the one session of the fake world)", stats.Examined)
+	}
+	counts, _, ok := e.sett.LastCounts()
+	// The held session is due for its recheck, passes it over the fake reads and
+	// settles through the recorders.
+	if !ok || counts[settle.StageSettled] != 1 || stats.SettledNow != 1 {
+		t.Fatalf("LastCounts = %v, %v, stats = %+v; want one session settled from the fake ledger", counts, ok, stats)
+	}
+	if got := e.log.Snapshot(); len(got) == 0 || got[len(got)-1].Method != "RemoveCopies" {
+		t.Fatalf("effect log = %v, want a byte settle ending in RemoveCopies", got)
 	}
 }

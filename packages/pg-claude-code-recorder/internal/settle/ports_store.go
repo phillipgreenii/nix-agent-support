@@ -266,3 +266,26 @@ func (d *storeDir) FilesOf(session string) ([]FileRow, error) {
 }
 
 func (d *storeDir) SessionsOfFile(file int64) ([]string, error) { return d.st.SessionsOfFile(file) }
+
+func (d *storeDir) AllFiles() ([]FileRow, error) {
+	fs, err := d.st.AllFiles()
+	if err != nil {
+		return nil, err
+	}
+	if len(fs) == 0 {
+		return nil, nil
+	}
+	ids := make([]int64, len(fs))
+	for i, f := range fs {
+		ids[i] = f.ID
+	}
+	paths, err := d.st.CurrentPathsByIDs(ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]FileRow, len(fs))
+	for i, f := range fs {
+		out[i] = fileRowOf(f, paths[f.ID])
+	}
+	return out, nil
+}

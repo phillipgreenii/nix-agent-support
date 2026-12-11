@@ -307,3 +307,26 @@ func (f *FakeWorld) SessionsOfFile(file int64) ([]string, error) {
 	sort.Strings(out)
 	return out, nil
 }
+
+// AllFiles returns every placed file with its current paths, in file id order.
+func (f *FakeWorld) AllFiles() ([]settle.FileRow, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	ids := make([]int64, 0, len(f.files))
+	for id := range f.files {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	var out []settle.FileRow
+	for _, id := range ids {
+		ff := f.files[id]
+		row := ff.row
+		row.Paths = nil
+		for p := range ff.paths {
+			row.Paths = append(row.Paths, p)
+		}
+		sort.Strings(row.Paths)
+		out = append(out, row)
+	}
+	return out, nil
+}
