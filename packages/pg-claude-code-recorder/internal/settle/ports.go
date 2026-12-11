@@ -167,6 +167,12 @@ type ConvFiles struct {
 	Session string
 	Files   []FileRow
 	Rel     map[int64]string // file id to relative path
+
+	// hm memoizes the copy hashes of this settle and now is its time; both are
+	// set by the shell for the real adapter, which shares the check's hashes and
+	// stamps the commit with the pass's time. A fake ignores them.
+	hm  map[hashKey]uint64
+	now time.Time
 }
 
 // RangeRec is one archived byte range of one generation.
@@ -188,6 +194,20 @@ type SettledCommit struct {
 	// Clones is the temporary clone path per generation in clone mode, the
 	// input of ReplaceCopy; never persisted.
 	Clones map[FileGen]string
+	// Discarded is set by the real WriteArchive in clone mode at each of its
+	// three no-error discard exits: the shell then returns (false, nil) and
+	// calls no port after WriteArchive. Never persisted.
+	Discarded bool
+	// clonePriv is the private-size figures the real adapter measured for the
+	// clones; WriteCloneManifest reports them after the replacements, as the
+	// settle always has. Unexported, so a fake never sets it.
+	clonePriv []clonePriv
+}
+
+// clonePriv is the private size of one preserved copy and of its clone.
+type clonePriv struct {
+	file                  int64
+	privBefore, privAfter int64
 }
 
 // RemovedCommit is what CommitRemoved writes: one atomic full flush.

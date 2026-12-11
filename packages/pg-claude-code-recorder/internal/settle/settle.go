@@ -154,8 +154,7 @@ type Config struct {
 	Files FileDirectory
 	Quiet QuietFacts
 	// ArchiveWriter and CopyRemover are optional effect-port overrides for
-	// tests; nil CopyRemover means the real adapter over Copier. A nil
-	// ArchiveWriter stays nil until the real WriteArchive exists.
+	// tests; nil means the real adapter over Store and Copier.
 	ArchiveWriter ArchiveWriter
 	CopyRemover   CopyRemover
 	Parser        Parser
@@ -400,6 +399,9 @@ func New(cfg Config) *Settler {
 		s.quiet = NewRunLockQuietFacts(cfg.Store, cfg.Copier, cfg.Mtime, func() map[int64]int64 { return s.seen }, s.fileByID)
 	}
 	s.archive, s.remover = cfg.ArchiveWriter, cfg.CopyRemover
+	if s.archive == nil {
+		s.archive = NewStoreArchiveWriter(cfg.Store, cfg.Copier, ArchiveDeps{Parser: cfg.Parser, Obs: cfg.Obs, Hooks: cfg.Hooks, Clock: cfg.Clock, Free: cfg.Free})
+	}
 	if s.remover == nil {
 		s.remover = NewStoreCopyRemover(cfg.Store, cfg.Copier)
 	}
@@ -1388,8 +1390,13 @@ func hashFile(path string) (uint64, int64, error) {
 
 // hashOriginal hashes the file at path in full.
 func (s *Settler) hashOriginal(path string) (uint64, int64, error) {
-	if h := s.cfg.Hooks.OnHash; h != nil {
-		h(path)
+	return hashOriginalVia(s.cfg.Hooks.OnHash, path)
+}
+
+// hashOriginalVia is hashOriginal with the OnHash hook given.
+func hashOriginalVia(onHash func(string), path string) (uint64, int64, error) {
+	if onHash != nil {
+		onHash(path)
 	}
 	return hashFile(path)
 }
@@ -1404,21 +1411,27 @@ type hashKey struct {
 // hashCopy hashes the first n bytes of a copy's generation read through the
 // pointer. openErr is the pointer's open error; readErr the hash's.
 func (s *Settler) hashCopy(c *conv, file int64, gen int, n int64) (h uint64, openErr, readErr error) {
+	return hashCopyVia(s.st, s.cfg.Hooks.OnHash, c.hm, file, gen, n)
+}
+
+// hashCopyVia is hashCopy over a store, the OnHash hook and the memo hm (nil
+// memoizes nothing).
+func hashCopyVia(st *store.Store, onHash func(string), hm map[hashKey]uint64, file int64, gen int, n int64) (h uint64, openErr, readErr error) {
 	k := hashKey{file, gen, n}
-	if h, ok := c.hm[k]; ok {
+	if h, ok := hm[k]; ok {
 		return h, nil, nil
 	}
-	ptr, err := s.st.OpenPointer(file, gen)
+	ptr, err := st.OpenPointer(file, gen)
 	if err != nil {
 		return 0, err, nil
 	}
 	defer func() { _ = ptr.Close() }()
-	if hk := s.cfg.Hooks.OnHash; hk != nil {
-		hk(s.st.CopyPath(file, gen))
+	if onHash != nil {
+		onHash(st.CopyPath(file, gen))
 	}
 	h, readErr = hashReader(ptr, n)
-	if readErr == nil && c.hm != nil {
-		c.hm[k] = h
+	if readErr == nil && hm != nil {
+		hm[k] = h
 	}
 	return h, nil, readErr
 }
@@ -1627,8 +1640,7 @@ func (s *Settler) settleLocked(ctx context.Context, c *conv, now time.Time, wasH
 		// A full-hash mismatch at settle starts a new generation from byte 0 and
 		// keeps the old one (a reset entry follows); the Conversation stays Quiet.
 		for _, f := range regen {
-			orig := s.cfg.Copier.ReadOriginalPath(f)
-			if err := s.cfg.Copier.NewGenerationLocked(f, orig, "full_hash_mismatch"); err != nil {
+			if err := s.archive.NewGeneration(fileRowOf(f, nil), "full_hash_mismatch"); err != nil {
 				return out, err
 			}
 		}
@@ -1682,333 +1694,78 @@ func (s *Settler) hold(ctx context.Context, c *conv, fails []Failure, now time.T
 // registryVersions returns the registry file versions whose records name the
 // session.
 func (s *Settler) registryVersions(ctx context.Context, session string) ([]store.ManifestRegistry, error) {
-	rows, err := s.st.Read().QueryContext(ctx, pick(s.st.SessionRefReady(), registryVersionsQuery, registryVersionsQueryRef), session)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []store.ManifestRegistry
-	for rows.Next() {
-		var x store.ManifestRegistry
-		if err := rows.Scan(&x.File, &x.Version, &x.Size); err != nil {
-			return nil, err
-		}
-		out = append(out, x)
-	}
-	return out, rows.Err()
+	return registryVersionsOf(ctx, s.st, session)
 }
 
-func (s *Settler) manifest(ctx context.Context, c *conv, method string, now time.Time) (store.Manifest, error) {
-	m := store.Manifest{Session: c.session, SettledAt: now.UnixNano(), Method: method}
-	if rv, err := s.registryVersions(ctx, c.session); err == nil {
-		m.Registry = rv
-	}
-	ids := map[string]bool{}
-	files := append([]store.File(nil), c.files...)
-	sort.Slice(files, func(i, j int) bool { return c.rel[files[i].ID] < c.rel[files[j].ID] })
-	for _, f := range files {
-		mf := store.ManifestFile{Path: c.rel[f.ID], File: f.ID, Mode: f.Mode, Gen: f.CurGen}
-		if s.cfg.Parser.HasSource(f.Source) {
-			mf.Parsed, mf.ParsedBy = true, f.Source
-		}
-		if sess, err := s.st.SessionsOfFile(f.ID); err == nil {
-			mf.SessionIDs = sess
-			for _, x := range sess {
-				ids[x] = true
-			}
-		}
-		switch f.Mode {
-		case "snapshot":
-			sns, err := s.st.Snapshots(f.ID)
-			if err != nil {
-				return m, err
-			}
-			for _, sn := range sns {
-				mf.Generations = append(mf.Generations, store.ManifestGen{Gen: sn.Version, Size: sn.Size})
-			}
-			if sn, err := s.st.LatestSnapshot(f.ID); err == nil {
-				mf.Size, mf.Gen = sn.Size, sn.Version
-				mf.Hash = strconv.FormatUint(sn.Hash, 16)
-			}
-			ls := f.LastSize
-			mf.LastSize = &ls
-		default:
-			gens, err := s.st.Generations(f.ID)
-			if err != nil {
-				return m, err
-			}
-			for _, g := range gens {
-				mf.Generations = append(mf.Generations, store.ManifestGen{Gen: g.Gen, Size: g.CopyOffset})
-				if g.Gen == f.CurGen {
-					mf.Size = g.CopyOffset
-					h, openErr, herr := s.hashCopy(c, f.ID, g.Gen, g.CopyOffset)
-					if openErr != nil {
-						if g.CopyOffset == 0 {
-							continue
-						}
-						return m, openErr
-					}
-					if herr != nil {
-						return m, herr
-					}
-					mf.Hash = strconv.FormatUint(h, 16)
-				}
-			}
-		}
-		m.Files = append(m.Files, mf)
-	}
-	for k := range ids {
-		m.SessionID = append(m.SessionID, k)
-	}
-	sort.Strings(m.SessionID)
-	return m, nil
-}
-
-// writeManifestFile durably writes archives/<session>/manifest.json.
-func (s *Settler) writeManifestFile(session string, b []byte) error {
-	return writeManifestFile(s.fs, s.st, session, b)
+// convFiles is the port form of a Conversation: its files and relative paths,
+// with the memoized copy hashes of this settle and its time shared with the
+// real adapter (the fake ignores both).
+func (s *Settler) convFiles(c *conv, now time.Time) ConvFiles {
+	return ConvFiles{Session: c.session, Files: fileRowsOf(c.files), Rel: c.rel, hm: c.hm, now: now}
 }
 
 // settleBytes compresses the Conversation's copies into a new archive segment,
-// commits "settled" and deletes the covered copy bytes.
+// commits "settled" and deletes the covered copy bytes. The shell owns the
+// order: archive, commit, delete.
 func (s *Settler) settleBytes(ctx context.Context, c *conv, now time.Time) (bool, error) {
-	m, err := s.manifest(ctx, c, "bytes", now)
+	sc, err := s.archive.WriteArchive(ctx, s.convFiles(c, now), Bytes)
 	if err != nil {
 		return false, err
 	}
-	mb, err := json.Marshal(m)
-	if err != nil {
-		return false, err
-	}
-	prev, _, err := s.st.SettledOf(c.session)
-	if err != nil {
-		return false, err
-	}
-	seg := store.SegName(prev.Seq + 1)
-	var items []store.SegItem
-	var ranges []store.RangeRec
-	var closers []*store.Pointer
-	defer func() {
-		for _, p := range closers {
-			_ = p.Close()
-		}
-	}()
-	add := func(f store.File, gen int, size int64) error {
-		from := s.st.ArchivedTo(f.ID, gen)
-		if size <= from {
-			return nil
-		}
-		p, err := s.st.OpenPointer(f.ID, gen)
-		if err != nil {
-			return err
-		}
-		closers = append(closers, p)
-		items = append(items, store.SegItem{File: f.ID, Gen: gen, From: from, To: size, Src: p})
-		ranges = append(ranges, store.RangeRec{File: f.ID, Gen: gen, From: from, To: size, Seg: seg})
-		return nil
-	}
-	for _, f := range c.files {
-		if f.Mode == "snapshot" {
-			sns, err := s.st.Snapshots(f.ID)
-			if err != nil {
-				return false, err
-			}
-			for _, sn := range sns {
-				if err := add(f, sn.Version, sn.Size); err != nil {
-					return false, err
-				}
-			}
-			continue
-		}
-		gens, err := s.st.Generations(f.ID)
-		if err != nil {
-			return false, err
-		}
-		for _, g := range gens {
-			if err := add(f, g.Gen, g.CopyOffset); err != nil {
-				return false, err
-			}
-		}
-	}
-	// Registry versions are keyed by session and go into that session's archive;
-	// their stored bytes stay where they are (the registry file is no one's).
-	for _, rv := range m.Registry {
-		from := s.st.ArchivedTo(rv.File, rv.Version)
-		if rv.Size <= from {
-			continue
-		}
-		p, err := s.st.OpenPointer(rv.File, rv.Version)
-		if err != nil {
-			return false, err
-		}
-		closers = append(closers, p)
-		items = append(items, store.SegItem{File: rv.File, Gen: rv.Version, From: from, To: rv.Size, Src: p})
-		ranges = append(ranges, store.RangeRec{File: rv.File, Gen: rv.Version, From: from, To: rv.Size, Seg: seg})
-	}
-	if err := s.writeManifestFile(c.session, mb); err != nil {
-		return false, err
-	}
-	if len(items) > 0 {
-		res, err := store.WriteSegmentFile(s.fs, s.st.SegDir(c.session), seg, mb, items)
-		if err != nil {
-			s.cfg.Obs.NoteNoSpace(obs.OpArchive, err, "", s.freeBytesStr())
-			return false, err
-		}
-		s.cfg.Obs.Event(obs.EvArchiveWritten, "session", c.session, "segment", seg, "bytes", strconv.FormatInt(res.Size, 10), "ranges", strconv.Itoa(len(ranges)))
-	}
-	val, _ := json.Marshal(store.SettleRec{Manifest: mb, Ranges: ranges})
-	if err := s.st.CommitFullCtx(ctx, &store.Rec{T: store.TSettle, At: now.UnixNano(), Session: c.session, Method: "bytes", Val: string(val)}); err != nil {
+	if err := s.book.CommitSettled(ctx, sc); err != nil {
 		return false, err
 	}
 	faults.At("settle.after-commit")
 	if h := s.cfg.Hooks.BeforeDelete; h != nil {
 		h(c.session)
 	}
-	return true, s.reclaim(c, ranges)
+	return true, s.remover.RemoveCopies(ctx, coveredOf(c, sc.Ranges))
 }
 
-func (s *Settler) reclaim(c *conv, ranges []store.RangeRec) error {
-	byID := map[int64]store.File{}
+// coveredOf is the FileGen of each archived range in range order, duplicates
+// kept, without a generation of a file that is not among the Conversation's.
+func coveredOf(c *conv, ranges []RangeRec) []FileGen {
+	byID := map[int64]bool{}
 	for _, f := range c.files {
-		byID[f.ID] = f
+		byID[f.ID] = true
 	}
-	for i, r := range ranges {
-		f, ok := byID[r.File]
-		if !ok {
-			continue
-		}
-		if err := s.cfg.Copier.ReclaimLocked(f, r.Gen); err != nil {
-			return err
-		}
-		if i == 0 {
-			faults.At("settle.partial-delete")
+	var out []FileGen
+	for _, r := range ranges {
+		if byID[r.File] {
+			out = append(out, FileGen{File: r.File, Gen: r.Gen})
 		}
 	}
-	return nil
+	return out
 }
 
 // settleClone re-clones each append file from its Claude original after the
 // full-hash check, re-hashes the clone before it replaces the preserved copy,
 // and commits "settled". A write that lands between the check and the clone
 // (the clone is longer than the committed offset, or the original no longer
-// matches) discards the clones and leaves the Conversation Quiet.
+// matches) discards the clones and leaves the Conversation Quiet. The shell
+// owns the order: archive, replace each copy, manifest file, commit.
 func (s *Settler) settleClone(ctx context.Context, c *conv, now time.Time) (bool, error) {
-	type cl struct {
-		f   store.File
-		g   store.Generation
-		tmp string
-		// privBefore and privAfter are the private sizes of the preserved copy and
-		// of its clone; known is false when the platform cannot report them.
-		privBefore, privAfter int64
-		known                 bool
+	sc, err := s.archive.WriteArchive(ctx, s.convFiles(c, now), Clone)
+	if err != nil {
+		return false, err
 	}
-	var clones []cl
-	discard := func(why string, file int64) {
-		for _, x := range clones {
-			_ = s.fs.Remove(x.tmp)
-		}
-		s.cfg.Obs.Event(obs.EvSettleDiscarded, "session", c.session, "file", strconv.FormatInt(file, 10), "reason", why)
+	if sc.Discarded {
+		return false, nil
 	}
-	policy := s.cfg.Copier.ClonePolicy()
 	for _, f := range c.files {
-		if f.Mode != "append" || f.CurGen == 0 {
+		tmp, ok := sc.Clones[FileGen{File: f.ID, Gen: f.CurGen}]
+		if !ok {
 			continue
 		}
-		orig := s.cfg.Copier.ReadOriginalPath(f)
-		if orig == "" {
-			continue
-		}
-		g, err := s.st.Generation(f.ID, f.CurGen)
-		if err != nil {
-			return false, err
-		}
-		if g.CopyOffset == 0 {
-			continue
-		}
-		if h := s.cfg.Hooks.BeforeClone; h != nil {
-			h(f.ID)
-		}
-		want, openErr, herr := s.hashCopy(c, f.ID, g.Gen, g.CopyOffset)
-		if openErr != nil {
-			return false, openErr
-		}
-		if herr != nil {
-			return false, herr
-		}
-		tmp := s.st.CopyPath(f.ID, g.Gen) + ".tmp"
-		_ = s.fs.Remove(tmp)
-		if err := policy.Clone(orig, tmp); err != nil {
-			discard("clone failed: "+err.Error(), f.ID)
-			return false, nil
-		}
-		x := cl{f: f, g: g, tmp: tmp}
-		if b, berr := policy.PrivateSize(s.st.CopyPath(f.ID, g.Gen)); berr == nil {
-			if a, aerr := policy.PrivateSize(tmp); aerr == nil {
-				x.privBefore, x.privAfter, x.known = b, a, true
-			}
-		}
-		clones = append(clones, x)
-		fi, err := os.Stat(tmp)
-		if err != nil {
-			return false, err
-		}
-		if fi.Size() != g.CopyOffset {
-			discard(fmt.Sprintf("clone is %d bytes, committed offset %d", fi.Size(), g.CopyOffset), f.ID)
-			return false, nil
-		}
-		got, _, herr := s.hashOriginal(tmp)
-		if herr != nil {
-			return false, herr
-		}
-		if got != want {
-			discard("clone differs from the preserved copy", f.ID)
-			return false, nil
-		}
-		tf, err := s.fs.OpenFile(tmp, os.O_RDWR, 0)
-		if err != nil {
-			return false, err
-		}
-		err = fsx.FullSync(tf)
-		_ = tf.Close()
-		if err != nil {
-			return false, err
-		}
-		fsx.Mark(s.fs, "readback")
-		faults.At("settle.after-temp")
-	}
-	if len(clones) > 0 {
-		if err := fsx.FullSyncDir(s.fs, filepath.Dir(clones[0].tmp)); err != nil {
-			return false, err
-		}
-	}
-	for _, x := range clones {
-		if err := s.cfg.Copier.ReplaceCopyLocked(x.f, x.g.Gen, x.tmp); err != nil {
+		if err := s.archive.ReplaceCopy(fileRowOf(f, nil), f.CurGen, tmp); err != nil {
 			return false, err
 		}
 	}
 	faults.At("settle.after-rename")
-	for _, x := range clones {
-		if !x.known {
-			continue
-		}
-		s.cfg.Obs.Reg.Add(obs.MSettleCloneBefore, nil, float64(x.privBefore))
-		s.cfg.Obs.Reg.Add(obs.MSettleCloneAfter, nil, float64(x.privAfter))
-		s.cfg.Obs.Event(obs.EvSettleClonePriv, "session", c.session, "file", strconv.FormatInt(x.f.ID, 10),
-			"before_bytes", strconv.FormatInt(x.privBefore, 10), "after_bytes", strconv.FormatInt(x.privAfter, 10))
-	}
-	m, err := s.manifest(ctx, c, "clone", now)
-	if err != nil {
+	if err := s.archive.WriteCloneManifest(ctx, sc); err != nil {
 		return false, err
 	}
-	mb, err := json.Marshal(m)
-	if err != nil {
-		return false, err
-	}
-	if err := s.writeManifestFile(c.session, mb); err != nil {
-		return false, err
-	}
-	val, _ := json.Marshal(store.SettleRec{Manifest: mb})
-	if err := s.st.CommitFullCtx(ctx, &store.Rec{T: store.TSettle, At: now.UnixNano(), Session: c.session, Method: "clone", Val: string(val)}); err != nil {
+	if err := s.book.CommitSettled(ctx, sc); err != nil {
 		return false, err
 	}
 	faults.At("settle.after-commit")

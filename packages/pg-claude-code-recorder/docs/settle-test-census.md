@@ -127,14 +127,14 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 134 |
+| default | 142 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 197 |
+| total | 205 |
 
-Real count (live, every test function): 161
+Real count (live, every test function): 168
 
 ### Destination breakdown (baseline rows)
 
@@ -358,6 +358,15 @@ unclassified: 0
 | 3 fake world, effect log          | 196 (default 133, integration 56, crashsweep 4, lockorder 2, soak 1) | 133       | 160         | 160        | 0     | 0          | 3           | 11            | 11            | 20.64 s (baseline not re-run)                 | 147.16 s (baseline not re-run)                 | 60.24 (plain), 54.77 (-race)                                                                |
 | 4a QuietFacts, evaluate shell     | 197 (default 134, integration 56, crashsweep 4, lockorder 2, soak 1) | 134       | 160         | 161        | 0     | 1          | 1           | 11            | 11            | 55.08 s (settle package; baseline not re-run) | 236.26 s (settle package; baseline not re-run) | about 82 (84.71 at the end of the runs; plain and -race ran at the same time as other jobs) |
 | 4b-i effect adapters, check, hold | 199 (default 136, integration 56, crashsweep 4, lockorder 2, soak 1) | 136       | 161         | 161        | 0     | 0          | 2           | -             | -             | 9.23 s (settle package; baseline not re-run)  | 26.22 s (settle package; baseline not re-run)  | about 64 at the start of the -race run (plain run not recorded)                             |
+| 4b-ii WriteArchive, settle shell  | 205 (default 142, integration 56, crashsweep 4, lockorder 2, soak 1) | 142       | 161         | 168        | 0     | 2          | 0           | -             | -             | 28.08 s (settle package; baseline not re-run) | 76.42 s (settle package; baseline not re-run)  | about 120 (host load named in the dispatch; not sampled at the start of the runs)           |
+
+4b-ii count note: real_before is the previous row's real_after (161), but the live census of this
+packet's starting tree (HEAD before the change, run with -stdout) already read default 140, total 203
+and a real count of 166, so the previous rows were stale by 4 unit-tier tests and 5 real tests before this
+packet added anything. The packet adds the two order tests (TestSettleShellOrder_Bytes and
+TestSettleShellOrder_Clone, both added_real, the clone one also checking the discarded exit in a second
+Settler); the live census after the change is real 168 = 166 + 2, so real_after is the live figure and
+real_before + added_real (163) does not equal it only because of that earlier drift.
 
 4a batch-read decision: the settled prefilter is the only place that reads ledger data in one read
 transaction (wake and the counts already read per call), and an integration test pins it to exactly one
