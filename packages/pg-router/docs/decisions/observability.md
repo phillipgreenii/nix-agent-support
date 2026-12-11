@@ -485,6 +485,22 @@ source's attempt is observed:
   alert for a sustained backoff, registered with pg-router-probe in the deployment repo. The 0.7 average
   (not a plain `== 1`) is deliberate: the real episode skipped 47 to 60 of every 60 ticks, so the gauge
   flaps.
+- **The host-load backoff gate is replaced by per-role level requirements** (2026-12-08, addendum to
+  the 2026-11-12 entry above, which stands as written). Measured that day: the gate skipped 2,686
+  producer ticks (the longest run 253 ticks, about 42 minutes), left `pr-changes` and
+  `desk-pr-annotations` unpolled for 20 to 37 minutes, and put the PR lane queue wait at a median of
+  1,016 s and a p90 of 1,673 s, because the gate skips every pull source and every timer and exempts
+  none. The operator ruled (Phillip, 2026-12-08): "round up for the gates. ie use load 88 instead of
+  44." and "triagers should not have a cpu limit on them." The deployment therefore turns the gate
+  off (a threshold of 0 or less disables it, and `pg_router_producer_load_backoff` then reads a
+  constant 0) and gates the one slow source, `desk-issue-changes` (13 s average, p95 35.5 s), through
+  a level requirement: its only consuming role, `issue-decider`, requires `cpu >= OK`. A source whose
+  consuming role has an unmet level requirement is not polled and counts as paused, not failed, and
+  the role accrues `pg_router_requirement_blocked_seconds_total`. While the gate is on, a rule that
+  waits on a router poll **MUST** carry the gauge exemption; where a source can be held by a role's
+  level requirement, the rule **MUST** carry the requirement-blocked accrual exemption keyed to that
+  role (`issue-decider` for rules that wait on `desk-issue-changes`). Once the gate is gone only the
+  accrual form exists.
 
 **Bounds.** `source` is config-bounded; the new `reason` value is a fixed constant. The gauge and
 histogram add one series per source (the histogram 14 buckets). No argv, load or elapsed becomes a

@@ -451,6 +451,11 @@ Host-load backoff decisions (every rule that waits on a pg-router poll). pg-rout
 - `pg-desk-sources-stale`: exempt (same as `pg-desk-sync-stale`): every source is refreshed by a producer poll.
 - Not changed, as their signals do not depend on a poll: `pg-desk-watched-source-not-observed` (24 hour bound), the failure-count rules, `pg-desk-pr-hydrate-dead-man` and the sweep rules.
 
+Two exemption forms exist, and which one a rule carries depends on whether the gate is on:
+
+- **Gauge form** (`unless on() (B)` above): while the backoff gate is on, a rule that waits on a router poll **MUST** carry it. The gate may be disabled by configuration (threshold 0 or less), and then the gauge is a constant 0 and the gauge form exempts nothing.
+- **Requirement-blocked accrual form**: where a source can be held by a role's level requirement, the rule **MUST** carry an exemption keyed to that role, so a held (paused, not failed) source is not read as a stall. For every rule that waits on `desk-issue-changes` the role is `issue-decider`, whose `cpu >= OK` requirement holds that source. With `A` = `sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0`, the form is `unless on() (A)`, and in the orphan-read-lag shape both branches that carry `B` take `A` instead, so the exemption never turns into NoData. Once the gate is gone only this accrual form exists.
+
 Each exempted rule has promtool cases under `grafana/alerting/rule-tests/` for a backoff-grown signal that stays quiet and a signal that fires once the window has passed. The backoff itself is reported once by `pg-router-producer-load-backoff`.
 
 `pg-desk-focus-pending-beads-age` is suppressed while the lane mode is not `apply`: its expression ends\nin `and on() (pg_desk_pr_lane_mode{mode="apply"} == 1)`, so with the lane in `off` or `plan` mode, or with\nno lane-mode series at all, the whole result is empty and the rule stays Normal. In those modes nothing\nmints a focus bead by design, and `pg-desk doctor` keeps reporting the unminted selections.\n\nThe lag threshold of `pg-desk-focus-consumer-lag` is provisional: the design does not fix it, and

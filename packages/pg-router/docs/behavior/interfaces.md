@@ -759,7 +759,8 @@ sequenceDiagram
     with a success always intervening, which `source_failures` alone cannot (`DEC-OBS-4`);
   - **producer_load_backoff** — gauge: **1** while the core's most recent **producer tick** was
     **skipped because host load was above the load-backoff threshold** (`PG_ROUTER_LOAD_BACKOFF_THRESHOLD`),
-    else **0**; it starts at 0. On a skipped tick **no pull source is polled**, so a **load-backoff skip
+    else **0**; it starts at 0. The gate **MAY** be disabled by configuration (a threshold of 0 or
+    less); with it disabled no tick is ever skipped for load and the gauge is a constant **0**. On a skipped tick **no pull source is polled**, so a **load-backoff skip
     is neither a success nor a deliberate pause**: every source's **source_last_success_age** grows
     together though nothing failed. This gauge is how an observer tells that single cause from per-source
     failure: a watcher of the persistent-failure signal **MUST** stand aside for a source while the gauge

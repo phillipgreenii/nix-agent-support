@@ -777,7 +777,10 @@ overall rule; the invariants below state the parts.
   level-source queries **MUST** be exempt from every level, from `router` pause, from the log
   soft-halt, from a full or unwritable log, and from load backoff: the sensors are what report that
   load. Level-source pulls **MUST** run concurrently under their own deadlines in a pass of their
-  own, so one hung probe delays neither another sensor nor dispatch.
+  own, so one hung probe delays neither another sensor nor dispatch. The load-backoff gate **MAY** be
+  disabled by configuration (a threshold of 0 or less); with it disabled the `producer_load_backoff`
+  gauge is a constant 0 and no tick is skipped for load. A source whose consuming role has an unmet
+  level requirement **MUST NOT** be polled and **MUST** count as paused, not failed.
 - **`INV-LVL-4`** <!-- uuid: 803f9b06-4390-4ff0-8e0f-6634bc5c8dfa --> — **A level-source query's output is diverted to level
   ingest** before it can be enqueued; it never reaches the queue, so the orphan-producer rule, dedupe,
   retention and the unconsumed-expiry metrics do not apply to it.
