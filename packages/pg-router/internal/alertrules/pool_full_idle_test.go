@@ -20,14 +20,12 @@ func TestPoolFullIdleRule(t *testing.T) {
 	}
 	for _, need := range []string{
 		"for: 15m",
-		"noDataState: OK",
-		"execErrState: Error",
+
 		"severity: warning",
-		"condition: C",
+
 		"params: [0]",
 		"type: gt",
-		"reducer: last",
-		"from: 900",
+
 		"{{ $labels.pool }}",
 		"{{ $labels.role }}",
 		"ccpool --pool ~/.local/state/{{ $labels.pool }} list --json",

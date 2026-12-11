@@ -1,0 +1,105 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-source-persistent-failure alert, added with the calendar
+# trigger. Run by the flake check test-pg-router-alert-rules (check-alert-rules.sh), which wraps
+# the rule's refId A as `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for: 5m` and labels.
+#
+# What this proves: a daily calendar source reports pg_router_source_expected_interval_seconds
+# 86400 (the largest gap between its slots), so a success age of 3 h is below the threshold
+# clamp_min(3 * 86400, 1800) and the alert does NOT fire. The second case is the negative
+# control: the same age against the 10 s poll interval that a calendar source used to be given
+# trips the 30 minute floor and fires, which is the trap the interval fix removes.
+#
+# Time model: scraped every 30s; 3 h = 10800 s of success age, held constant.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a daily source with expected interval 86400 s and success age 3 h does not fire
+    interval: 30s
+    input_series:
+      - series: pg_router_source_last_success_age_seconds{source="daily-scan",job="pg-router"}
+        values: "10800x240"
+      - series: pg_router_source_expected_interval_seconds{source="daily-scan",job="pg-router"}
+        values: "86400x240"
+    promql_expr_test:
+      - expr: count((pg_router_source_last_success_age_seconds > on(source) clamp_min(3 * pg_router_source_expected_interval_seconds, 1800) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) > 0)
+        eval_time: 60m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts: []
+  - name: the same source with the 10 s poll interval substituted fires (negative control)
+    interval: 30s
+    input_series:
+      - series: pg_router_source_last_success_age_seconds{source="daily-scan",job="pg-router"}
+        values: "10800x240"
+      - series: pg_router_source_expected_interval_seconds{source="daily-scan",job="pg-router"}
+        values: "10x240"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts:
+          - exp_labels:
+              source: daily-scan
+              severity: warning
+              rule_uid: pg-router-source-persistent-failure
+            exp_annotations:
+              title: pg-router event source has not succeeded recently (by source)
+              summary: pg-router source daily-scan has not succeeded for 3h 0m 0s of awake time
+              description: 'pg-router source daily-scan last succeeded 3h 0m 0s of awake time ago (host sleep is not counted), longer than max(3 x its expected interval, 30m) -- it is persistently failing, not a transient blip. Inspect it with: pg-router status --json | jq ''.sources[]|select(.name=="daily-scan")|.failure'' and, in Prometheus, sum by (reason)(increase(pg_router_source_failures_total{source="daily-scan"}[1h])). A pg-router pause, a log-limit halt or a host sleep does NOT trigger this rule (paused passes count as not-a-failure, and sleep is not awake time); a restart resets the clock, so a still-failing source re-alerts only after the threshold plus 5m of awake time following each restart.'
+              runbook_id: pg-router/source-persistent-failure
+              sleep_class: persistent
+    promql_expr_test: []
+  # Host-load backoff (the 2026-11-12 episode): the router skipped every producer tick for 50
+  # minutes, no source was polled, the age grew past the 1800 s floor, and the rule fired for every
+  # source. While pg_router_producer_load_backoff was set in the last 10 m the rule stands aside
+  # (pg-router-producer-load-backoff reports the one cause). Time: scraped every 30 s; the age
+  # climbs 30 s per sample for 50 m (100 samples) from 0, the gauge is 1 for the same span.
+  - name: a backoff-only stall longer than the threshold does not fire
+    interval: 30s
+    input_series:
+      - series: pg_router_source_last_success_age_seconds{source="repo-tip",job="pg-router"}
+        values: "0+30x100 3000x40"
+      - series: pg_router_source_expected_interval_seconds{source="repo-tip",job="pg-router"}
+        values: "60x140"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "1x100 0x40"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts: []
+    promql_expr_test: []
+  - name: the same age with no backoff fires (negative control, the stall is not hidden in general)
+    interval: 30s
+    input_series:
+      - series: pg_router_source_last_success_age_seconds{source="repo-tip",job="pg-router"}
+        values: "0+30x100 3000x40"
+      - series: pg_router_source_expected_interval_seconds{source="repo-tip",job="pg-router"}
+        values: "60x140"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "0x140"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: pg-router-source-persistent-failure
+        exp_alerts:
+          - exp_labels:
+              source: repo-tip
+              severity: warning
+              rule_uid: pg-router-source-persistent-failure
+            exp_annotations:
+              title: pg-router event source has not succeeded recently (by source)
+              summary: pg-router source repo-tip has not succeeded for 50m 0s of awake time
+              description: 'pg-router source repo-tip last succeeded 50m 0s of awake time ago (host sleep is not counted), longer than max(3 x its expected interval, 30m) -- it is persistently failing, not a transient blip. Inspect it with: pg-router status --json | jq ''.sources[]|select(.name=="repo-tip")|.failure'' and, in Prometheus, sum by (reason)(increase(pg_router_source_failures_total{source="repo-tip"}[1h])). A pg-router pause, a log-limit halt or a host sleep does NOT trigger this rule (paused passes count as not-a-failure, and sleep is not awake time); a restart resets the clock, so a still-failing source re-alerts only after the threshold plus 5m of awake time following each restart.'
+              runbook_id: pg-router/source-persistent-failure
+              sleep_class: persistent
+    promql_expr_test: []

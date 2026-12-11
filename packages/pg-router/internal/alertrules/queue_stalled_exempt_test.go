@@ -11,14 +11,14 @@ import (
 )
 
 // pg2-e0myo4: the pg-router-queue-stalled role join has an explicit, named exemption
-// list for runner roles (grafana/alerting/queue-stalled-exempt-roles.json). A runner
+// list for runner roles (alerting/queue-stalled-exempt-roles.json). A runner
 // (repo-verify, repo-sync) answers exit 9 "not now" and is re-offered, so a non-empty
 // queue with nothing completing is its routine, and the rule would page it. The
 // deployment's check reads the list: every (role, type) pair a daemon config binds is
 // covered by the pg_router_binding_info join or exempt here. These tests pin the list,
 // that the rule excludes exactly the listed roles, and the classification the deployment applies.
 
-const exemptFile = "../../grafana/alerting/queue-stalled-exempt-roles.json"
+const exemptFile = "../../alerting/queue-stalled-exempt-roles.json"
 
 type exemptRole struct {
 	Role      string   `json:"role"`

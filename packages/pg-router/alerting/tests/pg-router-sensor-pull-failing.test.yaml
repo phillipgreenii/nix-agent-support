@@ -1,0 +1,56 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-sensor-pull-failing alert. Run by the flake check test-pg-router-alert-rules,
+# which generates rules.yml next to this file: the Grafana rule's refId A wrapped as
+# `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for` and labels, plus a recording rule
+# `wrapped:<uid with _>` over the same expression. Every series has a 30s interval: the rule is
+# gated on 8 or more up{job="prometheus"} samples in 5m (Prometheus scrapes itself every 15s,
+# so a running host has about 20; a sleeping one has few), and a 1m interval would be too
+# sparse to hold 8 samples in 5m.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a failure ratio above 0.3 fires, one below does not, while the host is running
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_router_sensor_pull_failures_total{sensor="host-sensor",reason="deadline",job="pg-router"}
+        values: "0+2x120"
+      - series: pg_router_sensor_pull_total{sensor="host-sensor",job="pg-router"}
+        values: "0+5x120"
+      - series: pg_router_sensor_pull_failures_total{sensor="network-sensor",reason="exit",job="pg-router"}
+        values: "0+1x120"
+      - series: pg_router_sensor_pull_total{sensor="network-sensor",job="pg-router"}
+        values: "0+10x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-sensor-pull-failing
+        exp_alerts:
+          - exp_labels:
+              sensor: host-sensor
+              severity: warning
+              rule_uid: pg-router-sensor-pull-failing
+            exp_annotations:
+              title: pg-router sensor pulls are failing (by sensor)
+              summary: more than 30 percent of a pg-router sensor pulls failed over 15 minutes
+              description: 'The ratio of pg_router_sensor_pull_failures_total to pg_router_sensor_pull_total for the sensor in this alert''s sensor label stayed above 0.3 over 15 minutes. Break it down by reason (deadline, exit, malformed, rejected) with sum by (reason)(increase(pg_router_sensor_pull_failures_total[15m])) and run the sensor by hand with its --raw flag. The rule only evaluates while the host is running: it is gated on sum_over_time(up{job="prometheus"}[5m]) >= 8, so a sleeping host or a closed lid does not alert.'
+              runbook_id: pg-router/sensor-pull-failing
+              sleep_class: rate
+  - name: the same failing ratio does not fire while up{job="prometheus"} is sparse (host asleep)
+    interval: 30s
+    input_series:
+      # One sample every 10 minutes, so at most 1 in any 5m window (below the 8 needed).
+      - series: up{job="prometheus"}
+        values: "1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19"
+      - series: pg_router_sensor_pull_failures_total{sensor="host-sensor",reason="deadline",job="pg-router"}
+        values: "0+2x120"
+      - series: pg_router_sensor_pull_total{sensor="host-sensor",job="pg-router"}
+        values: "0+5x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-sensor-pull-failing
+        exp_alerts: []

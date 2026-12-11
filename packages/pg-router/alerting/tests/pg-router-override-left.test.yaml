@@ -1,0 +1,56 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-override-left alert. Run by the flake check test-pg-router-alert-rules,
+# which generates rules.yml next to this file: the Grafana rule's refId A wrapped as
+# `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for` and labels, plus a recording rule
+# `wrapped:<uid with _>` over the same expression. Every series has a 1m interval.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: an override with a lease in force for 12 hours fires, labelled with its resource
+    interval: 1m
+    input_series:
+      - series: pg_router_resource_level_override_active{resource="router",job="pg-router"}
+        values: "1x800"
+      - series: pg_router_resource_level_lease_remaining_seconds{resource="router",job="pg-router"}
+        values: "3600x800"
+    alert_rule_test:
+      - eval_time: 700m
+        alertname: pg-router-override-left
+        exp_alerts: []
+      - eval_time: 740m
+        alertname: pg-router-override-left
+        exp_alerts:
+          - exp_labels:
+              resource: router
+              severity: warning
+              rule_uid: pg-router-override-left
+            exp_annotations:
+              title: pg-router operator override left in place (by resource)
+              summary: a pg-router operator override with a lease has been in force for over 12 hours
+              description: pg_router_resource_level_override_active has been 1 for over 12 hours for the resource in this alert's resource label, on an override that has a lease. Remove it with pg-router level clear <resource> if the reason has passed. An until-cleared override has no lease and is not reported here.
+              runbook_id: pg-router/override-left
+              sleep_class: persistent
+  - name: an until-cleared override (no lease series) never fires
+    interval: 1m
+    input_series:
+      - series: pg_router_resource_level_override_active{resource="router",job="pg-router"}
+        values: "1x800"
+    alert_rule_test:
+      - eval_time: 790m
+        alertname: pg-router-override-left
+        exp_alerts: []
+  - name: a resource with no override never fires
+    interval: 1m
+    input_series:
+      - series: pg_router_resource_level_override_active{resource="disk",job="pg-router"}
+        values: "0x800"
+      - series: pg_router_resource_level_lease_remaining_seconds{resource="disk",job="pg-router"}
+        values: "3600x800"
+    alert_rule_test:
+      - eval_time: 790m
+        alertname: pg-router-override-left
+        exp_alerts: []

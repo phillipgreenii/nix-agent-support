@@ -20,14 +20,11 @@ func TestGateHeldRule(t *testing.T) {
 	}
 	for _, need := range []string{
 		"for: 30m",
-		"noDataState: OK",
-		"execErrState: Error",
+
 		"severity: warning",
-		"condition: C",
+
 		"params: [0]",
 		"type: gt",
-		"reducer: last",
-		"from: 1800",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("gate-held rule lost %q", need)
@@ -65,7 +62,7 @@ func TestGateHeldIsWarningWithoutEscalation(t *testing.T) {
 func TestGateHeldAnnotationsAreStatic(t *testing.T) {
 	r := ruleBlock(t, "pg-router-gate-held")
 	i := strings.Index(r, "annotations:")
-	j := strings.Index(r, "data:")
+	j := strings.Index(r, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("annotations block not found")
 	}

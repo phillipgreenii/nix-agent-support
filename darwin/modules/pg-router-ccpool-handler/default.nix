@@ -173,17 +173,25 @@ in
     # obs.enable. errorAlert is off: dispatch_result lines are level "error" by
     # design, so the generic error alert would fire on every failed dispatch.
     (lib.mkIf (handlerEnabledByAnyUser && (obs.enable or false)) {
-      phillipgreenii.observability.logSources.pg-router-ccpool-handler-events = {
-        path = "${stateHome}/pg-router-ccpool-handler/events.jsonl";
-        format = "jsonl";
-        errorAlert.enable = false;
+      #
+      # The Claude Code login expired rule reads that log stream. It is a native Loki rule (its own file
+      # next to the router's Prometheus rules); Grafana keeps only the deleteRules file that removes the
+      # rule it provisioned before the port. The runbook key is the router's, set to the same path as in
+      # darwin/modules/pg-router.
+      phillipgreenii.observability = {
+        logSources.pg-router-ccpool-handler-events = {
+          path = "${stateHome}/pg-router-ccpool-handler/events.jsonl";
+          format = "jsonl";
+          errorAlert.enable = false;
+        };
+        alertRuleFiles = [
+          ../../../packages/pg-router/grafana/alerting/claude-login-alerts-delete.yaml
+        ];
+        lokiRuleFiles = [
+          ../../../packages/pg-router/alerting/loki-rules.yaml
+        ];
+        alertRunbookDirs.pg-router = ../../../packages/pg-router/alerting/runbooks;
       };
-
-      # The Claude Code login expired rule reads that log stream (a LogQL rule, so it is
-      # its own file next to the promtool-only pg-router alerts.yaml).
-      phillipgreenii.observability.alertRuleFiles = [
-        ../../../packages/pg-router/grafana/alerting/claude-login-alerts.yaml
-      ];
     })
     (lib.mkIf poolMetricsEnabledByAnyUser {
       # poolMetrics LaunchAgent (bead pg2-mr0sl): the periodic pool-capacity

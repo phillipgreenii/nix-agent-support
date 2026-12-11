@@ -32,8 +32,8 @@ func TestUpstreamKilledRule(t *testing.T) {
 	// from: 1800 matches the [30m] range; for: 0m because the window already
 	// encodes "sustained"; gt 0 over the PromQL-filtered value (no gte evaluator).
 	for _, need := range []string{
-		"for: 0m", "noDataState: OK", "execErrState: Error", "severity: warning",
-		"{{ $labels.role }}", "from: 1800", "type: gt", "params: [0]", "instant: true",
+		"for: 0m", "severity: warning",
+		"{{ $labels.role }}", "type: gt", "params: [0]",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("upstream-killed rule lost %q", need)

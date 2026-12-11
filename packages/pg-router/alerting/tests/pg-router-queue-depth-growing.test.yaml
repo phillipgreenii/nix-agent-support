@@ -1,0 +1,289 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-queue-depth-growing alert. Run by the flake check
+# test-pg-router-alert-rules, which generates rules.yml next to this file: the Grafana rule's
+# refId A wrapped as `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for: 15m` and labels,
+# plus a recording rule `wrapped:<uid with _>` over the same expression.
+#
+# What this proves that the Go replay (internal/alertrules/queue_depth_growing_test.go) cannot:
+# the PromQL itself (the 1h, 30m and two 15m deltas, the ratio against the 30m average and the
+# 54 scrape presence floor) evaluated by the real engine. These cases are the regression alarm
+# of the issue change emission work: a router queue of issue.changed events that grows at the
+# rate measured before the fix (113 an hour at the first measurement, 130 an hour at the
+# second) MUST fire, and a queue whose arrivals equal its completions MUST stay quiet.
+#
+# Time model: 30s scrapes, so a gauge that grows by 113 an hour steps by 113 / 120 = 0.941667
+# per sample, and 130 an hour by 130 / 120 = 1.083333. The condition first holds about half an
+# hour after the series starts (54 scrapes of the 30m window, and the second 15m delta needs
+# data from 15 to 30 minutes back), and `for` is 15m, so the alert is quiet at 10m and 30m and
+# firing by 1h30m.
+#
+# Finding recorded with these cases: the rule's `delta(30m) > 0.25 * avg_over_time(30m)` term is
+# a ratio, so a large standing backlog hides a steady 113 an hour. The growth is 56 over 30m,
+# which exceeds a quarter of the 30m average only while that average stays under 226, so a
+# lane that already holds about 200 or more events does not fire at this rate. The rule is NOT
+# changed for that (bead pg2-24s66z, option A: accept the overlap). The two rules are COMPLEMENTARY:
+# this rule fires on a rise that is large against the backlog (growth from a small or empty
+# queue; the positive cases start near empty), and pg-router-queue-slow-growth (a rate over 6h,
+# with no ratio against the backlog) is the rule that catches growth on a large standing backlog.
+# The named case below pins the split: a standing backlog of 400 does NOT fire here, and the same
+# shape DOES fire pg-router-queue-slow-growth (pinned in its own test file). If either rule is
+# loosened or tightened, that pair of cases is the alarm.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: issue.changed growing 113 an hour from a near-empty queue fires after the window plus for
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      # Owed events: at least 10 pending on every scrape (the rule requires a real backlog).
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12+0.02x1440"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-depth-growing
+            exp_annotations:
+              title: pg-router queue depth is growing (by type)
+              summary: pg-router queue depth for type issue.changed has been growing
+              description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type issue.changed while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in a past incident. Boundary with pg-router-queue-slow-growth (the two are complementary, by operator ruling): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+              runbook_id: pg-router/queue-depth-growing
+              sleep_class: event
+    promql_expr_test: []
+  - name: issue.changed growing 130 an hour from a near-empty queue fires after the window plus for
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "2+1.083333x1440"
+      # Owed events: at least 10 pending on every scrape (the rule requires a real backlog).
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12+0.02x1440"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-depth-growing
+            exp_annotations:
+              title: pg-router queue depth is growing (by type)
+              summary: pg-router queue depth for type issue.changed has been growing
+              description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type issue.changed while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in a past incident. Boundary with pg-router-queue-slow-growth (the two are complementary, by operator ruling): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+              runbook_id: pg-router/queue-depth-growing
+              sleep_class: event
+    promql_expr_test: []
+  - name: arrivals equal to completions hold the depth flat and never fire
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      # 113 an hour in, 113 an hour out: the gauge does not move.
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "6x1440"
+    promql_expr_test:
+      - expr: count((max without (role) ((delta(pg_router_queue_depth[1h]) >= 25 and delta(pg_router_queue_depth[30m]) >= 10 and delta(pg_router_queue_depth[15m]) >= 5 and delta(pg_router_queue_depth[15m] offset 15m) >= 5 and delta(pg_router_queue_depth[30m]) > 0.25 * avg_over_time(pg_router_queue_depth[30m]) and count_over_time(pg_router_queue_depth[30m]) >= 54) * on(type) group_left(role) pg_router_binding_info and on(role) (min by (role) (min_over_time(pg_router_listener_pending[30m])) >= 10)) unless on(type) (group by (type) (pg_router_queue_depth{type="pr.changed"}) and on() (max(pg_connector_issue_jira_auth_degraded) > 0))) > 0)
+        eval_time: 8h
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+  - name: a large standing backlog hides a steady 113 an hour from the ratio term, slow-growth is the rule that catches it
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      # Starts at 400, so the 30m delta of 56 is under 0.25 times the 30m average (about 107
+      # at the start, more as it grows). Not firing here is a property of the rule, not of the
+      # test: see the finding in the file header. The same shape fires
+      # pg-router-queue-slow-growth in pg-router-queue-slow-growth.test.yaml.
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "400+0.941667x1440"
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "50x1440"
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+    promql_expr_test: []
+  - name: a depth rising only through settled retained events is not a backlog, pending at 0 keeps the rule quiet
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      # The pr.changed shape under a 6 hour retention window: depth climbs 113 an hour while
+      # every event is already settled, so the role's pending gauge reads 0 throughout.
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "0x1440"
+      # The same rise with events actually owed (10 or more pending) still pages.
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12x1440"
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-depth-growing
+            exp_annotations:
+              title: pg-router queue depth is growing (by type)
+              summary: pg-router queue depth for type issue.changed has been growing
+              description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type issue.changed while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in a past incident. Boundary with pg-router-queue-slow-growth (the two are complementary, by operator ruling): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+              runbook_id: pg-router/queue-depth-growing
+              sleep_class: event
+    promql_expr_test: []
+  - name: a busy lane whose depth rises 150 an hour through settled events while pending blips 0 to 60 does not fire
+    interval: 30s
+    input_series:
+      # The router config binds each type to its role (pg_router_binding_info); the rule joins on it.
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      # 150 an hour is 1.25 per 30s scrape: retained, already settled events (the 2026-12-01
+      # weekday shape, depth 1 to about 800 over 5.5 hours).
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "1+1.25x720"
+      # Pending blips between 0 and 60 and touches 0 inside every 30 minutes, so its 30 minute
+      # minimum is 0: the old 10 minute exclusion never applied to such a lane, the new
+      # requirement is never met.
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0 0 60 3 0 25 0"
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+    promql_expr_test: []
+  - name: pending at 10 or more and rising with depth rising 150 an hour fires at 1h30m
+    interval: 30s
+    input_series:
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "1+1.25x720"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "10+0.1x720"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts: []
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: pr.changed
+              severity: warning
+              rule_uid: pg-router-queue-depth-growing
+            exp_annotations:
+              title: pg-router queue depth is growing (by type)
+              summary: pg-router queue depth for type pr.changed has been growing
+              description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type pr.changed while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in a past incident. Boundary with pg-router-queue-slow-growth (the two are complementary, by operator ruling): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+              runbook_id: pg-router/queue-depth-growing
+              sleep_class: event
+    promql_expr_test: []
+  - name: pr.changed growth during a Jira credential-guard outage is owned by auth_degraded, quiet at 1 and firing at 0
+    interval: 30s
+    input_series:
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "12x1440"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "1x1440"
+      - series: pg_router_binding_info{role="issue-decider",type="issue.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="issue-decider",job="pg-router"}
+        values: "12x1440"
+    alert_rule_test:
+      # issue.changed still fires while auth_degraded is 1; pr.changed is silent.
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-depth-growing
+            exp_annotations:
+              title: pg-router queue depth is growing (by type)
+              summary: pg-router queue depth for type issue.changed has been growing
+              description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type issue.changed while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in a past incident. Boundary with pg-router-queue-slow-growth (the two are complementary, by operator ruling): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+              runbook_id: pg-router/queue-depth-growing
+              sleep_class: event
+    promql_expr_test: []
+  - name: pr.changed growth fires when auth_degraded is 0
+    interval: 30s
+    input_series:
+      - series: pg_router_binding_info{role="pr-change",type="pr.changed",job="pg-router"}
+        values: "1x2880"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "2+0.941667x1440"
+      - series: pg_router_listener_pending{role="pr-change",job="pg-router"}
+        values: "12x1440"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "0x1440"
+    alert_rule_test:
+      - eval_time: 1h30m
+        alertname: pg-router-queue-depth-growing
+        exp_alerts:
+          - exp_labels:
+              job: pg-router
+              type: pr.changed
+              severity: warning
+              rule_uid: pg-router-queue-depth-growing
+            exp_annotations:
+              title: pg-router queue depth is growing (by type)
+              summary: pg-router queue depth for type pr.changed has been growing
+              description: "delta(pg_router_queue_depth[30m]) has stayed positive for over 15 minutes for type pr.changed while the type stayed non-empty on every scrape of the window (it never drained to zero), and the role bound to the type had at least 10 events pending (owed and offerable) on every scrape of the last 30 minutes (a depth that grows only through settled, retained events is not a backlog) -- this event type is being retained faster than it is dispatched and the consumer is falling behind. This is the exact per-type buildup observed live in a past incident. Boundary with pg-router-queue-slow-growth (the two are complementary, by operator ruling): this rule compares the rise with the backlog (a rise of more than a quarter of the 30 minute average depth), so it catches growth from a small or empty queue and does not fire on a large standing backlog (about 200 or more events at 113 events an hour); pg-router-queue-slow-growth has no ratio against the backlog and is the rule that catches growth on a large standing backlog."
+              runbook_id: pg-router/queue-depth-growing
+              sleep_class: event
+    promql_expr_test: []

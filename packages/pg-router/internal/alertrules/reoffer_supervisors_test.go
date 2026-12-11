@@ -18,7 +18,7 @@ func TestReofferedAfterShutdownRule(t *testing.T) {
 	if got := unquoteExpr(ruleExpr(t, r)); got != wantReofferedExpr {
 		t.Errorf("expr:\n got %q\nwant %q", got, wantReofferedExpr)
 	}
-	for _, need := range []string{"for: 0s", "noDataState: OK", "execErrState: Error", "severity: warning", "condition: C", "params: [0]", "type: gt", "reducer: last", "from: 3600"} {
+	for _, need := range []string{"for: 0s", "severity: warning", "params: [0]", "type: gt"} {
 		if !strings.Contains(r, need) {
 			t.Errorf("rule lost %q", need)
 		}
@@ -30,7 +30,7 @@ func TestSupervisorsPerSessionRule(t *testing.T) {
 	if got := unquoteExpr(ruleExpr(t, r)); got != wantSupervisorsExpr {
 		t.Errorf("expr:\n got %q\nwant %q", got, wantSupervisorsExpr)
 	}
-	for _, need := range []string{"for: 0s", "noDataState: OK", "execErrState: Error", "severity: warning", "condition: C", "params: [0]", "type: gt", "reducer: last"} {
+	for _, need := range []string{"for: 0s", "severity: warning", "params: [0]", "type: gt"} {
 		if !strings.Contains(r, need) {
 			t.Errorf("rule lost %q", need)
 		}
@@ -43,7 +43,7 @@ func TestReofferAndSupervisorAnnotationsAreStatic(t *testing.T) {
 	for _, uid := range []string{"pg-router-reoffered-after-shutdown", "pg-router-supervisors-per-session"} {
 		r := ruleBlock(t, uid)
 		i := strings.Index(r, "annotations:")
-		j := strings.Index(r, "data:")
+		j := strings.Index(r, "\nexpr:")
 		if i < 0 || j < i {
 			t.Fatalf("%s: annotations block not found", uid)
 		}

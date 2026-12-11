@@ -1,0 +1,38 @@
+# promtool unit tests for the pg-router-origin-unavailable alert. The Grafana rule had no promtool cases, so these are new: one firing and one
+# quiet case, run against the real rule file ../rules.yaml by the alert contract check C8. Every series has a 30s
+# interval and the rules evaluate every minute.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: origin-unavailable declines that keep arriving fire after for, with the human escalation label
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{reason="origin-unavailable",role="worker",job="pg-router"}
+        values: "0+1x300"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-origin-unavailable
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-router-origin-unavailable
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              escalation: human
+              rule_uid: pg-router-origin-unavailable
+            exp_annotations:
+              title: pg-router dispatch origin is unavailable (dispatches declined)
+              summary: pg-router is declining dispatches because a watched git origin is unavailable
+              description: 'rate(pg_router_failures_total{reason="origin-unavailable"}[10m]) has stayed above 0 for over 15 minutes. Find the origin and its class with `pg-router-handler-ccpool origin status` or the handler logs, then apply the matching remediation. mount-missing: check that the checkout volume is mounted. auth-unavailable: renew the step cert in an interactive shell. network: check network/VPN connectivity to the git host. timeout: if the handler log shows the step-CA prompt "browser has been opened to visit ... auth", renew the step cert in an interactive shell (same as auth-unavailable); otherwise check network and git host health, then retry. unknown: inspect the handler log for the origin. To stop gating an origin deliberately, use `pg-router-handler-ccpool origin ignore`. Runbook: docs/runbooks/dispatched-session-git-origin-auth.md.'
+              runbook_id: pg-router/origin-unavailable
+              sleep_class: event
+  - name: a flat counter (no new declines) stays quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{reason="origin-unavailable",role="worker",job="pg-router"}
+        values: "5x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-origin-unavailable
+        exp_alerts: []

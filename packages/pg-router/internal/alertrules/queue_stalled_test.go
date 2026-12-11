@@ -197,8 +197,8 @@ func TestStalledRuleMatchesModel(t *testing.T) {
 	}
 	// keepFiringFor is camelCase: file provisioning ignores keep_firing_for.
 	for _, need := range []string{
-		"for: 5m", "keepFiringFor: 10m", "noDataState: OK", "execErrState: Error",
-		"severity: warning", "condition: C", "type: gt", "params: [0]", "reducer: last", "from: 600",
+		"for: 5m", "keepFiringFor: 10m",
+		"severity: warning", "type: gt", "params: [0]",
 		"title: pg-router queue is stalled (by type)", "{{ $labels.type }}",
 	} {
 		if !strings.Contains(r, need) {
@@ -228,7 +228,7 @@ func TestStalledRuleMatchesModel(t *testing.T) {
 	if !strings.Contains(expr, "max_over_time(min_over_time(pg_router_listener_in_flight[3m])[10m:30s])") {
 		t.Error("queue-stalled lost its sustained in-flight test (a dispatch running, not a declined attempt)")
 	}
-	i, j := strings.Index(r, "annotations:"), strings.Index(r, "data:")
+	i, j := strings.Index(r, "annotations:"), strings.Index(r, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("annotations block not found")
 	}
@@ -919,7 +919,7 @@ func TestStalledIgnoresSparseBlips(t *testing.T) {
 // The alert's own text states the new semantics and nothing of the old.
 func TestStalledAnnotationsDescribeIdleWithBacklog(t *testing.T) {
 	r := ruleBlock(t, "pg-router-queue-stalled")
-	i, j := strings.Index(r, "annotations:"), strings.Index(r, "data:")
+	i, j := strings.Index(r, "annotations:"), strings.Index(r, "\nexpr:")
 	ann := r[i:j]
 	for _, need := range []string{"has a backlog but nothing is processing it", "pg_router_listener_in_flight", "pg_router_listener_pending", "pg-router status", "paused role"} {
 		if !strings.Contains(ann, need) {

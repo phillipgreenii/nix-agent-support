@@ -93,7 +93,7 @@ clauses still hold.
 error text and the handler's eventlog `hard_stop` record only. Matching is on the leading
 substring because the core cannot test error identity across the process boundary; the substring is
 therefore a documented contract (`interfaces.md`, "Budget-stop sentinel"). The alert rules split by
-this `reason` (`grafana/alerting/alerts.yaml`).
+this `reason` (`alerting/rules.yaml`).
 
 **Amended** (bead `pg2-u2yub`, extracted from the `pg2-68005` triager follow-ups). A `handler-error`
 from an **escalation-triage role** (role name contains `triage`, the handler's own convention) is
@@ -241,7 +241,7 @@ whether the issue changed since the failure; its description names that approxim
 series does not count its first increment (`increase()` takes it as the baseline), so the first
 failure of a role after a restart is not counted. The rule is registered with `pg-router-probe`; its
 model test is `internal/alertrules/event_dispatch_failed_test.go` and its promtool cases are
-`grafana/alerting/rule-tests/pg-router-event-dispatch-failed.test.yaml`.
+`alerting/tests/pg-router-event-dispatch-failed.test.yaml`.
 
 **Added** (bead `pg2-87pjb1`): `pg-router-pr-dispatch-failed` pages (warning, `for: 10m`) on
 `sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3`, a
@@ -249,7 +249,7 @@ terminal `pr.changed` dispatch failure after retries. It is deliberately NOT reg
 `pg-router-probe` at first (as `pg-router-triager-failures` is not; the note is in the probe's
 `registeredRuleUIDs` comment), so a firing instance files no bead until it is added there. Tests:
 `internal/alertrules/pr_dispatch_failed_test.go` and
-`grafana/alerting/rule-tests/pg-router-pr-dispatch-failed.test.yaml`. Action: check the pg-decider
+`alerting/tests/pg-router-pr-dispatch-failed.test.yaml`. Action: check the pg-decider
 work-item lookup backend (beads dolt health) and host load.
 
 ### `DEC-OBS-4` — a source is persistently failing when it has not succeeded for max(3 x its period, 30m); a pause is not a failure <!-- uuid: 91571075-a2d2-4e39-8e31-4ce6e7f020c9 -->
@@ -257,7 +257,7 @@ work-item lookup backend (beads dolt health) and host load.
 **Decided** (operator approval, Phillip, 2026-10-05; bead `pg2-tv11a`). The core exports two gauges per
 pull source, `source_last_success_timestamp` and `source_expected_interval` (`interfaces.md`,
 `INTF-MON`'s catalog), and the `pg-router-source-persistent-failure` alert
-(`grafana/alerting/alerts.yaml`) fires when `time() - last_success` exceeds
+(`alerting/rules.yaml`) fires when `time() - last_success` exceeds
 `clamp_min(3 x expected_interval, 1800s)` for 5 minutes. **Amended 2026-10-12** (see "Host sleep"
 below): the core exports a third gauge, `source_last_success_age`, measured on its own monotonic clock,
 and the alert compares that with the threshold instead of `time() - last_success`.
@@ -765,7 +765,7 @@ in the 6 hours to 22:42Z (the verification: at most 8 new beads of the 27) and, 
 its condition for the onset and ends it at about 21:10Z; the live counters read after the storm agree
 (enqueues less retirements over 6 hours 14 to 17 against 5 to 6 completions from 20:00Z to 20:45Z, 10 or
 fewer from 21:15Z, inside the counters' first 6 hours, so a cross-check and not a replay).
-`grafana/alerting/rule-tests/` runs the same expressions under `promtool`.
+`alerting/tests/` runs the same expressions under `promtool`.
 
 **Not covered, by the ruling.** A wedged session that still counts as in flight (the session runner's own
 session rules, `pool-full-idle` and `needs_input`, own it); a type missing from the rule's role table; a born-expired

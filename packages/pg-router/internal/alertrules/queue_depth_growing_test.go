@@ -1,4 +1,4 @@
-// Package alertrules guards the Grafana alert rules in grafana/alerting/alerts.yaml.
+// Package alertrules guards the native alert rules in alerting/rules.yaml.
 //
 // No PromQL engine is a dependency of this module, so the rule's semantics are
 // modelled here (windowed delta plus a series-presence count) and the test pins
@@ -6,11 +6,11 @@
 package alertrules
 
 import (
-	"os"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 )
 
 const (
@@ -104,27 +104,11 @@ func everAlerting(series []sample, from, to time.Time) bool {
 }
 
 func TestRuleExprMatchesModel(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
+	rest := ruleBlock(t, "pg-router-queue-depth-growing")
+	if got := ruleExpr(t, rest); got != wantExpr() {
+		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", got, wantExpr())
 	}
-	src := string(b)
-	i := strings.Index(src, "uid: pg-router-queue-depth-growing")
-	if i < 0 {
-		t.Fatal("rule pg-router-queue-depth-growing not found")
-	}
-	rest := src[i:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(rest)
-	if m == nil {
-		t.Fatal("no expr in rule")
-	}
-	if m[1] != wantExpr() {
-		t.Errorf("rule expr drifted from the modelled one:\n got %q\nwant %q", m[1], wantExpr())
-	}
-	for _, need := range []string{"for: 15m", "noDataState: OK", "execErrState: Error", "severity: warning"} {
+	for _, need := range []string{"for: 15m", "severity: warning"} {
 		if !strings.Contains(rest, need) {
 			t.Errorf("rule lost %q", need)
 		}
@@ -466,11 +450,7 @@ func TestReconcileRecordedEpisodeDoesNotAlertOrPend(t *testing.T) {
 // alerts.yaml and TestStalledWholeSystemStallPagesViaHeartbeat), so nothing may
 // provision its uid again by accident, and the growth rule keeps its identity.
 func TestBacklogGrowingRuleIsGoneAndGrowthRuleKept(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(b), "- uid: pg-router-backlog-growing") {
+	if strings.Contains(string(renderAll(t)), "uid: pg-router-backlog-growing") {
 		t.Error("pg-router-backlog-growing was deleted by pg2-p93c0 and must not be re-provisioned")
 	}
 	growth := ruleBlock(t, "pg-router-queue-depth-growing")
@@ -488,26 +468,19 @@ func TestBacklogGrowingRuleIsGoneAndGrowthRuleKept(t *testing.T) {
 // file must carry one (orgId 1, matching the group's orgId) and it must sit in
 // the top-level deleteRules list, not be mistaken for a provisioned rule.
 func TestBacklogGrowingRuleHasExplicitDeleteEntry(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
+	uids, err := alertrules.ReadDeleteFile(deleteFilePath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(b)
-	re := regexp.MustCompile(`(?m)^deleteRules:\n(?:[ ]+#[^\n]*\n)*((?:[ ]+- orgId: \d+\n[ ]+uid: [^\n]+\n(?:[ ]+#[^\n]*\n)*)+)`)
-	m := re.FindStringSubmatch(src)
-	if m == nil {
-		t.Fatal("alerts.yaml has no top-level deleteRules: list; Grafana will keep the removed rule live")
+	found := false
+	for _, u := range uids {
+		found = found || u == "pg-router-backlog-growing"
 	}
-	if !strings.Contains(m[1], "- orgId: 1\n    uid: pg-router-backlog-growing\n") {
-		t.Errorf("deleteRules lacks `orgId: 1` + `uid: pg-router-backlog-growing`; got:\n%s", m[1])
+	if !found {
+		t.Errorf("the Grafana delete file lacks pg-router-backlog-growing; Grafana will keep the removed rule live: %v", uids)
 	}
-	// deleteRules must precede groups: a delete entry nested under a group
-	// would be provisioned (or rejected) as something else.
-	if di, gi := strings.Index(src, "\ndeleteRules:"), strings.Index(src, "\ngroups:"); di < 0 || gi < 0 || di > gi {
-		t.Error("deleteRules must be a top-level key (before groups)")
-	}
-	// An active rule must never share a uid with a delete entry.
-	if strings.Contains(src, "- uid: pg-router-backlog-growing") {
+	// An active rule must never share a uid with a delete entry for a removed rule.
+	if strings.Contains(string(renderAll(t)), "uid: pg-router-backlog-growing") {
 		t.Error("pg-router-backlog-growing is both deleted and provisioned")
 	}
 }

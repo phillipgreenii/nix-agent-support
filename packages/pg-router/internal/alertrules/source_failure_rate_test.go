@@ -26,9 +26,9 @@ func TestSourceFailureRateRule(t *testing.T) {
 	}
 	for _, need := range []string{
 		"title: pg-router event source failure ratio is high (by source)",
-		"for: 15m", "noDataState: OK", "execErrState: Error", "severity: warning", "{{ $labels.source }}",
+		"for: 15m", "severity: warning", "{{ $labels.source }}",
 		// the 1h window needs a 1h query range, and the ratio threshold is 0.5
-		"relativeTimeRange: { from: 3600, to: 0 }", "params: [0.5]",
+		"params: [0.5]",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("source-failure-rate rule lost %q", need)
@@ -53,8 +53,8 @@ func TestSourceBackoffRule(t *testing.T) {
 		t.Errorf("source-backoff must not read the failure counter: %q", expr)
 	}
 	for _, need := range []string{
-		"for: 30m", "noDataState: OK", "execErrState: Error", "severity: warning", "{{ $labels.source }}",
-		"relativeTimeRange: { from: 3600, to: 0 }", "params: [0]",
+		"for: 30m", "severity: warning", "{{ $labels.source }}",
+		"params: [0]",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("source-backoff rule lost %q", need)
@@ -78,10 +78,10 @@ func TestLivenessRuleCoversDeadDaemon(t *testing.T) {
 	// pg2-787q92 (operator ruling 2026-10-29): a sleeping host is not a down service, so the
 	// rule is noDataState: OK and value-based. A dead daemon still alerts through the
 	// `liveness < 1 or up == 0` clause while the host is awake; the PromQL cases live in
-	// grafana/alerting/rule-tests/pg-router-liveness-down.test.yaml. pg-router-source-failure-rate
+	// alerting/tests/pg-router-liveness-down.test.yaml. pg-router-source-failure-rate
 	// keeps noDataState: OK on the strength of that value-based coverage plus launchd-health.
-	if !strings.Contains(r, "noDataState: OK") || strings.Contains(r, "noDataState: Alerting") {
-		t.Error("pg-router-liveness-down must be noDataState: OK (a sleeping host must not page)")
+	if strings.Contains(r, "absent_over_time(") {
+		t.Error("pg-router-liveness-down must have no absence form (a sleeping host must not page)")
 	}
 	for _, need := range []string{`pg_router_liveness < 1`, `up{job="pg-router"} == 0`, `sum_over_time(up{job="prometheus"}[5m]) >= 8`} {
 		if !strings.Contains(r, need) {
@@ -104,7 +104,7 @@ func TestLogLimitRule(t *testing.T) {
 		t.Errorf("log-limit expr:\n got %q\nwant %q", got, wantLogLimitExpr)
 	}
 	for _, need := range []string{
-		"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning", "params: [0]",
+		"for: 10m", "severity: warning", "params: [0]",
 		// the remedies, in the annotation
 		"wait for queued events to expire", "pg-router log compact", "restart pg-router) to compact now", "PG_ROUTER_MAX_LOG_BYTES", "move queue.jsonl aside",
 	} {

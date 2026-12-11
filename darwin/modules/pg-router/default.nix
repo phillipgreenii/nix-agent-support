@@ -94,20 +94,24 @@ assert lib.assertMsg (exitTimeOutSeconds <= 60)
 {
   config = lib.mkMerge [
     (lib.mkIf (obs.enable or false) {
-      phillipgreenii.observability.logSources.pg-router-events = {
-        serviceName = "pg-router-events";
-        path = "\${env:XDG_STATE_HOME}/pg-router/events.jsonl";
+      # Liveness/queue/failure-rate alert rules for the pg_router_* metric catalog. They are native
+      # Prometheus rules (see the rule file's own header for the derivations); Grafana keeps only the
+      # deleteRules file that removes the rules it provisioned before the port. Registered on `obs.enable`
+      # alone rather than `daemonEnabledByAnyUser` (mirrors darwin/modules/pa-monitor/default.nix): the
+      # rules simply see no data on a machine without the daemon.
+      phillipgreenii.observability = {
+        logSources.pg-router-events = {
+          serviceName = "pg-router-events";
+          path = "\${env:XDG_STATE_HOME}/pg-router/events.jsonl";
+        };
+        alertRuleFiles = [
+          ../../../packages/pg-router/grafana/alerting/alerts-delete.yaml
+        ];
+        prometheusRuleFiles = [
+          ../../../packages/pg-router/alerting/rules.yaml
+        ];
+        alertRunbookDirs.pg-router = ../../../packages/pg-router/alerting/runbooks;
       };
-
-      # pg2-02n5o: liveness/backlog/queue-depth/failure-rate alert rules for
-      # the pg_router_* metric catalog (see the file's own header for the
-      # incident context, folder-convergence mechanism, and why this is
-      # gated on `obs.enable` alone rather than `daemonEnabledByAnyUser` --
-      # mirrors darwin/modules/pa-monitor/default.nix's own
-      # alertRuleFiles precedent).
-      phillipgreenii.observability.alertRuleFiles = [
-        ../../../packages/pg-router/grafana/alerting/alerts.yaml
-      ];
     })
 
     # LaunchAgent registration via the canonical helper (ADR 0049, amended by

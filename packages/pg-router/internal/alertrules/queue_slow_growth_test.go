@@ -100,8 +100,8 @@ func TestSlowGrowthRuleMatchesModel(t *testing.T) {
 		t.Errorf("queue-slow-growth expr drifted from the modelled one:\n got %q\nwant %q", got, wantGrowthExpr)
 	}
 	for _, need := range []string{
-		"for: 30m", "keepFiringFor: 1h", "noDataState: OK", "execErrState: Error", "severity: warning",
-		"condition: C", "type: gt", "params: [0]", "reducer: last", "from: 21600", "{{ $labels.type }}",
+		"for: 30m", "keepFiringFor: 1h", "severity: warning",
+		"type: gt", "params: [0]", "{{ $labels.type }}",
 		"title: pg-router queue is slowly growing (arrivals outpace completions, by type)",
 	} {
 		if !strings.Contains(r, need) {

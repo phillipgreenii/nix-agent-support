@@ -207,3 +207,20 @@ func TestErrorsNameTheFile(t *testing.T) {
 		t.Error("ReadDeleteFile on invalid YAML read cleanly")
 	}
 }
+
+func TestKeepFiringForReadsBothSpellings(t *testing.T) {
+	native, err := ReadFile(write(t, "p.yaml", strings.Replace(promFixture, "        for: 5m\n", "        for: 5m\n        keep_firing_for: 10m\n", 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if native[0].KeepFiringFor != "10m" || native[1].KeepFiringFor != "" {
+		t.Errorf("native keep_firing_for = %q and %q, want 10m and empty", native[0].KeepFiringFor, native[1].KeepFiringFor)
+	}
+	grafana, err := ReadFile(write(t, "g.yaml", strings.Replace(grafanaFixture, "        for: 5m\n", "        for: 5m\n        keepFiringFor: 15m\n", 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if grafana[0].KeepFiringFor != "15m" {
+		t.Errorf("grafana keepFiringFor = %q, want 15m", grafana[0].KeepFiringFor)
+	}
+}

@@ -1,0 +1,420 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-queue-slow-growth alert (operator ruling 2026-10-12: "the
+# rate of consumption is much lower than the rate of generation, that is a problem"). Run by the
+# flake check test-pg-router-alert-rules, which generates rules.yml next to this file: the
+# Grafana rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) > 0`, the rule's
+# `for: 30m` and labels, plus a recording rule `wrapped:<uid with _>` over the same expression.
+#
+# What this proves that the Go replay (internal/alertrules/queue_slow_growth_test.go) cannot:
+# the PromQL itself (the ratio, its `unless on(type)` branch for a type with no completions
+# series, the arrivals floor, the depth floor and the presence guard) evaluated by the real
+# engine. The Go tests model the same expression and replay the recorded 2026-10-12 lane.
+#
+# Time model: 30s scrapes, so counters advance per 30s sample: `0+0.025x…` is 3 events an
+# hour, `0+0.0125x…` 1.5 an hour. The windows are 6h (counters) and 1h (depth floor, 108 of
+# its 120 scrapes), the arrivals floor is 6, and `for` is 30m. The counters start at 0 at the
+# start of each series, so the 6h increase is the whole history until 6h have passed:
+# 3 an hour reaches the floor of 6 arrivals at 2h, and the alert fires 30m after that.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: arrivals at twice the completion rate with a held backlog fire after the floor plus for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x1440"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      # Pending since about 2h, not yet through `for`.
+      - eval_time: 2h15m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: drain.pg2
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type drain.pg2 receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type drain.pg2 arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  - name: a lane that keeps up (arrivals equal completions) never fires, whatever its backlog
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x1440"
+    promql_expr_test:
+      - expr: count((((sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) > 1.5 * sum by (type) (increase(pg_router_throughput_total[6h])) or (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) unless on(type) sum by (type) (increase(pg_router_throughput_total[6h]))) and on(type) (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 0)
+        eval_time: 8h
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+  - name: a ratio of 1.39, under the 1.5 bar, does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.018x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x1440"
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+    promql_expr_test: []
+  - name: a backlog under the floor of 5 does not fire even at twice the completion rate
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "3x1440"
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+    promql_expr_test: []
+  - name: fewer than 6 arrivals in the window never fires, whatever the ratio
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      # 0.002 per scrape is 1.44 events per 6h, with no completions at all.
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.002x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x1440"
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+    promql_expr_test: []
+  - name: arrivals with no completions series at all fire (a consumer that never completes anything)
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x1440"
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: drain.pg2
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type drain.pg2 receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type drain.pg2 arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  - name: only the growing type fires, a neighbour that keeps up stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x1440"
+      - series: pg_router_enqueued_total{type="pr.changed",job="pg-router"}
+        values: "0+0.1x1440"
+      - series: pg_router_throughput_total{type="pr.changed",role="desk-pr",job="pg-router"}
+        values: "0+0.1x1440"
+      - series: pg_router_queue_depth{type="pr.changed",job="pg-router"}
+        values: "20x1440"
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: drain.pg2
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type drain.pg2 receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type drain.pg2 arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  # pg2-9nfla: the usage-limit decline storm of 2026-10-13. A drain event is born expired, so a
+  # decline is its only attempt: the queue retires it unconsumed (pg_router_unconsumed_expired_total)
+  # and the source re-emits it, which pg_router_enqueued_total counts as one more arrival. The
+  # arrivals of the rule are the enqueues less the retirements, so a retire-and-re-emit pair
+  # nets to zero and a work item counts once. A type whose retirements counter has no series
+  # (it is created on the first increment) reads its enqueues as before: every other case in
+  # this file has none.
+  - name: events the queue retired unconsumed and the source re-emitted count once, a lane whose distinct arrivals keep up never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      # 1.5 distinct arrivals an hour (0.0125 per scrape) and as many completions, plus a
+      # retire-and-re-emit pair every 2.5 scrapes (0.2 per scrape, 24 an hour: a decline storm).
+      # In 6h the enqueues read 153 against 9 completions (17 times), the net arrivals 9.
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.2125x1440"
+      - series: pg_router_unconsumed_expired_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.2x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "20x1440"
+    promql_expr_test:
+      - expr: count((((sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) > 1.5 * sum by (type) (increase(pg_router_throughput_total[6h])) or (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) unless on(type) sum by (type) (increase(pg_router_throughput_total[6h]))) and on(type) (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 0)
+        eval_time: 8h
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+  - name: real growth still fires with the same churn on top of it
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      # 3 distinct arrivals an hour (0.025 per scrape) against 1.5 completions an hour (ratio 2),
+      # with the same 24 retire-and-re-emit pairs an hour on top.
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.225x1440"
+      - series: pg_router_unconsumed_expired_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.2x1440"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x1440"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "20x1440"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      # Net arrivals reach the floor of 6 at 2h and `for` runs 30m after that.
+      - eval_time: 4h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: drain.pg2
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type drain.pg2 receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type drain.pg2 arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  - name: a laptop sleep needs an hour of fresh scrapes before the condition can hold again
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      # 3h of the lane growing at twice the completion rate (the alert fires at 2h30m), a 3h
+      # sleep with no scrapes at all, then the same lane again. The depth floor needs 108 of the
+      # last hour's 120 scrapes, so nothing fires for the first 54 minutes after the wake
+      # (6h54m), and `for` then holds the alert in Pending for 30 more minutes.
+      - series: pg_router_enqueued_total{type="drain.pg2",job="pg-router"}
+        values: "0+0.025x360 _x360 9.5+0.025x720"
+      - series: pg_router_throughput_total{type="drain.pg2",role="drain-pg2",job="pg-router"}
+        values: "0+0.0125x360 _x360 4.75+0.0125x720"
+      - series: pg_router_queue_depth{type="drain.pg2",job="pg-router"}
+        values: "8x360 _x360 8x720"
+    alert_rule_test:
+      - eval_time: 2h45m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: drain.pg2
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type drain.pg2 receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type drain.pg2 arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+      # Asleep: the series are stale and the alert has resolved.
+      - eval_time: 4h30m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      # Just after the wake: too few fresh scrapes.
+      - eval_time: 6h20m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      # Condition from about 6h55m, still Pending at 7h20m.
+      - eval_time: 7h20m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: drain.pg2
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type drain.pg2 receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type drain.pg2 arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  # The regression alarm of the issue change emission work (success criterion): the issue.changed
+  # enqueue rate measured before the fix was 113 an hour at the first measurement and 130 an hour
+  # at the second, against a drain of 64 an hour. 30s scrapes, so 113 an hour is 113 / 120 =
+  # 0.941667 per sample, 130 an hour is 130 / 120 = 1.083333 and 64 an hour is 64 / 120 = 0.533333.
+  # The arrivals floor of 6 is reached within minutes and the depth floor needs 108 scrapes of
+  # the last hour (54 minutes), so the alert is Pending from about 54m and fires after `for`
+  # 30m more, by 1h30m.
+  - name: arrivals at 113 an hour against a drain of 64 an hour fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
+        values: "0+0.941667x1440"
+      - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}
+        values: "0+0.533333x1440"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "8x1440"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 3h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type issue.changed receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type issue.changed arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  - name: arrivals at 130 an hour against a drain of 64 an hour fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
+        values: "0+1.083333x1440"
+      - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}
+        values: "0+0.533333x1440"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "8x1440"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 3h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type issue.changed receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type issue.changed arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  - name: arrivals at 113 an hour on a large standing backlog still fire, the shape pg-router-queue-depth-growing cannot see
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      # A backlog of 400 hides this growth from the ratio term of pg-router-queue-depth-growing
+      # (see rule-tests/pg-router-queue-depth-growing.test.yaml); this rule has no ratio
+      # against the backlog, only a floor of 5, so it fires. The two rules are complementary by
+      # ruling (bead pg2-24s66z, DEC-OBS-10): the depth-growing case with this same backlog of 400
+      # pins that it does NOT fire there, this case pins that the sibling DOES.
+      - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
+        values: "0+0.941667x1440"
+      - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}
+        values: "0+0.533333x1440"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "400+0.408333x1440"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts:
+          - exp_labels:
+              type: issue.changed
+              severity: warning
+              rule_uid: pg-router-queue-slow-growth
+            exp_annotations:
+              title: pg-router queue is slowly growing (arrivals outpace completions, by type)
+              summary: pg-router type issue.changed receives events faster than it completes them
+              description: "Over the last 6 hours more than 1.5 times as many events of type issue.changed arrived (increase of pg_router_enqueued_total, less the events the queue retired unconsumed, increase of pg_router_unconsumed_expired_total, so an event the queue retired and its source re-emitted counts once) as were completed (increase of pg_router_throughput_total), at least 6 arrived, and a backlog of 5 or more has not drained once in the last hour -- the consumer is working but is not keeping up, so the queue keeps lengthening. This is the rate-based signal for a queue that is processing correctly yet falling behind (the lane's single consumer or its pool is too slow for the arrival rate); it is not an idle-consumer alert (that is pg-router-queue-stalled) and not a rise that is large against a small backlog (that is pg-router-queue-depth-growing). The two are complementary, by operator ruling: pg-router-queue-depth-growing compares the rise with the backlog and so does not fire on a large standing backlog (about 200 or more events at 113 events an hour), while this rule has no ratio against the backlog and does fire there, so both can fire for the same lane. Check `pg-router status` for the role that binds this type, compare the arrival and completion rates on the pg-router dashboard, and decide whether the lane needs more capacity, fewer arrivals or a smaller backlog. A laptop sleep needs an hour of fresh scrapes before this can fire again."
+              runbook_id: pg-router/queue-slow-growth
+              sleep_class: rate
+    promql_expr_test: []
+  - name: issue.changed arrivals equal to completions at 64 an hour (steady state) never fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x3000"
+      - series: pg_router_enqueued_total{type="issue.changed",job="pg-router"}
+        values: "0+0.533333x1440"
+      - series: pg_router_throughput_total{type="issue.changed",role="desk-issue",job="pg-router"}
+        values: "0+0.533333x1440"
+      - series: pg_router_queue_depth{type="issue.changed",job="pg-router"}
+        values: "8x1440"
+    promql_expr_test:
+      - expr: count((((sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) > 1.5 * sum by (type) (increase(pg_router_throughput_total[6h])) or (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) unless on(type) sum by (type) (increase(pg_router_throughput_total[6h]))) and on(type) (sum by (type) (increase(pg_router_enqueued_total[6h])) - on(type) (sum by (type) (increase(pg_router_unconsumed_expired_total[6h])) or on(type) (0 * sum by (type) (increase(pg_router_enqueued_total[6h]))))) >= 6 and on(type) min_over_time(pg_router_queue_depth[1h]) >= 5 and on(type) count_over_time(pg_router_queue_depth[1h]) >= 108 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 0)
+        eval_time: 8h
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: pg-router-queue-slow-growth
+        exp_alerts: []

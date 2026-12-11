@@ -1,0 +1,69 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-reoffered-after-shutdown alert: three or more
+# shutdown hand-backs in an hour (a restart loop), with no `for:` delay. Run by the
+# flake check test-pg-router-alert-rules, which generates rules.yml next to this file.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: three hand-backs inside the hour fire at once, labelled with the role
+    interval: 1m
+    input_series:
+      - series: pg_router_events_reoffered_after_shutdown_total{role="desk-pr",job="pg-router"}
+        values: "0 0 0 1 1 1 2 2 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-router-reoffered-after-shutdown
+        exp_alerts:
+          - exp_labels:
+              role: desk-pr
+              severity: warning
+              rule_uid: pg-router-reoffered-after-shutdown
+            exp_annotations:
+              title: pg-router events re-offered after shutdown (restart loop)
+              summary: pg-router handed back three or more in-flight offers in the last hour because it was shutting down
+              description: "pg_router_events_reoffered_after_shutdown_total increased by 3 or more in one hour: dispatches in flight were cut short by a router shutdown and handed back to be re-offered by the next router. One or two is an ordinary restart; three in an hour is a restart loop. Check the router's launchd job and its log for why it keeps stopping (a crash, a failing health check, repeated applies), and `pg-router status` for the role named by this alert's role label."
+              runbook_id: pg-router/reoffered-after-shutdown
+              sleep_class: event
+  - name: two hand-backs are an ordinary restart and do not fire
+    interval: 1m
+    input_series:
+      - series: pg_router_events_reoffered_after_shutdown_total{role="desk-pr",job="pg-router"}
+        values: "0 0 0 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-router-reoffered-after-shutdown
+        exp_alerts: []
+  - name: an increase of exactly three fires and one of two does not (the bar is inclusive)
+    interval: 1m
+    input_series:
+      - series: pg_router_events_reoffered_after_shutdown_total{role="a",job="pg-router"}
+        values: "0+1x3 3x40"
+      - series: pg_router_events_reoffered_after_shutdown_total{role="b",job="pg-router"}
+        values: "0+1x2 2x41"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-router-reoffered-after-shutdown
+        exp_alerts:
+          - exp_labels:
+              role: a
+              severity: warning
+              rule_uid: pg-router-reoffered-after-shutdown
+            exp_annotations:
+              title: pg-router events re-offered after shutdown (restart loop)
+              summary: pg-router handed back three or more in-flight offers in the last hour because it was shutting down
+              description: "pg_router_events_reoffered_after_shutdown_total increased by 3 or more in one hour: dispatches in flight were cut short by a router shutdown and handed back to be re-offered by the next router. One or two is an ordinary restart; three in an hour is a restart loop. Check the router's launchd job and its log for why it keeps stopping (a crash, a failing health check, repeated applies), and `pg-router status` for the role named by this alert's role label."
+              runbook_id: pg-router/reoffered-after-shutdown
+              sleep_class: event
+  - name: three hand-backs spread over more than an hour do not fire
+    interval: 10m
+    input_series:
+      - series: pg_router_events_reoffered_after_shutdown_total{role="desk-pr",job="pg-router"}
+        values: "0 0 0 0 0 0 1 1 1 1 1 1 2 2 2 2 2 2 3 3 3 3 3 3"
+    alert_rule_test:
+      - eval_time: 230m
+        alertname: pg-router-reoffered-after-shutdown
+        exp_alerts: []

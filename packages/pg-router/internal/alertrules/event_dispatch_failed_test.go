@@ -33,8 +33,8 @@ func TestEventDispatchFailedRule(t *testing.T) {
 	// from: 3600 matches the [1h] range; gt 0 over the PromQL-filtered value (no gte
 	// evaluator); only type and role are grouping labels.
 	for _, need := range []string{
-		"for: 5m", "noDataState: OK", "execErrState: Error", "severity: warning",
-		"{{ $labels.role }}", "from: 3600", "type: gt", "params: [0]", "instant: true", "condition: C",
+		"for: 5m", "severity: warning",
+		"{{ $labels.role }}", "type: gt", "params: [0]",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("event-dispatch-failed rule lost %q", need)
@@ -50,7 +50,7 @@ func TestEventDispatchFailedRule(t *testing.T) {
 func TestEventDispatchFailedDescriptionNamesTheApproximation(t *testing.T) {
 	r := ruleBlock(t, "pg-router-event-dispatch-failed")
 	i := strings.Index(r, "description:")
-	j := strings.Index(r, "data:")
+	j := strings.Index(r, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("description not found")
 	}

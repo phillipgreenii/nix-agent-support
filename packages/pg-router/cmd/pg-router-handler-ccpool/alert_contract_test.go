@@ -24,11 +24,11 @@ import (
 // emit a reason that is not pinned (so a NEW reason makes someone decide whether
 // the rule counts or excludes it), or when a pin goes stale.
 
-// alertsPath is packages/pg-router/grafana/alerting/alerts.yaml and metricsPath
+// alertsPath is packages/pg-router/alerting/rules.yaml and metricsPath
 // the core's metrics.go, seen from this package's directory. The module's
 // go-tests check already carries the packages/pg-router fileset.
 const (
-	alertsPath  = "../../grafana/alerting/alerts.yaml"
+	alertsPath  = "../../alerting/rules.yaml"
 	metricsPath = "../../internal/metrics/metrics.go"
 	precheckGo  = "../../internal/handlers/executor/precheck.go"
 )
@@ -45,9 +45,9 @@ func failureRateExclusion(t *testing.T) *regexp.Regexp {
 	}
 	rule, ok := alertrules.Find(rules, "pg-router-failure-rate")
 	if !ok {
-		t.Fatal("alerts.yaml has no pg-router-failure-rate rule")
+		t.Fatal("rules.yaml has no pg-router-failure-rate rule")
 	}
-	m := regexp.MustCompile(`^sum by \(class, role\) \(rate\(pg_router_failures_total\{reason!~"([^"]+)"\}`).FindStringSubmatch(rule.Expr)
+	m := regexp.MustCompile(`^\(?sum by \(class, role\) \(rate\(pg_router_failures_total\{reason!~"([^"]+)"\}`).FindStringSubmatch(rule.Expr)
 	if m == nil {
 		t.Fatal("the pg-router-failure-rate rule has no `reason!~\"...\"` matcher in its refId A expression")
 	}

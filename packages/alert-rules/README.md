@@ -16,6 +16,8 @@ type Rule struct {
     UID, Title, Engine string // Engine: "grafana", "prometheus", "loki"
     Group, Folder      string
     Interval, For      string            // as written
+    KeepFiringFor      string            // keep_firing_for (native) or keepFiringFor (Grafana), as written
+    KeepFiringFor      string            // keep_firing_for (native) or keepFiringFor (Grafana), as written
     Expr               string            // Grafana: model.expr of refId A; native: expr
     OtherExprs         map[string]string // Grafana: model.expr of the other refIds, by refId
     Threshold          *float64          // Grafana: evaluator.params[0] of refId C when present
@@ -47,6 +49,7 @@ checks read the files through the same reader; it is packaged as `pkgs.alert-rul
 
 The readers this module serves, and the only ones the alert port cleanup keeps:
 
+- pg-router `internal/alertrules/*_test.go` (they read the native `packages/pg-router/alerting/rules.yaml`)
 - the router handlers' `alert_contract_test.go` (`packages/pg-router/cmd/pg-router-handler-ccpool`
   and `packages/pg-router/cmd/pg-router-handler-command`)
 - pg-desk `internal/alertrules/*_test.go`

@@ -1,0 +1,38 @@
+# promtool unit tests for the pg-router-upstream-killed alert. The Grafana rule had no promtool cases, so these are new: one firing and one
+# quiet case, run against the real rule file ../rules.yaml by the alert contract check C8. Every series has a 30s
+# interval and the rules evaluate every minute.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a burst of twelve killed upstream calls in half an hour fires for the role
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{class="handler-error",reason="upstream-killed",role="worker",job="pg-router"}
+        values: "0x20 12x280"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-router-upstream-killed
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: pg-router-upstream-killed
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+              rule_uid: pg-router-upstream-killed
+            exp_annotations:
+              title: pg-router upstream calls are being killed in a sustained burst (by role)
+              summary: pg-router role worker has had 10 or more upstream calls killed in 30 minutes
+              description: 'sum by (role) (increase(pg_router_failures_total{class="handler-error",reason="upstream-killed"}[30m])) >= 10 for role worker -- handler errors carrying both "scriptout:" and "signal: killed" (pg-connector''s 30s scriptout exec timeout killing a slow upstream call, typically gh) are piling up, which the router''s bounded re-run and the next change event for the entity will not heal: GitHub is persistently slow or down. Isolated kills do not page; they are excluded from pg-router-failure-rate and stay visible as pg_router_failures_total{reason="upstream-killed"}. A fresh series after a pg-router restart undercounts by one (increase() does not count the first sample).'
+              runbook_id: pg-router/upstream-killed
+              sleep_class: event
+  - name: a few killed calls stay under the burst bar and stay quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{class="handler-error",reason="upstream-killed",role="worker",job="pg-router"}
+        values: "0x20 4x280"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-router-upstream-killed
+        exp_alerts: []

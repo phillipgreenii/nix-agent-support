@@ -11,10 +11,10 @@ import (
 	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 )
 
-// alertsPath is packages/pg-router/grafana/alerting/alerts.yaml seen from this
+// alertsPath is packages/pg-router/alerting/rules.yaml seen from this
 // package's directory. The module's go-tests check already carries the
 // packages/pg-router fileset.
-const alertsPath = "../../grafana/alerting/alerts.yaml"
+const alertsPath = "../../alerting/rules.yaml"
 
 // failureRateExclusion reads the reason exclusion pattern of the
 // pg-router-failure-rate rule: the `reason!~"..."` matcher of its refId A query.
@@ -28,9 +28,9 @@ func failureRateExclusion(t *testing.T) *regexp.Regexp {
 	}
 	rule, ok := alertrules.Find(rules, "pg-router-failure-rate")
 	if !ok {
-		t.Fatal("alerts.yaml has no pg-router-failure-rate rule")
+		t.Fatal("rules.yaml has no pg-router-failure-rate rule")
 	}
-	m := regexp.MustCompile(`^sum by \(class, role\) \(rate\(pg_router_failures_total\{reason!~"([^"]+)"\}`).FindStringSubmatch(rule.Expr)
+	m := regexp.MustCompile(`^\(?sum by \(class, role\) \(rate\(pg_router_failures_total\{reason!~"([^"]+)"\}`).FindStringSubmatch(rule.Expr)
 	if m == nil {
 		t.Fatal("the pg-router-failure-rate rule has no `reason!~\"...\"` matcher in its refId A expression")
 	}

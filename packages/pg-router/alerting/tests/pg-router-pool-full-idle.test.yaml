@@ -1,0 +1,472 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-pool-full-idle alert (pg2-owccx). Run by the
+# flake check test-pg-router-alert-rules, which generates rules.yml next to this file:
+# the Grafana rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) > 0`, the
+# rule's `for: 15m` and labels, plus a recording rule `wrapped:<uid with _>` over the
+# same expression (so a case can count instances).
+#
+# Time model: promtool's clock starts at 0 and every series has a 1m interval. A
+# demand series is a counter that advances by 1 every minute (one at-capacity decline
+# per minute), so increase(...[15m]) is above 0 from the first evaluations. The
+# condition then needs `for: 15m`, so it is pending until about 16m: not firing at 10m
+# (t=600s) and firing at 20m (t=1200s).
+#
+# Series shapes mirror the exporters: ccpool_pool_capacity{pool, dim} is emitted per
+# pool with dim=free; ccpool_session_states{pool, state, live} carries a zero bucket
+# for every state, so a pool with no active session still reports starting/ready/working
+# as 0 and its held slots under state=idle. The windows modelled below follow the
+# 2026-10-05 review-pool stall: an idle hold WITH demand fires; a working session
+# holding the slot (no idle) does not; an idle hold WITHOUT demand does not.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: idle session holds the full review pool while review declines are waiting, firing at 20m but not at 10m
+    interval: 1m
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="review"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="idle",live="true"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="starting",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="ready",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="working",live="true"}
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 600s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts:
+          - exp_labels:
+              pool: pg-router-ccpool-review
+              role: review
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool-review is full but no session is active; review dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool-review is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and review dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool-review list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+    promql_expr_test: []
+  - name: a working session holding the slot does not fire even with demand
+    interval: 1m
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="review"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="idle",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="working",live="true"}
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 2400s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+    promql_expr_test: []
+  - name: an idle hold with no demand does not fire
+    interval: 1m
+    input_series:
+      # The decline counter stopped advancing before the window: no increase.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="review"}
+        values: "5x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="idle",live="true"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="working",live="true"}
+        values: "0x40"
+    promql_expr_test:
+      - expr: count(((label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~"review|worker|feedback|drain-.+"}[15m])), "pool", "pg-router-ccpool-$1", "role", "(.*)") or label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~".*triager"}[15m])), "pool", "pg-router-ccpool", "", "")) > 0 and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="free"}[10m])) == 0) and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="counted"}[10m])) >= on(pool) max by (pool)(last_over_time(ccpool_pool_capacity{dim="max_sessions"}[10m]))) and on(pool) (sum by (pool)(last_over_time(ccpool_session_states{live="true",state=~"starting|ready|working"}[10m])) == 0) unless on(pool) (sum by (pool)(last_over_time(ccpool_session_background_agents[10m])) > 0)) > 0)
+        eval_time: 1200s
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+  - name: a triager decline maps to the shared handler pool pg-router-ccpool
+    interval: 1m
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="pg2-split-triager"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool",dim="counted"}
+        values: "6x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool",dim="max_sessions"}
+        values: "6x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool",state="idle",live="true"}
+        values: "6x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool",state="working",live="true"}
+        values: "0x40"
+      # A different, free pool must not be matched by the triager mapping.
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="free"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="working",live="true"}
+        values: "0x40"
+    promql_expr_test:
+      - expr: count(((label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~"review|worker|feedback|drain-.+"}[15m])), "pool", "pg-router-ccpool-$1", "role", "(.*)") or label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~".*triager"}[15m])), "pool", "pg-router-ccpool", "", "")) > 0 and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="free"}[10m])) == 0) and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="counted"}[10m])) >= on(pool) max by (pool)(last_over_time(ccpool_pool_capacity{dim="max_sessions"}[10m]))) and on(pool) (sum by (pool)(last_over_time(ccpool_session_states{live="true",state=~"starting|ready|working"}[10m])) == 0) unless on(pool) (sum by (pool)(last_over_time(ccpool_session_background_agents[10m])) > 0)) > 0)
+        eval_time: 1200s
+        exp_samples:
+          - labels: "{}"
+            value: 1
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts:
+          - exp_labels:
+              pool: pg-router-ccpool
+              role: pg2-split-triager
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool is full but no session is active; pg2-split-triager dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and pg2-split-triager dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+  - name: a command role decline never invents a pool and a free pool never fires
+    interval: 1m
+    input_series:
+      # desk-pr has no pool: the explicit mapping drops it, even though a pool whose
+      # name a catch-all mapping would invent is full and idle.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="desk-pr"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-desk-pr",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-desk-pr",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-desk-pr",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-desk-pr",state="idle",live="true"}
+        values: "1x40"
+      # Worker demand but a free slot: no fire.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="worker"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-worker",dim="free"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-worker",dim="counted"}
+        values: "2x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-worker",dim="max_sessions"}
+        values: "3x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-worker",state="idle",live="true"}
+        values: "2x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-worker",state="working",live="true"}
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+    promql_expr_test: []
+  - name: the alert resolves when a session starts working or demand stops (live-evidence windows)
+    interval: 1m
+    input_series:
+      # Demand for the first 30m, then none. The slot is idle for the first 25m, then
+      # a session starts working (as the review lane does once reaped and relaunched).
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="feedback"}
+        values: "0+1x30 30x30"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-feedback",dim="free"}
+        values: "0x60"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-feedback",dim="counted"}
+        values: "1x60"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-feedback",dim="max_sessions"}
+        values: "1x60"
+      - series: ccpool_session_states{pool="pg-router-ccpool-feedback",state="idle",live="true"}
+        values: "1x60"
+      - series: ccpool_session_states{pool="pg-router-ccpool-feedback",state="working",live="true"}
+        values: "0x25 1x35"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts:
+          - exp_labels:
+              pool: pg-router-ccpool-feedback
+              role: feedback
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool-feedback is full but no session is active; feedback dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool-feedback is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and feedback dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool-feedback list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+      - eval_time: 3000s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+    promql_expr_test: []
+  - name: a usage-limited EMPTY pool (free forced to 0, nothing counted) does not fire (pg2-nzp3z)
+    interval: 1m
+    input_series:
+      # While an account usage window is at its limit ccpool reports free = 0 even
+      # for an empty pool, and the handler declines every dispatch at-capacity. No
+      # session is counted (counted 0 < max_sessions 1), so nothing is held: the
+      # 2026-10-06 20:40-22:10Z review window. The idle bucket is 0 and the
+      # starting/ready/working buckets are 0, i.e. exactly the "no active session"
+      # shape the old rule fired on.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="review"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="counted"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-review",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="idle",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="starting",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="ready",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-review",state="working",live="true"}
+        values: "0x40"
+    promql_expr_test:
+      - expr: count(((label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~"review|worker|feedback|drain-.+"}[15m])), "pool", "pg-router-ccpool-$1", "role", "(.*)") or label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~".*triager"}[15m])), "pool", "pg-router-ccpool", "", "")) > 0 and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="free"}[10m])) == 0) and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="counted"}[10m])) >= on(pool) max by (pool)(last_over_time(ccpool_pool_capacity{dim="max_sessions"}[10m]))) and on(pool) (sum by (pool)(last_over_time(ccpool_session_states{live="true",state=~"starting|ready|working"}[10m])) == 0) unless on(pool) (sum by (pool)(last_over_time(ccpool_session_background_agents[10m])) > 0)) > 0)
+        eval_time: 1200s
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 2400s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+  - name: drain-a and drain-pg2 declines map to their own dedicated pools (pg2-nk6th.6)
+    interval: 1m
+    input_series:
+      # Both drain pools are full (max_sessions 1) with an idle session and at-capacity
+      # declines waiting: each fires for its own pool, with the role label kept.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="drain-a"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-a",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-a",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-a",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-a",state="idle",live="true"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-a",state="working",live="true"}
+        values: "0x40"
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="drain-pg2"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="idle",live="true"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="working",live="true"}
+        values: "0x40"
+    promql_expr_test:
+      - expr: count(((label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~"review|worker|feedback|drain-.+"}[15m])), "pool", "pg-router-ccpool-$1", "role", "(.*)") or label_replace(sum by (role)(increase(pg_router_failures_total{class="declined",reason="at-capacity",role=~".*triager"}[15m])), "pool", "pg-router-ccpool", "", "")) > 0 and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="free"}[10m])) == 0) and on(pool) (max by (pool)(last_over_time(ccpool_pool_capacity{dim="counted"}[10m])) >= on(pool) max by (pool)(last_over_time(ccpool_pool_capacity{dim="max_sessions"}[10m]))) and on(pool) (sum by (pool)(last_over_time(ccpool_session_states{live="true",state=~"starting|ready|working"}[10m])) == 0) unless on(pool) (sum by (pool)(last_over_time(ccpool_session_background_agents[10m])) > 0)) > 0)
+        eval_time: 1200s
+        exp_samples:
+          - labels: "{}"
+            value: 2
+    alert_rule_test:
+      - eval_time: 600s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts:
+          - exp_labels:
+              pool: pg-router-ccpool-drain-pg2
+              role: drain-pg2
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool-drain-pg2 is full but no session is active; drain-pg2 dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool-drain-pg2 is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and drain-pg2 dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool-drain-pg2 list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+          - exp_labels:
+              pool: pg-router-ccpool-drain-a
+              role: drain-a
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool-drain-a is full but no session is active; drain-a dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool-drain-a is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and drain-a dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool-drain-a list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+  - name: a drain pool with a working session does not fire even with demand (pg2-nk6th.6)
+    interval: 1m
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="drain-a"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-a",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-a",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-a",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-a",state="idle",live="true"}
+        values: "0x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-a",state="working",live="true"}
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 2400s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+    promql_expr_test: []
+  - name: a command role (no drain- prefix, not a triager) never maps to a pool (pg2-nk6th.6)
+    interval: 1m
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="desk-other"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-desk-other",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-desk-other",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-desk-other",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-desk-other",state="idle",live="true"}
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+    promql_expr_test: []
+  - name: a single-slot drain lane whose idle orchestrator waits on a background subagent does not fire (40m of declines)
+    interval: 1m
+    input_series:
+      # max_sessions 1, the slot held by an orchestrator that ended its turn after
+      # dispatching its subagent: ccpool_session_states says idle while
+      # ccpool_session_background_agents is 1.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="drain-pg2"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="idle",live="true"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="working",live="true"}
+        values: "0x40"
+      - series: ccpool_session_background_agents{pool="pg-router-ccpool-drain-pg2"}
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 2400s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+    promql_expr_test: []
+  - name: an idle hold with the background-agent gauge at zero still fires (no pending agent, or its subagent went silent)
+    interval: 1m
+    input_series:
+      # The gauge is present and 0: the held session has no background work (a
+      # finished session whose settled close was cut off, holding the slot until
+      # idle_ttl) or its subagent has been silent past ccpool's recency bound.
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="drain-pg2"}
+        values: "0+1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="free"}
+        values: "0x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="counted"}
+        values: "1x40"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="max_sessions"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="idle",live="true"}
+        values: "1x40"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="working",live="true"}
+        values: "0x40"
+      - series: ccpool_session_background_agents{pool="pg-router-ccpool-drain-pg2"}
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 600s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts:
+          - exp_labels:
+              pool: pg-router-ccpool-drain-pg2
+              role: drain-pg2
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool-drain-pg2 is full but no session is active; drain-pg2 dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool-drain-pg2 is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and drain-pg2 dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool-drain-pg2 list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+    promql_expr_test: []
+  - name: a held slot whose background work ended fires once the gauge has read 0 for the window
+    interval: 1m
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="at-capacity",role="drain-pg2"}
+        values: "0+1x60"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="free"}
+        values: "0x60"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="counted"}
+        values: "1x60"
+      - series: ccpool_pool_capacity{pool="pg-router-ccpool-drain-pg2",dim="max_sessions"}
+        values: "1x60"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="idle",live="true"}
+        values: "1x60"
+      - series: ccpool_session_states{pool="pg-router-ccpool-drain-pg2",state="working",live="true"}
+        values: "0x60"
+      - series: ccpool_session_background_agents{pool="pg-router-ccpool-drain-pg2"}
+        values: "1x10 0x50"
+    alert_rule_test:
+      - eval_time: 1200s
+        alertname: pg-router-pool-full-idle
+        exp_alerts: []
+      - eval_time: 3000s
+        alertname: pg-router-pool-full-idle
+        exp_alerts:
+          - exp_labels:
+              pool: pg-router-ccpool-drain-pg2
+              role: drain-pg2
+              severity: warning
+              rule_uid: pg-router-pool-full-idle
+            exp_annotations:
+              title: ccpool pool is full but no session is active
+              summary: ccpool pool pg-router-ccpool-drain-pg2 is full but no session is active; drain-pg2 dispatches are declined at-capacity
+              description: "Every slot of ccpool pool pg-router-ccpool-drain-pg2 is held (ccpool_pool_capacity counted >= max_sessions, so free is 0) while no counted session is starting, ready or working and none is waiting on a running background agent, and drain-pg2 dispatches were declined at-capacity in the last 15 minutes: the slots are held by idle or errored counted sessions, so the lane is stalled at capacity. Inspect with `ccpool --pool ~/.local/state/pg-router-ccpool-drain-pg2 list --json`. For a pool with more than one slot this fires only when NO slot is active."
+              logql: '{service_name="pg-router"}'
+              runbook_id: pg-router/pool-full-idle
+              sleep_class: event
+    promql_expr_test: []

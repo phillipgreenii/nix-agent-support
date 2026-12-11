@@ -1,0 +1,4 @@
+{"ts":"2026-11-30T15:08:29Z","kind":"unclaimed_end","role":"drain-pg2","failure_signature":"api-auth","escalated":false}
+{"ts":"2026-11-30T15:13:19Z","kind":"unclaimed_end","role":"drain-pg2","failure_signature":"api-auth","escalated":false}
+{"ts":"2026-11-30T15:15:51Z","kind":"unclaimed_end","role":"drain-pg2","failure_signature":"api-auth","escalated":true}
+{"ts":"2026-11-30T15:20:09Z","kind":"unclaimed_end","role":"drain-pg2","failure_signature":"api-auth","escalated":true}

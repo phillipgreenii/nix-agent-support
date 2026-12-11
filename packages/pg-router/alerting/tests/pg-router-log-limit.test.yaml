@@ -1,0 +1,60 @@
+# promtool unit tests for the pg-router-log-limit alert. The Grafana rule had no promtool cases, so these are new: one firing and one
+# quiet case, run against the real rule file ../rules.yaml by the alert contract check C8. Every series has a 30s
+# interval and the rules evaluate every minute.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: halted emitters fire after for
+    interval: 30s
+    input_series:
+      - series: pg_router_emitters_halted{job="pg-router"}
+        values: "0x20 1x280"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-router-log-limit
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-router-log-limit
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-log-limit
+            exp_annotations:
+              title: pg-router event log is at its size limit (emitters halted or events rejected)
+              summary: "pg-router event log is near or at its size limit: polled emitters halted and/or events being rejected"
+              description: "pg_router_emitters_halted has been 1, or pg_router_enqueue_rejected_total has been increasing, for over 10 minutes: queue.jsonl is past 90% of max_log_bytes (polled emitters halted; listeners, timers and pushed events still run), at the limit (new events rejected with log_full), or unwritable (rejected with log_unwritable). `pg-router status` shows the state (queue log line) and the TUI shows it in the header and a notice. Remedy: wait for queued events to expire (the log compacts automatically); run `pg-router log compact` (or restart pg-router) to compact now - `pg-router log compact --dry-run` previews it; raise PG_ROUTER_MAX_LOG_BYTES (or [pool].max_log_bytes) and restart; or stop the daemon and move queue.jsonl aside (this LOSES the queued events). log_unwritable: free disk space / fix permissions on the log directory (the daemon resumes by itself)."
+              runbook_id: pg-router/log-limit
+              sleep_class: event
+  - name: rejected enqueues fire after for
+    interval: 30s
+    input_series:
+      - series: pg_router_enqueue_rejected_total{job="pg-router"}
+        values: "0+1x300"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-router-log-limit
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-router-log-limit
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-log-limit
+            exp_annotations:
+              title: pg-router event log is at its size limit (emitters halted or events rejected)
+              summary: "pg-router event log is near or at its size limit: polled emitters halted and/or events being rejected"
+              description: "pg_router_emitters_halted has been 1, or pg_router_enqueue_rejected_total has been increasing, for over 10 minutes: queue.jsonl is past 90% of max_log_bytes (polled emitters halted; listeners, timers and pushed events still run), at the limit (new events rejected with log_full), or unwritable (rejected with log_unwritable). `pg-router status` shows the state (queue log line) and the TUI shows it in the header and a notice. Remedy: wait for queued events to expire (the log compacts automatically); run `pg-router log compact` (or restart pg-router) to compact now - `pg-router log compact --dry-run` previews it; raise PG_ROUTER_MAX_LOG_BYTES (or [pool].max_log_bytes) and restart; or stop the daemon and move queue.jsonl aside (this LOSES the queued events). log_unwritable: free disk space / fix permissions on the log directory (the daemon resumes by itself)."
+              runbook_id: pg-router/log-limit
+              sleep_class: event
+  - name: no halt and no rejected enqueue stays quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_emitters_halted{job="pg-router"}
+        values: "0x300"
+      - series: pg_router_enqueue_rejected_total{job="pg-router"}
+        values: "7x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-log-limit
+        exp_alerts: []

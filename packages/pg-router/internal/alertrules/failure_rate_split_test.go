@@ -1,7 +1,6 @@
 package alertrules
 
 import (
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -20,33 +19,6 @@ const (
 	wantTriagerExpr  = `sum by (role) (rate(pg_router_failures_total{class="handler-error",reason="triager-failure"}[10m])) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)`
 )
 
-func ruleBlock(t *testing.T, uid string) string {
-	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: "+uid+"\n")
-	if i < 0 {
-		t.Fatalf("rule %s not found", uid)
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "\n      - uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
-}
-
-func ruleExpr(t *testing.T, block string) string {
-	t.Helper()
-	m := regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindStringSubmatch(block)
-	if m == nil {
-		t.Fatal("no expr in rule")
-	}
-	return m[1]
-}
-
 // pg2-vn4jb: pg-router-budget-stops is repeat-only. The expr pins the exact
 // text (the `>= 2` lives in PromQL, the threshold node stays `gt 0`), the
 // relativeTimeRange matches the [1h] range, `for` is 0m (the window already
@@ -58,8 +30,8 @@ func TestBudgetStopRule(t *testing.T) {
 		t.Errorf("budget-stops expr:\n got %q\nwant %q", got, wantBudgetExpr)
 	}
 	for _, need := range []string{
-		"for: 0m", "noDataState: OK", "execErrState: Error", "severity: warning",
-		"{{ $labels.role }}", "from: 3600", "type: gt", "params: [0]", "instant: true",
+		"for: 0m", "severity: warning",
+		"{{ $labels.role }}", "type: gt", "params: [0]",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("budget-stops rule lost %q", need)
@@ -75,7 +47,7 @@ func TestBudgetStopRule(t *testing.T) {
 	}
 	// The old behavior (rate over 10m, for: 10m, paged while the rate stayed
 	// above 0) is gone, and the annotation no longer describes it.
-	for _, gone := range []string{"for: 10m", "from: 600", "stayed above 0", "[10m]"} {
+	for _, gone := range []string{"for: 10m", "stayed above 0", "[10m]"} {
 		if strings.Contains(r, gone) {
 			t.Errorf("budget-stops rule still carries the old %q", gone)
 		}
@@ -121,7 +93,7 @@ func TestResidualFailureRateRule(t *testing.T) {
 	if !strings.Contains(r, "reason=usage-limit") {
 		t.Error("residual annotation must name the usage-limit exclusion")
 	}
-	for _, need := range []string{"for: 10m", "noDataState: OK", "execErrState: Error", "{{ $labels.role }}", "{{ $labels.class }}"} {
+	for _, need := range []string{"for: 10m", "{{ $labels.role }}", "{{ $labels.class }}"} {
 		if !strings.Contains(r, need) {
 			t.Errorf("residual rule lost %q", need)
 		}
@@ -142,7 +114,7 @@ func TestTriagerFailuresRule(t *testing.T) {
 	if got := ruleExpr(t, r); got != wantTriagerExpr {
 		t.Errorf("triager-failures expr:\n got %q\nwant %q", got, wantTriagerExpr)
 	}
-	for _, need := range []string{"for: 30m", "noDataState: OK", "execErrState: Error", "severity: warning", "{{ $labels.role }}"} {
+	for _, need := range []string{"for: 30m", "severity: warning", "{{ $labels.role }}"} {
 		if !strings.Contains(r, need) {
 			t.Errorf("triager-failures rule lost %q", need)
 		}
@@ -154,10 +126,7 @@ func TestTriagerFailuresRule(t *testing.T) {
 // series stays visible as pg_router_failures_total{reason="usage-limit"}). The
 // only expr that mentions the reason is the residual's exclusion matcher.
 func TestUsageLimitHasNoAlertOfItsOwn(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	b := renderAll(t)
 	for _, m := range regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindAllStringSubmatch(string(b), -1) {
 		if strings.Contains(m[1], "usage-limit") && m[1] != wantResidualExpr {
 			t.Errorf("only the residual's exclusion may mention usage-limit, got expr %q", m[1])
@@ -194,25 +163,6 @@ func TestResidualSkippedExclusionCoversTheNonMootDeclines(t *testing.T) {
 	// A connector outage is NOT moot and NOT excluded: it must keep paging.
 	if re.MatchString("connector-unavailable") {
 		t.Error("connector-unavailable must keep paging")
-	}
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "reason=skipped-* is EXCLUDED too")
-	j := strings.Index(src, "- uid: pg-router-failure-rate\n")
-	if i < 0 || j < i {
-		t.Fatal("the failure-rate comment block lost its reason=skipped-* paragraph")
-	}
-	para := src[i:j]
-	for _, need := range []string{
-		"pg2-6t91v7", "pg_router_skipped_total", "skipped-bead-closed", "skipped-pr-merged",
-		"skipped-bead-not-escalated", "skipped-pending-review", "skipped-bead-not-open", "pg_router_throughput_total",
-	} {
-		if !strings.Contains(para, need) {
-			t.Errorf("the reason=skipped-* comment block must mention %q", need)
-		}
 	}
 }
 
@@ -298,10 +248,7 @@ func TestResidualExcludesUpstreamUnavailable(t *testing.T) {
 		}
 	}
 	// No alert of its own: the only expr naming the reason is the residual's matcher.
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	b := renderAll(t)
 	for _, e := range regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindAllStringSubmatch(string(b), -1) {
 		if strings.Contains(e[1], "upstream-unavailable") && e[1] != wantResidualExpr {
 			t.Errorf("only the residual's exclusion may mention upstream-unavailable, got expr %q", e[1])
@@ -349,10 +296,7 @@ func TestResidualExcludesDispatchRetry(t *testing.T) {
 		}
 	}
 	// No alert of its own: only the residual's matcher may name the reason.
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	b := renderAll(t)
 	for _, e := range regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindAllStringSubmatch(string(b), -1) {
 		if strings.Contains(e[1], "dispatch-retry") && e[1] != wantResidualExpr {
 			t.Errorf("only the residual's exclusion may mention dispatch-retry, got expr %q", e[1])

@@ -20,8 +20,8 @@ func TestPRDispatchFailedRule(t *testing.T) {
 		t.Errorf("pr-dispatch-failed expr:\n got %q\nwant %q", got, wantPRDispatchFailedExpr)
 	}
 	for _, need := range []string{
-		"for: 10m", "noDataState: OK", "execErrState: Error", "severity: warning",
-		"{{ $labels.role }}", "from: 3600", "type: gt", "params: [0]", "instant: true", "condition: C",
+		"for: 10m", "severity: warning",
+		"{{ $labels.role }}", "type: gt", "params: [0]",
 		"pg-decider work-item lookup backend", "beads dolt health", "host load",
 	} {
 		if !strings.Contains(r, need) {

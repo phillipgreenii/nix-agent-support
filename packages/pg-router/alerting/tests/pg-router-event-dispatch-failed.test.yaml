@@ -1,0 +1,98 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-event-dispatch-failed alert (docket pg2-2qyyh.5,
+# INV-ICD-21 item 4): a decider dispatch for an issue.changed event ended failed. Run by the
+# flake check test-pg-router-alert-rules, which generates rules.yml next to this file: the
+# Grafana rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) > 0`, the rule's
+# `for: 5m` and labels (severity: warning), plus a recording rule
+# `wrapped:<uid with _>` over the same expression.
+#
+# Time model: 30s series, rules evaluate every minute. A counter that steps from 0 to 1 at 10m
+# makes increase(...[1h]) at least 1 from 10m to about 70m, so the alert is Pending from about
+# 10m and Firing from about 15m: not firing at 12m, firing at 20m, and quiet again once the step
+# has left the 1h window (at 80m).
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a failed issue.changed dispatch fires after for, labelled with its type and role
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="issue.changed",role="decider",job="pg-router"}
+        values: "0x20 1x280"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts:
+          - exp_labels:
+              type: issue.changed
+              role: decider
+              severity: warning
+              rule_uid: pg-router-event-dispatch-failed
+            exp_annotations:
+              title: pg-router a decider dispatch for an issue.changed event ended failed (by role)
+              summary: pg-router role decider had an issue.changed dispatch end failed in the last hour
+              description: 'sum by (type, role) (increase(pg_router_dispatch_failed_total{type="issue.changed"}[1h])) >= 1 for type issue.changed role decider -- a decider run for an issue ended failed after the router''s retry window (the role''s max_dispatch_retries and the event''s expiry), and the router does not run it again until that issue changes. This rule cannot tell whether the issue changed since the failure: the counter carries no per-entity label, so it approximates "a failed decider run with no later change" by "a failed decider run in the last hour". The handler error text and the eventlog name the issue. The first failure of a role after a pg-router restart is not counted (increase() takes a new series'' first sample as its baseline). Every failed attempt, retried or not, still counts in pg_router_failures_total.'
+              runbook_id: pg-router/event-dispatch-failed
+              sleep_class: event
+      - eval_time: 80m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts: []
+    promql_expr_test: []
+  - name: failures of another event type stay quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 1x280"
+    promql_expr_test:
+      - expr: count((sum by (type, role) (increase(pg_router_dispatch_failed_total{type="issue.changed"}[1h])) >= 1) > 0)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts: []
+  - name: no failures at all stay quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="issue.changed",role="decider",job="pg-router"}
+        values: "3x300"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts: []
+    promql_expr_test: []
+  - name: the series of another role fires on its own, the quiet role stays quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="issue.changed",role="decider",job="pg-router"}
+        values: "2x300"
+      - series: pg_router_dispatch_failed_total{type="issue.changed",role="decider-b",job="pg-router"}
+        values: "0x20 1x280"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-event-dispatch-failed
+        exp_alerts:
+          - exp_labels:
+              type: issue.changed
+              role: decider-b
+              severity: warning
+              rule_uid: pg-router-event-dispatch-failed
+            exp_annotations:
+              title: pg-router a decider dispatch for an issue.changed event ended failed (by role)
+              summary: pg-router role decider-b had an issue.changed dispatch end failed in the last hour
+              description: 'sum by (type, role) (increase(pg_router_dispatch_failed_total{type="issue.changed"}[1h])) >= 1 for type issue.changed role decider-b -- a decider run for an issue ended failed after the router''s retry window (the role''s max_dispatch_retries and the event''s expiry), and the router does not run it again until that issue changes. This rule cannot tell whether the issue changed since the failure: the counter carries no per-entity label, so it approximates "a failed decider run with no later change" by "a failed decider run in the last hour". The handler error text and the eventlog name the issue. The first failure of a role after a pg-router restart is not counted (increase() takes a new series'' first sample as its baseline). Every failed attempt, retried or not, still counts in pg_router_failures_total.'
+              runbook_id: pg-router/event-dispatch-failed
+              sleep_class: event
+    promql_expr_test: []

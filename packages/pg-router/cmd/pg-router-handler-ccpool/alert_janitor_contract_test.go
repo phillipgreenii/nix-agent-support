@@ -72,11 +72,11 @@ func TestAlertsReadOnlyDefinedJanitorMetrics(t *testing.T) {
 			found = found || n == must
 		}
 		if !found {
-			t.Fatalf("alerts.yaml no longer reads %s: the scan is reading the wrong text", must)
+			t.Fatalf("rules.yaml no longer reads %s: the scan is reading the wrong text", must)
 		}
 	}
 	if missing := undefinedJanitorNames(string(b), defined); len(missing) > 0 {
-		t.Errorf("alerts.yaml reads janitor-family metrics the handler does not define: %v", missing)
+		t.Errorf("rules.yaml reads janitor-family metrics the handler does not define: %v", missing)
 	}
 }
 

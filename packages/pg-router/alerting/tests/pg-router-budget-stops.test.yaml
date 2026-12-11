@@ -1,0 +1,40 @@
+# promtool unit tests for the pg-router-budget-stops alert. The Grafana rule had no promtool cases, so these are new: one firing and one
+# quiet case, run against the real rule file ../rules.yaml by the alert contract check C8. Every series has a 30s
+# interval and the rules evaluate every minute.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: three budget stops in an hour fire at once for the role that had them, not for a quiet role
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{class="handler-error",reason="budget-exceeded",role="busy",job="pg-router"}
+        values: "0x20 3x280"
+      - series: pg_router_failures_total{class="handler-error",reason="budget-exceeded",role="calm",job="pg-router"}
+        values: "0x300"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-router-budget-stops
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: pg-router-budget-stops
+        exp_alerts:
+          - exp_labels:
+              role: busy
+              severity: warning
+              rule_uid: pg-router-budget-stops
+            exp_annotations:
+              title: pg-router session budget stops repeating (by role)
+              summary: pg-router role busy has hit its session budget 2 or more times in the last hour
+              description: 'sum by (role) (increase(pg_router_failures_total{class="handler-error",reason="budget-exceeded"}[1h])) >= 2 for role busy -- sessions are being hard-stopped at their budget repeatedly (a single stop in an hour does not page; it stays visible as pg_router_failures_total{reason="budget-exceeded"}). Repeats usually mean the same bead is re-failing, not routine contention: one past case was a leaked session re-absorbed on every redelivery. Which limit (tokens/cost/time), pool, used-vs-cap and bead are in the handler error text and the handler''s eventlog hard_stop record, not in labels (DEC-OBS-3). A fresh series after a pg-router restart undercounts by one (increase() does not count the first sample), so the first stop after a restart is not counted.'
+              runbook_id: pg-router/budget-stops
+              sleep_class: event
+  - name: a single budget stop does not repeat, so it stays quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{class="handler-error",reason="budget-exceeded",role="busy",job="pg-router"}
+        values: "0x20 1x280"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-router-budget-stops
+        exp_alerts: []

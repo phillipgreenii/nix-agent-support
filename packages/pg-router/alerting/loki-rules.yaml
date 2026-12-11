@@ -1,0 +1,24 @@
+# pg-router alert rule evaluated by the Loki ruler (log events, not metrics): the Claude Code login expired
+# rule over the ccpool handler's JSONL event log. Ported from the Grafana rule kept verbatim in
+# ../../../alerting/grafana-baseline/pg-router/rules/claude-login-alerts.yaml, with the same rule_uid,
+# severity, `for`, `keep_firing_for` and one-minute group interval. The expr folds the Grafana reduce and
+# threshold steps into the one comparison it already carried. The fixtures in tests/loki/ are the Grafana
+# ones (login-expired is the positive fixture, other-signatures the negative one), byte-identical; the
+# contract check C8 runs them through `alert-contract-check log-rules`.
+groups:
+  - name: pg-router-claude-login-alerts
+    interval: 1m
+    rules:
+      - alert: pg-router-claude-login-expired
+        expr: sum(count_over_time({service_name="pg-router-ccpool-handler-events"} | json | failure_signature="api-auth" [15m])) > 0
+        for: 0s
+        keep_firing_for: 30m
+        labels:
+          rule_uid: pg-router-claude-login-expired
+          severity: critical
+        annotations:
+          title: pg-router Claude Code login expired
+          summary: The Claude Code login has expired, every ccpool role is dead until /login is run
+          description: "The ccpool handler's event log holds a session end with failure_signature api-auth in the last 15 minutes: a Claude Code session died because the login reached its time limit (Please run /login). Every ccpool role stops launching working sessions until someone runs /login in an interactive Claude Code session, and each failed session counts a strike against its bead. Run /login, then check beads labelled human or drain-unclaimed-end that were struck during the outage."
+          runbook_id: pg-router/claude-login-expired
+          sleep_class: event

@@ -14,12 +14,12 @@ func TestLogqlAnnotationOnLogDiagnosedRules(t *testing.T) {
 	for _, uid := range []string{"pg-router-queue-stalled", "pg-router-pool-full-idle", "pg-router-role-stalled"} {
 		r := ruleBlock(t, uid)
 		i := strings.Index(r, "annotations:")
-		j := strings.Index(r, "data:")
+		j := strings.Index(r, "\nexpr:")
 		if i < 0 || j < i {
 			t.Fatalf("%s: annotations block not found", uid)
 		}
 		ann := r[i:j]
-		if !strings.Contains(ann, "          logql: '{service_name=\"pg-router\"}'\n") {
+		if !strings.Contains(ann, "  logql: {service_name=\"pg-router\"}\n") {
 			t.Errorf("%s: annotations lack the logql selector for the pg-router log stream: %q", uid, ann)
 		}
 	}

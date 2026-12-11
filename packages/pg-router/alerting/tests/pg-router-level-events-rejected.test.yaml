@@ -1,0 +1,43 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-level-events-rejected alert. Run by the flake check test-pg-router-alert-rules,
+# which generates rules.yml next to this file: the Grafana rule's refId A wrapped as
+# `alert: <uid>` with `expr: (<A>) > 0`, the rule's `for` and labels, plus a recording rule
+# `wrapped:<uid with _>` over the same expression. Every series has a 1m interval.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a rejected level answer fires with its reason, and resolves once the window passes
+    interval: 1m
+    input_series:
+      - series: pg_router_level_events_rejected_total{reason="malformed",job="pg-router"}
+        values: "0x5 1x60"
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: pg-router-level-events-rejected
+        exp_alerts:
+          - exp_labels:
+              reason: malformed
+              severity: warning
+              rule_uid: pg-router-level-events-rejected
+            exp_annotations:
+              title: pg-router rejected level answers (by reason)
+              summary: pg-router rejected a level answer in the last 15 minutes
+              description: pg_router_level_events_rejected_total increased over the last 15 minutes for the reason in this alert's reason label (unknown_resource, unknown_level, malformed, not_registered_sensor, future_observed_at, older_than_held, conflict). A sensor or a push sender is answering with something the router does not accept; check the router log for level_event_rejected.
+              runbook_id: pg-router/level-events-rejected
+              sleep_class: event
+      - eval_time: 40m
+        alertname: pg-router-level-events-rejected
+        exp_alerts: []
+  - name: a counter that never moves never fires
+    interval: 1m
+    input_series:
+      - series: pg_router_level_events_rejected_total{reason="conflict",job="pg-router"}
+        values: "3x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-level-events-rejected
+        exp_alerts: []

@@ -27,20 +27,17 @@ func TestCcpoolDarkRules(t *testing.T) {
 			tc.forDur,
 			// absent_over_time and the backlog clause both return nothing when healthy,
 			// so no data is the healthy state.
-			"noDataState: OK",
-			"execErrState: Error",
+
 			"severity: warning",
-			"condition: C",
+
 			"params: [0]",
 			"type: gt",
-			"reducer: last",
-			"from: 600",
 		} {
 			if !strings.Contains(r, need) {
 				t.Errorf("%s lost %q", tc.uid, need)
 			}
 		}
-		i, j := strings.Index(r, "annotations:"), strings.Index(r, "data:")
+		i, j := strings.Index(r, "annotations:"), strings.Index(r, "\nexpr:")
 		if i < 0 || j < i || strings.Contains(r[i:j], "{{") {
 			t.Errorf("%s annotations must exist and be static", tc.uid)
 		}

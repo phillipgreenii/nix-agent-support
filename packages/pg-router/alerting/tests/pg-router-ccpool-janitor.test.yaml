@@ -1,0 +1,327 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the three ccpool janitor alerts (bead pg2-fx5x0l.7). Run by the
+# flake check test-pg-router-alert-rules, which wraps each rule's refId A as
+# `alert: <uid>` with `expr: (<A>) > 0` and the rule's `for`.
+#
+# Time model: promtool's clock starts at 0; the janitor pushes one sample per run, every
+# 10m, so a 35m window holds three or four runs. The stale cases use a 30s step
+# with up{job="prometheus"} every 30s (the stale gate reads it), so their runs are spaced with
+# `_` gaps. Grafana's `for` is carried over, so a rule is pending for its `for` after the first true evaluation.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: stale fires after the last success is over 30m old and 1h has passed on an awake host, not when runs are fresh
+    interval: 30s
+    input_series:
+      # Prometheus's own scrape, every 30s: the stale rule is gated on 30 awake minutes in the last hour.
+      - series: up{job="prometheus"}
+        values: "1x500"
+      # Runs succeed every 10m until t=30m (sample 3), then stop.
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 180m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-ccpool-janitor-stale
+            exp_annotations:
+              title: ccpool janitor has not completed a run recently
+              summary: the ccpool handler's janitor has not completed a run, nor finished any role, for more than 30 minutes while the host was awake
+              description: "ccpool_janitor_last_success_timestamp_seconds and ccpool_janitor_role_last_success_timestamp_seconds are both more than 3 janitor intervals (30 minutes, interval 10 minutes) old and stayed that way for an hour, while Prometheus's own scrape shows the host awake for at least 30 of the last 60 minutes (a sleeping host does not alert), so closed-bead sessions, orphans and stale locks are no longer swept between dispatches. First check the janitor's launchd log (the LaunchAgent's StandardErrorPath), then host load and whether the machine was asleep, then run one pass by hand: pg-router-handler-ccpool janitor with the agent's --config and --role-file arguments. A run that only hits its deadline does not count as a success, see pg-router-ccpool-janitor-deadline."
+              runbook_id: pg-router/ccpool-janitor-stale
+              sleep_class: staleness
+  - name: stale stays quiet when every run hits its deadline but some role keeps finishing, and fires when neither advances
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x500"
+      # No run completes (last_success frozen at 0) but role b finishes every run until t=60m.
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0x500"
+      - series: ccpool_janitor_role_last_success_timestamp_seconds{role="b"}
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19 2400 _x19 3000 _x19 3600 _x19"
+      - series: ccpool_janitor_role_last_success_timestamp_seconds{role="a"}
+        values: "0x500"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-ccpool-janitor-stale
+            exp_annotations:
+              title: ccpool janitor has not completed a run recently
+              summary: the ccpool handler's janitor has not completed a run, nor finished any role, for more than 30 minutes while the host was awake
+              description: "ccpool_janitor_last_success_timestamp_seconds and ccpool_janitor_role_last_success_timestamp_seconds are both more than 3 janitor intervals (30 minutes, interval 10 minutes) old and stayed that way for an hour, while Prometheus's own scrape shows the host awake for at least 30 of the last 60 minutes (a sleeping host does not alert), so closed-bead sessions, orphans and stale locks are no longer swept between dispatches. First check the janitor's launchd log (the LaunchAgent's StandardErrorPath), then host load and whether the machine was asleep, then run one pass by hand: pg-router-handler-ccpool janitor with the agent's --config and --role-file arguments. A run that only hits its deadline does not count as a success, see pg-router-ccpool-janitor-deadline."
+              runbook_id: pg-router/ccpool-janitor-stale
+              sleep_class: staleness
+  - name: stale stays quiet while runs keep completing and on a host that never ran the janitor
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x500"
+      # A run every 10m for the whole 250m.
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19 2400 _x19 3000 _x19 3600 _x19 4200 _x19 4800 _x19 5400 _x19 6000 _x19 6600 _x19 7200 _x19 7800 _x19 8400 _x19 9000 _x19 9600 _x19 10200 _x19 10800 _x19 11400 _x19 12000 _x19 12600 _x19 13200 _x19 13800 _x19 14400 _x19"
+      - series: unrelated_metric
+        values: "1x500"
+    alert_rule_test:
+      - eval_time: 200m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+  - name: stale is silent when there is no janitor series at all
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x500"
+      - series: unrelated_metric
+        values: "1x500"
+    alert_rule_test:
+      - eval_time: 200m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+  # A battery-sleeping host: Prometheus is scraped only in a DarkWake (every 10m here) and the
+  # janitor runs every 4h. The stamp is over 30m old for hours, but the host is not awake.
+  - name: stale never fires while the host sleeps on battery (janitor every 4h, up every 10m)
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x300"
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x23 14400 _x23 28800 _x23 43200 _x23 57600 _x23 72000 _x23 86400 _x23"
+    alert_rule_test:
+      - eval_time: 10h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 20h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+  # Hourly maintenance sleep: the host is up 50 of every 60 minutes and the janitor stops after
+  # t=30m. A short (5m) awake gate would close in each 10m sleep and reset `for: 1h`, so this
+  # never fires; the 1h/60 gate stays open and fires 90m after the last success.
+  - name: stale still fires by about 2h under an hourly maintenance sleep when the janitor has stopped
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20 1x99 _x20"
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x19 600 _x19 1200 _x19 1800 _x19"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 180m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-ccpool-janitor-stale
+            exp_annotations:
+              title: ccpool janitor has not completed a run recently
+              summary: the ccpool handler's janitor has not completed a run, nor finished any role, for more than 30 minutes while the host was awake
+              description: "ccpool_janitor_last_success_timestamp_seconds and ccpool_janitor_role_last_success_timestamp_seconds are both more than 3 janitor intervals (30 minutes, interval 10 minutes) old and stayed that way for an hour, while Prometheus's own scrape shows the host awake for at least 30 of the last 60 minutes (a sleeping host does not alert), so closed-bead sessions, orphans and stale locks are no longer swept between dispatches. First check the janitor's launchd log (the LaunchAgent's StandardErrorPath), then host load and whether the machine was asleep, then run one pass by hand: pg-router-handler-ccpool janitor with the agent's --config and --role-file arguments. A run that only hits its deadline does not count as a success, see pg-router-ccpool-janitor-deadline."
+              runbook_id: pg-router/ccpool-janitor-stale
+              sleep_class: staleness
+  # Wake after 6h asleep: no scrape, then every 30s; the first janitor run lands 20m later and it then runs every 10m.
+  # The gate stays closed for the first 30 awake minutes, the janitor is back before that.
+  - name: stale never fires on a wake after a 6h gap when the janitor is back within 20m
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "_x720 1x600"
+      - series: ccpool_janitor_last_success_timestamp_seconds
+        values: "0 _x758 22800 _x19 23400 _x19 24000 _x19 24600 _x19 25200 _x19 25800 _x19 26400 _x19 27000 _x19 27600 _x19 28200 _x19 28800 _x19 29400 _x19 30000 _x19 30600 _x19 31200 _x19 31800 _x19 32400 _x19 33000 _x19 33600 _x19 34200 _x19"
+    alert_rule_test:
+      - eval_time: 6h10m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 6h45m
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+      - eval_time: 9h
+        alertname: pg-router-ccpool-janitor-stale
+        exp_alerts: []
+  - name: deadline fires after three runs in a row hit it, not after two or when one run completed
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
+      - series: ccpool_janitor_deadline_hit
+        values: "0 0 1 1 1 1 1 1 1 1"
+      - series: ccpool_janitor_last_run_seconds
+        values: "240x10"
+    alert_rule_test:
+      # Runs at 20m and 30m both hit: only two in the 35m window that matter, plus a 0 at 10m.
+      - eval_time: 30m
+        alertname: pg-router-ccpool-janitor-deadline
+        exp_alerts: []
+      # Three or more consecutive hits, then `for: 10m`.
+      - eval_time: 60m
+        alertname: pg-router-ccpool-janitor-deadline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-ccpool-janitor-deadline
+            exp_annotations:
+              title: ccpool janitor keeps hitting its deadline
+              summary: the ccpool handler's janitor hit its deadline on its last 3 runs
+              description: "ccpool_janitor_deadline_hit was 1 on every run of the last 35 minutes (at least 3 runs): each run was cut off by its deadline, so roles late in the rotation are skipped and a pass may never finish. First check the janitor_run rows in the handler's events.jsonl (passes.<pass>.elapsed_ms names the slow pass) and host load, then run the janitor by hand with a longer --deadline. The ccpool_janitor_last_run_seconds panel on the ccpool pools dashboard shows the run time creeping up before this fires."
+              runbook_id: pg-router/ccpool-janitor-deadline
+              sleep_class: persistent
+  - name: deadline does not fire when a run in the window completed
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
+      - series: ccpool_janitor_deadline_hit
+        values: "1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0"
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: pg-router-ccpool-janitor-deadline
+        exp_alerts: []
+  - name: idle fires when one pass errors on every run, labelled by pass
+    interval: 10m
+    input_series:
+      # The case steps every 10m; each step carries the twenty 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "20x150"
+      - series: ccpool_janitor_pass_errors{pass="sample_pass"}
+        values: "1x20"
+      - series: ccpool_janitor_pass_errors{pass="orphan_reconcile"}
+        values: "0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              pass: sample_pass
+              rule_uid: pg-router-ccpool-janitor-idle
+            exp_annotations:
+              title: ccpool janitor runs but reclaims nothing or keeps failing
+              summary: the ccpool handler's janitor keeps failing a pass, or runs without reclaiming anything while a pool is full
+              description: "Either a janitor pass reported errors on every run of the last 35 minutes (ccpool_janitor_pass_errors, label pass), or the janitor ran at least 30 times in 6 hours, reclaimed nothing in any pass (ccpool_janitor_reclaimed) and a ccpool pool had no free slot throughout (ccpool_pool_capacity dim=free). First check the janitor's log for `janitor: pass failed` lines, then `ccpool --pool <pool> list --json` for idle, errored or orphaned rows holding slots, then run the janitor by hand. A full pool of sessions that are really working also reclaims nothing, so the second case can be a false alarm."
+              runbook_id: pg-router/ccpool-janitor-idle
+              sleep_class: rate
+  - name: idle does not fire when a pass errors only now and then
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
+      - series: ccpool_janitor_pass_errors{pass="sample_pass"}
+        values: "1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0"
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+  - name: idle fires when nothing is reclaimed for 6h while the pool has no free slot
+    interval: 10m
+    input_series:
+      # The case steps every 10m; each step carries the twenty 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "20x150"
+      - series: ccpool_janitor_reclaimed{pass="closed_bead_reconcile"}
+        values: "0x80"
+      - series: ccpool_janitor_reclaimed{pass="orphan_reconcile"}
+        values: "0x80"
+      - series: ccpool_pool_capacity{pool="p",dim="free"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              rule_uid: pg-router-ccpool-janitor-idle
+            exp_annotations:
+              title: ccpool janitor runs but reclaims nothing or keeps failing
+              summary: the ccpool handler's janitor keeps failing a pass, or runs without reclaiming anything while a pool is full
+              description: "Either a janitor pass reported errors on every run of the last 35 minutes (ccpool_janitor_pass_errors, label pass), or the janitor ran at least 30 times in 6 hours, reclaimed nothing in any pass (ccpool_janitor_reclaimed) and a ccpool pool had no free slot throughout (ccpool_pool_capacity dim=free). First check the janitor's log for `janitor: pass failed` lines, then `ccpool --pool <pool> list --json` for idle, errored or orphaned rows holding slots, then run the janitor by hand. A full pool of sessions that are really working also reclaims nothing, so the second case can be a false alarm."
+              runbook_id: pg-router/ccpool-janitor-idle
+              sleep_class: rate
+  - name: idle does not fire on a healthy janitor that reclaims, or on an idle pool with free slots
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
+      - series: ccpool_janitor_reclaimed{pass="closed_bead_reconcile"}
+        values: "0x30 1 0x60"
+      - series: ccpool_pool_capacity{pool="p",dim="free"}
+        values: "0x80"
+      - series: ccpool_janitor_reclaimed{pass="lock_gc"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: pg-router-ccpool-janitor-idle
+        exp_alerts: []
+  - name: stagnant fires when a pass keeps an unexamined candidate over 2h, not while it advances
+    interval: 10m
+    input_series:
+      # The case steps every 10m; each step carries the twenty 30s self-scrape samples it stands for,
+      # so the 1h gate (60 samples) is open.
+      - series: up{job="prometheus"}
+        values: "20x150"
+      # sample_pass: the oldest unexamined age grows every run (stuck), so it crosses 7200.
+      - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="sample_pass"}
+        values: "0+600x60"
+      # orphan_reconcile: candidates are reached, the age resets to 0 on every run.
+      - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="orphan_reconcile"}
+        values: "0x60"
+      # closed_bead_reconcile: waits a while, then is examined and resets before 2h.
+      - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="closed_bead_reconcile"}
+        values: "0+600x10 0x50"
+    alert_rule_test:
+      # Age is 5400 (1.5h) at 1h30m: below the bar.
+      - eval_time: 1h30m
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts: []
+      # Age passes 7200 after 2h, then `for: 30m`.
+      - eval_time: 3h
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              pass: sample_pass
+              rule_uid: pg-router-ccpool-janitor-stagnant
+            exp_annotations:
+              title: ccpool janitor is not reaching some candidates
+              summary: the ccpool handler's janitor has left a candidate unexamined for more than 2 hours
+              description: "ccpool_janitor_oldest_unexamined_age_seconds is above 7200 (2 hours) for a pass: some candidate, for example a session or worktree, was seen and has not been examined since, so cleanup is not reaching it. First check the counters of the janitor_run rows in the handler's events.jsonl (candidates, examined, cached, unexamined per pass and role, and list_ms, probe_ms, scan_ms of a pass that records them) to see whether runs are cut by a timer, held to the examination cap or slow in one phase, then the ccpool_janitor_unexamined and ccpool_janitor_phase_seconds gauges by pass and role, then run the janitor by hand."
+              runbook_id: pg-router/ccpool-janitor-stagnant
+              sleep_class: staleness
+  - name: stagnant stays quiet when ages reset and on a host without the gauge
+    interval: 10m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x150"
+      - series: ccpool_janitor_oldest_unexamined_age_seconds{pass="sample_pass"}
+        values: "0+600x10 0x80"
+      - series: unrelated_metric
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 10h
+        alertname: pg-router-ccpool-janitor-stagnant
+        exp_alerts: []

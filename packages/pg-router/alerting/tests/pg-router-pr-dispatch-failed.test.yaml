@@ -1,0 +1,104 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-pr-dispatch-failed alert (bead pg2-87pjb1): three or
+# more pr.changed dispatches ended failed within an hour. Run by the flake check
+# test-pg-router-alert-rules, which wraps the rule's refId A as `alert: <uid>` with
+# `expr: (<A>) > 0`, `for: 10m` and labels (severity: warning).
+#
+# Time model: 30s series, rules evaluate every minute. A counter stepping 0 to 3 at 10m makes
+# increase(...[1h]) >= 3 from 10m to about 70m: Pending from about 10m, Firing from about 20m.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: three failed pr.changed dispatches fire after for, labelled with type and role
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 3x280"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts:
+          - exp_labels:
+              type: pr.changed
+              role: pr-role
+              severity: warning
+              rule_uid: pg-router-pr-dispatch-failed
+            exp_annotations:
+              title: pg-router pr.changed dispatches ended failed repeatedly (by role)
+              summary: pg-router role pr-role had 3 or more pr.changed dispatches end failed in the last hour
+              description: sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3 for type pr.changed role pr-role -- pr.changed dispatches ended failed after the role's retries were exhausted (or the event expired), so those PRs wait for their next change. Check the pg-decider work-item lookup backend (beads dolt health) and host load. The handler error text and the eventlog name the PR. The first failure of a role after a pg-router restart is not counted (increase() takes a new series' first sample as its baseline).
+              runbook_id: pg-router/pr-dispatch-failed
+              sleep_class: event
+      - eval_time: 85m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+  - name: two failures stay quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 2x280"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+  - name: issue.changed failures do not count
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="issue.changed",role="decider",job="pg-router"}
+        values: "0x20 5x280"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+  - name: a flat counter stays quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "9x300"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+  - name: a Jira credential-guard outage owns the failures, auth_degraded at 1 keeps the rule quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 3x280"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts: []
+  - name: the same failures fire when auth_degraded is 0
+    interval: 30s
+    input_series:
+      - series: pg_router_dispatch_failed_total{type="pr.changed",role="pr-role",job="pg-router"}
+        values: "0x20 3x280"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",job="pg-connector"}
+        values: "0x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-pr-dispatch-failed
+        exp_alerts:
+          - exp_labels:
+              type: pr.changed
+              role: pr-role
+              severity: warning
+              rule_uid: pg-router-pr-dispatch-failed
+            exp_annotations:
+              title: pg-router pr.changed dispatches ended failed repeatedly (by role)
+              summary: pg-router role pr-role had 3 or more pr.changed dispatches end failed in the last hour
+              description: sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}[1h])) >= 3 for type pr.changed role pr-role -- pr.changed dispatches ended failed after the role's retries were exhausted (or the event expired), so those PRs wait for their next change. Check the pg-decider work-item lookup backend (beads dolt health) and host load. The handler error text and the eventlog name the PR. The first failure of a role after a pg-router restart is not counted (increase() takes a new series' first sample as its baseline).
+              runbook_id: pg-router/pr-dispatch-failed
+              sleep_class: event

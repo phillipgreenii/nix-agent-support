@@ -1,0 +1,65 @@
+# These cases run against the real rule file ../rules.yaml under the alert contract check C8. Where the
+# comments below mention the Grafana wrapper harness (generated rules.yml, `wrapped:` and `raw:` recording
+# rules, check-alert-rules.sh), that was the harness before the port: the promql_expr_test cases now
+# evaluate the rule expression itself, and keepFiringFor is the rule's keep_firing_for.
+# promtool unit tests for the pg-router-supervisors-per-session alert: the gauge
+# pg_router_supervisors_per_session above 1 fires at once (no `for:`); 1 does not. Run by
+# the flake check test-pg-router-alert-rules, which generates rules.yml next to this file.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a session reported with two supervisors fires, labelled with role and session
+    interval: 1m
+    input_series:
+      - series: pg_router_supervisors_per_session{role="worker",session="s-1",job="pg-router"}
+        values: "2x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-router-supervisors-per-session
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              session: s-1
+              severity: warning
+              rule_uid: pg-router-supervisors-per-session
+            exp_annotations:
+              title: pg-router session with more than one supervisor (by role and session)
+              summary: a ccpool session has been reported with more than one supervisor
+              description: "pg_router_supervisors_per_session is above 1 for the role and session named by this alert's labels: the latest dispatch that ended for that session had taken over its lease while an earlier supervisor may still have been alive. Look at the session with ccpool list and the dispatch rows for the session in the router's events.jsonl; the value drops back to 1 only when a later dispatch for that session reports it."
+              runbook_id: pg-router/supervisors-per-session
+              sleep_class: event
+  - name: a session with exactly one supervisor does not fire
+    interval: 1m
+    input_series:
+      - series: pg_router_supervisors_per_session{role="worker",session="s-1",job="pg-router"}
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-router-supervisors-per-session
+        exp_alerts: []
+  - name: only the session above one fires and it clears once a later dispatch reports one
+    interval: 1m
+    input_series:
+      - series: pg_router_supervisors_per_session{role="worker",session="s-1",job="pg-router"}
+        values: "3x10 1x30"
+      - series: pg_router_supervisors_per_session{role="worker",session="s-2",job="pg-router"}
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-router-supervisors-per-session
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              session: s-1
+              severity: warning
+              rule_uid: pg-router-supervisors-per-session
+            exp_annotations:
+              title: pg-router session with more than one supervisor (by role and session)
+              summary: a ccpool session has been reported with more than one supervisor
+              description: "pg_router_supervisors_per_session is above 1 for the role and session named by this alert's labels: the latest dispatch that ended for that session had taken over its lease while an earlier supervisor may still have been alive. Look at the session with ccpool list and the dispatch rows for the session in the router's events.jsonl; the value drops back to 1 only when a later dispatch for that session reports it."
+              runbook_id: pg-router/supervisors-per-session
+              sleep_class: event
+      - eval_time: 25m
+        alertname: pg-router-supervisors-per-session
+        exp_alerts: []

@@ -1,7 +1,6 @@
 package alertrules
 
 import (
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -10,20 +9,7 @@ import (
 // originRule returns the YAML block of rule pg-router-origin-unavailable.
 func originRule(t *testing.T) string {
 	t.Helper()
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(b)
-	i := strings.Index(src, "- uid: pg-router-origin-unavailable")
-	if i < 0 {
-		t.Fatal("rule pg-router-origin-unavailable not found")
-	}
-	rest := src[i+1:]
-	if j := strings.Index(rest, "- uid:"); j >= 0 {
-		rest = rest[:j]
-	}
-	return rest
+	return ruleBlock(t, "pg-router-origin-unavailable")
 }
 
 func TestOriginUnavailableRule(t *testing.T) {
@@ -36,7 +22,7 @@ func TestOriginUnavailableRule(t *testing.T) {
 	if m[1] != wantOriginExpr {
 		t.Errorf("expr drifted:\n got %q\nwant %q", m[1], wantOriginExpr)
 	}
-	for _, need := range []string{"for: 15m", "noDataState: OK", "execErrState: Error", "severity: warning", "params: [0]"} {
+	for _, need := range []string{"for: 15m", "severity: warning", "params: [0]"} {
 		if !strings.Contains(rest, need) {
 			t.Errorf("rule lost %q", need)
 		}
@@ -49,7 +35,7 @@ func TestOriginUnavailableRule(t *testing.T) {
 func TestOriginUnavailableAnnotationsAreStatic(t *testing.T) {
 	rest := originRule(t)
 	i := strings.Index(rest, "annotations:")
-	j := strings.Index(rest, "data:")
+	j := strings.Index(rest, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("annotations block not found")
 	}
@@ -74,22 +60,10 @@ func TestOriginUnavailableAnnotationsAreStatic(t *testing.T) {
 // interactive step cert renewal), so this rule -- and ONLY this rule -- asks
 // pg-router-probe to file its bead straight to the operator.
 func TestEscalationHumanLabelOnlyOnOriginUnavailable(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	blocks := strings.Split(string(b), "- uid: ")[1:]
 	var withLabel []string
-	for _, blk := range blocks {
-		uid := strings.Fields(blk)[0]
-		// labels: block of the rule, ending at the annotations: key
-		i := strings.Index(blk, "labels:")
-		j := strings.Index(blk, "annotations:")
-		if i < 0 || j < i {
-			continue
-		}
-		if regexp.MustCompile(`(?m)^\s*escalation: human\s*$`).MatchString(blk[i:j]) {
-			withLabel = append(withLabel, uid)
+	for _, r := range loadRules(t) {
+		if r.Labels["escalation"] == "human" {
+			withLabel = append(withLabel, r.UID)
 		}
 	}
 	if len(withLabel) != 1 || withLabel[0] != "pg-router-origin-unavailable" {

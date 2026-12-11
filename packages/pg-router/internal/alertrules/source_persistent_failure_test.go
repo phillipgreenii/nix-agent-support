@@ -55,8 +55,7 @@ func TestPersistentFailureRule(t *testing.T) {
 		"for: 5m",
 		// Series exist from daemon start, so absence means the daemon is down,
 		// which pg-router-liveness-down covers (TestLivenessRuleCoversDeadDaemon).
-		"noDataState: OK",
-		"execErrState: Error",
+
 		"severity: warning",
 		"params: [0]",
 	} {
@@ -71,21 +70,21 @@ func TestPersistentFailureRule(t *testing.T) {
 // the two inspection commands.
 func TestPersistentFailureAnnotations(t *testing.T) {
 	r := ruleBlock(t, "pg-router-source-persistent-failure")
-	i, j := strings.Index(r, "annotations:"), strings.Index(r, "data:")
+	i, j := strings.Index(r, "annotations:"), strings.Index(r, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("annotations block not found")
 	}
 	ann := r[i:j]
 	for _, need := range []string{
 		"{{ $labels.source }}",
-		"{{ humanizeDuration $values.B.Value }}",
+		"{{ $value | humanizeDuration }}",
 		"max(3 x its expected interval, 30m)",
 		// the age is awake time, so the text must say so: a reader seeing "has not
 		// succeeded for 1h 35m" must not think a laptop's sleep is in that figure
 		"of awake time",
 		"host sleep is not counted",
-		// raw YAML: the single-quoted description doubles its own quotes
-		`pg-router status --json | jq ''.sources[]|select(.name=="{{ $labels.source }}")|.failure''`,
+		// the rendered description, unquoted
+		`pg-router status --json | jq '.sources[]|select(.name=="{{ $labels.source }}")|.failure'`,
 		`sum by (reason)(increase(pg_router_source_failures_total{source="{{ $labels.source }}"}[1h]))`,
 	} {
 		if !strings.Contains(ann, need) {
@@ -93,43 +92,24 @@ func TestPersistentFailureAnnotations(t *testing.T) {
 		}
 	}
 	// Strip the two allowed interpolations; nothing templated may remain.
-	rest := strings.NewReplacer("{{ $labels.source }}", "", "{{ humanizeDuration $values.B.Value }}", "").Replace(ann)
+	rest := strings.NewReplacer("{{ $labels.source }}", "", "{{ $value | humanizeDuration }}", "").Replace(ann)
 	if strings.Contains(rest, "{{") {
 		t.Errorf("annotations interpolate something other than the source label and the age: %q", rest)
 	}
 }
 
-// The comment block above the rule states what its staleness measures (bead
+// The rule states what its staleness measures (bead
 // pg2-ez292): awake time on the router's own clock, with a host sleep excluded,
 // and that the retired wall-clock form must not come back.
 func TestPersistentFailureHeaderStatesAwakeTime(t *testing.T) {
-	b, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	lines := strings.Split(string(b), "\n")
-	var header []string
-	for i, l := range lines {
-		if strings.TrimSpace(l) != "- uid: pg-router-source-persistent-failure" {
-			continue
-		}
-		for j := i - 1; j >= 0 && strings.HasPrefix(strings.TrimSpace(lines[j]), "#"); j-- {
-			header = append([]string{lines[j]}, header...)
-		}
-		break
-	}
-	if len(header) == 0 {
-		t.Fatal("no comment block above pg-router-source-persistent-failure")
-	}
-	text := strings.Join(header, "\n")
+	text := ruleBlock(t, "pg-router-source-persistent-failure")
 	for _, need := range []string{
 		"awake time",
-		"monotonic clock",
 		"host sleep",
 		"pg_router_source_last_success_age_seconds",
 	} {
 		if !strings.Contains(text, need) {
-			t.Errorf("rule header comment lost %q:\n%s", need, text)
+			t.Errorf("rule lost %q:\n%s", need, text)
 		}
 	}
 }

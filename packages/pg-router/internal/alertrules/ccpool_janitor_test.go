@@ -37,14 +37,11 @@ func TestCcpoolJanitorRules(t *testing.T) {
 			tc.forDur,
 			// noDataState is explicit: a host without the janitor has no series, which
 			// must not fire (the rule is registered everywhere the router alerts are).
-			"noDataState: OK",
-			"execErrState: Error",
+
 			"severity: warning",
-			"condition: C",
+
 			"params: [0]",
 			"type: gt",
-			"reducer: last",
-			"from: 600",
 		} {
 			if !strings.Contains(r, need) {
 				t.Errorf("%s lost %q", tc.uid, need)
@@ -53,7 +50,7 @@ func TestCcpoolJanitorRules(t *testing.T) {
 		if strings.Contains(r, "severity: critical") || strings.Contains(r, "escalation:") {
 			t.Errorf("%s must stay a warning without an escalation label", tc.uid)
 		}
-		i, j := strings.Index(r, "annotations:"), strings.Index(r, "data:")
+		i, j := strings.Index(r, "annotations:"), strings.Index(r, "\nexpr:")
 		if i < 0 || j < i || strings.Contains(r[i:j], "{{") {
 			t.Errorf("%s annotations must exist and be static", tc.uid)
 		}

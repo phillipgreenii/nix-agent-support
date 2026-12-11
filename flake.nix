@@ -952,6 +952,7 @@
           ./packages/pg-review/alerting/rules.yaml
           ./packages/pg-repo-runner/alerting/rules.yaml
           ./packages/pg-task-focus/alerting/rules.yaml
+          ./packages/pg-router/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -961,6 +962,7 @@
           ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml
           ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml
           ./packages/pg-origin-guard/alerting/loki-rules.yaml
+          ./packages/pg-router/alerting/loki-rules.yaml
         ];
         grafanaDeleteFiles = [
           ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
@@ -976,6 +978,8 @@
           ./packages/pg-review/grafana/alerting/alerts-delete.yaml
           ./packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml
           ./packages/pg-task-focus/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-router/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-router/grafana/alerting/claude-login-alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
@@ -988,6 +992,7 @@
         runbookDirs.pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks;
         runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
         runbookDirs.pg-task-focus = ./packages/pg-task-focus/alerting/runbooks;
+        runbookDirs.pg-router = ./packages/pg-router/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -999,6 +1004,7 @@
           "pg-connector-issue-beads"
           "pg-connector-thread-slack"
           "pg-origin-guard"
+          "pg-router-ccpool-handler-events"
         ];
       };
 
@@ -1018,6 +1024,7 @@
           ./packages/pg-review/alerting/rules.yaml
           ./packages/pg-repo-runner/alerting/rules.yaml
           ./packages/pg-task-focus/alerting/rules.yaml
+          ./packages/pg-router/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -1027,6 +1034,7 @@
           ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml
           ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml
           ./packages/pg-origin-guard/alerting/loki-rules.yaml
+          ./packages/pg-router/alerting/loki-rules.yaml
         ];
         testRoots = [ ./packages ];
         # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
@@ -7513,7 +7521,7 @@
                     extraSrc = [
                       # the adapters' alert-contract tests read the router's rule file
                       # and metric definitions by relative path
-                      ./packages/pg-router/grafana/alerting/alerts.yaml
+                      ./packages/pg-router/alerting/rules.yaml
                       ./packages/pg-router/internal/metrics/metrics.go
                       ./packages/ccpool
                       ./packages/pg-claude-code-recorder
@@ -8575,7 +8583,7 @@
                   root = ./packages;
                   fileset = lib.fileset.unions [
                     (routerMembers.memberFileset "handlers")
-                    ./packages/pg-router/grafana/alerting/alerts.yaml
+                    ./packages/pg-router/alerting/rules.yaml
                     ./packages/pg-router/internal/metrics/metrics.go
                     ./packages/ccpool
                     ./packages/pg-claude-code-recorder
@@ -8914,54 +8922,6 @@
                     bash ${./packages/beads-exporter/check-dashboard.sh} \
                       ${./packages/beads-exporter/grafana/beads.json} \
                       ${./packages/beads-exporter/metrics.txt}
-                    touch "$out"
-                  '';
-
-              # pg-router: the PromQL behaviour of its Grafana alert rules (pg2-owccx).
-              # refId A of each rule listed in packages/pg-router/check-alert-rules.sh is
-              # wrapped as a Prometheus alert and the cases under
-              # grafana/alerting/rule-tests/ run under `promtool test rules`. The
-              # Grafana-only fields (for, noDataState, annotations) are pinned by the Go
-              # tests in internal/alertrules, run by pg-router-go-tests.
-              test-pg-router-alert-rules =
-                pkgs.runCommand "test-pg-router-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/pg-router/check-alert-rules.sh} \
-                      ${./packages/pg-router/grafana/alerting/alerts.yaml} \
-                      ${./packages/pg-router/grafana/alerting/rule-tests}
-                    touch "$out"
-                  '';
-
-              # pg-router: the Claude Code login expired rule, a LogQL rule in its own file next to
-              # the promtool-only alerts.yaml. check-claude-login-alert.sh pins the structure and
-              # the expression, then runs the pipeline with `logcli --stdin` over the event
-              # fixtures under grafana/alerting/loki-rule-tests/ (promtool cannot evaluate LogQL).
-              test-pg-router-claude-login-alert-rules =
-                pkgs.runCommand "test-pg-router-claude-login-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.gnugrep
-                      pkgs.grafana-loki
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    export HOME="$TMPDIR"
-                    bash ${./packages/pg-router/grafana/check-claude-login-alert.sh} \
-                      ${./packages/pg-router/grafana/alerting/claude-login-alerts.yaml} \
-                      ${./packages/pg-router/grafana/alerting/loki-rule-tests}
                     touch "$out"
                   '';
 
@@ -10648,6 +10608,8 @@
                       ./packages/ccpool
                       ./packages/pg-connector
                       ./packages/claude-transcript
+                      # the alertrules tests read the native rule file through the shared reader (go.mod replace)
+                      ./packages/alert-rules
                     ];
                   };
                   modRoot = "pg-router";
@@ -11104,6 +11066,15 @@
                                     type = lib.types.listOf lib.types.path;
                                     default = [ ];
                                   };
+                                  # The native rules and their runbooks (same shapes as the shared options module).
+                                  prometheusRuleFiles = lib.mkOption {
+                                    type = lib.types.listOf lib.types.path;
+                                    default = [ ];
+                                  };
+                                  alertRunbookDirs = lib.mkOption {
+                                    type = lib.types.attrsOf lib.types.path;
+                                    default = { };
+                                  };
                                 };
                                 system.launchdServices.userAgents = lib.mkOption {
                                   type = lib.types.attrsOf userAgentSubmodule;
@@ -11445,16 +11416,17 @@
                 # or up{job="pg-router"} == 0.
                 assert
                   let
-                    alertsText = builtins.readFile ./packages/pg-router/grafana/alerting/alerts.yaml;
+                    # The native rule keeps the value-based, awake-gated expression and has no absence form
+                    # (the Grafana rule was noDataState OK).
+                    rulesText = builtins.readFile ./packages/pg-router/alerting/rules.yaml;
                     livenessRule = lib.findFirst (s: lib.hasPrefix "pg-router-liveness-down" s) null (
-                      lib.splitString "- uid: " alertsText
+                      lib.splitString "- alert: " rulesText
                     );
                   in
                   livenessRule != null
                   && lib.hasInfix "for: 5m" livenessRule
-                  && lib.hasInfix "noDataState: OK" livenessRule
-                  && !(lib.hasInfix "noDataState: Alerting" livenessRule)
-                  && lib.hasInfix "expr: '(pg_router_liveness < 1 or up{job=\"pg-router\"} == 0)" livenessRule;
+                  && !(lib.hasInfix "absent_over_time(" livenessRule)
+                  && lib.hasInfix "expr: ((pg_router_liveness < 1 or up{job=\"pg-router\"} == 0)" livenessRule;
                 # profiling endpoint: pprof.enable (default on) points the daemon at a
                 # 0600 unix socket under its own state dir (an absolute path, never a
                 # TCP address), merged beside the existing EnvironmentVariables; off
@@ -11505,10 +11477,17 @@
                 # resolves to the same absolute path as
                 # darwin/modules/pg-router/default.nix's own
                 # ../../../packages/... spelling (relative to ITS location).
-                assert lib.elem ./packages/pg-router/grafana/alerting/alerts.yaml
+                assert lib.elem ./packages/pg-router/grafana/alerting/alerts-delete.yaml
                   darwinWithDaemon.phillipgreenii.observability.alertRuleFiles;
-                assert lib.elem ./packages/pg-router/grafana/alerting/alerts.yaml
+                assert lib.elem ./packages/pg-router/grafana/alerting/alerts-delete.yaml
                   darwinWithoutDaemon.phillipgreenii.observability.alertRuleFiles;
+                assert lib.elem ./packages/pg-router/alerting/rules.yaml
+                  darwinWithDaemon.phillipgreenii.observability.prometheusRuleFiles;
+                assert lib.elem ./packages/pg-router/alerting/rules.yaml
+                  darwinWithoutDaemon.phillipgreenii.observability.prometheusRuleFiles;
+                assert
+                  darwinWithDaemon.phillipgreenii.observability.alertRunbookDirs.pg-router
+                  == ./packages/pg-router/alerting/runbooks;
                 # roles.<name> (pg2-12gr4.10.9): a consumer that sets no roles
                 # renders nothing (empty list) and its unit environment is the
                 # same one as before the option existed; the old options are
@@ -12332,10 +12311,19 @@
                                   type = lib.types.attrsOf lib.types.anything;
                                   default = { };
                                 };
-                                # The handler now registers its Claude login alert rule file.
+                                # The handler registers its Claude login Grafana delete file, the native
+                                # Loki rule and the router's runbooks.
                                 alertRuleFiles = lib.mkOption {
                                   type = lib.types.listOf lib.types.path;
                                   default = [ ];
+                                };
+                                lokiRuleFiles = lib.mkOption {
+                                  type = lib.types.listOf lib.types.path;
+                                  default = [ ];
+                                };
+                                alertRunbookDirs = lib.mkOption {
+                                  type = lib.types.attrsOf lib.types.path;
+                                  default = { };
                                 };
                                 # pg2-om899.6: the pool-metrics LaunchAgent merges
                                 # obs.mkEmitterEnv into EnvironmentVariables; a stub
@@ -22026,7 +22014,7 @@
                   root = ./packages;
                   fileset = lib.fileset.unions [
                     ((import ./packages/pg-router/members.nix { inherit lib; }).memberFileset "handlers")
-                    ./packages/pg-router/grafana/alerting/alerts.yaml
+                    ./packages/pg-router/alerting/rules.yaml
                     ./packages/pg-router/internal/metrics/metrics.go
                     ./packages/ccpool
                     ./packages/pg-claude-code-recorder

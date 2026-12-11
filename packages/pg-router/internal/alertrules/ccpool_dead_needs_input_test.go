@@ -18,14 +18,11 @@ func TestCcpoolDeadNeedsInputRule(t *testing.T) {
 	}
 	for _, need := range []string{
 		"for: 48h",
-		"noDataState: OK",
-		"execErrState: Error",
+
 		"severity: warning",
-		"condition: C",
+
 		"params: [0]",
 		"type: gt",
-		"reducer: last",
-		"from: 3600",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("dead-needs-input rule lost %q", need)
@@ -38,7 +35,7 @@ func TestCcpoolDeadNeedsInputRule(t *testing.T) {
 func TestCcpoolDeadNeedsInputAnnotationsAreStatic(t *testing.T) {
 	r := ruleBlock(t, "pg-router-ccpool-dead-needs-input")
 	i := strings.Index(r, "annotations:")
-	j := strings.Index(r, "data:")
+	j := strings.Index(r, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("annotations block not found")
 	}

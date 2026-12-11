@@ -27,6 +27,7 @@ type Rule struct {
 	UID, Title, Engine  string // Engine: "grafana", "prometheus", "loki"
 	Group, Folder       string
 	Interval, For       string            // as written
+	KeepFiringFor       string            // keep_firing_for (native) or keepFiringFor (Grafana), as written
 	Expr                string            // Grafana: model.expr of refId A; native: expr
 	OtherExprs          map[string]string // Grafana: model.expr of the other refIds, by refId
 	Threshold           *float64          // Grafana: evaluator.params[0] of refId C when present
@@ -79,6 +80,8 @@ type rawRule struct {
 	Expr  string `yaml:"expr"`
 	// Both
 	For         string            `yaml:"for"`
+	KeepNative  string            `yaml:"keep_firing_for"`
+	KeepGrafana string            `yaml:"keepFiringFor"`
 	Labels      map[string]string `yaml:"labels"`
 	Annotations map[string]string `yaml:"annotations"`
 }
@@ -120,7 +123,7 @@ func ReadFile(path string, opts ...Option) ([]Rule, error) {
 	for _, g := range f.Groups {
 		for i, r := range g.Rules {
 			rule := Rule{
-				Group: g.Name, Folder: g.Folder, Interval: g.Interval, For: r.For,
+				Group: g.Name, Folder: g.Folder, Interval: g.Interval, For: r.For, KeepFiringFor: firstNonEmpty(r.KeepNative, r.KeepGrafana),
 				Labels: r.Labels, Annotations: r.Annotations, SourceFile: path,
 			}
 			if r.Alert != "" {
@@ -185,3 +188,10 @@ func Find(rules []Rule, uid string) (Rule, bool) {
 
 // Equal reports whether two readings are the same rule: equal by UID only.
 func Equal(a, b Rule) bool { return a.UID == b.UID }
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}

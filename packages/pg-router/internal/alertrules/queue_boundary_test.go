@@ -16,7 +16,7 @@ func TestQueueRulesNameTheirBoundary(t *testing.T) {
 	for _, tc := range []struct{ rule, other string }{{depth, slow}, {slow, depth}} {
 		r := ruleBlock(t, tc.rule)
 		i := strings.Index(r, "description:")
-		j := strings.Index(r, "data:")
+		j := strings.Index(r, "\nexpr:")
 		if i < 0 || j < i {
 			t.Fatalf("%s: description not found", tc.rule)
 		}

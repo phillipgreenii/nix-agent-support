@@ -18,14 +18,11 @@ func TestSideEffectFailingRule(t *testing.T) {
 	}
 	for _, need := range []string{
 		"for: 30m",
-		"noDataState: OK",
-		"execErrState: Error",
+
 		"severity: warning",
-		"condition: C",
+
 		"params: [0]",
 		"type: gt",
-		"reducer: last",
-		"from: 3600",
 	} {
 		if !strings.Contains(r, need) {
 			t.Errorf("side-effect-failing rule lost %q", need)
@@ -41,7 +38,7 @@ func TestSideEffectFailingRule(t *testing.T) {
 func TestSideEffectFailingAnnotationsAreStatic(t *testing.T) {
 	r := ruleBlock(t, "pg-router-role-side-effect-failing")
 	i := strings.Index(r, "annotations:")
-	j := strings.Index(r, "data:")
+	j := strings.Index(r, "\nexpr:")
 	if i < 0 || j < i {
 		t.Fatal("annotations block not found")
 	}
@@ -50,10 +47,7 @@ func TestSideEffectFailingAnnotationsAreStatic(t *testing.T) {
 	}
 }
 
-// The check script wraps and tests only the uids it lists.
+// The rule has promtool cases beside the rule file, which the contract check C8 runs.
 func TestSideEffectFailingIsChecked(t *testing.T) {
-	b := readFileT(t, "../../check-alert-rules.sh")
-	if !strings.Contains(b, `"pg-router-role-side-effect-failing"`) {
-		t.Error("check-alert-rules.sh rule_uids must list pg-router-role-side-effect-failing")
-	}
+	readFileT(t, "../../alerting/tests/pg-router-role-side-effect-failing.test.yaml")
 }

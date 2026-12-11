@@ -42,7 +42,7 @@ func TestBackoffRuleShape(t *testing.T) {
 	if got := ruleExpr(t, r); got != wantBackoffExpr {
 		t.Errorf("backoff expr:\n got %q\nwant %q", got, wantBackoffExpr)
 	}
-	for _, need := range []string{"for: 5m", "noDataState: OK", "execErrState: Error", "severity: warning", "params: [0]"} {
+	for _, need := range []string{"for: 5m", "severity: warning", "params: [0]"} {
 		if !strings.Contains(r, need) {
 			t.Errorf("backoff rule lost %q", need)
 		}

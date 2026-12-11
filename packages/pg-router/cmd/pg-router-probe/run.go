@@ -107,7 +107,7 @@ import (
 
 // registeredRuleUIDs are the Grafana rule UIDs this probe is scoped to when run
 // is given no --rule-uid [design: Contract's "Grafana's alerting API" bullet].
-// The rules live in grafana/alerting/alerts.yaml in packages/pg-router. The full
+// The rules live in alerting/rules.yaml in packages/pg-router. The full
 // set, in registration order:
 //
 //   - pg-router-liveness-down: the daemon stopped ticking or its metrics
@@ -166,7 +166,7 @@ import (
 // the same way, with no escalation label.
 //
 // The twenty pg-ccrec-* rules of the recorder's alert file (packages/
-// pg-claude-code-recorder/grafana/alerting/alerts.yaml, docket pg2-v77tsx phase 7c;
+// pg-claude-code-recorder/alerting/rules.yaml, docket pg2-v77tsx phase 7c;
 // registered by darwin/modules/pg-claude-code-recorder while the daemon is deployed):
 // daemon-down, heartbeat-stale, copy-lag, parse-stuck, held-old,
 // format-drift, data-loss, removal-due, doctor-mismatch, control-inbox-gone,
@@ -174,7 +174,7 @@ import (
 // TestRegisteredRuleUIDsMatchRecorderRuleFile compares the file's uids with this list.
 //
 // pg-gwm-exporter-down, pg-gwm-broken-persisting, pg-gwm-max-reached-rate, pg-gwm-unmanaged-worktrees and pg-gwm-collector-stale are the rules of
-// pg-gwm's alert file (packages/pg-gwm/grafana/alerting/alerts.yaml) and pg-gwm-reaper-stale
+// pg-gwm's alert file (packages/pg-gwm/alerting/rules.yaml) and pg-gwm-reaper-stale
 // the one rule of alerts-reaper.yaml beside it. Registered the same way, with no escalation
 // label. TestRegisteredRuleUIDsMatchGwmRuleFile compares the two files' uids with this list.
 // A machine where pg-gwm is not deployed never holds the rules.
