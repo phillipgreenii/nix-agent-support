@@ -1553,12 +1553,15 @@ Runs after Task 24, once per tracker.
       which of the two `bd` prefers.
 - [ ] **Step 2:** put the report to the operator as this model prescribes: file one `question` on
       the `human` rung that blocks this task's own bead, whose body holds the per-bead proposals and
-      asks for approval or corrections, then release.
+      asks for approval or corrections, then release. It is ONE question for all trackers, filed in
+      the tracker that holds this task's bead.
 - [ ] **Step 3:** after the response is folded in, convert batch by batch, applying any correction.
       After each batch confirm that no converted bead is both unlabeled and unblocked, and that
       every filed request carries `filed_by=conversion`.
 - [ ] **Step 4:** record the totals (left, folded in, converted, cannot tell) and list the "cannot
-      tell" beads for the operator.
+      tell" beads for the operator, in ONE comment on this task's own bead: for each tracker a line
+      `tracker=<root> left=<n> folded-in=<n> converted=<n> cannot-tell=<n>`, followed by the ids of
+      that tracker's "cannot tell" beads, one per line. Task 27 reads that comment.
 
 **Done when:** every open bead that carried a stop label has one of the four recorded outcomes.
 
@@ -1567,7 +1570,8 @@ Runs after Task 24, once per tracker.
 - [ ] **Step 1:** check the epic's five acceptance criteria against evidence: a real stop filed
       through the helper and released without a label (Task 24, step 1); a response folded in before
       work (Task 24, step 3); the type registered in every listed tracker (Task 13); the
-      conversion's totals after the operator's check (Task 26); the rules in the lifecycle skill and
+      conversion's totals after the operator's check (the comment Task 26 step 4 leaves on its own
+      bead); the rules in the lifecycle skill and
       followed by the drain skills, the triager prompts and the handler (Tasks 10, 14 to 22).
 - [ ] **Step 2:** file one bead for rollout step 5, blocked by the follow-up for code-written stops:
       remove the conversion command after its last run, and remove the paths that only router code
