@@ -30,7 +30,9 @@ tests:
                 "runbook_id": "pg-keep-awake/keeper-down-pa-monitor",
                 "sleep_class": "persistent",
               }
-      - eval_time: 45m
+      # keep_firing_for: 15m holds the alert until about 55m, so the case that the Grafana test
+      # checked at 45m checks the resolved state at 60m.
+      - eval_time: 60m
         alertname: pg-keep-awake-keeper-down-pa-monitor
         exp_alerts: []
   - name: a keeper reported up never fires
