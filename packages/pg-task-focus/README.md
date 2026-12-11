@@ -22,7 +22,8 @@ reasons for the main decisions are in `docs/adr/0088-pg-task-focus-event-log-and
 | `internal/obs`                    | The `pg_task_focus_` metrics catalog, logs, tracing                                                                           |
 | `internal/cli`, `client`          | The command line and its HTTP client                                                                                          |
 | `web/`                            | The web UI: `index.html`, native ES modules and a stylesheet under `assets/`, embedded in the binary; its tests under `test/` |
-| `grafana/`                        | The dashboard and the alert rules                                                                                             |
+| `grafana/`                        | The dashboard and the Grafana delete-only rule file                                                                           |
+| `alerting/`                       | The native Prometheus alert rules, their promtool tests and runbooks                                                          |
 
 The SwiftBar menu-bar plugin is a separate package, `packages/pg-task-focus-swiftbar`: a streaming
 renderer over `status --watch` and the CLI, with a nix-generated plugin wrapper. Its wide and narrow

@@ -4,7 +4,6 @@ import (
 	"os"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -370,69 +369,61 @@ func TestAlertRulesReadRealMetrics(t *testing.T) {
 	e := newEnv(t, options{})
 	drive(e)
 	fams := e.scrape()
-	raw, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
+	raw, err := os.ReadFile("../../alerting/rules.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var doc struct {
 		Groups []struct {
-			Name, Folder string
-			Rules        []struct {
-				UID          string `yaml:"uid"`
-				Title        string `yaml:"title"`
-				For          string `yaml:"for"`
-				NoDataState  string `yaml:"noDataState"`
-				ExecErrState string `yaml:"execErrState"`
-				Labels       map[string]string
-				Annotations  map[string]string
-				Data         []struct {
-					RefID string `yaml:"refId"`
-					Model struct {
-						Expr string `yaml:"expr"`
-					}
-				}
+			Name     string
+			Interval string
+			Rules    []struct {
+				Alert       string `yaml:"alert"`
+				Expr        string `yaml:"expr"`
+				For         string `yaml:"for"`
+				Labels      map[string]string
+				Annotations map[string]string
 			}
 		}
 	}
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]struct{ sev, forD, noData string }{
-		"pg-task-focus-daemon-down":           {"critical", "5m", "OK"},
-		"pg-task-focus-not-ready":             {"critical", "2m", "OK"},
-		"pg-task-focus-store-unwritable":      {"critical", "2m", "OK"},
-		"pg-task-focus-store-read-only":       {"critical", "0s", "OK"},
-		"pg-task-focus-append-failures":       {"critical", "0s", "OK"},
-		"pg-task-focus-config-reload-failing": {"warning", "10m", "OK"},
-		"pg-task-focus-restart-loop":          {"critical", "0s", "OK"},
-		"pg-task-focus-startup-recovery":      {"warning", "0s", "OK"},
-		"pg-task-focus-sound-failing":         {"warning", "0s", "OK"},
-		"pg-task-focus-slow-replay":           {"info", "0s", "OK"},
-		"pg-task-focus-stuck-overtime":        {"warning", "5m", "OK"},
+	want := map[string]struct{ sev, forD string }{
+		"pg-task-focus-daemon-down":           {"critical", "5m"},
+		"pg-task-focus-not-ready":             {"critical", "2m"},
+		"pg-task-focus-store-unwritable":      {"critical", "2m"},
+		"pg-task-focus-store-read-only":       {"critical", "0s"},
+		"pg-task-focus-append-failures":       {"critical", "0s"},
+		"pg-task-focus-config-reload-failing": {"warning", "10m"},
+		"pg-task-focus-restart-loop":          {"critical", "0s"},
+		"pg-task-focus-startup-recovery":      {"warning", "0s"},
+		"pg-task-focus-sound-failing":         {"warning", "0s"},
+		"pg-task-focus-slow-replay":           {"info", "0s"},
+		"pg-task-focus-stuck-overtime":        {"warning", "5m"},
 	}
 	seen := map[string]bool{}
 	for _, g := range doc.Groups {
-		if g.Folder != "Work" {
-			t.Errorf("group %s is in folder %q, want Work (it converges with the dashboard by title)", g.Name, g.Folder)
+		if g.Interval != "1m" {
+			t.Errorf("group %s has interval %q, want the Grafana group's 1m", g.Name, g.Interval)
 		}
 		for _, r := range g.Rules {
-			w, ok := want[r.UID]
+			w, ok := want[r.Alert]
 			if !ok {
-				t.Errorf("rule %s is not in the design's table", r.UID)
+				t.Errorf("rule %s is not in the design's table", r.Alert)
 				continue
 			}
-			seen[r.UID] = true
-			if r.Labels["severity"] != w.sev || r.For != w.forD || r.NoDataState != w.noData || r.ExecErrState != "Error" {
-				t.Errorf("rule %s: severity %q for %q noData %q execErr %q, want %v", r.UID, r.Labels["severity"], r.For, r.NoDataState, r.ExecErrState, w)
+			seen[r.Alert] = true
+			if r.Labels["rule_uid"] != r.Alert {
+				t.Errorf("rule %s carries rule_uid %q, want its alert name", r.Alert, r.Labels["rule_uid"])
+			}
+			if r.Labels["severity"] != w.sev || r.For != w.forD {
+				t.Errorf("rule %s: severity %q for %q, want %v", r.Alert, r.Labels["severity"], r.For, w)
 			}
 			if len(r.Annotations["description"]) < 80 || r.Annotations["summary"] == "" {
-				t.Errorf("rule %s has no annotation naming the remedy", r.UID)
+				t.Errorf("rule %s has no annotation naming the remedy", r.Alert)
 			}
-			for _, d := range r.Data {
-				if d.RefID == "A" {
-					resolves(t, "rule "+r.UID, strings.ReplaceAll(d.Model.Expr, `up{job="pg-task-focus"}`, ""), fams)
-				}
-			}
+			resolves(t, "rule "+r.Alert, strings.ReplaceAll(r.Expr, `up{job="pg-task-focus"}`, ""), fams)
 		}
 	}
 	for uid := range want {
@@ -443,102 +434,6 @@ func TestAlertRulesReadRealMetrics(t *testing.T) {
 	// up{job="pg-task-focus"} is the scrape job the darwin module registers as metricsTargets.pg-task-focus.
 	if !strings.Contains(string(raw), `up{job="pg-task-focus"}`) {
 		t.Error("the daemon-down rule does not read up{job=\"pg-task-focus\"}")
-	}
-}
-
-// Grafana refuses to provision a rule that carries only one of __dashboardUid__ and
-// __panelId__ ("both annotations ... must be specified"), and one bad rule file stops the
-// whole Grafana service from starting (pg2-swxeh). So every rule carries both or neither,
-// and when it carries both they must name a real panel that shows the rule's own metric.
-func TestAlertRulesDashboardAnnotationsPaired(t *testing.T) {
-	rawRules, err := os.ReadFile("../../grafana/alerting/alerts.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var rules struct {
-		Groups []struct {
-			Rules []struct {
-				UID         string `yaml:"uid"`
-				Annotations map[string]string
-				Data        []struct {
-					RefID string `yaml:"refId"`
-					Model struct {
-						Expr string `yaml:"expr"`
-					}
-				}
-			}
-		}
-	}
-	if err := yaml.Unmarshal(rawRules, &rules); err != nil {
-		t.Fatal(err)
-	}
-	rawDash, err := os.ReadFile("../../grafana/pg-task-focus.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var dash struct {
-		UID    string
-		Panels []struct {
-			ID      int
-			Type    string
-			Targets []struct{ Expr string }
-		}
-	}
-	if err := yamlJSON(rawDash, &dash); err != nil {
-		t.Fatal(err)
-	}
-	panelExprs := map[string]string{}
-	for _, p := range dash.Panels {
-		if p.Type == "row" {
-			continue
-		}
-		var all []string
-		for _, tg := range p.Targets {
-			all = append(all, tg.Expr)
-		}
-		panelExprs[strconv.Itoa(p.ID)] = strings.Join(all, "\n")
-	}
-	n := 0
-	for _, g := range rules.Groups {
-		for _, r := range g.Rules {
-			n++
-			uid, hasUID := r.Annotations["__dashboardUid__"]
-			pid, hasPanel := r.Annotations["__panelId__"]
-			if hasUID != hasPanel {
-				t.Errorf("rule %s has __dashboardUid__=%v and __panelId__=%v: Grafana needs both or neither", r.UID, hasUID, hasPanel)
-				continue
-			}
-			if !hasUID {
-				continue
-			}
-			if uid != dash.UID {
-				t.Errorf("rule %s __dashboardUid__ %q, want the dashboard's uid %q", r.UID, uid, dash.UID)
-			}
-			exprs, ok := panelExprs[pid]
-			if !ok {
-				t.Errorf("rule %s __panelId__ %q is not a panel of the dashboard", r.UID, pid)
-				continue
-			}
-			for _, d := range r.Data {
-				if d.RefID != "A" {
-					continue
-				}
-				// The rule's subject is the first metric it reads (a secondary one, such as the start
-				// time that bounds the startup-recovery window, need not be on the panel).
-				subject := metricName.FindString(d.Model.Expr)
-				if subject == "" && strings.Contains(d.Model.Expr, `up{job="pg-task-focus"}`) {
-					subject = `up{job="pg-task-focus"}`
-				}
-				if subject == "" {
-					t.Errorf("rule %s reads no metric this test recognizes", r.UID)
-				} else if !strings.Contains(exprs, subject) {
-					t.Errorf("rule %s points at panel %s, which does not show %s", r.UID, pid, subject)
-				}
-			}
-		}
-	}
-	if n == 0 {
-		t.Error("no alert rules parsed")
 	}
 }
 

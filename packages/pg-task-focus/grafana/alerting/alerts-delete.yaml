@@ -1,0 +1,34 @@
+# Grafana deleteRules for the pg-task-focus alert rules, registered in alertRuleFiles by
+# darwin/modules/pg-task-focus.
+#
+# The rules now live as native Prometheus rules (../../alerting/rules.yaml), so Grafana must stop
+# evaluating the old ones: Grafana's file provisioner only adds and updates rules present in the
+# provisioned YAML, so dropping a rule from its file leaves the already-provisioned rule live
+# (provenance=file) until a `deleteRules:` entry names its uid, applied on a provisioning reload or
+# restart. Keep the entries for as long as any Grafana database may still hold the rules; they are
+# harmless once the rules are gone. The verbatim Grafana originals are in
+# alerting/grafana-baseline/pg-task-focus/ at the repo root.
+apiVersion: 1
+deleteRules:
+  - orgId: 1
+    uid: pg-task-focus-append-failures
+  - orgId: 1
+    uid: pg-task-focus-config-reload-failing
+  - orgId: 1
+    uid: pg-task-focus-daemon-down
+  - orgId: 1
+    uid: pg-task-focus-not-ready
+  - orgId: 1
+    uid: pg-task-focus-restart-loop
+  - orgId: 1
+    uid: pg-task-focus-slow-replay
+  - orgId: 1
+    uid: pg-task-focus-sound-failing
+  - orgId: 1
+    uid: pg-task-focus-startup-recovery
+  - orgId: 1
+    uid: pg-task-focus-store-read-only
+  - orgId: 1
+    uid: pg-task-focus-store-unwritable
+  - orgId: 1
+    uid: pg-task-focus-stuck-overtime

@@ -1,0 +1,158 @@
+# pg-task-focus alert rules (Prometheus rule file) over the series the daemon scrapes at
+# packages/pg-task-focus/internal/obs (the catalog). The Go test in internal/daemon parses this file and
+# checks that every metric a rule reads is in the REAL scraped output.
+#
+# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-task-focus/, with the
+# same rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks C2
+# and C7 compare them). Each expr is the Grafana query wrapped with its threshold: `(<query>) <op>
+# <threshold>`. Every rule had noDataState OK, so an empty result stays quiet and no absence form is added.
+#
+# "Daemon down" treats an absent series, once the module is enabled, as down (the expression turns the
+# absence into 0 while Prometheus is scraping itself, and into 1 while the host sleeps, so no sleep can fire
+# it): an absent series means the process is down or refuses to start. A daemon that refuses to start never
+# serves /metrics, so it shows as this rule plus the Error log line (flushed before exit, with the log
+# source's smallest errorAlert threshold), not as the restart-loop rule, which covers a daemon that runs and
+# then crashes. All telemetry stays on this machine.
+#
+# Registered by darwin/modules/pg-task-focus. Runbooks: runbooks/.
+groups:
+  - name: pg-task-focus-alerts
+    interval: 1m
+    rules:
+      - alert: pg-task-focus-daemon-down
+        expr: ((up{job="pg-task-focus"} and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or ((vector(0) unless on() (count(up{job="pg-task-focus"}) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(1)) < 1
+        for: 5m
+        labels:
+          rule_uid: pg-task-focus-daemon-down
+          severity: critical
+        annotations:
+          title: pg-task-focus daemon down
+          summary: pg-task-focus has not answered a scrape for over 5 minutes
+          description: 'up{job="pg-task-focus"} has been 0, or has gone missing, for over 5 minutes: the daemon is down, refusing to start (a corrupt log, an unknown event version, a second daemon holding the lock, a bad configuration, or an active profile the configuration no longer defines) or its listener is not on the scraped port. Read the last Error line of the launchd log under ~/.local/state/pg-task-focus/, run `pg-task-focus check` and `pg-task-focus config check`, then restart com.phillipg.pg-task-focus. A daemon that refuses to start never serves /metrics, so this rule, not the restart-loop rule, is the one that sees it.'
+          runbook_id: pg-task-focus/daemon-down
+          sleep_class: staleness
+      - alert: pg-task-focus-not-ready
+        expr: (pg_task_focus_ready) < 1
+        for: 2m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-task-focus-not-ready
+          severity: critical
+        annotations:
+          title: pg-task-focus not ready (stuck replay)
+          summary: pg-task-focus has not finished replaying the log for over 2 minutes
+          description: "pg_task_focus_ready has been 0 for over 2 minutes: the replay of events.jsonl is stuck or very slow, or the first store writability check keeps failing. Check pg_task_focus_replay_duration_seconds from earlier starts, the data directory's free space and permissions, and /readyz for the failing check."
+          runbook_id: pg-task-focus/not-ready
+          sleep_class: persistent
+      - alert: pg-task-focus-store-unwritable
+        expr: (pg_task_focus_store_writable) < 1
+        for: 2m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-task-focus-store-unwritable
+          severity: critical
+        annotations:
+          title: pg-task-focus store not writable
+          summary: pg-task-focus cannot write to its data directory
+          description: The writability probe (create and remove a temp file, open events.jsonl for append) has failed for over 2 minutes. Mutations will fail until it clears. Check that the disk is not full and the data directory is still there and owned by the user.
+          runbook_id: pg-task-focus/store-unwritable
+          sleep_class: persistent
+      - alert: pg-task-focus-store-read-only
+        expr: (pg_task_focus_store_read_only) > 0
+        for: 0s
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-task-focus-store-read-only
+          severity: critical
+        annotations:
+          title: pg-task-focus store is read-only
+          summary: "pg-task-focus entered read-only mode: restart it to recover"
+          description: A failed append could not be rolled back or its fsync failed, so the store refuses every mutation until the process restarts and runs crash recovery (reads keep working). Every client shows READ-ONLY with the reason. Restart com.phillipg.pg-task-focus; a mutation that answered 503 has an unknown outcome, so retry it with the same id.
+          runbook_id: pg-task-focus/store-read-only
+          sleep_class: persistent
+      - alert: pg-task-focus-append-failures
+        expr: (sum(increase(pg_task_focus_append_failures_total[10m]))) > 0
+        for: 0s
+        labels:
+          rule_uid: pg-task-focus-append-failures
+          severity: critical
+        annotations:
+          title: pg-task-focus appends failing
+          summary: pg-task-focus failed to append an event in the last 10 minutes
+          description: "pg_task_focus_append_failures_total{stage} increased: stage write means the write failed, fsync that the sync failed, project that the events are durable but the new state could not be adopted. Look at the Error log lines for the cause; a write failure that rolled back leaves the store writable, the others make it read-only (see the store read-only rule)."
+          runbook_id: pg-task-focus/append-failures
+          sleep_class: event
+      - alert: pg-task-focus-config-reload-failing
+        expr: (pg_task_focus_config_valid) < 1
+        for: 10m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-task-focus-config-reload-failing
+          severity: warning
+        annotations:
+          title: pg-task-focus configuration reload failing
+          summary: pg-task-focus has been running on an older configuration for 10+ minutes
+          description: The last SIGHUP reload was refused (a bad document, or one that removes the active profile) and the previous configuration is still in force. Run `pg-task-focus config check` on the rendered file for the problems and their paths; /healthz config.reload_error names them by path only.
+          runbook_id: pg-task-focus/config-reload-failing
+          sleep_class: persistent
+      - alert: pg-task-focus-restart-loop
+        expr: (changes(pg_task_focus_start_timestamp_seconds[30m])) >= 3
+        for: 0s
+        labels:
+          rule_uid: pg-task-focus-restart-loop
+          severity: critical
+        annotations:
+          title: pg-task-focus restart loop
+          summary: pg-task-focus restarted 3 or more times in 30 minutes
+          description: The daemon runs and then crashes (a daemon that refuses to start is the daemon-down rule's). Look at the Error and panic lines in the launchd log just before each restart.
+          runbook_id: pg-task-focus/restart-loop
+          sleep_class: event
+      - alert: pg-task-focus-startup-recovery
+        expr: (max(pg_task_focus_startup_recovery) and on() ((time() - pg_task_focus_start_timestamp_seconds) < 3600)) > 0
+        for: 0s
+        labels:
+          rule_uid: pg-task-focus-startup-recovery
+          severity: warning
+        annotations:
+          title: pg-task-focus recovered the end of its log
+          summary: pg-task-focus trimmed a torn tail or an uncommitted batch at its last start
+          description: A crash left an unacknowledged final line or batch, and startup recovery copied those bytes to a sidecar (events.jsonl.recovered-<UTC stamp>-<n> beside the log) and truncated the log to its last committed record. Nothing acknowledged was lost; inspect the sidecar if you doubt it. Clears an hour after the start.
+          runbook_id: pg-task-focus/startup-recovery
+          sleep_class: event
+      - alert: pg-task-focus-sound-failing
+        expr: (sum(increase(pg_task_focus_alert_failures_total[1h]))) > 0
+        for: 0s
+        labels:
+          rule_uid: pg-task-focus-sound-failing
+          severity: warning
+        annotations:
+          title: pg-task-focus alert sound or notification failing
+          summary: pg-task-focus could not post its overtime banner to the notifier daemon
+          description: A banner post to the notifier daemon failed in the last hour (it never affects the cycle). Check that pg-osx-notifier is running and answering on its socket, and that notifications are allowed for it (System Settings, Notifications, pg-osx-notifier).
+          runbook_id: pg-task-focus/sound-failing
+          sleep_class: event
+      - alert: pg-task-focus-slow-replay
+        expr: (pg_task_focus_replay_duration_seconds) > 5
+        for: 0s
+        labels:
+          rule_uid: pg-task-focus-slow-replay
+          severity: info
+        annotations:
+          title: pg-task-focus replay is slow
+          summary: the last pg-task-focus startup replay took more than 5 seconds
+          description: "A sizing flag, not a fault: every start replays the whole log and every mutation validates by replaying it. When this stays high, a snapshot (not designed yet) is worth a bead."
+          runbook_id: pg-task-focus/slow-replay
+          sleep_class: event
+      - alert: pg-task-focus-stuck-overtime
+        expr: (max(pg_task_focus_cycle_overtime_seconds)) > 3600
+        for: 5m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-task-focus-stuck-overtime
+          severity: warning
+        annotations:
+          title: pg-task-focus cycle stuck in overtime
+          summary: a pg-task-focus cycle has been over its planned time for more than an hour
+          description: A running cycle is more than 3600 seconds past its planned end; the reminder sound has been repeating. Stop it (`pg-task-focus cycle stop`), or end it at the time you really stopped with --at.
+          runbook_id: pg-task-focus/stuck-overtime
+          sleep_class: persistent

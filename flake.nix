@@ -951,6 +951,7 @@
           ./packages/pg-keep-awake/alerting/rules.yaml
           ./packages/pg-review/alerting/rules.yaml
           ./packages/pg-repo-runner/alerting/rules.yaml
+          ./packages/pg-task-focus/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -974,6 +975,7 @@
           ./packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml
           ./packages/pg-review/grafana/alerting/alerts-delete.yaml
           ./packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-task-focus/grafana/alerting/alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
@@ -985,6 +987,7 @@
         runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
         runbookDirs.pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks;
         runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
+        runbookDirs.pg-task-focus = ./packages/pg-task-focus/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -1014,6 +1017,7 @@
           ./packages/pg-keep-awake/alerting/rules.yaml
           ./packages/pg-review/alerting/rules.yaml
           ./packages/pg-repo-runner/alerting/rules.yaml
+          ./packages/pg-task-focus/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -3751,6 +3755,14 @@
                                 type = lib.types.listOf lib.types.path;
                                 default = [ ];
                               };
+                              prometheusRuleFiles = lib.mkOption {
+                                type = lib.types.listOf lib.types.path;
+                                default = [ ];
+                              };
+                              alertRunbookDirs = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.path;
+                                default = { };
+                              };
                             };
                           };
                           config = {
@@ -3800,7 +3812,10 @@
                 assert
                   o.dashboardProviders.pg-task-focus.dashboards
                   == [ ./packages/pg-task-focus/grafana/pg-task-focus.json ];
-                assert o.alertRuleFiles == [ ./packages/pg-task-focus/grafana/alerting/alerts.yaml ];
+                assert o.alertRuleFiles == [ ./packages/pg-task-focus/grafana/alerting/alerts-delete.yaml ];
+                assert o.prometheusRuleFiles == [ ./packages/pg-task-focus/alerting/rules.yaml ];
+                assert o.alertRunbookDirs == { pg-task-focus = ./packages/pg-task-focus/alerting/runbooks; };
+                assert obsOff.phillipgreenii.observability.prometheusRuleFiles == [ ];
                 assert failed enabled == [ ];
                 # one registration per machine: two users running the daemon is an error
                 assert builtins.length (failed twoUsers) == 1;
@@ -3824,20 +3839,19 @@
                     matched="$(ls -d $pattern 2>/dev/null || true)"
                     [ "$matched" = "$state/pg-task-focus.jsonl" ] || { echo "FAIL: glob '$glob' matched: $matched" >&2; exit 1; }
 
-                    # The alert file and the dashboard are well-formed, share the folder title,
-                    # and every rule's refId A/C stages exist.
-                    f=${./packages/pg-task-focus/grafana/alerting/alerts.yaml}
-                    yq -o=json '.' "$f" > alerts.json
-                    jq -e '.apiVersion == 1' alerts.json >/dev/null
-                    jq -e '[.groups[].folder] | unique == ["Work"]' alerts.json >/dev/null || { echo "FAIL: the alert folder is not Work" >&2; exit 1; }
-                    jq -e '[.groups[].rules[]] | length == 11' alerts.json >/dev/null || { echo "FAIL: expected 11 rules" >&2; exit 1; }
+                    # The registered Grafana file only deletes the eleven provisioned rules, and the
+                    # native rule file holds the same eleven uids.
+                    yq -o=json '.' ${./packages/pg-task-focus/grafana/alerting/alerts-delete.yaml} > delete.json
+                    yq -o=json '.' ${./packages/pg-task-focus/alerting/rules.yaml} > rules.json
+                    jq -e '.apiVersion == 1 and (has("groups") | not)' delete.json >/dev/null || { echo "FAIL: the Grafana file is not delete-only" >&2; exit 1; }
+                    jq -e --slurpfile r rules.json '([.deleteRules[].uid] | sort) == ([$r[0].groups[].rules[].alert] | sort)' delete.json >/dev/null || { echo "FAIL: delete uids differ from the native rules" >&2; exit 1; }
+                    jq -e '[.groups[].rules[]] | length == 11' rules.json >/dev/null || { echo "FAIL: expected 11 rules" >&2; exit 1; }
                     # TF-10: the sound-failing rule keeps its expression on the failure counter and
                     # its description names the notifier daemon and the Notifications permission,
                     # not the retired afplay and osascript.
-                    jq -e '[.groups[].rules[] | select(.uid == "pg-task-focus-sound-failing")] | length == 1' alerts.json >/dev/null || { echo "FAIL: rule pg-task-focus-sound-failing missing" >&2; exit 1; }
-                    jq -e '.groups[].rules[] | select(.uid == "pg-task-focus-sound-failing") | ([.data[].model.expr? // empty] | any(contains("pg_task_focus_alert_failures_total")))' alerts.json >/dev/null || { echo "FAIL: sound-failing expression moved off pg_task_focus_alert_failures_total" >&2; exit 1; }
-                    jq -e '.groups[].rules[] | select(.uid == "pg-task-focus-sound-failing") | .annotations.description | (contains("pg-osx-notifier") and contains("Notifications") and (contains("afplay") | not) and (contains("osascript") | not))' alerts.json >/dev/null || { echo "FAIL: sound-failing description text" >&2; exit 1; }
-                    jq -e '[.. | objects | select(has("folderUid"))] | length == 0' alerts.json >/dev/null || { echo "FAIL: a folderUid is pinned" >&2; exit 1; }
+                    jq -e '[.groups[].rules[] | select(.alert == "pg-task-focus-sound-failing")] | length == 1' rules.json >/dev/null || { echo "FAIL: rule pg-task-focus-sound-failing missing" >&2; exit 1; }
+                    jq -e '.groups[].rules[] | select(.alert == "pg-task-focus-sound-failing") | .expr | contains("pg_task_focus_alert_failures_total")' rules.json >/dev/null || { echo "FAIL: sound-failing expression moved off pg_task_focus_alert_failures_total" >&2; exit 1; }
+                    jq -e '.groups[].rules[] | select(.alert == "pg-task-focus-sound-failing") | .annotations.description | (contains("pg-osx-notifier") and contains("Notifications") and (contains("afplay") | not) and (contains("osascript") | not))' rules.json >/dev/null || { echo "FAIL: sound-failing description text" >&2; exit 1; }
                     jq -e '.uid == "pg-task-focus" and ([.panels[].targets[]?] | length) > 20' ${./packages/pg-task-focus/grafana/pg-task-focus.json} >/dev/null
                     touch $out
                   '';
@@ -8997,27 +9011,6 @@
                       echo "FAIL: pg-router-probe names pg-origin-guard" >&2
                       exit 1
                     fi
-                    touch "$out"
-                  '';
-
-              # pg-task-focus: the PromQL behaviour of its Grafana alert rules, which only the
-              # host-sleep cases under grafana/alerting/rule-tests/ exercise. check-alert-rules.sh
-              # wraps refId A of every rule as a Prometheus alert and runs them under promtool.
-              test-pg-task-focus-alert-rules =
-                pkgs.runCommand "test-pg-task-focus-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/pg-task-focus/check-alert-rules.sh} \
-                      ${./packages/pg-task-focus/grafana/alerting/alerts.yaml} \
-                      ${./packages/pg-task-focus/grafana/alerting/rule-tests}
                     touch "$out"
                   '';
 

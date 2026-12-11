@@ -57,15 +57,15 @@ in
         errorAlert.threshold = 1;
       };
 
-      # The dashboard provider and the alert rule groups are both titled
-      # "Work" so they converge on ONE Grafana folder BY TITLE (never pin a
-      # folderUid: Grafana alerting provisioning ignores it, grafana/grafana
-      # #125079, and alerting provisions BEFORE dashboards).
       dashboardProviders.pg-task-focus = {
         folder = "Work";
         dashboards = [ ../../../packages/pg-task-focus/grafana/pg-task-focus.json ];
       };
-      alertRuleFiles = [ ../../../packages/pg-task-focus/grafana/alerting/alerts.yaml ];
+      # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
+      # rules it provisioned before the port.
+      alertRuleFiles = [ ../../../packages/pg-task-focus/grafana/alerting/alerts-delete.yaml ];
+      prometheusRuleFiles = [ ../../../packages/pg-task-focus/alerting/rules.yaml ];
+      alertRunbookDirs.pg-task-focus = ../../../packages/pg-task-focus/alerting/runbooks;
     };
   };
 }
