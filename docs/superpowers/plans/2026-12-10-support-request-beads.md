@@ -1494,11 +1494,17 @@ its command from an applied system.
   and is not a support-request, with its type, labels and whether a blocker with
   `filed_by=conversion` already exists; and `pb convert-stops report --workdir DIR`, which assembles
   the per-bead results the workers wrote. First lines: `outcome=prepared batches=<n> beads=<n>` and
-  `outcome=reported leave=<n> fold-in=<n> convert=<n> cannot-tell=<n>`.
+  `outcome=reported leave=<n> fold-in=<n> convert=<n> cannot-tell=<n>`. After its first line and a
+  blank line, `report` prints the assembled report on stdout: one entry per bead, with the bead's
+  id, its outcome and, for "convert", each request the worker filed or proposes.
 - Produces: `/pb:convert-stops <tracker-root> [--dry-run] [--batch <n>]`, built like `/pb:unstick-beads`: `pb` lists
   the candidates deterministically and one `pb:convert-batch-worker` subagent per batch, on a
   cheaper model, judges each bead. `--batch <n>` works only the prepared batch numbered `<n>`,
-  counting from 1; without it every batch is worked. The command takes the tracker root as its one required argument
+  counting from 1; without it every batch is worked. The command makes its own work directory in the
+  session's scratch directory, as `/pb:unstick-beads` does, passes it to `prepare`, to each worker
+  and to `report`, and ends by running `report` and showing the session its whole output and the
+  work directory's path. That output is the report a caller of the command gets; the command takes
+  no work-directory flag. The command takes the tracker root as its one required argument
   and passes it on everywhere: to `prepare --dir`, to every helper call as `--bd-dir`, and to the
   worker's own `bd -C`. It never relies on the session's directory or environment to pick the
   tracker, because a pool session's tracker is pinned by its handler.
@@ -1540,8 +1546,9 @@ its command from an applied system.
 
 Runs after Task 24, once per tracker.
 
-- [ ] **Step 1:** run `/pb:convert-stops <tracker root> --dry-run --batch 1` for each tracker and
-      assemble the report. Run a tracker's conversion from a session whose `BEADS_DIR` is unset or
+- [ ] **Step 1:** run `/pb:convert-stops <tracker root> --dry-run --batch 1` for each tracker. Each
+      run ends with the output of `pb convert-stops report` (Task 25); the dry-run report of this
+      task is those outputs, one per tracker, under a line naming the tracker. Run a tracker's conversion from a session whose `BEADS_DIR` is unset or
       names that tracker: the worker's own `bd -C` calls inherit the variable, and no test pins
       which of the two `bd` prefers.
 - [ ] **Step 2:** put the report to the operator as this model prescribes: file one `question` on
