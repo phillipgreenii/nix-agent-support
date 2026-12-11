@@ -1,6 +1,7 @@
 import { getOptions } from './options'
 import { readCached } from './source'
 import type { AlertThresholds, ModApi } from './types'
+import type { DoltState } from './dolt'
 import type { Usage } from './usage'
 import { timedDraw } from './metrics'
 import { isWrapUp } from './session-mode'
@@ -12,13 +13,13 @@ import { exceeds200k } from './band'
 // true, highest priority first. The engine prefixes the row with a warning glyph and the plugin
 // name (pgd) and cuts a long row mid-word, so fitAlerts drops the lowest-priority items itself
 // when the width runs out. Priorities (larger is higher): wrapping up 100 (session-mode
-// packet), dolt unavailable 80, rate limit near cap 70, context excessive 60, context over 200k
+// packet), dolt unavailable 80, rate limit near cap 70, dolt slow 65, context excessive 60, context over 200k
 // tokens 55 (just below the percent item, so both read "context 91% · context over 200k"),
 // login expired 50 (assume packet); a later packet adds its entry to ALERT_ITEMS. Every item states a true
 // condition; an absent thing is never a "no X" item. contextWarn plays no role in this row.
 export interface AlertInputs {
   usage?: Usage
-  dolt?: boolean
+  dolt?: DoltState
   thresholds: AlertThresholds
   mode?: unknown
   assume?: { role?: string; login?: SsoLogin }
@@ -51,7 +52,7 @@ export const ALERT_ITEMS: AlertItem[] = [
   {
     id: 'dolt',
     priority: 80,
-    condition: v => v.dolt === false,
+    condition: v => v.dolt === 'unavailable',
     text: () => 'dolt unavailable',
   },
   {
@@ -62,6 +63,14 @@ export const ALERT_ITEMS: AlertItem[] = [
       nearCap(v)
         .map(l => `${LIMIT_NAME[l.kind] ?? l.kind} limit ${Math.round(l.usedPercent)}%`)
         .join(' · '),
+  },
+  {
+    // repeated probe timeouts (see dolt.ts): the server answers too slowly, not refused; it never
+    // shows with "dolt unavailable", which the probe's state takes over
+    id: 'dolt-slow',
+    priority: 65,
+    condition: v => v.dolt === 'slow',
+    text: () => 'dolt slow',
   },
   {
     id: 'context',
@@ -144,7 +153,7 @@ export function alertRow(): string {
   if (!options?.enable) return ''
   const inputs: AlertInputs = {
     usage: readCached<Usage>('usage'),
-    dolt: options.components.beads ? readCached<boolean>('dolt') : undefined,
+    dolt: options.components.beads ? readCached<DoltState>('dolt') : undefined,
     mode: options.components.sessionMode ? readCached('sessionMode') : undefined,
     assume: options.components.assume ? readCached<{ role?: string; login?: SsoLogin }>('assume') : undefined,
     thresholds: options.alerts.thresholds,

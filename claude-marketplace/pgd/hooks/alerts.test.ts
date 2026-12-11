@@ -29,14 +29,14 @@ const limits = (five: number, seven: number) => ({
 test('items are ordered by priority, highest first', () => {
   const p = ALERT_ITEMS.map(i => i.priority)
   expect(p).toEqual([...p].sort((a, b) => b - a))
-  expect(ALERT_ITEMS.map(i => i.id)).toEqual(['wrapping-up', 'dolt', 'limit', 'context', 'context-200k', 'login-expired'])
+  expect(ALERT_ITEMS.map(i => i.id)).toEqual(['wrapping-up', 'dolt', 'limit', 'dolt-slow', 'context', 'context-200k', 'login-expired'])
 })
 
 test('only true conditions appear, highest priority first', () => {
-  const all = base({ dolt: false, usage: { contextPercent: 91, ...limits(85, 10) } })
+  const all = base({ dolt: 'unavailable', usage: { contextPercent: 91, ...limits(85, 10) } })
   expect(fitAlerts(all, 200)).toBe('dolt unavailable · 5h limit 85% · context 91%')
   expect(fitAlerts(base({ usage: { contextPercent: 91, ...limits(5, 10) } }), 200)).toBe('context 91%')
-  expect(fitAlerts(base({ dolt: true, usage: { contextPercent: 10, ...limits(5, 10) } }), 200)).toBe('')
+  expect(fitAlerts(base({ dolt: 'ok', usage: { contextPercent: 10, ...limits(5, 10) } }), 200)).toBe('')
 })
 
 test('an absent usage, context or dolt value raises no item and no "no X" text', () => {
@@ -44,7 +44,7 @@ test('an absent usage, context or dolt value raises no item and no "no X" text',
   expect(fitAlerts(base({ usage: { limits: [] } }), 200)).toBe('')
   for (const item of ALERT_ITEMS) {
     expect(item.condition(base())).toBe(false)
-    const text = item.text(base({ dolt: false, usage: { contextPercent: 99, ...limits(99, 99) } }))
+    const text = item.text(base({ dolt: 'unavailable', usage: { contextPercent: 99, ...limits(99, 99) } }))
     expect(/^no\b|\bno \w+/.test(text)).toBe(false)
   }
 })
@@ -94,7 +94,7 @@ test('context-200k ranks just below the context item and drops first by width', 
 })
 
 test('the row drops the lowest-priority items by width and never cuts text', () => {
-  const all = base({ dolt: false, usage: { contextPercent: 91, ...limits(85, 10) } })
+  const all = base({ dolt: 'unavailable', usage: { contextPercent: 91, ...limits(85, 10) } })
   const full = 'dolt unavailable · 5h limit 85% · context 91%'
   const need = 7 + full.length
   expect(fitAlerts(all, need)).toBe(full)
@@ -209,4 +209,25 @@ test('the alert sources keep running while the band is collapsed', async () => {
   expect(first).toBe(1)
   await clock.advance(31_000)
   expect(s.calls.filter(c => c === 'process.run').length).toBe(2)
+})
+
+test('dolt slow shows on its own, and never beside dolt unavailable', () => {
+  expect(fitAlerts(base({ dolt: 'slow' }), 200)).toBe('dolt slow')
+  expect(fitAlerts(base({ dolt: 'slow', usage: { contextPercent: 91, ...limits(85, 10) } }), 200)).toBe(
+    '5h limit 85% · dolt slow · context 91%',
+  )
+  expect(fitAlerts(base({ dolt: 'ok' }), 200)).toBe('')
+  expect(fitAlerts(base({ dolt: 'none' }), 200)).toBe('')
+})
+
+test('an old boolean dolt value from a shared entry raises no item', () => {
+  expect(fitAlerts(base({ dolt: false as never }), 200)).toBe('')
+  expect(fitAlerts(base({ dolt: true as never }), 200)).toBe('')
+})
+
+test('dolt slow is dropped when the width runs out, with the lower items', () => {
+  const v = base({ dolt: 'slow', usage: { contextPercent: 91, ...limits(5, 10) } })
+  expect(fitAlerts(v, 200)).toBe('dolt slow · context 91%')
+  expect(fitAlerts(v, 7 + 'dolt slow'.length)).toBe('dolt slow')
+  expect(fitAlerts(v, 7 + 'dolt slow'.length - 1)).toBe('')
 })

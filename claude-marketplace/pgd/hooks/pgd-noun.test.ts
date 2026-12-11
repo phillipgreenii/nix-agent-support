@@ -112,6 +112,6 @@ test('the noun is inert until enabled, and with enable false', async () => {
 test('registerComponents no longer touches the engine', () => {
   const s = stubHost()
   registerComponents(DEFAULT_OPTIONS, s.host)
-  // the only call is the Assume source's one-time AWS_PROFILE read at start
-  expect(s.calls).toEqual(['env.awsProfile'])
+  // the only calls are the one-time reads at start: the dolt probe's directory and the Assume source's AWS_PROFILE
+  expect(s.calls).toEqual(['session.cwd', 'env.awsProfile'])
 })

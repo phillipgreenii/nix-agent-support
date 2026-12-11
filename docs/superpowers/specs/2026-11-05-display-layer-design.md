@@ -186,13 +186,14 @@ The row lists only items whose condition is true, highest priority first, and
 MUST drop the lowest-priority items itself when the width runs out instead of
 letting the engine cut text mid-word.
 
-| Alert               | Condition (proposed thresholds, tunable)           | Phase |
-| ------------------- | -------------------------------------------------- | ----- |
-| dolt unavailable    | The beads server probe fails (needs `beads` on)    | 1     |
-| Rate limit near cap | five-hour or seven-day used percent at or above 80 | 1     |
-| Context excessive   | context percent at or above 80                     | 1     |
-| Wrapping up         | a wrap-up mode is active (needs the mode source)   | 2     |
-| Assume expired      | an assumed role's expiry has passed (needs assume) | 4     |
+| Alert               | Condition (proposed thresholds, tunable)                                                       | Phase |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ----- |
+| dolt unavailable    | Two consecutive probe runs are refused (needs `beads` on; no beads workspace is not a failure) | 1     |
+| dolt slow           | At least three of the last six probe samples are timeouts (needs `beads` on)                   | 1     |
+| Rate limit near cap | five-hour or seven-day used percent at or above 80                                             | 1     |
+| Context excessive   | context percent at or above 80                                                                 | 1     |
+| Wrapping up         | a wrap-up mode is active (needs the mode source)                                               | 2     |
+| Assume expired      | an assumed role's expiry has passed (needs assume)                                             | 4     |
 
 In the busy mockup below, `[ dev ]` is the Assume button after a role is set.
 Before a role is set the same button reads `[ Assume ]`.
@@ -300,17 +301,17 @@ Every source MUST follow these rules:
   when equal; redraws MUST be coalesced.
 - A failed fetch MUST back off and MUST NOT spin.
 
-| Source                     | Mechanism                                                                                            | Refresh (proposed defaults)                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Context, limits, cost      | `session.measure` event, then `usage()`                                                              | Event-driven; no polling                                                                                                                                        |
-| Model                      | `$.session.model()`                                                                                  | On `config.set` and session start                                                                                                                               |
-| Effort                     | `turn.step` event                                                                                    | Update on change; blank until the first turn                                                                                                                    |
-| Branch, worktree           | Read `.git/HEAD` and the `.git` file through `$.fs`; no `git` command                                | After `turn.complete` and `session.compact`, and when `$.session.cwd()` differs (read on those events; no cwd-change event exists); at most once per 10 seconds |
-| PR number and review state | `gh pr view` through `$.process.run` with branch and repo passed explicitly                          | At most every 5 minutes, and once when the branch changes; shared across sessions through the store if available                                                |
-| Session name (phase 4)     | The session's own entry in `~/.claude/sessions/<pid>.json` through `$.fs` (D10)                      | Found once at start; re-read after `turn.complete`, at most once per 10 seconds                                                                                 |
-| Session mode (phase 2)     | `session-mode show` through `$.process.run`, with `CLAUDE_CODE_SESSION_ID` passed in the run's `env` | On `turn.complete` and after a stop action; at most once per 10 seconds                                                                                         |
-| Assume state               | Process environment (`AWS_PROFILE`, read at session start) and a stored expiry                       | At session start, on assume actions and on a one-minute check                                                                                                   |
-| dolt availability          | A cheap probe                                                                                        | At most every 30 seconds, while the alert row is enabled (not tied to the band being shown)                                                                     |
+| Source                     | Mechanism                                                                                                           | Refresh (proposed defaults)                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context, limits, cost      | `session.measure` event, then `usage()`                                                                             | Event-driven; no polling                                                                                                                                        |
+| Model                      | `$.session.model()`                                                                                                 | On `config.set` and session start                                                                                                                               |
+| Effort                     | `turn.step` event                                                                                                   | Update on change; blank until the first turn                                                                                                                    |
+| Branch, worktree           | Read `.git/HEAD` and the `.git` file through `$.fs`; no `git` command                                               | After `turn.complete` and `session.compact`, and when `$.session.cwd()` differs (read on those events; no cwd-change event exists); at most once per 10 seconds |
+| PR number and review state | `gh pr view` through `$.process.run` with branch and repo passed explicitly                                         | At most every 5 minutes, and once when the branch changes; shared across sessions through the store if available                                                |
+| Session name (phase 4)     | The session's own entry in `~/.claude/sessions/<pid>.json` through `$.fs` (D10)                                     | Found once at start; re-read after `turn.complete`, at most once per 10 seconds                                                                                 |
+| Session mode (phase 2)     | `session-mode show` through `$.process.run`, with `CLAUDE_CODE_SESSION_ID` passed in the run's `env`                | On `turn.complete` and after a stop action; at most once per 10 seconds                                                                                         |
+| Assume state               | Process environment (`AWS_PROFILE`, read at session start) and a stored expiry                                      | At session start, on assume actions and on a one-minute check                                                                                                   |
+| dolt availability          | A cheap probe, classified per run (ok, refused, timeout, none, unknown); the window of samples lives in the session | At most every 30 seconds, while the alert row is enabled (not tied to the band being shown)                                                                     |
 
 Visibility and timers. A source that feeds an alert MUST keep running while the
 band is collapsed (F4), because the alert row is the surface that survives a

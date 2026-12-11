@@ -30,7 +30,7 @@ test('contributions rank with the built-in items by priority, larger first', () 
   a('top', 90, 'top thing')
   a('mid', 65, 'mid thing')
   a('low', 10, 'low thing')
-  const v = base({ dolt: false, usage: { contextPercent: 91, limits: [{ kind: 'five_hour', usedPercent: 85 }] } })
+  const v = base({ dolt: 'unavailable', usage: { contextPercent: 91, limits: [{ kind: 'five_hour', usedPercent: 85 }] } })
   expect(fitAlerts(v, 400)).toBe(
     'top thing · dolt unavailable · 5h limit 85% · mid thing · context 91% · low thing',
   )
