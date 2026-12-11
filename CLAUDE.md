@@ -315,8 +315,11 @@ per-user profile and runs `packages/pg-keep-awake/tests/test-pg-keep-awake-shim-
 (symlink target, PATH order, and, on macOS, a real `caffeinate -t` through the symlink writing and
 removing a lease).
 
-The keeper's three Grafana alert rules (`packages/pg-keep-awake/grafana/alerting/alerts.yaml`) are
-registered by `darwin/modules/pg-keep-awake` (bead `pg2-8bgxg.5`): ONLY `alertRuleFiles`, gated on
+The keeper's three alert rules are native Prometheus rules (`packages/pg-keep-awake/alerting/rules.yaml`, runbooks
+in `alerting/runbooks`, promtool cases in `alerting/tests`; the verbatim Grafana originals are in
+`alerting/grafana-baseline/pg-keep-awake/`). `darwin/modules/pg-keep-awake` registers ONLY the alert options
+(`prometheusRuleFiles`, `alertRunbookDirs.pg-keep-awake` and the delete-only Grafana file
+`grafana/alerting/alerts-delete.yaml` in `alertRuleFiles`), gated on
 `observability.enable` and on some `home-manager.users.<u>` enabling the keeper. There is no
 `metricsTargets` (the keeper pushes OTel and listens on no port), no `logSources` (no jsonl event
 log) and no `dashboardProviders` (none designed). Check: `test-pg-keep-awake-darwin-module`.

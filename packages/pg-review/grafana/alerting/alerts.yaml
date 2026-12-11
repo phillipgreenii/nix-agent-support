@@ -1,7 +1,7 @@
 # pg-review unified-alerting rules: four warnings (the review queue is too large, a lens has
 # stopped running on its schedule, a schedule keeps failing, a scheduled window has no Filed
 # run an eighth of its length after it ended). Modelled on
-# packages/pg-keep-awake/grafana/alerting/alerts.yaml; the PromQL behaviour is run under
+# alerting/grafana-baseline/pg-keep-awake/rules/alerts.yaml; the PromQL behaviour is run under
 # `promtool test rules` by packages/pg-review/check-alert-rules.sh against the cases in
 # rule-tests/. refId A is plain PromQL and refId C a single `gt` threshold stage, so every rule
 # can be wrapped as a Prometheus alert `expr: (<A>) > <threshold>`.

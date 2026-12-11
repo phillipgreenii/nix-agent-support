@@ -57,7 +57,10 @@
     "pg-gwm-max-reached-rate",
     "pg-gwm-unmanaged-worktrees",
     "pg-gwm-collector-stale",
-    "pg-gwm-reaper-stale"
+    "pg-gwm-reaper-stale",
+    "pg-keep-awake-keeper-down-leases-live",
+    "pg-keep-awake-keeper-down-pa-monitor",
+    "pg-keep-awake-held-on-low-battery"
   ],
   "new-rules": [],
   "retired": [],

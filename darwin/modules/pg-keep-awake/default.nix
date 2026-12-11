@@ -20,7 +20,7 @@ let
   gate = (obs.enable or false) && keeperUsers != [ ];
 in
 {
-  # Only alertRuleFiles is registered (bead pg2-8bgxg.5). The other three
+  # Only the alert-rule options are registered. The other three
   # registrations pg-task-focus makes are deliberately absent:
   #  - metricsTargets: the keeper PUSHES OTel (design section 12) and listens on
   #    no port, so there is nothing to scrape; its rules read the pushed series.
@@ -31,8 +31,12 @@ in
   # The rule group's folder "Host" is created by alerting provisioning
   # BY TITLE (never pin a folderUid: Grafana ignores it, grafana/grafana#125079).
   config = lib.mkIf gate {
-    phillipgreenii.observability.alertRuleFiles = [
-      ../../../packages/pg-keep-awake/grafana/alerting/alerts.yaml
-    ];
+    # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
+    # rules it provisioned before the port.
+    phillipgreenii.observability = {
+      alertRuleFiles = [ ../../../packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml ];
+      prometheusRuleFiles = [ ../../../packages/pg-keep-awake/alerting/rules.yaml ];
+      alertRunbookDirs.pg-keep-awake = ../../../packages/pg-keep-awake/alerting/runbooks;
+    };
   };
 }

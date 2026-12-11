@@ -1,0 +1,125 @@
+# promtool unit tests for the pg-keep-awake-held-on-low-battery alert.
+# Run against the real rule file by the contract check C8.
+# The rule is the design's expression, held for 5m: the assertion is held, the Mac is
+# on battery and the percent is at or below the configured release level. The value of the `and`
+# is the left operand (assertion_held == 1), so the rule fires whenever the whole
+# conjunction holds.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: held on battery below the release level fires after 5m
+    interval: 1m
+    input_series:
+      - series: pg_keep_awake_assertion_held
+        values: "1x120"
+      - series: pg_keep_awake_battery_on_battery
+        values: "1x120"
+      - series: pg_keep_awake_battery_percent
+        values: "15x120"
+      - series: pg_keep_awake_battery_release_pct
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-keep-awake-held-on-low-battery
+            exp_annotations:
+              {
+                "title": "pg-keep-awake assertion held on battery at or below the release level",
+                "summary": "pg-keep-awake holds the Mac awake on battery at or below its release level",
+                "description": "The assertion is held, the Mac is on battery, and the battery percent is at or below pg_keep_awake_battery_release_pct for over 5 minutes: the battery rule should have released it. Run `pg-keep-awake status` for the lease, gate and battery state, and `pg-keep-awake config check`. If the keeper is stuck, restart the keeper launchd agent. A missing series (keeper down) is the keeper-down rules' to report.",
+                "runbook_id": "pg-keep-awake/held-on-low-battery",
+                "sleep_class": "persistent",
+              }
+  - name: exactly at the release level counts (at or below)
+    interval: 1m
+    input_series:
+      - series: pg_keep_awake_assertion_held
+        values: "1x120"
+      - series: pg_keep_awake_battery_on_battery
+        values: "1x120"
+      - series: pg_keep_awake_battery_percent
+        values: "20x120"
+      - series: pg_keep_awake_battery_release_pct
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-keep-awake-held-on-low-battery
+            exp_annotations:
+              {
+                "title": "pg-keep-awake assertion held on battery at or below the release level",
+                "summary": "pg-keep-awake holds the Mac awake on battery at or below its release level",
+                "description": "The assertion is held, the Mac is on battery, and the battery percent is at or below pg_keep_awake_battery_release_pct for over 5 minutes: the battery rule should have released it. Run `pg-keep-awake status` for the lease, gate and battery state, and `pg-keep-awake config check`. If the keeper is stuck, restart the keeper launchd agent. A missing series (keeper down) is the keeper-down rules' to report.",
+                "runbook_id": "pg-keep-awake/held-on-low-battery",
+                "sleep_class": "persistent",
+              }
+  - name: above the release level does not fire
+    interval: 1m
+    input_series:
+      - series: pg_keep_awake_assertion_held
+        values: "1x120"
+      - series: pg_keep_awake_battery_on_battery
+        values: "1x120"
+      - series: pg_keep_awake_battery_percent
+        values: "21x120"
+      - series: pg_keep_awake_battery_release_pct
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts: []
+  - name: on AC power does not fire however low the percent
+    interval: 1m
+    input_series:
+      - series: pg_keep_awake_assertion_held
+        values: "1x120"
+      - series: pg_keep_awake_battery_on_battery
+        values: "0x120"
+      - series: pg_keep_awake_battery_percent
+        values: "5x120"
+      - series: pg_keep_awake_battery_release_pct
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts: []
+  - name: the assertion released does not fire
+    interval: 1m
+    input_series:
+      - series: pg_keep_awake_assertion_held
+        values: "0x120"
+      - series: pg_keep_awake_battery_on_battery
+        values: "1x120"
+      - series: pg_keep_awake_battery_percent
+        values: "15x120"
+      - series: pg_keep_awake_battery_release_pct
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts: []
+  - name: a release inside the 5m wait never fires
+    interval: 1m
+    input_series:
+      - series: pg_keep_awake_assertion_held
+        values: "1x3 0x117"
+      - series: pg_keep_awake_battery_on_battery
+        values: "1x120"
+      - series: pg_keep_awake_battery_percent
+        values: "15x120"
+      - series: pg_keep_awake_battery_release_pct
+        values: "20x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-keep-awake-held-on-low-battery
+        exp_alerts: []

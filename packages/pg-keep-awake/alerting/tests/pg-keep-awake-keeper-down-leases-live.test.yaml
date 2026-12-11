@@ -1,0 +1,159 @@
+# promtool unit tests for the pg-keep-awake-keeper-down-leases-live alert.
+# Run against the real rule file by the contract check C8.
+#
+# Time model: both series are 1m gauges the keeper pushes every tick; a dead keeper emits NOTHING,
+# so its end is modelled as missing samples (`_`). The expression reads the last known lease
+# count (max_over_time over 30m offset 3m) and drops it while pg_keep_awake_keeper_up is
+# reporting 1 (instant selector, 5m lookback). The alert is gated on Prometheus scraping itself
+# (sum_over_time(up{job="prometheus"}[5m]) >= 8, 10 samples normal at a 30s scrape): the cases
+# that must fire model that scrape every 30s; a sleeping host stops it and the alert stays quiet.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a keeper that dies with live leases fires after the 5m wait, labelled critical
+    interval: 30s
+    input_series:
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2x120 _x360"
+      - series: pg_keep_awake_keeper_up
+        values: "1x120 _x360"
+      - series: up{job="prometheus"}
+        values: "1x480"
+    alert_rule_test:
+      - eval_time: 62m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-keep-awake-keeper-down-leases-live
+            exp_annotations:
+              {
+                "title": "pg-keep-awake keeper down while leases were live",
+                "summary": "pg-keep-awake has stopped reporting while leases were live",
+                "description": "pg_keep_awake_leases_live was above 0 in the last 30 minutes and pg_keep_awake_keeper_up is not reporting 1 (a dead keeper emits nothing, so this reads the last known state; OTel push staleness makes detection take about 5 minutes). Requests still succeed while the keeper is down, but nothing applies the battery rule or holds the assertion. Run `pg-keep-awake status` and `pg-keep-awake status --check`, read the keeper log, then restart the keeper launchd agent. The keeper being down is also seen by pa_monitor_keep_awake_keeper_up (rule 2).",
+                "runbook_id": "pg-keep-awake/keeper-down-leases-live",
+                "sleep_class": "staleness",
+              }
+  - name: a healthy keeper with live leases never fires and the rule expression is empty
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x481"
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2x481"
+      - series: pg_keep_awake_keeper_up
+        values: "1x481"
+    promql_expr_test:
+      - expr: (((sum(max_over_time(pg_keep_awake_leases_live[30m] offset 3m)) > 0 unless on() (pg_keep_awake_keeper_up == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) > 0
+        eval_time: 120m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+  - name: a dead keeper that last held no lease does not fire
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x483"
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "0x121 _x361"
+      - series: pg_keep_awake_keeper_up
+        values: "1x121 _x361"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+  - name: a restart gap shorter than the wait does not fire
+    interval: 30s
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: "1x485"
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2x121 _x9 2x353"
+      - series: pg_keep_awake_keeper_up
+        values: "1x121 _x9 1x353"
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+  - name: the alert resolves once the last known leases age out of the 30m window
+    interval: 30s
+    input_series:
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2x120 _x360"
+      - series: pg_keep_awake_keeper_up
+        values: "1x120 _x360"
+      - series: up{job="prometheus"}
+        values: "1x480"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-keep-awake-keeper-down-leases-live
+            exp_annotations:
+              {
+                "title": "pg-keep-awake keeper down while leases were live",
+                "summary": "pg-keep-awake has stopped reporting while leases were live",
+                "description": "pg_keep_awake_leases_live was above 0 in the last 30 minutes and pg_keep_awake_keeper_up is not reporting 1 (a dead keeper emits nothing, so this reads the last known state; OTel push staleness makes detection take about 5 minutes). Requests still succeed while the keeper is down, but nothing applies the battery rule or holds the assertion. Run `pg-keep-awake status` and `pg-keep-awake status --check`, read the keeper log, then restart the keeper launchd agent. The keeper being down is also seen by pa_monitor_keep_awake_keeper_up (rule 2).",
+                "runbook_id": "pg-keep-awake/keeper-down-leases-live",
+                "sleep_class": "staleness",
+              }
+      # 60m last sample + 3m offset + 30m window: gone by 100m.
+      - eval_time: 100m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+  - name: a host asleep (keeper and prometheus self-scrape both missing) never fires
+    interval: 30s
+    input_series:
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2x120 _x40 2x320"
+      - series: pg_keep_awake_keeper_up
+        values: "1x120 _x40 1x320"
+      - series: up{job="prometheus"}
+        values: "1x120 _x40 1x320"
+    alert_rule_test:
+      # 60m..80m is the 20 minute sleep; every minute from its start to the wake is quiet.
+      - eval_time: 62m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 66m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 85m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+  - name: a dark wake (one sample per 5m of each series) never fires
+    interval: 30s
+    input_series:
+      - series: pg_keep_awake_leases_live{owner="pa-monitor"}
+        values: "2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2 _x9 2"
+      - series: pg_keep_awake_keeper_up
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1"
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-keep-awake-keeper-down-leases-live
+        exp_alerts: []

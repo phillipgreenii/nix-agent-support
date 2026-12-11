@@ -936,6 +936,7 @@
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
           ./packages/pg-gwm/alerting/rules.yaml
+          ./packages/pg-keep-awake/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -954,6 +955,7 @@
           ./packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml
           ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
           ./packages/pg-gwm/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
@@ -961,6 +963,7 @@
           pg-gwm = ./packages/pg-gwm/alerting/runbooks;
         };
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
+        runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
@@ -986,6 +989,7 @@
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
           ./packages/pg-gwm/alerting/rules.yaml
+          ./packages/pg-keep-awake/alerting/rules.yaml
         ];
         lokiRuleFiles = [
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
@@ -4008,8 +4012,8 @@
                   '';
 
               # darwin/modules/pg-keep-awake (bead pg2-8bgxg.5): registers the keeper's
-              # Grafana alert rules (packages/pg-keep-awake/grafana/alerting/alerts.yaml)
-              # through observability.alertRuleFiles, at system scope, following the HM
+              # alert rules (the native Prometheus file packages/pg-keep-awake/alerting/rules.yaml, the
+              # Grafana delete-only file, the runbooks) through observability, at system scope, following the HM
               # flag across home-manager.users (the pg-task-focus precedent). Same stub
               # technique as test-pg-task-focus-darwin-module: a stub of the observability
               # surface. The stub declares metricsTargets, logSources and
@@ -4053,6 +4057,14 @@
                                 type = lib.types.listOf lib.types.path;
                                 default = [ ];
                               };
+                              prometheusRuleFiles = lib.mkOption {
+                                type = lib.types.listOf lib.types.path;
+                                default = [ ];
+                              };
+                              alertRunbookDirs = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.path;
+                                default = { };
+                              };
                             };
                           };
                           config = {
@@ -4065,7 +4077,9 @@
                   keeperUser = enable: {
                     phillipgreenii.programs.pg-keep-awake.enable = enable;
                   };
-                  alertsFile = ./packages/pg-keep-awake/grafana/alerting/alerts.yaml;
+                  deleteFile = ./packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml;
+                  rulesFile = ./packages/pg-keep-awake/alerting/rules.yaml;
+                  runbooks = ./packages/pg-keep-awake/alerting/runbooks;
                   enabled = evalDarwin {
                     obsEnable = true;
                     users.alice = keeperUser true;
@@ -4084,11 +4098,16 @@
                   };
                 in
                 # present when the keeper is enabled (and the stack is on) ...
-                assert enabled.alertRuleFiles == [ alertsFile ];
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.prometheusRuleFiles == [ rulesFile ];
+                assert enabled.alertRunbookDirs == { pg-keep-awake = runbooks; };
                 # ... and absent otherwise
                 assert keeperOff.alertRuleFiles == [ ];
                 assert noUsers.alertRuleFiles == [ ];
                 assert obsOff.alertRuleFiles == [ ];
+                assert keeperOff.prometheusRuleFiles == [ ];
+                assert obsOff.prometheusRuleFiles == [ ];
+                assert obsOff.alertRunbookDirs == { };
                 # nothing else is registered: the keeper pushes OTel, has no jsonl log, no dashboard
                 assert enabled.metricsTargets == { };
                 assert enabled.logSources == { };
@@ -4102,13 +4121,13 @@
                     ];
                   }
                   ''
-                    # The registered file is well-formed, holds the three rules in one
-                    # "Host" folder, and pins no folderUid.
-                    yq -o=json '.' ${alertsFile} > alerts.json
-                    jq -e '.apiVersion == 1' alerts.json >/dev/null
-                    jq -e '[.groups[].folder] | unique == ["Host"]' alerts.json >/dev/null || { echo "FAIL: the alert folder is not Host" >&2; exit 1; }
-                    jq -e '[.groups[].rules[]] | length == 3' alerts.json >/dev/null || { echo "FAIL: expected 3 rules" >&2; exit 1; }
-                    jq -e '[.. | objects | select(has("folderUid"))] | length == 0' alerts.json >/dev/null || { echo "FAIL: a folderUid is pinned" >&2; exit 1; }
+                    # The registered Grafana file only deletes the three provisioned rules, and the native
+                    # rule file holds the same three uids.
+                    yq -o=json '.' ${deleteFile} > delete.json
+                    yq -o=json '.' ${rulesFile} > rules.json
+                    jq -e '.apiVersion == 1 and (has("groups") | not)' delete.json >/dev/null || { echo "FAIL: the Grafana file is not delete-only" >&2; exit 1; }
+                    jq -e --slurpfile r rules.json '([.deleteRules[].uid] | sort) == ([$r[0].groups[].rules[].alert] | sort)' delete.json >/dev/null || { echo "FAIL: delete uids differ from the native rules" >&2; exit 1; }
+                    jq -e '[.groups[].rules[]] | length == 3' rules.json >/dev/null || { echo "FAIL: expected 3 rules" >&2; exit 1; }
                     touch $out
                   '';
 
@@ -8899,28 +8918,6 @@
                       ${./packages/pa-monitor/grafana/alerting/scan-stale.yaml} \
                       ${./packages/pa-monitor/grafana/alerting/daemon-connection.yaml} \
                       ${./packages/pa-monitor/grafana/alerting/rule-tests}
-                    touch "$out"
-                  '';
-
-              # pg-keep-awake: the alert rules (docket pg2-8bgxg.2, packet 18-alerts). The script
-              # pins the design's expressions and the Grafana-only fields (for, severity,
-              # noDataState), then wraps refId A of each rule as a Prometheus alert and runs the
-              # cases under grafana/alerting/rule-tests/ under `promtool test rules`.
-              test-pg-keep-awake-alert-rules =
-                pkgs.runCommand "test-pg-keep-awake-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    bash ${./packages/pg-keep-awake/check-alert-rules.sh} \
-                      ${./packages/pg-keep-awake/grafana/alerting/alerts.yaml} \
-                      ${./packages/pg-keep-awake/grafana/alerting/rule-tests}
                     touch "$out"
                   '';
 

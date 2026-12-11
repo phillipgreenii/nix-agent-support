@@ -1,0 +1,70 @@
+# pg-keep-awake alert rules (Prometheus rule file) over the series the keeper pushes through OTel
+# (pg_keep_awake_*) and the keeper-up gauge pa-monitor emits from `pg-keep-awake status --check`:
+#
+#   pg-keep-awake-keeper-down-leases-live  the keeper stopped reporting while leases were live
+#   pg-keep-awake-keeper-down-pa-monitor   pa-monitor reports the keeper not running for 5+ min
+#   pg-keep-awake-held-on-low-battery      the assertion is held on battery at or below the release level
+#
+# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-keep-awake/, with
+# the same rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks
+# C2 and C7 compare them). Each expr is the Grafana query wrapped with its threshold:
+# `(<query>) <op> <threshold>`. All three rules had noDataState OK, so an empty result stays quiet and no
+# absence form is added.
+#
+# Rule 1 reads the LAST KNOWN state, because a dead keeper emits nothing: max_over_time over 30m offset 3m
+# remembers leases the keeper last reported, and `unless on() (pg_keep_awake_keeper_up == 1)` drops them
+# while the keeper is still reporting up. OTel push staleness makes detection take about 5 minutes. The
+# design's expression is the first operand of `or vector(0)`: without it a healthy keeper (no result at
+# all) would be a no-data series. It is also gated on `sum_over_time(up{job="prometheus"}[5m]) >= 8`
+# (normal is 10 at a 30s scrape): while the host sleeps, the keeper's pushed metrics stop arriving and
+# `pg_keep_awake_keeper_up` goes absent although the keeper is alive. Prometheus scraping itself is the
+# "host is awake and ingesting" signal. A keeper that is really dead alerts about 4 minutes later after a
+# wake; a wedged but running keeper stays rule 2's job.
+#
+# Rule 2 is independent of the keeper: pa-monitor keeps reporting pa_monitor_keep_awake_keeper_up while
+# the keeper is dead. No series means pa-monitor itself is not running, which pa-monitor's own liveness
+# and the launchd-health rule cover, and says nothing about the keeper.
+#
+# Registered by darwin/modules/pg-keep-awake. Runbooks: runbooks/.
+groups:
+  - name: pg-keep-awake
+    interval: 1m
+    rules:
+      - alert: pg-keep-awake-keeper-down-leases-live
+        expr: '(((sum(max_over_time(pg_keep_awake_leases_live[30m] offset 3m)) > 0 unless on() (pg_keep_awake_keeper_up == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0)) > 0'
+        for: 5m
+        labels:
+          rule_uid: pg-keep-awake-keeper-down-leases-live
+          severity: critical
+        annotations:
+          title: "pg-keep-awake keeper down while leases were live"
+          summary: "pg-keep-awake has stopped reporting while leases were live"
+          description: "pg_keep_awake_leases_live was above 0 in the last 30 minutes and pg_keep_awake_keeper_up is not reporting 1 (a dead keeper emits nothing, so this reads the last known state; OTel push staleness makes detection take about 5 minutes). Requests still succeed while the keeper is down, but nothing applies the battery rule or holds the assertion. Run `pg-keep-awake status` and `pg-keep-awake status --check`, read the keeper log, then restart the keeper launchd agent. The keeper being down is also seen by pa_monitor_keep_awake_keeper_up (rule 2)."
+          runbook_id: pg-keep-awake/keeper-down-leases-live
+          sleep_class: "staleness"
+      - alert: pg-keep-awake-keeper-down-pa-monitor
+        expr: "(min(pa_monitor_keep_awake_keeper_up)) < 1"
+        for: 5m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-keep-awake-keeper-down-pa-monitor
+          severity: critical
+        annotations:
+          title: "pg-keep-awake keeper down (seen by pa-monitor)"
+          summary: "pa-monitor reports the pg-keep-awake keeper down for over 5 minutes"
+          description: "pa_monitor_keep_awake_keeper_up has been 0 for over 5 minutes: `pg-keep-awake status --check` reports the keeper not running (exit 5) or cannot be asked. This signal comes from pa-monitor, not from the keeper, so it keeps reporting while the keeper is dead. Run `pg-keep-awake status`, read the keeper log, then restart the keeper launchd agent."
+          runbook_id: pg-keep-awake/keeper-down-pa-monitor
+          sleep_class: "persistent"
+      - alert: pg-keep-awake-held-on-low-battery
+        expr: "(pg_keep_awake_assertion_held == 1 and pg_keep_awake_battery_on_battery == 1 and pg_keep_awake_battery_percent <= pg_keep_awake_battery_release_pct) > 0"
+        for: 5m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-keep-awake-held-on-low-battery
+          severity: critical
+        annotations:
+          title: "pg-keep-awake assertion held on battery at or below the release level"
+          summary: "pg-keep-awake holds the Mac awake on battery at or below its release level"
+          description: "The assertion is held, the Mac is on battery, and the battery percent is at or below pg_keep_awake_battery_release_pct for over 5 minutes: the battery rule should have released it. Run `pg-keep-awake status` for the lease, gate and battery state, and `pg-keep-awake config check`. If the keeper is stuck, restart the keeper launchd agent. A missing series (keeper down) is the keeper-down rules' to report."
+          runbook_id: pg-keep-awake/held-on-low-battery
+          sleep_class: "persistent"
