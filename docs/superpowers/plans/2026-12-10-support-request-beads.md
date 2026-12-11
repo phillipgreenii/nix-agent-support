@@ -1153,6 +1153,8 @@ can fail. The conformance check's fileset already covers every new file under `c
   cancellation of the work is its CLOSE; a send-back is its RELEASE; "not now" is its DEFER; asking
   for context files the context request and is its LEAVE, with the label kept and the claim
   released; an operator who cannot act now is its LEAVE.
+- A response carries `--resolution answered` for a question or a fault diagnosis and
+  `--resolution done` for an action, the mapping Task 15 gives the drain branch.
 - A cancellation of the work names the work bead from `support-request blocks --request <id>`.
 - Every close of a support-request by this command goes through the helper with
   `--responder operator`, including the close its freshness check makes of a request whose blocked
@@ -1330,7 +1332,14 @@ Filer side.
   released, as today; then run `support-request release` once. `outcome=released` ends the stop.
   `outcome=kept` means every request has already closed: the agent keeps the claim, re-enters
   `drain-one` at its isolation step (the work is on the preserved branch) and continues under the
-  lifecycle rule.
+  lifecycle rule. `outcome=failed` or `outcome=mismatch` leaves the requests filed: the session
+  releases the bead with the lifecycle's plain release (one `bd update` that sets it open and clears
+  the assignee) and adds no label. `reason=not-claimant` means the session no longer holds the bead,
+  and the stop ends there.
+- A failed `file` or `add-bead` rolls back the stop itself. The `rollback` verb is for a step that
+  fails outside those two calls, a failed `pb drain reclaim` or a helper call that was denied or
+  did not run: the session passes every id it filed as `--withdraw` and every id it linked as
+  `--unlink`, then takes the degraded exit.
 - The session remembers the ids it filed and passes each as `--skip <id>` to every later
   `pb drain claim-next` of the session.
 - The degraded exit is today's exit, kept word for word where the guard suites pin it: one findings
@@ -1488,7 +1497,8 @@ its command from an applied system.
   `outcome=reported leave=<n> fold-in=<n> convert=<n> cannot-tell=<n>`.
 - Produces: `/pb:convert-stops <tracker-root> [--dry-run] [--batch <n>]`, built like `/pb:unstick-beads`: `pb` lists
   the candidates deterministically and one `pb:convert-batch-worker` subagent per batch, on a
-  cheaper model, judges each bead. The command takes the tracker root as its one required argument
+  cheaper model, judges each bead. `--batch <n>` works only the prepared batch numbered `<n>`,
+  counting from 1; without it every batch is worked. The command takes the tracker root as its one required argument
   and passes it on everywhere: to `prepare --dir`, to every helper call as `--bd-dir`, and to the
   worker's own `bd -C`. It never relies on the session's directory or environment to pick the
   tracker, because a pool session's tracker is pinned by its handler.
@@ -1500,8 +1510,9 @@ its command from an applied system.
   and records no fold); convert; cannot tell.
 - For "convert" it files one request per reconstructed question, action or fault, on the rung the
   bead was on, each with `filed_by=conversion`: `--rung escalated` for a bead that carried
-  `escalated`, `--rung human` for one that carried `human`, with `--label attention` added when the
-  bead carried `attention`, so the operator's attention listing still shows it. A
+  `escalated`, `--rung human` for one that carried `human` (also when it carried both), with
+  `--label attention` added when the bead carried `attention`, so the operator's attention listing
+  still shows it. A
   `stale-precondition` label moves to the request.
 - Only after every request and edge exists does the worker remove the stop labels from the work
   bead, in one update: `escalated`, `human`, `attention`, `stale-escalation` and
@@ -1553,7 +1564,9 @@ Runs after Task 24, once per tracker.
       followed by the drain skills, the triager prompts and the handler (Tasks 10, 14 to 22).
 - [ ] **Step 2:** file one bead for rollout step 5, blocked by the follow-up for code-written stops:
       remove the conversion command after its last run, and remove the paths that only router code
-      reached. Nothing is removed now.
+      reached. Nothing is removed now. The bead is filed with no parent: as a child of the epic that
+      holds this work it would keep that epic open, and the follow-up that blocks it waits for that
+      epic to close.
 - [ ] **Step 3:** set the design's status line to implemented. The epic that holds this work closes
       after its last child does, which unblocks the follow-up: this task's own bead is one of those
       children, so the session that closes it closes the epic next when no other child is open, and
