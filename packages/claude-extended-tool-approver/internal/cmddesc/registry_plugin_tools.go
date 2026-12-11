@@ -616,12 +616,13 @@ var ghPrReadySchema = CommandSchema{
 // a command a skill instructs is auto-approved. The instructed shapes are
 // zr-refactor's rc-publish (`gh pr edit <n> --add-assignee @me`) and the
 // gh-stack skill's "use `gh pr edit` to modify PR title and body", so ONLY
-// those three flags are modeled; the implicit "pr-edit" operation on the
+// those three flags were modeled first. Operator ruling (Phillip, 2026-12-09):
+// "an unattended agent should be allowed to push a PR and update its title and
+// description", so `-F/--body-file` (a path read, as in ghPrCreateSchema) and
+// `-R/--repo` are modeled too. The implicit "pr-edit" operation on the
 // "github" resource is what effectpolicy.RemoteMutation Permits. Every other
-// flag of the verb stays unmodeled and abstains: `--base` (retargets the PR),
-// `--body-file` (a file or stdin becomes the PR text), the reviewer, label,
-// project and milestone flags, and `-R/--repo` (another repository; the
-// instructed forms always edit the current checkout's PR).
+// flag of the verb stays unmodeled and abstains: `--base` (retargets the PR)
+// and the reviewer, label, project and milestone flags.
 var ghPrEditSchema = CommandSchema{
 	Name:       "edit",
 	Provenance: "gh pr edit --help text embedded in gh 2.102.0 (read from the binary), this host 2026-10-14",
@@ -629,6 +630,8 @@ var ghPrEditSchema = CommandSchema{
 		"--add-assignee": literal1,
 		"-t":             {Arity: ArityOne, Operand: Message}, "--title": {Arity: ArityOne, Operand: Message},
 		"-b": {Arity: ArityOne, Operand: Message}, "--body": {Arity: ArityOne, Operand: Message},
+		"-F": {Arity: ArityOne, Operand: PathRead}, "--body-file": {Arity: ArityOne, Operand: PathRead},
+		"-R": literal1, "--repo": literal1,
 		"--help": inert,
 	},
 	Positionals:     PositionalSpec{Rest: Literal},

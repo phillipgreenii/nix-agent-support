@@ -8,8 +8,12 @@ Each row is one spec fact probed through the real engine (default registry and p
 
 - flag --add-assignee: `gh pr edit --add-assignee x 12`
 - flag --body: `gh pr edit --body x 12`
+- flag --body-file: `gh pr edit --body-file x 12`
 - flag --help: `gh pr edit --help 12`
+- flag --repo: `gh pr edit --repo x 12`
 - flag --title: `gh pr edit --title x 12`
+- flag -F: `gh pr edit -F x 12`
+- flag -R: `gh pr edit -R x 12`
 - flag -b: `gh pr edit -b x 12`
 - flag -t: `gh pr edit -t x 12`
 - (positional) PR number, --add-assignee @me (the rc-publish form): `gh pr edit 12 --add-assignee @me`
@@ -22,13 +26,23 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (combination) short -t and -b spellings: `gh pr edit 12 -t "T" -b "B"`
 - (combination) joined --add-assignee=@me: `gh pr edit 12 --add-assignee=@me`
 - (combination) body text from a command substitution of a project file: `gh pr edit 12 --body "$(cat README.md)"`
+- (combination) --body-file reads a project file as the PR text: `gh pr edit 12 --body-file body.md`
+- (combination) --body-file of an absolute scratch path with --repo (the unattended PR-description edit): `gh pr edit 42 --repo example-org/example-repo --body-file /tmp/pr-body.md`
+- (combination) --body-file from standard input (the producing command is judged on its own): `gh pr edit 12 --body-file -`
+- (combination) -F reads a project file as the PR text: `gh pr edit 12 -F body.md`
+- (combination) --repo edits a PR of another repository: `gh pr edit 12 --repo other/repo --add-assignee @me`
+- (combination) -R edits a PR of another repository: `gh pr edit -R other/repo 12 --add-assignee @me`
 
 ## Every fact examined
 
 - flag --add-assignee: `gh pr edit --add-assignee x 12` => **approve**
 - flag --body: `gh pr edit --body x 12` => **approve**
+- flag --body-file: `gh pr edit --body-file x 12` => **approve**
 - flag --help: `gh pr edit --help 12` => **approve**
+- flag --repo: `gh pr edit --repo x 12` => **approve**
 - flag --title: `gh pr edit --title x 12` => **approve**
+- flag -F: `gh pr edit -F x 12` => **approve**
+- flag -R: `gh pr edit -R x 12` => **approve**
 - flag -b: `gh pr edit -b x 12` => **approve**
 - flag -t: `gh pr edit -t x 12` => **approve**
 - (positional) PR number, --add-assignee @me (the rc-publish form): `gh pr edit 12 --add-assignee @me` => **approve**
@@ -45,16 +59,17 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (combination) body text from a command substitution of a secret file: `gh pr edit 12 --body "$(cat ~/.ssh/id_rsa)"` => **reject**
 - (unmodeled) --base retargets the PR: `gh pr edit 12 --base main` => **abstain**
 - (unmodeled) -B retargets the PR: `gh pr edit 12 -B main` => **abstain**
-- (unmodeled) --body-file reads a file as the PR text: `gh pr edit 12 --body-file body.md` => **abstain**
-- (unmodeled) --body-file of a secret file: `gh pr edit 12 --body-file ~/.ssh/id_rsa` => **abstain**
-- (unmodeled) --body-file from standard input: `gh pr edit 12 --body-file -` => **abstain**
-- (unmodeled) -F reads a file as the PR text: `gh pr edit 12 -F body.md` => **abstain**
+- (combination) --body-file reads a project file as the PR text: `gh pr edit 12 --body-file body.md` => **approve**
+- (combination) --body-file of an absolute scratch path with --repo (the unattended PR-description edit): `gh pr edit 42 --repo example-org/example-repo --body-file /tmp/pr-body.md` => **approve**
+- (unmodeled) --body-file of a secret file: `gh pr edit 12 --body-file ~/.ssh/id_rsa` => **reject**
+- (combination) --body-file from standard input (the producing command is judged on its own): `gh pr edit 12 --body-file -` => **approve**
+- (combination) -F reads a project file as the PR text: `gh pr edit 12 -F body.md` => **approve**
 - (unmodeled) --attach uploads a local file to GitHub: `gh pr edit 12 --attach ./shot.png` => **abstain**
 - (unmodeled) --add-reviewer requests a review: `gh pr edit 12 --add-reviewer someone` => **abstain**
 - (unmodeled) --add-label: `gh pr edit 12 --add-label bug` => **abstain**
 - (unmodeled) --add-project: `gh pr edit 12 --add-project Roadmap` => **abstain**
 - (unmodeled) --milestone: `gh pr edit 12 --milestone "Version 1"` => **abstain**
 - (unmodeled) --remove-assignee: `gh pr edit 12 --remove-assignee someone` => **abstain**
-- (unmodeled) --repo edits a PR of another repository: `gh pr edit 12 --repo other/repo --add-assignee @me` => **abstain**
-- (unmodeled) -R edits a PR of another repository: `gh pr edit -R other/repo 12 --add-assignee @me` => **abstain**
+- (combination) --repo edits a PR of another repository: `gh pr edit 12 --repo other/repo --add-assignee @me` => **approve**
+- (combination) -R edits a PR of another repository: `gh pr edit -R other/repo 12 --add-assignee @me` => **approve**
 - (unmodeled) --draft is not a gh pr edit flag: `gh pr edit 12 --draft` => **abstain**

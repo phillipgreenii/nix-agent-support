@@ -78,10 +78,11 @@ func TestWorkplaceUnlandedVerbsAreAbsent(t *testing.T) {
 		}
 	}
 	// The flags of the landed write verbs that would widen what they approve
-	// stay unmodeled: gh pr edit's --base/--body-file/--attach/-R and the
-	// reviewer, label, project and milestone flags.
+	// stay unmodeled: gh pr edit's --base/--attach and the reviewer, label,
+	// project and milestone flags. (--body-file/-F and -R/--repo are modeled
+	// by operator ruling, Phillip, 2026-12-09.)
 	edit := gh.Subcommands["pr"].Subcommands["edit"]
-	for _, flag := range []string{"--base", "-B", "--body-file", "-F", "--attach", "--repo", "-R", "--add-reviewer", "--add-label", "--add-project", "--milestone", "--remove-assignee"} {
+	for _, flag := range []string{"--base", "-B", "--attach", "--add-reviewer", "--add-label", "--add-project", "--milestone", "--remove-assignee"} {
 		if _, present := edit.Flags[flag]; present {
 			t.Errorf("gh pr edit %s must stay unmodeled (widens what the PR metadata write approves)", flag)
 		}

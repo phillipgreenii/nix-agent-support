@@ -1931,6 +1931,18 @@
                   "source": "gh pr edit --help: \"-b, --body string Set the new body.\""
                 }
               },
+              "--body-file": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"gh\"]"
+                }
+              },
               "--help": {
                 "arity": "none",
                 "operand": {
@@ -1943,6 +1955,18 @@
                   "source": "gh pr edit --help: \"--help Show help for command\""
                 }
               },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"gh\"]"
+                }
+              },
               "--title": {
                 "arity": "one",
                 "operand": {
@@ -1953,6 +1977,30 @@
                 },
                 "citation": {
                   "source": "gh pr edit --help: \"-t, --title string Set the new title.\""
+                }
+              },
+              "-F": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"gh\"]"
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"gh\"]"
                 }
               },
               "-b": {
