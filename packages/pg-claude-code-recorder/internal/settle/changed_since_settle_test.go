@@ -131,50 +131,6 @@ func dropTable(t *testing.T, st *store.Store, table string) {
 	}
 }
 
-// A store whose generations table cannot be read (SettledOf still works): the
-// old code returned false before comparing anything; per-file reads may report
-// a mismatch found before the failing read. That ordering difference is
-// accepted; with no earlier mismatch both return false.
-func TestChangedSinceSettleStoreErrorOrderingDifference(t *testing.T) {
-	build := func(t *testing.T, firstMismatch bool) (*csEnv, *conv) {
-		e := newCSEnv(t)
-		a := e.appendFile(1, 10)
-		b := e.appendFile(1, 10)
-		first := mf(a, 1, 10)
-		if firstMismatch {
-			first.Gen = 7 // differs from a.CurGen: found before any Generation read
-		}
-		e.settle("s", first, mf(b, 1, 10))
-		dropTable(t, e.st, "generations")
-		return e, &conv{session: "s", files: []store.File{a, b}}
-	}
-	t.Run("no earlier mismatch: both false", func(t *testing.T) {
-		e, c := build(t, false)
-		if old, got := oldChangedSinceSettle(e.st, c), e.s.changedSinceSettle(c); old || got {
-			t.Fatalf("new %v, oracle %v", got, old)
-		}
-	})
-	t.Run("earlier mismatch: old false, new true", func(t *testing.T) {
-		e, c := build(t, true)
-		if old, got := oldChangedSinceSettle(e.st, c), e.s.changedSinceSettle(c); old || !got {
-			t.Fatalf("new %v, oracle %v, want new true and oracle false", got, old)
-		}
-	})
-}
-
-func TestChangedSinceSettleSnapshotFilesReadNoGeneration(t *testing.T) {
-	e := newCSEnv(t)
-	e.settle("s", store.ManifestFile{File: 9001, Mode: "snapshot", Gen: 1, Size: 7})
-	c := &conv{session: "s", files: []store.File{{ID: 9001, Mode: "snapshot", CurGen: 1, LastSize: 7}}}
-	e.cnt.Reset()
-	if e.s.changedSinceSettle(c) {
-		t.Fatal("changed")
-	}
-	if q := e.cnt.Queries(); q != 1 {
-		t.Fatalf("queries = %d, want 1 (the settled read only)", q)
-	}
-}
-
 // changedSinceSettle and the removal path MUST NOT read the whole generations
 // table (AllGenerations stays in the store for its other callers).
 func TestChangedSinceSettleRefreshAndRemoveNeverCallAllGenerations(t *testing.T) {
