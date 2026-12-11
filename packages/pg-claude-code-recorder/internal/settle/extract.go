@@ -92,7 +92,7 @@ func (s *Settler) ExtractCtx(ctx context.Context, session, to string) (ExtractRe
 	if !uuidRe.MatchString(session) {
 		return res, store.ErrNotFound
 	}
-	settled, ok, err := s.st.SettledOf(session)
+	settled, ok, err := s.book.SettledOf(session)
 	if err != nil {
 		return res, err
 	}
@@ -111,7 +111,7 @@ func (s *Settler) ExtractCtx(ctx context.Context, session, to string) (ExtractRe
 		return res, ErrHeldByLive
 	}
 	now := s.cfg.Clock.Now()
-	row, hasRow, err := s.st.Stage(session)
+	row, hasRow, err := s.book.Stage(session)
 	if err != nil {
 		return res, err
 	}
@@ -153,7 +153,7 @@ func (s *Settler) ExtractCtx(ctx context.Context, session, to string) (ExtractRe
 			list = append(list, extractEntry{File: mf.File, Rel: mf.Path, Size: mf.StoredSize(), Hash: mf.Hash})
 		}
 		b, _ := json.Marshal(list)
-		if err := s.st.CommitFullCtx(ctx, &store.Rec{T: store.TStage, At: now.UnixNano(), Session: session, State: store.StageExtracting, Val: string(b)}); err != nil {
+		if err := s.book.CommitExtracting(ctx, session, now, b); err != nil {
 			return res, err
 		}
 		faults.At("extract.after-register")
@@ -215,7 +215,7 @@ func (s *Settler) ExtractCtx(ctx context.Context, session, to string) (ExtractRe
 		return res, err
 	}
 	if to == "" {
-		if err := s.st.CommitFullCtx(ctx, &store.Rec{T: store.TStage, At: now.UnixNano(), Session: session, State: "", Reason: "extracted"}); err != nil {
+		if err := s.book.ClearStage(ctx, session, "extracted", now, Full); err != nil {
 			return res, err
 		}
 		s.setReason(session, "extract")

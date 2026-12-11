@@ -200,11 +200,11 @@ func (s *Settler) removeLockedBody(ctx context.Context, opt RemoveOptions, now t
 	if err != nil {
 		return rep, err
 	}
-	rows, err := s.st.Stages()
+	rows, err := s.book.Stages()
 	if err != nil {
 		return rep, err
 	}
-	stages := map[string]store.StageRow{}
+	stages := map[string]StageRow{}
 	for _, r := range rows {
 		stages[r.Session] = r
 	}
@@ -334,7 +334,7 @@ func (s *Settler) fileBytes(f store.File) int64 {
 	if f.CurGen == 0 {
 		return 0
 	}
-	if g, err := s.st.Generation(f.ID, f.CurGen); err == nil {
+	if g, err := s.book.Generation(f.ID, f.CurGen); err == nil {
 		return g.CopyOffset
 	}
 	return 0
@@ -343,7 +343,7 @@ func (s *Settler) fileBytes(f store.File) int64 {
 // blockers lists why the Conversation is not removable now (the stable
 // blocked_by list; removal_disabled is reported by the caller, not here) and the
 // earliest time the age gate opens.
-func (s *Settler) blockers(ctx context.Context, c *conv, row store.StageRow, hasRow, live bool, now time.Time) ([]string, time.Time) {
+func (s *Settler) blockers(ctx context.Context, c *conv, row StageRow, hasRow, live bool, now time.Time) ([]string, time.Time) {
 	var out []string
 	var next time.Time
 	if live {
@@ -535,7 +535,7 @@ func (s *Settler) listFiles(c *conv) (*pendingList, string, error) {
 			if f.CurGen == 0 {
 				return nil, BlockNoArchive, nil
 			}
-			g, err := s.st.Generation(f.ID, f.CurGen)
+			g, err := s.book.Generation(f.ID, f.CurGen)
 			if err != nil {
 				return nil, "", err
 			}
@@ -544,7 +544,11 @@ func (s *Settler) listFiles(c *conv) (*pendingList, string, error) {
 		if st.Size != size {
 			return nil, BlockNewWrites, nil
 		}
-		if s.st.ArchivedTo(f.ID, gen) < size {
+		archived, err := s.book.ArchivedTo(f.ID, gen)
+		if err != nil {
+			return nil, "", err
+		}
+		if archived < size {
 			return nil, BlockNoArchive, nil
 		}
 		ptr, err := s.st.OpenPointer(f.ID, gen)
@@ -617,11 +621,11 @@ func (s *Settler) commitPending(ctx context.Context, pl *pendingList, now time.T
 	if err != nil {
 		return err
 	}
-	rec := &store.Rec{T: store.TStage, At: now.UnixNano(), Session: pl.Session, State: store.StageRemovalPending, Val: string(b)}
+	d := Journal
 	if full {
-		return s.st.CommitFullCtx(ctx, rec)
+		d = Full
 	}
-	return s.st.CommitCtx(ctx, rec)
+	return s.book.CommitRemovalPending(ctx, pl.Session, now, b, d)
 }
 
 func qName(pf pendingFile) string {
@@ -776,17 +780,21 @@ func (s *Settler) runPending(ctx context.Context, pl *pendingList, now time.Time
 	}
 	faults.At("remove.before-removed")
 	s.tidy(pl)
-	recs := []*store.Rec{{T: store.TStage, At: now.UnixNano(), Session: pl.Session, State: store.StageRemoved, Reason: "removed", Val: mustJSON(pl)}}
+	rc := RemovedCommit{Session: pl.Session, At: now, Plan: []byte(mustJSON(pl))}
+	frows, err := s.dir.FilesOf(pl.Session)
+	if err != nil {
+		return "", err
+	}
+	pathsOf := make(map[int64][]string, len(frows))
+	for _, fr := range frows {
+		pathsOf[fr.ID] = fr.Paths
+	}
 	for _, pf := range pl.Files {
-		paths, err := s.st.CurrentPaths(pf.File)
-		if err != nil {
-			return "", err
-		}
-		for _, p := range paths {
-			recs = append(recs, &store.Rec{T: store.TPathClose, At: now.UnixNano(), File: pf.File, Path: p})
+		for _, p := range pathsOf[pf.File] {
+			rc.PathCloses = append(rc.PathCloses, PathClose{File: pf.File, Path: p})
 		}
 	}
-	if err := s.st.CommitFullCtx(ctx, recs...); err != nil {
+	if err := s.book.CommitRemoved(ctx, rc); err != nil {
 		return "", err
 	}
 	for _, pf := range pl.Files {
@@ -903,13 +911,12 @@ func (s *Settler) abortPending(ctx context.Context, pl *pendingList, now time.Ti
 	s.tidyQuarantine(pl)
 	if conflict != "" {
 		fails := []Failure{{File: pl.Files[0].File, Path: pl.Files[0].Rel, Reason: ReasonRestoreConflict, Detail: conflict}}
-		d, _ := json.Marshal(fails)
-		err := s.st.CommitCtx(ctx, &store.Rec{T: store.TStage, At: now.UnixNano(), Session: pl.Session, State: StageHeld, Reason: ReasonRestoreConflict, Val: string(d)})
+		err := s.book.CommitHeld(ctx, pl.Session, now, ReasonRestoreConflict, fails)
 		s.cfg.Obs.Event(obs.EvSessionHeld, "session", pl.Session, "reason", ReasonRestoreConflict, "files", "1")
 		return ReasonRestoreConflict, err
 	}
 	s.setReason(pl.Session, reason)
-	err := s.st.CommitCtx(ctx, &store.Rec{T: store.TStage, At: now.UnixNano(), Session: pl.Session, State: "", Reason: reason})
+	err := s.book.ClearStage(ctx, pl.Session, reason, now, Journal)
 	return reason, err
 }
 
@@ -937,7 +944,7 @@ func (s *Settler) tidy(pl *pendingList) {
 // recoverRemoval finishes or undoes every pending removal and logs the
 // quarantine entries no pending list names. It runs at start, before the watcher.
 func (s *Settler) recoverRemoval(ctx context.Context) error {
-	rows, err := s.st.Stages()
+	rows, err := s.book.Stages()
 	if err != nil {
 		return err
 	}
@@ -1123,7 +1130,7 @@ func (s *Settler) refreshRemovalGauges(ctx context.Context, groups map[string]*c
 	reg.Set(obs.MQuarantineOldestAge, nil, oldest)
 	var convs int
 	var back int64
-	rows, _ := s.st.Stages()
+	rows, _ := s.book.Stages()
 	var settled []*conv
 	for _, r := range rows {
 		c := groups[r.Session]

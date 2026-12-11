@@ -152,7 +152,7 @@ func (s *Settler) WhereCtx(ctx context.Context, session string) (WhereInfo, erro
 		info.Manifest = json.RawMessage(settled.Manifest)
 	}
 	if c != nil {
-		blocked, next := s.blockers(ctx, c, store.StageRow{Session: row.Session, Stage: row.Stage, Reason: row.Reason, SinceNS: row.Since.UnixNano(), Detail: row.Detail}, hasRow, live[session], now)
+		blocked, next := s.blockers(ctx, c, row, hasRow, live[session], now)
 		info.BlockedBy = blocked
 		if !next.IsZero() {
 			info.NextEligible = &next

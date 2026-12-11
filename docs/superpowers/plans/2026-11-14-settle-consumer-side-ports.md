@@ -181,8 +181,7 @@ type CopyRemover interface {
 	// idempotent: it removes the copy file of a generation whose committed bytes are all archived
 	// and the stored bytes of an archived snapshot version. There is NO mode argument: the mode
 	// does not change the operation. Byte settle calls it after CommitSettled; clone settle never
-	// calls it (it replaces the copy through ReplaceCopy); removal and extract call it for the
-	// archived generations they finish.
+	// calls it (it replaces the copy through ReplaceCopy); removal and extract reclaim nothing.
 	RemoveCopies(ctx context.Context, covered []FileGen) error
 }
 ```
@@ -204,22 +203,9 @@ shell drops a `FileGen` whose file is not among the conversation's files before 
 `RemoveCopies` adapter's loop, right after the first element of `covered` has been reclaimed (the
 shell does not fire it, because `RemoveCopies` is one port call and the point must leave the later
 copies undeleted, as `reclaim` does after `i == 0` today); the fake never fires it. Removal and
-extract call the same adapter, so the point now also fires after their first reclaimed element; no
-removal or extract test arms it (`slow_integration_test.go` arms it for a byte settle only). In removal and
-extract it is the distinct `{file, gen}` pairs of the session's archived ranges, skipping files of
-source `session-registry`, in range order, as `Remove` builds it today. No `StageBook` read returns
-a session's ranges, and none is added: the shell derives the pairs with a per-generation loop over
-reads that exist. For each file of `FileDirectory.FilesOf(session)` in the order returned (the
-store's file id order), skipping files whose `Source` is `session-registry`, it takes each
-generation `gen` from 1 up to `FileRow.CurGen` inclusive in ascending order, and the pair
-`{file, gen}` is covered when `StageBook.ArchivedTo(file, gen) > 0`; `Generation(file, gen)` is
-not needed for this (`ArchivedTo` answers 0 for a generation with no range). The resulting order,
-file then generation ascending, is the range order of the store (`Ranges` orders by offset within one
-generation). The `StageBook` stays at 16 methods and every limit in "Risks" is unchanged. The
-loop is introduced in packet 4c (removal and extract), which owns the `Remove` and `Extract` call
-sites; byte settle derives `covered` from its own committed ranges (above) and needs no read. The
-crash-recovery loop of `Recover` that reads `AllRanges` is not ported in this plan. A `FileGen` whose
-file is not among the session's files is skipped by the shell before the call (as `reclaim` skips it).
+extract reclaim nothing (escalation triage, 2026-12-11): the only other reclaim is the `Recover`
+crash-recovery loop that reads `AllRanges`, which is not ported in this plan. `StageBook` stays at
+16 methods and every limit in "Risks" is unchanged.
 
 ### The value types
 
@@ -942,7 +928,7 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   store or Copier) once `Config.Store` is optional.
 - **4c, removal and extract.** Move `Remove` and `Extract` onto `CommitRemovalPending`,
   `CommitRemoved`, `CommitExtracting`, the `restore_conflict` `CommitHeld` and `ClearStage` with the
-  right `Durability`. This packet introduces the per-generation `covered` loop of "The ports" (`FilesOf`, then `ArchivedTo` per generation; no new `StageBook` method). The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
+  right `Durability`. Removal and extract reclaim nothing (escalation triage, 2026-12-11), so this packet adds no `covered` loop and no `RemoveCopies` call. The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
   4c onto `StageBook`, and so do the other ledger reads of these two files: the `Stages` reads of
   `remove.go` and the `Stage` and `SettledOf` reads of `extract.go` (the `RemovedCommit.PathCloses`
   the removal builds come from `FileRow.Paths`, which `FileDirectory.FilesOf` returns from the
