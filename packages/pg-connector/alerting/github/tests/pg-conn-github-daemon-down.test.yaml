@@ -1,0 +1,253 @@
+# promtool unit tests for the pg-conn-github-daemon-down alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Ruling (Phillip, 2026-10-29): a sleeping host MUST NOT read as the service being down. The
+# expression is `(min(daemon_up) < 1 or absent(daemon_up) - 1) and on() <running>`, where <running>
+# is Prometheus's own self-scrape: `sum_over_time(up{job="prometheus"}[5m]) >= 8`, at least 8 of the
+# 10 samples a 30s scrape leaves in 5m. Prometheus is suspended with the host, so asleep (or in a
+# DarkWake) the whole expression is empty (Grafana NoData, mapped to OK by noDataState: OK). The
+# host-activity full-wake gauges are NOT used: they read asleep for most awake time. The daemon
+# PUSHES its gauge (no `up` series), so a crashed daemon is an ABSENT gauge and absent() - 1 turns it
+# into a 0.
+#
+# Time model: 30s series steps (at 1m the gate cannot reach 8 samples in 5m), promtool clock from 0.
+# A dense self-scrape of `1x<n>` opens the gate at its 4m mark, so with the 2m `for` a condition
+# present from the start fires at about 6m. `_` models an absent series. `min()` and `absent()`
+# carry no labels, so a firing alert carries severity only.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: running host, daemon_up of 0 fires once the gate and the 2m for have passed, with severity critical only
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github daemon is down"
+              summary: "pg-connector-github daemon has been down for over 2 minutes"
+              description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+              runbook_id: "pg-connector/github-daemon-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-daemon-down
+              severity: critical
+
+  - name: running host, daemon_up of 0 fires, then clears when the daemon is back
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x20 1x100"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github daemon is down"
+              summary: "pg-connector-github daemon has been down for over 2 minutes"
+              description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+              runbook_id: "pg-connector/github-daemon-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-daemon-down
+              severity: critical
+      - eval_time: 14m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  - name: running host, the lowest of several daemon_up series decides, one 0 fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="a"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="b"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github daemon is down"
+              summary: "pg-connector-github daemon has been down for over 2 minutes"
+              description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+              runbook_id: "pg-connector/github-daemon-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-daemon-down
+              severity: critical
+
+  - name: running host, daemon_up absent (crashed daemon, another series present) fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_store_bytes{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github daemon is down"
+              summary: "pg-connector-github daemon has been down for over 2 minutes"
+              description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+              runbook_id: "pg-connector/github-daemon-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-daemon-down
+              severity: critical
+
+  - name: running host, daemon_up goes stale mid-run (daemon killed) fires after the staleness window plus the for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x10"
+      - series: pg_connector_github_store_bytes{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+      # Gone from 10m (5m lookback after the last sample at 4.5m), held 2m.
+      - eval_time: 14m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github daemon is down"
+              summary: "pg-connector-github daemon has been down for over 2 minutes"
+              description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+              runbook_id: "pg-connector/github-daemon-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-daemon-down
+              severity: critical
+
+  - name: running host, daemon_up of 1 stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x120"
+    promql_expr_test:
+      - expr: count(((min(pg_connector_github_daemon_up) < 1 or absent(pg_connector_github_daemon_up) - 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) < 1)
+        eval_time: 20m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  - name: a single scrape of 0 (shorter than the 2m for) never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x20 0x2 1x100"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  # The case the self-scrape gate fixes: the host sleeps, Prometheus is suspended, and daemon_up
+  # goes stale with it. Nothing may fire, however long it lasts.
+  - name: sleeping host (self-scrape and daemon_up both gone) does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x100"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x20 _x100"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  # DarkWake: Prometheus scrapes a handful of times a few minutes apart, never 8 in 5m.
+  - name: dark wake (sparse self-scrape), daemon_up of 0, does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  - name: dark wake (sparse self-scrape), daemon_up absent, does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: pg_connector_github_store_bytes{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  - name: self-scrape series gone entirely, daemon_up absent, does not fire
+    interval: 30s
+    input_series:
+      - series: pg_connector_github_store_bytes{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+
+  # Wake: the host slept until 10m; the self-scrape resumes at 10m with the daemon still down. The
+  # gate opens at about 14m and the 2m `for` restarts there, so the alert fires at about 16m.
+  - name: dense self-scrape resumed after a sleep with the daemon still down fires only after the gate and the for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "_x20 1x100"
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts: []
+      - eval_time: 19m
+        alertname: pg-conn-github-daemon-down
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github daemon is down"
+              summary: "pg-connector-github daemon has been down for over 2 minutes"
+              description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+              runbook_id: "pg-connector/github-daemon-down"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-daemon-down
+              severity: critical

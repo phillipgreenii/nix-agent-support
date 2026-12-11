@@ -933,21 +933,41 @@
         prometheusRuleFiles = [
           ./packages/beads-exporter/alerting/rules.yaml
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
+          ./packages/pg-connector/alerting/github/rules.yaml
+          ./packages/pg-connector/alerting/jira-daemon/rules.yaml
         ];
-        lokiRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml ];
+        lokiRuleFiles = [
+          ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
+          ./packages/pg-connector/alerting/github/loki-rules.yaml
+          ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
+          ./packages/pg-connector/alerting/issue-jira/loki-rules.yaml
+          ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml
+          ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml
+        ];
         grafanaDeleteFiles = [
           ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
           ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml
+          ./packages/pg-connector/grafana/alerting/pg-connector-github-alerts-delete.yaml
+          ./packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml
+          ./packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml
+          ./packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml
+          ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
         ];
         runbookDirs = {
           beads-exporter = ./packages/beads-exporter/alerting/runbooks;
           pg-claude-code-recorder = ./packages/pg-claude-code-recorder/alerting/runbooks;
         };
+        runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
           "pg-claude-code-recorder"
           "pg-claude-control"
+          "pg-connector-github"
+          "pg-connector-issue-jira-daemon"
+          "pg-connector-issue-jira"
+          "pg-connector-issue-beads"
+          "pg-connector-thread-slack"
         ];
       };
 
@@ -960,8 +980,17 @@
         prometheusRuleFiles = [
           ./packages/beads-exporter/alerting/rules.yaml
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
+          ./packages/pg-connector/alerting/github/rules.yaml
+          ./packages/pg-connector/alerting/jira-daemon/rules.yaml
         ];
-        lokiRuleFiles = [ ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml ];
+        lokiRuleFiles = [
+          ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
+          ./packages/pg-connector/alerting/github/loki-rules.yaml
+          ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
+          ./packages/pg-connector/alerting/issue-jira/loki-rules.yaml
+          ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml
+          ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml
+        ];
         testRoots = [ ./packages ];
         # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
         # pg_router_source_last_success_age_seconds is computed on pg-router's awake clock
@@ -4358,6 +4387,18 @@
                               type = lib.types.listOf lib.types.path;
                               default = [ ];
                             };
+                            prometheusRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            lokiRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            alertRunbookDirs = lib.mkOption {
+                              type = lib.types.attrsOf lib.types.path;
+                              default = { };
+                            };
                             dashboardProviders = lib.mkOption {
                               type = lib.types.attrsOf (lib.types.submodule dashboardProviderSubmodule);
                               default = { };
@@ -4383,10 +4424,14 @@
                   noDaemon = evalDarwin true idleUser;
                   # a user whose config does not mention pg-connector at all
                   otherUser = evalDarwin true { alice.home.username = "alice"; };
-                  alertsFile = ./packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml;
-                  # Registered INSTEAD of alertsFile while the daemon is not deployed
-                  # (pg2-susum): Grafana keeps a file-provisioned rule live after its
-                  # file is dropped, so the seven uids need explicit deleteRules.
+                  alertingDir = ./packages/pg-connector/alerting;
+                  rulesFile = alertingDir + "/github/rules.yaml";
+                  lokiFile = alertingDir + "/github/loki-rules.yaml";
+                  runbookDirs = {
+                    pg-connector = alertingDir + "/runbooks";
+                  };
+                  # Always registered: Grafana keeps a file-provisioned rule live after its
+                  # rule file is dropped, so its uids need explicit deleteRules.
                   deleteFile = ./packages/pg-connector/grafana/alerting/pg-connector-github-alerts-delete.yaml;
                   dashboardFile = ./packages/pg-connector/grafana/pg-connector-github.json;
                   alertingServiceNames = lib.mapAttrsToList (_: s: s.serviceName) (
@@ -4406,13 +4451,23 @@
                 # (store_refused is an error-level line the dedicated Loki rule
                 # already pages).
                 assert !(lib.elem "pg-connector-github" alertingServiceNames);
-                assert enabled.alertRuleFiles == [ alertsFile ];
-                # Gate: the rules appear only while the daemon is deployed; otherwise
-                # (observability on) the deleteRules file stands in for them, never both.
+                # The Grafana deleteRules file is registered always (observability on); the native
+                # Prometheus and Loki rules and the runbooks appear only while the daemon is deployed.
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.prometheusRuleFiles == [ rulesFile ];
+                assert enabled.lokiRuleFiles == [ lokiFile ];
+                assert enabled.alertRunbookDirs == runbookDirs;
                 assert disabled.alertRuleFiles == [ ];
+                assert disabled.prometheusRuleFiles == [ ];
                 assert noUsers.alertRuleFiles == [ deleteFile ];
                 assert noDaemon.alertRuleFiles == [ deleteFile ];
                 assert otherUser.alertRuleFiles == [ deleteFile ];
+                assert
+                  noUsers.prometheusRuleFiles == [ ]
+                  && noUsers.lokiRuleFiles == [ ]
+                  && noUsers.alertRunbookDirs == { };
+                assert noDaemon.prometheusRuleFiles == [ ] && noDaemon.lokiRuleFiles == [ ];
+                assert otherUser.alertRunbookDirs == { };
                 assert lib.attrNames noDaemon.logSources == lib.attrNames enabled.logSources;
                 assert lib.attrNames noDaemon.dashboardProviders == [ "pg-connector-github" ];
                 assert lib.attrNames enabled.dashboardProviders == [ "pg-connector-github" ];
@@ -4429,7 +4484,6 @@
                       lib.mapAttrsToList (n: s: "${n}\t${s.serviceName}\t${s.path}") enabled.logSources
                     );
                     folder = enabled.dashboardProviders.pg-connector-github.folder;
-                    alerts = alertsFile;
                     defaultsGo = ./packages/pg-connector/cmd/pg-connector-github/internal/config/defaults.go;
                     darwinDefault = ./darwin/default.nix;
                   }
@@ -4483,9 +4537,8 @@
                     grep -q 'DaemonLogFileName *= *"daemon.log.jsonl"' "$defaultsGo" || fail "DaemonLogFileName drifted"
                     grep -q 'ClientLogFileName *= *"client.log.jsonl"' "$defaultsGo" || fail "ClientLogFileName drifted"
 
-                    # The dashboard folder converges with the alert group's folder by title.
-                    [ "$(yq '.groups[0].folder' "$alerts")" = "$folder" ] \
-                      || fail "dashboard folder '$folder' is not the alert group's folder"
+                    # The dashboard folder is the shared "Work" folder (native rules have no folder).
+                    [ "$folder" = Work ] || fail "dashboard folder '$folder' is not Work"
 
                     # darwin/default.nix imports the module (and still the old one).
                     grep -q '\./modules/pg-connector-github$' "$darwinDefault" || fail "darwin/default.nix does not import the module"
@@ -4697,6 +4750,18 @@
                               type = lib.types.listOf lib.types.path;
                               default = [ ];
                             };
+                            prometheusRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            lokiRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            alertRunbookDirs = lib.mkOption {
+                              type = lib.types.attrsOf lib.types.path;
+                              default = { };
+                            };
                             dashboardProviders = lib.mkOption {
                               type = lib.types.attrsOf lib.types.anything;
                               default = { };
@@ -4747,6 +4812,10 @@
                   sized = evalDarwin true sizedUser;
                   conflicting = evalDarwin true conflictingUsers;
                   deleteFile = ./packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml;
+                  lokiFile = ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml;
+                  runbookDirs = {
+                    pg-connector = ./packages/pg-connector/alerting/runbooks;
+                  };
                   dashboardFile = ./packages/pg-connector/grafana/pg-connector-issue-jira.json;
                   stateDir = "\${env:XDG_STATE_HOME}/pg-connector-issue-jira-daemon";
                   # The old stateless backend's directory (and its module's default
@@ -4787,15 +4856,26 @@
                 assert lib.length (lib.unique paths) == 3;
                 # Gate: the rules appear only while the daemon is deployed;
                 # otherwise (stack on) the deleteRules file stands in, never both.
-                assert enabled.alertRuleFiles == [ alertsFile ];
+                # The Grafana deleteRules file is registered always; the native rules and runbooks
+                # appear only while the daemon is deployed.
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.prometheusRuleFiles == [ alertsFile ];
+                assert enabled.lokiRuleFiles == [ lokiFile ];
+                assert enabled.alertRunbookDirs == runbookDirs;
                 # The tracked-over threshold follows jira.settings.tracked_set_alert_size.
-                assert sized.alertRuleFiles == [ (jiraAlertRender.render 400) ];
-                assert sized.alertRuleFiles != enabled.alertRuleFiles;
-                assert !(builtins.tryEval (builtins.deepSeq conflicting.alertRuleFiles true)).success;
+                assert sized.prometheusRuleFiles == [ (jiraAlertRender.render 400) ];
+                assert sized.prometheusRuleFiles != enabled.prometheusRuleFiles;
+                assert !(builtins.tryEval (builtins.deepSeq conflicting.prometheusRuleFiles true)).success;
                 assert noUsers.alertRuleFiles == [ deleteFile ];
                 assert noDaemon.alertRuleFiles == [ deleteFile ];
                 assert githubOnly.alertRuleFiles == [ deleteFile ];
                 assert otherUser.alertRuleFiles == [ deleteFile ];
+                assert
+                  noUsers.prometheusRuleFiles == [ ]
+                  && noUsers.lokiRuleFiles == [ ]
+                  && noUsers.alertRunbookDirs == { };
+                assert noDaemon.prometheusRuleFiles == [ ] && githubOnly.prometheusRuleFiles == [ ];
+                assert otherUser.lokiRuleFiles == [ ] && otherUser.alertRunbookDirs == { };
                 # The log sources follow the stack alone, not the daemon flag.
                 assert noDaemon.logSources == enabled.logSources;
                 # The dashboard follows the daemon flag like the alert rules do, and lands in
@@ -4895,30 +4975,28 @@
                     [ "$(yq 'has("deleteRules")' "$deleteRules")" = true ] || fail "delete file has no deleteRules"
                     [ "$(yq 'has("groups")' "$deleteRules")" = false ] || fail "delete file carries groups"
 
-                    # The tracked-over threshold (bead pg2-l79uxc): the template carries
-                    # the token in exactly three places and no literal size; the nix
-                    # default equals the daemon's default; a render replaces every token
-                    # with the configured size in the summary, description and threshold.
-                    token='__TRACKED_SET_ALERT_SIZE__'
-                    [ "$(grep -c "$token" "$alertsTemplate")" -ge 3 ] || fail "template lost the size token"
-                    [ "$(yq '.groups[].rules[] | select(.uid == "pg-conn-jira-tracked-over") | .data[2].model.conditions[0].evaluator.params[0]' "$alertsTemplate")" = "$token" ] \
-                      || fail "the threshold is not the token in the template"
+                    # The tracked-over threshold: the native rule file carries the daemon's default size
+                    # (the nix default equals the daemon's default); a render replaces the threshold and
+                    # the "more than N entities" phrase of the summary and description with the
+                    # configured size and nothing else.
+                    threshold() { yq '.groups[].rules[] | select(.alert == "pg-conn-jira-tracked-over") | .expr' "$1"; }
                     grep -q "DefaultTrackedSetAlertSize *= *$defaultAlertSize\$" "$configGo" \
                       || fail "render-jira-alerts.nix default $defaultAlertSize drifted from DefaultTrackedSetAlertSize"
-                    for f in "$alerts" "$alertsSized"; do
-                      ! grep -q "$token" "$f" || fail "$f still carries the token"
-                    done
-                    threshold() { yq '.groups[].rules[] | select(.uid == "pg-conn-jira-tracked-over") | .data[2].model.conditions[0].evaluator.params[0]' "$1"; }
-                    [ "$(threshold "$alerts")" = "$defaultAlertSize" ] || fail "default render threshold is $(threshold "$alerts")"
-                    [ "$(threshold "$alertsSized")" = 400 ] || fail "sized render threshold is $(threshold "$alertsSized")"
+                    [ "$(threshold "$alertsTemplate")" = "(sum(pg_connector_issue_jira_tracked_entities)) > $defaultAlertSize" ] \
+                      || fail "the rule file threshold is $(threshold "$alertsTemplate"), want the default $defaultAlertSize"
+                    cmp "$alerts" "$alertsTemplate" || fail "the default render differs from the rule file"
+                    [ "$(threshold "$alertsSized")" = "(sum(pg_connector_issue_jira_tracked_entities)) > 400" ] \
+                      || fail "sized render threshold is $(threshold "$alertsSized")"
                     grep -q 'more than 400 entities' "$alertsSized" || fail "sized render summary/description do not say 400"
                     ! grep -q 'more than 400 entities' "$alerts" || fail "default render leaked the sized value"
+                    diff <(sed "s/400/$defaultAlertSize/g" "$alertsSized") "$alertsTemplate" >/dev/null \
+                      || fail "the sized render differs from the rule file in more than the size"
 
                     # darwin/default.nix imports the module, and still the old one;
                     # the old module is not touched (it still registers its own file).
                     grep -q '\./modules/pg-connector-issue-jira-daemon$' "$darwinDefault" || fail "darwin/default.nix does not import the module"
                     grep -q '\./modules/pg-connector-issue-jira$' "$darwinDefault" || fail "darwin/default.nix lost the old Jira module"
-                    grep -q 'issue-jira-alerts.yaml' "$oldModule" || fail "the old module no longer registers its alert file"
+                    grep -q 'issue-jira-alerts-delete.yaml' "$oldModule" || fail "the old module no longer registers its delete file"
                     touch $out
                   '';
 
@@ -4984,6 +5062,18 @@
                               type = lib.types.listOf lib.types.path;
                               default = [ ];
                             };
+                            prometheusRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            lokiRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            alertRunbookDirs = lib.mkOption {
+                              type = lib.types.attrsOf lib.types.path;
+                              default = { };
+                            };
                           };
                           config.phillipgreenii.observability.enable = obsEnable;
                         }
@@ -4992,7 +5082,11 @@
                   enabled = evalDarwin true;
                   disabled = evalDarwin false;
                   src = enabled.logSources.pg-connector-thread-slack;
-                  alertsFile = ./packages/pg-connector/grafana/alerting/thread-slack-alerts.yaml;
+                  alertsFile = ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml;
+                  deleteFile = ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml;
+                  runbookDirs = {
+                    pg-connector = ./packages/pg-connector/alerting/runbooks;
+                  };
                 in
                 assert disabled.logSources == { };
                 assert disabled.alertRuleFiles == [ ];
@@ -5000,7 +5094,12 @@
                 assert src.serviceName == "pg-connector-thread-slack";
                 assert src.format == "jsonl";
                 assert src.errorAlert.enable == false;
-                assert enabled.alertRuleFiles == [ alertsFile ];
+                # The Grafana deleteRules file is registered; the rules are native Loki ruler rules with runbooks.
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.lokiRuleFiles == [ alertsFile ];
+                assert enabled.prometheusRuleFiles == [ ];
+                assert enabled.alertRunbookDirs == runbookDirs;
+                assert disabled.lokiRuleFiles == [ ] && disabled.alertRunbookDirs == { };
                 pkgs.runCommand "test-pg-connector-thread-slack-darwin-module-ok"
                   {
                     nativeBuildInputs = [
@@ -5031,8 +5130,7 @@
 
                     # Alert file structure: auth + availability, no quota rule.
                     [ "$(yq '.groups[0].rules | length' "$alerts")" = 2 ] || fail "want exactly 2 rules"
-                    [ "$(yq '.groups[0].folder' "$alerts")" = Work ] || fail "folder is not Work"
-                    uids="$(yq '.groups[0].rules[].uid' "$alerts")"
+                    uids="$(yq '.groups[0].rules[].alert' "$alerts")"
                     [ "$(printf '%s\n' "$uids" | sort -u | wc -l)" = 2 ] || fail "uids are not unique"
                     printf '%s\n' "$uids" | while read -r u; do
                       [ "''${#u}" -le 40 ] || fail "uid $u exceeds Grafana's 40-char cap"
@@ -5043,18 +5141,18 @@
                     if printf '%s\n' "$uids" | grep -qi 'quota\|rate'; then
                       fail "a quota/rate rule appeared: the backend exposes no Slack rate-limit signal"
                     fi
-                    [ "$(yq '[.groups[0].rules[] | select(.condition == "C" and .noDataState == "OK" and .data[0].datasourceUid == "loki" and .data[0].model.queryType == "instant")] | length' "$alerts")" = 2 ] \
-                      || fail "a rule is not a loki instant query with condition C and noDataState OK"
 
                     # Every query selects the registered service_name and parses
                     # as LogQL; the fields it reads are still json tags on the
                     # event types.
                     for i in 0 1; do
-                      e="$(yq ".groups[0].rules[$i].data[0].model.expr" "$alerts")"
+                      e="$(yq ".groups[0].rules[$i].expr" "$alerts")"
                       case "$e" in
                         *'{service_name="pg-connector-thread-slack"}'*) ;;
                         *) fail "rule $i does not select the registered service_name: $e" ;;
                       esac
+                      # strip the folded threshold (` > N`): the query alone is what LogQL parses
+                      e="''${e% > [0-9]*}"
                       parsed="$(logcli query --stdin --quiet "$e" </dev/null 2>&1 | tail -n 1 || true)"
                       case "$parsed" in
                         *"metrics Query: not supported"*) ;;
@@ -5131,6 +5229,18 @@
                               type = lib.types.listOf lib.types.path;
                               default = [ ];
                             };
+                            prometheusRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            lokiRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            alertRunbookDirs = lib.mkOption {
+                              type = lib.types.attrsOf lib.types.path;
+                              default = { };
+                            };
                           };
                           config.phillipgreenii.observability.enable = obsEnable;
                         }
@@ -5139,7 +5249,11 @@
                   enabled = evalDarwin true;
                   disabled = evalDarwin false;
                   src = enabled.logSources.pg-connector-issue-jira;
-                  alertsFile = ./packages/pg-connector/grafana/alerting/issue-jira-alerts.yaml;
+                  alertsFile = ./packages/pg-connector/alerting/issue-jira/loki-rules.yaml;
+                  deleteFile = ./packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml;
+                  runbookDirs = {
+                    pg-connector = ./packages/pg-connector/alerting/runbooks;
+                  };
                 in
                 assert disabled.logSources == { };
                 assert disabled.alertRuleFiles == [ ];
@@ -5147,7 +5261,12 @@
                 assert src.serviceName == "pg-connector-issue-jira";
                 assert src.format == "jsonl";
                 assert src.errorAlert.enable == false;
-                assert enabled.alertRuleFiles == [ alertsFile ];
+                # The Grafana deleteRules file is registered; the rules are native Loki ruler rules with runbooks.
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.lokiRuleFiles == [ alertsFile ];
+                assert enabled.prometheusRuleFiles == [ ];
+                assert enabled.alertRunbookDirs == runbookDirs;
+                assert disabled.lokiRuleFiles == [ ] && disabled.alertRunbookDirs == { };
                 pkgs.runCommand "test-pg-connector-issue-jira-darwin-module-ok"
                   {
                     nativeBuildInputs = [
@@ -5179,8 +5298,7 @@
                     # Alert file structure: auth + availability + throttling, and no
                     # remaining-budget rule.
                     [ "$(yq '.groups[0].rules | length' "$alerts")" = 3 ] || fail "want exactly 3 rules"
-                    [ "$(yq '.groups[0].folder' "$alerts")" = Work ] || fail "folder is not Work"
-                    uids="$(yq '.groups[0].rules[].uid' "$alerts")"
+                    uids="$(yq '.groups[0].rules[].alert' "$alerts")"
                     [ "$(printf '%s\n' "$uids" | sort -u | wc -l)" = 3 ] || fail "uids are not unique"
                     printf '%s\n' "$uids" | while read -r u; do
                       [ "''${#u}" -le 40 ] || fail "uid $u exceeds Grafana's 40-char cap"
@@ -5191,18 +5309,18 @@
                     if printf '%s\n' "$uids" | grep -qi 'quota\|remaining\|reserve\|budget'; then
                       fail "a budget rule appeared: the backend reads no Jira quota figure"
                     fi
-                    [ "$(yq '[.groups[0].rules[] | select(.condition == "C" and .noDataState == "OK" and .data[0].datasourceUid == "loki" and .data[0].model.queryType == "instant")] | length' "$alerts")" = 3 ] \
-                      || fail "a rule is not a loki instant query with condition C and noDataState OK"
 
                     # Every query selects the registered service_name and parses
                     # as LogQL; the fields it reads are still json tags on the
                     # event types.
                     for i in 0 1 2; do
-                      e="$(yq ".groups[0].rules[$i].data[0].model.expr" "$alerts")"
+                      e="$(yq ".groups[0].rules[$i].expr" "$alerts")"
                       case "$e" in
                         *'{service_name="pg-connector-issue-jira"}'*) ;;
                         *) fail "rule $i does not select the registered service_name: $e" ;;
                       esac
+                      # strip the folded threshold (` > N`): the query alone is what LogQL parses
+                      e="''${e% > [0-9]*}"
                       parsed="$(logcli query --stdin --quiet "$e" </dev/null 2>&1 | tail -n 1 || true)"
                       case "$parsed" in
                         *"metrics Query: not supported"*) ;;
@@ -5218,7 +5336,7 @@
                     # availability rule must exclude the throttle so one 429
                     # incident does not page twice. Both class values must still
                     # be what the writer emits.
-                    exprOf() { yq ".groups[0].rules[] | select(.uid == \"$1\") | .data[0].model.expr" "$alerts"; }
+                    exprOf() { yq ".groups[0].rules[] | select(.alert == \"$1\") | .expr" "$alerts"; }
                     case "$(exprOf pg-conn-issue-jira-auth-failing)" in
                       *'failure_class="auth"'*) ;;
                       *) fail "auth rule does not read failure_class=auth" ;;
@@ -5241,7 +5359,7 @@
                     if grep -Eq 'json:"[a-z_]*(remaining|limit|reserve|reset|retry)[a-z_]*[,"]' "$eventlogSrc" "$sharedEventlogSrc"; then
                       fail "the event gained a quota field: add a budget alert rule for it"
                     fi
-                    if yq '.groups[0].rules[].data[0].model.expr' "$alerts" | grep -Eqi 'remaining|reserve|retry'; then
+                    if yq '.groups[0].rules[].expr' "$alerts" | grep -Eqi 'remaining|reserve|retry'; then
                       fail "a query references a quota figure the backend does not log"
                     fi
                     touch $out
@@ -5310,6 +5428,18 @@
                               type = lib.types.listOf lib.types.path;
                               default = [ ];
                             };
+                            prometheusRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            lokiRuleFiles = lib.mkOption {
+                              type = lib.types.listOf lib.types.path;
+                              default = [ ];
+                            };
+                            alertRunbookDirs = lib.mkOption {
+                              type = lib.types.attrsOf lib.types.path;
+                              default = { };
+                            };
                           };
                           config.phillipgreenii.observability.enable = obsEnable;
                         }
@@ -5318,11 +5448,20 @@
                   enabled = evalDarwin true;
                   disabled = evalDarwin false;
                   src = enabled.logSources.pg-connector-issue-beads;
-                  alertsFile = ./packages/pg-connector/grafana/alerting/issue-beads-alerts.yaml;
+                  alertsFile = ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml;
+                  deleteFile = ./packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml;
+                  runbookDirs = {
+                    pg-connector = ./packages/pg-connector/alerting/runbooks;
+                  };
                 in
                 assert disabled.logSources == { };
                 assert disabled.alertRuleFiles == [ ];
-                assert enabled.alertRuleFiles == [ alertsFile ];
+                # The Grafana deleteRules file is registered; the rules are native Loki ruler rules with runbooks.
+                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.lokiRuleFiles == [ alertsFile ];
+                assert enabled.prometheusRuleFiles == [ ];
+                assert enabled.alertRunbookDirs == runbookDirs;
+                assert disabled.lokiRuleFiles == [ ] && disabled.alertRunbookDirs == { };
                 assert src.path == "\${env:XDG_STATE_HOME}/pg-connector-issue-beads/*.jsonl";
                 assert src.serviceName == "pg-connector-issue-beads";
                 assert src.format == "jsonl";
@@ -5360,7 +5499,7 @@
                     for pair in pg-conn-beads-budget-denied:budget_denied pg-conn-beads-bd-timeouts:bd_timeouts; do
                       uid="''${pair%%:*}"
                       field="''${pair##*:}"
-                      expr="$(yq ".groups[].rules[] | select(.uid == \"$uid\") | .data[0].model.expr" "$alerts")"
+                      expr="$(yq ".groups[].rules[] | select(.alert == \"$uid\") | .expr" "$alerts")"
                       case "$expr" in
                         *'{service_name="pg-connector-issue-beads"}'*"| json | $field > 0"*) ;;
                         *) fail "rule $uid does not query $field of the beads log: $expr" ;;
@@ -8885,42 +9024,6 @@
                     touch "$out"
                   '';
 
-              # pg-connector-github: the PromQL behaviour of its Prometheus alert rules
-              # (docket pg2-z5fax.6). refId A of each rule listed in
-              # packages/pg-connector/grafana/check-alert-rules.sh is wrapped as a Prometheus
-              # alert and the cases under grafana/alerting/rule-tests/ run under
-              # `promtool test rules`. The Grafana-only fields (noDataState, execErrState,
-              # annotations) and the Loki rule are pinned by the structure check below.
-              test-pg-connector-github-alert-rules =
-                pkgs.runCommand "test-pg-connector-github-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.prometheus.cli
-                      pkgs.coreutils
-                      pkgs.gnused
-                      pkgs.gnugrep
-                      pkgs.gawk
-                      pkgs.grafana-loki
-                    ];
-                  }
-                  ''
-                    export HOME="$TMPDIR"
-                    bash ${./packages/pg-connector/grafana/check-alert-rules.sh} \
-                      ${./packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml} \
-                      ${./packages/pg-connector/grafana/alerting/rule-tests}
-                    # The Loki unavailable-ratio rule (pg2-4pfrkm): its LogQL pipelines run over the
-                    # fixtures under rule-tests/loki, then the script's own mutant self-tests.
-                    ratio=${./packages/pg-connector/grafana/check-loki-ratio-rule.sh}
-                    alerts=${./packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml}
-                    loki=${./packages/pg-connector/grafana/alerting/rule-tests/loki}
-                    bash "$ratio" "$alerts" "$loki" pg-conn-github-unavailable-ratio
-                    bash "$ratio" --self-test "$alerts" "$loki" pg-conn-github-unavailable-ratio
-                    touch "$out"
-                  '';
-
               # pg-connector-github metric catalog vs the Metric* constants of the daemon's
               # telemetry package (whose change instruments are registered by the shared
               # changemetrics package): the catalog checks, then the script's own mutant self-tests.
@@ -8946,41 +9049,12 @@
                     touch "$out"
                   '';
 
-              # pg-connector-github alert rules file: structure rules S1-S7 over the file and the
-              # metric catalog, rule S8 over the deleteRules file (pg2-susum), then the script's own mutant self-tests. The promtool behavioural
-              # tests of the Prometheus rules are a separate check.
-              test-pg-connector-github-alert-structure =
-                pkgs.runCommand "test-pg-connector-github-alert-structure"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.yq-go
-                      pkgs.jq
-                      pkgs.gnugrep
-                      pkgs.gnused
-                      pkgs.gawk
-                      pkgs.diffutils
-                      pkgs.coreutils
-                      pkgs.grafana-loki
-                    ];
-                  }
-                  ''
-                    export HOME="$TMPDIR"
-                    script=${./packages/pg-connector/grafana/check-alert-structure.sh}
-                    alerts=${./packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml}
-                    catalog=${./packages/pg-connector/grafana/pg-connector-github-metrics.txt}
-                    deletes=${./packages/pg-connector/grafana/alerting/pg-connector-github-alerts-delete.yaml}
-                    bash "$script" "$alerts" "$catalog" "$deletes"
-                    bash "$script" --self-test "$alerts" "$catalog" "$deletes"
-                    touch "$out"
-                  '';
-
-              # pg-connector-issue-jira daemon (docket pg2-2qyyh.2): the behaviour of its alert rules.
-              # The six Prometheus rules run under `promtool test rules` (the same wrapping script as
-              # the GitHub daemon's, which reads the rule uids from the file), the four Loki rules run
-              # their LogQL pipeline with `logcli --stdin` over the fixture logs under
-              # grafana/alerting/rule-tests/loki/ (promtool cannot evaluate LogQL), then the Loki
-              # script's own mutant self-tests.
+              # pg-connector-issue-jira daemon: the tracked-over rule at a second size. The contract
+              # check C8 (alert-contract-c8) runs the daemon's promtool cases and Loki fixtures at the
+              # default size (55) over the native rule files. This check renders the rule file for
+              # tracked_set_alert_size 400 (about twice the 195-issue watched union) and runs its own
+              # pg-conn-jira-tracked-over test file against that render, so the rule is shown to follow the
+              # configured size: it fires above 400 and not at or below it.
               test-pg-connector-issue-jira-alert-rules =
                 let
                   jiraAlertRender = import ./packages/pg-connector/grafana/render-jira-alerts.nix { inherit pkgs; };
@@ -8988,66 +9062,19 @@
                 pkgs.runCommand "test-pg-connector-issue-jira-alert-rules"
                   {
                     nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.gnused
-                      pkgs.gnugrep
                       pkgs.prometheus.cli
-                      pkgs.grafana-loki
                       pkgs.coreutils
                     ];
                   }
                   ''
                     export HOME="$TMPDIR"
-                    # The rules file is a template rendered for tracked_set_alert_size (bead
-                    # pg2-l79uxc). The promtool suite runs against the daemon's default size (55)
-                    # and again against a second size (400, about twice the 195-issue watched
-                    # union), each with its own pg-conn-jira-tracked-over test file, so the rule
-                    # is shown to fire above the configured size and not at or below it for two
-                    # sizes. Every other rule's test file is shared.
-                    alerts=${jiraAlertRender.render jiraAlertRender.defaultTrackedSetAlertSize}
-                    bash ${./packages/pg-connector/grafana/check-alert-rules.sh} \
-                      "$alerts" \
-                      ${./packages/pg-connector/grafana/alerting/rule-tests}
-                    sized_tests="$TMPDIR/rule-tests-size-400"
-                    cp -r ${./packages/pg-connector/grafana/alerting/rule-tests} "$sized_tests"
-                    chmod -R u+w "$sized_tests"
-                    cp ${./packages/pg-connector/grafana/alerting/rule-tests-size-400/pg-conn-jira-tracked-over.test.yaml} \
-                      "$sized_tests/pg-conn-jira-tracked-over.test.yaml"
-                    bash ${./packages/pg-connector/grafana/check-alert-rules.sh} \
-                      ${jiraAlertRender.render 400} \
-                      "$sized_tests"
-                    loki=${./packages/pg-connector/grafana/alerting/rule-tests/loki}
-                    bash ${./packages/pg-connector/grafana/check-loki-rules.sh} "$alerts" "$loki"
-                    bash ${./packages/pg-connector/grafana/check-loki-rules.sh} --self-test "$alerts" "$loki"
-                    touch "$out"
-                  '';
-
-              # pg-connector-issue-beads budget alert rules (docket pg2-2qyyh.5, design 4.4): the two
-              # LogQL rules of grafana/alerting/issue-beads-alerts.yaml run their pipeline with
-              # `logcli --stdin` over the positive and negative fixture logs under
-              # grafana/alerting/rule-tests/loki/ (promtool cannot evaluate LogQL), as the Jira
-              # rules do. check-loki-rules.sh's mutant self-test is bound to the Jira file's uids,
-              # so only the lint runs here.
-              test-pg-connector-issue-beads-alert-rules =
-                pkgs.runCommand "test-pg-connector-issue-beads-alert-rules"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.jq
-                      pkgs.yq-go
-                      pkgs.gnused
-                      pkgs.gnugrep
-                      pkgs.grafana-loki
-                      pkgs.coreutils
-                    ];
-                  }
-                  ''
-                    export HOME="$TMPDIR"
-                    alerts=${./packages/pg-connector/grafana/alerting/issue-beads-alerts.yaml}
-                    loki=${./packages/pg-connector/grafana/alerting/rule-tests/loki}
-                    bash ${./packages/pg-connector/grafana/check-loki-rules.sh} "$alerts" "$loki"
+                    mkdir sized
+                    cp ${jiraAlertRender.render 400} sized/rules.yaml
+                    cp ${./packages/pg-connector/alerting/jira-daemon/tests-size-400/pg-conn-jira-tracked-over.test.yaml} \
+                      sized/pg-conn-jira-tracked-over.test.yaml
+                    cd sized
+                    promtool check rules rules.yaml
+                    promtool test rules pg-conn-jira-tracked-over.test.yaml
                     touch "$out"
                   '';
 
@@ -9073,39 +9100,6 @@
                     shared=${./packages/pg-connector/pkg/connectord/changemetrics/changemetrics.go}
                     bash "$script" "$catalog" "$gofile" "$shared"
                     bash "$script" --self-test "$catalog" "$gofile" "$shared"
-                    touch "$out"
-                  '';
-
-              # pg-connector-issue-jira daemon alert rules file: structure rules S1-S7 over the file
-              # and the metric catalog, rule S8 over the deleteRules twin (pg2-susum), then the
-              # script's own mutant self-tests. The promtool and logcli behaviour checks are the
-              # separate check above.
-              test-pg-connector-issue-jira-alert-structure =
-                let
-                  jiraAlertRender = import ./packages/pg-connector/grafana/render-jira-alerts.nix { inherit pkgs; };
-                in
-                pkgs.runCommand "test-pg-connector-issue-jira-alert-structure"
-                  {
-                    nativeBuildInputs = [
-                      pkgs.bash
-                      pkgs.yq-go
-                      pkgs.jq
-                      pkgs.gnugrep
-                      pkgs.gnused
-                      pkgs.gawk
-                      pkgs.diffutils
-                      pkgs.coreutils
-                      pkgs.grafana-loki
-                    ];
-                  }
-                  ''
-                    export HOME="$TMPDIR"
-                    script=${./packages/pg-connector/grafana/check-jira-alert-structure.sh}
-                    alerts=${jiraAlertRender.render jiraAlertRender.defaultTrackedSetAlertSize}
-                    catalog=${./packages/pg-connector/grafana/pg-connector-issue-jira-metrics.txt}
-                    deletes=${./packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml}
-                    bash "$script" "$alerts" "$catalog" "$deletes"
-                    bash "$script" --self-test "$alerts" "$catalog" "$deletes"
                     touch "$out"
                   '';
 

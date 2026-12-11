@@ -1,0 +1,274 @@
+# promtool unit tests for the pg-conn-jira-consumer-stuck alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one gauge sample per 30s scrape (the self-scrape gate needs 8 samples in 5m), labels consumer and query plus service_name and job.
+# A firing alert carries the `by` labels (consumer, query) plus severity.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 30s
+
+tests:
+  - name: an unacked age above 900 held for the 5m for fires with consumer, query and severity, then clears when acknowledged
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1000x30 0x80"
+    alert_rule_test:
+      # The self-scrape gate first holds at 3.5m (8 samples in 5m), so the alert is pending from there, not yet through `for`.
+      - eval_time: 4m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+      # Acknowledged from 15.5m on.
+      - eval_time: 20m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+
+  - name: an unacked age of exactly 900 and of 899 never fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "900x120"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "899x120"
+    promql_expr_test:
+      - expr: count((max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) > 900)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+
+  - name: an unacked age of 901, just over the bar, fires after the for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "901x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+
+  - name: a breach shorter than the 5m for never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      # Over 900 at 0m..2m (3 samples), then acknowledged.
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "2000x6 0x120"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+
+  - name: only the stuck consumer and query pair fires, a healthy pair stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "3000x120"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "10x120"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="other",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+
+  # Gates: the rule also needs Prometheus's own self-scrape dense
+  # (sum_over_time(up{job="prometheus"}[5m]) >= 8, so a host asleep for most of the
+  # window reads as no signal) and no pg_router_producer_load_backoff in the last 10m
+  # (a backoff skips the producer ticks that poll and acknowledge the consumer).
+  - name: a stuck age with a dense self-scrape and no backoff gauge at all fires by 10m with consumer, query and severity
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "2000x240"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+
+  - name: a stuck age with the backoff gauge held at 0 fires by 10m
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "2000x240"
+      - series: pg_router_producer_load_backoff
+        values: "0x240"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+
+  - name: the same stuck age with only one self-scrape sample every 10m never fires (a sleeping host)
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "2000x240"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+
+  - name: a backoff held for 30m keeps a stuck age silent, then it fires 15m after the backoff clears (10m window plus the 5m for)
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "2000x240"
+      - series: pg_router_producer_load_backoff
+        values: "1x60 0x180"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 44m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 46m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+
+  - name: an age that grew only during a backoff and was acknowledged when polling resumed never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "2000x60 0x180"
+      - series: pg_router_producer_load_backoff
+        values: "1x60 0x180"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []

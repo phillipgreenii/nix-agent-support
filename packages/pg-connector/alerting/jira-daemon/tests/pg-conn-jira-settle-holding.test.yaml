@@ -1,0 +1,137 @@
+# promtool unit tests for the pg-conn-jira-settle-holding alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# The expression is the lowest pending count of the trailing 10 minutes, so it is above 0 only when
+# the pending gauge did NOT touch 0 for a whole 10 minutes; with the 5m for, rows have been held
+# for 15 minutes. One gauge sample per 1m scrape.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: pending rows that never drain fire once 10m of window and the 5m for have passed, then clear when they drain
+    interval: 1m
+    input_series:
+      # Quiet for 10 minutes, then 3 pending rows held for 30 minutes, then drained.
+      - series: pg_connector_issue_jira_change_settle_pending{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x10 3x30 0x40"
+    alert_rule_test:
+      # The 10m minimum first rises above 0 at 20m (a full window of non-zero samples), so the alert
+      # is pending from 20m and not yet through `for` at 22m.
+      - eval_time: 22m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+      - eval_time: 27m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change settle is holding"
+              summary: "pg-connector-issue-jira: change rows have been waiting to settle without draining for over 15 minutes"
+              description: "The change settle pending gauge has stayed above 0 for a trailing 10 minutes, sustained for 5 minutes (the settle timeout is 30 s by default, so pending rows normally drain in well under a minute): rows are held and consumers' reads are going back to origin. Check Jira reachability, the budget pause state (pg_connector_issue_jira_governor_paused) and daemon.log.jsonl."
+              runbook_id: "pg-connector/jira-settle-holding"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-settle-holding
+              severity: warning
+      # Drained at 40m: the 10m minimum is 0 again at once, but keepFiringFor 15m holds the alert
+      # firing until 55m, so a sleep gap in the middle of a hold does not resolve and re-fire it.
+      - eval_time: 45m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change settle is holding"
+              summary: "pg-connector-issue-jira: change rows have been waiting to settle without draining for over 15 minutes"
+              description: "The change settle pending gauge has stayed above 0 for a trailing 10 minutes, sustained for 5 minutes (the settle timeout is 30 s by default, so pending rows normally drain in well under a minute): rows are held and consumers' reads are going back to origin. Check Jira reachability, the budget pause state (pg_connector_issue_jira_governor_paused) and daemon.log.jsonl."
+              runbook_id: "pg-connector/jira-settle-holding"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-settle-holding
+              severity: warning
+      - eval_time: 60m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+
+  - name: a pending count that drains to 0 within every window never fires
+    interval: 1m
+    input_series:
+      # Busy but healthy: pending rises and falls to 0 every 5 minutes.
+      - series: pg_connector_issue_jira_change_settle_pending{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0 2 3 1 0 0 2 3 1 0 0 2 3 1 0 0 2 3 1 0 0 2 3 1 0 0 2 3 1 0 0 2 3 1 0 0 2 3 1 0"
+    promql_expr_test:
+      - expr: count((min_over_time(max(pg_connector_issue_jira_change_settle_pending)[10m:1m])) > 0)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+
+  - name: a steady 0 never fires
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_change_settle_pending{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+
+  - name: a hold shorter than the window never fires
+    interval: 1m
+    input_series:
+      # Held at 4 for 6 minutes only, then drained.
+      - series: pg_connector_issue_jira_change_settle_pending{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x5 4x6 0x60"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) inside a hold keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      # 3 pending rows held from 0m. The alert fires from about 14m. The host sleeps from 60m to 70m;
+      # the gauge returns with the same held rows. Without keepFiringFor the alert would resolve in
+      # the gap and, after the wake, wait for the window and the for again.
+      - series: pg_connector_issue_jira_change_settle_pending{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "3x60 _x10 3x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change settle is holding"
+              summary: "pg-connector-issue-jira: change rows have been waiting to settle without draining for over 15 minutes"
+              description: "The change settle pending gauge has stayed above 0 for a trailing 10 minutes, sustained for 5 minutes (the settle timeout is 30 s by default, so pending rows normally drain in well under a minute): rows are held and consumers' reads are going back to origin. Check Jira reachability, the budget pause state (pg_connector_issue_jira_governor_paused) and daemon.log.jsonl."
+              runbook_id: "pg-connector/jira-settle-holding"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-settle-holding
+              severity: warning
+      - eval_time: 72m
+        alertname: pg-conn-jira-settle-holding
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change settle is holding"
+              summary: "pg-connector-issue-jira: change rows have been waiting to settle without draining for over 15 minutes"
+              description: "The change settle pending gauge has stayed above 0 for a trailing 10 minutes, sustained for 5 minutes (the settle timeout is 30 s by default, so pending rows normally drain in well under a minute): rows are held and consumers' reads are going back to origin. Check Jira reachability, the budget pause state (pg_connector_issue_jira_governor_paused) and daemon.log.jsonl."
+              runbook_id: "pg-connector/jira-settle-holding"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-settle-holding
+              severity: warning

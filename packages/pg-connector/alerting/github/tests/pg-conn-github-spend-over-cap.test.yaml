@@ -1,0 +1,165 @@
+# promtool unit tests for the pg-conn-github-spend-over-cap alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: counters are written the way the collector delivers them, one sample per 1m scrape,
+# no _total suffix, with the labels bucket, purpose and group (group may be `none`) plus
+# service_name and job. `0+64x120` is 64 points a minute, so 3840 an hour; the 1h increase is
+# read at 90m, when the window holds only steady-state history. `sum()` has no `by`, so a firing
+# alert carries severity only. The literal 4000 stands for the cutover graphql_points_per_hour (the shadow run used 1500).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: 4200 points an hour on the graphql bucket fires after the for, with severity only
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+70x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github GraphQL spend above the hourly cap"
+              summary: "pg-connector-github spent more than 4000 GraphQL points in the last hour"
+              description: "The daemon's GraphQL spend over the trailing hour is above 4000 points, the cutover value of graphql_points_per_hour. See pg_connector_github_budget_spent by purpose and group for what is spending it; the governor should be pausing refreshes at the cap, so a sustained breach means the cap is not holding or the configured cap is lower than this rule's literal."
+              runbook_id: "pg-connector/github-spend-over-cap"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-conn-github-spend-over-cap
+              severity: warning
+
+  - name: 3840 points an hour, just under the 4000 cap, does not fire
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+64x120"
+    promql_expr_test:
+      - expr: count((sum(increase(pg_connector_github_budget_spent{bucket="graphql"}[1h])) unless on() (max(count_over_time(pg_connector_github_budget_spent{bucket="graphql"}[1h])) < 48)) > 4000)
+        eval_time: 90m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+
+  - name: a REST bucket series alone, however large, does not fire (graphql bucket only)
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_budget_spent{bucket="rest_core",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+500x120"
+      - series: pg_connector_github_budget_spent{bucket="rest_search",purpose="query",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+500x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+
+  - name: REST spend does not push a graphql spend under the cap over it
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+64x120"
+      - series: pg_connector_github_budget_spent{bucket="rest_core",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+500x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+
+  - name: graphql series of different purposes and groups are summed (each alone is under the cap, together over it)
+    interval: 1m
+    input_series:
+      # 36 a minute each is 2160 an hour, 4320 together.
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="mine",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+36x120"
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="fill",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+36x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github GraphQL spend above the hourly cap"
+              summary: "pg-connector-github spent more than 4000 GraphQL points in the last hour"
+              description: "The daemon's GraphQL spend over the trailing hour is above 4000 points, the cutover value of graphql_points_per_hour. See pg_connector_github_budget_spent by purpose and group for what is spending it; the governor should be pausing refreshes at the cap, so a sustained breach means the cap is not holding or the configured cap is lower than this rule's literal."
+              runbook_id: "pg-connector/github-spend-over-cap"
+              sleep_class: "rate"
+            exp_labels:
+              rule_uid: pg-conn-github-spend-over-cap
+              severity: warning
+
+  - name: an idle counter (no increase) does not fire
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5000x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+
+  - name: a one-scrape spike shorter than the 5m for never fires
+    interval: 1m
+    input_series:
+      # 64 a minute (3840 an hour) to 60m, a 240 point spike at 61m, then flat: the 1h increase is
+      # over 4000 only while the spike sits in the window together with the not yet expired steady
+      # increments, which the flat tail drains within a few scrapes, well inside the 5m for.
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+64x60 4080x60"
+    promql_expr_test:
+      # The breach is real but one eval long: about 4016 at 61m, back under the bar (about 3952) at 62m.
+      - expr: count((sum(increase(pg_connector_github_budget_spent{bucket="graphql"}[1h])) unless on() (max(count_over_time(pg_connector_github_budget_spent{bucket="graphql"}[1h])) < 48)) > 4000)
+        eval_time: 61m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+      - expr: count((sum(increase(pg_connector_github_budget_spent{bucket="graphql"}[1h])) unless on() (max(count_over_time(pg_connector_github_budget_spent{bucket="graphql"}[1h])) < 48)) > 4000)
+        eval_time: 62m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+
+  - name: no graphql series at all gives no alert (noDataState is OK for this rule)
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+
+  - name: a long sleep (80m of battery gaps) never fires, inside the gap or in the 10m after the wake (the coverage gate is closed)
+    interval: 1m
+    input_series:
+      # The rule is rewritten as `... unless on() (max(count_over_time(<graphql series>[1h])) < 48)`:
+      # fewer than 48 samples in the hour (40 percent of the 120 a 30s scrape gives) closes the gate.
+      # 64 a minute until the sleep at 30m, then the counter resumes after 80m with all the spend of
+      # the gap in one step (5120 more): the 1h increase right after the wake is far over 4000, but the
+      # window holds only a handful of samples.
+      - series: up{job="prometheus"}
+        values: "1x30 _x80 1x80"
+      - series: pg_connector_github_budget_spent{bucket="graphql",purpose="refresh",group="none",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0+64x30 _x80 7040+64x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+      - eval_time: 112m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []
+      - eval_time: 118m
+        alertname: pg-conn-github-spend-over-cap
+        exp_alerts: []

@@ -192,15 +192,17 @@ cases (an assertion, not a silent no-op), then runs the rendered command under `
 `pkgs.stdenv.hostPlatform.isDarwin`: `pkgs` can be a `_module.args` value, and choosing attribute
 names from it is infinite recursion; the platform gates the entry's VALUE (`mkIf`) and the assertion.
 
-The daemon's alert rules (`packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml`) are
-registered by `darwin/modules/pg-connector-github` ONLY while some `home-manager.users.<u>` sets
-`github.enable` (bead `pg2-bry0w`): the daemon-down rule has `noDataState: Alerting`, so registering it
-without a deployed daemon fires critical forever. While the daemon is not deployed the module registers
-`pg-connector-github-alerts-delete.yaml` (a `deleteRules:`-only file, never loaded alongside the rules
-file) instead, because Grafana keeps a file-provisioned rule live after its file is dropped
-(bead `pg2-susum`); structure rule S8 of `check-alert-structure.sh` pins its uids to the rule uids. The
+The daemon's alert rules are native Prometheus and Loki ruler rules
+(`packages/pg-connector/alerting/github/rules.yaml` and `loki-rules.yaml`, runbooks in
+`packages/pg-connector/alerting/runbooks/`), registered by `darwin/modules/pg-connector-github` ONLY while some
+`home-manager.users.<u>` sets `github.enable`: the daemon-down rule alerts on a missing gauge, so registering it
+without a deployed daemon fires critical forever. The module registers
+`pg-connector-github-alerts-delete.yaml` (a `deleteRules:` file) always, because Grafana keeps a file-provisioned
+rule live after its rule file is dropped; the verbatim Grafana originals live in
+`alerting/grafana-baseline/pg-connector/`. The contract checks `alert-contract-c1` to `-c8` run the promtool cases
+and the Loki fixtures. The
 log sources and dashboard follow `observability.enable` alone. Checks:
-`test-pg-connector-github-darwin-module`, `test-pg-connector-github-alert-structure`. The tenth rule, `pg-conn-github-unavailable-ratio` (bead `pg2-4pfrkm`, a Loki ratio rule over `events.jsonl` with a 5 percent bar and a 50-request floor), is
+`test-pg-connector-github-darwin-module`. The tenth rule, `pg-conn-github-unavailable-ratio` (bead `pg2-4pfrkm`, a Loki ratio rule over `events.jsonl` with a 5 percent bar and a 50-request floor), is
 tested by `check-loki-ratio-rule.sh` inside `test-pg-connector-github-alert-rules`; the retired legacy
 `pg-conn-pr-github-*` rules were removed through a deleteRules file that Phase 6b has since deleted. A new rule is NOT
 escalated to a bead unless its uid is also registered with `pg-router-probe`
@@ -249,21 +251,20 @@ three logs, the launchd stdout and stderr files and, while `pprof.enable`, `ppro
 the three sources with `observability.enable`, with the generic `errorAlert` off on each. A glob over the directory MUST
 NOT replace them: it would label the client log with the daemon's name.
 
-**Alerts.** `packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts.yaml` holds twelve rules
+**Alerts.** `packages/pg-connector/alerting/jira-daemon/rules.yaml` (eight Prometheus rules) and `loki-rules.yaml`
+(four Loki ruler rules) hold twelve rules
 (`pg-conn-jira-daemon-down`, `-query-stale`, `-consumer-stuck`, `-settle-holding`, `-tracked-over`, `-rows-no-kind`,
-`-store-aside`, `-auth-failing`, `-unavailable`, `-rate-limited`, `-below-floor`, `-auth-degraded`) with promtool tests under `grafana/alerting/rule-tests/`
-and logcli fixtures for the four Loki rules under `rule-tests/loki/`. Its twin
-`pg-connector-issue-jira-daemon-alerts-delete.yaml` is a `deleteRules:`-only file for exactly those twelve uids. The rules file
-is a TEMPLATE: `-tracked-over` carries the token `__TRACKED_SET_ALERT_SIZE__` (summary, description, threshold), and
+`-store-aside`, `-auth-failing`, `-unavailable`, `-rate-limited`, `-below-floor`, `-auth-degraded`) with promtool tests under `alerting/jira-daemon/tests/`
+and Loki fixtures for the four Loki rules under `tests/loki/`. Its
+`pg-connector-issue-jira-daemon-alerts-delete.yaml` is a `deleteRules:` file for exactly those twelve uids, registered always. The rule file
+carries the daemon's default size (55) in `-tracked-over` (threshold, summary, description), and
 `packages/pg-connector/grafana/render-jira-alerts.nix` renders it for the daemon's `tracked_set_alert_size`, which the
-darwin module reads from `jira.settings` (default 55; two deployed users that disagree fail evaluation). Every consumer
-MUST read the RENDERED file, never the template (bead `pg2-l79uxc`). The rules
-are registered ONLY while some `home-manager.users.<u>` sets `jira.enable` (the daemon-down rule alerts on no data, so a
-host without the daemon would fire forever; Grafana also keeps a file-provisioned rule live after its file is dropped, so
-the twin is registered instead). The two files MUST never be loaded together. The first eleven uids are in the router probe's
+darwin module reads from `jira.settings` (default 55; two deployed users that disagree fail evaluation). The
+native rules and runbooks are registered ONLY while some `home-manager.users.<u>` sets `jira.enable` (the daemon-down rule alerts on a missing gauge, so a
+host without the daemon would fire forever). The first eleven uids are in the router probe's
 built-in `registeredRuleUIDs` (`-auth-degraded` is added to a deployment's probe list by the private work-deployment wiring); a deployment that passes its own `--rule-uid` list REPLACES that list, so the deployment's
 list MUST be extended with them (`-below-floor`, bead `pg2-doihln`, is the newest: a deployment's list that predates it
-does not probe it). The old `issue-jira-alerts.yaml`, the old darwin module
+does not probe it). The old one-shot backend's rules are native too (`alerting/issue-jira/loki-rules.yaml`); the old darwin module
 `darwin/modules/pg-connector-issue-jira` and the old log stay untouched until the cleanup.
 
 **Registry rewrite.** `jira.registry.rewrite` is the deploy gate and is OFF by default: while it is false, enabling the

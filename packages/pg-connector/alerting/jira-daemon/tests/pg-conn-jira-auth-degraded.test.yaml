@@ -1,0 +1,207 @@
+# promtool unit tests for the pg-conn-jira-auth-degraded alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a degraded series held for the 5m for fires with severity error only, whatever the reason
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+      - eval_time: 25m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+
+  - name: each degraded reason fires
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_unavailable",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x30"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_file",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "_x10 1x20"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+
+  - name: the healthy reason=none series at 0 never fires (negative case)
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="none",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x60"
+    promql_expr_test:
+      - expr: count((max(pg_connector_issue_jira_auth_degraded)) > 0)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+
+  - name: a degrade that is cleared by a restart before the 5m for elapses never fires, and the alert clears after a restart (once keepFiringFor has run out)
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x3 _x40"
+      - series: pg_connector_issue_jira_auth_degraded{reason="none",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x3 0x40"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+
+  - name: after the guard recovers (a successful probe or a restart) the alert clears
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x10 _x30"
+      - series: pg_connector_issue_jira_auth_degraded{reason="none",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "_x10 0x30"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+      - eval_time: 45m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+
+  - name: a 7-minute scrape gap (host maintenance sleep) does not end the episode, a long gap does
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x10 _x7 1x10 _x30"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+      # Mid-gap (samples end at 9m, the 5m lookback ends at 14m, the next sample is at 17m):
+      # still firing through keep_firing_for.
+      - eval_time: 16m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+      # After the gap the series is back, never left Alerting.
+      - eval_time: 20m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+      # Long after the last sample (26m) the alert resolves.
+      - eval_time: 55m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while degraded keeps the alert firing, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60 _x10 1x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error
+      - eval_time: 72m
+        alertname: pg-conn-jira-auth-degraded
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira credential guard degraded"
+              summary: "pg-connector-issue-jira daemon: Jira authentication is degraded and the daemon has stopped calling Jira"
+              description: "pg_connector_issue_jira_auth_degraded has been above 0 for over 5 minutes: the daemon's credential guard is degraded (the reason label is token_rejected, token_unavailable or token_file), so it refuses Jira calls and every Jira panel it feeds goes stale. token_rejected: Jira rejected the token and the keychain holds the same one; the daemon rechecks with one authenticated probe 5 min, 15 min and 1 h after the latch, then hourly, re-reading the keychain first, and clears itself when a probe succeeds, so rotate the zr-jira keychain item if the token is really bad and wait for the next probe (a restart also works). token_unavailable: the keychain read failed (item missing, locked or timed out); unlock or fix the zr-jira keychain item, then restart the daemon. token_file: the token file could not be written; check the temp directory, then restart the daemon. `pg-connector-issue-jira status` shows the reason."
+              runbook_id: "pg-connector/jira-auth-degraded"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-auth-degraded
+              severity: error

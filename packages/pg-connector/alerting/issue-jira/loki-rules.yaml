@@ -1,0 +1,48 @@
+# the one-shot pg-connector-issue-jira backend: native rule file evaluated by the Loki ruler over the structured log of the backend.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/pg-connector/rules/,
+# with the same rule_uid, severity, `for`, keep_firing_for and one-minute group interval (the contract
+# checks C2 and C7 compare them). Each expr is the Grafana query folded with its threshold:
+# `(<query>) <op> <threshold>` for a metric rule, `<count query> > <threshold>` for a log rule.
+# Runbooks: ../runbooks/<name>.md (runbook_id pg-connector/<name>). The Grafana delete file of the
+# backend stays registered, so Grafana drops the rules it provisioned before the port.
+groups:
+  - name: pg-connector-issue-jira-logs
+    interval: 1m
+    rules:
+      - alert: pg-conn-issue-jira-auth-failing
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira"} | json | failure_class="auth" [15m])) > 0'
+        for: 1m
+        labels:
+          rule_uid: pg-conn-issue-jira-auth-failing
+          severity: error
+        annotations:
+          title: "pg-connector-issue-jira authentication failing"
+          summary: "pg-connector-issue-jira: Jira rejected the credential within the last 15 minutes"
+          description: 'pg-connector-issue-jira saw an authentication failure (a 401/403 from Jira, or `pjira auth-status` not OK) at least once in the last 15 minutes, so every Jira panel it feeds is empty or stale. Run `pjira auth-status` and refresh the API token in pjira''s secret source. Inspect the events with {service_name="pg-connector-issue-jira"} | json | failure_class="auth" and read error or auth_state.'
+          runbook_id: "pg-connector/issue-jira-auth-failing"
+          sleep_class: "event"
+      - alert: pg-conn-issue-jira-unavailable
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira"} | json | error_code="unavailable" | failure_class!="rate_limited" [5m])) > 0'
+        for: 10m
+        labels:
+          rule_uid: pg-conn-issue-jira-unavailable
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-jira unavailable"
+          summary: "pg-connector-issue-jira has been failing as unavailable for over 10 minutes"
+          description: 'pg-connector-issue-jira has answered unavailable (not counting throttling) in every 5 minute window for over 10 minutes -- pjira is missing or failing, or Jira is unreachable or answering 5xx. Inspect the events with {service_name="pg-connector-issue-jira"} | json | error_code="unavailable" and read error.'
+          runbook_id: "pg-connector/issue-jira-unavailable"
+          sleep_class: "event"
+      - alert: pg-conn-issue-jira-rate-limited
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira"} | json | failure_class="rate_limited" [10m])) > 2'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-issue-jira-rate-limited
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-jira rate limited"
+          summary: "pg-connector-issue-jira is being rate limited by Jira (HTTP 429)"
+          description: 'Jira answered HTTP 429 to pg-connector-issue-jira more than twice in the last 10 minutes, sustained for 5 minutes, so Jira panels and attention data are going stale. Something is polling Jira too often (pg-router, pg-desk or SwiftBar). Inspect the events with {service_name="pg-connector-issue-jira"} | json | failure_class="rate_limited" and read op and error.'
+          runbook_id: "pg-connector/issue-jira-rate-limited"
+          sleep_class: "event"

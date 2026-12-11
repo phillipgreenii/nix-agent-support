@@ -1,0 +1,110 @@
+# the pg-connector-github daemon: native Prometheus rule file over the metrics of the backend.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/pg-connector/rules/,
+# with the same rule_uid, severity, `for`, keep_firing_for and one-minute group interval (the contract
+# checks C2 and C7 compare them). Each expr is the Grafana query folded with its threshold:
+# `(<query>) <op> <threshold>` for a metric rule, `<count query> > <threshold>` for a log rule.
+# Runbooks: ../runbooks/<name>.md (runbook_id pg-connector/<name>). The Grafana delete file of the
+# backend stays registered, so Grafana drops the rules it provisioned before the port.
+groups:
+  - name: pg-connector-github
+    interval: 1m
+    rules:
+      - alert: pg-conn-github-daemon-down
+        expr: '((min(pg_connector_github_daemon_up) < 1 or absent(pg_connector_github_daemon_up) - 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) < 1'
+        for: 2m
+        labels:
+          rule_uid: pg-conn-github-daemon-down
+          severity: critical
+        annotations:
+          title: "pg-connector-github daemon is down"
+          summary: "pg-connector-github daemon has been down for over 2 minutes"
+          description: "pg_connector_github_daemon_up has reported 0, or gone missing from Prometheus entirely, for over 2 minutes while the host was awake: the daemon is not running or is not exporting. A sleeping host is deliberately not counted. Every pg-connector pr/ci call is answered unavailable meanwhile. Check the launchd entry for pg-connector-github and read daemon.log.jsonl in its state directory."
+          runbook_id: "pg-connector/github-daemon-down"
+          sleep_class: "staleness"
+      - alert: pg-conn-github-query-stale
+        expr: '(max by (query) (pg_connector_github_query_last_success_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 240'
+        for: 10m
+        labels:
+          rule_uid: pg-conn-github-query-stale
+          severity: warning
+        annotations:
+          title: "pg-connector-github configured query is stale"
+          summary: "pg-connector-github: a configured query has not refreshed successfully for over 10 minutes"
+          description: "query_last_success_age_seconds for at least one configured query has been above 240 seconds (2 x the largest default query_ttl, 120 s) for over 10 minutes: its refreshes keep failing or are starved, so callers read stale rows. The query label names it. Check budget pauses (pg_connector_github_governor_paused), auth, and daemon.log.jsonl."
+          runbook_id: "pg-connector/github-query-stale"
+          sleep_class: "staleness"
+      - alert: pg-conn-github-spend-over-cap
+        expr: '(sum(increase(pg_connector_github_budget_spent{bucket="graphql"}[1h])) unless on() (max(count_over_time(pg_connector_github_budget_spent{bucket="graphql"}[1h])) < 48)) > 4000'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-github-spend-over-cap
+          severity: warning
+        annotations:
+          title: "pg-connector-github GraphQL spend above the hourly cap"
+          summary: "pg-connector-github spent more than 4000 GraphQL points in the last hour"
+          description: "The daemon's GraphQL spend over the trailing hour is above 4000 points, the cutover value of graphql_points_per_hour. See pg_connector_github_budget_spent by purpose and group for what is spending it; the governor should be pausing refreshes at the cap, so a sustained breach means the cap is not holding or the configured cap is lower than this rule's literal."
+          runbook_id: "pg-connector/github-spend-over-cap"
+          sleep_class: "rate"
+      - alert: pg-conn-github-interactive-slow
+        expr: '(max(pg_connector_github_queue_oldest_overdue_seconds{class="interactive"})) > 30'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-github-interactive-slow
+          severity: warning
+        annotations:
+          title: "pg-connector-github interactive work is falling behind"
+          summary: "pg-connector-github interactive queue has been overdue by more than 30 seconds for over 5 minutes"
+          description: "The oldest overdue interactive request has been waiting more than 30 seconds for over 5 minutes, so interactive pg-connector calls are slow. Check pg_connector_github_governor_paused (a budget pause starves the queue), pg_connector_github_queue_depth and request duration, and daemon.log.jsonl."
+          runbook_id: "pg-connector/github-interactive-slow"
+          sleep_class: "event"
+      - alert: pg-conn-github-consumer-stuck
+        expr: '(max by (consumer, query) (pg_connector_github_consumer_oldest_unacked_age_seconds{consumer!~"pg-desk-freshness-.+"}) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) > 900'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-github-consumer-stuck
+          severity: warning
+        annotations:
+          title: "pg-connector-github consumer is stuck"
+          summary: "pg-connector-github: a change consumer has had an unacknowledged row for over 15 minutes"
+          description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_github_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force."
+          runbook_id: "pg-connector/github-consumer-stuck"
+          sleep_class: "staleness"
+      - alert: pg-conn-github-settle-failing
+        expr: '((sum(increase(pg_connector_github_change_settle{result!="settled"}[30m])) / sum(increase(pg_connector_github_change_settle[30m]))) and on() (sum(increase(pg_connector_github_change_settle{result!="settled"}[30m])) >= 3) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 0.2'
+        for: 10m
+        labels:
+          rule_uid: pg-conn-github-settle-failing
+          severity: warning
+        annotations:
+          title: "pg-connector-github change settle is failing"
+          summary: "pg-connector-github: over 20 percent of change settles failed or timed out in the last 30 minutes"
+          description: "More than 20 percent of pg_connector_github_change_settle increases over 30 minutes had a result other than settled (failed or timeout), with at least 3 non-settled results, while the host stayed awake for the whole window. A timed-out settle still appends its change row, and the awaited groups are expired when the change is detected whatever the settle result, so consumers' reads may go back to origin until the groups refresh. Check GitHub reachability, gh auth, the budget pause state and daemon.log.jsonl."
+          runbook_id: "pg-connector/github-settle-failing"
+          sleep_class: "rate"
+      - alert: pg-conn-github-tracked-set
+        expr: '(((sum(pg_connector_github_tracked_entities{class=~"members|other_open"}) / (max(pg_connector_github_tracked_limit) > 0) > 0.8) or (((sum(pg_connector_github_tracked_entities{class=~"members|other_open"}) - sum(pg_connector_github_tracked_entities{class=~"members|other_open"} offset 1d)) / (max(pg_connector_github_tracked_limit) > 0) > 0.1) and on() (sum(pg_connector_github_tracked_entities{class=~"members|other_open"}) / (max(pg_connector_github_tracked_limit) > 0) > 0.5)) or (sum(pg_connector_github_governor_backlog) > 500)) unless on() (pg_router_resource_level{resource="router"} == 1)) > 0'
+        for: 30m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-conn-github-tracked-set
+          severity: warning
+        annotations:
+          title: "pg-connector-github tracked set or governor backlog is growing"
+          summary: "pg-connector-github: the tracked set is near its configured limit or growing fast, or the governor backlog is high"
+          description: "For over 30 minutes at least one of: the tracked set (pg_connector_github_tracked_entities, classes members and other_open) is above 0.8 of pg_connector_github_tracked_limit; it grew by more than 0.1 of the limit in a day while above 0.5 of it; or pg_connector_github_governor_backlog (queued tasks due now that have not gone out) summed over the classes is above 500. The limit caps and evicts nothing, so a breach means keep-alive refreshes will outgrow the budget. Compare the members and other_open series (`pg-connector pr inspect <id>...` answers tracked and watched for one PR), raise tracked_set_limit only after checking why the set grew, and read pg_connector_github_governor_paused for a budget pause. Suppressed while a pg-router router pause is active."
+          runbook_id: "pg-connector/github-tracked-set"
+          sleep_class: "persistent"
+      - alert: pg-conn-github-no-watched-prs
+        expr: '(max(pg_desk_pr_open_anchors) > 0 and on() (max(pg_connector_github_watched_entities) == 0) unless on() (pg_router_resource_level{resource="router"} == 1)) > 0'
+        for: 30m
+        keep_firing_for: 15m
+        labels:
+          rule_uid: pg-conn-github-no-watched-prs
+          severity: warning
+        annotations:
+          title: "pg-connector-github watches no PR while anchors are open"
+          summary: "pg-connector-github watches no pull request although open anchors exist"
+          description: "pg_connector_github_watched_entities has been 0 for over 30 minutes while pg_desk_pr_open_anchors (PRs that have an open anchor) is above 0: the marking step has not watched any of them, so their changes are not tracked. Run `pg-connector pr inspect <id>...` over the open-anchor PRs (its counts line reports how many are watched), then rerun the marking step. Suppressed while a pg-router router pause is active."
+          runbook_id: "pg-connector/github-no-watched-prs"
+          sleep_class: "persistent"

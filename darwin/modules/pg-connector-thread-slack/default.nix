@@ -58,8 +58,16 @@ in
     # file's header). Surfaces in the SwiftBar menu through
     # pg-connector-alert-grafana with no menubar change (it lists every firing
     # Grafana alert).
-    phillipgreenii.observability.alertRuleFiles = [
-      ../../../packages/pg-connector/grafana/alerting/thread-slack-alerts.yaml
-    ];
+    phillipgreenii.observability = {
+      alertRuleFiles = [
+        ../../../packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
+      ];
+      lokiRuleFiles = [
+        ../../../packages/pg-connector/alerting/thread-slack/loki-rules.yaml
+      ];
+      alertRunbookDirs = {
+        pg-connector = ../../../packages/pg-connector/alerting/runbooks;
+      };
+    };
   };
 }

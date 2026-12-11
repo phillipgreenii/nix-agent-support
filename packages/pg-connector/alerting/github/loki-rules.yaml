@@ -1,0 +1,36 @@
+# the pg-connector-github daemon: native rule file evaluated by the Loki ruler over the structured log of the backend.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/pg-connector/rules/,
+# with the same rule_uid, severity, `for`, keep_firing_for and one-minute group interval (the contract
+# checks C2 and C7 compare them). Each expr is the Grafana query folded with its threshold:
+# `(<query>) <op> <threshold>` for a metric rule, `<count query> > <threshold>` for a log rule.
+# Runbooks: ../runbooks/<name>.md (runbook_id pg-connector/<name>). The Grafana delete file of the
+# backend stays registered, so Grafana drops the rules it provisioned before the port.
+groups:
+  - name: pg-connector-github-logs
+    interval: 1m
+    rules:
+      - alert: pg-conn-github-store-aside
+        expr: 'sum(count_over_time({service_name="pg-connector-github"} | json | change=~"store_moved_aside|store_refused" [10m])) > 0'
+        for: 1m
+        labels:
+          rule_uid: pg-conn-github-store-aside
+          severity: error
+        annotations:
+          title: "pg-connector-github store moved aside or refused"
+          summary: "pg-connector-github moved its store aside or refused to start in the last 10 minutes"
+          description: 'The daemon logged store_moved_aside or store_refused in the last 10 minutes: its store was corrupt or unmigratable and was moved aside and recreated (the cache is rebuilt from scratch), or the store schema is newer than this binary (a downgrade) and the daemon refused to start. Inspect the lines with {service_name="pg-connector-github"} | json | change=~"store_moved_aside|store_refused" and read the cause, found_version and supported_version fields.'
+          runbook_id: "pg-connector/github-store-aside"
+          sleep_class: "event"
+      - alert: pg-conn-github-unavailable-ratio
+        expr: '(sum(count_over_time({service_name="pg-connector-github"} | json | kind="request" | error_code="unavailable" [1h])) / sum(count_over_time({service_name="pg-connector-github"} | json | kind="request" [1h]))) > 0.05 and on() (sum(count_over_time({service_name="pg-connector-github"} | json | kind="request" [1h])) >= 50)'
+        for: 15m
+        labels:
+          rule_uid: pg-conn-github-unavailable-ratio
+          severity: warning
+        annotations:
+          title: "pg-connector-github unavailable ratio high"
+          summary: "pg-connector-github: over 5 percent of requests in the last hour failed as unavailable"
+          description: 'More than 5 percent of the requests the pg-connector-github daemon answered in the last hour (with at least 50 answered) failed with error_code unavailable: a per-op call budget is being exceeded (a killed gh or origin call, often under host load), or GitHub or the network is failing. The daemon baseline is about 0.3 percent. Inspect the failures with {service_name="pg-connector-github"} | json | kind="request" | error_code="unavailable" and read the op and error fields; check host load before raising a budget.'
+          runbook_id: "pg-connector/github-unavailable-ratio"
+          sleep_class: "event"

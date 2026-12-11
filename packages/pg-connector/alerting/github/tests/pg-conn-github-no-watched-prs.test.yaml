@@ -1,0 +1,168 @@
+# promtool unit tests for the pg-conn-github-no-watched-prs alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one gauge sample per 1m scrape. pg_connector_github_watched_entities is the daemon's
+# unlabelled watched gauge; pg_desk_pr_open_anchors is pg-desk's unlabelled open-anchor gauge (PRs with
+# an open anchor, hidden ones excluded). The rule's value is the open-anchor count while nothing is
+# watched. A firing alert carries severity only (both sides are unlabelled).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: nothing watched while 3 PRs have open anchors fires after the 30m for, with the anchor count
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x80"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x80"
+    promql_expr_test:
+      - expr: max((max(pg_desk_pr_open_anchors) > 0 and on() (max(pg_connector_github_watched_entities) == 0) unless on() (pg_router_resource_level{resource="router"} == 1)) > 0)
+        eval_time: 40m
+        exp_samples:
+          - labels: "{}"
+            value: 3
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github watches no PR while anchors are open"
+              summary: "pg-connector-github watches no pull request although open anchors exist"
+              description: "pg_connector_github_watched_entities has been 0 for over 30 minutes while pg_desk_pr_open_anchors (PRs that have an open anchor) is above 0: the marking step has not watched any of them, so their changes are not tracked. Run `pg-connector pr inspect <id>...` over the open-anchor PRs (its counts line reports how many are watched), then rerun the marking step. Suppressed while a pg-router router pause is active."
+              runbook_id: "pg-connector/github-no-watched-prs"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-github-no-watched-prs
+              severity: warning
+
+  - name: a watched set below the open-anchor count is not this rule's business (the lower bound is only 0)
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x80"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "40x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: healthy, PRs watched and anchors open, is quiet
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "25x80"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: nothing watched and no open anchors is quiet
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x80"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: a missing watched gauge (no daemon series) is quiet, the daemon-down rule speaks for it
+    interval: 1m
+    input_series:
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: a missing open-anchor gauge (pg-desk cannot answer) is quiet
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: empty input is quiet
+    interval: 1m
+    input_series:
+      - series: unrelated_metric{job="other"}
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: a gap shorter than the 30m for never fires
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x10 25x70"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: router pause suppresses it
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x80"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x80"
+      - series: pg_router_resource_level{resource="router",job="pg-router"}
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while nothing is watched keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_watched_entities{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x50 _x10 0x30"
+      - series: pg_desk_pr_open_anchors{job="pg-desk"}
+        values: "3x50 _x10 3x30"
+    alert_rule_test:
+      - eval_time: 56m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github watches no PR while anchors are open"
+              summary: "pg-connector-github watches no pull request although open anchors exist"
+              description: "pg_connector_github_watched_entities has been 0 for over 30 minutes while pg_desk_pr_open_anchors (PRs that have an open anchor) is above 0: the marking step has not watched any of them, so their changes are not tracked. Run `pg-connector pr inspect <id>...` over the open-anchor PRs (its counts line reports how many are watched), then rerun the marking step. Suppressed while a pg-router router pause is active."
+              runbook_id: "pg-connector/github-no-watched-prs"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-github-no-watched-prs
+              severity: warning
+      - eval_time: 62m
+        alertname: pg-conn-github-no-watched-prs
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github watches no PR while anchors are open"
+              summary: "pg-connector-github watches no pull request although open anchors exist"
+              description: "pg_connector_github_watched_entities has been 0 for over 30 minutes while pg_desk_pr_open_anchors (PRs that have an open anchor) is above 0: the marking step has not watched any of them, so their changes are not tracked. Run `pg-connector pr inspect <id>...` over the open-anchor PRs (its counts line reports how many are watched), then rerun the marking step. Suppressed while a pg-router router pause is active."
+              runbook_id: "pg-connector/github-no-watched-prs"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-github-no-watched-prs
+              severity: warning

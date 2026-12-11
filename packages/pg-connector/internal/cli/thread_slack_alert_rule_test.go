@@ -2,7 +2,7 @@ package cli
 
 // Regression guard for the pg-connector-thread-slack availability alert rule
 // pg-conn-thread-slack-unavailable in
-// grafana/alerting/thread-slack-alerts.yaml (bead pg2-3l5l9).
+// alerting/thread-slack/loki-rules.yaml.
 //
 // The bug: the rule counted failures in a 5m window and required that to hold
 // for 10m, but the thread-me source polls this backend about every 30 minutes,
@@ -15,14 +15,14 @@ package cli
 //
 //   - LogQL `count_over_time(<selector> [W])` at an evaluation instant t counts
 //     the matching log lines with timestamp in (t-W, t].
-//   - Grafana's unified-alerting state machine for a rule with `for: F`,
-//     `noDataState: OK` and a `gt N` threshold over the reduced count: a
+//   - The ruler's alert state machine for a rule with `for: F` and a
+//     `> N` threshold over the count (an empty result is quiet): a
 //     condition that is false or has no data is Normal (and resets the pending
 //     timer); a condition that turns true is Pending at that evaluation, and
 //     Firing at the first evaluation at least F after it turned true.
 //
-// The rule's window, threshold, `for`, evaluation interval and the
-// relativeTimeRange are all parsed out of the YAML, so editing any of them
+// The rule's window, threshold, `for` and evaluation interval are all parsed
+// out of the YAML, so editing any of them
 // re-runs the cadence arithmetic against the new numbers.
 
 import (
@@ -40,34 +40,18 @@ import (
 
 // threadSlackPollCadence is how often the thread-me source calls
 // pg-connector-thread-slack (one `claude -p` list call per poll); bead
-// pg2-3l5l9 records "about every 30 minutes".
+// the rule's author recorded "about every 30 minutes".
 const threadSlackPollCadence = 30 * time.Minute
 
 const threadSlackAvailabilityUID = "pg-conn-thread-slack-unavailable"
 
-// alertRule is the slice of a provisioned Grafana rule this guard reads.
+// alertRule is the slice of a native Loki ruler rule this guard reads.
 type alertRule struct {
-	UID         string            `yaml:"uid"`
+	Alert       string            `yaml:"alert"`
+	Expr        string            `yaml:"expr"`
 	For         string            `yaml:"for"`
-	NoDataState string            `yaml:"noDataState"`
+	Labels      map[string]string `yaml:"labels"`
 	Annotations map[string]string `yaml:"annotations"`
-	Data        []alertQuery      `yaml:"data"`
-}
-
-type alertQuery struct {
-	RefID             string `yaml:"refId"`
-	RelativeTimeRange struct {
-		From int `yaml:"from"`
-	} `yaml:"relativeTimeRange"`
-	Model struct {
-		Expr       string `yaml:"expr"`
-		Conditions []struct {
-			Evaluator struct {
-				Type   string `yaml:"type"`
-				Params []int  `yaml:"params"`
-			} `yaml:"evaluator"`
-		} `yaml:"conditions"`
-	} `yaml:"model"`
 }
 
 // ruleModel is the numeric shape of one rule: everything the replay needs.
@@ -80,7 +64,7 @@ type ruleModel struct {
 
 func loadThreadSlackRule(t *testing.T) (alertRule, ruleModel) {
 	t.Helper()
-	path := filepath.Join(moduleRoot(t), "grafana", "alerting", "thread-slack-alerts.yaml")
+	path := filepath.Join(moduleRoot(t), "alerting", "thread-slack", "loki-rules.yaml")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
@@ -96,8 +80,11 @@ func loadThreadSlackRule(t *testing.T) (alertRule, ruleModel) {
 	}
 	for _, g := range doc.Groups {
 		for _, r := range g.Rules {
-			if r.UID != threadSlackAvailabilityUID {
+			if r.Alert != threadSlackAvailabilityUID {
 				continue
+			}
+			if r.Labels["rule_uid"] != r.Alert {
+				t.Errorf("rule %s: rule_uid label = %q, want it equal to the alert name", r.Alert, r.Labels["rule_uid"])
 			}
 			return r, buildRuleModel(t, r, g.Interval)
 		}
@@ -106,52 +93,37 @@ func loadThreadSlackRule(t *testing.T) (alertRule, ruleModel) {
 	return alertRule{}, ruleModel{}
 }
 
-var logqlRange = regexp.MustCompile(`\[(\d+)([smh])\]`)
+var (
+	logqlRange      = regexp.MustCompile(`\[(\d+)([smh])\]`)
+	foldedThreshold = regexp.MustCompile(`\)\)\s*>\s*(\d+)\s*$`)
+)
 
 func buildRuleModel(t *testing.T, r alertRule, groupInterval string) ruleModel {
 	t.Helper()
-	var a, c *alertQuery
-	for i := range r.Data {
-		switch r.Data[i].RefID {
-		case "A":
-			a = &r.Data[i]
-		case "C":
-			c = &r.Data[i]
-		}
-	}
-	if a == nil || c == nil {
-		t.Fatalf("rule %s needs refIds A and C", r.UID)
-	}
-
-	m := logqlRange.FindAllStringSubmatch(a.Model.Expr, -1)
+	m := logqlRange.FindAllStringSubmatch(r.Expr, -1)
 	if len(m) != 1 {
-		t.Fatalf("rule %s expr must carry exactly one [<n><unit>] range, got %q", r.UID, a.Model.Expr)
+		t.Fatalf("rule %s expr must carry exactly one [<n><unit>] range, got %q", r.Alert, r.Expr)
 	}
 	n, _ := strconv.Atoi(m[0][1])
 	unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour}[m[0][2]]
 	window := time.Duration(n) * unit
 
-	// The query's relativeTimeRange MUST span the LogQL range, or Grafana
-	// evaluates the instant query over less history than the rule claims.
-	if got := time.Duration(a.RelativeTimeRange.From) * time.Second; got != window {
-		t.Errorf("relativeTimeRange.from = %v, want it equal to the LogQL range %v", got, window)
+	// The native expression folds the threshold into one comparison:
+	// sum(count_over_time(<selector> [W])) > N.
+	th := foldedThreshold.FindStringSubmatch(r.Expr)
+	if th == nil {
+		t.Fatalf("rule %s expr must end in a single `> <n>` threshold, got %q", r.Alert, r.Expr)
 	}
-
-	if len(c.Model.Conditions) != 1 || c.Model.Conditions[0].Evaluator.Type != "gt" || len(c.Model.Conditions[0].Evaluator.Params) != 1 {
-		t.Fatalf("rule %s: refId C must be a single gt <n> threshold", r.UID)
-	}
+	threshold, _ := strconv.Atoi(th[1])
 	forDur, err := time.ParseDuration(r.For)
 	if err != nil {
-		t.Fatalf("rule %s: for %q: %v", r.UID, r.For, err)
+		t.Fatalf("rule %s: for %q: %v", r.Alert, r.For, err)
 	}
 	interval, err := time.ParseDuration(groupInterval)
 	if err != nil {
 		t.Fatalf("group interval %q: %v", groupInterval, err)
 	}
-	if r.NoDataState != "OK" {
-		t.Errorf("rule %s: noDataState = %q, want OK (a quiet log is the healthy case; the model treats no data as Normal)", r.UID, r.NoDataState)
-	}
-	return ruleModel{window: window, threshold: c.Model.Conditions[0].Evaluator.Params[0], forDur: forDur, interval: interval}
+	return ruleModel{window: window, threshold: threshold, forDur: forDur, interval: interval}
 }
 
 type alertState string

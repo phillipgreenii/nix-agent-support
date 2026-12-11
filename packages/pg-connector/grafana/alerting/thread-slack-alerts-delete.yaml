@@ -1,0 +1,15 @@
+# Explicit deletion of the pg-connector-thread-slack Grafana alert rules.
+#
+# These rules are native Prometheus and Loki ruler rules now (packages/pg-connector/alerting/). Grafana's
+# file provisioner only adds and updates rules present in the provisioned YAML, so a rule it provisioned
+# before the port stays live (provenance=file) until a `deleteRules:` entry names its uid; the entry is
+# applied on a provisioning reload or restart. This file is registered always, never alongside a Grafana
+# definition of the same uid. Keep the entries for as long as any Grafana database may still hold the
+# rules; they are harmless once the rules are gone. The verbatim Grafana originals live in
+# alerting/grafana-baseline/pg-connector/rules/thread-slack-alerts.yaml.
+apiVersion: 1
+deleteRules:
+  - orgId: 1
+    uid: pg-conn-thread-slack-auth-failing
+  - orgId: 1
+    uid: pg-conn-thread-slack-unavailable

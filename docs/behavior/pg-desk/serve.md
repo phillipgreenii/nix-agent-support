@@ -527,7 +527,7 @@ figure to look at. Its uid is in the delete-only file, so a Grafana that still h
 
 The tracked-set rule and the
 no-watched-PRs rule read the connector daemon's metrics and live in the connector's alert file
-(`packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml`); the no-watched-PRs rule reads
+(`packages/pg-connector/alerting/github/rules.yaml`); the no-watched-PRs rule reads
 `pg_desk_pr_open_anchors` from this service.
 
 ## Invariants

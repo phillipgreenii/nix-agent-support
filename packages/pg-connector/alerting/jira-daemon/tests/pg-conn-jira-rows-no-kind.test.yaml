@@ -1,0 +1,108 @@
+# promtool unit tests for the pg-conn-jira-rows-no-kind alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Any non-zero value is the signal. One gauge sample per 1m scrape; a firing alert carries severity
+# only.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a value of 1 held for the 2m for fires with severity warning only, then clears when it returns to 0
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_change_rows_without_kind{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x6 0x40"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change rows without a kind"
+              summary: "pg-connector-issue-jira has change rows without a kind"
+              description: "pg_connector_issue_jira_change_rows_without_kind is above 0 for over 2 minutes: the change detector wrote rows that carry no kind, so consumers cannot route them. Any non-zero value is a defect; read daemon.log.jsonl and the change feed rows."
+              runbook_id: "pg-connector/jira-rows-no-kind"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-rows-no-kind
+              severity: warning
+      # Back to 0 from 7m on; keepFiringFor 15m holds the alert until about 21m.
+      - eval_time: 30m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+
+  - name: a steady 0 never fires
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_change_rows_without_kind{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x60"
+    promql_expr_test:
+      - expr: count((max(pg_connector_issue_jira_change_rows_without_kind)) > 0)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+
+  - name: a single scrape of 1 (shorter than the 2m for) never fires
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_change_rows_without_kind{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "0x3 1 0x40"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while the value is 1 keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_change_rows_without_kind{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60 _x10 1x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change rows without a kind"
+              summary: "pg-connector-issue-jira has change rows without a kind"
+              description: "pg_connector_issue_jira_change_rows_without_kind is above 0 for over 2 minutes: the change detector wrote rows that carry no kind, so consumers cannot route them. Any non-zero value is a defect; read daemon.log.jsonl and the change feed rows."
+              runbook_id: "pg-connector/jira-rows-no-kind"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-rows-no-kind
+              severity: warning
+      - eval_time: 72m
+        alertname: pg-conn-jira-rows-no-kind
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira change rows without a kind"
+              summary: "pg-connector-issue-jira has change rows without a kind"
+              description: "pg_connector_issue_jira_change_rows_without_kind is above 0 for over 2 minutes: the change detector wrote rows that carry no kind, so consumers cannot route them. Any non-zero value is a defect; read daemon.log.jsonl and the change feed rows."
+              runbook_id: "pg-connector/jira-rows-no-kind"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-rows-no-kind
+              severity: warning

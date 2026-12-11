@@ -1,0 +1,174 @@
+# promtool unit tests for the pg-conn-jira-query-stale alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# The threshold 1500 is 5 x the default query_ttl_default (300 s), see the rule's comment.
+# The expression ends `unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)`: the rule is
+# quiet while the credential guard is degraded (pg-conn-jira-auth-degraded owns the outage).
+# Time model: one gauge sample per 30s scrape (the awake gate needs 8 of the 10 self-scrape samples
+# of 5m, so a 1m interval could never open it) plus `up{job="prometheus"}`. A firing alert carries
+# the `by` label (query) plus severity.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 30s
+
+tests:
+  - name: an age above 1500 held for the 5m for fires with the query label and severity warning, then clears when the query succeeds
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x80"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1700x24 5x60"
+    alert_rule_test:
+      # The gate opens at 4m; pending, not yet through `for`.
+      - eval_time: 6m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira configured query is stale"
+              summary: "pg-connector-issue-jira: a configured query has had no whole-query success for over 25 minutes"
+              description: "query_last_success_age_seconds for at least one configured query has been above 1500 seconds (5 x the default query_ttl_default of 300 s, so a short throttle pause does not page) for over 5 minutes: its refreshes keep failing or are starved, so callers read stale rows. The query label names it. Check budget pauses (pg_connector_issue_jira_governor_paused), auth, and daemon.log.jsonl and events.jsonl."
+              runbook_id: "pg-connector/jira-query-stale"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-query-stale
+              query: team
+              severity: warning
+      # The query succeeds again from 12m on.
+      - eval_time: 15m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+
+  - name: an age of exactly 1500 and of a healthy 100 never fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1500x120"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "100x120"
+    promql_expr_test:
+      - expr: count((max by (query) (pg_connector_issue_jira_query_last_success_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max(pg_connector_issue_jira_auth_degraded) > 0)) > 1500)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+
+  - name: a breach shorter than the 5m for never fires
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      # Over 1500 at 0m..7.5m (16 samples), then refreshed: the gate opens at 4m, so the breach
+      # lasts under the 5m for.
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1700x16 10x120"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+
+  - name: only the stale query fires, a fresh one stays quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "5000x120"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "30x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira configured query is stale"
+              summary: "pg-connector-issue-jira: a configured query has had no whole-query success for over 25 minutes"
+              description: "query_last_success_age_seconds for at least one configured query has been above 1500 seconds (5 x the default query_ttl_default of 300 s, so a short throttle pause does not page) for over 5 minutes: its refreshes keep failing or are starved, so callers read stale rows. The query label names it. Check budget pauses (pg_connector_issue_jira_governor_paused), auth, and daemon.log.jsonl and events.jsonl."
+              runbook_id: "pg-connector/jira-query-stale"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-query-stale
+              query: team
+              severity: warning
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+
+  - name: a stale query is quiet while the credential guard is degraded, and fires when it is healthy
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "5000x120"
+      - series: pg_connector_issue_jira_auth_degraded{reason="token_rejected",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60 _x60"
+      - series: pg_connector_issue_jira_auth_degraded{reason="none",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "_x60 0x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      # The guard recovers at 30m (gauge 0), the query is still stale: the 5m for elapses by 40m.
+      - eval_time: 40m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira configured query is stale"
+              summary: "pg-connector-issue-jira: a configured query has had no whole-query success for over 25 minutes"
+              description: "query_last_success_age_seconds for at least one configured query has been above 1500 seconds (5 x the default query_ttl_default of 300 s, so a short throttle pause does not page) for over 5 minutes: its refreshes keep failing or are starved, so callers read stale rows. The query label names it. Check budget pauses (pg_connector_issue_jira_governor_paused), auth, and daemon.log.jsonl and events.jsonl."
+              runbook_id: "pg-connector/jira-query-stale"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-query-stale
+              query: team
+              severity: warning
+
+  - name: a sleep (the self-scrape and the age gauge both gone for 20m) never fires, inside the gap or in the 5m after the wake
+    interval: 30s
+    input_series:
+      # Firing from about 9m. The host sleeps from 15m to 35m and the age gauge comes back with a
+      # stamp-based value above the bar: without the gate that is an instant false alert at the
+      # first scrape after the wake. The gate reopens at 39m, the for starts again, nothing fires
+      # before 44m.
+      - series: up{job="prometheus"}
+        values: "1x30 _x40 1x100"
+      - series: pg_connector_issue_jira_query_last_success_age_seconds{query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1700x30 _x40 4000x100"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      - eval_time: 36m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      - eval_time: 38m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []
+      - eval_time: 42m
+        alertname: pg-conn-jira-query-stale
+        exp_alerts: []

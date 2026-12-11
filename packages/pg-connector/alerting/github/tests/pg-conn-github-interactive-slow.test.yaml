@@ -1,0 +1,136 @@
+# promtool unit tests for the pg-conn-github-interactive-slow alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# Time model: one gauge sample per 1m scrape, label `class` (interactive, invalidated, query,
+# keepalive or fill) plus service_name and job. `max()` has no `by`, so a firing alert carries
+# severity only.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: an interactive overdue age above 30 held for the 5m for fires with severity only
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "45x60"
+    alert_rule_test:
+      # Pending since 0, not yet through `for`.
+      - eval_time: 4m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github interactive work is falling behind"
+              summary: "pg-connector-github interactive queue has been overdue by more than 30 seconds for over 5 minutes"
+              description: "The oldest overdue interactive request has been waiting more than 30 seconds for over 5 minutes, so interactive pg-connector calls are slow. Check pg_connector_github_governor_paused (a budget pause starves the queue), pg_connector_github_queue_depth and request duration, and daemon.log.jsonl."
+              runbook_id: "pg-connector/github-interactive-slow"
+              sleep_class: "event"
+            exp_labels:
+              rule_uid: pg-conn-github-interactive-slow
+              severity: warning
+
+  - name: an interactive overdue age of exactly 30 and of 29 never fire
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="a"}
+        values: "30x60"
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="b"}
+        values: "29x60"
+    promql_expr_test:
+      - expr: count((max(pg_connector_github_queue_oldest_overdue_seconds{class="interactive"})) > 30)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []
+
+  - name: an age of 31, just over the bar, fires after the for
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "31x60"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github interactive work is falling behind"
+              summary: "pg-connector-github interactive queue has been overdue by more than 30 seconds for over 5 minutes"
+              description: "The oldest overdue interactive request has been waiting more than 30 seconds for over 5 minutes, so interactive pg-connector calls are slow. Check pg_connector_github_governor_paused (a budget pause starves the queue), pg_connector_github_queue_depth and request duration, and daemon.log.jsonl."
+              runbook_id: "pg-connector/github-interactive-slow"
+              sleep_class: "event"
+            exp_labels:
+              rule_uid: pg-conn-github-interactive-slow
+              severity: warning
+
+  - name: a breach shorter than the 5m for never fires
+    interval: 1m
+    input_series:
+      # Over 30 at 0m..3m (4 samples), then drained.
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "120x3 0x60"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []
+
+  - name: a large overdue age on any other class does not fire (interactive class only)
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="invalidated",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5000x60"
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="query",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5000x60"
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="keepalive",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5000x60"
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="fill",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "5000x60"
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "2x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []
+
+  - name: an interactive series fires even beside healthy neighbours of other classes
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="interactive",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "90x60"
+      - series: pg_connector_github_queue_oldest_overdue_seconds{class="fill",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github interactive work is falling behind"
+              summary: "pg-connector-github interactive queue has been overdue by more than 30 seconds for over 5 minutes"
+              description: "The oldest overdue interactive request has been waiting more than 30 seconds for over 5 minutes, so interactive pg-connector calls are slow. Check pg_connector_github_governor_paused (a budget pause starves the queue), pg_connector_github_queue_depth and request duration, and daemon.log.jsonl."
+              runbook_id: "pg-connector/github-interactive-slow"
+              sleep_class: "event"
+            exp_labels:
+              rule_uid: pg-conn-github-interactive-slow
+              severity: warning
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 1m
+    input_series:
+      - series: pg_connector_github_daemon_up{service_name="pg-connector-github",job="pg-connector-github"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-github-interactive-slow
+        exp_alerts: []

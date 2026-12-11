@@ -1,0 +1,138 @@
+# promtool unit tests for the pg-conn-jira-tracked-over alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. Carried over from the Grafana tests with the mechanical mapping of check C7: every expected
+# alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
+#
+# The check renders the rules template at the DEFAULT tracked_set_alert_size, 55, for this file;
+# rule-tests-size-400/pg-conn-jira-tracked-over.test.yaml tests the same rule rendered at a second
+# size. The sum is over ALL classes, so several classes that
+# are each under the bar can together fire it. One gauge sample per 1m scrape; a firing alert
+# carries severity only (`sum` has no `by`).
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a tracked total above 55 held for the 10m for fires with severity warning only, then clears when it falls back
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_tracked_entities{class="summary",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "40x14 20x40"
+      - series: pg_connector_issue_jira_tracked_entities{class="detail",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "20x14 10x40"
+    alert_rule_test:
+      # 60 in total from 0m, pending, not yet through `for`.
+      - eval_time: 9m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira tracked set is over its size"
+              summary: "pg-connector-issue-jira is tracking more than 55 entities"
+              description: "The daemon tracks more than 55 entities across all classes (its configured tracked_set_alert_size) for over 10 minutes, so the set it keeps fresh is larger than the size it was configured and measured for and refreshes cost more Jira calls than planned. See pg_connector_issue_jira_tracked_entities by class for which class is growing."
+              runbook_id: "pg-connector/jira-tracked-over"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-tracked-over
+              severity: warning
+      # 30 in total from 14m on; keepFiringFor 15m holds the alert until about 29m.
+      - eval_time: 40m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+
+  - name: a tracked total of exactly 55 and a healthy 30 never fire
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_tracked_entities{class="summary",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "35x60"
+      - series: pg_connector_issue_jira_tracked_entities{class="detail",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "20x60"
+    promql_expr_test:
+      - expr: count((sum(pg_connector_issue_jira_tracked_entities)) > 55)
+        eval_time: 30m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+
+  - name: a total of 56, just over the bar, fires after the for
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_tracked_entities{class="summary",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "56x60"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira tracked set is over its size"
+              summary: "pg-connector-issue-jira is tracking more than 55 entities"
+              description: "The daemon tracks more than 55 entities across all classes (its configured tracked_set_alert_size) for over 10 minutes, so the set it keeps fresh is larger than the size it was configured and measured for and refreshes cost more Jira calls than planned. See pg_connector_issue_jira_tracked_entities by class for which class is growing."
+              runbook_id: "pg-connector/jira-tracked-over"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-tracked-over
+              severity: warning
+
+  - name: a breach shorter than the 10m for never fires
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_tracked_entities{class="summary",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "80x5 30x60"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+
+  - name: an absent series gives no alert (noDataState is OK for this rule)
+    interval: 1m
+    input_series:
+      - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts: []
+
+  - name: a sleep gap (10m, no scrapes) while over the bar keeps the alert firing through keepFiringFor, inside the gap and after the wake
+    interval: 1m
+    input_series:
+      # 60 tracked from 0m: fires from 10m. The host sleeps from 60m to 70m, the gauges return at 60.
+      - series: pg_connector_issue_jira_tracked_entities{class="summary",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "40x60 _x10 40x30"
+      - series: pg_connector_issue_jira_tracked_entities{class="detail",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "20x60 _x10 20x30"
+    alert_rule_test:
+      - eval_time: 66m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira tracked set is over its size"
+              summary: "pg-connector-issue-jira is tracking more than 55 entities"
+              description: "The daemon tracks more than 55 entities across all classes (its configured tracked_set_alert_size) for over 10 minutes, so the set it keeps fresh is larger than the size it was configured and measured for and refreshes cost more Jira calls than planned. See pg_connector_issue_jira_tracked_entities by class for which class is growing."
+              runbook_id: "pg-connector/jira-tracked-over"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-tracked-over
+              severity: warning
+      - eval_time: 72m
+        alertname: pg-conn-jira-tracked-over
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira tracked set is over its size"
+              summary: "pg-connector-issue-jira is tracking more than 55 entities"
+              description: "The daemon tracks more than 55 entities across all classes (its configured tracked_set_alert_size) for over 10 minutes, so the set it keeps fresh is larger than the size it was configured and measured for and refreshes cost more Jira calls than planned. See pg_connector_issue_jira_tracked_entities by class for which class is growing."
+              runbook_id: "pg-connector/jira-tracked-over"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-conn-jira-tracked-over
+              severity: warning

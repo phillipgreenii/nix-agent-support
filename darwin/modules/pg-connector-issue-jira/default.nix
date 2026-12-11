@@ -60,8 +60,16 @@ in
     # no quota reading to compare against a threshold (see the alert file's
     # header). Surfaces in the SwiftBar menu through pg-connector-alert-grafana
     # with no menubar change (it lists every firing Grafana alert).
-    phillipgreenii.observability.alertRuleFiles = [
-      ../../../packages/pg-connector/grafana/alerting/issue-jira-alerts.yaml
-    ];
+    phillipgreenii.observability = {
+      alertRuleFiles = [
+        ../../../packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml
+      ];
+      lokiRuleFiles = [
+        ../../../packages/pg-connector/alerting/issue-jira/loki-rules.yaml
+      ];
+      alertRunbookDirs = {
+        pg-connector = ../../../packages/pg-connector/alerting/runbooks;
+      };
+    };
   };
 }

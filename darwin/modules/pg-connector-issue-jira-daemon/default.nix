@@ -105,20 +105,21 @@ in
         };
       };
 
-      # Group pg-connector-issue-jira-daemon, folder Work. The old
-      # backend's issue-jira-alerts.yaml is deliberately NOT listed here (its
-      # module still registers it). Listed only while the daemon is deployed
-      # (see the header comment); otherwise the deleteRules file below.
-      alertRuleFiles =
-        if daemonDeployed then
-          [ (alertRender.render trackedSetAlertSize) ]
-        else
-          # Grafana never drops a file-provisioned rule just because its file
-          # disappeared (pg2-susum): while the daemon is not deployed, register
-          # a deleteRules-only file for the daemon rules' uids instead.
-          [
-            ../../../packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml
-          ];
+      # The daemon's rules are native: Prometheus rules over its own metrics (the tracked-over
+      # threshold rendered for the configured size) and four Loki ruler rules over its logs, with their
+      # runbooks. They follow the daemon (daemon-down would fire forever without it). The old
+      # backend's rules are registered by its own module. Grafana keeps only the deleteRules file,
+      # registered always, so it drops the rules it provisioned before the port.
+      alertRuleFiles = [
+        ../../../packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml
+      ];
+      prometheusRuleFiles = lib.mkIf daemonDeployed [ (alertRender.render trackedSetAlertSize) ];
+      lokiRuleFiles = lib.mkIf daemonDeployed [
+        ../../../packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
+      ];
+      alertRunbookDirs = lib.mkIf daemonDeployed {
+        pg-connector = ../../../packages/pg-connector/alerting/runbooks;
+      };
 
       # Same folder title as the alert group ("Work"), so dashboards and
       # alerts converge on one Grafana folder BY TITLE (no folderUid anywhere).

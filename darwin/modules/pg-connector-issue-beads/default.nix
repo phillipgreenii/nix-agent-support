@@ -59,8 +59,16 @@ in
     # are tested with logcli over fixtures by the flake check
     # test-pg-connector-issue-beads-alert-rules. Gated, like the log source, on
     # observability being enabled.
-    phillipgreenii.observability.alertRuleFiles = [
-      ../../../packages/pg-connector/grafana/alerting/issue-beads-alerts.yaml
-    ];
+    phillipgreenii.observability = {
+      alertRuleFiles = [
+        ../../../packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml
+      ];
+      lokiRuleFiles = [
+        ../../../packages/pg-connector/alerting/issue-beads/loki-rules.yaml
+      ];
+      alertRunbookDirs = {
+        pg-connector = ../../../packages/pg-connector/alerting/runbooks;
+      };
+    };
   };
 }

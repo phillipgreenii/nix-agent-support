@@ -354,7 +354,7 @@ excludes that one read and is a lower bound.
 The retired rules file `pr-github-alerts.yaml` (auth failure, sustained `unavailable`, budget under
 `rate_reserve_points`) is gone (bead `pg2-4pfrkm`): the stream ended at the daemon cutover, and
 the deleteRules file that removed the provisioned rules was deleted in Phase 6b. The daemon path is covered by
-`pg-conn-github-unavailable-ratio` in `pg-connector-github-alerts.yaml`. Writing the log is best effort and
+`pg-conn-github-unavailable-ratio` in `alerting/github/loki-rules.yaml`. Writing the log is best effort and
 never changes an op's result.
 
 The `pg-connector-pr-github` PR list is deliberately cheap. Its batched GraphQL search selects the
@@ -470,7 +470,7 @@ call returned: for `list` the deduplicated threads, also when ids-only; for `sho
 single execution's, the figure to compare with `claude.max_turns`, which caps each execution
 separately) and `cost_usd` (sum of `total_cost_usd`). An `is_error` envelope such as
 `error_max_turns` still logs its turns and cost; a call that failed before claude answered logs 0.
-`packages/pg-connector/grafana/alerting/thread-slack-alerts.yaml` alerts on auth failure and sustained
+`packages/pg-connector/alerting/thread-slack/loki-rules.yaml` alerts on auth failure and sustained
 `unavailable`. There is deliberately NO quota alert: the backend reads no Slack rate-limit header or
 `Retry-After` (claude's envelope is decoded for `result`/`is_error`/`num_turns`/`total_cost_usd` only), so it has no quota reading
 to log.
@@ -482,7 +482,7 @@ to log.
 auth-status`'s own state, since that op answers with a well-formed result even for a bad credential)
 and `failure_class` (`auth` for a 401/403 or an `auth_status` of `MISSING`/`UNAUTHENTICATED`/
 `FORBIDDEN`; `rate_limited` when pjira's error text carries an HTTP 429; the wire `error_code` stays
-`unavailable` for a 429). `packages/pg-connector/grafana/alerting/issue-jira-alerts.yaml` alerts on
+`unavailable` for a 429). `packages/pg-connector/alerting/issue-jira/loki-rules.yaml` alerts on
 auth failure, sustained `unavailable` (excluding throttling) and repeated 429s. There is deliberately
 NO remaining-budget alert on THIS (stateless) backend: it reads no Jira quota figure, header or `Retry-After`, so the 429
 itself is the only quota signal it can see. The daemon below does read them (`pjira` conveys them on stderr) and has the

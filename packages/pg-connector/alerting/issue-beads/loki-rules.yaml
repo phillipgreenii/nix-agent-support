@@ -1,0 +1,36 @@
+# the pg-connector-issue-beads backend: native rule file evaluated by the Loki ruler over the structured log of the backend.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/pg-connector/rules/,
+# with the same rule_uid, severity, `for`, keep_firing_for and one-minute group interval (the contract
+# checks C2 and C7 compare them). Each expr is the Grafana query folded with its threshold:
+# `(<query>) <op> <threshold>` for a metric rule, `<count query> > <threshold>` for a log rule.
+# Runbooks: ../runbooks/<name>.md (runbook_id pg-connector/<name>). The Grafana delete file of the
+# backend stays registered, so Grafana drops the rules it provisioned before the port.
+groups:
+  - name: pg-connector-issue-beads-logs
+    interval: 1m
+    rules:
+      - alert: pg-conn-beads-budget-denied
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-beads"} | json | budget_denied > 0 [15m])) > 4'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-beads-budget-denied
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-beads bd budget denying calls"
+          summary: "pg-connector-issue-beads: the bd budget denied at least 5 calls in 15 minutes"
+          description: 'The beads backend answered unavailable (retryable) to at least 5 calls in the last 15 minutes, sustained for 5 minutes, because no bd slot or per-minute window entry was free within the wait bound. Callers poll beads faster than the bd budget admits. Inspect the events with {service_name="pg-connector-issue-beads"} | json | budget_denied > 0 and read op and budget_wait_ms. A sustained rate is the signal that would justify a beads daemon.'
+          runbook_id: "pg-connector/beads-budget-denied"
+          sleep_class: "event"
+      - alert: pg-conn-beads-bd-timeouts
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 [15m])) > 4'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-beads-bd-timeouts
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-beads bd calls timing out"
+          summary: "pg-connector-issue-beads: at least 5 calls had a bd killed at the call deadline in 15 minutes"
+          description: 'At least 5 calls of the beads backend in the last 15 minutes, sustained for 5 minutes, had a bd execution killed by the call deadline. The bd budget limits concurrency, so the dolt server itself is probably saturated or wedged. Inspect the events with {service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 and read op, bd_slowest_argv and bd_slowest_ms.'
+          runbook_id: "pg-connector/beads-bd-timeouts"
+          sleep_class: "event"

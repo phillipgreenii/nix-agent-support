@@ -1,0 +1,60 @@
+# the pg-connector-issue-jira daemon: native rule file evaluated by the Loki ruler over the structured log of the backend.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/pg-connector/rules/,
+# with the same rule_uid, severity, `for`, keep_firing_for and one-minute group interval (the contract
+# checks C2 and C7 compare them). Each expr is the Grafana query folded with its threshold:
+# `(<query>) <op> <threshold>` for a metric rule, `<count query> > <threshold>` for a log rule.
+# Runbooks: ../runbooks/<name>.md (runbook_id pg-connector/<name>). The Grafana delete file of the
+# backend stays registered, so Grafana drops the rules it provisioned before the port.
+groups:
+  - name: pg-connector-issue-jira-daemon-logs
+    interval: 1m
+    rules:
+      - alert: pg-conn-jira-store-aside
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira-daemon"} | json | change=~"store_moved_aside|store_refused" [10m])) > 0'
+        for: 1m
+        labels:
+          rule_uid: pg-conn-jira-store-aside
+          severity: error
+        annotations:
+          title: "pg-connector-issue-jira store moved aside or refused"
+          summary: "pg-connector-issue-jira moved its store aside or refused to start in the last 10 minutes"
+          description: 'The daemon logged store_moved_aside or store_refused in the last 10 minutes: its store was corrupt or unmigratable and was moved aside and recreated (the cache is rebuilt from scratch), or the store schema is newer than this binary (a downgrade) and the daemon refused to start. Inspect the lines with {service_name="pg-connector-issue-jira-daemon"} | json | change=~"store_moved_aside|store_refused" and read the cause, found_version and supported_version fields.'
+          runbook_id: "pg-connector/jira-store-aside"
+          sleep_class: "event"
+      - alert: pg-conn-jira-auth-failing
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira-daemon"} | json | failure_class="auth" | error_code="unauthenticated" [15m])) > 0'
+        for: 1m
+        labels:
+          rule_uid: pg-conn-jira-auth-failing
+          severity: error
+        annotations:
+          title: "pg-connector-issue-jira daemon authentication failing"
+          summary: "pg-connector-issue-jira daemon: Jira rejected the credential within the last 15 minutes"
+          description: 'The pg-connector-issue-jira daemon saw an authentication failure (a 401/403 from Jira, error_code unauthenticated) at least once in the last 15 minutes, so every Jira panel it feeds is empty or stale. Rotate the zr-jira keychain item, then restart the daemon. Inspect the events with {service_name="pg-connector-issue-jira-daemon"} | json | failure_class="auth" and read error.'
+          runbook_id: "pg-connector/jira-auth-failing"
+          sleep_class: "event"
+      - alert: pg-conn-jira-unavailable
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira-daemon"} | json | error_code="unavailable" | failure_class!="rate_limited" [5m])) > 0'
+        for: 10m
+        labels:
+          rule_uid: pg-conn-jira-unavailable
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-jira daemon unavailable"
+          summary: "pg-connector-issue-jira daemon has been failing as unavailable for over 10 minutes"
+          description: 'The pg-connector-issue-jira daemon has answered unavailable (not counting throttling) in every 5 minute window for over 10 minutes -- pjira is missing or failing, or Jira is unreachable or answering 5xx. Inspect the events with {service_name="pg-connector-issue-jira-daemon"} | json | error_code="unavailable" and read error.'
+          runbook_id: "pg-connector/jira-unavailable"
+          sleep_class: "event"
+      - alert: pg-conn-jira-rate-limited
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-jira-daemon"} | json | kind="origin" | failure_class="rate_limited" [10m])) > 2'
+        for: 5m
+        labels:
+          rule_uid: pg-conn-jira-rate-limited
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-jira daemon rate limited"
+          summary: "pg-connector-issue-jira daemon is being rate limited by Jira (HTTP 429)"
+          description: 'Jira answered HTTP 429 to the pg-connector-issue-jira daemon more than twice in the last 10 minutes, sustained for 5 minutes, so Jira panels and attention data are going stale. Something is polling Jira too often. Inspect the events with {service_name="pg-connector-issue-jira-daemon"} | json | failure_class="rate_limited" and read op, purpose and group.'
+          runbook_id: "pg-connector/jira-rate-limited"
+          sleep_class: "event"

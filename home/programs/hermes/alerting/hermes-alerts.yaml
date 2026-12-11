@@ -6,7 +6,7 @@
 # agent/monitoring/gateway_health_export.py). The local collector's prometheusremotewrite exporter
 # runs with translation_strategy UnderscoreEscapingWithoutSuffixes (nix-support-apps,
 # darwin/services/otelcol/config.yaml.nix), the strategy every OTLP metric in these repos arrives
-# under (see packages/pg-connector/grafana/alerting/pg-connector-github-alerts.yaml): dots become
+# under (see packages/pg-connector/alerting/github/rules.yaml): dots become
 # underscores and NO unit suffix or `_total` is added. So the series are
 #   hermes.gateway.up                                 -> hermes_gateway_up
 #   hermes.cron.scheduler.heartbeat_age_seconds       -> hermes_cron_scheduler_heartbeat_age_seconds

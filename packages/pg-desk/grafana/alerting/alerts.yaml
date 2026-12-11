@@ -1500,7 +1500,7 @@ groups:
       # router pause guard of pg-desk-sync-stale, noDataState is OK, and each has a
       # firing, a healthy and an empty-input case under grafana/alerting/rule-tests/.
       # The tracked-set and no-watched-PRs rules read the daemon's metrics and live in
-      # the connector's alert file (pg-connector-github-alerts.yaml). None of these
+      # the connector's native rule file (packages/pg-connector/alerting/github/rules.yaml). None of these
       # uids is registered with the probe in this change (packet P8b-3 does that).
 
       # Hidden PR that is merged or closed and still has an open anchor. A hidden PR (the
