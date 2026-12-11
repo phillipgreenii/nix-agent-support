@@ -47,6 +47,10 @@ Every task's requirements include this section.
   gate or under the flake's `checks`; it runs in an opt-in `integration-checks` attribute
   (`nix build --no-link .#integration-checks.<name>`). Unit tests use a fake `bd`.
 - No task plans or requires a mutation-testing run.
+- What a task and the sections it names do not decide, and no other task or caller depends on, is
+  the implementer's choice (an internal name, the wording of a message, the order in which usage
+  errors are detected). A choice another task or a caller depends on is not: an implementer that
+  finds one undecided stops and reports it instead of choosing.
 - This repository is public. No file here names the employer, a deployment role name, a tracker
   prefix, a deployment path or a bead id. Refer to "the workspace tracker", "the second tracker",
   "the escalation triager", "the split triager" and "the deployment repository".
@@ -218,12 +222,24 @@ flag, an outcome word or an exit code.
 `outcome=partial` (a `bd` write failed); 4 `outcome=not-found` or `outcome=mismatch` (a read-back
 disagrees); 5 `outcome=refused` (a rule of the design forbids the call; the line carries
 `reason=<word>`); 6 `outcome=unregistered` (the type is not registered in the tracker; the line
-carries `runbook=docs/runbooks/beads-custom-issue-types.md`). Every verb checks registration first.
-For a caller of `list` or `pending`, `outcome=unregistered` means that no request can exist in that
-tracker.
+carries `runbook=docs/runbooks/beads-custom-issue-types.md`). Every verb checks its arguments, then
+registration, before any other `bd` call. For a caller of `list` or `pending`,
+`outcome=unregistered` means that no request can exist in that tracker.
 
 **Text inputs.** Each `--<name>-file` flag takes a path, or `-` for stdin (at most one `-` per
 call).
+
+**Required flags and usage errors.** A flag in a verb's row is required unless the row or this
+section calls it optional, gives it a default, or marks it repeatable with `…`. A missing required
+flag, an unknown flag, a value outside a closed vocabulary, a required text file that is missing or
+empty, and a second `-` are `outcome=usage` (exit 2), with no `bd` call made. `--meta` MUST NOT
+name `kind`, `resolution` or `responder`, and MUST NOT repeat a key; either is `outcome=usage`.
+
+**Line conventions.** A `<csv>` value is ids joined by commas with no spaces, and an empty list is
+the empty value (`kept=`). An `<n>` value is a decimal integer. Under `--json` an integer pair is a
+number, a `<csv>` pair is an array of strings, and every other value is a string. `blockers=<n>` on
+`release` counts the bead's blockers whose status is not `closed`. `filed_by` reads `-` on a request
+filed without `--meta filed_by=<v>`; `ask-context` writes none.
 
 | Verb          | Flags (besides the global ones)                                                                                                                                                                                                                                   | Success line                                                                       |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -244,7 +260,7 @@ call).
 | `not-now`     | `--request ID`, `--responder triager\|operator`, `--until <RFC 3339 time ending in Z>`                                                                                                                                                                            | `outcome=deferred id=<id> until=<t>`                                               |
 | `withdraw`    | `--request ID`, `--responder agent\|triager\|operator`, `--reason-file` (optional)                                                                                                                                                                                | `outcome=withdrawn ids=<csv>`                                                      |
 | `cancel-work` | `--bead ID`, `--responder agent\|triager\|operator`, `--reason-file`                                                                                                                                                                                              | `outcome=cancelled bead=<id> withdrawn=<csv> kept=<csv> forced=yes\|no`            |
-| `amend`       | `--request ID`, then either `--append --by filer\|agent\|triager\|operator --heading added-context\|findings\|send-back --text-file`, or `--replace` with the body flags of `file` (`--title-file` optional; the kind does not change)                            | `outcome=amended id=<id> form=append\|replace`                                     |
+| `amend`       | `--request ID`, then either `--append --by filer\|agent\|triager\|operator --heading added-context\|findings --text-file`, or `--replace` with the body flags of `file` (`--title-file` optional; the kind does not change)                                       | `outcome=amended id=<id> form=append\|replace`                                     |
 
 **Labels a caller may pass.** On `file` and `ask-context`, `--label human` and `--label escalated`
 are `outcome=usage` (the rung flag owns them), and `--label attention` is `outcome=usage` unless the
@@ -258,6 +274,18 @@ call also carries `--meta filed_by=conversion`, which only `file` accepts.
 pairs (exit 3), and a complete one adds `kept=<csv>` to its success line. `kept` lists the ids the
 rollback left alone because a responder had already closed them: their responses stand and wait to
 be folded. `stranded` lists the ids the rollback could not withdraw or unlink.
+
+**Failure lines of the other verbs.** A verb that is not a cascade prints
+`outcome=failed stage=<write>` (exit 3) when a `bd` write fails, where `<write>` is `metadata`,
+`close`, `update` or `hand-to-human`, and `outcome=mismatch stage=readback` (exit 4) when a
+read-back disagrees. In both cases it stops, and what it had already written stays: for `respond`
+and `decline` that is the metadata without the close, which a re-run overwrites. The two cascades
+print the pairs of their success line plus `stranded=<csv>`, the ids they could not close:
+`outcome=partial ids=<csv> stranded=<csv>` for `withdraw`, and
+`outcome=partial bead=<id> withdrawn=<csv> kept=<csv> stranded=<csv> forced=no` for `cancel-work`,
+which prints the same line when the bead's own close fails (both exit 3). A cascade that closed
+nothing prints the same pairs under `outcome=failed`. A re-run of either cascade converges: it
+skips what is already closed.
 
 **Listing line forms.**
 
@@ -294,23 +322,25 @@ A required part that is missing or empty is `outcome=usage`.
 ```
 
 `## Reference` holds one line, `Blocks <bead-id>; this request stands alone.`, for each bead blocked
-at filing time. An appended section is `## Added <UTC date> by <who>: <heading word>`; the send-back
-note uses the heading word `send-back`.
+at filing time. An appended section is `## Added <UTC date> by <who>: <heading word>`, with the date
+as `YYYY-MM-DD`. The send-back note uses the heading word `send-back`, which only the `send-back`
+verb writes; a body holds a send-back section when one of its lines has that form with that heading
+word.
 
 **Refusal reasons** (`outcome=refused reason=<word>`):
 
-| Reason                       | When                                                                                                              |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `decline-is-operator-only`   | `decline` with another responder                                                                                  |
-| `already-sent-back`          | `send-back` on a body that already holds a send-back section                                                      |
-| `already-closed`             | `respond`, `decline`, `hand-up`, `send-back`, `not-now`, `amend`, `ask-context` or `withdraw` on a closed request |
-| `open-context-request`       | A close while a context request that blocks the request is open; the line carries `ids=<csv>`                     |
-| `blocks-open-bead`           | `withdraw` on a request that still blocks an open bead                                                            |
-| `not-claimant`               | `release` on a bead another actor holds                                                                           |
-| `not-a-request`              | A `--request` id whose type is not `support-request`                                                              |
-| `not-a-blocker`              | `fold` of a request that does not block the bead                                                                  |
-| `not-closed`, `withdrawn`    | `fold` of a request that has nothing to fold                                                                      |
-| `relative-time`, `past-time` | `not-now` with a time that is not absolute UTC, or not in the future                                              |
+| Reason                       | When                                                                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `decline-is-operator-only`   | `decline` with another responder                                                                                              |
+| `already-sent-back`          | `send-back` on a body that already holds a send-back section                                                                  |
+| `already-closed`             | `respond`, `decline`, `hand-up`, `send-back`, `not-now`, `amend`, `ask-context`, `add-bead` or `withdraw` on a closed request |
+| `open-context-request`       | A close while a context request that blocks the request is open; the line carries `ids=<csv>`                                 |
+| `blocks-open-bead`           | `withdraw` on a request that still blocks an open bead                                                                        |
+| `not-claimant`               | `release` on a bead another actor holds                                                                                       |
+| `not-a-request`              | A `--request` id whose type is not `support-request`                                                                          |
+| `not-a-blocker`              | `fold` of a request that does not block the bead                                                                              |
+| `not-closed`, `withdrawn`    | `fold` of a request that has nothing to fold                                                                                  |
+| `relative-time`, `past-time` | `not-now` with a time that is not absolute UTC, or not in the future                                                          |
 
 ---
 
@@ -334,8 +364,9 @@ note uses the heading word `send-back`.
 
 - Produces: `bd-reconcile-types --bd-dir DIR --type NAME [--type NAME]... [--bd PATH]`. `--bd` names
   the `bd` executable (default: `bd` on `PATH`). First stdout line: `outcome=unchanged types=<csv>`,
-  `outcome=written types=<csv> added=<csv>` or `outcome=warned reason=<word>`. Exit 0 for all three;
-  exit 2 with `outcome=usage` for a bad invocation only.
+  `outcome=written types=<csv> added=<csv>` or `outcome=warned reason=<word>`. `types` is the config
+  value after the run, in its order, and `added` is the declared types the run added to it. Exit 0
+  for all three; exit 2 with `outcome=usage` for a bad invocation only.
 - Produces: `pkgs.bd-reconcile-types`, `checks.<system>.test-bd-reconcile-types`,
   `integration-checks.test-bd-reconcile-types-realbd`.
 
@@ -347,8 +378,9 @@ note uses the heading word `send-back`.
 - It writes only when a declared type is absent from the config value. What it writes is the union,
   in this order with duplicates dropped: the config value's types, the table's types, the declared
   types. It runs `bd -C DIR config set types.custom <csv>` once.
-- After a write it reads both places again and checks that every type present before is still
-  listed; a missing one is `outcome=warned reason=type-lost` with the lost names on stderr.
+- After a write it reads both places again and checks that every type either place listed before
+  the write is in the config value after it; a missing one is `outcome=warned reason=type-lost` with
+  the lost names on stderr.
 - Every failure is a warning: `reason` is one of `bd-missing`, `root-missing`, `read-failed`,
   `write-failed`, `type-lost`. It prints `warning: bd-reconcile-types: <detail>` on stderr and exits 0.
 - It exports `BEADS_DOLT_AUTO_START=0` before its first `bd` call and never starts a server.
@@ -607,7 +639,9 @@ flags and the three outcomes.
   Focus 5).
 - `respond` and `decline` write `resolution` and `responder` with one `bd update --set-metadata`
   call, read them back, and only then run `bd close <id> --reason-file <file> --actor <a>`. A failed
-  or mismatched metadata write leaves the request open (`outcome=failed`, exit 3). An open context
+  metadata write (`outcome=failed stage=metadata`, exit 3) or a read-back that disagrees
+  (`outcome=mismatch stage=readback`, exit 4) leaves the request open, and the close is not
+  attempted. An open context
   request that blocks the request is `outcome=refused reason=open-context-request ids=<csv>`, with
   nothing written.
 - `decline` accepts only `--responder operator`.
@@ -620,9 +654,14 @@ flags and the three outcomes.
   `hand-to-human <id>` with `--backend NAME` when given and with `--bd-dir DIR` otherwise, passing
   each `--also-remove`. It then reads the request's labels back through `bd` (`hand-to-human` does
   not read back under `--backend`) and prints `rung=human` only when `human` is present.
-  `hand-to-human` absent from `PATH` is `outcome=failed stage=hand-to-human`.
+  `hand-to-human` absent from `PATH` is `outcome=failed stage=hand-to-human`. A re-run after an
+  interruption does not append twice: when the body's last appended section is a `findings` section
+  by `triager` holding the same text, the append is skipped.
 - `send-back` refuses a body that already holds a send-back section; otherwise it appends the note
-  and removes `escalated`, `human` and `attention` in one update.
+  and removes `escalated`, `human` and `attention` in one update. That update is ONE `bd update`
+  call carrying the new body and the three label removals, so an interrupted run has written all of
+  it or none of it, and a re-run after a failure finds no send-back section and proceeds (Review
+  Focus 4).
 - `not-now` accepts only a time in RFC 3339 form ending in `Z` that is in the future, runs
   `bd update <id> --defer <t>` and reads `defer_until` back.
 
@@ -658,19 +697,26 @@ flags and the three outcomes.
   `kind`.
 - `add-bead` runs `bd dep add <bead> <request>`, reads the edge back, raises the request's priority
   to the bead's when the bead's number is lower, adds a `## Reference` line, and appends the context
-  when given. On a failure it rolls back the stop as `file` does.
+  when given. On a failure it rolls back the stop as `file` does. A closed request is
+  `reason=already-closed`. When the edge already exists the `bd dep add` is skipped and the rest
+  runs, with the `## Reference` line added only when absent, so a re-run converges.
 - `rollback` is the same best-effort routine as a verb: it closes each `--withdraw` id that is still
   open as `withdrawn`, reports an already closed one under `kept`, and removes the edge from
   `--bead` to each `--unlink` id.
 - "Open bead" means any status other than `closed`.
 - `withdraw` first withdraws, deepest first, the request's own open context requests that block no
   other open bead, then writes `resolution=withdrawn` and the given `responder` and closes the
-  request. It refuses a request that still blocks an open bead.
+  request. It refuses a request that still blocks an open bead. Each context request it retires
+  gets the same `resolution` and `responder`. The text of `--reason-file` is the close reason of
+  every bead the call closes; without it the close reason is the word `withdrawn`.
 - `cancel-work` lists the bead's open support-request blockers; withdraws, by the `withdraw`
   routine, each that blocks no other open bead; then closes the bead with the reason, adding `bd`'s
   force flag only when a request that stays open still blocks it. The line names what was withdrawn
   and what was kept. A re-run after an interruption skips requests that are already closed and
-  finishes the close.
+  finishes the close. A bead that is already closed prints the success line with empty lists and
+  `forced=no`, and writes nothing.
+- The failure lines of `amend`, `withdraw` and `cancel-work` are the ones "The helper's interface"
+  gives under "Failure lines of the other verbs".
 
 - [ ] **Step 1: tests**: `amend --replace` keeps the reference lines and appended sections and
       leaves `kind`; `add-bead` raises the priority only when the bead's is higher; the withdraw
@@ -700,8 +746,8 @@ flags and the three outcomes.
 - Modify: `flake.nix`: `integration-checks.support-request-integration-tests`, modelled on
   `integration-checks.pb-contract-tests` with tag `integration` (`go test -tags integration -count=1 -p 1`)
   and the same gate on test names (at least one `--- PASS: TestRealBD_` line and no
-  `--- SKIP: TestRealBD_` line); `bd`, `hand-to-human` and `bd-reconcile-types` in its test
-  dependencies; and the module's name in `taggedGoLintModules`, with the decision the comment above
+  `--- SKIP: TestRealBD_` line); the built `support-request` (the tests run the binary), `bd`,
+  `hand-to-human` and `bd-reconcile-types` in its test dependencies; and the module's name in `taggedGoLintModules`, with the decision the comment above
   that list asks for
 
 **Interfaces:**
@@ -1508,8 +1554,10 @@ Runs after Task 24, once per tracker.
 - [ ] **Step 2:** file one bead for rollout step 5, blocked by the follow-up for code-written stops:
       remove the conversion command after its last run, and remove the paths that only router code
       reached. Nothing is removed now.
-- [ ] **Step 3:** set the design's status line to implemented, and close the epic, which unblocks
-      the follow-up.
+- [ ] **Step 3:** set the design's status line to implemented. The epic that holds this work closes
+      after its last child does, which unblocks the follow-up: this task's own bead is one of those
+      children, so the session that closes it closes the epic next when no other child is open, and
+      otherwise leaves the epic to whoever closes the last child. It MUST NOT force the close.
 
 ---
 
