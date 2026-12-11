@@ -48,6 +48,9 @@ type fakeGit struct {
 	// statusErr, when set, is returned by every Unsaved and Preserve call
 	// instead of the timeout (a held index.lock, for one).
 	statusErr atomic.Pointer[error]
+	// staleLock models a leftover index.lock: while set, Unsaved and Preserve
+	// fail with ErrStaleLock, and RemoveStaleIndexLock clears it.
+	staleLock atomic.Bool
 	// cleanErr and switchErr, when set, are returned by Clean and Switch
 	// (before they change anything).
 	cleanErr  atomic.Pointer[error]
@@ -419,6 +422,9 @@ func (f *fakeGit) statusTimedOut() error {
 	if p := f.statusErr.Load(); p != nil {
 		return *p
 	}
+	if f.staleLock.Load() {
+		return fmt.Errorf("git add -A: exit 128: index.lock: File exists: %w", gitrun.ErrStaleLock)
+	}
 	if f.timeoutStatus.Load() {
 		return fmt.Errorf("git status --porcelain=v2 -z: %w after 1m0s", gitrun.ErrTimedOut)
 	}
@@ -514,7 +520,9 @@ func (f *fakeGit) Prune(context.Context) error {
 
 func (f *fakeGit) StopFSMonitor(context.Context, string) error { return nil }
 
-func (f *fakeGit) RemoveStaleIndexLock(string, time.Duration) (bool, error) { return false, nil }
+func (f *fakeGit) RemoveStaleIndexLock(string, time.Duration) (bool, error) {
+	return f.staleLock.Swap(false), nil
+}
 
 var _ provision.Provisioner = (*fakeGit)(nil)
 

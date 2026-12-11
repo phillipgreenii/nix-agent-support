@@ -609,6 +609,40 @@ func TestReapBrokenLeasedStillPreserved(t *testing.T) {
 	}
 }
 
+// A broken, once-leased worktree whose only obstacle is a stale index.lock has
+// the lock swept before the preserving git add -A, so the work is preserved
+// and the worktree removed instead of staying broken for ever.
+func TestReapBrokenStaleIndexLockIsSweptBeforePreserve(t *testing.T) {
+	e := newFakeEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	w, _ := e.worktreeOf(rec.ID)
+	e.write(w.Path, "work.txt", "mine\n")
+	e.seed(func(st *state.State) { st.Worktrees[0].Status, st.Worktrees[0].Lease = state.Broken, nil })
+	e.fake.staleLock.Store(true)
+	res := e.mustReap(ReapOptions{})
+	if _, ok := e.worktreeOf(rec.ID); ok || exists(w.Path) || len(res.Removed) != 1 {
+		t.Fatalf("worktree not removed: res=%+v wts=%+v", res, e.state().Worktrees)
+	}
+	if got := e.fake.branchesWithPrefix("pg-gwm/dirty-reaped-"); len(got) == 0 {
+		t.Error("the work was not preserved")
+	}
+}
+
+// A lock the sweep leaves alone (young or non-empty) still makes the reap
+// retry later: the worktree stays broken, not removed.
+func TestReapBrokenHeldIndexLockIsLeftAlone(t *testing.T) {
+	e := newFakeEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	w, _ := e.worktreeOf(rec.ID)
+	e.seed(func(st *state.State) { st.Worktrees[0].Status, st.Worktrees[0].Lease = state.Broken, nil })
+	lockErr := error(fmt.Errorf("git add -A: %w", gitrun.ErrStaleLock))
+	e.fake.statusErr.Store(&lockErr)
+	e.mustReap(ReapOptions{})
+	if got, ok := e.worktreeOf(rec.ID); !ok || !exists(w.Path) || got.Status != state.Broken {
+		t.Fatalf("worktree = ok=%v %+v", ok, got)
+	}
+}
+
 // timeoutStatus makes every unsaved-work check of e time out, as a loaded
 // host does, and returns the number of such checks from now on.
 func (e *env) timeoutStatus() *atomic.Int32 {

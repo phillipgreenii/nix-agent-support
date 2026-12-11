@@ -549,6 +549,12 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 		_ = m.Prov.Unlock(r.ctx, w.Path) // a locked leftover registration blocks the prune
 		return m.Prov.Prune(r.ctx)
 	}
+	// A stale index.lock makes every git command below (the half-removed
+	// check and the preserving git add -A) fail as retry-later, so it is
+	// swept first; the sweep leaves a young or non-empty lock alone.
+	if _, err := m.Prov.RemoveStaleIndexLock(w.Path, m.Cfg.IndexLockStaleAfter.D); err != nil {
+		return err
+	}
 	// A removal that already unlocked the worktree may have been killed
 	// partway: what it deleted is not work, and any work was preserved
 	// before it began, so the retry goes straight to removal.
@@ -568,9 +574,6 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 		if _, err := m.preserveIfNeeded(r.ctx, w); err != nil {
 			return err
 		}
-	}
-	if _, err := m.Prov.RemoveStaleIndexLock(w.Path, m.Cfg.IndexLockStaleAfter.D); err != nil {
-		return err
 	}
 	return m.removeWorktree(r.ctx, w.Path)
 }
