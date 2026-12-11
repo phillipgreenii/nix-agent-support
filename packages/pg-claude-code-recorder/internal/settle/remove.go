@@ -650,6 +650,10 @@ func (s *Settler) findQuarantined(pf pendingFile) string {
 	return ""
 }
 
+// removalStopped is runPending's outcome when a stop ended the sequence between
+// files: the removal stays pending for recovery.
+const removalStopped = "stopped"
+
 // runPending carries the pending list through step 3 and commits "removed". It
 // decides each file's step from the file system (a restart cannot trust the
 // persisted per-file state), so one function serves the first run and recovery.
@@ -659,6 +663,13 @@ func (s *Settler) runPending(ctx context.Context, pl *pendingList, now time.Time
 	cfs := s.cfs()
 	for i := range pl.Files {
 		pf := &pl.Files[i]
+		if i > 0 && s.stopping() {
+			// A stop lands between files: every file so far is fully quarantined or
+			// unlinked and committed, so leaving the removal pending is the state a
+			// crash leaves, and the next start finishes or undoes it (recoverRemoval).
+			// The copier lock is released here instead of after the whole sequence.
+			return removalStopped, nil
+		}
 		st, statErr := lstat(pf.Path)
 		atPath := statErr == nil && st.Ino == pf.Ino && st.Dev == pf.Dev
 		q := s.findQuarantined(*pf)
