@@ -818,6 +818,18 @@
               inherit bashBuilders;
               beads = final.llm-agentsPkgs.beads or llm-agents.packages.${final.stdenv.hostPlatform.system}.beads;
             }).hand-to-human.script;
+          # bd-reconcile-types: registers declared custom bead types in one tracker
+          # by reconciling its types.custom value (every failure is a warning).
+          # Single mkBashScript tool, so -- same rationale as hand-to-human -- it
+          # takes `result.bd-reconcile-types.script` directly. `bd` resolves from
+          # the ambient machine PATH at runtime; the beads package is for the test
+          # check's real-bd throwaway-database fixture only.
+          bd-reconcile-types =
+            (import ./packages/bd-reconcile-types {
+              pkgs = final;
+              inherit bashBuilders;
+              beads = final.llm-agentsPkgs.beads or llm-agents.packages.${final.stdenv.hostPlatform.system}.beads;
+            }).bd-reconcile-types.script;
           # escalation-watchdog (bead pg2-f9x7i): hands beads that stayed
           # `escalated` past a threshold to the operator through hand-to-human,
           # marked stale-escalation. Single mkBashScript tool, so -- same
@@ -21855,6 +21867,13 @@
               bashBuilders = pkgs._agentSupportBashBuilders;
               beads = pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads;
             }).checks
+            # test-bd-reconcile-types. Same one-line idiom as hand-to-human above;
+            # its real-bd file is skipped here (opt-in integration-checks tier).
+            // (import ./packages/bd-reconcile-types {
+              inherit pkgs;
+              bashBuilders = pkgs._agentSupportBashBuilders;
+              beads = pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads;
+            }).checks
             # test-escalation-watchdog (bead pg2-f9x7i). Same one-line idiom as
             # hand-to-human above (real-bd throwaway-DB fixture, plus the real
             # hand-to-human): without this the suite would run in no gate.
@@ -23405,6 +23424,13 @@
             bashBuilders = pkgs._agentSupportBashBuilders;
             beads = pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads;
           }).integration-checks
+          # bd-reconcile-types's real-bd tier (BD_RECONCILE_TYPES_REAL_BD=1), defined in
+          # its own default.nix beside its unit check.
+          // (import ./packages/bd-reconcile-types {
+            inherit pkgs;
+            bashBuilders = pkgs._agentSupportBashBuilders;
+            beads = pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads;
+          }).integration-checks
           # integrate-branch-support's FF-1b pass-reuse tier
           # (INTEGRATE_BRANCH_SUPPORT_REUSE_TESTS=1), defined in its own default.nix
           # beside its unit check.
@@ -23558,6 +23584,10 @@
             # tool) -- re-exported so `nix build .#hand-to-human` resolves via
             # flake.packages.<system>.
             inherit (pkgs) hand-to-human;
+            # bd-reconcile-types is likewise an overlay-only attr (single mkBashScript
+            # tool) -- re-exported so `nix build .#bd-reconcile-types` resolves via
+            # flake.packages.<system>.
+            inherit (pkgs) bd-reconcile-types;
             # escalation-watchdog is likewise an overlay-only attr (single mkBashScript
             # tool) -- re-exported so `nix build .#escalation-watchdog` resolves via
             # flake.packages.<system>.

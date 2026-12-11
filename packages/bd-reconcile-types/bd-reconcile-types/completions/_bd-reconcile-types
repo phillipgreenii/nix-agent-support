@@ -1,0 +1,8 @@
+#compdef bd-reconcile-types
+
+_arguments \
+  '(-h --help)'{-h,--help}'[Show help message]' \
+  '(-v --version)'{-v,--version}'[Show version information]' \
+  '--bd-dir[Tracker root to reconcile]:directory:_files -/' \
+  '*--type[Custom type to declare]:type:' \
+  '--bd[The bd executable]:path:_files'

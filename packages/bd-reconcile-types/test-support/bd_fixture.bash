@@ -1,0 +1,89 @@
+# shellcheck shell=bash
+# Real-bd throwaway-database fixture for bd-reconcile-types's bats suites. A
+# per-module copy of hand-to-human's fixture, minus the handoff-type and
+# create-failure helpers this tool does not use (a shared copy would be a
+# cross-package dependency).
+#
+# ISOLATION INVARIANTS (machine invariant; every one is asserted, not assumed):
+#   - the database lives in a fresh temp dir and is bd EMBEDDED mode
+#     (`bd init -p <prefix>` in a temp dir writes dolt_mode: embedded), so no
+#     dolt server is involved: this file never starts one and never touches
+#     port 25252 or the shared beads-dolt data;
+#   - every BEADS_*/BD_* variable inherited from the caller is dropped, so a
+#     stray BEADS_DIR / server-host variable cannot point bd at the real tracker;
+#   - before ANY bd write a test calls bd_fixture_assert_isolated, which fails
+#     unless `bd where` resolves inside the temp dir and the metadata says
+#     embedded.
+#
+# Every file that loads this helper shares ONE database across its tests
+# (bd_fixture_setup_file), so its tests MUST run serially within the file.
+export BATS_NO_PARALLELIZE_WITHIN_FILE=true
+
+# Real git-commit hooks export GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE and the
+# commit author identity into hook subprocesses; a fixture git or bd call
+# inheriting them would act on the OUTER repo (or stamp the wrong owner).
+scrub_git_env() {
+  unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+  unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
+}
+
+# Drop every inherited bd/beads variable, then pin the two that keep the run
+# local and quiet.
+scrub_bd_env() {
+  local v
+  for v in $(compgen -e); do
+    case "$v" in
+    BEADS_* | BD_*) unset "$v" ;;
+    esac
+  done
+  export BEADS_DOLT_AUTO_START=0
+  export BD_BACKUP_ENABLED=0
+}
+
+bd_fixture_setup_file() {
+  scrub_git_env
+  scrub_bd_env
+  TDIR="$(mktemp -d)"
+  TDIR="$(cd "$TDIR" && pwd -P)"
+  export TDIR
+  export HOME="$TDIR"
+  (cd "$TDIR" && bd init --prefix tst >/dev/null 2>&1)
+  [ -d "$TDIR/.beads" ] || {
+    echo "bd init failed" >&2
+    return 1
+  }
+}
+
+bd_fixture_setup() {
+  scrub_git_env
+  scrub_bd_env
+  export HOME="$TDIR"
+  cd "$TDIR" || return 1
+}
+
+bd_fixture_teardown_file() {
+  # bd's async post-command write can race a bare rm -rf; retry briefly.
+  for _ in 1 2 3 4 5; do
+    rm -rf "$TDIR" 2>/dev/null && return 0
+  done
+  rm -rf "$TDIR"
+}
+
+# bd_fixture_assert_isolated: fail unless the bd the NEXT command would use is
+# the throwaway embedded database inside $TDIR. Call before any bd write.
+bd_fixture_assert_isolated() {
+  local where mode
+  where="$(bd -C "$TDIR" where 2>&1 | head -1)"
+  case "$where" in
+  "$TDIR"/.beads) ;;
+  *)
+    echo "ISOLATION FAILURE: bd where resolved to '$where', not inside $TDIR" >&2
+    return 1
+    ;;
+  esac
+  mode="$(jq -r '.dolt_mode // ""' "$TDIR/.beads/metadata.json")"
+  [ "$mode" = "embedded" ] || {
+    echo "ISOLATION FAILURE: dolt_mode is '$mode', not embedded" >&2
+    return 1
+  }
+}
