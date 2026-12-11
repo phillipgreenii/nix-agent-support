@@ -50,7 +50,7 @@ Every task's requirements include this section.
 - What a task and the sections it names do not decide, and no other task or caller depends on, is
   the implementer's choice (an internal name, the wording of a message, the order in which usage
   errors are detected). A choice another task or a caller depends on is not: an implementer that
-  finds one undecided stops and reports it instead of choosing.
+  finds the plan silent on one stops and reports it instead of choosing.
 - This repository is public. No file here names the employer, a deployment role name, a tracker
   prefix, a deployment path or a bead id. Refer to "the workspace tracker", "the second tracker",
   "the escalation triager", "the split triager" and "the deployment repository".
@@ -1377,10 +1377,10 @@ Filer side.
 
 **Rules:**
 
-- Bead grooming files one `question` per open question, blocking the groomed bead, on the rung it
+- Bead grooming files one `question` for each matter it cannot settle, blocking the groomed bead, on the rung it
   judges; it no longer adds `escalated` to the bead. Its degraded exit is today's `escalated` label,
   under `SR-13`.
-- The phase-plan verifier files its open question with
+- The phase-plan verifier files the matter it cannot settle with
   `support-request file --kind question --rung human --blocks <trigger-bead-id>`. `human` is written
   by the helper, without `attention`. The verifier holds no claim, so `SR-13` does not fit it: its
   degraded exit, when the helper is absent or prints `outcome=unregistered`, is today's
