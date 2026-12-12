@@ -366,6 +366,22 @@ unclassified: 0
 | 5c removal-due, gauge, counts group | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 161         | 160        | 1     | 0          | 0           | -             | -             | 10.27 s (settle package; baseline not re-run) | 34.31 s (settle package; baseline not re-run)  | 15.57 (plain), 14.74 (-race)                                                                |
 | 5d wake, run-lock, shutdown group   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 160         | 157        | 3     | 0          | 0           | -             | -             | 12.13 s (settle package; baseline not re-run) | 39.54 s (settle package; baseline not re-run)  | 23.12 (plain), 26.66 (-race)                                                                |
 | 5e dirty, groups, prefetch group    | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 157         | 149        | 8     | 0          | 0           | -             | -             | 5.65 s (settle package; baseline not re-run)  | 22.77 s (settle package; baseline not re-run)  | 7.81 (plain), 7.45 (-race)                                                                  |
+| 5f doctor, last-seen group          | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 149         | 149        | 0     | 0          | 0           | -             | -             | 10.31 s (settle package; baseline not re-run) | 26.85 s (settle package; baseline not re-run)  | 5.88 (plain), 6.11 (-race)                                                                  |
+
+5f outcome of the 12 rows: none moved, all twelve reclassified to stays real and counted unmoved (moved 0), so
+real_after 149 = 149 - 0 + 0 equals the live census; no test was added or deleted. Reasons: the doctor takes a
+`*store.Store` in `DoctorDeps` and reads the store directly (the doctor is out of scope, and no port serves it), which
+covers TestDoctorRunsFromNarrowDependencies, TestDoctorRollingCycleFromNarrowDependencies,
+TestDoctorReadsLastSeenWithoutRacingTick, TestDoctorCleanWritesResultFileAndGauges, TestBytesPerSliceZeroKeepsTheSynchronousPath,
+TestRollingCycleReplaysTheJournalOnlyEveryJournalEvery, TestRollingCycleStampsTheJournalWhenOnlyOrphanRecordsDiffer and
+TestRollingIdleSliceRunsTheIdleStepOncePerSlice (all real:no-port-read). The last-seen prefetch and the per-file fallback
+read the store through `LastSeenByFile` (the prefetch returns early with no Store), with no port read, so
+TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones and TestLastSeenSkipsLiveAndUnchangedConversations are
+real:no-port-read; TestLastSeenBatchedEqualsPerFileComputation compares the batched read to the per-file SQL oracle and
+TestNewestBatchesUncachedFiles counts the real statements issued (both real:sql-path-compare). Because nothing moved, no test
+file was touched and no in-package test was moved to the external package. Times are the settle package of the unit gate, each
+run alone; the baseline was not re-run back to back (no test or production change, so the run is its own baseline): no change
+shown.
 
 5e outcome of the 11 rows: eight moved, three reclassified to stays real (real:no-port-read) and counted unmoved. Moved:
 the eight dirty_test.go tests (TestDirtyOnAKnownFileAddsExactlyItsSessionWithoutAStoreQuery, TestDirtyOnAnUnknownFileRebuildsOnceThenResolves,
