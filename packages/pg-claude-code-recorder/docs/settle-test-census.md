@@ -134,7 +134,7 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 | soak | 1 |
 | total | 207 |
 
-Real count (live, every test function): 162
+Real count (live, every test function): 161
 
 ### Destination breakdown (baseline rows)
 
@@ -362,6 +362,22 @@ unclassified: 0
 | 4c removal, extract on ports      | 205 (default 142, integration 56, crashsweep 4, lockorder 2, soak 1) | 142       | 168         | 168        | 0     | 0          | 0           | -             | -             | 10.50 s (settle package; baseline not re-run) | not run                                        | 38.56 at the start of the plain run                                                         |
 | 4d Store optional, Tick on ports  | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 168         | 167        | 2     | 0          | 1           | 13            | 13            | 19.32 s (settle package; baseline not re-run) | 80.71 s (settle package; baseline not re-run)  | 46.67 at the start of the -race run (plain run not sampled)                                 |
 | 5a settle group                   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 167         | 162        | 5     | 0          | 0           | -             | -             | 12.28 s (settle package; baseline not re-run) | 78.85 s (settle package; baseline not re-run)  | 17.03 (plain), 18.02 (-race)                                                                |
+| 5b remove group                   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 162         | 161        | 1     | 0          | 0           | -             | -             | 16.90 s (settle package; baseline not re-run) | 63.15 s (settle package; baseline not re-run)  | 17.77 (plain), 18.49 (-race)                                                                |
+
+5b outcome of the 13 rows: one moved, twelve reclassified to stays real and counted unmoved. Moved:
+TestHeldListsStableColumnsAndRemedy (Held reads the stage rows through the StageBook alone; now in the external
+settle_test package over the fake world). Reclassified, with the reason: Remove, the dry run and Where read the
+store directly (the registry-names query, the latest snapshot, the archive pointer, the segment directory have no
+port, and the removal pass of Tick is skipped with no Store), so a fake world cannot run them without hiding a store
+behind a helper. no-port-read: TestRemovalStillRefusesAHashMismatch, TestDryRunReportsSkipsWithCountsByReason,
+TestLiveProcessBlocksRemoval, TestRegistryNamingTheSessionBlocksRemoval,
+TestRemovalOffByDefaultAndTickNeverRemoves, TestWhereBlockedByAndClear. archive-content:
+TestCloneModeRemovalWritesAndVerifiesTheArchiveFromTheClone, TestRemovalKeepsTheDocumentedOrderAndTheBytes.
+claude-dir-snapshot: TestDryRunWorksWhileDisabledAndChangesNothing. os-semantics:
+TestQuarantinedFileCreatesNoPathRecordOrRename, TestRemovalLeavesAnUnrecordedScratchpadFileAndItsDirectory,
+TestRemovalIgnoresAStaleRecordedScratchpadFileThatChanged. real_after 161 = 162 - 1 + 0 equals the live census.
+Times are the settle package of the unit gate, each run alone; the baseline was not re-run back to back, so the
+times show no change.
 
 5a count note: real_before is the previous row's real_after (167) and the live census after the change reads
 real 162 = 167 - 5 + 0, so there is no drift. Moved 5 of the 11 rows of the group: the two
