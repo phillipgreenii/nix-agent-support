@@ -152,3 +152,48 @@ tests:
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning
+
+  # Replay of the post-wake case: the alert is genuinely firing while the host is awake, then the host
+  # sleeps and wakes into sparse self-scrapes (one in 5m, then a dark-wake cadence of one in ten).
+  # The gate must resolve the alert at the first evaluation where the 5m self-scrape sum is below 8:
+  # no alert may be pending or firing at any sparse instant.
+  - name: a firing alert resolves at once when the host sleeps and wakes into sparse self-scrapes
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x120 _x20 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x120 _x20 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9 1 _x9"
+      - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
+        values: "0x240"
+    alert_rule_test:
+      # awake with a stamp 59m old: firing (control, so the empty results below are not vacuous)
+      - eval_time: 59m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder heartbeat is stale"
+              summary: "pg-claude-code-recorder last successful sweep is over 45 minutes old"
+              description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
+              runbook_id: "pg-claude-code-recorder/heartbeat-stale"
+              sleep_class: "staleness"
+              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
+            exp_labels:
+              rule_uid: pg-ccrec-heartbeat-stale
+              severity: warning
+      # during sleep, at the first wake scrape, and while sparse
+      - eval_time: 66m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 70m30s
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
