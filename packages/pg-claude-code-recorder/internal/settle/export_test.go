@@ -1,6 +1,8 @@
 package settle
 
 import (
+	"context"
+	"sort"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
@@ -35,6 +37,25 @@ func SetYieldSlice(s *Settler, d time.Duration) { s.yieldSlice = d }
 
 // AddWaiters adds n to the count of callers queued for the run lock.
 func AddWaiters(s *Settler, n int32) { s.waiters.Add(n) }
+
+// Groups brings the kept file-to-Conversation map up to date the way a pass
+// does and returns the session ids it holds.
+func Groups(s *Settler) ([]string, error) {
+	m, err := s.groups(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// TakeDirtyWait is TakeDirty that also returns the time the group rebuild
+// queued for the run lock.
+func TakeDirtyWait(s *Settler) (map[string]int64, time.Duration) { return s.takeDirty() }
 
 // YieldRun reports whether the holder handed the run lock to a queued caller.
 func YieldRun(s *Settler) bool { return s.yieldRun() }

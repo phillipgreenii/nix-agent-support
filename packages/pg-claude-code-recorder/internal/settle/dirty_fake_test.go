@@ -1,4 +1,4 @@
-package settle
+package settle_test
 
 import (
 	"sync"
@@ -6,25 +6,99 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/settle"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/settle/settletest"
 )
 
+// Moved from the real harness to the fake world: the dirty feed reads only the
+// file directory, so the Settler runs over the fake world with no Store.
+
+const (
+	gSessA = "11111111-1111-4111-8111-111111111111"
+	gSessB = "22222222-2222-4222-8222-222222222222"
+	gSessC = "33333333-3333-4333-8333-333333333333"
+)
+
+// countingDir counts the reads of the file directory.
+type countingDir struct {
+	settle.FileDirectory
+	mu    sync.Mutex
+	reads int
+}
+
+func (c *countingDir) AllFiles() ([]settle.FileRow, error) {
+	c.mu.Lock()
+	c.reads++
+	c.mu.Unlock()
+	return c.FileDirectory.AllFiles()
+}
+
+func (c *countingDir) Reads() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.reads
+}
+
+func (c *countingDir) Reset() {
+	c.mu.Lock()
+	c.reads = 0
+	c.mu.Unlock()
+}
+
+type dirtyEnv struct {
+	t     *testing.T
+	world *settletest.FakeWorld
+	dir   *countingDir
+	s     *settle.Settler
+	obs   *obs.Obs
+	next  int64
+}
+
+func newDirtyEnv(t *testing.T) *dirtyEnv {
+	t.Helper()
+	world := settletest.NewFakeWorld()
+	dir := &countingDir{FileDirectory: world}
+	o := obs.New(nil)
+	s := settle.New(settle.Config{
+		Obs: o, ClaudeDir: "/c", Book: world, Files: dir,
+		Quiet:         &settletest.QuietRecorder{Log: world.Log},
+		ArchiveWriter: &settletest.ArchiveRecorder{Log: world.Log},
+		CopyRemover:   &settletest.RemoverRecorder{Log: world.Log},
+	})
+	return &dirtyEnv{t: t, world: world, dir: dir, s: s, obs: o}
+}
+
+func (e *dirtyEnv) add(mode, path string) int64 {
+	e.next++
+	e.world.PlaceFile("none", settle.FileRow{ID: e.next, Source: "claude-transcript", Mode: mode, State: "ok", Paths: []string{path}})
+	return e.next
+}
+
+// same builds the group map the way a pass does.
+func (e *dirtyEnv) same(step string) {
+	e.t.Helper()
+	if _, err := settle.Groups(e.s); err != nil {
+		e.t.Fatalf("%s: %v", step, err)
+	}
+}
+
 func TestDirtyOnAKnownFileAddsExactlyItsSessionWithoutAStoreQuery(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	a := e.add("append", "/c/projects/p/"+gSessA+".jsonl")
 	e.add("append", "/c/projects/p/"+gSessB+".jsonl")
 	e.same("placed")
 
-	e.cnt.Reset()
+	e.dir.Reset()
 	e.s.Dirty(a, 123)
-	if q := e.cnt.Queries(); q != 0 {
-		t.Fatalf("Dirty on a known file issued %d store queries", q)
+	if q := e.dir.Reads(); q != 0 {
+		t.Fatalf("Dirty on a known file issued %d directory reads", q)
 	}
 	got := e.s.TakeDirty()
 	if len(got) != 1 || got[gSessA] != 123 {
 		t.Fatalf("dirty set %v, want only %s at 123", got, gSessA)
 	}
-	if q := e.cnt.Queries(); q != 0 {
-		t.Fatalf("TakeDirty with nothing unresolved issued %d store queries", q)
+	if q := e.dir.Reads(); q != 0 {
+		t.Fatalf("TakeDirty with nothing unresolved issued %d directory reads", q)
 	}
 	if again := e.s.TakeDirty(); len(again) != 0 {
 		t.Fatalf("set not cleared: %v", again)
@@ -32,29 +106,29 @@ func TestDirtyOnAKnownFileAddsExactlyItsSessionWithoutAStoreQuery(t *testing.T) 
 }
 
 func TestDirtyOnAnUnknownFileRebuildsOnceThenResolves(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	e.add("append", "/c/projects/p/"+gSessA+".jsonl")
 	e.same("start")
 	b := e.add("append", "/c/projects/p/"+gSessB+".jsonl") // not placed yet
 
-	e.cnt.Reset()
+	e.dir.Reset()
 	e.s.Dirty(b, 7)
 	e.s.Dirty(b, 9)
-	if q := e.cnt.Queries(); q != 0 {
-		t.Fatalf("Dirty itself queried the store (%d)", q)
+	if q := e.dir.Reads(); q != 0 {
+		t.Fatalf("Dirty itself read the directory (%d)", q)
 	}
 	got := e.s.TakeDirty()
 	if len(got) != 1 || got[gSessB] != 9 {
 		t.Fatalf("dirty set %v, want %s at 9", got, gSessB)
 	}
-	if e.cnt.Queries() == 0 {
+	if e.dir.Reads() == 0 {
 		t.Fatal("the unknown file did not trigger a groups() read")
 	}
-	// Now known: no more queries.
-	e.cnt.Reset()
+	// Now known: no more reads.
+	e.dir.Reset()
 	e.s.Dirty(b, 11)
-	if q := e.cnt.Queries(); q != 0 {
-		t.Fatalf("a resolved file still queried (%d)", q)
+	if q := e.dir.Reads(); q != 0 {
+		t.Fatalf("a resolved file still read the directory (%d)", q)
 	}
 	if got := e.s.TakeDirty(); got[gSessB] != 11 {
 		t.Fatalf("resolved file: %v", got)
@@ -62,7 +136,7 @@ func TestDirtyOnAnUnknownFileRebuildsOnceThenResolves(t *testing.T) {
 }
 
 func TestDirtyDropsAFileThatBelongsToNoConversation(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	f := e.add("append", "/c/history.jsonl")
 	e.s.Dirty(f, 1)
 	if got := e.s.TakeDirty(); len(got) != 0 {
@@ -71,7 +145,7 @@ func TestDirtyDropsAFileThatBelongsToNoConversation(t *testing.T) {
 }
 
 func TestTenDirtyCallsForOneSessionLeaveOneEntry(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	a1 := e.add("append", "/c/projects/p/"+gSessA+".jsonl")
 	a2 := e.add("snapshot", "/c/projects/p/"+gSessA+"/subagents/x.jsonl")
 	e.same("placed")
@@ -96,11 +170,10 @@ func TestTenDirtyCallsForOneSessionLeaveOneEntry(t *testing.T) {
 }
 
 func TestConcurrentDirtyCallsAreSafe(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	var ids []int64
-	for i, s := range []string{gSessA, gSessB, gSessC} {
+	for _, s := range []string{gSessA, gSessB, gSessC} {
 		ids = append(ids, e.add("append", "/c/projects/p/"+s+".jsonl"))
-		_ = i
 	}
 	e.same("placed")
 	var wg sync.WaitGroup
@@ -125,14 +198,14 @@ func TestConcurrentDirtyCallsAreSafe(t *testing.T) {
 }
 
 func TestFileSessionFollowsAFileThatMovesBetweenConversations(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	f := e.add("append", "/c/projects/p/"+gSessA+".jsonl")
 	e.same("placed")
 	e.s.Dirty(f, 1)
 	if got := e.s.TakeDirty(); got[gSessA] != 1 {
 		t.Fatalf("before the move: %v", got)
 	}
-	e.rename(f, "/c/projects/p/"+gSessA+".jsonl", "/c/projects/p/"+gSessB+".jsonl")
+	e.world.RenamePath(f, "/c/projects/p/"+gSessA+".jsonl", "/c/projects/p/"+gSessB+".jsonl")
 	e.same("moved")
 	e.s.Dirty(f, 2)
 	if got := e.s.TakeDirty(); len(got) != 1 || got[gSessB] != 2 {
@@ -141,7 +214,7 @@ func TestFileSessionFollowsAFileThatMovesBetweenConversations(t *testing.T) {
 }
 
 func TestLiveChangedIsRememberedOnceAndSignals(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	if e.s.TakeLiveChanged() {
 		t.Fatal("live change reported before any")
 	}
@@ -157,33 +230,31 @@ func TestLiveChangedIsRememberedOnceAndSignals(t *testing.T) {
 	}
 }
 
-// ---- every call site of a file-state change feeds the dirty set ----
-
 // The group rebuild TakeDirty does for a file it has not placed queues for the
 // run lock through the same accounting as the other lock takers.
 func TestTakeDirtyRebuildCountsItsRunLockWait(t *testing.T) {
-	e := newGrpEnv(t)
+	e := newDirtyEnv(t)
 	e.add("append", "/c/projects/p/"+gSessA+".jsonl")
 	e.same("start")
 	b := e.add("append", "/c/projects/p/"+gSessB+".jsonl") // not placed yet
 	e.s.Dirty(b, 1)
 
-	e.s.run.Lock()
+	unlock := settle.LockRunWait(e.s, "test_hold")
 	done := make(chan time.Duration)
 	go func() {
-		_, w := e.s.takeDirty()
+		_, w := settle.TakeDirtyWait(e.s)
 		done <- w
 	}()
 	time.Sleep(20 * time.Millisecond)
-	e.s.run.Unlock()
+	unlock()
 	if w := <-done; w < 10*time.Millisecond {
 		t.Fatalf("reported wait %v, want at least the time the lock was held", w)
 	}
 	lbl := map[string]string{"op": "take_dirty"}
-	if n, _ := e.s.cfg.Obs.Reg.Counter(obs.MSettleRunLockWaits, lbl); n != 1 {
+	if n, _ := e.obs.Reg.Counter(obs.MSettleRunLockWaits, lbl); n != 1 {
 		t.Fatalf("take_dirty waits counted %v, want 1", n)
 	}
-	if sec, _ := e.s.cfg.Obs.Reg.Counter(obs.MSettleRunLockWaitSeconds, lbl); sec <= 0 {
+	if sec, _ := e.obs.Reg.Counter(obs.MSettleRunLockWaitSeconds, lbl); sec <= 0 {
 		t.Fatalf("take_dirty wait seconds %v, want > 0", sec)
 	}
 }

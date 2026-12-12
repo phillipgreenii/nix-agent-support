@@ -308,6 +308,17 @@ func (f *FakeWorld) SessionsOfFile(file int64) ([]string, error) {
 	return out, nil
 }
 
+// RenamePath closes the file's path from and opens to, the way a rename of the
+// file on disk does. It is a seeding aid for tests, not a port method.
+func (f *FakeWorld) RenamePath(file int64, from, to string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if ff := f.files[file]; ff != nil {
+		delete(ff.paths, from)
+		ff.paths[to] = true
+	}
+}
+
 // AllFiles returns every placed file with its current paths, in file id order.
 func (f *FakeWorld) AllFiles() ([]settle.FileRow, error) {
 	f.mu.Lock()
