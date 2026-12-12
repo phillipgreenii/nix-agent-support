@@ -134,7 +134,7 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 | soak | 1 |
 | total | 207 |
 
-Real count (live, every test function): 160
+Real count (live, every test function): 157
 
 ### Destination breakdown (baseline rows)
 
@@ -364,6 +364,20 @@ unclassified: 0
 | 5a settle group                     | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 167         | 162        | 5     | 0          | 0           | -             | -             | 12.28 s (settle package; baseline not re-run) | 78.85 s (settle package; baseline not re-run)  | 17.03 (plain), 18.02 (-race)                                                                |
 | 5b remove group                     | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 162         | 161        | 1     | 0          | 0           | -             | -             | 16.90 s (settle package; baseline not re-run) | 63.15 s (settle package; baseline not re-run)  | 17.77 (plain), 18.49 (-race)                                                                |
 | 5c removal-due, gauge, counts group | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 161         | 160        | 1     | 0          | 0           | -             | -             | 10.27 s (settle package; baseline not re-run) | 34.31 s (settle package; baseline not re-run)  | 15.57 (plain), 14.74 (-race)                                                                |
+| 5d wake, run-lock, shutdown group   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 160         | 157        | 3     | 0          | 0           | -             | -             | 12.13 s (settle package; baseline not re-run) | 39.54 s (settle package; baseline not re-run)  | 23.12 (plain), 26.66 (-race)                                                                |
+
+5d outcome of the 9 rows: three moved, six reclassified to stays real (real:no-port-read) and counted unmoved. Moved:
+TestSlowRunLockWaitNamesTheHolder and TestYieldRunOnlyForQueuedCallersAfterTheSlice (the run lock and the yield need no
+ledger read; the unexported lock, yield and waiter members are reached through test-only wrappers in export_test.go),
+and TestTickStopsBetweenConversationsWhenContextDone (a Tick over the fake world with a cancelled and a live Config.Ctx,
+one fake world each), all now in the external settle_test package with no Store. Reclassified, with the reason: the
+first Wake over a fake world panics on the nil Store (refreshRemovalGaugesIfDue and backlogFacts read the store with no
+guard), and Where, Remove and the doctor read the store directly. TestWakeReasonsAreCountedByTheirOwnTrigger,
+TestWakeReportsRunLockWaitInPhases and TestWakeStopsBeforeEvaluatingWhenContextDone call Wake;
+TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld calls Where and Remove; TestRemoveStopsBetweenCandidatesWhenContextDone
+calls Remove and the removal pass; TestDoctorTickStopsWhenContextDone runs the doctor over a real store.
+real_after 157 = 160 - 3 + 0 equals the live census. Times are the settle package of the unit gate, each run alone; the
+baseline was not re-run back to back, so the times show no change.
 
 5c outcome of the 10 rows: one moved, nine reclassified to stays real (real:no-port-read) and counted unmoved.
 Moved: TestReconcileMetersARescuedSession (the reconciliation reads stage rows and counts through the ports; now in

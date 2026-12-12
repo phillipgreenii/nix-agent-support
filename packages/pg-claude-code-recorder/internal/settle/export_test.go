@@ -1,6 +1,10 @@
 package settle
 
-import "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
+import (
+	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
+)
 
 // ChangedSinceSettleFrom exposes changedSinceSettleFrom to the external
 // settle_test package, which cannot build the unexported conversation type: the
@@ -9,3 +13,28 @@ import "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-c
 func ChangedSinceSettleFrom(b StageBook, session string, files []store.File) bool {
 	return changedSinceSettleFrom(b, &conv{session: session, files: files})
 }
+
+// LockRunWait takes the run lock under op the way a request does and returns
+// its release; the external settle_test package cannot reach the unexported
+// lock.
+func LockRunWait(s *Settler, op string) func() {
+	unlock, _ := s.lockRunWait(op)
+	return unlock
+}
+
+// SetSlowRunLockWait sets the wait above which a run-lock wait is logged and
+// returns the value it replaced.
+func SetSlowRunLockWait(d time.Duration) time.Duration {
+	old := slowRunLockWait
+	slowRunLockWait = d
+	return old
+}
+
+// SetYieldSlice sets how long a yielding holder keeps the run lock.
+func SetYieldSlice(s *Settler, d time.Duration) { s.yieldSlice = d }
+
+// AddWaiters adds n to the count of callers queued for the run lock.
+func AddWaiters(s *Settler, n int32) { s.waiters.Add(n) }
+
+// YieldRun reports whether the holder handed the run lock to a queued caller.
+func YieldRun(s *Settler) bool { return s.yieldRun() }

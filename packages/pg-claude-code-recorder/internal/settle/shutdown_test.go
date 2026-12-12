@@ -14,23 +14,6 @@ func (e *env) cancelled() {
 
 func (e *env) running() { e.sett.cfg.Ctx = context.Background() }
 
-// A cancelled root context stops a Tick before its first Conversation; the same
-// Tick with a live context settles it.
-func TestTickStopsBetweenConversationsWhenContextDone(t *testing.T) {
-	e := newEnv(t, false)
-	e.seed(3, 48*time.Hour)
-	e.cancelled()
-	e.tick()
-	if got := e.stage(); got == StageSettled {
-		t.Fatalf("a Tick under a cancelled context still evaluated the Conversation (stage %s)", got)
-	}
-	e.running()
-	e.tick()
-	if got := e.stage(); got != StageSettled {
-		t.Fatalf("stage = %s after an uncancelled Tick, want settled", got)
-	}
-}
-
 // An event-driven Wake examines nothing once the context is done.
 func TestWakeStopsBeforeEvaluatingWhenContextDone(t *testing.T) {
 	e := newEnvWith(t, false, func(e *env) { e.extra = func(c *Config) { c.Mode = ModeEvent } })
