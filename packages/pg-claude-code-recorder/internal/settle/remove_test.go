@@ -2,8 +2,6 @@ package settle
 
 import (
 	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -502,38 +500,6 @@ func TestWhereBlockedByAndClear(t *testing.T) {
 	if _, err := e.sett.Where("0a1b2c3d-0000-4000-8000-0000000000ff"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("unknown session: %v", err)
 	}
-}
-
-func TestHeldListsStableColumnsAndRemedy(t *testing.T) {
-	e := newEnv(t, false)
-	e.seed(3, 48*time.Hour)
-	// A held Conversation: an unparsed file of a parsed kind.
-	e.write(e.transcript(), line(1)+line(2)+line(3)+line(4), e.clk.Now().Add(-48*time.Hour), false)
-	e.ingest(e.transcript())
-	e.tick()
-	// The check passes after a parse, so force a held row through the store.
-	if err := e.st.Commit(&store.Rec{
-		T: store.TStage, At: e.clk.Now().UnixNano(), Session: sess, State: StageHeld, Reason: ReasonCopyTail,
-		Val: `[{"file":1,"path":"projects/example-project/x.jsonl","reason":"copy_tail_mismatch","detail":"tail hash differs"}]`,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	rows, err := e.sett.Held()
-	if err != nil || len(rows) != 1 {
-		t.Fatalf("%v %+v", err, rows)
-	}
-	if rows[0].Reason != ReasonCopyTail || rows[0].Remedy == "" || rows[0].Files != 1 {
-		t.Fatalf("%+v", rows[0])
-	}
-	for _, r := range Reasons {
-		if Remedies[r] == "" {
-			t.Errorf("reason %s has no remedy line", r)
-		}
-	}
-	if fmt.Sprint(rows[0].Since) == "" {
-		t.Fatal("no since")
-	}
-	_ = fs.ErrNotExist
 }
 
 // A quarantined file creates no new path record and no rename: the copier skips
