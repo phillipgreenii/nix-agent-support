@@ -627,6 +627,15 @@ at most 25 tests, which phase 0's classification MAY revise by a plan amendment,
   and `oracle_integration_test.go`.
 - The contract suite's real half, and one thin end-to-end settle per mode (byte and clone) through
   the real store, copier and parser, to prove the adapters wire up.
+- Real archive content and real SQL paths (reconcile of 2026-12-11): a test whose subject is what the
+  real archive writer writes (archive bytes, the clone's private size before and after, the registry
+  versions in the session archive, the order of the archive writes on the recording wrapper), or that
+  compares two real SQL paths, observes the real system and keeps a real store: the fake "proves
+  ordering and the shell's decisions, not the archive's content (the real tier does)". These four
+  census rows are real-tier rows and are reclassified to `stays real` (Phase 5, reclassification):
+  `TestSettleReadsThroughSessionRefEqualTheTextSessionPath`,
+  `TestCloneModeSettleReportsPrivateSizeBeforeAndAfter`, `TestRegistryVersionsGoIntoTheSessionArchive`
+  and `TestSettleOrderOnTheRecordingWrapper`.
 - `lockorder` (`go-deadlock`) and the `soak` and `integration` tagged tests, unchanged. Their
   gates: `crashsweep` runs in `integration-checks.pg-claude-code-recorder-crashsweep-tests`, `soak`
   in `integration-checks.pg-claude-code-recorder-soak` (both on demand, outside `checks`),
@@ -681,7 +690,8 @@ flowchart TD
     P3 --> P4a["Phase 4a: QuietFacts and the evaluate shell on ports"]
     P4a --> P4b["Phase 4b: settle and hold commits, effect ports"]
     P4b --> P4c["Phase 4c: removal, extract and torn-tail commits on ports"]
-    P4c --> P5["Phase 5: migrate tests, one census file group per packet"]
+    P4c --> P4d["Phase 4d: Config.Store optional, Tick, refresh and groups reads on ports"]
+    P4d --> P5["Phase 5: migrate tests, one census file group per packet"]
     P5 --> P6["Phase 6: re-measure, value gate for CopyReader, ADR amendment"]
 ```
 
@@ -704,7 +714,9 @@ flowchart TD
   destination and subject. The scope of the table is the tests present at the phase 0 baseline (the
   190 above): tests that a later packet adds are not rows of it and are accounted for as
   `added` in the Measurements table (see "Measurement per phase"); a later re-run keeps the
-  `destination` and `subject` of each baseline row as phase 0 wrote it. `subject` has a closed set of
+  `destination` and `subject` of each baseline row as phase 0 wrote it, except a row that Phase 5
+  reclassified to `stays real` (the Phase 5 reclassification rule), whose new destination the census
+  keeps. `subject` has a closed set of
   values: `stage-edge`, `decideAfterCheck`, or `-` (not applicable). It is filled by one rule, applied
   after the destination is chosen: a row whose destination is not `core table` gets `-`; for a
   `core table` row the subject is `decideAfterCheck` when the test's closure (as defined in rule 2)
@@ -720,7 +732,8 @@ flowchart TD
   that matches, in this order:
   1. **stays real** if it builds a real store, copier, parser or file system AND its subject is one
      of the "What stays real" categories (durability, crash or reopen, `faults.At`, rapid, real OS
-     semantics, the contract's real half, the two thin end-to-end settles, or a `lockorder`,
+     semantics, the contract's real half, the two thin end-to-end settles, real archive content or
+     real SQL paths, a row that Phase 5 reclassified to `stays real`, or a `lockorder`,
      `soak` or `integration` tagged test);
   2. **already pure** if it builds none of those (no `newEnv`, `newRemoveEnv`, `store.Open`, real
      copier or parser) and is pure by this mechanical test. The scope is ONE set, the test's
@@ -840,7 +853,7 @@ flowchart TD
   `real` is the test function, so a case (a subtest of the suite) that phase 3 adds to the shared
   suite changes `contract_real` and `contract_fake` and never `real_after`.
 
-### Phase 4: `Settler` on ports (three packets, in order)
+### Phase 4: `Settler` on ports (four packets, in order)
 
 `Config.Store` and `Config.Copier` stay as the production wiring, so `serve` and `cmd` are unchanged;
 `Config` gains optional port overrides for tests. Every sub-phase has the same acceptance base: all
@@ -924,8 +937,8 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   `added_real` is 2 and `added_other` is 0 for that test (operator, 2026-12-10: "not using a real store
   is a goal of these changes. if we have to keep a test with a real store in the short term, that is
   acceptable."). No wide `Store` interface with a mock is added, because it would rebuild the
-  dependency this plan removes. The phase 5/6 work MUST convert these two tests to pure fakes (no real
-  store or Copier) once `Config.Store` is optional.
+  dependency this plan removes. Packet 4d converts these two tests to pure fakes (no real store or
+  Copier) once `Config.Store` is optional (operator, 2026-12-10, as above; reconcile of 2026-12-11).
 - **4c, removal and extract.** Move `Remove` and `Extract` onto `CommitRemovalPending`,
   `CommitRemoved`, `CommitExtracting`, the `restore_conflict` `CommitHeld` and `ClearStage` with the
   right `Durability`. Removal and extract reclaim nothing (escalation triage, 2026-12-11), so this packet adds no `covered` loop and no `RemoveCopies` call. The `ArchivedTo` and `Generation` reads of the removal code (`remove.go`) move in
@@ -937,6 +950,45 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   a carve-out, outside the ports, like the `Recover` loop. Acceptance for 4c: `Remove` and `Extract` write durably only
   through `CommitRemovalPending`, `CommitRemoved`, `CommitExtracting`, `CommitHeld` and `ClearStage`,
   except for that one `Extract` journal write, which stays on `s.st.CommitCtx`.
+- **4d, `Config.Store` optional, and the `Tick`, `refresh` and `groups` reads on ports** (reconcile of
+  2026-12-11, after packet 5a found that 9 of its 11 census rows could not reach the fake: `settle.New`
+  builds the `Settler` from a required `*store.Store` (`st: cfg.Store` and `fs: cfg.Store.FS()`), and
+  `Tick`, `refresh`, `groups` and `Recover` read `s.st` directly, so a fake `StageBook` never reaches
+  them; operator, 2026-12-10, verbatim: "not using a real store is a goal of these changes. if we have
+  to keep a test with a real store in the short term, that is acceptable."). This is a production
+  packet and the only one of phase 4 whose purpose is test reach: it lands before any phase 5 move.
+  `Config.Store` becomes optional: with a nil `Store`, `settle.New` builds a `Settler` from `Config.Book`
+  and `Config.Files` (and the `Quiet`, `ArchiveWriter` and `CopyRemover` overrides of 4a and 4b), takes
+  its file system from a `Config` override that the packet adds (the field name is the implementer's
+  choice; a `Settler` built with a `Store` keeps `Store.FS()` as today), builds no `Doctor` and skips the
+  doctor step of `Tick` (the doctor is out of scope and keeps its own `DoctorDeps`). With a `Store` set, behaviour is unchanged.
+  The reads of `New`'s startup stage scan, of `Tick`, of `refresh` and of `groups` go through
+  `StageBook` and `FileDirectory`: the `Stages` reads (the startup scan, `Tick`'s read and `refresh`'s
+  read) and the `CopyOffsets` read of `refresh` use the existing `StageBook` methods; the `AllFiles`
+  and `AllPaths` reads of `groupsFull` become one new `FileDirectory` method, `AllFiles() ([]FileRow,
+error)`, which returns every file with its current paths (`FileRow.Paths`), in file id order; its
+  named caller is `Tick` (through `groupsFull`). `StageBook` stays at 16 methods; `FileDirectory` goes
+  from 2 to 3 of its 4 allowed methods, and the contract suite gains the cases for the new method
+  (adapter, `settletest` fake, real and fake runs, in the same commit group). The `Recover` crash
+  recovery loop (it reads `AllRanges`, `AllFiles` and `SettledOf`) and the raw-SQL `parse_state` read
+  stay on the store, as "What stays real" states, and are skipped when no store is configured (a
+  `Settler` without a `Store` makes `Recover` return nil without reading anything). The packet
+  inventories every other read of the store reachable from `New`, `Tick`, `refresh` and `groups` (the
+  named reads above are the ones the escalation of 2026-12-11 verified; the file tracker of the
+  incremental `groups` path, the per-file last-seen and snapshot reads and `s.st.Dir()` are further
+  store uses on those paths): it adds no port method beyond the one named (Risks 2), so a read that
+  neither an existing `StageBook` method nor `FileDirectory.AllFiles` serves stays on the store, is
+  skipped or takes a stated no-store behaviour when no store is configured, and is listed in the
+  packet's report with the Phase 5 rows it keeps real (Phase 5, rule for a row that cannot drop its
+  real harness). `dirty.go` is not touched (it stays on the store; `Dirty` stays lock-free).
+  Acceptance for 4d: every existing test passes without edits other than the two converted tests below;
+  the tagged tiers pass unchanged; a `Settler` built with no `Store` and the fake world completes a
+  `Tick` over fake ledger reads; the two 4b shell effect-log order tests (the byte settle and the clone
+  settle, `TestSettleShellOrder_Bytes` and `TestSettleShellOrder_Clone`) are converted to pure fakes
+  (no real store and no Copier, every port a `settletest` recorder, no assertion against a real store),
+  so that they stop counting as `added_real`: in 4d's Measurements row they are counted as `moved` 2
+  (they leave the real count), and `real_after = real_before - moved + added_real` holds with
+  `added_real` counting only the tests 4d adds that build a real harness.
 
 ### Phase 5: migrate tests to the fake
 
@@ -944,17 +996,43 @@ a clone settle (and, from 4c, a removal and an extract) is identical before and 
   packet, each packet a commit group: stage transitions through the table tests, ordering through the
   effect log, removal sequencing, wake and counts that need only ledger reads. Tests on the real-tier
   list stay. In-package tests that adopt `settletest` move to the external `settle_test` package (a
-  mechanical move, in its own commit).
+  mechanical move, in its own commit). Phase 5 packets run after packet 4d: a moved test builds its
+  `Settler` through the `Config` overrides of 4a, 4b and 4d (`Book`, `Files`, `Quiet`,
+  `ArchiveWriter`, `CopyRemover`, no `Store`), and the first Phase 5 packet (5a) exports the shared
+  in-package helpers the moved tests need from `package settle` once (or duplicates them once), so
+  later packets reuse them and none redoes the export.
+- **Reclassification (a row that cannot drop its real harness).** A census row of destination
+  `moves to fake` stays in the real harness when, at the moment its Phase 5 packet takes it up, the
+  test still needs a real store, copier, parser or file system: it asserts the real archive writer's
+  content or compares real SQL paths (the four rows named in "What stays real"), or it reaches a read
+  that stays on the store after packet 4d (the `Recover` loop, the raw-SQL `parse_state` read, the
+  reads 4d lists as kept, `dirty.go`, which stays on the store, or the doctor, which is out of scope).
+  The packet MUST NOT move it, and MUST NOT hide an empty or fake-looking store behind a helper to
+  make a census pattern match. It reclassifies the row to `stays real` with a stated reason, by
+  changing that test's class in the census's committed per-test input (to `real:<category>`, the
+  category naming the reason, for example `archive-content` or `no-port-read`) and re-running the
+  census, and it counts the test in its own Measurements row as unmoved (it adds nothing to `moved`),
+  so `real_after = real_before - moved + added_real` still holds. The operator ruling of 2026-12-10
+  allows a real store in the short term. A row whose test can run on the fake after 4d is moved, not
+  reclassified. The final real count that Phase 6 reports includes reclassified rows, and the target
+  of at most 25 real tests is amended by the Phase 6 packet (a plan amendment) when they exceed it.
+- The `real_before` of the first Phase 5 packet is the `real_after` of the last Phase 4 row of the
+  Measurements table (the 4d row), never a re-count from memory; when a re-run of the census shows a
+  different number than that row (a test added to the package since), the packet writes the drift and
+  its cause in its row.
 - Acceptance: each packet states its before and after counts from the census; no test is deleted
   without a stated replacement; tests that move keep their intent and name or are renamed in a
-  separate commit.
+  separate commit; each row that did not move is listed with its reclassification reason.
 
 ### Phase 6: re-measure, value gate, record
 
 - Re-run the census and timing. Decide from the numbers whether a `CopyReader` port (for `check`,
   `extract`, `hashCopy`) is worth adding; if so it is a separate follow-up plan, not part of this one.
-- Update the `settle` package comment and amend ADR 0123's "No such fake exists yet" sentence to
-  point at the first fake, in one commit.
+- Update the `settle` package comment (the `// Package settle` comment, wherever the package
+  declares it) and amend ADR 0123's "No such fake exists yet" sentence (it spans two lines of the ADR
+  text, and the ADR's later statement that a fake store is a future cost is checked for staleness
+  too) to point at the first fake, in one commit. This edit does not read the re-measurement, so
+  the two Phase 6 packets MAY land in either order after phase 5.
 - Acceptance: the final measurement table is filled in; the ADR text is accurate.
 
 ## Measurement per phase
@@ -1008,15 +1086,16 @@ however many subtests or table rows it has): a test moved to a table row or the 
 moved test, and a test that is split into several counts as one moved plus the new ones in the
 total. The packet report cites the row; it does not restate the numbers anywhere else.
 
-| Phase | Count reported                                                                | Expected direction                                        |
-| ----- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 0     | 190 total (127 unit tier), real count by census                               | baseline, no change                                       |
-| 1     | table rows added; `real_after = real_before - moved`                          | real count falls by exactly the moved tests               |
-| 2     | `contract_real`; `real_after = real_before + added_real`                      | total up by the suite only; real count up by `added_real` |
-| 3     | `contract_real` and `contract_fake`; `real_after = real_before`               | total up slightly; real count unchanged                   |
-| 4a-4c | real count unchanged (no test edits); recorded operation list identical       | no change; the order check is exact                       |
-| 5     | per packet `real_after = real_before - moved`; final count against the target | falls packet by packet                                    |
-| 6     | final census, final times, ratio to the same-day baseline                     | at most 25 real tests, or an amendment                    |
+| Phase | Count reported                                                                                                            | Expected direction                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 0     | 190 total (127 unit tier), real count by census                                                                           | baseline, no change                                        |
+| 1     | table rows added; `real_after = real_before - moved`                                                                      | real count falls by exactly the moved tests                |
+| 2     | `contract_real`; `real_after = real_before + added_real`                                                                  | total up by the suite only; real count up by `added_real`  |
+| 3     | `contract_real` and `contract_fake`; `real_after = real_before`                                                           | total up slightly; real count unchanged                    |
+| 4a-4c | real count unchanged (no test edits); recorded operation list identical                                                   | no change; the order check is exact                        |
+| 4d    | the two 4b order tests leave the real count (`moved` 2); `real_after = real_before - moved + added_real`                  | real count falls by 2 plus any added test that is not real |
+| 5     | per packet `real_after = real_before - moved + added_real`; reclassified rows are unmoved; final count against the target | falls packet by packet, less the reclassified rows         |
+| 6     | final census, final times, ratio to the same-day baseline                                                                 | at most 25 real tests, or an amendment                     |
 
 ## Validation per phase
 
@@ -1024,7 +1103,7 @@ From `packages/pg-claude-code-recorder`, niced and in the background:
 `go test -p 4 ./internal/settle/... ./internal/serve/... ./internal/store/... ./internal/copier/...`,
 the same with `-race`, `go vet ./...`, `go vet -tags integration ./...`, and the tagged tiers
 (`integration`, `crashsweep` and `lockorder`; the `faults.At` tests run inside the `crashsweep` and `integration` gates, and there is no separate faults gate) after each of phases
-2, 4a, 4b, 4c and 5, each through its own gate named in "What stays real". Pre-commit hooks pass on
+2, 4a, 4b, 4c, 4d and 5, each through its own gate named in "What stays real". Pre-commit hooks pass on
 the changed files. The tagged tiers MUST NOT be pulled into the unit gate.
 
 ## Invariants every phase MUST preserve
