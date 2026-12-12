@@ -127,14 +127,14 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 142 |
+| default | 144 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 205 |
+| total | 207 |
 
-Real count (live, every test function): 168
+Real count (live, every test function): 167
 
 ### Destination breakdown (baseline rows)
 
@@ -360,6 +360,15 @@ unclassified: 0
 | 4b-i effect adapters, check, hold | 199 (default 136, integration 56, crashsweep 4, lockorder 2, soak 1) | 136       | 161         | 161        | 0     | 0          | 2           | -             | -             | 9.23 s (settle package; baseline not re-run)  | 26.22 s (settle package; baseline not re-run)  | about 64 at the start of the -race run (plain run not recorded)                             |
 | 4b-ii WriteArchive, settle shell  | 205 (default 142, integration 56, crashsweep 4, lockorder 2, soak 1) | 142       | 161         | 168        | 0     | 2          | 0           | -             | -             | 28.08 s (settle package; baseline not re-run) | 76.42 s (settle package; baseline not re-run)  | about 120 (host load named in the dispatch; not sampled at the start of the runs)           |
 | 4c removal, extract on ports      | 205 (default 142, integration 56, crashsweep 4, lockorder 2, soak 1) | 142       | 168         | 168        | 0     | 0          | 0           | -             | -             | 10.50 s (settle package; baseline not re-run) | not run                                        | 38.56 at the start of the plain run                                                         |
+| 4d Store optional, Tick on ports  | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 168         | 167        | 2     | 0          | 1           | 13            | 13            | 19.32 s (settle package; baseline not re-run) | 80.71 s (settle package; baseline not re-run)  | 46.67 at the start of the -race run (plain run not sampled)                                 |
+
+4d count note: real_before is the previous row's real_after (168), but the live census of this packet's
+starting tree already read real 169 and default 143: a later fix commit added one real unit-tier test
+(`remove_stop_test.go`) after the 4c row. The packet converts TestSettleShellOrder_Bytes and
+TestSettleShellOrder_Clone to pure fakes (moved 2) and adds one fake test, TestTickWithNoStoreReadsTheFakeLedger
+(added_other 1, added_real 0); the live census after the change is real 167 = 169 - 2, so real_after is the
+live figure and real_before - moved + added_real (166) does not equal it only because of that earlier drift.
+contract_real and contract_fake are 13 each: the two new AllFiles cases join the 11 of the 3 row.
 
 4b-ii count note: real_before is the previous row's real_after (161), but the live census of this
 packet's starting tree (HEAD before the change, run with -stdout) already read default 140, total 203
