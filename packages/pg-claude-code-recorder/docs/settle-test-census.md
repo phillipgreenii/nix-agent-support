@@ -367,6 +367,24 @@ unclassified: 0
 | 5d wake, run-lock, shutdown group   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 160         | 157        | 3     | 0          | 0           | -             | -             | 12.13 s (settle package; baseline not re-run) | 39.54 s (settle package; baseline not re-run)  | 23.12 (plain), 26.66 (-race)                                                                |
 | 5e dirty, groups, prefetch group    | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 157         | 149        | 8     | 0          | 0           | -             | -             | 5.65 s (settle package; baseline not re-run)  | 22.77 s (settle package; baseline not re-run)  | 7.81 (plain), 7.45 (-race)                                                                  |
 | 5f doctor, last-seen group          | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 149         | 149        | 0     | 0          | 0           | -             | -             | 10.31 s (settle package; baseline not re-run) | 26.85 s (settle package; baseline not re-run)  | 5.88 (plain), 6.11 (-race)                                                                  |
+| 6 final census and timing           | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 149         | 149        | 0     | 0          | 0           | -             | -             | 5.81 s (settle package; baseline not re-run)  | 22.37 s (settle package; baseline not re-run)  | 6.75 (plain), 7.19 (-race)                                                                  |
+
+6 outcome and CopyReader decision: the census command left the file unchanged, so the live counts are the 5f
+counts (real 149 = 149 - 0 + 0; total 207, default 144; destination breakdown of the 190 baseline rows: stays real 79,
+already pure 32, moves to core table 13, moves to fake 66, unclassified 0). No test or production file changed in this
+packet. The real count of 149 is above the design's target of at most 25 real tests, so a plan amendment of that target is
+needed: 66 of the 149 are rows the census subjects file labels as real subjects, of which 34 are `real:no-port-read`
+(reads the store directly, with no port serving it), and the remainder are the "What stays real" categories (os-semantics,
+archive-content, durability, crash-reopen, sql-path-compare, claude-dir-snapshot, thin end-to-end) plus the integration,
+crashsweep, lockorder and soak tagged tests. The settle package ran 5.81 s plain and 22.37 s with `-race`, one run at a
+time, each at a 1-minute load average near 7 (the load was low). Against the historical phase 0 times (10.14 s and
+58.25 s) that is 0.57 and 0.38, but the phase 0 code was not re-run back to back (no baseline tree was rebuilt in this
+packet), so the wall-time ratio is context only and is reported as "no change shown" for this packet; the count is the
+primary measure. Decision: a `CopyReader` port for `check`, `extract` and `hashCopy` is NOT worth adding. Reasons from the
+numbers: the settle package already runs in under 6 s plain and 23 s under `-race`; the tests still real are held there by
+direct store reads (34 `no-port-read` rows) and real-system content, none of which a copier read port would move; and a
+port would serve only the copier-reading paths, which the census does not show as a remaining cost. Revisit only if a later
+census shows real tests whose only reason to stay real is a copier read.
 
 5f outcome of the 12 rows: none moved, all twelve reclassified to stays real and counted unmoved (moved 0), so
 real_after 149 = 149 - 0 + 0 equals the live census; no test was added or deleted. Reasons: the doctor takes a
