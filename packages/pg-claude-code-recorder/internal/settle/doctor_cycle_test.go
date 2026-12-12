@@ -96,6 +96,62 @@ func TestCycleDueAtWeekdayAnchor(t *testing.T) {
 	}
 }
 
+// A cycle that started late on a Sunday (23:54 local, 14h long) must be due the
+// whole next Sunday, including a tick at 00:05, and not on other days.
+func TestCycleDueAtWeekdayAnchorLateStart(t *testing.T) {
+	sunday := time.Sunday
+	week := 7 * 24 * time.Hour
+	loc := time.FixedZone("EST", -5*3600)
+	start := time.Date(2026, 12, 6, 23, 54, 0, 0, loc)
+	dur := 14 * time.Hour
+	end := start.Add(dur)
+	for _, tc := range []struct {
+		name string
+		now  time.Time
+		want bool
+	}{
+		{"same Sunday after start", time.Date(2026, 12, 6, 23, 59, 0, 0, loc), false},
+		{"Saturday", time.Date(2026, 12, 12, 23, 59, 0, 0, loc), false},
+		{"next Sunday 00:05", time.Date(2026, 12, 13, 0, 5, 0, 0, loc), true},
+		{"next Sunday noon", time.Date(2026, 12, 13, 12, 0, 0, 0, loc), true},
+		{"next Sunday 23:59", time.Date(2026, 12, 13, 23, 59, 0, 0, loc), true},
+		{"Monday after", time.Date(2026, 12, 14, 0, 5, 0, 0, loc), false},
+	} {
+		if got := cycleDueAt(week, end.UnixNano(), int64(dur), tc.now, &sunday); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// Walk many weeks with ticks every minute that land up to one minute late and a
+// host that wakes at a different time each Sunday (including 23:58 and 23:59):
+// every Sunday gets a start.
+func TestCycleDueAtWeekdayAnchorNoSkippedSunday(t *testing.T) {
+	sunday := time.Sunday
+	week := 7 * 24 * time.Hour
+	loc := time.FixedZone("EST", -5*3600)
+	dur := 14 * time.Hour
+	end := time.Date(2026, 12, 6, 23, 54, 0, 0, loc).Add(dur) // first cycle starts late on a Sunday
+	wake := []time.Duration{0, 23*time.Hour + 58*time.Minute, 6 * time.Hour, 23*time.Hour + 59*time.Minute, 12 * time.Hour, time.Minute, 20 * time.Hour}
+	firstSunday := time.Date(2026, 12, 13, 0, 0, 0, 0, loc)
+	for i := 0; i < 26; i++ {
+		day := firstSunday.AddDate(0, 0, 7*i)
+		tick := day.Add(wake[i%len(wake)])
+		var started time.Time
+		for ; tick.Weekday() == time.Sunday; tick = tick.Add(time.Minute) {
+			if cycleDueAt(week, end.UnixNano(), int64(dur), tick, &sunday) {
+				started = tick
+				break
+			}
+		}
+		if started.IsZero() {
+			t.Fatalf("week %d: Sunday %v skipped", i, day)
+		}
+		dur = time.Duration(10+i%8) * time.Hour
+		end = started.Add(dur)
+	}
+}
+
 func TestJournalDueOnlyEveryJournalEvery(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	for _, c := range []struct {

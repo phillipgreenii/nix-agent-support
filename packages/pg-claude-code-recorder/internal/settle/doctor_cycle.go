@@ -9,7 +9,11 @@ import "time"
 // at least. A disabled interval (<= 0) is never due; an unknown last end is
 // always due. A non-nil weekday further restricts a start to that day of the
 // week (now's own location), so the first cycle after a restart waits for the
-// next such day and later cycles land on it again.
+// next such day and later cycles land on it again. On that day the cycle is due
+// all day, not only after the previous start plus interval: once the previous
+// cycle started on an earlier calendar day and at least interval minus one day
+// ago, a late start on the previous anchor day never leaves a window of minutes
+// (and so never drops a week).
 func cycleDueAt(interval time.Duration, lastEndNS, lastDurationNS int64, now time.Time, weekday *time.Weekday) bool {
 	if interval <= 0 {
 		return false
@@ -24,5 +28,14 @@ func cycleDueAt(interval time.Duration, lastEndNS, lastDurationNS int64, now tim
 	if expected < minExpectedCycle {
 		expected = minExpectedCycle
 	}
-	return now.Sub(time.Unix(0, lastEndNS)) >= interval-expected
+	if now.Sub(time.Unix(0, lastEndNS)) >= interval-expected {
+		return true
+	}
+	if weekday == nil {
+		return false
+	}
+	start := time.Unix(0, lastEndNS-lastDurationNS)
+	y, m, d := now.Date()
+	midnight := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	return start.Before(midnight) && now.Sub(start) >= interval-24*time.Hour
 }
