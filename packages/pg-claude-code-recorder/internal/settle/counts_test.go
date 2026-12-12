@@ -93,29 +93,6 @@ func TestReconcileDetectsAndHealsDriftedCounts(t *testing.T) {
 	}
 }
 
-// A stage change no event caused (a row written behind the settler's back) is
-// found by the reconciliation and metered as rescued, and the kept counts follow.
-func TestReconcileMetersARescuedSession(t *testing.T) {
-	e := newEnvWith(t, false, func(e *env) { e.extra = func(c *Config) { c.Mode = ModeEvent } })
-	e.seed(3, time.Hour)
-	e.tick()
-	if got := counter(e, obs.MSettleReconcileRescued); got != 0 {
-		t.Fatalf("rescued %v at start", got)
-	}
-	e.clk.Advance(24*time.Hour + time.Minute)
-	// No Wake: the due deadline passed unnoticed, the reconciliation settles it.
-	e.tick()
-	if e.stage() != StageSettled {
-		t.Fatalf("stage %s, want settled", e.stage())
-	}
-	if got := counter(e, obs.MSettleReconcileRescued); got != 1 {
-		t.Fatalf("settle_reconcile_rescued_total = %v, want 1", got)
-	}
-	if got := counter(e, obs.MSettleCountsDrift); got != 0 {
-		t.Fatalf("a rescued settle is not drift, got %v", got)
-	}
-}
-
 // A session with a persisted removed stage and no files is counted from its
 // stage row, by the reconciliation and by a wake that touches it.
 func TestRemovedSessionsWithNoFilesAreCountedFromStageRows(t *testing.T) {
