@@ -65,6 +65,10 @@ type Parser struct {
 
 	run sync.Mutex // one parse at a time
 
+	// parseFilesHook, when set, replaces parseFiles in DrainUntil (a test seam
+	// that injects a failure the store cannot be made to produce on demand).
+	parseFilesHook func(ids []int64, stop <-chan struct{}) (int, error)
+
 	// slow keeps the slowest files of a ParseAll (steps.go).
 	slow slowest
 	// lineSeq counts the lines inserted, for the statement sampling.
@@ -206,7 +210,10 @@ func (p *Parser) Drain() error { return p.DrainUntil(nil) }
 // stopped pass returns ErrParseStopped with every file it was given put back
 // into the pending set. A file that was already parsed to its end is a no-op
 // the next time, and an unparsed byte stays behind its parse offset for the
-// next start. A nil stop never fires.
+// next start. A nil stop never fires. A pass that fails because the database
+// was busy puts its files back as well, so a quiet file's unparsed tail is
+// retried at the next wake-up; any other failure leaves them out, so a file
+// that always fails is not retried (and re-logged) on every wake-up.
 func (p *Parser) DrainUntil(stop <-chan struct{}) error {
 	p.drain.Lock()
 	defer p.drain.Unlock()
@@ -218,8 +225,12 @@ func (p *Parser) DrainUntil(stop <-chan struct{}) error {
 	p.pending = map[int64]bool{}
 	p.pmu.Unlock()
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	_, err := p.parseFiles(ids, stop)
-	if errors.Is(err, ErrParseStopped) {
+	parse := p.parseFiles
+	if p.parseFilesHook != nil {
+		parse = p.parseFilesHook
+	}
+	_, err := parse(ids, stop)
+	if errors.Is(err, ErrParseStopped) || store.IsBusy(err) {
 		p.pmu.Lock()
 		for _, id := range ids {
 			p.pending[id] = true
