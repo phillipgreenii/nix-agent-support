@@ -8,7 +8,7 @@
 # A test absent from this file has no judgement: it must be already pure (rule 2) or is a tagged
 # test that builds a real harness (rule 1 by its tag), else the census lists it as unclassified.
 TestArchiveFlushFailureRefusesRemovalAsDurabilityBarrier	real:durability
-TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall	ledger-effects
+TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall	real:no-port-read
 TestChangedSinceSettleSnapshotFilesReadNoGeneration	ledger-effects
 TestChangedSinceSettleStoreErrorOrderingDifference	ledger-effects
 TestReconcileDetectsAndHealsDriftedCounts	real:no-port-read
@@ -32,8 +32,8 @@ TestRollingCycleStampsTheJournalWhenOnlyOrphanRecordsDiffer	ledger-effects
 TestRollingIdleSliceRunsTheIdleStepOncePerSlice	ledger-effects
 TestDoctorCleanWritesResultFileAndGauges	ledger-effects
 TestDoctorSeesAJournalThatDisagreesWithTheIndex	real:durability
-TestGroupsIncrementalEqualsFullRebuildAcrossChanges	ledger-effects
-TestGroupsRebuildsFullyWhenTheTrackerReportsFull	ledger-effects
+TestGroupsIncrementalEqualsFullRebuildAcrossChanges	real:no-port-read
+TestGroupsRebuildsFullyWhenTheTrackerReportsFull	real:no-port-read
 TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones	ledger-effects
 TestLastSeenBatchedEqualsPerFileComputation	ledger-effects
 TestLastSeenSkipsLiveAndUnchangedConversations	ledger-effects
