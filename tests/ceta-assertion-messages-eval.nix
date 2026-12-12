@@ -65,12 +65,12 @@ let
 
   # Source guard: an interpolated "...Problem <arg>" not wrapped in toString.
   src = builtins.readFile modulePath;
-  bare = lib.filter (l: builtins.match ".*\\$\\{[a-zA-Z]+Problem [a-z]+\\}.*" l != null) (
+  bare = lib.filter (l: builtins.match ".*[$][{][a-zA-Z]+Problem [a-z]+[}].*" l != null) (
     lib.splitString "\n" src
   );
   stripped = builtins.replaceStrings [ "toString (" ] [ "(" ] src;
   strippedBare = lib.filter (
-    l: builtins.match ".*\\$\\{\\([a-zA-Z]+Problem [a-z]+\\)\\}.*" l != null
+    l: builtins.match ".*[$][{]\\([a-zA-Z]+Problem [a-z]+\\)[}].*" l != null
   ) (lib.splitString "\n" stripped);
 in
 {
