@@ -80,6 +80,11 @@ type Provisioner interface {
 	// olderThan and reports whether it did. The manager calls it before
 	// every Switch and Clean while it holds the operation hold.
 	RemoveStaleIndexLock(dir string, olderThan time.Duration) (bool, error)
+	// RemovePrivateHooks deletes the worktree's private pg-hooks bundle
+	// (<worktree git-dir>/pg-hooks) and reports whether one existed. A
+	// worktree git-dir outlives a lease, so a bundle built during one would
+	// otherwise freeze the hook set of every later lease.
+	RemovePrivateHooks(dir string) (bool, error)
 }
 
 var (

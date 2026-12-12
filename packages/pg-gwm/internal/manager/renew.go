@@ -246,8 +246,16 @@ func (m *Manager) Release(ctx context.Context, k LeaseKey) (Record, error) {
 	if err := lk.Commit(); err != nil {
 		return Record{}, err
 	}
+	// The lease is over, so a pg-hooks bundle built for it must not reach the
+	// next lease of this worktree. A failure leaves the reclaim's own removal
+	// (which runs before the worktree is kept) as the backstop.
+	var details map[string]any
+	if _, err := m.Prov.RemovePrivateHooks(w.Path); err != nil {
+		details = map[string]any{"private_hooks_error": err.Error()}
+	}
 	m.event(state.Event{
 		Kind: "release", WorktreeID: w.ID, LeaseID: le.ID, Name: le.Name, Owner: le.Owner, Outcome: "ok",
+		Details: details,
 	})
 	rec := m.record(*w, m.headOf(ctx, w.Path))
 	// The record of a released worktree no longer carries the lease; the

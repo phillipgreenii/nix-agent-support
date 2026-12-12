@@ -182,6 +182,7 @@ func Run(t *testing.T, newProv func(t *testing.T, repo *gitfixture.Repo) provisi
 		{"prune", testPrune},
 		{"stop fsmonitor", testStopFSMonitor},
 		{"stale index lock", testStaleIndexLock},
+		{"private hooks", testRemovePrivateHooks},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { c.fn(t, newEnv(t, newProv)) })
@@ -561,6 +562,41 @@ func testStopFSMonitor(t *testing.T, e *env) {
 	// No daemon runs in a fresh worktree: "not running" is success.
 	if err := e.p.StopFSMonitor(t.Context(), dir); err != nil {
 		t.Fatalf("StopFSMonitor with no daemon: %v", err)
+	}
+}
+
+// testRemovePrivateHooks: a worktree's private pg-hooks bundle lives in its
+// own git directory; removing it leaves the shared bundle in the common git
+// directory and the worktree itself untouched.
+func testRemovePrivateHooks(t *testing.T, e *env) {
+	dir := e.create("wt1")
+	gitDir := e.git(dir, "rev-parse", "--absolute-git-dir")
+	common := e.git(dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	private := filepath.Join(gitDir, "pg-hooks")
+	shared := filepath.Join(common, "pg-hooks")
+	if gitDir == common {
+		t.Fatalf("worktree git dir %s is the common dir", gitDir)
+	}
+
+	if removed, err := e.p.RemovePrivateHooks(dir); err != nil || removed {
+		t.Fatalf("no bundle: removed=%v err=%v", removed, err)
+	}
+	e.write(private, "bundle/current", "private\n")
+	e.write(shared, "bundle/current", "shared\n")
+	if removed, err := e.p.RemovePrivateHooks(dir); err != nil || !removed {
+		t.Fatalf("private bundle: removed=%v err=%v", removed, err)
+	}
+	if e.exists(private) {
+		t.Error("the private bundle survived")
+	}
+	if !e.exists(filepath.Join(shared, "bundle", "current")) {
+		t.Error("the shared bundle was removed")
+	}
+	if !e.exists(filepath.Join(dir, ".git")) {
+		t.Error("the worktree was damaged")
+	}
+	if removed, err := e.p.RemovePrivateHooks(dir); err != nil || removed {
+		t.Fatalf("second removal: removed=%v err=%v", removed, err)
 	}
 }
 

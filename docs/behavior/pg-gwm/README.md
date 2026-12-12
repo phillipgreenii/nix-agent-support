@@ -154,6 +154,18 @@ reaper's own setting, `reaper.intervalSeconds` (default 600 seconds, `INV-GWM-32
 A fixed pool of four is `reuse-reclaimed-worktrees = true` with `min = max = 4`. With reuse off, `max`
 is only an upper limit: every lease gets a fresh worktree, and there are never too many.
 
+## Private pg-hooks bundle
+
+A worktree's git directory survives release and every later lease of the same worktree, so a private
+pg-hooks bundle (`<worktree git-dir>/pg-hooks`, built with `install-pre-commit-hooks --private`) would
+otherwise freeze the hook set of every later lease. The manager therefore removes it: `release` removes
+it when the lease ends, and a reclaim that keeps the worktree for reuse removes it again before the
+worktree is switched and handed to the next lease (a reclaim that removes the worktree deletes it with
+the git directory). The next lease of that worktree then runs the shared bundle in the git common
+directory. A requester MUST NOT need to remove a private bundle itself, and cannot under the tool
+approver's refusal to write under `.git/`; a bundle it needs again after a release it rebuilds in its
+next lease.
+
 ## The docs
 
 | Doc                                              | Covers                                                                                                          |

@@ -129,6 +129,12 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 	}
 	if gitErr == nil {
 		if keep {
+			// Before the switch, whose post-checkout hook would use it.
+			_, gitErr = m.Prov.RemovePrivateHooks(snap.Path)
+		}
+	}
+	if gitErr == nil {
+		if keep {
 			gitErr = m.Prov.Switch(ctx, snap.Path, provision.BranchSpec{Detach: true}, m.Cfg.ReuseHookPolicy != "skip")
 		} else {
 			gitErr = m.removeWorktree(ctx, snap.Path)

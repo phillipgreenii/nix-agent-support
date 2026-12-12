@@ -524,6 +524,8 @@ func (f *fakeGit) RemoveStaleIndexLock(string, time.Duration) (bool, error) {
 	return f.staleLock.Swap(false), nil
 }
 
+func (f *fakeGit) RemovePrivateHooks(string) (bool, error) { return false, nil }
+
 var _ provision.Provisioner = (*fakeGit)(nil)
 
 // newFakeRepo is one fake repository under a fresh temporary directory: its

@@ -436,6 +436,25 @@ func (w *Worktree) RemoveStaleIndexLock(dir string, olderThan time.Duration) (bo
 	return true, nil
 }
 
+// RemovePrivateHooks deletes dir's private pg-hooks bundle, the pg-hooks
+// directory inside its own git directory, and reports whether one existed.
+func (w *Worktree) RemovePrivateHooks(dir string) (bool, error) {
+	gd, err := worktreeGitDir(dir)
+	if err != nil {
+		return false, err
+	}
+	bundle := filepath.Join(gd, "pg-hooks")
+	if _, err := os.Lstat(bundle); errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	if err := os.RemoveAll(bundle); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // worktreeGitDir resolves dir's own git directory from its .git entry: the
 // directory itself, or the target of a "gitdir:" file.
 func worktreeGitDir(dir string) (string, error) {
