@@ -353,7 +353,9 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 		s.transition(session, s.priorStage(session, to), to)
 		s.noteSession(c, to, row)
 	}
-	s.refreshRemovalGaugesIfDue(ctx, s.gcache, live, now)
+	if s.st != nil { // the removal gauges read the store directly: skipped with none, as Tick does
+		s.refreshRemovalGaugesIfDue(ctx, s.gcache, live, now)
+	}
 	s.publishGauges(now)
 	s.publishNext()
 	lap(&ph.Refresh)

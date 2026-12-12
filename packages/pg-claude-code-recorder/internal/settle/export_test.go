@@ -59,3 +59,14 @@ func TakeDirtyWait(s *Settler) (map[string]int64, time.Duration) { return s.take
 
 // YieldRun reports whether the holder handed the run lock to a queued caller.
 func YieldRun(s *Settler) bool { return s.yieldRun() }
+
+// AddKeptCount adds n to the kept count of a stage, corrupting it the way a
+// missed transition would, so a test can watch the reconciliation heal it.
+func AddKeptCount(s *Settler, stage string, n int) {
+	s.mu.Lock()
+	s.gauges.n[stage] += n
+	s.mu.Unlock()
+}
+
+// KeptCounts returns a copy of the kept stage counts.
+func KeptCounts(s *Settler) map[string]int { return s.keptCounts() }

@@ -127,14 +127,14 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 144 |
+| default | 145 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 207 |
+| total | 208 |
 
-Real count (live, every test function): 149
+Real count (live, every test function): 146
 
 ### Destination breakdown (baseline rows)
 
@@ -400,6 +400,14 @@ TestNewestBatchesUncachedFiles counts the real statements issued (both real:sql-
 file was touched and no in-package test was moved to the external package. Times are the settle package of the unit gate, each
 run alone; the baseline was not re-run back to back (no test or production change, so the run is its own baseline): no change
 shown.
+
+Wake store guard follow-up: Wake now skips refreshRemovalGaugesIfDue when the Settler has no Store, as Tick does,
+so a Wake over a fake world no longer panics. The three 5c/5d rows that were reclassified only for that panic moved
+to the external settle_test package over the fake world (TestWakeKeepsTheStageGaugesCurrent,
+TestReconcileDetectsAndHealsDriftedCounts, TestRemovedSessionsWithNoFilesAreCountedFromStageRows; the drift test
+reaches the kept counts through the test-only AddKeptCount and KeptCounts wrappers), and one fake test pins the
+guard (TestWakeWithNoStoreSkipsTheRemovalGaugeRefresh). Live census: real 149 - 3 = 146, default 144 + 1 = 145. The
+other Wake-based rows still need the removal pass or the removal-gauge refresh and stay real.
 
 5e outcome of the 11 rows: eight moved, three reclassified to stays real (real:no-port-read) and counted unmoved. Moved:
 the eight dirty_test.go tests (TestDirtyOnAKnownFileAddsExactlyItsSessionWithoutAStoreQuery, TestDirtyOnAnUnknownFileRebuildsOnceThenResolves,
