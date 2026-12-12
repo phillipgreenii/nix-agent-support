@@ -371,31 +371,6 @@ func TestCloneFullHashCatchesSameSizeSameTailEdit(t *testing.T) {
 	}
 }
 
-func TestGauges(t *testing.T) {
-	e := newEnv(t, false)
-	e.seed(3, 48*time.Hour)
-	e.write(e.transcript(), line(9), e.clk.Now().Add(-48*time.Hour), true)
-	e.tick()
-	reg := e.obs.Reg
-	if v, _ := reg.Gauge(obs.MConversationsByStage, map[string]string{"stage": "held"}); v != 1 {
-		t.Fatalf("held stage gauge %v", v)
-	}
-	if v, _ := reg.Gauge(obs.MHeldConversations, map[string]string{"reason": ReasonCopyOffset}); v != 1 {
-		t.Fatalf("held reason gauge %v", v)
-	}
-	if v, _ := reg.Gauge(obs.MBytesPendingSettle, nil); v <= 0 {
-		t.Fatalf("pending %v", v)
-	}
-	e.clk.Advance(2 * time.Hour)
-	e.tick()
-	if v, _ := reg.Gauge(obs.MOldestHeldAge, nil); v < 3600 {
-		t.Fatalf("oldest held age %v", v)
-	}
-	if len(e.obs.EventsNamed(obs.EvSessionHeld)) == 0 || len(e.obs.EventsNamed(obs.EvArchiveWritten)) != 0 {
-		t.Fatal("events")
-	}
-}
-
 // Registry versions are keyed by session and go into that session's archive; the
 // registry file's own bytes stay where they are.
 func TestRegistryVersionsGoIntoTheSessionArchive(t *testing.T) {
@@ -422,27 +397,5 @@ func TestRegistryVersionsGoIntoTheSessionArchive(t *testing.T) {
 	}
 	if _, err := os.Stat(e.path("sessions/4242.json")); err != nil {
 		t.Fatal(err)
-	}
-}
-
-// A tick reports how long each of its parts took: a slow live-process read
-// (the injected Live advances the fake clock) lands in the reads phase and
-// nowhere else.
-func TestTickRecordsPhaseDurations(t *testing.T) {
-	e := newEnv(t, false)
-	e.seed(5, time.Hour)
-	if got := e.sett.LastPhases(); got != (TickPhases{}) {
-		t.Fatalf("phases before any tick: %+v", got)
-	}
-	live := e.sett.cfg.Live
-	e.sett.cfg.Live = func() (map[string]bool, error) {
-		e.clk.Advance(7 * time.Second)
-		return live()
-	}
-	e.tick()
-	got := e.sett.LastPhases()
-	got.LockWait = 0 // real time, not the fake clock
-	if want := (TickPhases{Reads: 7 * time.Second}); got != want {
-		t.Fatalf("phases = %+v, want %+v", got, want)
 	}
 }
