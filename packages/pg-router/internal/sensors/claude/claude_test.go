@@ -239,6 +239,38 @@ func TestUnknownCases(t *testing.T) {
 	}
 }
 
+// A stale snapshot at the floor with resets_at ahead keeps answering (the
+// window cannot recover before it resets); a stale one below the floor, or one
+// whose window has reset, stays "no reading" as before.
+func TestStaleCaptureHeldWhileWindowExhausted(t *testing.T) {
+	r := now.Add(30 * time.Minute) // window 4.5h elapsed, e=0.9
+	cases := []struct {
+		name  string
+		b     []byte
+		level string // "" = no reading
+	}{
+		{"exhausted usage, 2h old", doc(win(100, r), nil, ts(-2*time.Hour)), "TIGHT"},
+		{"floor usage, 16m old", doc(win(96, r), nil, ts(-16*time.Minute)), "TIGHT"},
+		{"below floor, stale", doc(win(90, r), nil, ts(-2*time.Hour)), ""},
+		{"floored, window reset (unknown as before)", doc(win(100, now.Add(-time.Minute)), nil, ts(-2*time.Hour)), ""},
+		{"floored, capture predates window", doc(win(100, r), nil, ts(-6*time.Hour)), ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			obs, _, err := measure(t, New(), cmdruntest.Out(string(c.b)), Resource5h)
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch {
+			case c.level == "" && len(obs) != 0:
+				t.Errorf("want no reading, got %+v", obs)
+			case c.level != "" && (len(obs) != 1 || obs[0].Level != c.level):
+				t.Errorf("want %s, got %+v", c.level, obs)
+			}
+		})
+	}
+}
+
 // The live account reports only five_hour (no seven_day): claude_5h answers and
 // claude_week is "no reading" with the reason on stderr and no error, so the
 // router reads claude_week as unknown.

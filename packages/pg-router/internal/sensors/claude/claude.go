@@ -14,7 +14,9 @@
 //
 // "No reading" is the ABSENCE of an answer line for a window (the router reads
 // it as unknown, the best level): an absent window key, an absent used_pct, a
-// missing, future, too old or too early captured_at. When resets_at is absent
+// missing, future, too old or too early captured_at (a captured_at older than
+// max_age is still read when used_pct is at or above the floor and resets_at is
+// in the future, because the window cannot recover before it resets). When resets_at is absent
 // only the floor applies. A failed pa-monitor call writes the cause to stderr
 // and exits 3 (the router keeps the last level); a successful call with no
 // readable window exits 0 with no lines (EmptyOK).
@@ -300,10 +302,15 @@ func (s *Sensor) observe(resource string, cfg Window, win *WindowJSON, capturedR
 			resets, hasResets = t, true
 		}
 	}
+	// A snapshot at or above the floor whose window has not reset stays valid
+	// past max_age: usage in a window never falls before resets_at, and the
+	// snapshot is refreshed only by Claude turns, which stop while the window
+	// is exhausted.
+	heldFloor := hasResets && resets.After(now) && *win.UsedPct/100 >= s.FloorU
 	switch {
 	case captured.After(now):
 		return levels.Observation{}, "captured_at is in the future"
-	case now.Sub(captured) > s.MaxAge:
+	case now.Sub(captured) > s.MaxAge && !heldFloor:
 		return levels.Observation{}, "captured_at is older than " + s.MaxAge.String()
 	case hasResets && captured.Before(resets.Add(-cfg.W)):
 		return levels.Observation{}, "captured_at is earlier than resets_at minus the window length"

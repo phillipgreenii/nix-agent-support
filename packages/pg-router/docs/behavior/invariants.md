@@ -876,6 +876,11 @@ A sensor is a level source. It reuses the event-source transport: a **pull** is 
   resource except credentials, which read the worst level; a gating clause (`>= OK`) on a best-unknown
   resource whose sensor never answers therefore **admits** (fail-open) — for example `claude_week`, whose
   sensor has no reading while the account reports no `seven_day` window (the 5-hour pacing resource still gates).
+  The claude sensor **MUST NOT** let an exhausted window read as unknown while it lasts: a snapshot
+  whose `used_pct` is at or above the floor (default 95) and whose `resets_at` is still in the future
+  keeps answering (TIGHT or worse) after its `captured_at` passes `max_age`, because the snapshot is
+  refreshed only by Claude turns, which stop while the window is exhausted, and usage cannot fall
+  before the window resets; once `resets_at` passes, the stale snapshot is "no reading" again.
   Validation **MUST** reject an unknown
   resource or level and an empty allowed set, and **SHOULD** warn on a clause naming a resource with
   no sensor on this machine; documentation prefers `>=` and `<=`. A role's query is polled when ANY
