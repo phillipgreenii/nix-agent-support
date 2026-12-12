@@ -134,7 +134,7 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 | soak | 1 |
 | total | 207 |
 
-Real count (live, every test function): 157
+Real count (live, every test function): 149
 
 ### Destination breakdown (baseline rows)
 
@@ -365,6 +365,20 @@ unclassified: 0
 | 5b remove group                     | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 162         | 161        | 1     | 0          | 0           | -             | -             | 16.90 s (settle package; baseline not re-run) | 63.15 s (settle package; baseline not re-run)  | 17.77 (plain), 18.49 (-race)                                                                |
 | 5c removal-due, gauge, counts group | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 161         | 160        | 1     | 0          | 0           | -             | -             | 10.27 s (settle package; baseline not re-run) | 34.31 s (settle package; baseline not re-run)  | 15.57 (plain), 14.74 (-race)                                                                |
 | 5d wake, run-lock, shutdown group   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 160         | 157        | 3     | 0          | 0           | -             | -             | 12.13 s (settle package; baseline not re-run) | 39.54 s (settle package; baseline not re-run)  | 23.12 (plain), 26.66 (-race)                                                                |
+| 5e dirty, groups, prefetch group    | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 157         | 149        | 8     | 0          | 0           | -             | -             | 5.65 s (settle package; baseline not re-run)  | 22.77 s (settle package; baseline not re-run)  | 7.81 (plain), 7.45 (-race)                                                                  |
+
+5e outcome of the 11 rows: eight moved, three reclassified to stays real (real:no-port-read) and counted unmoved. Moved:
+the eight dirty_test.go tests (TestDirtyOnAKnownFileAddsExactlyItsSessionWithoutAStoreQuery, TestDirtyOnAnUnknownFileRebuildsOnceThenResolves,
+TestDirtyDropsAFileThatBelongsToNoConversation, TestTenDirtyCallsForOneSessionLeaveOneEntry, TestConcurrentDirtyCallsAreSafe,
+TestFileSessionFollowsAFileThatMovesBetweenConversations, TestLiveChangedIsRememberedOnceAndSignals and
+TestTakeDirtyRebuildCountsItsRunLockWait), now in the external settle_test package over the fake world with no Store; the
+store query counter became a count of FileDirectory.AllFiles reads, and the rename uses a new FakeWorld.RenamePath seeding aid
+(not a port method). Reclassified, with the reason: TestGroupsIncrementalEqualsFullRebuildAcrossChanges and
+TestGroupsRebuildsFullyWhenTheTrackerReportsFull exercise the store's FileTracker and the incremental store read, which a
+fake world with no Store does not have (every fake call rebuilds in full); TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall
+counts real read transactions of prefetchBlockerReads, which reads the store directly. real_after 149 = 157 - 8 + 0 equals the
+live census. Times are the settle package of the unit gate, each run alone; the baseline was not re-run back to back, so
+the times show no change.
 
 5d outcome of the 9 rows: three moved, six reclassified to stays real (real:no-port-read) and counted unmoved. Moved:
 TestSlowRunLockWaitNamesTheHolder and TestYieldRunOnlyForQueuedCallersAfterTheSlice (the run lock and the yield need no
