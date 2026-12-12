@@ -59,6 +59,9 @@ The readers this module serves, and the only ones the alert port cleanup keeps:
 - the `registeredRuleUIDs` and signals-registration flake checks
   (`test-pg-claude-code-recorder-signals-registration`, `test-pg-gwm-alert-rules`)
 - the metrics test of `packages/pg-gwm` (`internal/metrics/grafana_test.go`)
+- pg-connector `internal/cli/thread_slack_alert_rule_test.go` (it reads the native
+  `packages/pg-connector/alerting/thread-slack/loki-rules.yaml`; every consumer of the
+  pg-connector module carries `packages/alert-rules` too, because the pg-connector go.mod replaces it)
 
 A consumer module adds `replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules => ../alert-rules`
 and carries `packages/alert-rules` in its test fileset.

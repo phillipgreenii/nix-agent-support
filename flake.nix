@@ -1687,7 +1687,6 @@
                 "claude-transcript"
                 "pg-failsig"
                 "alert-rules"
-                "pg-connector"
                 "pg-task-focus"
                 "pg-keep-awake"
                 "pg-assistants"
@@ -1706,8 +1705,6 @@
               taggedGoLintModules = [
                 "pb"
                 "claude-extended-tool-approver"
-                # 75 `//go:build`-tagged files (contract/integration/smoke/hostile).
-                "pg-connector"
                 # pg-keep-awake: internal/integration is `integration`-tagged.
                 "pg-keep-awake"
                 # pg-task-focus: the node and real-serve-process tests are `integration`-tagged.
@@ -1722,6 +1719,18 @@
               # packages/ so every replaced sibling lives in one store tree, and
               # pass modRoot. Filesets mirror each module's own default.nix.
               patternBGoLints = [
+                # pg-connector: go.mod replaces ../alert-rules (the thread-slack alert rule test).
+                (goLint {
+                  module = "pg-connector";
+                  modRoot = "pg-connector";
+                  src = lib.fileset.toSource {
+                    root = ./packages;
+                    fileset = lib.fileset.unions [
+                      ./packages/pg-connector
+                      ./packages/alert-rules
+                    ];
+                  };
+                })
                 (goLint {
                   module = "pg-origin-guard";
                   modRoot = "pg-origin-guard";
@@ -1827,6 +1836,7 @@
                       ./packages/ccpool-probe
                       # the published client package (go.mod replace)
                       ./packages/pg-connector
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -1839,6 +1849,7 @@
                       ./packages/pg-rescue
                       # the published client package (go.mod replace)
                       ./packages/pg-connector
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -1854,6 +1865,7 @@
                       ./packages/pg-desk/pkg/deskapi
                       # the published pg-connector client package (go.mod replace)
                       ./packages/pg-connector
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -1898,6 +1910,18 @@
               # src/modRoot as patternBGoLints
               # above so the tagged check lints the identical module tree.
               patternBTaggedGoLints = [
+                # pg-connector: 75 `//go:build`-tagged files (contract/integration/smoke/hostile).
+                (goLintTagged {
+                  module = "pg-connector";
+                  modRoot = "pg-connector";
+                  src = lib.fileset.toSource {
+                    root = ./packages;
+                    fileset = lib.fileset.unions [
+                      ./packages/pg-connector
+                      ./packages/alert-rules
+                    ];
+                  };
+                })
                 # pg-rescue: internal/integration is `integration`-tagged.
                 (goLintTagged {
                   module = "pg-rescue";
@@ -1907,6 +1931,7 @@
                     fileset = lib.fileset.unions [
                       ./packages/pg-rescue
                       ./packages/pg-connector
+                      ./packages/alert-rules
                     ];
                   };
                 })
@@ -2028,6 +2053,16 @@
               # module's go.mod and pkg/deskapi (golden files included) beside it,
               # and decodes pg-connector answers with that package's published
               # client (go.mod replace => ../pg-connector).
+              # pg-connector's whole module (every cmd/ and pkg/ tree) plus the shared
+              # alert rule reader its go.mod replaces (the thread-slack alert rule
+              # test reads its rule file through it), at their relative positions.
+              pgConnectorSrc = lib.fileset.toSource {
+                root = ./packages;
+                fileset = lib.fileset.unions [
+                  ./packages/pg-connector
+                  ./packages/alert-rules
+                ];
+              };
               pgDeciderSrc = lib.fileset.toSource {
                 root = ./packages;
                 fileset = lib.fileset.unions [
@@ -2036,6 +2071,7 @@
                   ./packages/pg-desk/pkg/deskapi
                   # the published pg-connector client package (go.mod replace)
                   ./packages/pg-connector
+                  ./packages/alert-rules
                 ];
               };
               memberGoTests =
@@ -8625,6 +8661,7 @@
                   fileset = lib.fileset.unions [
                     ./packages/pg-rescue
                     ./packages/pg-connector
+                    ./packages/alert-rules
                   ];
                 };
                 modRoot = "pg-rescue";
@@ -8641,6 +8678,7 @@
                   fileset = lib.fileset.unions [
                     ./packages/work-report
                     ./packages/pg-connector
+                    ./packages/alert-rules
                     ./packages/pg-sqlite
                   ];
                 };
@@ -9751,6 +9789,7 @@
                   fileset = lib.fileset.unions [
                     ./packages/ccpool-probe
                     ./packages/pg-connector
+                    ./packages/alert-rules
                   ];
                 };
                 modRoot = "ccpool-probe";
@@ -9782,6 +9821,7 @@
                   fileset = lib.fileset.unions [
                     ./packages/pg-rescue
                     ./packages/pg-connector
+                    ./packages/alert-rules
                   ];
                 };
                 modRoot = "pg-rescue";
@@ -9882,7 +9922,9 @@
                 # pg2-pla9d.2 (mkGoApp's doCheck = false default) none of the
                 # pg-connector package derivations runs tests, so this check is
                 # the module's ONLY nix-side unit test gate.
-                src = ./packages/pg-connector;
+                # Rooted at packages/ (Pattern B) because go.mod replaces ../alert-rules.
+                src = pgConnectorSrc;
+                modRoot = "pg-connector";
                 gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
                 testDeps = [
                   pkgs.bash
@@ -9909,7 +9951,8 @@
               pg-connector-issue-jira-real-pjira-tests =
                 (pkgs._agentSupportGoBuilders.mkGoTest {
                   pname = "pg-connector-issue-jira-real-pjira-tests";
-                  src = ./packages/pg-connector;
+                  src = pgConnectorSrc;
+                  modRoot = "pg-connector";
                   gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
                   testDeps = [ phillipgreenii-nix-base.packages.${system}.pjira ];
                 }).overrideAttrs
@@ -9954,7 +9997,8 @@
               pg-connector-integration-tests-gating =
                 (pkgs._agentSupportGoBuilders.mkGoTest {
                   pname = "pg-connector-integration-tests-gating";
-                  src = ./packages/pg-connector;
+                  src = pgConnectorSrc;
+                  modRoot = "pg-connector";
                   gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
                 }).overrideAttrs
                   (_: {
@@ -10005,7 +10049,8 @@
               pg-connector-second-registration =
                 (pkgs._agentSupportGoBuilders.mkGoTest {
                   pname = "pg-connector-second-registration";
-                  src = ./packages/pg-connector;
+                  src = pgConnectorSrc;
+                  modRoot = "pg-connector";
                   gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
                 }).overrideAttrs
                   (_: {
@@ -10053,7 +10098,8 @@
               pg-connector-load-test-gating =
                 (pkgs._agentSupportGoBuilders.mkGoTest {
                   pname = "pg-connector-load-test-gating";
-                  src = ./packages/pg-connector;
+                  src = pgConnectorSrc;
+                  modRoot = "pg-connector";
                   gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
                 }).overrideAttrs
                   (_: {
@@ -10444,6 +10490,7 @@
                   fileset = lib.fileset.unions [
                     ./packages/work-report
                     ./packages/pg-connector
+                    ./packages/alert-rules
                     ./packages/pg-sqlite
                   ];
                 };
@@ -10610,6 +10657,7 @@
                       (lib.fileset.difference ./packages/pg-router ./packages/pg-router/docs)
                       ./packages/ccpool
                       ./packages/pg-connector
+                      ./packages/alert-rules
                       ./packages/claude-transcript
                     ];
                   };
@@ -22914,6 +22962,7 @@
                   fileset = lib.fileset.unions [
                     ./packages/pg-rescue
                     ./packages/pg-connector
+                    ./packages/alert-rules
                   ];
                 };
                 modRoot = "pg-rescue";
@@ -22995,7 +23044,14 @@
             pg-connector-integration-tests =
               (pkgs._agentSupportGoBuilders.mkGoTest {
                 pname = "pg-connector-integration-tests";
-                src = ./packages/pg-connector;
+                src = lib.fileset.toSource {
+                  root = ./packages;
+                  fileset = lib.fileset.unions [
+                    ./packages/pg-connector
+                    ./packages/alert-rules
+                  ];
+                };
+                modRoot = "pg-connector";
                 gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
                 testDeps = [
                   pkgs.bash
@@ -23127,7 +23183,14 @@
             pg-connector-load-test =
               (pkgs._agentSupportGoBuilders.mkGoTest {
                 pname = "pg-connector-load-test";
-                src = ./packages/pg-connector;
+                src = lib.fileset.toSource {
+                  root = ./packages;
+                  fileset = lib.fileset.unions [
+                    ./packages/pg-connector
+                    ./packages/alert-rules
+                  ];
+                };
+                modRoot = "pg-connector";
                 gomod2nixToml = ./packages/pg-connector/gomod2nix.toml;
               }).overrideAttrs
                 (_: {
@@ -23380,6 +23443,7 @@
                     (lib.fileset.difference ./packages/pg-router ./packages/pg-router/docs)
                     ./packages/ccpool
                     ./packages/pg-connector
+                    ./packages/alert-rules
                     ./packages/claude-transcript
                   ];
                 };

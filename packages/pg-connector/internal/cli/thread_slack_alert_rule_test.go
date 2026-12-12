@@ -27,7 +27,6 @@ package cli
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -35,7 +34,7 @@ import (
 	"testing"
 	"time"
 
-	"gopkg.in/yaml.v3"
+	alertrules "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules"
 )
 
 // threadSlackPollCadence is how often the thread-me source calls
@@ -45,15 +44,6 @@ const threadSlackPollCadence = 30 * time.Minute
 
 const threadSlackAvailabilityUID = "pg-conn-thread-slack-unavailable"
 
-// alertRule is the slice of a native Loki ruler rule this guard reads.
-type alertRule struct {
-	Alert       string            `yaml:"alert"`
-	Expr        string            `yaml:"expr"`
-	For         string            `yaml:"for"`
-	Labels      map[string]string `yaml:"labels"`
-	Annotations map[string]string `yaml:"annotations"`
-}
-
 // ruleModel is the numeric shape of one rule: everything the replay needs.
 type ruleModel struct {
 	window    time.Duration // the LogQL range, count_over_time(... [window])
@@ -62,35 +52,20 @@ type ruleModel struct {
 	interval  time.Duration // evaluation interval of the rule group
 }
 
-func loadThreadSlackRule(t *testing.T) (alertRule, ruleModel) {
+// loadThreadSlackRule reads the native Loki rule file through the shared
+// alert-rules reader, which keys a native rule by its labels.rule_uid.
+func loadThreadSlackRule(t *testing.T) (alertrules.Rule, ruleModel) {
 	t.Helper()
 	path := filepath.Join(moduleRoot(t), "alerting", "thread-slack", "loki-rules.yaml")
-	raw, err := os.ReadFile(path)
+	rules, err := alertrules.ReadFile(path, alertrules.WithEngine("loki"))
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
-	var doc struct {
-		Groups []struct {
-			Interval string      `yaml:"interval"`
-			Rules    []alertRule `yaml:"rules"`
-		} `yaml:"groups"`
+	r, ok := alertrules.Find(rules, threadSlackAvailabilityUID)
+	if !ok {
+		t.Fatalf("rule %s not found in %s", threadSlackAvailabilityUID, path)
 	}
-	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		t.Fatalf("parse %s: %v", path, err)
-	}
-	for _, g := range doc.Groups {
-		for _, r := range g.Rules {
-			if r.Alert != threadSlackAvailabilityUID {
-				continue
-			}
-			if r.Labels["rule_uid"] != r.Alert {
-				t.Errorf("rule %s: rule_uid label = %q, want it equal to the alert name", r.Alert, r.Labels["rule_uid"])
-			}
-			return r, buildRuleModel(t, r, g.Interval)
-		}
-	}
-	t.Fatalf("rule %s not found in %s", threadSlackAvailabilityUID, path)
-	return alertRule{}, ruleModel{}
+	return r, buildRuleModel(t, r, r.Interval)
 }
 
 var (
@@ -98,11 +73,11 @@ var (
 	foldedThreshold = regexp.MustCompile(`\)\)\s*>\s*(\d+)\s*$`)
 )
 
-func buildRuleModel(t *testing.T, r alertRule, groupInterval string) ruleModel {
+func buildRuleModel(t *testing.T, r alertrules.Rule, groupInterval string) ruleModel {
 	t.Helper()
 	m := logqlRange.FindAllStringSubmatch(r.Expr, -1)
 	if len(m) != 1 {
-		t.Fatalf("rule %s expr must carry exactly one [<n><unit>] range, got %q", r.Alert, r.Expr)
+		t.Fatalf("rule %s expr must carry exactly one [<n><unit>] range, got %q", r.UID, r.Expr)
 	}
 	n, _ := strconv.Atoi(m[0][1])
 	unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour}[m[0][2]]
@@ -112,12 +87,12 @@ func buildRuleModel(t *testing.T, r alertRule, groupInterval string) ruleModel {
 	// sum(count_over_time(<selector> [W])) > N.
 	th := foldedThreshold.FindStringSubmatch(r.Expr)
 	if th == nil {
-		t.Fatalf("rule %s expr must end in a single `> <n>` threshold, got %q", r.Alert, r.Expr)
+		t.Fatalf("rule %s expr must end in a single `> <n>` threshold, got %q", r.UID, r.Expr)
 	}
 	threshold, _ := strconv.Atoi(th[1])
 	forDur, err := time.ParseDuration(r.For)
 	if err != nil {
-		t.Fatalf("rule %s: for %q: %v", r.Alert, r.For, err)
+		t.Fatalf("rule %s: for %q: %v", r.UID, r.For, err)
 	}
 	interval, err := time.ParseDuration(groupInterval)
 	if err != nil {

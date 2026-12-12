@@ -48,3 +48,8 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.1 // indirect
 )
+
+// alert-rules is the shared alert rule reader (the thread-slack alert rule test reads its rule file through it).
+require github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules v0.0.0
+
+replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules => ../alert-rules

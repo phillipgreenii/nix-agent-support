@@ -19,6 +19,11 @@ require (
 // package (standard library and x only) is imported.
 replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector => ../pg-connector
 
+// alert-rules is the shared alert rule reader that pg-connector's thread-slack alert rule test uses.
+require github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules v0.0.0
+
+replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/alert-rules => ../alert-rules
+
 // pg-desk is a sibling module in this repo; only its published contract
 // package pkg/deskapi (standard library only) is imported.
 replace github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk => ../pg-desk

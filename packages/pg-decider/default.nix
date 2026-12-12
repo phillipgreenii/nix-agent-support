@@ -33,6 +33,8 @@ mkGoApp {
       ../pg-desk/go.mod
       ../pg-desk/pkg/deskapi
       ../pg-connector
+      # pg-connector's go.mod replaces the shared alert rule reader (its tests use it).
+      ../alert-rules
     ];
   };
   modRoot = "pg-decider";

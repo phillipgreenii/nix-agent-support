@@ -22,6 +22,8 @@ mkGoApp {
     fileset = lib.fileset.unions [
       ./.
       ../pg-connector
+      # pg-connector's go.mod replaces the shared alert rule reader (its tests use it).
+      ../alert-rules
     ];
   };
   modRoot = "ccpool-probe";
