@@ -134,7 +134,7 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 | soak | 1 |
 | total | 207 |
 
-Real count (live, every test function): 167
+Real count (live, every test function): 162
 
 ### Destination breakdown (baseline rows)
 
@@ -361,6 +361,21 @@ unclassified: 0
 | 4b-ii WriteArchive, settle shell  | 205 (default 142, integration 56, crashsweep 4, lockorder 2, soak 1) | 142       | 161         | 168        | 0     | 2          | 0           | -             | -             | 28.08 s (settle package; baseline not re-run) | 76.42 s (settle package; baseline not re-run)  | about 120 (host load named in the dispatch; not sampled at the start of the runs)           |
 | 4c removal, extract on ports      | 205 (default 142, integration 56, crashsweep 4, lockorder 2, soak 1) | 142       | 168         | 168        | 0     | 0          | 0           | -             | -             | 10.50 s (settle package; baseline not re-run) | not run                                        | 38.56 at the start of the plain run                                                         |
 | 4d Store optional, Tick on ports  | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 168         | 167        | 2     | 0          | 1           | 13            | 13            | 19.32 s (settle package; baseline not re-run) | 80.71 s (settle package; baseline not re-run)  | 46.67 at the start of the -race run (plain run not sampled)                                 |
+| 5a settle group                   | 207 (default 144, integration 56, crashsweep 4, lockorder 2, soak 1) | 144       | 167         | 162        | 5     | 0          | 0           | -             | -             | 12.28 s (settle package; baseline not re-run) | 78.85 s (settle package; baseline not re-run)  | 17.03 (plain), 18.02 (-race)                                                                |
+
+5a count note: real_before is the previous row's real_after (167) and the live census after the change reads
+real 162 = 167 - 5 + 0, so there is no drift. Moved 5 of the 11 rows of the group: the two
+changed-since-settle tests (TestChangedSinceSettleStoreErrorOrderingDifference and
+TestChangedSinceSettleSnapshotFilesReadNoGeneration), TestGauges, TestTickRecordsPhaseDurations and
+TestTickWithRemovalOffNeverCallsTheTimer, now in the external settle_test package over the fake world with no
+Store. Six rows are reclassified to stays real and counted unmoved: TestSettleReadsThroughSessionRefEqualTheTextSessionPath
+(real:sql-path-compare, compares two real SQL paths), TestCloneModeSettleReportsPrivateSizeBeforeAndAfter,
+TestRegistryVersionsGoIntoTheSessionArchive and TestSettleOrderOnTheRecordingWrapper (real:archive-content,
+each observes what the real archive writer wrote), TestLeftoverTemporaryArchiveIsRemoved (real:crash-reopen,
+a reopen and Recover over a real segment directory) and TestSafetyDefaultsDeleteNothingInClaudeDir
+(real:claude-dir-snapshot: it compares a snapshot of a real Claude directory, and a fake file system showed no
+removal even with removal on, so a fake version would prove nothing). Wall times are inside the load noise:
+no change shown (the baseline was not re-run back to back).
 
 4d count note: real_before is the previous row's real_after (168), but the live census of this packet's
 starting tree already read real 169 and default 143: a later fix commit added one real unit-tier test
