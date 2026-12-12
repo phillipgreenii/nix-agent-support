@@ -1085,6 +1085,8 @@ pgdr_reclaim_size_item() {
   r_size_kb[idx]=""
   r_held_kb[idx]=""
   r_held_label[idx]=""
+  # Real clock, not pgdr_now_us: a scripted PGDR_NOW_CMD sequence must not shift.
+  local size_t0=${EPOCHREALTIME/[.,]/}
   # NOT a bare $(...) assignment: a failing size computation must be an explicit
   # "unknown" marker, never fatal under `set -euo pipefail`.
   if size_result=$(pgdr_size_kb "$path" "$size_command" "$size_timeout"); then
@@ -1107,6 +1109,10 @@ pgdr_reclaim_size_item() {
   else
     r_size_label[idx]="unknown ($size_result)"
   fi
+  # Sizing wall time (main plus held size), recorded in the item's run-log row
+  # so time spent sizing is attributed rather than unaccounted.
+  local size_t1=${EPOCHREALTIME/[.,]/}
+  r_sizing_s[idx]=$(pgdr_duration_s "$((10#$size_t0))" "$((10#$size_t1))")
 }
 
 # cmd_reclaim: implements the `reclaim` subcommand.
@@ -1439,6 +1445,8 @@ cmd_reclaim() {
   for ((i = 0; i < n_items; i++)); do
     id="${r_id[i]}"
     kind_idx="${r_kind_idx[i]}"
+    PGDR_ITEM_CAUSE=""
+    PGDR_ITEM_SIZING_S=""
 
     if [[ $apply -eq 0 ]]; then
       if [[ ${r_skip[i]} -eq 1 ]]; then
@@ -1449,6 +1457,7 @@ cmd_reclaim() {
       # Lazy sizing: this item is sized now, after the previous item's output
       # was printed, not up front (see pass 1).
       pgdr_reclaim_size_item "$i"
+      PGDR_ITEM_SIZING_S="${r_sizing_s[i]:-}"
       size_kb="${r_size_kb[i]}"
       held_kb="${r_held_kb[i]}"
       printf '%s: size: %s\n' "$id" "${r_size_label[i]}"
@@ -1500,6 +1509,7 @@ cmd_reclaim() {
       printf '%s: size: %s\n' "$id" "${r_size_label[i]}"
       [[ -n ${r_held_label[i]} ]] && printf '%s: held, not removable: %s\n' "$id" "${r_held_label[i]}"
     fi
+    PGDR_ITEM_SIZING_S="${r_sizing_s[i]:-}"
     size_kb="${r_size_kb[i]}"
     held_kb="${r_held_kb[i]}"
     # Run in a subshell so a registry command's own variables (a `for i in ...`
@@ -1517,6 +1527,11 @@ cmd_reclaim() {
       timeout -k 30 "$PGDR_ITEM_TIMEOUT_SECONDS" bash -c "${r_remove[i]}" </dev/null 2>"$m_errf" || rm_status=$?
       if [[ $rm_status -eq 124 || $rm_status -eq 137 ]]; then
         echo "pg-disk-reclaimer: remove command for '$id' timed out after ${PGDR_ITEM_TIMEOUT_SECONDS}s" >&2
+        PGDR_ITEM_CAUSE=timeout
+        # nix prints this while it waits on another gc holding the lock.
+        if grep -qi 'garbage collector lock' "$m_errf" 2>/dev/null; then
+          PGDR_ITEM_CAUSE=gc-lock
+        fi
       fi
     else
       (eval "${r_remove[i]}") </dev/null 2>"$m_errf" || rm_status=$?
@@ -1924,6 +1939,8 @@ pgdr_metric_mode=manual
 PGDR_METRICS_DEFER=0
 PGDR_METRICS_APPLIED=0
 PGDR_ITEM_RECORDS=()
+PGDR_ITEM_SIZING_S=""
+PGDR_ITEM_CAUSE=""
 PGDR_RUN_POINTS=()
 PGDR_SPOOL_SEQ=0
 PGDR_AUTO_APPLIED=0
@@ -1945,11 +1962,17 @@ pgdr_stderr_tail() {
 }
 
 # pgdr_metric_item <id> <level> <outcome> <t0-us> <t1-us> <freed-bytes> [stderr-tail]
-# A non-empty stderr-tail adds a stderr_tail field to the row.
+# A non-empty stderr-tail adds a stderr_tail field to the row. The caller's
+# PGDR_ITEM_SIZING_S (seconds spent sizing the item) adds sizing_s, and
+# PGDR_ITEM_CAUSE (timeout or gc-lock, set when the remove step hit its
+# timeout) adds cause.
 pgdr_metric_item() {
   PGDR_ITEM_RECORDS+=("$("$PGDR_TOOL_JQ" -cn --arg id "$1" --arg level "$2" --arg outcome "$3" \
     --argjson dur "$(pgdr_duration_s "$4" "$5")" --argjson freed "$6" --arg tail "${7:-}" \
+    --arg sizing "${PGDR_ITEM_SIZING_S:-}" --arg cause "${PGDR_ITEM_CAUSE:-}" \
     '{id: $id, level: ($level | tonumber), outcome: $outcome, duration_s: $dur, freed_bytes: $freed}
+     + (if $sizing != "" then {sizing_s: ($sizing | tonumber)} else {} end)
+     + (if $cause != "" then {cause: $cause} else {} end)
      + (if $tail != "" then {stderr_tail: $tail} else {} end)')")
 }
 

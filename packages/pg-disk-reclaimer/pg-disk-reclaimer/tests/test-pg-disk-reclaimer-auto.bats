@@ -247,6 +247,26 @@ stub_pmset() {
   [ "$(jq -r .duration_s <<<"$output" | cut -d. -f1)" -lt 20 ]
 }
 
+@test "auto records each item's sizing duration and a timeout cause in the run log" {
+  jq -n --arg path "$TEST_DIR/area" '[
+    {id: "slow", description: "hangs", path: $path, displayCommand: "true", sizeCommand: "sleep 1; echo 1",
+     variants: [{aggressiveness: 1, variantDescription: "v", dryRunCommand: "echo dry",
+                 removeCommand: "sleep 30"}]},
+    {id: "locked", description: "waits on gc lock", path: $path, displayCommand: "true", sizeCommand: "echo 1",
+     variants: [{aggressiveness: 1, variantDescription: "v", dryRunCommand: "echo dry",
+                 removeCommand: "echo \"waiting for the big garbage collector lock...\" >&2; sleep 30"}]},
+    {id: "good", description: "ok", path: $path, displayCommand: "true", sizeCommand: "echo 1",
+     variants: [{aggressiveness: 1, variantDescription: "v", dryRunCommand: "echo dry",
+                 removeCommand: "true"}]}]' \
+    >"$HOME/.config/pg-disk-reclaimer/registry.json"
+  PGDR_AUTO_ITEM_TIMEOUT_SECONDS=1 PGDR_AUTO_FREE_KB=$((50 * GB)) run --separate-stderr cmd_auto --apply
+  [ "$(jq -r '[.items[]|select(.id=="slow")|.sizing_s >= 1][0]' <<<"$output")" = true ]
+  [ "$(jq -r '[.items[]|select(.id=="good")|.sizing_s >= 0][0]' <<<"$output")" = true ]
+  [ "$(jq -r '[.items[]|select(.id=="slow")|.cause][0]' <<<"$output")" = timeout ]
+  [ "$(jq -r '[.items[]|select(.id=="locked")|.cause][0]' <<<"$output")" = gc-lock ]
+  [ "$(jq -r '[.items[]|select(.id=="good")|has("cause")][0]' <<<"$output")" = false ]
+}
+
 @test "auto records a bounded stderr tail in a failed item's row, and replays stderr" {
   jq -n --arg path "$TEST_DIR/area" '[
     {id: "bad", description: "fails", path: $path, displayCommand: "true", sizeCommand: "echo 1",
