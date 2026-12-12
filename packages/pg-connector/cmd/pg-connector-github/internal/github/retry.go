@@ -267,6 +267,7 @@ var transientMarkers = []string{
 	"connection reset",
 	"connection refused",
 	"connection timed out",
+	"operation timed out", // macOS ETIMEDOUT: "read tcp ...:443: read: operation timed out"
 	"i/o timeout",
 	"tls handshake timeout",
 	"client.timeout exceeded",

@@ -128,6 +128,11 @@ func TestAnOriginErrorStoresLastErrorKeepsTheContentAndServesItStale(t *testing.
 		if g := groupResult(t, res, groupPassive); g.Status != Unavailable || g.Err == nil || !strings.Contains(g.Err.Error(), "502") {
 			t.Errorf("passive = %+v", g)
 		}
+		// The failure is still recorded: an empty row carries last_error, so a
+		// settle barrier awaiting it ends failed rather than timeout.
+		if row, ok := x.group(ent1, groupPassive); !ok || len(row.Content) != 0 || !strings.Contains(row.LastError, "502") {
+			t.Errorf("stored passive = %+v (ok %v), want an empty row carrying last_error", row, ok)
+		}
 	})
 }
 

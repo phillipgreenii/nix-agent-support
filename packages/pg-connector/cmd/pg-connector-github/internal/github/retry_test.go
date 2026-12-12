@@ -440,6 +440,7 @@ func TestIsTransientGHError(t *testing.T) {
 		"error connecting to api.github.com",
 		"gh: Bad Gateway (HTTP 502)", "gh: Service Unavailable (HTTP 503)", "gh: Gateway Timeout (HTTP 504)",
 		"dial tcp 192.0.2.1:443: i/o timeout", "read tcp: connection reset by peer",
+		"Get \"https://api.github.com/repos/o/r/actions/runs\": read tcp 10.0.0.1:5000->192.0.2.1:443: read: operation timed out",
 		"net/http: TLS handshake timeout", "dial tcp: lookup api.github.com: no such host",
 		"Get \"https://api.github.com/graphql\": unexpected EOF",
 		"unexpected end of JSON input", "gh: exit status 1: Unexpected End of JSON Input",

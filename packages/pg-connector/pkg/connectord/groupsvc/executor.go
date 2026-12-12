@@ -225,11 +225,21 @@ func (e *executor) fail(ctx context.Context, j job, err error) error {
 
 // recordError sets last_error on the stored group row, keeping its content. It is
 // a compare-and-swap on the generation, so it can never overwrite a refresh that
-// stored meanwhile; a missing row stays missing.
+// stored meanwhile. A missing row of a non-summary group is created empty (no
+// content, generation 0, as an invalidation creates one), so the settle barrier
+// can tell a group whose first fetch failed (failed) from one the queue never
+// reached (timeout); an empty row is never served as content. The summary group
+// stays missing: its row exists only because a summary was fetched.
 func (s *Service) recordError(ctx context.Context, id, group string, cause error) {
 	row, ok, err := s.cfg.Store.GetGroup(ctx, s.cfg.Spec.EntityKind, id, group)
-	if err != nil || !ok {
+	if err != nil {
 		return
+	}
+	if !ok {
+		if group == store.SummaryGroupName {
+			return
+		}
+		row = store.GroupRow{Kind: s.cfg.Spec.EntityKind, ID: id, Group: group}
 	}
 	row.LastError = cause.Error()
 	_, _ = s.cfg.Store.PutGroupIf(ctx, row, row.Generation)
