@@ -30,8 +30,10 @@ settling, removal, extraction, the doctor, the schedule and the gauges. Three pr
    MUST be justified by measured cost or remaining pain, not done by default.
 2. **Fakes are held to the real store's contract.** A fake store (or any fake of a component with
    persistent semantics) MUST pass a contract suite that is also run against the real store. A test
-   MUST NOT rely on a fake whose behaviour the real implementation has not been shown to share. No such
-   fake exists yet; this rule applies to the first one that is added.
+   MUST NOT rely on a fake whose behaviour the real implementation has not been shown to share. The
+   first such fake is `FakeWorld` in `internal/settle/settletest`, the in-memory implementation of the
+   `StageBook` and `FileDirectory` ports; `RunStageBookContract` and `RunFileDirectoryContract` run the
+   same cases against it and against the real store, and this rule applies to every later fake.
 3. **Behavior-preserving moves.** A move MUST be mechanical, and a test edit that a move forces MUST be a
    separate commit from the move. The invariants the plan lists (write order in byte and clone mode,
    `Recover` under the run lock, removal order, the six `Hooks` and the 15 `faults.At` points) MUST be
@@ -75,4 +77,6 @@ flowchart LR
   the validation of those beads but we can't wait for "quiet" host." supersedes the earlier wording
   that one MUST be the check, and `code-file-standards.md` ("Measuring Test Cost On A Loaded Host")
   says how to measure.
-- A future fake store carries the cost of a contract suite, which is the price of trusting the fake.
+- The fake store (`FakeWorld`) carries the cost of a contract suite, which is the price of trusting the
+  fake: each new `StageBook` or `FileDirectory` behavior a test relies on needs a contract case that the
+  real store also passes.

@@ -31,8 +31,12 @@
 // build tags and their own nix checks: crashsweep (crash injection at every
 // file-system operation, then Recover and invariants.Check, plus a rapid
 // model-based sequence test), lockorder (go-deadlock on the run lock and the
-// copier lock), and integration. A fake store MUST pass a contract suite that
-// is also run against the real store. See docs/adr/0123-recorder-settle-is-split-into-components-behind-consumer-side-interfaces-and-proven-by-crash-injection.md.
+// copier lock), and integration. Business logic is tested against the
+// StageBook and FileDirectory ports: internal/settle/settletest holds the
+// in-memory fake (FakeWorld), the shared effect log that records writes in call
+// order, and the real-store factory. A fake store MUST pass a contract suite
+// (RunStageBookContract, RunFileDirectoryContract) that is also run against the
+// real store. See docs/adr/0123-recorder-settle-is-split-into-components-behind-consumer-side-interfaces-and-proven-by-crash-injection.md.
 package settle
 
 import (
