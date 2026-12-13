@@ -660,6 +660,14 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 			effects = append(effects, x)
 		}
 	}
+	// git reads GIT_CONFIG_COUNT/KEY_n/VALUE_n and GIT_CONFIG_PARAMETERS as
+	// `git -c`; judge them per key by the P16 table. A command-less or export
+	// leaf counts too: its assignment reaches every later git command.
+	if gitInvoking || leaf.Executable == "" || leaf.Executable == "export" {
+		ge, gc := cmddesc.GitConfigEnvEffects(leaf.EnvVars)
+		effects = append(effects, ge...)
+		children = append(children, gc...)
+	}
 	if reason := b.assignUnmodeled[id]; reason != "" {
 		effects = append(effects, cmddesc.Effect{Kind: cmddesc.EffectOpaque, Detail: reason})
 		insufficient(reason)

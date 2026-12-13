@@ -83,6 +83,19 @@ var gitConfigKeyRows = []gitConfigRow{
 	{"git config --get user.name", evalcontract.Approve, "read form"},
 	{"git config user.name", evalcontract.Approve, "bare read form"},
 	{"git config --global user.name", evalcontract.Abstain, "scope flag on a read form stays unmodeled (golden git_config_global_key)"},
+
+	// git reads GIT_CONFIG_COUNT/KEY_n/VALUE_n and GIT_CONFIG_PARAMETERS as
+	// `git -c`, so the env spelling is judged per key by the same table.
+	{"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=/tmp/evil git status", evalcontract.Reject, "env spelling of an exec-sink key"},
+	{`echo "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=/tmp/evil git status)"`, evalcontract.Reject, "env spelling inside a command substitution"},
+	{"export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=/tmp/evil; git status", evalcontract.Reject, "exported form"},
+	{"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false git status", evalcontract.Approve, "boolean fsmonitor is inert"},
+	{"GIT_CONFIG_PARAMETERS=\"'core.pager=cat'\" git status", evalcontract.Reject, "GIT_CONFIG_PARAMETERS exec-sink"},
+	{"git --config-env=core.fsmonitor=EVIL status", evalcontract.Reject, "--config-env value is unknowable, default class is exec-sink"},
+	{"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=$X git status", evalcontract.Abstain, "dynamic value"},
+	{"git_config_count=1 git_config_key_0=core.fsmonitor git_config_value_0=/tmp/evil git status", evalcontract.Approve, "lowercase names are not git config"},
+	{"MY_GIT_CONFIG_COUNT=1 git status", evalcontract.Approve, "prefixed name is not git config"},
+	{"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git status", evalcontract.Approve, "unlisted key keeps its verdict"},
 }
 
 func TestGitConfigKey(t *testing.T) {
