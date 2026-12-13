@@ -84,6 +84,18 @@ func TestCommandDispatch_OtherExitCodeDoesNotMapToErrBusy(t *testing.T) {
 // shCommandRole returns a command role whose argv is a /bin/sh script, so
 // the test exercises the REAL default Commander (query.OSCommander) and the
 // real *exec.ExitError.Stderr population, not a fabricated error.
+// toolPath resolves a host tool to an absolute path. The command payload runs
+// with a fixed minimal PATH that a host (for example a Nix-managed Linux one)
+// need not provide the tools on, so a test payload calls them by absolute path.
+func toolPath(t *testing.T, name string) string {
+	t.Helper()
+	p, err := exec.LookPath(name)
+	if err != nil {
+		t.Skipf("%s not found on the host PATH: %v", name, err)
+	}
+	return p
+}
+
 func shCommandRole(script string) roles.Role {
 	return roles.Role{Name: "cmdrole", Command: &roles.CommandConfig{Argv: []string{"/bin/sh", "-c", script}}}
 }
@@ -125,7 +137,7 @@ func TestCommandDispatch_StderrTailIsBounded(t *testing.T) {
 	// 60 lines of about 1.2 KB: about 72 KB, well past both the 2 KB tail bound and
 	// the 64 KB pipe buffer (so the writer would block if stderr were not drained),
 	// in few enough writes to keep the real shell cheap.
-	script := `pad=$(printf 'ab %s ' $(seq 1 150)); i=0; while [ $i -lt 60 ]; do echo "noise-line-$i-$pad" >&2; i=$((i+1)); done; echo FINAL-REASON >&2; exit 1`
+	script := `pad=$(printf 'ab %s ' $(` + toolPath(t, "seq") + ` 1 150)); i=0; while [ $i -lt 60 ]; do echo "noise-line-$i-$pad" >&2; i=$((i+1)); done; echo FINAL-REASON >&2; exit 1`
 	d := DispatchContext{Role: shCommandRole(script), Item: item.Item{ID: "b1"}}
 
 	_, err := commandExecutor{}.Dispatch(context.Background(), d, Deps{Cmd: query.OSCommander{}})

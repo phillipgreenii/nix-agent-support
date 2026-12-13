@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/pg-router/internal/dtest"
 )
 
 // envProbe writes a /bin/sh producer that emits one JSONL record whose title is
@@ -14,7 +16,7 @@ func envProbe(t *testing.T) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "probe.sh")
 	script := `#!/bin/sh
-printf '{"id":"probe","title":"%s"}\n' "$(/usr/bin/env | /usr/bin/sort | /usr/bin/tr '\n' ' ')"
+printf '{"id":"probe","title":"%s"}\n' "$(` + dtest.ToolPath(t, "env") + ` | ` + dtest.ToolPath(t, "sort") + ` | ` + dtest.ToolPath(t, "tr") + ` '\n' ' ')"
 `
 	if err := os.WriteFile(p, []byte(script), 0o755); err != nil {
 		t.Fatal(err)

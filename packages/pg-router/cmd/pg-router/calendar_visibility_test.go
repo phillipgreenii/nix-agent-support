@@ -143,7 +143,7 @@ func TestRunQuerySmoke_calendarShowsMetadataSlotNowAndNextThree(t *testing.T) {
 // calendarWorkspace is a hermetic config with one calendar query and one role.
 func calendarWorkspace(t *testing.T, trigger string) doctorWorkspace {
 	t.Helper()
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	w.writeStub(t, "handler", "exit 0")
 	cfg := `[[query]]
 name = "weekly-scan"

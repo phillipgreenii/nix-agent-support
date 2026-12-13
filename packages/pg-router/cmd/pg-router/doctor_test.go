@@ -37,7 +37,7 @@ name = "k11-src"
 emits = ["k11.live"]
 type = "command"
 [query.command]
-argv = ["` + queryCmd + `", "[]"]
+argv = ["` + queryCmd + `", "-c", "echo []"]
 format = "json"
 [query.trigger]
 kind = "manual"
@@ -116,7 +116,7 @@ func TestConfigCheck_ReportsEveryProblemInOneRun(t *testing.T) {
 }
 
 func TestConfigCheck_CleanConfigPrintsOKAndExitsZero(t *testing.T) {
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	w.writeStub(t, "handler", "exit 0")
 
 	var stdout, stderr strings.Builder
@@ -195,7 +195,7 @@ func TestDoctor_HandlerValidateVerdicts(t *testing.T) {
 				timeout = 10 * time.Second // generous: a loaded host must not turn a verdict into a timeout
 			}
 			lowerValidateTimeout(t, timeout)
-			w := newDoctorWorkspace(t, "/bin/echo")
+			w := newDoctorWorkspace(t, "/bin/sh")
 			pidFile := filepath.Join(w.dir, "child.pid")
 			t.Cleanup(func() { killPidFile(pidFile) })
 			w.writeStub(t, "handler", strings.ReplaceAll(tc.onValidate, "%PID%", pidFile))
@@ -225,7 +225,7 @@ func TestDoctor_HandlerValidateVerdicts(t *testing.T) {
 // shared Unavailable code 3, since nothing else failed) while the three probes
 // that read the daemon report info, and the state dir probe passes.
 func TestDoctor_NoDaemon(t *testing.T) {
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	w.writeStub(t, "handler", `echo '{"schemaVersion":"1","problems":[],"warnings":[]}'; exit 0`)
 
 	var out strings.Builder
@@ -250,7 +250,7 @@ func TestDoctor_NoDaemon(t *testing.T) {
 
 // A state dir that is missing FAILs the state dir probe.
 func TestDoctor_StateDirMissing(t *testing.T) {
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	t.Setenv("PG_ROUTER_LOG_DIR", filepath.Join(w.dir, "missing"))
 	w.writeStub(t, "handler", "exit 2")
 
@@ -288,7 +288,7 @@ func TestDoctor_ConfigFailureSkipsValidate(t *testing.T) {
 // A role whose handler is missing fails the config check, naming the role and the
 // path, and doctor skips that role's validate probe, saying why.
 func TestDoctor_HandlerMissing(t *testing.T) {
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 
 	var out strings.Builder
 	if code := doctor(&out, "", ""); code != exitPrecheck {
@@ -316,7 +316,7 @@ func TestDoctor_RunningCoreReportsLevelsUnavailableRolesAndProgress(t *testing.T
 		time.Sleep(time.Millisecond)
 	}
 
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	w.writeStub(t, "handler", "exit 2")
 
 	var out strings.Builder
@@ -372,7 +372,7 @@ func TestCLIExitCodeNumbers(t *testing.T) {
 // from the no-core case) naming the path and PG_ROUTER_CONFIG, and the validate
 // line does not read as a clean pass.
 func TestDoctor_NoConfigFileWarns(t *testing.T) {
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	missing := filepath.Join(w.dir, "absent.toml")
 	t.Setenv("PG_ROUTER_CONFIG", missing)
 
@@ -406,7 +406,7 @@ func TestDoctor_RoleSetMismatchWithRunningCore(t *testing.T) {
 	for f.svc.State() != participant.Started && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	w.writeStub(t, "handler", `echo '{"schemaVersion":"1","problems":[],"warnings":[]}'; exit 0`)
 
 	var out strings.Builder
@@ -426,7 +426,7 @@ func TestDoctor_RoleSetMismatchWithRunningCore(t *testing.T) {
 // The unchanged all-valid path: config ok, no warnings, validate passes, exit 3
 // only because no core runs.
 func TestDoctor_AllValidHasNoWarnings(t *testing.T) {
-	w := newDoctorWorkspace(t, "/bin/echo")
+	w := newDoctorWorkspace(t, "/bin/sh")
 	w.writeStub(t, "handler", `echo '{"schemaVersion":"1","problems":[],"warnings":[]}'; exit 0`)
 
 	var out strings.Builder

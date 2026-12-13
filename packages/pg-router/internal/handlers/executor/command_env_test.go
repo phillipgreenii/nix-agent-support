@@ -54,7 +54,7 @@ func runEnvProbe(t *testing.T) (names []string, kv map[string]string) {
 	out := filepath.Join(t.TempDir(), "env.txt")
 	role := roles.Role{
 		Name:    "cmdrole",
-		Command: &roles.CommandConfig{Argv: []string{"/bin/sh", "-c", `env | sort > "$1"`, "probe", out}},
+		Command: &roles.CommandConfig{Argv: []string{"/bin/sh", "-c", `env | ` + toolPath(t, "sort") + ` > "$1"`, "probe", out}},
 	}
 	d := DispatchContext{Role: role, Item: item.Item{ID: "b-1", Type: "task", Title: "a title"}}
 	if _, err := (commandExecutor{}).Dispatch(context.Background(), d, Deps{}); err != nil {
@@ -155,7 +155,7 @@ func TestCommandDispatch_TemplatedArgvIsOneLiteralArgument(t *testing.T) {
 // orphan.
 func TestCommandDispatch_CancelKillsTheWholeGroup(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "sleep.pid")
-	script := `sleep 600 & echo $! > "` + pidFile + `"; wait`
+	script := toolPath(t, "sleep") + ` 600 & echo $! > "` + pidFile + `"; wait`
 	d := DispatchContext{Role: shCommandRole(script), Item: item.Item{ID: "b1"}}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

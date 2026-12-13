@@ -88,7 +88,7 @@ name = "scratch-src"
 emits = ["scratch.event"]
 type = "command"
 [query.command]
-argv = ["/bin/echo", "[]"]
+argv = ["/bin/sh", "-c", "echo []"]
 format = "json"
 [query.trigger]
 kind = "manual"
@@ -100,7 +100,7 @@ binds = ["scratch.event"]
 handler = "` + w.stub + `"
 survives_shutdown = true
 [role.config.command]
-argv = ["/usr/bin/true"]
+argv = ["/bin/sh"]
 [role.config.sessionEnv]
 SCRATCH_KEY = "scratch-value"
 
@@ -111,7 +111,7 @@ binds = ["scratch.event"]
 handler = "` + w.second + `"
 survives_shutdown = true
 [role.config.command]
-argv = ["/usr/bin/false"]
+argv = ["/bin/sh"]
 `
 	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)

@@ -31,7 +31,7 @@ func problemsOf(t *testing.T, m map[string]any) []string {
 }
 
 func TestValidate_ValidConfigHasNoProblems(t *testing.T) {
-	exit, m := validate(t, request(t, nil, "cmdrole", cmdConfig("/usr/bin/true", "{{.BeadID}}"), true))
+	exit, m := validate(t, request(t, nil, "cmdrole", cmdConfig("/bin/sh", "{{.BeadID}}"), true))
 	if exit != participant.ExitOK {
 		t.Fatalf("exit = %d", exit)
 	}
@@ -50,7 +50,7 @@ func TestValidate_ReportsEveryProblemInOneReply(t *testing.T) {
 		"zeta":    1,
 		"alpha":   true,
 		"beta":    "yes",
-		"command": map[string]any{"argv": []any{"/usr/bin/true", 7}, "cwd": "/"},
+		"command": map[string]any{"argv": []any{"/bin/sh", 7}, "cwd": "/"},
 	}
 	exit, m := validate(t, request(t, nil, "cmdrole", cfg, true))
 	if exit != participant.ExitOK {
@@ -82,7 +82,7 @@ func TestValidate_LoadRulesAreReportedTogether(t *testing.T) {
 		"no command":  {map[string]any{}, []string{"role.config.command: required"}},
 		"empty argv":  {map[string]any{"command": map[string]any{"argv": []any{}}}, []string{"role.config.command.argv: must hold at least one element"}},
 		"empty prog":  {cmdConfig(""), []string{"role.config.command.argv[0]: the program to run is empty"}},
-		"two bad tpl": {cmdConfig("/bin/echo", "{{.BeadID", "{{end}}"), []string{"role.config.command.argv[1]: template:", "role.config.command.argv[2]: template:"}},
+		"two bad tpl": {cmdConfig("/bin/sh", "{{.BeadID", "{{end}}"), []string{"role.config.command.argv[1]: template:", "role.config.command.argv[2]: template:"}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

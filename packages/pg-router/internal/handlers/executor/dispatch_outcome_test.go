@@ -51,7 +51,7 @@ func lineIndex(t *testing.T, path, kind string) int {
 func TestCommandDispatch_dispatchStartIsWrittenBeforeThePayloadStarts(t *testing.T) {
 	log, path := newTestLog(t)
 	seen := filepath.Join(t.TempDir(), "seen")
-	role := shCommandRole(`grep -c '"kind":"dispatch_start"' "$1" > "$2"`)
+	role := shCommandRole(toolPath(t, "grep") + ` -c '"kind":"dispatch_start"' "$1" > "$2"`)
 	role.Command.Argv = append(role.Command.Argv, "payload", path, seen)
 	if err := dispatchCommand(t, role, log); err != nil {
 		t.Fatal(err)

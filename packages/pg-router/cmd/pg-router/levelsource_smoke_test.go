@@ -69,12 +69,12 @@ name = "work"
 type = "command"
 emits = ["e"]
 [query.command]
-argv = ["/usr/bin/true"]
+argv = ["/bin/sh"]
 format = "jsonl"
 
 [[role]]
 name = "worker"
-handler = "/usr/bin/true"
+handler = "/bin/sh"
 binds = ["e"]
 `
 	if err := os.WriteFile(filepath.Join(cfgDir, "config.toml"), []byte(body), 0o644); err != nil {

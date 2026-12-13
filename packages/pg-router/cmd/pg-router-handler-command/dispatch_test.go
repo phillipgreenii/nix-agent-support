@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -67,7 +68,7 @@ func setHandlerEnv(t *testing.T) {
 func runEnvProbe(t *testing.T) (names []string, kv map[string]string) {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "env.txt")
-	cfg := cmdConfig("/bin/sh", "-c", `env | sort > "$1"`, "probe", out)
+	cfg := cmdConfig("/bin/sh", "-c", `env | `+toolPath(t, "sort")+` > "$1"`, "probe", out)
 	req := request(t, eventWith(map[string]any{"id": "b-1", "type": "task", "title": "a title"}), "cmdrole", cfg, true)
 	exit, reply := dispatch(context.Background(), t, req)
 	if exit != participant.ExitOK {
@@ -191,7 +192,7 @@ func waitGone(t *testing.T, pid int, what string) {
 // orphan.
 func TestDispatch_CancelKillsTheWholeGroup(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "sleep.pid")
-	cfg := cmdConfig("/bin/sh", "-c", `sleep 600 & echo $! > "`+pidFile+`"; wait`)
+	cfg := cmdConfig("/bin/sh", "-c", toolPath(t, "sleep")+` 600 & echo $! > "`+pidFile+`"; wait`)
 	req := request(t, eventWith(map[string]any{"id": "b1"}), "cmdrole", cfg, true)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -339,4 +340,16 @@ func TestDispatch_RequestWithoutUsableRoleIsUsageError(t *testing.T) {
 	if exit, _ := dispatch(context.Background(), t, "{not json"); exit != participant.ExitError {
 		t.Fatalf("malformed JSON exit = %d, want %d", exit, participant.ExitError)
 	}
+}
+
+// toolPath resolves a host tool to an absolute path: the payload runs with a
+// fixed minimal PATH that a host (a Nix-managed Linux one, for example) need
+// not provide the tools on. The test is skipped when the host lacks the tool.
+func toolPath(t *testing.T, name string) string {
+	t.Helper()
+	p, err := exec.LookPath(name)
+	if err != nil {
+		t.Skipf("%s not found on the host PATH: %v", name, err)
+	}
+	return p
 }

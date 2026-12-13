@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/pg-router/internal/dtest"
+
 	"github.com/phillipgreenii/pg-router/internal/core"
 	"github.com/phillipgreenii/pg-router/internal/eventqueue"
 	"github.com/phillipgreenii/pg-router/internal/levels"
@@ -383,7 +385,7 @@ func TestRunLevelQueryOnce_deadlineKillsProcessGroupAndDiscardsOutput(t *testing
 	s := levelSrc("probe", "host", "sh", 200*time.Millisecond)
 	s.Query = query.CommandQuery{
 		Meta: query.Meta{Trig: query.PeriodTrigger{Every: time.Hour}}, Format: query.FormatJSONL,
-		Argv: []string{"sh", "-c", `printf '%s\n' '{"schemaVersion":"1"}'; sleep 60`},
+		Argv: []string{"sh", "-c", `printf '%s\n' '{"schemaVersion":"1"}'; ` + dtest.ToolPath(t, "sleep") + ` 60`},
 	}
 	ing := &fakeIngest{}
 	begin := time.Now()

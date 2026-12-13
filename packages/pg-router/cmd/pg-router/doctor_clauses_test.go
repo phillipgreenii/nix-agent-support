@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/pg-router/internal/dtest"
 )
 
 // clausesFixture writes a config with one level source whose command is a shell
@@ -16,7 +18,7 @@ func clausesFixture(t *testing.T, sensor, resources, rolesTOML string) {
 	t.Helper()
 	dir := shortDir(t)
 	script := filepath.Join(dir, "sensor.sh")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\n"+sensor+"\n"), 0o755); err != nil {
+	if err := os.WriteFile(script, []byte("#!/bin/sh\n"+strings.ReplaceAll(sensor, "DATEBIN", dtest.ToolPath(t, "date"))+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	logDir := filepath.Join(dir, "log")
@@ -50,13 +52,13 @@ sensor = "host-sensor"
 const clausesRoles = `
 [[role]]
 name = "worker"
-handler = "/usr/bin/true"
+handler = "/bin/sh"
 binds = ["e"]
 requires = ["disk >= OK"]
 
 [[role]]
 name = "free"
-handler = "/usr/bin/true"
+handler = "/bin/sh"
 binds = ["e"]
 
 [[query]]
@@ -64,7 +66,7 @@ name = "work"
 type = "command"
 emits = ["e"]
 [query.command]
-argv = ["/usr/bin/true"]
+argv = ["/bin/sh"]
 format = "jsonl"
 `
 
@@ -72,7 +74,7 @@ format = "jsonl"
 // disk: higher is better, OK needs >= 25.
 const tightSensor = `case "$1" in
 --bands) echo '{"resource":"disk","unit":"GiB","bands":[{"level":"PLENTY","min":40,"max":null},{"level":"OK","min":25,"max":40},{"level":"TIGHT","min":12,"max":25},{"level":"EXHAUSTED","min":null,"max":12}]}' ;;
---raw) printf '{"schemaVersion":"1","resource":"disk","level":"TIGHT","reading":{"value":19.9,"unit":"GiB"},"observed_at":"%s","valid_for_s":180,"owner":"host-sensor"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" ;;
+--raw) printf '{"schemaVersion":"1","resource":"disk","level":"TIGHT","reading":{"value":19.9,"unit":"GiB"},"observed_at":"%s","valid_for_s":180,"owner":"host-sensor"}\n' "$(DATEBIN -u +%Y-%m-%dT%H:%M:%SZ)" ;;
 *) exit 3 ;;
 esac`
 
