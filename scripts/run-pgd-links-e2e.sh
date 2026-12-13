@@ -114,13 +114,16 @@ TXT
 node "$scratch/stub.mjs" "$scratch/reply.txt" >"$scratch/stub.out" 2>"$scratch/stub.err" &
 stub_pid=$!
 port=""
-for _ in $(seq 1 50); do
+for _ in $(seq 1 300); do
   port="$(sed -n 's/^PORT //p' "$scratch/stub.out")"
   [[ -n $port ]] && break
   sleep 0.2
 done
 [[ -n $port ]] || {
-  echo "FAIL: the stub did not start" >&2
+  echo "FAIL: the stub did not start within 60 s" >&2
+  echo "--- stub stdout ---" >&2
+  cat "$scratch/stub.out" >&2
+  echo "--- stub stderr ---" >&2
   cat "$scratch/stub.err" >&2
   exit 1
 }
