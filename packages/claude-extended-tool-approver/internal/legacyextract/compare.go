@@ -253,6 +253,12 @@ func disagreementDisposition(row goldencorpus.Row, newVerdict goldencorpus.Verdi
 		return 1
 	}
 	oldRank, newRank := rank(row.ExpectedVerdict), rank(newVerdict)
+	if familyTag(row) == "primarycommit" && newVerdict == goldencorpus.NotApprove && strings.Contains(newReason, "ruling D3") {
+		return "accepted change", fmt.Sprintf(
+			"operator ruling D3 (ruling #4, Phillip, 2026-09-26: an agent commit on the canonical clone's primary branch abstains), implemented as the general commit-on-canonical-primary policy keyed on the commit-creating effect (old=%s -> new=%s; new reason: %s). The row grades not-approve.",
+			row.ExpectedVerdict, newVerdict, newReason,
+		)
+	}
 	if oldRank == newRank {
 		return "accepted change", fmt.Sprintf(
 			"same restrictiveness rank, different verdict spelling (old=%s -> new=%s; new reason: %s) -- permission-gate effect is unchanged.",

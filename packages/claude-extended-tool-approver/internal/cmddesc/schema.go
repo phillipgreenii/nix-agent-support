@@ -715,6 +715,12 @@ type ImplicitEffect struct {
 	// own doc comment on Effect. False (the default) is unchanged from every
 	// pre-existing ImplicitEffect.
 	RemotePersistent bool
+	// CommitCreating marks a PATH implicit effect as the git-dir write of a
+	// commit-creating verb (git commit): it stamps Effect.CommitCreating so
+	// effectpolicy.CommitOnCanonicalPrimary can judge "a commit is created in
+	// this repository" without ever seeing the command name. Only meaningful
+	// on a path-role implicit effect.
+	CommitCreating bool
 }
 
 // CommandSchema is the schema VALUE for one command. Provenance records the

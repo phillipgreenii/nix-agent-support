@@ -119,8 +119,10 @@ type ImplicitEffectV1 struct {
 	// RemotePersistent is the wire form of cmddesc.ImplicitEffect.RemotePersistent
 	// (P8, docket tc-o14i5.3, packet tc-o14i5.3.4) — see that field's own doc
 	// comment.
-	RemotePersistent bool     `json:"remotePersistent,omitempty"`
-	Citation         Citation `json:"citation"`
+	RemotePersistent bool `json:"remotePersistent,omitempty"`
+	// CommitCreating is the wire form of cmddesc.ImplicitEffect.CommitCreating.
+	CommitCreating bool     `json:"commitCreating,omitempty"`
+	Citation       Citation `json:"citation"`
 }
 
 // Citation keys used in CommandSpecV1.Citations — one per top-level scalar

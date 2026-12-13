@@ -211,6 +211,7 @@ func DefaultPolicies() []Policy {
 		GitConfigKeyPolicy{},
 		ConfigExecSourcePolicy{},
 		GcRootPlacement{},
+		CommitOnCanonicalPrimary{},
 	}
 }
 

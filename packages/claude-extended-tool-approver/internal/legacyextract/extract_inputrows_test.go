@@ -1,6 +1,7 @@
 package legacyextract
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/goldencorpus"
@@ -73,5 +74,18 @@ func TestDisagreementDisposition_SecretsAskToReject(t *testing.T) {
 	d, _ = disagreementDisposition(other, goldencorpus.Reject, "path:read .env [arg 0]: path-access (well-known credential store)")
 	if d != "needs manual review" {
 		t.Errorf("non-secrets family = %q, want needs manual review", d)
+	}
+}
+
+func TestDisagreementDisposition_RulingD3CommitOnPrimary(t *testing.T) {
+	reason := "node n0 (git commit -m x): path:modify .git: commit-on-canonical-primary (ruling D3: an agent commit on the canonical clone's primary branch (main) abstains)"
+	row := goldencorpus.Row{Tags: []string{"legacy", "legacy-primarycommit"}, ExpectedVerdict: goldencorpus.Reject}
+	d, why := disagreementDisposition(row, goldencorpus.NotApprove, reason)
+	if d != "accepted change" || !strings.Contains(why, "ruling D3") {
+		t.Errorf("primarycommit reject->abstain by D3 = %q (%s), want accepted change naming ruling D3", d, why)
+	}
+	other := goldencorpus.Row{Tags: []string{"legacy", "legacy-git"}, ExpectedVerdict: goldencorpus.Reject}
+	if d, _ := disagreementDisposition(other, goldencorpus.NotApprove, reason); d == "accepted change" && !strings.Contains(why, "D3") {
+		t.Errorf("non-primarycommit family must not take the D3 disposition, got %q", d)
 	}
 }

@@ -1520,6 +1520,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_HandoffCreate (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_attended_with_needs_human_the_operator_will_resume_it_personally",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "handoff-create --attended --needs-human --session-id abc --title \"continue the design\" --body-file /tmp/body.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_HandoffCreate (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_auto_bare_push_on_primary_now_asks_not_hard_denied_not_trusted_either",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
@@ -49667,6 +49685,24 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_ContentDigestOfEchoedTextShape_BypassesRecursion (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_needs_human_with_unattended_is_left_to_the_script",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "handoff-create --unattended --needs-human --session-id abc --title t --body-file /tmp/b.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_HandoffCreate (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_negated_ripgrep_glob",

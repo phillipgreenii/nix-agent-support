@@ -972,6 +972,8 @@ func (st *interpState) emitImplicit(ie ImplicitEffect) {
 			Dynamic: ie.Dynamic,
 			Source:  "implicit",
 			GCRoot:  ie.Role.GCRoot,
+
+			CommitCreating: ie.CommitCreating,
 		})
 		if ie.WhenNoRestPositionals && ie.Role.pathAccess() == AccessRead {
 			st.pathOps++

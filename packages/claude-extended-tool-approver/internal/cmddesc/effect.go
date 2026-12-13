@@ -232,6 +232,12 @@ type Effect struct {
 	FromPositional bool
 	// GCRoot is true when the path is a Nix GC root (see OperandRole.GCRoot).
 	GCRoot bool
+	// CommitCreating is true when this path effect is the git-dir write of a
+	// commit-creating verb (ImplicitEffect.CommitCreating): the command
+	// records a new commit on the repository's current branch. It is
+	// provenance for effectpolicy.CommitOnCanonicalPrimary (operator ruling
+	// D3), so String() does not render it.
+	CommitCreating bool
 
 	// Remote is the host a PATH effect's target lives on, when the leaf that
 	// produced it is inside a REMOTE scope (slice 3aa, tc-lc8f item 4g;

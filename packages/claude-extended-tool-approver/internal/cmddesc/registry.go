@@ -1257,7 +1257,7 @@ var gitCommitSchema = CommandSchema{
 	},
 	Positionals: PositionalSpec{Rest: PathRead},
 	ImplicitEffects: []ImplicitEffect{
-		{Role: PathModify, Target: ".git"},
+		{Role: PathModify, Target: ".git", CommitCreating: true},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,
