@@ -321,9 +321,10 @@ The drain startup in one call.
 pb drain start --scratchpad <abs-dir> [--detail <token>] [--prime] [--dir <path>] [--json]
 ```
 
-1. `--scratchpad` MUST be an existing real directory (not a symlink) whose path carries the session
-   id as a whole component, shaped like `$CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain`.
-   Otherwise exit `2`.
+1. `--scratchpad` MUST be an absolute path that carries the session id as a whole component, shaped
+   like `$CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain`. A missing directory is
+   created (`mkdir -p`, mode 0700) once the id is present, so no separate `mkdir` is needed; an
+   existing path MUST be a real directory (not a symlink). Otherwise exit `2`.
 2. The actor is derived as `pb actor --role drain` does: the session id from `$CLAUDE_SESSION_ID`
    (else `$CLAUDE_CODE_SESSION_ID`), else the UUID in the scratchpad path, plus `-drain`. It is
    re-derived every time, so it survives compaction.

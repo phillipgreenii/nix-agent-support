@@ -25,9 +25,11 @@ func newDrainStartCmdWith(deps drain.Deps) *cobra.Command {
 		Short: "Derive the drain actor, start the session mode and list this actor's in-progress beads to resume",
 		Long: `The drain startup in one call. In order:
 
-  1. Validate --scratchpad: an existing real directory (not a symlink) whose
-     path carries the session id as a whole component, shaped like
-     $CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain. Else exit 2.
+  1. Validate --scratchpad: an absolute path carrying the session id as a whole
+     component, shaped like
+     $CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain. A missing
+     directory is created (mkdir -p, mode 0700) once the id is present; an
+     existing path must be a real directory (not a symlink). Else exit 2.
   2. Derive the actor exactly as "pb actor --role drain" does: the environment
      session id ($CLAUDE_SESSION_ID, else $CLAUDE_CODE_SESSION_ID) first, else
      the UUID in the scratchpad path; then "-drain". The id survives compaction

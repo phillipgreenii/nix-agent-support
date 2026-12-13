@@ -291,3 +291,48 @@ func TestStart_resumeQueryFailingTwiceIsUnavailable(t *testing.T) {
 		t.Errorf("retry should recover: %v", err)
 	}
 }
+
+func TestStart_missingScratchpadIsCreatedPrivate(t *testing.T) {
+	sp := filepath.Join(t.TempDir(), "claude-501", "proj", sidPath, "drain")
+	f := cmdruntest.New(t)
+	f.On(cmdruntest.MatchName("session-mode")).Return(cmdrun.Result{})
+	f.On(matchList(false)).Return(listJSON(`[]`))
+	res, err := Start(context.Background(), Deps{Run: f.Runner()}, StartParams{Scratchpad: sp, Getenv: env(nil)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Actor != sidPath+"-drain" {
+		t.Errorf("actor = %q", res.Actor)
+	}
+	st, err := os.Stat(sp)
+	if err != nil || !st.IsDir() {
+		t.Fatalf("scratchpad not created: %v", err)
+	}
+	if st.Mode().Perm() != 0o700 {
+		t.Errorf("mode = %v, want 0700", st.Mode().Perm())
+	}
+}
+
+func TestStart_missingScratchpadWithoutSessionIDIsNotCreated(t *testing.T) {
+	sp := filepath.Join(t.TempDir(), "drain-scratch")
+	f := cmdruntest.New(t)
+	_, err := Start(context.Background(), Deps{Run: f.Runner()}, StartParams{Scratchpad: sp, Getenv: env(nil)})
+	if !errors.Is(err, ErrScratchpad) {
+		t.Fatalf("err = %v, want ErrScratchpad", err)
+	}
+	if _, serr := os.Lstat(sp); !os.IsNotExist(serr) {
+		t.Errorf("directory must not be created: %v", serr)
+	}
+}
+
+func TestStart_missingScratchpadLackingEnvSessionIDIsNotCreated(t *testing.T) {
+	sp := filepath.Join(t.TempDir(), sidPath, "drain")
+	f := cmdruntest.New(t)
+	_, err := Start(context.Background(), Deps{Run: f.Runner()}, StartParams{Scratchpad: sp, Getenv: env(map[string]string{"CLAUDE_SESSION_ID": "other"})})
+	if !errors.Is(err, ErrScratchpad) {
+		t.Fatalf("err = %v", err)
+	}
+	if _, serr := os.Lstat(sp); !os.IsNotExist(serr) {
+		t.Errorf("directory must not be created: %v", serr)
+	}
+}

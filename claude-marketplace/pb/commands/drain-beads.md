@@ -17,11 +17,12 @@ only orchestrate (claim, isolate, dispatch, land, gate, close).
 
 ## Your actor id and startup (do this ONCE, reuse all session)
 
-Run `pb drain start --scratchpad <dir>`, where `<dir>` is your session's OWN directory,
+Run `pb drain start --scratchpad <dir>` as ONE bare command (literal absolute path; no `mkdir`,
+`$VAR`, `;` or `| head`; it creates the directory), where `<dir>` is your session's OWN directory,
 `$CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain` (it MUST contain the session id,
 or `start` refuses; never the shared workspace root). Use the printed `actor=` value as ID,
-passed as `--actor` on EVERY `bd` claim, unclaim, gate and close; it is re-derived, so it
-survives compaction. `--detail <token>` takes ONE plain token that summarises the narrowing
+passed as `--actor` on EVERY `bd` claim, unclaim, gate and close (re-derived; survives
+compaction). `--detail <token>` takes ONE plain token that summarises the narrowing
 arguments (for example `P1,db`; no spaces). Then invoke the `beads-lifecycle` skill ONCE per
 session, before any other `bd` command. A `resume-bead` line means you already own a bead you
 did not finish: invoke `pb:drain-one` (if not yet loaded) and apply it to that bead with the

@@ -78,6 +78,13 @@ func CheckScratchpad(path string, getenv func(string) string) error {
 	case !st.IsDir():
 		return fmt.Errorf("%w: %q is not a directory", ErrScratchpad, path)
 	}
+	return checkSessionComponent(path, getenv)
+}
+
+// checkSessionComponent requires the session id (environment, else a UUID
+// component) as a whole component of path.
+func checkSessionComponent(path string, getenv func(string) string) error {
+	const shape = "$CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/drain"
 	sid := ""
 	for _, n := range actor.EnvNames {
 		if v := strings.TrimSpace(getenv(n)); v != "" {
@@ -100,6 +107,25 @@ func CheckScratchpad(path string, getenv func(string) string) error {
 	return nil
 }
 
+// EnsureScratchpad creates a missing scratchpad directory (mkdir -p, 0700) so
+// the caller needs no separate mkdir, but only when the path is absolute and
+// already carries the session id; an existing path is left to CheckScratchpad.
+func EnsureScratchpad(path string, getenv func(string) string) error {
+	if !filepath.IsAbs(path) {
+		return nil
+	}
+	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err := checkSessionComponent(path, getenv); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		return fmt.Errorf("%w: create: %v", ErrScratchpad, err)
+	}
+	return nil
+}
+
 // failingReader makes Derive's random branch an error, so a scratchpad without
 // a UUID is detected instead of getting a random id.
 type failingReader struct{}
@@ -115,6 +141,9 @@ func Start(ctx context.Context, d Deps, p StartParams) (StartResult, error) {
 	getenv := p.Getenv
 	if getenv == nil {
 		getenv = os.Getenv
+	}
+	if err := EnsureScratchpad(p.Scratchpad, getenv); err != nil {
+		return StartResult{}, err
 	}
 	if err := CheckScratchpad(p.Scratchpad, getenv); err != nil {
 		return StartResult{}, err
