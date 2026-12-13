@@ -191,7 +191,9 @@ func discover(ctx context.Context, g Git, bead string, dirs []string) (found []W
 	}
 	seen := map[string]bool{}
 	seenDir := map[string]bool{}
-	for _, dir := range dirs {
+	queue := append([]string(nil), dirs...)
+	for i := 0; i < len(queue); i++ {
+		dir := queue[i]
 		if dir == "" || seenDir[dir] {
 			continue
 		}
@@ -203,6 +205,12 @@ func discover(ctx context.Context, g Git, bead string, dirs []string) (found []W
 		}
 		out, err := gitOut(ctx, g, dir, "worktree", "list", "--porcelain")
 		if err != nil {
+			// A directory that is not itself a git checkout (the workspace root
+			// holding the repos) is searched through its child checkouts.
+			if kids := childRepos(dir); len(kids) > 0 {
+				queue = append(queue, kids...)
+				continue
+			}
 			problems = append(problems, fmt.Sprintf("worktree list in %s failed", dir))
 			continue
 		}
@@ -307,4 +315,25 @@ func parseWorktrees(out string) []wtEntry {
 func branchExists(ctx context.Context, g Git, dir, bead string) bool {
 	_, err := gitOut(ctx, g, dir, "rev-parse", "--verify", "--quiet", "refs/heads/"+drainBranchPrefix+bead)
 	return err == nil
+}
+
+// childRepos returns the immediate subdirectories of dir that are git
+// checkouts (carry a .git entry), sorted by name. A directory that cannot be
+// read has none.
+func childRepos(dir string) []string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var kids []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		p := filepath.Join(dir, e.Name())
+		if _, err := os.Stat(filepath.Join(p, ".git")); err == nil {
+			kids = append(kids, p)
+		}
+	}
+	return kids
 }

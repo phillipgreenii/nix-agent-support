@@ -1288,6 +1288,29 @@ func (r *ccpoolRun) waitingOnBackgroundAgent(transcriptPath string) bool {
 	return ct.PendingBackgroundAgents(transcriptPath, r.deps.clock(), backgroundAgentRecency)
 }
 
+// idleOnMonitor reports whether the poll shows the session live and idle (not
+// errored, not closed or being torn down) with a started Monitor that has not
+// yet reached its timeout: a worker waiting on its watcher, still at work
+// although ccpool reads it as idle. The Monitor's own timeout bounds the wait.
+func (r *ccpoolRun) idleOnMonitor(p sessionPoll, externalID string) bool {
+	if p.err != nil {
+		return false
+	}
+	for _, s := range p.sessions {
+		if s.ExternalID != externalID {
+			continue
+		}
+		if !s.Live || s.State != ccpool.StateIdle || tornDown(s) || s.TranscriptPath == "" {
+			return false
+		}
+		if r.deps.Monitors != nil {
+			return r.deps.Monitors(s.TranscriptPath)
+		}
+		return ct.PendingMonitors(s.TranscriptPath, r.deps.clock())
+	}
+	return false
+}
+
 // idleWaitingAbsorbable reports whether s is an orchestrator that ended its
 // turn to wait on a running background agent: live, idle, recording the same
 // non-empty event id, not torn down, and its transcript showing a pending
@@ -1712,7 +1735,12 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 		// An unanswered Bash call inside its declared timeout is activity too
 		// (pg2-r4ig2): a subagent in one long hook run writes nothing until it
 		// returns, and closing the pane would kill the call and park the bead.
-		if !isActive && (!release || r.waitSessionEnded(ctx, name, r.quietWindow(d.Role.CCPool))) {
+		//
+		// A live idle row whose transcript shows a started, unexpired Monitor is a
+		// worker waiting on its watcher (a test run, a subagent's commit): its
+		// transcript is quiet for the whole wait, so the quiet test alone would
+		// read it as dead, close it and park the bead.
+		if !isActive && (!release || (!r.idleOnMonitor(poll, name) && r.waitSessionEnded(ctx, name, r.quietWindow(d.Role.CCPool)))) {
 			// re-check-after-death: the bead may have closed as the session ended.
 			if done, _, _ = check(true); done {
 				if won() {

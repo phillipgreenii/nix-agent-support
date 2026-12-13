@@ -3,6 +3,7 @@ package parknote
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -122,4 +123,41 @@ func TestBuild_noBeadID(t *testing.T) {
 	if note := Build(context.Background(), in); !strings.Contains(note, "no bead id") {
 		t.Errorf("got:\n%s", note)
 	}
+}
+
+// A directory that is not a git checkout (the workspace root) is searched
+// through its child checkouts instead of being reported as a failed listing.
+func TestBuild_nonGitRootSearchesChildRepos(t *testing.T) {
+	root := t.TempDir()
+	repo := root + "/repo-a"
+	if err := os.MkdirAll(repo+"/.git", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(root+"/plain", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	g := &dirGit{ok: map[string]string{
+		repo: "worktree " + repo + "\nHEAD a\nbranch refs/heads/main\n\nworktree " + repo + "/.worktrees/b-1\nHEAD b\nbranch refs/heads/drain/b-1\n",
+	}}
+	in := baseInput(g)
+	in.Dirs = []string{root}
+	note := Build(context.Background(), in)
+	if !strings.Contains(note, "worktree "+repo+"/.worktrees/b-1 (branch drain/b-1)") {
+		t.Errorf("the child repo's worktree must be found:\n%s", note)
+	}
+	if strings.Contains(note, "worktree list in "+root+" failed") {
+		t.Errorf("a non-git root with child repos is not a failed listing:\n%s", note)
+	}
+}
+
+// dirGit answers `worktree list` only for the directories it knows.
+type dirGit struct{ ok map[string]string }
+
+func (g *dirGit) Output(_ context.Context, dir string, args ...string) (string, error) {
+	if strings.Join(args, " ") == "worktree list --porcelain" {
+		if v, ok := g.ok[dir]; ok {
+			return v, nil
+		}
+	}
+	return "", errors.New("unscripted: " + dir + " " + strings.Join(args, " "))
 }

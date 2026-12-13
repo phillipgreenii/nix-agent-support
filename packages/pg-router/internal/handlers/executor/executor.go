@@ -104,6 +104,11 @@ type Deps struct {
 	// lets a re-offer absorb an idle orchestrator waiting on a subagent
 	// (INV-CCH-30).
 	BackgroundAgents func(transcriptPath string) bool
+	// Monitors reports whether the session behind a transcript has a started,
+	// unexpired Monitor (nil => claude-transcript PendingMonitors). The
+	// close-or-release END test does not read an idle live session waiting on
+	// one as ended.
+	Monitors func(transcriptPath string) bool
 	// LockDir is the directory holding the per-session flocks that serialize an
 	// absorbing dispatch against the orphan reconcile (sessionlock, bead
 	// pg2-g2u9m, INV-CCH-18): <handler state dir>/locks. Empty disables the lock
