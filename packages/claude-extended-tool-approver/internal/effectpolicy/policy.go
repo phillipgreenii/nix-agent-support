@@ -734,6 +734,12 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 		return Finding{Verdict: Unknown, Reason: "persistent assignment of a shell-behaviour variable (" + e.EnvName + ") changes how every later command in the expression is parsed or resolved (pg2-dbrsg)"}, true
 	}
 	class, known := envVarClasses[e.EnvName]
+	if !known && strings.HasPrefix(e.EnvName, "BASH_FUNC_") {
+		// Exported shell functions are imported by bash from BASH_FUNC_*
+		// variables, so any such name is a code-injection vector (ported from
+		// envvars.go's strings.HasPrefix(ev.Name, "BASH_FUNC_") case).
+		class, known = envVarInjector, true
+	}
 	if !known {
 		// Map miss: NAME is outside every class above. This is exactly the
 		// envVarUnclassified zero value (see its own doc comment) made
