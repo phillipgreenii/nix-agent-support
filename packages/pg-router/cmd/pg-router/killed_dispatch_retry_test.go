@@ -255,7 +255,7 @@ func TestKilledHandlerDispatch_RetriedAsKilledAndExportedOnMetrics(t *testing.T)
 	}
 
 	dir := t.TempDir()
-	cfg := config.Config{RetryBackoff: policy, WorktreeDir: dir, LogDir: dir}
+	cfg := config.Config{RetryBackoff: policy, LogDir: dir}
 	argv := helperArgv(t, attemptsFile)
 	handler := &recordingHandler{inner: wireclient.New(func(roles.Role, string) ([]string, error) {
 		return slices.Clone(argv), nil
