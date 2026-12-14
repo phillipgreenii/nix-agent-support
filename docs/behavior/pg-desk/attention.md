@@ -39,7 +39,10 @@ clock, and returns the surviving items and their groups. It runs four stages in 
 
 1. **Project.** One view per entity, built from the stored interpretation row (panel, approvals,
    urgency, match reasons, ready-to-promote, degraded) plus the narrow facts a rule needs that the
-   interpretation does not carry. The failing-check set is derived through the same CI rollup the
+   interpretation does not carry. The projector reads the stored interpretation row and the
+   entity's narrow stored projection, never the full facts, except that an own, open, non-draft PR
+   whose interpretation carries no current CI state reads that one PR's full facts until it is
+   re-interpreted. The failing-check set is derived through the same CI rollup the
    dashboard and `pg-desk links` use, so the menu bar, the build links and the dashboard cannot
    disagree about what is failing. The projector MUST NOT re-implement the interpretation rules.
 2. **Raise.** Every enabled rule kind sees each view and returns zero or more candidates, each
@@ -62,8 +65,9 @@ Which parts are fresh at read time, so that no reader assumes more than is true:
 - **Computed when the entity was last hydrated:** the stored interpretation row the first rules
   project. Those rules are exactly as fresh as the last hydration of the entity, and an input
   inside interpretation that depends on a sibling stays stale until the entity itself is
-  re-hydrated. Only the own-PR CI rule re-derives its fact at read time, from the stored CI
-  facts.
+  re-hydrated. The own-PR CI rule reads the CI rollup state stored with the interpretation, so a
+  change to the CI check configuration reaches the attention feed when the interpretation is
+  re-derived, the same moment it reaches the panels.
 
 An entity with surviving candidates yields exactly one item. The most severe candidate is the
 item's primary reason, and the summary says how many others the entity raised. The item's `type`
@@ -294,6 +298,9 @@ evaluation is reported (`attention` is `null` with an `attention_error`, never `
 - **INV-ATTNEVAL-6.** <!-- uuid: c4697087-ef2a-4d07-8d80-dcc24cc58ce8 --> A rule that cannot be evaluated because its facts are missing or degraded
   MUST NOT raise a candidate. An unreadable store MUST be an error, never an empty list that reads
   as "all clear".
+- **INV-ATTNEVAL-7.** <!-- uuid: 7fb7f1c6-fb9a-4c95-9de6-f67f17ebe99f --> The evaluator MUST NOT read an entity's full facts, except for the CI state of an own,
+  open, non-draft PR whose interpretation row carries no CI state computed for that row's as-of
+  time.
 
 ## Dependency suppression
 

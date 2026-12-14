@@ -254,6 +254,13 @@ neither until the entity is interpreted again). Evaluation
 stops at the first predicate that matches, in the order below, so one reason code names the
 PR's one cause.
 
+**CI rollup state.** Interpret MUST also store the CI rollup state of every PR it interprets, one
+of `none`, `unknown`, `pending`, `success` or `failure`, together with the as-of time it was
+computed for. It is the rollup the attention CI rule reads: computed after the `check_interpreters`
+exclusions and never softened by `review_exempt_checks`, so it is the same value the build links
+report. A row stored before this field carries none until the entity is interpreted again, and a
+reader MUST NOT trust the stored state unless its as-of time equals the row's own as-of time.
+
 **Panel = lookup over `(ownership, waiting_on)`.**
 
 | Ownership        | `me`                | `author`               | `others`              | `none`   |

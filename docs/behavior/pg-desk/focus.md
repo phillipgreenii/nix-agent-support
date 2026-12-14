@@ -880,7 +880,10 @@ any open seed pull request. Every open seed PR is therefore started.
 dependency resolver reports (stack and externally recorded `depends_on` edges); for a bead or Jira
 issue it is the number of open DIRECT dependents in the reverse-edge index. It is 0 for an issue whose
 stored facts carry no issue dependencies (issue-dependency hydration is off), and the rank counts
-those issues.
+those issues. Health ranking reads a PR's dependents (stacked PRs) and an issue's dependency
+availability from the narrow stored projection (see [`store-schema.md`](store-schema.md), "The
+narrow entity projection"), which carries the head and base branches and the issue dependencies;
+until the projection carried them those signals were always empty.
 
 **Priority.** `P0` to `P4`, smaller first; a tracker value is mapped by `focus.priority_map`, and a
 value in neither the map nor the `P0`-`P4` form sorts after `P4` and is counted. A PR with no

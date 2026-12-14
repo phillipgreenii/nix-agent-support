@@ -63,7 +63,12 @@ single creation script and the two steps it replaced describe the same schema.
   approvals, gate state, match reasons, panel placement, `ready_to_promote`, `degraded`, and the
   stamp (see "The interpretation stamp" below). Written by interpret, through the one interpretation
   writer (see [`reinterpret.md`](reinterpret.md)). No write carries a sync error: the old
-  `sync_error` column does not exist.
+  `sync_error` column does not exist. It also carries the CI rollup state in `ci_state` and the
+  as-of time it was computed for in `ci_state_as_of` (both TEXT, NULL for a row written before the
+  columns existed); a reader trusts the state only when `ci_state_as_of` equals the row's `as_of`,
+  so a row rewritten by an older binary, which leaves the columns untouched, is never misread. The
+  columns are added by the same kind of idempotent ensure step as the stamp, and change neither
+  `user_version` nor `meta.schema_version`.
 - **`xref`** — cross-reference edges (`from`/`to` type and id, the evidence that produced the link,
   first-seen and last-confirmed times) and, for where a link came from and what it means: `origin`
   (`derived:<extractor>` or `external:<actor>`), `relation`, `actor`, `acted_at` and `reason`. Its
@@ -137,6 +142,23 @@ tables and writes no `meta` key other than `schema_version`.
 The columns, the table and the `meta` keys that the watched-only `issue` change flow adds on top of
 this schema are not a new schema version: see "Watched-entity columns,
 the failed-ingest table and the feed markers (schema version 2)" below.
+
+## The narrow entity projection
+
+The `entity` table carries a trigger-maintained narrow projection of each row's facts, served by a
+covering index, so a reader that needs only a few small values never decodes the full facts. The
+projection carries, for a PR, `pr_show.draft`, `pr_show.branch` and `pr_show.base`, and for an
+issue, `issue_show.status_changed_at`, `issue_show.operator_updated_at` and the top-level
+`issue_deps`, alongside the keys it already carried.
+
+- The projection has a shape version, stored in the `meta` key `entity_focus_shape`. When a binary
+  with a newer shape opens the store, it recreates the triggers and re-projects every entity row
+  once, in one write transaction. This is a one-time rewrite of every entity row, hundreds of MB
+  through the write-ahead log, at the first ordinary open after the upgrade.
+- A reader MUST fall back to full facts while the stored shape is older than its own. This matters
+  to the read-only opens (`attention` and the plugin), which never run the ensure step and so can
+  meet a store the upgrade has not reached.
+- The step changes neither `user_version` nor `meta.schema_version`.
 
 ## The interpretation stamp
 

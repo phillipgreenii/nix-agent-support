@@ -180,3 +180,22 @@ Details the bead left to the implementer, chosen and recorded here (the rule its
 The cost is the exception to "entity attention lives in pg-desk": one entity backend again decides
 what needs the operator, but only by an explicit operator-applied label, which carries no
 domain-rule logic and no per-entity origin call (one local `bd list` per call).
+
+## Amendment 2026-12-14: attention reads narrow stored inputs
+
+**Deciders**: phillipg.
+
+Decision 3 stands: attention verdicts are computed at read time and are not stored. What changes is
+the input. The rule inputs are the stored interpretation row, which now includes the CI rollup
+state and the as-of time it was computed for, and the narrow trigger projection of the entity
+(see the store schema behavior doc, "The narrow entity projection"). The evaluator no longer decodes
+an entity's full facts in steady state.
+
+The read-time CI re-derivation is retired. It read the same stored facts the interpretation was
+derived from, so it was never fresher than hydration, and it let the feed and the panels disagree
+after a CI configuration edit. A configuration edit now reaches the feed when the interpretation
+is re-derived, the same moment it reaches the panels.
+
+The operator direction (Phillip, 2026-12-14): "we don't need to store the attention", and "what we
+should store is the processing and enrichment of the PRs". Only the inputs are stored, never the
+verdicts.
