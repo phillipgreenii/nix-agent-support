@@ -137,7 +137,8 @@ entity_id)` is unique, and `(repo, entity_type, entity_id)` is a foreign key to 
   logs of their own. The code that reads and writes them belongs to the `focus` command group.
 
 Store creation appends nothing to `change_log`, registers no consumer, writes no row of the focus
-tables and writes no `meta` key other than `schema_version`.
+tables and writes no `meta` key other than `schema_version`. The first ordinary open of the new
+store then records `entity_focus_shape` (see "The narrow entity projection" below).
 
 The columns, the table and the `meta` keys that the watched-only `issue` change flow adds on top of
 this schema are not a new schema version: see "Watched-entity columns,
@@ -154,7 +155,9 @@ issue, `issue_show.status_changed_at`, `issue_show.operator_updated_at` and the 
 - The projection has a shape version, stored in the `meta` key `entity_focus_shape`. When a binary
   with a newer shape opens the store, it recreates the triggers and re-projects every entity row
   once, in one write transaction. This is a one-time rewrite of every entity row, hundreds of MB
-  through the write-ahead log, at the first ordinary open after the upgrade.
+  through the write-ahead log, at the first ordinary open after the upgrade. A store with no
+  `entity_focus_shape` (created before the key existed, or just created) takes this path, and a
+  stored shape newer than the binary's is left alone.
 - A reader MUST fall back to full facts while the stored shape is older than its own. This matters
   to the read-only opens (`attention` and the plugin), which never run the ensure step and so can
   meet a store the upgrade has not reached.
