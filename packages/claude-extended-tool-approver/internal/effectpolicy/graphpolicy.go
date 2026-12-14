@@ -2,6 +2,7 @@ package effectpolicy
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectgraph"
@@ -26,7 +27,7 @@ type GraphPolicy interface {
 
 // DefaultGraphPolicies returns the spike's graph-level policy set.
 func DefaultGraphPolicies() []GraphPolicy {
-	return []GraphPolicy{NoContentFlowToUnvettedNetwork{}}
+	return []GraphPolicy{NoContentFlowToUnvettedNetwork{}, BlockedCommandPolicy{}}
 }
 
 // NoContentFlowToUnvettedNetwork: for every node with an outbound net effect
@@ -163,4 +164,49 @@ func outboundHosts(effects []cmddesc.Effect) []cmddesc.Effect {
 		}
 	}
 	return out
+}
+
+// BlockedCommandPolicy implements the blockedCommands half of operator ruling
+// D5 (Phillip, 2026-09-26): a command node whose executable basename is in
+// PolicyContext.BlockedCommands is Forbidden, in ANY segment of a compound, so
+// a blocked command behind an approved or unknown first segment is still
+// caught. With no blocked commands configured it contributes nothing.
+type BlockedCommandPolicy struct{}
+
+// Name implements GraphPolicy.
+func (BlockedCommandPolicy) Name() string { return "blocked-command" }
+
+// JudgeGraph implements GraphPolicy.
+func (BlockedCommandPolicy) JudgeGraph(g *effectgraph.Graph, ctx PolicyContext) []GraphFinding {
+	if len(ctx.BlockedCommands) == 0 {
+		return nil
+	}
+	var out []GraphFinding
+	for i := range g.Nodes {
+		n := &g.Nodes[i]
+		if n.Kind != effectgraph.NodeCommand || n.Leaf == nil {
+			continue
+		}
+		base := filepath.Base(n.Leaf.Executable)
+		if containsString(ctx.BlockedCommands, base) {
+			out = append(out, GraphFinding{NodeID: n.ID, Verdict: Forbidden, Reason: base + " is in the user-level blocked commands list"})
+		}
+	}
+	return out
+}
+
+// ApprovedCommand reports whether exe's basename is a user-level approved
+// (trusted) identity. The identity is trusted but its effects are still
+// judged (D5), so this never approves by itself.
+func (c PolicyContext) ApprovedCommand(exe string) bool {
+	return containsString(c.ApprovedCommands, filepath.Base(exe))
+}
+
+func containsString(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
 }

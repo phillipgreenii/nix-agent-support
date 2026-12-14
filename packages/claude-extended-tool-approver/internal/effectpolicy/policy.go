@@ -85,6 +85,13 @@ type PolicyContext struct {
 	// evalcontract.Request.BuildToolVerbs's and VerbScopedApproval's own
 	// doc comments. TrustedCheckoutExec is the only reader.
 	BuildToolVerbs []evalcontract.VerbScopedApproval
+	// BlockedCommands is the user-layer list of executable basenames that
+	// reject the request wherever they appear (evalcontract.Request.BlockedCommands);
+	// BlockedCommandPolicy is its only reader. ApprovedCommands lists trusted
+	// executable identities whose effects are STILL judged: it grants no approval
+	// by name (see ApprovedCommand).
+	BlockedCommands  []string
+	ApprovedCommands []string
 	// SweptRoots are the active swept tmp roots (see evalcontract.Request.SweptRoots);
 	// GcRootPlacement is the only reader.
 	SweptRoots []sweptroots.Root

@@ -658,15 +658,17 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 			CWD:       rowCWD,
 		}
 		cfg := claudecodeadapter.RequestConfig{
-			ProjectRoot:     rowRoot,
-			VettedHosts:     row.RulesConfig.VettedHosts,
-			RemoteLifecycle: row.RulesConfig.RemoteLifecycle,
-			KubeContexts:    convertKubeContexts(row.RulesConfig.KubeContexts),
-			RemotePaths:     convertRemotePaths(row.RulesConfig.RemotePaths),
-			BuildToolVerbs:  convertBuildToolVerbs(row.RulesConfig.BuildToolVerbs),
-			EnvSnapshot:     envSnapshotOrEmpty(row.RulesConfig.EnvSnapshot),
-			KnownEnvNames:   row.RulesConfig.KnownEnvNames,
-			SweptRoots:      tree.Expand(strings.Join(row.RulesConfig.SweptRoots, "\n")),
+			ProjectRoot:      rowRoot,
+			VettedHosts:      row.RulesConfig.VettedHosts,
+			RemoteLifecycle:  row.RulesConfig.RemoteLifecycle,
+			KubeContexts:     convertKubeContexts(row.RulesConfig.KubeContexts),
+			RemotePaths:      convertRemotePaths(row.RulesConfig.RemotePaths),
+			BuildToolVerbs:   convertBuildToolVerbs(row.RulesConfig.BuildToolVerbs),
+			BlockedCommands:  row.RulesConfig.BlockedCommands,
+			ApprovedCommands: row.RulesConfig.ApprovedCommands,
+			EnvSnapshot:      envSnapshotOrEmpty(row.RulesConfig.EnvSnapshot),
+			KnownEnvNames:    row.RulesConfig.KnownEnvNames,
+			SweptRoots:       tree.Expand(strings.Join(row.RulesConfig.SweptRoots, "\n")),
 		}
 
 		doneScope := tree.Scope()

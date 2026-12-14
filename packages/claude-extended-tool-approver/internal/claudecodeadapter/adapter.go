@@ -79,6 +79,9 @@ type RequestConfig struct {
 	KubeContextDefaultAllow []string
 	RemotePaths             map[string][]evalcontract.RemotePathRule
 	BuildToolVerbs          []evalcontract.VerbScopedApproval
+	// BlockedCommands/ApprovedCommands: see evalcontract.Request.
+	BlockedCommands  []string
+	ApprovedCommands []string
 	// SweptRoots is the CETA_SWEPT_ROOTS wire form (internal/sweptroots); empty
 	// falls back to the variable in the env snapshot (or process environment).
 	// Only roots whose marker file exists are kept.
@@ -106,6 +109,8 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 		KubeContextDefaultAllow: cfg.KubeContextDefaultAllow,
 		RemotePaths:             cfg.RemotePaths,
 		BuildToolVerbs:          cfg.BuildToolVerbs,
+		BlockedCommands:         cfg.BlockedCommands,
+		ApprovedCommands:        cfg.ApprovedCommands,
 		SweptRoots:              activeSweptRoots(cfg),
 		KnownEnv:                knownenv.Filter(snapshotOrProcess(cfg.EnvSnapshot), knownenv.Names(cfg.KnownEnvNames)),
 	}

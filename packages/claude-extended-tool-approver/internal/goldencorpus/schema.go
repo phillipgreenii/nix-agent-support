@@ -259,8 +259,14 @@ type RulesConfigFixture struct {
 	// {{SWEPT_ROOT}} token: a directory of the materialised tree (a row with
 	// workspace_markers) that holds the marker file ".swept-marker". Absent
 	// means no swept roots, so GcRootPlacement does not apply.
-	SweptRoots    []string `json:"swept_roots,omitempty"`
-	KnownEnvNames []string `json:"known_env_names,omitempty"`
+	SweptRoots []string `json:"swept_roots,omitempty"`
+	// BlockedCommands and ApprovedCommands are the user-level executable identity
+	// lists (evalcontract.Request; operator ruling D5): a blocked basename rejects
+	// in any segment, an approved one is a trusted identity whose effects are
+	// still judged.
+	BlockedCommands  []string `json:"blocked_commands,omitempty"`
+	ApprovedCommands []string `json:"approved_commands,omitempty"`
+	KnownEnvNames    []string `json:"known_env_names,omitempty"`
 }
 
 // Row is one seeded corpus entry: exactly the corpus format fields named by

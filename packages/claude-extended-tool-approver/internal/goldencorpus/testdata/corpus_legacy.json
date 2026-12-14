@@ -17694,7 +17694,10 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "approved_commands": ["mytool"],
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17712,7 +17715,10 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "approved_commands": ["mytool"],
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17730,7 +17736,10 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "approved_commands": ["mytool"],
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17748,7 +17757,10 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "approved_commands": ["mytool"],
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17766,7 +17778,10 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "approved_commands": ["mytool"],
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17784,7 +17799,10 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "approved_commands": ["mytool"],
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },

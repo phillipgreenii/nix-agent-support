@@ -109,6 +109,8 @@ func BuildPolicyContext(req evalcontract.Request) PolicyContext {
 		KubeContextDefaultAllow: req.KubeContextDefaultAllow,
 		RemotePaths:             req.RemotePaths,
 		BuildToolVerbs:          req.BuildToolVerbs,
+		BlockedCommands:         req.BlockedCommands,
+		ApprovedCommands:        req.ApprovedCommands,
 		SweptRoots:              req.SweptRoots,
 	}
 }

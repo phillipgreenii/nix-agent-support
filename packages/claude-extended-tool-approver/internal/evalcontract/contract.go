@@ -106,6 +106,15 @@ type Request struct {
 	KubeContextDefaultAllow []string
 	RemotePaths             map[string][]RemotePathRule
 	BuildToolVerbs          []VerbScopedApproval
+	// BlockedCommands and ApprovedCommands are the USER-LAYER executable
+	// identity lists (operator ruling D5, Phillip 2026-09-26: "approvedCommands
+	// = trusted exec identity with effects still judged, blockedCommands =>
+	// reject"). An entry is an executable basename. A blocked command rejects
+	// the request wherever it appears in a compound; an approved command is a
+	// trusted identity whose effects are still judged, so it never approves by
+	// name alone. User-layer only (P17): a repository layer must not supply them.
+	BlockedCommands  []string
+	ApprovedCommands []string
 	// SweptRoots are the ACTIVE swept tmp roots (marker present), filled by the
 	// adapter from CETA_SWEPT_ROOTS; effectpolicy.GcRootPlacement is the reader.
 	// Empty means the policy does not apply.
