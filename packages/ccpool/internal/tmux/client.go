@@ -7,6 +7,7 @@ package tmux
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"sort"
 
@@ -95,8 +96,14 @@ func (c *Client) SendKeys(name string, keys ...string) error {
 }
 
 // KillSession kills the session (force teardown); nil when it is already gone.
+// A tmux binary that cannot be found is also nil: no session can be running on
+// this client's socket without tmux, so there is nothing to tear down, and the
+// close path's unconditional teardown must not fail on a host without tmux.
 func (c *Client) KillSession(name string) error {
-	return c.x.Kill(context.Background(), name)
+	if err := c.x.Kill(context.Background(), name); err != nil && !errors.Is(err, exec.ErrNotFound) {
+		return err
+	}
+	return nil
 }
 
 // HasSession reports liveness on this client's socket: the session exists AND

@@ -1,6 +1,9 @@
 package tmux
 
 import (
+	"fmt"
+	"io/fs"
+	"os/exec"
 	"slices"
 	"testing"
 
@@ -95,6 +98,22 @@ func TestKillSession_goneIsNotAnError(t *testing.T) {
 	f.On(cmdruntest.Any).Return(cmdruntest.Fail(1, "can't find session: cc-a"))
 	if err := c.KillSession("cc-a"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestKillSession_missingTmuxIsNotAnError(t *testing.T) {
+	c, f := newFake(t)
+	f.On(cmdruntest.Any).Return(cmdrun.Result{Code: -1, StartErr: fmt.Errorf("exec: %w", exec.ErrNotFound)})
+	if err := c.KillSession("cc-a"); err != nil {
+		t.Fatalf("KillSession with no tmux binary = %v, want nil", err)
+	}
+}
+
+func TestKillSession_otherStartFailureIsAnError(t *testing.T) {
+	c, f := newFake(t)
+	f.On(cmdruntest.Any).Return(cmdrun.Result{Code: -1, StartErr: fs.ErrPermission})
+	if err := c.KillSession("cc-a"); err == nil {
+		t.Fatal("KillSession with an unstartable tmux = nil, want the start error")
 	}
 }
 
