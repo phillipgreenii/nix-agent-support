@@ -9992,7 +9992,7 @@
               # that has an integration file, (b) `go vet` compiles the module both
               # with and without the tag. The source-level rule (an untagged test file
               # may not start the daemon, build a binary or exec a real tool) is the
-              # unit test TestUnitTierHasNoIntegrationTests in cmd/pg-connector, which
+              # unit test TestUnitTierHasNoIntegrationTests in internal/cli, which
               # also runs in this check's sibling pg-connector-go-tests.
               pg-connector-integration-tests-gating =
                 (pkgs._agentSupportGoBuilders.mkGoTest {
@@ -10017,8 +10017,8 @@
                       # The untagged build must not list a known integration test. The
                       # listings go to variables first: `grep -q` closing the pipe early
                       # would fail a pipefail pipeline on SIGPIPE.
-                      plain=$(go test -list '.*' ./cmd/pg-connector/)
-                      tagged=$(go test -tags integration -list '.*' ./cmd/pg-connector/)
+                      plain=$(go test -list '.*' ./internal/cli/)
+                      tagged=$(go test -tags integration -list '.*' ./internal/cli/)
                       if echo "$plain" | grep -q '^TestCrossCompileLinuxWholeModule$'; then
                         fail "the default build lists TestCrossCompileLinuxWholeModule"
                       fi
