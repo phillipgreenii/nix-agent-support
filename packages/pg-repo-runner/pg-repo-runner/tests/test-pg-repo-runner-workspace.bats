@@ -468,7 +468,10 @@ case "\$*" in
 esac
 exit 0
 EOF
-  chmod +x "$stub/pn"
+  # ws_setup_pn only tries the real tier when nix is on PATH too; the check's sandbox has
+  # none, so a nix stub keeps this test reaching the stub pn's disk-guard refusal.
+  printf '#!%s\nexit 0\n' "$BASH" >"$stub/nix"
+  chmod +x "$stub/pn" "$stub/nix"
   unset RR_TEST_PN
   PATH="$stub:$PATH" ws_setup_pn
   [ "$PN_TIER" = fake ]
