@@ -685,6 +685,15 @@ var pluginForms = []pluginForm{
 	{"integrate-branch", `bgrun pre-land-eval-x -- pre-land-eval "$WT" drain/branch`, evalcontract.Abstain, "a quoted variable operand is a runtime value this engine does not resolve"},
 	{"integrate-branch", "pre-land-eval <ROOT>", evalcontract.Abstain, "the ref operand is required"},
 	{"integrate-branch", "pre-land-eval --impure <ROOT> drain/branch", evalcontract.Abstain, "an unmodeled flag stays insufficient"},
+	// pg-reconcile-repo: the form the reconcile-repo skill instructs; --check-cmd
+	// and --no-check stay unapproved.
+	{"integrate-branch", "pg-reconcile-repo <ROOT>", evalcontract.Approve, ""},
+	{"integrate-branch", "pg-reconcile-repo --help", evalcontract.Approve, ""},
+	{"integrate-branch", "bgrun reconcile-base -- pg-reconcile-repo <ROOT>", evalcontract.Approve, ""},
+	{"integrate-branch", "cd <ROOT> && bgrun reconcile-base -- pg-reconcile-repo <ROOT>", evalcontract.Approve, ""},
+	{"integrate-branch", "pg-reconcile-repo --no-check <ROOT>", evalcontract.Abstain, "--no-check skips the pre-land gate"},
+	{"integrate-branch", "pg-reconcile-repo --check-cmd true <ROOT>", evalcontract.Abstain, "--check-cmd runs an arbitrary command"},
+	{"integrate-branch", "cd <ROOT> && bgrun r -- pg-reconcile-repo --no-check <ROOT>", evalcontract.Abstain, "--no-check under bgrun stays unapproved"},
 	// pg-git-lander: the local lander every land goes through. Read-only verbs
 	// approve; rebase/land state the repo-configured hook Exec plus the branch and
 	// source-worktree deletions; --no-verify is left unmodeled like git's.

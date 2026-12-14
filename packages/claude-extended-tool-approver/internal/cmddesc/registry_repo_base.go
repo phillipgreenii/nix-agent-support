@@ -373,6 +373,34 @@ var preLandEvalSchema = CommandSchema{
 	EndOfOptions:    true,
 }
 
+// pgReconcileRepoSchema: `pg-reconcile-repo <repo-path>` -- the tool the
+// pn-workspace-rules:reconcile-repo skill instructs (step 4), usually run as
+// `cd <dir> && bgrun NAME -- pg-reconcile-repo <canonical clone path>`. It
+// rebases a repo's diverged primary branch and runs the pre-land gate, so it
+// executes the repo's own code: one Exec fact judged by TrustedCheckoutExec on
+// the working directory, like pre-land-eval. The one operand is a literal (a
+// runtime expansion abstains), a second positional is unmodeled (abstain), and
+// -h/--help drop the operand requirement. --check-cmd CMD (runs an arbitrary
+// command) and --no-check (skips the pre-land gate) are deliberately NOT
+// modeled, so they stay insufficient (abstain); the skill uses neither.
+var pgReconcileRepoSchema = CommandSchema{
+	Name:       "pg-reconcile-repo",
+	Provenance: "pg-reconcile-repo.sh surface (phillipg-nix-repo-base modules/pg-reconcile-repo: one positional repo path, -h|--help, --check-cmd CMD, --no-check), this host 2026-12-14",
+	Flags: map[string]FlagSpec{
+		"-h": inert, "--help": inert,
+	},
+	Positionals: PositionalSpec{
+		Leading:               []OperandRole{Literal},
+		LeadingSkippedByFlags: []string{"-h", "--help"},
+		Rest:                  Unmodeled,
+	},
+	ImplicitEffects: []ImplicitEffect{{Role: Exec, Target: "pg-reconcile-repo"}},
+	Stdin:           StdinNever,
+	Stdout:          StdoutContent,
+	UnknownFlag:     UnknownFlagInsufficient,
+	EndOfOptions:    true,
+}
+
 // pgGitLanderSchema: `pg-git-lander <status|log|config check|rebase|land>` -- the
 // local rebase-then-fast-forward lander every land goes through
 // (integrate-branch's ff-merge-to-main handler).
@@ -676,5 +704,5 @@ func recorderMutatingVerb(name, provenance string, flags map[string]FlagSpec, po
 
 // repoBaseToolSchemas lists the schemas this file contributes to DefaultRegistry.
 func repoBaseToolSchemas() []CommandSchema {
-	return []CommandSchema{repoBasePnSchema, repoBasePnwfSchema, darwinRebuildSchema, paMonitorSchema, recorderSchema, preLandEvalSchema, pgGitLanderSchema}
+	return []CommandSchema{repoBasePnSchema, repoBasePnwfSchema, darwinRebuildSchema, paMonitorSchema, recorderSchema, preLandEvalSchema, pgReconcileRepoSchema, pgGitLanderSchema}
 }

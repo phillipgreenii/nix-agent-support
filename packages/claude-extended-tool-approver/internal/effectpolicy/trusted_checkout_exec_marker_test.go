@@ -88,6 +88,7 @@ func TestPnPnwfExecFactMarkerWorkspace(t *testing.T) {
 		"pnwf update-relock --set",
 		"pnwf cleanup my-branch",
 		"pre-land-eval . main",
+		"pg-reconcile-repo .",
 		"pg-git-lander land drain/x --repo . --json",
 		"pg-git-lander rebase drain/x --onto main",
 		"pg-router doctor",

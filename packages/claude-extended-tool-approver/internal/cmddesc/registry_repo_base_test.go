@@ -58,6 +58,8 @@ func TestRepoBasePnPnwfInterpretation(t *testing.T) {
 		"pre-land-eval /repo/wt drain/branch",
 		"pre-land-eval --no-ifd /repo/wt drain/branch",
 		"pre-land-eval --help",
+		"pg-reconcile-repo /repo/clone",
+		"pg-reconcile-repo --help",
 	}
 	insufficient := []string{
 		"pn workspace update --scope bogus",
@@ -81,6 +83,11 @@ func TestRepoBasePnPnwfInterpretation(t *testing.T) {
 		"pre-land-eval /repo/wt",
 		"pre-land-eval /repo/wt drain/branch extra",
 		"pre-land-eval --impure /repo/wt drain/branch",
+		"pg-reconcile-repo",
+		"pg-reconcile-repo /repo/clone --no-check",
+		"pg-reconcile-repo --no-check /repo/clone",
+		"pg-reconcile-repo --check-cmd true /repo/clone",
+		"pg-reconcile-repo /repo/clone extra",
 	}
 	// The verbs that run the workspace's own code: each declares exactly one
 	// EffectExec (judged by effectpolicy.TrustedCheckoutExec). Every other
@@ -115,6 +122,8 @@ func TestRepoBasePnPnwfInterpretation(t *testing.T) {
 		"pre-land-eval /repo/wt drain/branch":          "pre-land-eval",
 		"pre-land-eval --no-ifd /repo/wt drain/branch": "pre-land-eval",
 		"pre-land-eval --help":                         "pre-land-eval",
+		"pg-reconcile-repo /repo/clone":                "pg-reconcile-repo",
+		"pg-reconcile-repo --help":                     "pg-reconcile-repo",
 	}
 	run := func(cmd string) Interpretation {
 		l := leaf(t, cmd)

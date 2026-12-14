@@ -597,6 +597,7 @@ var markerExecProbes = []struct{ path, probe string }{
 	{"pnwf sync-fetch", "pnwf sync-fetch --set"},
 	{"pnwf update-relock", "pnwf update-relock --set"},
 	{"pre-land-eval", "pre-land-eval . main"},
+	{"pg-reconcile-repo", "pg-reconcile-repo ."},
 	{"prek run", "prek run --files a.go"},
 }
 

@@ -1,0 +1,83 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "pg-reconcile-repo",
+  "command": {
+    "name": "pg-reconcile-repo",
+    "provenance": "pg-reconcile-repo.sh surface (phillipg-nix-repo-base modules/pg-reconcile-repo: one positional repo path, -h|--help, --check-cmd CMD, --no-check), this host 2026-12-14",
+    "citations": {
+      "provenance": {
+        "source": "pg-reconcile-repo --help, Usage: \"pg-reconcile-repo [OPTIONS] REPO\""
+      },
+      "stdin": {
+        "source": "pg-reconcile-repo --help: no stdin is documented (usage \"pg-reconcile-repo [OPTIONS] REPO\"); classified never"
+      },
+      "stdout": {
+        "source": "pg-reconcile-repo --help: \"The last stdout line is the outcome: up-to-date, ahead-only, fast-forwarded <old> <new>, or reconciled <old> <new>.\""
+      },
+      "unknownFlag": {
+        "source": "pg-reconcile-repo --help: the Options list names -h/--help, --check-cmd and --no-check; only -h/--help are modeled, any other flag is unmodeled so the fail-closed default (insufficient) applies"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-reconcile-repo --help, Usage: \"pg-reconcile-repo [OPTIONS] REPO\" (-h|--help prints this text)"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-reconcile-repo --help, Usage: \"pg-reconcile-repo [OPTIONS] REPO\" (-h|--help prints this text)"
+        }
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "literal"
+        }
+      ],
+      "leadingSkippedByFlags": ["-h", "--help"],
+      "rest": {
+        "kind": "unmodeled"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "pg-reconcile-repo --help, Usage: \"pg-reconcile-repo [OPTIONS] REPO\" (one operand, a literal path)"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "exec"
+        },
+        "target": "pg-reconcile-repo",
+        "citation": {
+          "source": "pg-reconcile-repo --help: rebases the diverged primary branch in a temporary worktree and runs the repo's check command there, which executes the repo's own code (same trusted-checkout Exec fact as pre-land-eval)"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}
