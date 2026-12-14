@@ -84,6 +84,12 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
   through the umbrella knowing that nothing in the stack, whatever its name, can delete a message,
   and that mail does not add items to the attention feed on its own. _(→ `USECASE-MAIL-READ`;
   `INV-MAIL-1`, `INV-MAIL-3`, `INV-MAIL-4`.)_
+- **`STORY-OP-16`** <!-- uuid: 4d4afc24-d415-4a9c-be2d-99995da232c2 --> — record that one issue is blocked by (or otherwise
+  related to) another through the umbrella, in the issue's own tracker, and be told plainly when
+  the backend cannot hold such a link, so no edge is ever silently dropped and a request that
+  needs a person is handed over by labelling, not by an invented edge. _(→
+  `USECASE-ISSUE-DEPENDENCY-WRITE`; `INV-DEP-1`, `INV-DEP-2`, `INV-DEP-3`, `INV-DEP-4`,
+  `INV-DEP-5`, `INV-DEP-6`, `INV-DEP-7`.)_
 
 ## Journey
 
@@ -401,6 +407,37 @@ Extensions:
   that carry one of its configured attention labels, and answers `unavailable` naming the setting
   when none is configured (`INV-ATTN-BEADS-1`). It answers `search` by wrapping the tracker's own
   search over every status, closed beads included (`INV-SEARCH-BEADS-1`).
+
+### `USECASE-ISSUE-DEPENDENCY-WRITE` — add, remove and read a typed issue dependency, or be refused <!-- uuid: 2710e6f8-f773-4ad1-b913-72eaae5661d8 -->
+
+**Actor:** `ACTOR-OP` (directly, or via automation such as triage tooling).
+**Level:** user-goal.
+**Preconditions:** one or more backends registered under `connector.issue`.
+**Intent:** (1) say that issue A depends on issue B with a type (`blocks` or a backend-native one)
+and read it back; (2) remove exactly that edge; (3) learn at once, from an error and never from an
+empty success, that a backend cannot hold dependencies.
+_Requires:_ `INV-DEP-1`, `INV-DEP-2`, `INV-DEP-3`, `INV-DEP-4`, `INV-DEP-5`, `INV-DEP-6`,
+`INV-DEP-7`, `INV-REG-2`, `INV-ERR-1`.
+_Includes:_ `USECASE-TARGETED-CALL`.
+
+**Flow.** `dep_add` and `dep_remove` are targeted, id-keyed writes: a retried call is safe because
+an edge already present (or already absent) answers `changed: false`. A type the backend does not
+declare, a self-edge, a cross-backend edge and the `parent-child` type are `invalid_argument`; an
+unknown endpoint is `not_found`. A backend with no dependency support answers `unknown_op`, and on a
+deployment with several issue backends `unknown_op` from any one of them is the aggregate answer, so
+the refusal is never mistaken for a missing issue. `deps` reads the edges back, narrowed by type and
+direction, each hop typed in `edges`. Handing an issue to a person is not part of this flow: it is
+an `issue update` label write.
+
+```mermaid
+flowchart TD
+    call["issue dep add / remove, or create with deps"] --> res["id-keyed resolution across issue backends"]
+    res --> sup{"backend declares dependency_types?"}
+    sup -->|"no"| unk["unknown_op: refused, nothing written"]
+    sup -->|"yes"| val{"type declared, endpoints valid?"}
+    val -->|"no"| bad["invalid_argument or not_found"]
+    val -->|"yes"| wr["write the typed edge: changed true or false"]
+```
 
 ### `USECASE-ALERT-READ` — read currently-firing alerts, their history, and the unknown-versus-none distinction <!-- uuid: 32809625-aff9-4052-9f86-523438b9e392 -->
 

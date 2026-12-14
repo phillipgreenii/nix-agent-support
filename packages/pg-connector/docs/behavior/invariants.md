@@ -439,7 +439,7 @@ override`, from `close`, `update` and any other verb that returns it) as `invali
 
   A capability's registry entry naming more than one backend resolves differently depending on
   whether the op is **id-keyed** (`show`, `files`, `commits`, `review submit`, `review pending`, `comment`, `transition`, `update`,
-  `close`, `deps`, `children` (an optional op: a backend answering `unknown_op` is skipped like a `not_found` one), `get_logs`, `rerun_failed`, `mail`'s `show`, `mark_read`, `mark_unread`, `archive`,
+  `close`, `deps`, `dep_add` and `dep_remove` (optional ops; the aggregate rule of `INV-DEP-3` applies), `children` (an optional op: a backend answering `unknown_op` is skipped like a `not_found` one), `get_logs`, `rerun_failed`, `mail`'s `show`, `mark_read`, `mark_unread`, `archive`,
   `unarchive` and `fetch_attachment`, every `scm` targeted verb) or an **id-less write**
   (`issue create` today, the only member) — a split fixed
   by bead pg2-2j5ac.17.2's own operator ruling, deliberately narrow (see this rule's final
@@ -948,6 +948,62 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
   - a request that saves at an earlier head MUST carry at most 20 comments (more is
     `invalid_argument`, nothing written), a lower bound than the live-head cap, because it needs
     extra reads inside the same 30s exec timeout that bounds a whole call.
+
+## Issue dependencies
+
+An issue dependency is a typed, directed edge between two issues of ONE issue backend:
+`{from, to, type}` reads "`from` depends on `to`". These rules govern the `issue` capability's
+dependency writes and the typed read of them (`STORY-OP-16`, `USECASE-ISSUE-DEPENDENCY-WRITE`).
+
+- **`INV-DEP-1`** <!-- uuid: 1213641e-5858-43c5-8cfe-4210f10ab02d --> — A backend that supports dependencies MUST declare the
+  dependency types it accepts under `capabilities.vocabulary.dependency_types`, the way it
+  declares states and priorities. One portable type name, `blocks`, is reserved: a backend that
+  supports blocking at all MUST map `blocks` to its own blocking type, and MUST declare every
+  other type it accepts under its own native name, verbatim. A write naming a type the backend
+  does not declare MUST fail `invalid_argument`, naming the accepted types. Both ends of an edge
+  MUST belong to the same backend and tracker; an edge across backends MUST fail
+  `invalid_argument` and write nothing.
+- **`INV-DEP-2`** <!-- uuid: 1d300ba6-092c-4afe-aa7d-7e398eb97eee --> — Dependencies are written by two separate optional issue
+  ops, `dep_add` and `dep_remove`, each taking `{id, to, type}` (`id` depends on `to`) and
+  answering `{id, to, type, changed}`. `type` is required on both, so a removal never drops a
+  different relation between the same pair. `dep_add` is idempotent: adding an edge that exists
+  with the same type MUST succeed with `changed: false`. `dep_remove` of an absent edge MUST succeed
+  with `changed: false`, not `not_found`, so a retried call is safe. An unknown endpoint MUST be
+  `not_found`. A self-edge MUST be `invalid_argument`. The connector MUST NOT run its own cycle
+  check: a cycle is refused only when the tracker refuses it. `issue create` MAY carry typed
+  dependencies (the new issue depends on each named issue), under the same rules.
+- **`INV-DEP-3`** <!-- uuid: 6161f31b-b1ee-431d-9d80-b83e3a730e69 --> — A backend that does not support dependencies MUST NOT
+  register `dep_add` or `dep_remove`, so the op is absent from its `capabilities.ops` and a call
+  answers the existing `unknown_op` code (no new error code). A write MUST NEVER be answered with
+  an empty success that dropped the edge: an `issue create` that carries any dependency MUST be
+  refused by such a backend before anything is created. For these two ops the umbrella's id-keyed
+  resolution (`INV-REG-2`) MUST report `unknown_op` when ANY tried backend answered `unknown_op`,
+  even if another answered `not_found`, and the message MUST name the backends that lack the op. A
+  backend that creates first and links afterwards MAY fail between the two steps; it MUST then
+  return the created id in the error detail, naming the edges that failed, and MUST NOT report
+  success. An empty `deps` read from a backend that declares no `dependency_types` means
+  "unsupported", not "none"; a caller that must tell them apart MUST read the capabilities first.
+- **`INV-DEP-4`** <!-- uuid: 80525a1e-4d7f-44c0-8759-1fa429ceb7f0 --> — The `deps` read MUST keep its existing defaults (the
+  recursive blocked-by set over the `blocks` type) and MUST additionally accept a repeatable `type`
+  filter, a `direction` (`blocked-by`, the default, or `blocking`, the issues that depend on the
+  given one) and a `depth` (`all`, the default, or `1`). A `type` not in the backend's
+  `dependency_types` MUST be `invalid_argument`. Its result MUST additionally carry
+  `edges: [{from, to, type}]` for the edges walked; `ids` and `entities` keep their meaning.
+  `show` keeps its one-level `deps` of every type, parent-child included.
+- **`INV-DEP-5`** <!-- uuid: f76e926f-6c25-49da-bf65-b0c5e14b3bc6 --> — An issue's `parent` field is outside the dependency
+  write model: `parent-child` MUST NOT be in any backend's `dependency_types`, `dep_add` or
+  `dep_remove` with that type MUST fail `invalid_argument` pointing to `issue create --parent`, and
+  `parent` MUST stay its own field. The parent edge stays visible on read (`show.deps`).
+- **`INV-DEP-6`** <!-- uuid: 19a76abb-a0f1-4118-b773-dca53bc55e37 --> — A dependency change MUST be reported by the existing
+  `deps_changed` change kind (field `deps`, the sorted direct edge set of the issue that depends),
+  for every backend that reports changes; no new change kind exists. A write MUST invalidate any
+  cache of each issue whose cached detail it changes. The change feed of the issue depended ON does
+  not report a new dependent: a consumer that must react to "something now depends on me" reads
+  `deps` with `direction` `blocking`.
+- **`INV-DEP-7`** <!-- uuid: 859cc314-3604-4ccc-91be-94d9c1936e55 --> — "Hand an issue to a person" is NOT a dependency
+  operation: it is labelling the issue for that person through the existing `issue update` label
+  fields (`add_labels`), and no dependency op or new command exists for it. Setting a deferral time
+  is likewise not a dependency matter and is not part of this capability.
 
 ## Goal
 

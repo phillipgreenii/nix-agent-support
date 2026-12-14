@@ -158,6 +158,12 @@ list`/`search` accept no such flag — see "Cross-cutting capabilities" above) t
 - **`vocabulary`** — a per-entity-type, per-backend map of a backend's own accepted values for a
   field this set does not pin to one cross-backend enum (e.g. an issue backend's own transition
   target-state names), declared in that backend's own `capabilities` response.
+- **dependency** — a typed, directed edge `{from, to, type}` between two issues of one issue backend:
+  `from` depends on `to`. Distinct from an issue's `parent` field, which is not a dependency
+  (`INV-DEP-5`).
+- **`dependency_types`** — the list under an issue backend's `capabilities.vocabulary` of the
+  dependency type names it accepts on write and filters on read; its absence means the backend does
+  not support dependency writes. `blocks` is the one reserved portable name (`INV-DEP-1`).
 
 ## Error taxonomy
 
