@@ -752,6 +752,20 @@ type CommandSchema struct {
 	Stdout          StdoutKind
 	UnknownFlag     UnknownFlagPolicy
 	EndOfOptions    bool
+	// LongOptionPrefix says the command's option parser accepts a UNIQUE
+	// prefix of a long option as if it were fully spelled out (gitcli(7),
+	// "Abbreviating long options": git's enhanced option parser "accepts
+	// unique prefix of a long option as if it is fully spelled out"), so
+	// `git push --m` is `--mirror`. A prefix resolves only when it matches
+	// exactly one long option among Flags and UnmodeledLongFlags; an
+	// ambiguous prefix, or one that resolves to an unmodeled option, stays an
+	// unknown flag. An exact flag name always wins over a longer one.
+	LongOptionPrefix bool
+	// UnmodeledLongFlags lists the command's long options this schema does
+	// not model (each is an unknown flag) and that are NOT keys of Flags, so
+	// a prefix that is ambiguous only because of one is still ambiguous, as
+	// in git itself. Consulted only when LongOptionPrefix is set.
+	UnmodeledLongFlags []string
 	// NumericCount says the command accepts the obsolete GNU "-NUM" count
 	// spelling (head -20, tail -100): a lone "-" followed only by decimal
 	// digits is an inert line/byte count, the same count -n NUM carries

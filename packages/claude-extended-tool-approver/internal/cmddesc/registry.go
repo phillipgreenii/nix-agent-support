@@ -629,6 +629,21 @@ var gitPushSchema = CommandSchema{
 	Stdout:       StdoutNone,
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
+	// gitcli(7) "Abbreviating long options": `--m` is --mirror, `--del` is
+	// --delete, `--force-w` is --force-with-lease. UnmodeledLongFlags is the
+	// rest of git 2.54.0's `git push -h` long options so an ambiguous prefix
+	// (`--f`, `--d`, `--force-`) stays unknown, as it is in git.
+	LongOptionPrefix: true,
+	UnmodeledLongFlags: []string{
+		"--repo", "--force-if-includes", "--recurse-submodules", "--signed",
+		"--verify", "--no-verify", "--ipv4", "--ipv6",
+		"--no-repo", "--no-all", "--no-branches", "--no-mirror", "--no-delete",
+		"--no-tags", "--no-dry-run", "--no-porcelain", "--no-force",
+		"--no-force-with-lease", "--no-force-if-includes",
+		"--no-recurse-submodules", "--no-receive-pack", "--no-exec",
+		"--no-set-upstream", "--no-prune", "--no-follow-tags", "--no-signed",
+		"--no-push-option", "--no-verbose", "--no-quiet",
+	},
 }
 
 // pushBulk is the flag shape for git push options that push or delete more

@@ -267,6 +267,20 @@ func disagreementDisposition(row goldencorpus.Row, newVerdict goldencorpus.Verdi
 			row.ExpectedVerdict, newVerdict, newReason,
 		)
 	}
+	if familyTag(row) == "git" && row.ExpectedVerdict == goldencorpus.Reject && isGitPush(row) {
+		switch newVerdict {
+		case goldencorpus.NotApprove:
+			return "accepted change", fmt.Sprintf(
+				"the legacy rule rejected this git push; the engine abstains (old=%s -> new=%s; new reason: %s). Ruling D8 (ruling #5, 2026-09-26): a push is approvable only to a configured remote name or with no remote argument, so a URL or path target (including --repo=URL, whose abbreviated spelling git accepts per gitcli(7), \"Abbreviating long options\") abstains; git itself refuses --force=x (\"option force takes no value\"), so that command never pushes. The row grades not-approve and must never approve.",
+				row.ExpectedVerdict, newVerdict, newReason,
+			)
+		case goldencorpus.Approve:
+			return "accepted change", fmt.Sprintf(
+				"the legacy rule rejected an abbreviated --force-with-lease to a named remote; the engine approves (old=%s -> new=%s; new reason: %s). Ruling R6 (2026-09-25): git push and --force-with-lease are approvable; gitcli(7), \"Abbreviating long options\": a unique prefix of a long option is the fully spelled option, so --force-w and --force-with-leas are --force-with-lease and get the verdict of the full spelling (design P14: a spec fact).",
+				row.ExpectedVerdict, newVerdict, newReason,
+			)
+		}
+	}
 	if oldRank == newRank {
 		return "accepted change", fmt.Sprintf(
 			"same restrictiveness rank, different verdict spelling (old=%s -> new=%s; new reason: %s) -- permission-gate effect is unchanged.",
@@ -300,4 +314,11 @@ func disagreementDisposition(row goldencorpus.Row, newVerdict goldencorpus.Verdi
 		"%s (old=%s -> new=%s; new reason: %s) -- resolve to \"old was a hole\" or \"new too strict\" by judging whether the extra/reduced strictness is correct for this specific command.",
 		direction, row.ExpectedVerdict, newVerdict, newReason,
 	)
+}
+
+// isGitPush reports whether the row's Bash command is a `git push`.
+func isGitPush(row goldencorpus.Row) bool {
+	cmd, _ := row.ToolInput.ToolInput["command"].(string)
+	f := strings.Fields(cmd)
+	return len(f) >= 2 && f[0] == "git" && f[1] == "push"
 }

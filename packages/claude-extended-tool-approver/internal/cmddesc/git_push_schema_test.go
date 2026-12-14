@@ -155,3 +155,32 @@ func TestGitPushSchema(t *testing.T) {
 		}
 	})
 }
+
+// TestGitPushLongOptionPrefix pins the gitcli(7) "Abbreviating long options"
+// fact: a unique prefix is the full option; an ambiguous or unmatched prefix
+// stays an unknown flag (the interpretation is insufficient).
+func TestGitPushLongOptionPrefix(t *testing.T) {
+	for command, want := range map[string]string{
+		"git push --m origin":                          "push-bulk",
+		"git push --pru origin":                        "push-bulk",
+		"git push --del origin main":                   "delete-ref",
+		"git push --force-w origin main:other":         "push-lease",
+		"git push --force-with-leas origin main:other": "push-lease",
+	} {
+		in := interpretDefault(t, command)
+		re := remoteEffects(in)
+		if !in.Sufficient || len(re) != 1 || re[0].Operation != want {
+			t.Errorf("%q: sufficient=%v effects=%v, want one %q", command, in.Sufficient, re, want)
+		}
+	}
+	// Negative controls: ambiguous (--f, --force-, --d), unmatched (--me) and
+	// unmodeled (--rep is --repo) prefixes never resolve to a modeled flag.
+	for _, command := range []string{
+		"git push --f origin main", "git push --force- origin main", "git push --d origin main",
+		"git push --me origin", "git push --rep origin",
+	} {
+		if in := interpretDefault(t, command); in.Sufficient {
+			t.Errorf("%q: sufficient, want an unknown flag", command)
+		}
+	}
+}

@@ -799,6 +799,12 @@ func (st *interpState) flag(tok string, i int) (int, bool) {
 	if spec, ok := st.schema.Flags[tok]; ok {
 		return st.applyFlag(tok, spec, i, "", false)
 	}
+	if st.schema.LongOptionPrefix {
+		tok = st.expandLongPrefix(tok)
+		if spec, ok := st.schema.Flags[tok]; ok {
+			return st.applyFlag(tok, spec, i, "", false)
+		}
+	}
 	// Obsolete "-NUM" count (head -20): inert, same as -n NUM (tc-kf5m0).
 	if st.schema.NumericCount && isNumericCountFlag(tok) {
 		return 0, true
@@ -845,6 +851,46 @@ func (st *interpState) flag(tok string, i int) (int, bool) {
 		return st.applyFlag(name, spec, i, glued, true)
 	}
 	return 0, true
+}
+
+// expandLongPrefix rewrites an abbreviated long option (`--m`, `--force-w=x`)
+// to its full spelling when the text before any "=" is a unique prefix of
+// exactly one long option of the schema (modeled or listed unmodeled), per
+// gitcli(7). Anything else (an exact name, a short flag, an ambiguous or
+// unmatched prefix) is returned unchanged.
+func (st *interpState) expandLongPrefix(tok string) string {
+	if !strings.HasPrefix(tok, "--") || len(tok) <= 2 {
+		return tok
+	}
+	name, rest := tok, ""
+	if eq := strings.IndexByte(tok, '='); eq > 0 {
+		name, rest = tok[:eq], tok[eq:]
+	}
+	if _, ok := st.schema.Flags[name]; ok {
+		return tok
+	}
+	var match string
+	n := 0
+	count := func(cand string) {
+		if cand == name {
+			n += 2 // exact match of an unmodeled option: never abbreviate
+		} else if strings.HasPrefix(cand, name) {
+			match = cand
+			n++
+		}
+	}
+	for cand := range st.schema.Flags {
+		if strings.HasPrefix(cand, "--") {
+			count(cand)
+		}
+	}
+	for _, cand := range st.schema.UnmodeledLongFlags {
+		count(cand)
+	}
+	if n != 1 {
+		return tok
+	}
+	return match + rest
 }
 
 // gluedFlag splits tok at its first "=" and reports the flag spec, its name

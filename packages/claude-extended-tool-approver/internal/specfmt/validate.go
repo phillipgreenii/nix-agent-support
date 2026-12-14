@@ -92,6 +92,9 @@ func validateCommand(specName string, c CommandSpecV1) []error {
 	if c.NumericCount {
 		requireCitation(citationKeyNumericCount)
 	}
+	if c.LongOptionPrefix {
+		requireCitation(citationKeyLongOptionPrefix)
+	}
 	if c.Interpreter != "" {
 		requireCitation(citationKeyInterpreter)
 		if _, ok := cmddesc.LookupInterpreter(c.Interpreter); !ok {

@@ -115,3 +115,27 @@ func TestDisagreementDisposition_GitAliasHidingCommitOrPush(t *testing.T) {
 		t.Errorf("non-primarycommit/primarypush family must not take the alias disposition, got %q", d)
 	}
 }
+
+func pushRow(cmd string) goldencorpus.Row {
+	return goldencorpus.Row{
+		Tags:            []string{"legacy", "legacy-git"},
+		ToolInput:       goldencorpus.ToolInputFixture{ToolName: "Bash", ToolInput: map[string]any{"command": cmd}},
+		ExpectedVerdict: goldencorpus.Reject,
+	}
+}
+
+func TestDisagreementDisposition_GitPushURLAndAbbreviation(t *testing.T) {
+	d, why := disagreementDisposition(pushRow("git push https://example.invalid/x.git main"), goldencorpus.NotApprove, "url remote")
+	if d != "accepted change" || !strings.Contains(why, "D8") || !strings.Contains(why, "gitcli(7)") {
+		t.Errorf("URL push reject->abstain = %q (%s), want accepted change citing D8 and gitcli(7)", d, why)
+	}
+	d, why = disagreementDisposition(pushRow("git push --force-w origin main:other"), goldencorpus.Approve, "ok")
+	if d != "accepted change" || !strings.Contains(why, "R6") || !strings.Contains(why, "gitcli(7)") {
+		t.Errorf("abbreviated lease reject->approve = %q (%s), want accepted change citing R6 and gitcli(7)", d, why)
+	}
+	// Negative control: a non-push git row must not take the push disposition.
+	other := pushRow("git status")
+	if _, why := disagreementDisposition(other, goldencorpus.Approve, "x"); strings.Contains(why, "D8") || strings.Contains(why, "gitcli") {
+		t.Errorf("non-push git row took the push disposition: %s", why)
+	}
+}

@@ -130,12 +130,13 @@ type ImplicitEffectV1 struct {
 // non-empty (the generic, empty-string interpreter is not itself a fact
 // needing a citation).
 const (
-	citationKeyProvenance   = "provenance"
-	citationKeyStdin        = "stdin"
-	citationKeyStdout       = "stdout"
-	citationKeyUnknownFlag  = "unknownFlag"
-	citationKeyInterpreter  = "interpreter"
-	citationKeyNumericCount = "numericCount"
+	citationKeyProvenance       = "provenance"
+	citationKeyStdin            = "stdin"
+	citationKeyStdout           = "stdout"
+	citationKeyUnknownFlag      = "unknownFlag"
+	citationKeyInterpreter      = "interpreter"
+	citationKeyNumericCount     = "numericCount"
+	citationKeyLongOptionPrefix = "longOptionPrefix"
 )
 
 // CommandSpecV1 is the v1 on-disk serialization of cmddesc.CommandSchema —
@@ -157,6 +158,8 @@ type CommandSpecV1 struct {
 	UnknownFlag           string                   `json:"unknownFlag"`
 	NumericCount          bool                     `json:"numericCount,omitempty"`
 	EndOfOptions          bool                     `json:"endOfOptions,omitempty"`
+	LongOptionPrefix      bool                     `json:"longOptionPrefix,omitempty"`
+	UnmodeledLongFlags    []string                 `json:"unmodeledLongFlags,omitempty"`
 	PositionalsEndOptions bool                     `json:"positionalsEndOptions,omitempty"`
 	Interpreter           string                   `json:"interpreter,omitempty"`
 	Subcommands           map[string]CommandSpecV1 `json:"subcommands,omitempty"`

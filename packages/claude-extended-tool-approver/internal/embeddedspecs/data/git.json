@@ -5821,6 +5821,9 @@
         "name": "push",
         "provenance": "git version 2.54.0, git push -h",
         "citations": {
+          "longOptionPrefix": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+          },
           "provenance": {
             "source": "git push -h: \"usage: git push [<options>] [<repository> [<refspec>...]]\""
           },
@@ -6244,7 +6247,39 @@
         "stdin": "never",
         "stdout": "none",
         "unknownFlag": "insufficient",
-        "endOfOptions": true
+        "endOfOptions": true,
+        "longOptionPrefix": true,
+        "unmodeledLongFlags": [
+          "--repo",
+          "--force-if-includes",
+          "--recurse-submodules",
+          "--signed",
+          "--verify",
+          "--no-verify",
+          "--ipv4",
+          "--ipv6",
+          "--no-repo",
+          "--no-all",
+          "--no-branches",
+          "--no-mirror",
+          "--no-delete",
+          "--no-tags",
+          "--no-dry-run",
+          "--no-porcelain",
+          "--no-force",
+          "--no-force-with-lease",
+          "--no-force-if-includes",
+          "--no-recurse-submodules",
+          "--no-receive-pack",
+          "--no-exec",
+          "--no-set-upstream",
+          "--no-prune",
+          "--no-follow-tags",
+          "--no-signed",
+          "--no-push-option",
+          "--no-verbose",
+          "--no-quiet"
+        ]
       },
       "range-diff": {
         "name": "range-diff",
