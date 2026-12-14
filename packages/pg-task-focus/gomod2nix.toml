@@ -12,6 +12,7 @@ cachePackages = [
   'github.com/munnerz/goautoneg',
   'github.com/phillipgreenii/x/exitcode',
   'github.com/phillipgreenii/x/pprofserver',
+  'github.com/phillipgreenii/x/scrapesnap/scrapetest',
   'github.com/prometheus/client_golang/prometheus',
   'github.com/prometheus/client_golang/prometheus/promhttp',
   'github.com/prometheus/client_model/go',

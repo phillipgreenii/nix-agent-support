@@ -76,15 +76,21 @@ if [ -z "${expected_go}" ]; then
   fi
 fi
 
-# The shared updater: --with-deps and a pin equal to the locked gomod2nix rev.
+# The shared updater: --with-deps and the locked gomod2nix rev (read from flake.lock at run time).
 updater="${root}/packages/update-gomod2nix-deps.sh"
 if ! grep -Eq 'gomod2nix/\$\{GOMOD2NIX_REV\}#default' "${updater}" || ! grep -Eq '"\$\{GOMOD2NIX_BIN\}" generate --with-deps' "${updater}"; then
-  problems+=("update-gomod2nix-deps.sh does not run 'generate --with-deps' at the pinned GOMOD2NIX_REV")
+  problems+=("update-gomod2nix-deps.sh does not run 'generate --with-deps' at the locked GOMOD2NIX_REV")
 fi
-pinned="$(sed -n 's/^GOMOD2NIX_REV="\([0-9a-f]\{40\}\)"$/\1/p' "${updater}")"
-locked="$(jq -r '.nodes[.nodes.root.inputs.gomod2nix].locked.rev // empty' "${root}/flake.lock")"
-if [ -z "${pinned}" ] || [ "${pinned}" != "${locked}" ]; then
-  problems+=("update-gomod2nix-deps.sh GOMOD2NIX_REV (${pinned:-<none>}) != flake.lock gomod2nix rev (${locked:-<none>})")
+# The rev MUST come from flake.lock at run time, never from a literal in the script: a
+# literal drifts the moment `nix flake update` moves the gomod2nix input.
+if grep -Eq '^[[:space:]]*GOMOD2NIX_REV="[0-9a-f]{40}"' "${updater}"; then
+  problems+=("update-gomod2nix-deps.sh hard-codes GOMOD2NIX_REV; it MUST read the rev from flake.lock")
+fi
+if ! grep -Eq '^GOMOD2NIX_REV="\$\(jq .*flake\.lock' "${updater}"; then
+  problems+=("update-gomod2nix-deps.sh does not set GOMOD2NIX_REV from flake.lock with jq")
+fi
+if [ -z "$(jq -r '.nodes[.nodes.root.inputs.gomod2nix // "none"].locked.rev // empty' "${root}/flake.lock")" ]; then
+  problems+=("flake.lock has no locked gomod2nix rev")
 fi
 
 # Every committed gomod2nix.toml must describe only its own module's dependency

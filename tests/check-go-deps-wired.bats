@@ -228,3 +228,22 @@ toml() {
   [ "$status" -eq 1 ]
   [[ "$stderr" == *"gomod2nix.toml scope check could not run"* ]]
 }
+
+# Regression: the updater's gomod2nix rev used to be a literal that had to equal flake.lock,
+# so any `nix flake update` that moved the gomod2nix input failed this check.
+@test "a bumped gomod2nix lock still passes: the updater reads the rev from flake.lock" {
+  jq '.nodes.gomod2nix.locked.rev = "fedcba9876543210fedcba9876543210fedcba98"' "$ROOT/flake.lock" >"$ROOT/flake.lock.new"
+  mv "$ROOT/flake.lock.new" "$ROOT/flake.lock"
+  run --separate-stderr bash "$SCRIPT" "$ROOT" 1.26.8
+  [ "$status" -eq 0 ]
+}
+
+@test "an updater that hard-codes the gomod2nix rev fails and says so" {
+  upd="$ROOT/packages/update-gomod2nix-deps.sh"
+  { grep -v '^GOMOD2NIX_REV=' "$upd"; echo 'GOMOD2NIX_REV="0123456789abcdef0123456789abcdef01234567"'; } >"$upd.new"
+  mv "$upd.new" "$upd"
+  run --separate-stderr bash "$SCRIPT" "$ROOT" 1.26.8
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"hard-codes GOMOD2NIX_REV"* ]]
+  [[ "$stderr" == *"does not set GOMOD2NIX_REV from flake.lock"* ]]
+}

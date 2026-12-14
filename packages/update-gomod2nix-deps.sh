@@ -15,18 +15,16 @@ set -euo pipefail
 # `generate` silently REMOVES `cachePackages`, so every build compiles the whole
 # dependency graph cold again.
 #
-# gomod2nix is PINNED to the rev this repo's flake.lock locks (an unpinned
-# `nix run github:nix-community/gomod2nix` follows HEAD and can generate a toml
-# the locked builder does not match). The script refuses to run if the pin
-# drifts from flake.lock; bump both together.
+# gomod2nix runs at the rev this repo's flake.lock locks, read from flake.lock on every
+# run (an unpinned `nix run github:nix-community/gomod2nix` follows HEAD and can
+# generate a toml the locked builder does not match). No copy of the rev lives in this
+# script, so a `nix flake update` that moves the input needs no edit here.
 #
 # The package name and flake root are derived from the package directory, so
 # this single script serves every package. Each package's ./update-deps.sh is a
 # thin wrapper that passes its own directory.
 #
 # Usage: update-gomod2nix-deps.sh <package-dir>
-
-GOMOD2NIX_REV="1201ddd1279c35497754f016ef33d5e060f3da8d"
 
 PKG_DIR="$(cd "${1:?usage: update-gomod2nix-deps.sh <package-dir>}" && pwd)"
 PKG_NAME="$(basename "${PKG_DIR}")"
@@ -43,11 +41,10 @@ export GOWORK=off
 
 SCOPE_CHECK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/check-gomod2nix-cache-scope.sh"
 
-# Refuse to generate with a gomod2nix that differs from the locked builder.
-LOCKED_REV="$(jq -r '.nodes[.nodes.root.inputs.gomod2nix].locked.rev // empty' "${FLAKE_ROOT}/flake.lock")"
-if [ "${LOCKED_REV}" != "${GOMOD2NIX_REV}" ]; then
-  echo "ERROR: GOMOD2NIX_REV (${GOMOD2NIX_REV}) does not match flake.lock's gomod2nix rev (${LOCKED_REV:-<none>})." >&2
-  echo "       Update GOMOD2NIX_REV in $0 to the locked rev." >&2
+# Run the gomod2nix the flake locks, never a copy of its rev kept here.
+GOMOD2NIX_REV="$(jq -r '.nodes[.nodes.root.inputs.gomod2nix // "none"].locked.rev // empty' "${FLAKE_ROOT}/flake.lock")"
+if [ -z "${GOMOD2NIX_REV}" ]; then
+  echo "ERROR: ${FLAKE_ROOT}/flake.lock has no locked gomod2nix rev." >&2
   exit 1
 fi
 

@@ -6,7 +6,7 @@
 # Runs the REAL script and the REAL go tool (global rule V-3) against a
 # hermetic throwaway repo under BATS_TEST_TMPDIR: one dependency-free module
 # (no network, no module cache; GOPROXY=off), plus a minimal flake.lock holding
-# the gomod2nix rev the script pins, so the script passes its pin check.
+# a fixed gomod2nix rev, which the script MUST take from that lock (not from a literal).
 #
 # `go mod tidy` runs first and self-heals a stale go.sum, so the assertion
 # guards what tidy cannot repair: a module that still does not build. The
@@ -34,7 +34,7 @@ setup() {
   export GOPATH="$BATS_TEST_TMPDIR/gopath"
   export GOENV=off
 
-  rev="$(sed -n 's/^GOMOD2NIX_REV="\(.*\)"$/\1/p' "$SCRIPT")"
+  rev="0123456789abcdef0123456789abcdef01234567"
   cat >"$ROOT/flake.lock" <<EOF
 {"nodes":{"root":{"inputs":{"gomod2nix":"gomod2nix"}},"gomod2nix":{"locked":{"rev":"$rev"}}},"root":"root","version":7}
 EOF
@@ -150,4 +150,28 @@ add_workspace_sibling() {
   [ "$status" -eq 0 ]
   [[ $output != *"wrapper used"* ]]
   grep -qx 'generate --with-deps' "$BATS_TEST_TMPDIR/gomod2nix-called"
+}
+
+# Regression: the rev was a literal in the script, so a `nix flake update` that moved the
+# gomod2nix input made the script and `go-deps-wired` fail until someone edited both.
+@test "the gomod2nix builder is taken at the rev flake.lock locks, whatever it is" {
+  mkdir -p "$BATS_TEST_TMPDIR/shim"
+  printf '#!/bin/sh\necho "$*" >>"%s/nix-called"\nexit 42\n' "$BATS_TEST_TMPDIR" >"$BATS_TEST_TMPDIR/shim/nix"
+  chmod +x "$BATS_TEST_TMPDIR/shim/nix"
+  jq '.nodes.gomod2nix.locked.rev = "fedcba9876543210fedcba9876543210fedcba98"' "$ROOT/flake.lock" >"$ROOT/flake.lock.new"
+  mv "$ROOT/flake.lock.new" "$ROOT/flake.lock"
+  run env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash "$SCRIPT" "$PKG"
+  [ "$status" -eq 42 ]
+  grep -q 'gomod2nix/fedcba9876543210fedcba9876543210fedcba98#default' "$BATS_TEST_TMPDIR/nix-called"
+}
+
+@test "a flake.lock with no gomod2nix rev fails before any nix step" {
+  mkdir -p "$BATS_TEST_TMPDIR/shim"
+  printf '#!/bin/sh\necho called >>"%s/nix-called"\nexit 0\n' "$BATS_TEST_TMPDIR" >"$BATS_TEST_TMPDIR/shim/nix"
+  chmod +x "$BATS_TEST_TMPDIR/shim/nix"
+  printf '{"nodes":{"root":{"inputs":{}}},"root":"root","version":7}\n' >"$ROOT/flake.lock"
+  run env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash "$SCRIPT" "$PKG"
+  [ "$status" -eq 1 ]
+  [[ $output == *"flake.lock"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/nix-called" ]
 }

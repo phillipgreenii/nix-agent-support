@@ -16,6 +16,7 @@ cachePackages = [
   'github.com/phillipgreenii/claude-transcript',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client/clienttest',
+  'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen',
   'github.com/phillipgreenii/x/claudetrust',
   'github.com/phillipgreenii/x/cmdrun',

@@ -13,6 +13,7 @@ cachePackages = [
   'github.com/phillipgreenii/x/jsonllogger',
   'github.com/phillipgreenii/x/lifecycle',
   'github.com/phillipgreenii/x/pprofserver',
+  'github.com/phillipgreenii/x/scrapesnap/scrapetest',
   'github.com/remyoudompheng/bigfft',
   'go.uber.org/goleak',
   'golang.org/x/sync/errgroup',

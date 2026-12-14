@@ -1,7 +1,8 @@
 schema = 3
 cachePackages = [
   'github.com/phillipgreenii/x/exitcode',
-  'github.com/phillipgreenii/x/pprofserver'
+  'github.com/phillipgreenii/x/pprofserver',
+  'github.com/phillipgreenii/x/scrapesnap/scrapetest'
 ]
 
 [mod]
