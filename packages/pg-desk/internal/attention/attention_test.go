@@ -48,6 +48,11 @@ type prSpec struct {
 	// branch and base are the PR's head and base branches (the stack source
 	// of the dependency data reads them); empty omits the field.
 	branch, base string
+
+	// storedCI is the CI rollup state stored with the interpretation row; ""
+	// stores none, as a row written before the state was stored (attention
+	// then reads that PR's full facts when it is own, open and non-draft).
+	storedCI string
 }
 
 func (p prSpec) id() string { return fmt.Sprintf("%s#%d", testRepo, p.number) }
@@ -146,7 +151,7 @@ func put(t *testing.T, st *store.Store, p prSpec) {
 		Ownership: p.ownership, Panel: p.panel, Degraded: p.degraded,
 		Approvals: mustJSON(t, p.approvals), MatchReasons: mustJSON(t, p.match),
 		Enrichment: "{}", Urgency: "{}", Dispositions: "[]",
-		AsOf: "2026-10-06T11:00:00Z",
+		AsOf: "2026-10-06T11:00:00Z", CIState: p.storedCI,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -539,8 +544,6 @@ func (f failingReader) ListInterpretations(_ context.Context) ([]store.Interpret
 	return nil, f.err
 }
 
-func (f failingReader) ListEntities(_ context.Context) ([]store.Entity, error) { return nil, f.err }
-
 func (f failingReader) ListEntitiesForFocus(_ context.Context) ([]store.Entity, error) {
 	return nil, f.err
 }
@@ -638,8 +641,8 @@ func TestInactiveEntitiesAreNotProjected(t *testing.T) {
 
 type inactiveReader struct{ Reader }
 
-func (i inactiveReader) ListEntities(ctx context.Context) ([]store.Entity, error) {
-	es, err := i.Reader.ListEntities(ctx)
+func (i inactiveReader) ListEntitiesForFocus(ctx context.Context) ([]store.Entity, error) {
+	es, err := i.Reader.ListEntitiesForFocus(ctx)
 	for k := range es {
 		es[k].Inactive = true
 	}

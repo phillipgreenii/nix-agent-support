@@ -183,3 +183,18 @@ func TestAttentionDoneAgreesWithCategory(t *testing.T) {
 		})
 	}
 }
+
+// The narrow projection always writes an issue_show object, with JSON null
+// members for what the facts lack, so a section whose members are all null is
+// the same as a missing one.
+func TestDeriveIssueAttentionFacts_AllNullSectionIsAbsent(t *testing.T) {
+	for _, facts := range []string{`{"issue_show":{"state":null,"assignee":null}}`, `{"issue_show":null}`, `{"issue_show":{}}`} {
+		_, err := DeriveIssueAttentionFacts(facts, nil)
+		if err == nil || !strings.Contains(err.Error(), "carry no issue_show") {
+			t.Errorf("%s: err = %v, want the missing-section error", facts, err)
+		}
+	}
+	if _, err := DeriveIssueAttentionFacts(`{"issue_show":{"state":"Open","assignee":null}}`, nil); err != nil {
+		t.Errorf("a section with one non-null member is present: err = %v", err)
+	}
+}

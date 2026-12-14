@@ -117,7 +117,9 @@ func DeriveIssueAttentionFacts(factsJSON string, cfg *config.Config) (IssueAtten
 	if err := json.Unmarshal([]byte(factsJSON), &facts); err != nil {
 		return IssueAttentionFacts{}, fmt.Errorf("interpret: decode stored issue facts: %w", err)
 	}
-	if len(facts.IssueShow) == 0 {
+	// The narrow projection always writes issue_show, with null members for
+	// what the facts lack, so an all-null section is a missing one.
+	if sectionAbsent(facts.IssueShow) {
 		return IssueAttentionFacts{}, errors.New("interpret: stored facts carry no issue_show")
 	}
 	var show issueAttentionShow

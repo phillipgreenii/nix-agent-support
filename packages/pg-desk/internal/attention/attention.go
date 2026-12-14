@@ -70,11 +70,13 @@ func (s Severity) rank() int {
 type Reader interface {
 	RequireNewSchema(ctx context.Context) error
 	ListInterpretations(ctx context.Context) ([]store.Interpretation, error)
-	// ListEntities lets the projector reach an issue or thread entity that
-	// has no interpretation row.
-	ListEntities(ctx context.Context) ([]store.Entity, error)
-	// ListEntitiesForFocus is the narrow read the dependency index uses.
+	// ListEntitiesForFocus is the narrow entity read: the projector and the
+	// dependency index read every entity, including an issue or thread entity
+	// that has no interpretation row, through it, never the full facts.
 	ListEntitiesForFocus(ctx context.Context) ([]store.Entity, error)
+	// GetEntity reads one entity's full facts: only the projector's CI
+	// fallback for an own, open, non-draft PR whose interpretation row has no
+	// CI state (INV-ATTNEVAL-7).
 	GetEntity(ctx context.Context, repo, entityType, entityID string) (store.Entity, bool, error)
 	ListKVAnnotations(ctx context.Context, repo, entityType, entityID string) ([]store.KVAnnotation, error)
 	// LinkedReader is the cross-reference read grouping uses (the same one

@@ -41,10 +41,10 @@ clock, and returns the surviving items and their groups. It runs four stages in 
    urgency, match reasons, ready-to-promote, degraded) plus the narrow facts a rule needs that the
    interpretation does not carry. The projector reads the stored interpretation row and the
    entity's narrow stored projection, never the full facts, except that an own, open, non-draft PR
-   whose interpretation carries no current CI state reads that one PR's full facts until it is
-   re-interpreted. The failing-check set is derived through the same CI rollup the
-   dashboard and `pg-desk links` use, so the menu bar, the build links and the dashboard cannot
-   disagree about what is failing. The projector MUST NOT re-implement the interpretation rules.
+   whose interpretation row carries no CI state computed for that row's as-of time reads that one
+   PR's full facts until it is re-interpreted. The failing-check set is derived through the same
+   CI rollup the dashboard and `pg-desk links` use, so the menu bar, the build links and the
+   dashboard cannot disagree about what is failing. The projector MUST NOT re-implement the interpretation rules.
 2. **Raise.** Every enabled rule kind sees each view and returns zero or more candidates, each
    with a rule kind, severity, reason and the time it began. Rule kinds are independent of one
    another.

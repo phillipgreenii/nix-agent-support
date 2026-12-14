@@ -1,6 +1,7 @@
 package interpret
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -36,7 +37,7 @@ func DerivePRAttentionFacts(factsJSON string, cfg *config.Config) (PRAttentionFa
 		return PRAttentionFacts{}, fmt.Errorf("interpret: decode stored facts: %w", err)
 	}
 	if len(facts.PRShow) == 0 {
-		return PRAttentionFacts{}, errors.New("interpret: stored facts carry no pr_show")
+		return PRAttentionFacts{}, errNoPRShow
 	}
 	pr, err := decodePRShow(facts.PRShow)
 	if err != nil {
@@ -54,4 +55,54 @@ func DerivePRAttentionFacts(factsJSON string, cfg *config.Config) (PRAttentionFa
 		Draft:   pr.Draft,
 		CIState: ci.State,
 	}, nil
+}
+
+// errNoPRShow is the error of a facts document that carries no pr_show; the
+// caller treats such an entity as not evaluable.
+var errNoPRShow = errors.New("interpret: stored facts carry no pr_show")
+
+// PRAttentionFactsFromStored builds PRAttentionFacts from an entity's stored
+// narrow projection (store.ListEntitiesForFocus, a document of the facts'
+// shape) and the CI rollup state stored with its interpretation. Open and
+// Draft are decoded from pr_show exactly as DerivePRAttentionFacts decodes
+// them; CIState is ciState as given ("" when the interpretation row carries
+// no CI state for its as-of time). The projection always writes a pr_show
+// object, with JSON null members for what the facts lack, so a pr_show that is
+// absent, null, or whose members are all null is the missing-section error.
+// It also accepts the full facts (the store falls back to them before the
+// projection reaches the current shape).
+func PRAttentionFactsFromStored(projectedFacts string, ciState string) (PRAttentionFacts, error) {
+	var facts gather.Facts
+	if err := json.Unmarshal([]byte(projectedFacts), &facts); err != nil {
+		return PRAttentionFacts{}, fmt.Errorf("interpret: decode stored facts: %w", err)
+	}
+	if sectionAbsent(facts.PRShow) {
+		return PRAttentionFacts{}, errNoPRShow
+	}
+	pr, err := decodePRShow(facts.PRShow)
+	if err != nil {
+		return PRAttentionFacts{}, fmt.Errorf("interpret: decode pr show: %w", err)
+	}
+	return PRAttentionFacts{Open: pr.State == "open", Draft: pr.Draft, CIState: ciState}, nil
+}
+
+// sectionAbsent reports whether a facts section reads as missing: empty, JSON
+// null, or an object whose members are all null (the narrow projection writes
+// every section it carries, with null members for absent keys). A section
+// that is not an object is not absent; its decoder reports it.
+func sectionAbsent(raw json.RawMessage) bool {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return true
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &members); err != nil {
+		return false
+	}
+	for _, m := range members {
+		if !bytes.Equal(bytes.TrimSpace(m), []byte("null")) {
+			return false
+		}
+	}
+	return true
 }
