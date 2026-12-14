@@ -20,7 +20,7 @@ life is in [`worktree-lifecycle.md`](worktree-lifecycle.md).
 - **`STORY-GWM-OBSERVE`** <!-- uuid: 30157244-bc0b-4c59-9ec1-66e7255998f8 --> — As the operator, I
   want metrics and an event log that show leases, reclaims, preserved work, worktrees held without an
   expiry, and broken worktrees, so I learn of a problem before a requester does. _(→
-  `JOURNEY-GWM-BROKEN`; `INV-GWM-33`, `INV-GWM-34`.)_
+  `JOURNEY-GWM-BROKEN`; `INV-GWM-33`, `INV-GWM-34`, `INV-GWM-35`.)_
 
 ## Journeys
 

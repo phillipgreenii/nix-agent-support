@@ -33,11 +33,12 @@ concurrency, crashes and the scheduled reaper are in [`failure-modes.md`](failur
 ### `JOURNEY-GWM-REAP` — the reaper reclaims and tops up <!-- uuid: a728c252-e7bc-4f0d-8131-aceaa5d3a47a -->
 
 **Primary actor:** `ACTOR-REAPER`. **Other actors:** `ACTOR-HOST`, `ACTOR-OPERATOR`. _Requires:_
-`INV-GWM-20`, `INV-GWM-23`, `INV-GWM-24`, `INV-GWM-26`, `INV-GWM-27`, `INV-GWM-32`. _Includes:_
-`JOURNEY-GWM-DIRTY-EXPIRED`.
+`INV-GWM-11`, `INV-GWM-20`, `INV-GWM-23`, `INV-GWM-24`, `INV-GWM-26`, `INV-GWM-27`, `INV-GWM-32`.
+_Includes:_ `JOURNEY-GWM-DIRTY-EXPIRED`.
 
 1. The scheduled reaper runs `pg-gwm reap` for a repository with `min = 2`, three released worktrees
-   and one expired one (`INV-GWM-32`, `INV-GWM-23`).
+   and one expired one; a lease counts as expired by its expiry alone, whatever still runs in the
+   worktree (`INV-GWM-11`, `INV-GWM-32`, `INV-GWM-23`).
 2. Each candidate is reclaimed in turn: its lease, if any, ends; unsaved work is preserved first
    (`INV-GWM-24`); a worktree beyond what `min` keeps is unlocked, its file-system monitor stopped, and
    removed, its branch kept; the rest are kept, freed of their branch, and become `available`
@@ -211,7 +212,7 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
 - **`INV-GWM-25`** <!-- uuid: c1d962b8-756a-42d6-ae3a-9d12bf5623e4 --> — When a reused worktree is
   switched, the post-checkout hook MUST run unless the repository's `reuse-hook-policy` is `skip`; a skip
   MUST apply to that one command and MUST NEVER be written into the worktree's or repository's
-  configuration. _(Carried from `INV-POOL-15`, Phillip, 2026-11-07.)_
+  configuration. _(Carried from the `pg-checkout-pool` set, Phillip, 2026-11-07.)_
 - **`INV-GWM-26`** <!-- uuid: 3427b251-9242-4a5c-8906-0920ab2f7c94 --> — Every managed worktree MUST
   carry a git worktree lock whose reason is `pg-gwm <worktree id>`. The lock MUST be removed only by the
   manager, immediately before its own removal or prune of that worktree. Other tools in this product

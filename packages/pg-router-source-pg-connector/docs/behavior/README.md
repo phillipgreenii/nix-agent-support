@@ -185,7 +185,7 @@ flowchart LR
   acknowledgement half of a deferred-ack query. Deferred acknowledgement is an opt-in of one query,
   not a default of the adapter. The adapter's `changes` subcommand gains `--deferred-ack`, which the
   operator sets on exactly the queries that declare `settle`. With it the adapter passes `--no-ack`
-  (INTF-WIRE-ACK-1) and the umbrella no longer acknowledges. Without it nothing changes, so the
+  (pg-connector `INTF-WIRE-ACK-1`) and the umbrella no longer acknowledges. Without it nothing changes, so the
   deployed queries that read a backend that does not declare `owns_changes` (the beads feeds are the
   live example) keep working: the umbrella marks such a row disabled under `--no-ack` and, when it is
   the only backend, fails the call `invalid_argument`. The adapter MUST refuse `--deferred-ack` (exit
@@ -198,14 +198,14 @@ flowchart LR
   below), prints nothing on stdout, and exits 0 on success. A non-zero exit (including a refused or
   failed `changes_ack`) is the failure the core logs and retries. The `--backend <lane>` argument
   pins the acknowledgement to the one backend whose cursor the lane names (`changes-ack` accepts
-  `--backend`, INTF-WIRE-ACK-2). `--beads-dir` is not offered on `settle`: it has no use for an
+  `--backend`, pg-connector `INTF-WIRE-ACK-2`). `--beads-dir` is not offered on `settle`: it has no use for an
   `owns_changes` backend. A consumer reset is an operator step and is not signalled by the adapter.
 
   **Settlement.** For each source row of a `changes` answer, the adapter assigns the lane (the
   backend name) and tokens as follows:
   - Each item's token is its own `seq`, rendered as a decimal string.
   - The **last** item of a lane in the call carries the source row's scanned `next_seq` instead of
-    its own `seq`, because `next_seq` is the position the umbrella acknowledges (INTF-WIRE-ACK-2:
+    its own `seq`, because `next_seq` is the position the umbrella acknowledges (pg-connector `INTF-WIRE-ACK-2`:
     "the scanned `next_seq` of a `sources[]` row, not the `seq` of the last change returned").
     Acknowledging `next_seq` once the last item is settled also moves the cursor past scanned rows
     that produced no change.
@@ -323,13 +323,17 @@ elements, so the first column names the section the gap is against.
 
 ## External references
 
-This adapter cites two invariants that the pg-router set owns, because pg-router's event queue is
-the consumer of what it prints.
+This adapter cites three invariants that the pg-router set owns, because pg-router's event queue is
+the consumer of what it prints, and two interfaces that the pg-connector set owns, because the
+umbrella's `changes` and `changes-ack` calls are what it reads and settles through.
 
-| Name        | What it is                                                                                                                 | Owner set-path                                                        | Owner UUID                                                                                                                                           |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `INV-EVT-3` | the core de-duplicates by event `id` across the retained id set                                                            | `phillipgreenii-nix-agent-support · packages/pg-router/docs/behavior` | [d54ad229-ed48-4862-aa27-bc2181b4d6c4](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-router/docs/behavior/invariants.md) |
-| `INV-EVT-4` | retry is bounded by the event's expiry, evaluated at attempt time: an attempt made after it expired is that handler's last | `phillipgreenii-nix-agent-support · packages/pg-router/docs/behavior` | [840afb74-2159-447f-985b-33b27dfc35da](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-router/docs/behavior/invariants.md) |
+| Name              | What it is                                                                                                                                     | Owner set-path                                                           | Owner UUID                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INV-EVT-3`       | the core de-duplicates by event `id` across the retained id set                                                                                | `phillipgreenii-nix-agent-support · packages/pg-router/docs/behavior`    | [d54ad229-ed48-4862-aa27-bc2181b4d6c4](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-router/docs/behavior/invariants.md)    |
+| `INV-EVT-4`       | retry is bounded by the event's expiry, evaluated at attempt time: an attempt made after it expired is that handler's last                     | `phillipgreenii-nix-agent-support · packages/pg-router/docs/behavior`    | [840afb74-2159-447f-985b-33b27dfc35da](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-router/docs/behavior/invariants.md)    |
+| `INV-EVT-10`      | a cursor-feed source's cursor moves only on settlement                                                                                         | `phillipgreenii-nix-agent-support · packages/pg-router/docs/behavior`    | [7ec4604c-764f-4fac-b0f8-b1e3fe8789bb](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-router/docs/behavior/invariants.md)    |
+| `INTF-WIRE-ACK-1` | a forwarded `changes` call accepts `--no-ack`: the umbrella flushes its output and acknowledges nothing, leaving every position for the caller | `phillipgreenii-nix-agent-support · packages/pg-connector/docs/behavior` | [5cc545cb-cd5d-4c09-b4f1-49bd3cbb6d82](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-connector/docs/behavior/interfaces.md) |
+| `INTF-WIRE-ACK-2` | the `changes-ack` verb acknowledges the scanned `next_seq` of a forwarded `changes`, an empty poll included                                    | `phillipgreenii-nix-agent-support · packages/pg-connector/docs/behavior` | [11ebd164-3c10-4d90-8c40-05624cbe07d0](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-connector/docs/behavior/interfaces.md) |
 
 ## Out of scope
 

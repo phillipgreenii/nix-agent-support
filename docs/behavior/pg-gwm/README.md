@@ -230,11 +230,10 @@ carried over from `pg-checkout-pool` keep their dates.
 | An unconfigured repository works with defaults: "yes it should work in a repo without config."                                                                                                                     | Repository configuration   |
 
 **Superseded by these rulings** (from the `pg-checkout-pool` set): the lease key is no longer the
-owner's session id (`INV-POOL-20`; the name is the requester's handle and the owner is free text);
-interactive sessions are no longer excluded (`INV-POOL-21`); a lease's liveness no longer depends on an
-exclusive hold or a live-process probe (`INV-POOL-2`, `INV-POOL-3`, `INV-POOL-8`), only on its expiry;
-and a reused worktree is no longer always reset before it is handed out (`INV-POOL-5`), only cleaned
-when `clean-reused-worktree` is on.
+owner's session id (the name is the requester's handle and the owner is free text); interactive
+sessions are no longer excluded; a lease's liveness no longer depends on an exclusive hold or a
+live-process probe, only on its expiry; and a reused worktree is no longer always reset before it is
+handed out, only cleaned when `clean-reused-worktree` is on.
 
 ## Scope
 
@@ -268,8 +267,8 @@ system call, and fixes no tuning constant other than a configured default.
   remove an expiry; a requester that wants none releases and leases again with `--ttl none`. Owner:
   operator. Blocks: nothing else.
 - **`OQ-GWM-MEASURE`** <!-- uuid: 466a4a0f-f407-428a-827f-c07d75180c9b --> — Carried from
-  `OQ-POOL-MEASURE`: what do create, switch, clean and remove cost on the large monorepo, and does a
-  skipped hook on reuse leave the tree correct? Owner: the measurement work item. Blocks: the
+  the `pg-checkout-pool` set's measurement question: what do create, switch, clean and remove cost on
+  the large monorepo, and does a skipped hook on reuse leave the tree correct? Owner: the measurement work item. Blocks: the
   `reuse-hook-policy` default for that repository only.
 
 Resolved on 2026-11-14 and folded into the invariants: the preservation commit skips hooks

@@ -28,7 +28,7 @@ what it includes (`INV-22`).
 **Primary actor:** `ACTOR-CCP-CALLER`.
 **Level:** user-goal.
 **Preconditions:** a session name (existing or new).
-_Requires:_ `INV-SESS-2`, `INV-STATE-2`, `INV-TRUST-1`, `INV-POOL-4`.
+_Requires:_ `INV-SESS-2`, `INV-STATE-2`, `INV-TRUST-1`, `INV-POOL-4`, `INV-POOL-13`.
 _Includes:_ `USECASE-CCP-ENSURE`.
 
 1. The caller dispatches a prompt to a named session, optionally marked autonomous.
@@ -206,7 +206,7 @@ question MAY still separately enter `needs_input` afterward for a reason unrelat
 **Level:** summary.
 **Intent:** tell the whole arc once — the pool stays bounded on its own, sparing anyone waiting on
 a person, without an operator managing it by hand.
-_Requires:_ `INV-POOL-2`, `INV-POOL-3`, `INV-POOL-5`, `INV-POOL-9`, `INV-POOL-10`, `INV-POOL-11`.
+_Requires:_ `INV-POOL-2`, `INV-POOL-3`, `INV-POOL-5`, `INV-POOL-9`, `INV-POOL-10`, `INV-POOL-11`, `INV-POOL-12`.
 _Includes:_ `USECASE-CCP-ATTEND`, `USECASE-CCP-CLOSE`.
 
 ```mermaid
@@ -215,6 +215,7 @@ flowchart LR
     C -->|"needs_input"| SPARE["spared - never reaped (INV-POOL-3)"]
     C -->|"yes, and not needs_input"| CLOSE["closed, least-recently-active first"]
     C -->|"no"| LEAVE["left alone"]
+    T --> R["closed but still running: closed again at once (INV-POOL-12)"]
     T --> L["orphaned, idle lock files removed (INV-POOL-5)"]
     T --> D["dead closed records past the retention deleted (INV-POOL-9)"]
     SPARE -.->|"an operator attends it directly"| ATTEND["USECASE-CCP-ATTEND"]

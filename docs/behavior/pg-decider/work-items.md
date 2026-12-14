@@ -324,7 +324,7 @@ which a producer fills from the repository's branch rules (the required status c
 the base branch). No check or workflow name is configured or hardcoded in the decider.
 
 pg-desk emits `required` per run in the `ci` section of the view (see
-[`../pg-desk/show.md`](../pg-desk/show.md)), filled by pg-connector from the base branch's rules. A
+`phillipgreenii-nix-agent-support · docs/behavior/pg-desk/show.md`), filled by pg-connector from the base branch's rules. A
 run whose requirement the connector could not determine carries no `required` member and is treated
 as required.
 

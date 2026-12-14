@@ -477,13 +477,6 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     orphan, not tokens or cost. Operator rulings (Phillip, 2026-10-05, bead `pg2-g2u9m`; and
     2026-10-30, verbatim: "do the orphan processing as one unit of work before"); see ADR 0083 and
     ADR 0117.
-- **`INV-CCH-19`** — removed. The handler no longer scans its worktree directory for leaked
-  per-bead worktrees, reclaims unregistered leftover directories or probes the process table: a
-  dispatch of a role with worktree isolation leases its worktree from `pg-gwm` (`INV-CCH-15`), and
-  `pg-gwm` reclaims a worktree whose lease ended or expired and preserves unsaved work
-  (`INV-GWM-23`, `INV-GWM-24`). See ADR 0126 (which supersedes the worktree-keyed sweep of ADR 0084
-  and ADR 0117).
-
 - **`INV-CCH-20`** — a session's pool record MUST NOT be deleted until its `pg-gwm` worktree lease
   has been released or confirmed over; a failed release MUST be retried by the next reconcile of
   the same pool; until then the record is being torn down and MUST NOT be absorbed

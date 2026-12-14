@@ -35,7 +35,7 @@ what it includes (`INV-22`). Elements are grouped by work-report's two conceptua
 **Level:** user-goal.
 **Preconditions:** at least one source is configured and enabled.
 _Requires:_ `INV-RANGE-1`, `INV-DEGRADE-1`, `INV-TYPE-1`, `INV-ORDER-1`, `INV-ID-1`,
-`INV-SOURCE-1`, `INV-APPEND-1`.
+`INV-SOURCE-1`, `INV-APPEND-1`, `INV-ENRICH-1`.
 
 1. The operator triggers a pull, naming a range and, optionally, a subset of sources (default:
    all enabled).
