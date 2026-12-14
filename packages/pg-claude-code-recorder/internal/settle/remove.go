@@ -465,7 +465,7 @@ func (s *Settler) removeConversation(ctx context.Context, c *conv, now time.Time
 	}
 	if len(regen) > 0 {
 		for _, f := range regen {
-			if err := s.cfg.Copier.NewGenerationLocked(f, s.cfg.Copier.ReadOriginalPath(f), "full_hash_mismatch"); err != nil {
+			if err := s.cfg.Copier.NewGenerationLocked(f, s.cfg.Copier.ReadOriginalPath(f), "full_hash_mismatch"); err != nil { //nolint:contextcheck // a started generation is copied to completion under the held copier lock
 				return false, "", err
 			}
 		}
@@ -479,7 +479,7 @@ func (s *Settler) removeConversation(ctx context.Context, c *conv, now time.Time
 	} else if s.changedSinceSettle(c) {
 		return false, BlockNewWrites, nil
 	}
-	pl, reason, err := s.listFiles(c)
+	pl, reason, err := s.listFiles(c) //nolint:contextcheck // a generation listFiles starts is copied to completion under the held copier lock
 	if err != nil || pl == nil {
 		return false, reason, err
 	}

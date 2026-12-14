@@ -613,7 +613,7 @@ func (d *Daemon) backfill(ctx context.Context, files []watcher.FileInfo) {
 				return
 			}
 		}
-		if !d.afterBatch(ctx, d.cp.IngestBatch(paths)) {
+		if !d.afterBatch(ctx, d.cp.IngestBatch(paths)) { //nolint:contextcheck // the copier copies a batch to completion; ctx already bounded the pacing wait above
 			return
 		}
 	}
