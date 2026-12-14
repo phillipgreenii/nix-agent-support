@@ -2,6 +2,7 @@ schema = 3
 cachePackages = [
   'github.com/BurntSushi/toml',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client',
+  'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire',
   'github.com/phillipgreenii/x/claudetrust',
   'github.com/phillipgreenii/x/cmdrun',
   'github.com/phillipgreenii/x/cmdruntest',
@@ -22,8 +23,8 @@ cachePackages = [
     hash = 'sha256-ptdUJvuc21ixeLt+M5way/na3aCnCO4MYHWulWp8NEY='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261117200038-33c4146bc31f'
-    hash = 'sha256-QIpgp7q0adBZcOBdwBf+oUmM2Yjy+tREsO7B1+iW6Wc='
+    version = 'v0.0.0-20261202200524-ad890dd75e82'
+    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
 
   [mod.'go.uber.org/goleak']
     version = 'v1.3.0'
