@@ -330,7 +330,7 @@ func TestSharedIssueIsNotADependency(t *testing.T) {
 // An unreadable store is an error, never "no dependencies".
 type failingReader struct{ Reader }
 
-func (failingReader) ListEntities(_ context.Context) ([]store.Entity, error) {
+func (failingReader) ListEntitiesForFocus(_ context.Context) ([]store.Entity, error) {
 	return nil, fmt.Errorf("boom")
 }
 

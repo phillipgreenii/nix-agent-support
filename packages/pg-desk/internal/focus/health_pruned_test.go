@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/classify"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/dependency"
 )
 
 // prunedWorld stores a mix of entities that exercises every key the focus
@@ -98,5 +99,48 @@ func TestEveryFocusDecoderAgreesOnPrunedFacts(t *testing.T) {
 		if !reflect.DeepEqual(fe, pe) {
 			t.Errorf("%v: non-facts fields differ:\n%+v\n%+v", k, fe, pe)
 		}
+	}
+}
+
+// The dependency index answers the same over the pruned entities as over the
+// full ones: stacked PRs and an issue carrying issue_deps.
+func TestDependencyReadsAgreeOnPrunedFacts(t *testing.T) {
+	w := newHealthWorld(t)
+	w.pr(testRepo+"#1", prSpec{ownership: "mine", branch: "feat-a", base: "main"})
+	w.pr(testRepo+"#2", prSpec{ownership: "mine", branch: "feat-b", base: "feat-a"})
+	w.issue("bd-a", issueSpec{state: "open", hydrated: true})
+	w.issue("bd-b", issueSpec{state: "open", hydrated: true, deps: []map[string]string{{"id": "bd-a", "type": "blocks"}}})
+	ctx := context.Background()
+	full, err := Load(ctx, w.st, w.cfg, testRepo, fixtureNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pruned, err := LoadForHealth(ctx, w.st, w.cfg, testRepo, fixtureNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer := func(in Inputs) ([]string, []string, bool) {
+		r := dependency.NewResolver(memReader{in: in}, testRepo)
+		var stack []string
+		es, err := r.DependentsOf(ctx, "pr", testRepo+"#1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range es {
+			stack = append(stack, e.ID)
+		}
+		x, err := dependency.NewIssueDependents(ctx, memReader{in: in}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stack, x.DependentsOf("bd-a"), x.Available("bd-a")
+	}
+	fs, fd, fa := answer(full)
+	ps, pd, pa := answer(pruned)
+	if len(fs) != 1 || len(fd) != 1 || !fa {
+		t.Fatalf("fixture too thin: stack %v dependents %v available %v", fs, fd, fa)
+	}
+	if !reflect.DeepEqual(fs, ps) || !reflect.DeepEqual(fd, pd) || fa != pa {
+		t.Errorf("pruned (%v %v %v) differs from full (%v %v %v)", ps, pd, pa, fs, fd, fa)
 	}
 }

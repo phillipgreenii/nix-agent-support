@@ -1132,7 +1132,7 @@ func TestMemReaderReadsTheInputs(t *testing.T) {
 	if err := m.RequireNewSchema(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	ents, _ := m.ListEntities(context.Background())
+	ents, _ := m.ListEntitiesForFocus(context.Background())
 	byID := map[string]store.Entity{}
 	for _, e := range ents {
 		byID[e.EntityID] = e

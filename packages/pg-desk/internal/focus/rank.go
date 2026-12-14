@@ -623,7 +623,7 @@ type memReader struct{ in Inputs }
 
 func (m memReader) RequireNewSchema(_ context.Context) error { return nil }
 
-func (m memReader) ListEntities(_ context.Context) ([]store.Entity, error) {
+func (m memReader) ListEntitiesForFocus(_ context.Context) ([]store.Entity, error) {
 	out := make([]store.Entity, 0, len(m.in.Entities))
 	for k, e := range m.in.Entities {
 		e.EntityType, e.EntityID = k.Type, k.ID

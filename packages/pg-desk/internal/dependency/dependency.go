@@ -58,11 +58,12 @@ const (
 	StateClosed = "closed"
 )
 
-// Reader is the read-only slice of the store this package needs.
+// Reader is the read-only slice of the store this package needs. Entities come
+// from the narrow projection (ListEntitiesForFocus), never the full facts.
 // *store.Store satisfies it.
 type Reader interface {
 	RequireNewSchema(ctx context.Context) error
-	ListEntities(ctx context.Context) ([]store.Entity, error)
+	ListEntitiesForFocus(ctx context.Context) ([]store.Entity, error)
 	ListXrefLinksFrom(ctx context.Context, repo, fromType, fromID string) ([]store.XrefLink, error)
 	ListXrefLinksTo(ctx context.Context, repo, toType, toID string) ([]store.XrefLink, error)
 }
@@ -262,7 +263,7 @@ func (c *Context) index(ctx context.Context) error {
 	if c.indexed {
 		return nil
 	}
-	rows, err := c.Reader.ListEntities(ctx)
+	rows, err := c.Reader.ListEntitiesForFocus(ctx)
 	if err != nil {
 		return fmt.Errorf("dependency: read entities: %w", err)
 	}

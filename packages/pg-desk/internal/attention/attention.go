@@ -73,6 +73,8 @@ type Reader interface {
 	// ListEntities lets the projector reach an issue or thread entity that
 	// has no interpretation row.
 	ListEntities(ctx context.Context) ([]store.Entity, error)
+	// ListEntitiesForFocus is the narrow read the dependency index uses.
+	ListEntitiesForFocus(ctx context.Context) ([]store.Entity, error)
 	GetEntity(ctx context.Context, repo, entityType, entityID string) (store.Entity, bool, error)
 	ListKVAnnotations(ctx context.Context, repo, entityType, entityID string) ([]store.KVAnnotation, error)
 	// LinkedReader is the cross-reference read grouping uses (the same one

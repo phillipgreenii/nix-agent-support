@@ -541,6 +541,10 @@ func (f failingReader) ListInterpretations(_ context.Context) ([]store.Interpret
 
 func (f failingReader) ListEntities(_ context.Context) ([]store.Entity, error) { return nil, f.err }
 
+func (f failingReader) ListEntitiesForFocus(_ context.Context) ([]store.Entity, error) {
+	return nil, f.err
+}
+
 func (f failingReader) GetEntity(context.Context, string, string, string) (store.Entity, bool, error) {
 	return store.Entity{}, false, f.err
 }

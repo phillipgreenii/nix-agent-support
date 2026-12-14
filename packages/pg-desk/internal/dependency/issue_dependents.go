@@ -50,7 +50,7 @@ func NewIssueDependents(ctx context.Context, r Reader, isTerminal func(store.Ent
 	if err := r.RequireNewSchema(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := r.ListEntities(ctx)
+	rows, err := r.ListEntitiesForFocus(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("dependency: read entities: %w", err)
 	}
