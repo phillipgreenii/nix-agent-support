@@ -82,3 +82,25 @@ func TestPathStateFixtureScopePinsHome(t *testing.T) {
 		t.Errorf("HOME after scope = %q", got)
 	}
 }
+
+// TestMaterializedRepoExpandsLiteralAbsolutePaths pins that an absolute path under
+// the row's declared cwd (/repo/.git/config) is rewritten into the throwaway repo,
+// so it is judged like its cwd-relative form, while look-alike paths are untouched.
+func TestMaterializedRepoExpandsLiteralAbsolutePaths(t *testing.T) {
+	tree, err := PathStateFixture{CWD: "/repo", ProjectRoot: "/repo", GitRepo: true}.MaterializeTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Cleanup()
+	r := tree.ProjectRoot
+	for in, want := range map[string]string{
+		"f=/repo/.git/config\necho x > \"$f\"":        "f=" + r + "/.git/config\necho x > \"$f\"",
+		"cat /repo/.git /repo/.git/a":                 "cat " + r + "/.git " + r + "/.git/a",
+		"cat /repo /repo/a /repo/.github /repo/.gitx": "cat /repo /repo/a /repo/.github /repo/.gitx",
+		"cat /myrepo/x /repo2 /repo.bak /a/repo/x":    "cat /myrepo/x /repo2 /repo.bak /a/repo/x",
+	} {
+		if got := tree.Expand(in); got != want {
+			t.Errorf("Expand(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

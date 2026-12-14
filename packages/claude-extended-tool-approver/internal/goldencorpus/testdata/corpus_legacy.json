@@ -53344,8 +53344,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Disposition (operator ruling, Phillip, 2026-11-26: \"it should not autoapprove an undetermined path as write or delete. it should not block it.\"): the path is a runtime expansion, so the engine abstains; expected not-approve."
   },
   {
     "case": "legacy_row_2_path_prune_walk",
@@ -56467,8 +56467,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Disposition (design P3: no spec means never approve, abstain; whether an unknown program writes is unknown, so the git-dir write rejection cannot fire): expected not-approve."
   },
   {
     "case": "legacy_unknown_command_fails_safe_to_write_1",
@@ -56486,8 +56486,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Disposition (design P3: no spec means never approve, abstain; whether an unknown program writes is unknown, so the git-dir write rejection cannot fire): expected not-approve."
   },
   {
     "case": "legacy_unknown_flag",

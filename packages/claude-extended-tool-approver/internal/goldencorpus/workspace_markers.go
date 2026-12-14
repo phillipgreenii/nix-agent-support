@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -36,13 +37,23 @@ type MarkerTree struct {
 	// Swept is the swept-root directory ({{SWEPT_ROOT}}), carrying SweptMarker.
 	Swept string
 	// Home is the row's pinned HOME (synthetic; see Scope), "" for none.
-	Home    string
-	Cleanup func()
+	Home string
+	// SyntheticRoot/RepoRoot, set for a materialised git repo row only, name the
+	// row's declared (synthetic) project root and the throwaway repo standing for
+	// it: Expand rewrites a literal path under SyntheticRoot/.git into the
+	// throwaway repo's .git. Only the git dir is mapped: remapping the whole root
+	// would turn other rows naming a literal /repo (a recursive grep) into reads of
+	// a real repo and change their grades.
+	SyntheticRoot, RepoRoot string
+	Cleanup                 func()
 }
 
 // Expand replaces the directory tokens in s (a no-op for a row without
 // markers, which has no tree).
 func (t MarkerTree) Expand(s string) string {
+	if t.SyntheticRoot != "" && t.RepoRoot != "" {
+		s = expandSyntheticRoot(s, t.SyntheticRoot+"/.git", t.RepoRoot+"/.git")
+	}
 	if t.Set == "" {
 		return s
 	}
@@ -115,4 +126,29 @@ func (fx PathStateFixture) MaterializeTree() (MarkerTree, error) {
 func (fx PathStateFixture) Materialize() (cwd, projectRoot string, cleanup func(), err error) {
 	t, err := fx.MaterializeTree()
 	return t.CWD, t.ProjectRoot, t.Cleanup, err
+}
+
+// expandSyntheticRoot rewrites every whole-path occurrence of the synthetic root
+// (a path-element boundary on both sides, so /repo matches /repo, /repo/x and
+// f=/repo but not /myrepo or /repo2) into the materialised repo root. Without
+// it a command naming an absolute path under the row's declared cwd (for example
+// /repo/.git/config) points outside the throwaway repo the engine inspects.
+func expandSyntheticRoot(s, synthetic, repoRoot string) string {
+	re := regexp.MustCompile(`(?:^|[^\w./-])` + regexp.QuoteMeta(synthetic))
+	var b strings.Builder
+	last := 0
+	for _, m := range re.FindAllStringIndex(s, -1) {
+		end := m[1]
+		if end < len(s) {
+			if c := s[end]; c != '/' && (c == '.' || c == '-' || c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+				continue
+			}
+		}
+		start := end - len(synthetic)
+		b.WriteString(s[last:start])
+		b.WriteString(repoRoot)
+		last = end
+	}
+	b.WriteString(s[last:])
+	return b.String()
 }

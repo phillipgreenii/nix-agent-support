@@ -150,6 +150,7 @@ func (fx PathStateFixture) materializeRepo(none MarkerTree) (MarkerTree, error) 
 	})
 	return MarkerTree{
 		CWD: cwd, ProjectRoot: root, Home: fx.Home,
+		SyntheticRoot: declared, RepoRoot: root,
 		Cleanup: func() { unregister(); cleanup() },
 	}, nil
 }
