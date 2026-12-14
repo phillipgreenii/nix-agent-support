@@ -1245,7 +1245,8 @@ func RunOneTick(ctx context.Context, cfg config.Config, o *orchestrator.Orchestr
 	// (beads list sources were killed at their 40s deadline while load1 was 80 to
 	// 140, and each poll is more subprocess load). Everything else in the tick
 	// still runs; the skipped sources stay due and are polled by the first tick
-	// at or below the threshold.
+	// at or below the threshold. A source marked load_backoff_exempt (a cheap
+	// read-only poll) is the exception: it is still produced on a skipped tick.
 	var rpt discover.ProduceReport
 	var err error
 	l, over := LoadBackoff(cfg)
@@ -1254,6 +1255,9 @@ func RunOneTick(ctx context.Context, cfg config.Config, o *orchestrator.Orchestr
 	}
 	if over {
 		slog.Warn("producer tick skipped: host load above the backoff threshold", "load1", l, "threshold", cfg.LoadBackoffThreshold)
+		if len(cfg.Queries.LoadBackoffExempt()) > 0 {
+			rpt, err = o.ProduceTickLoadBackoffExempt(ctx, q)
+		}
 	} else {
 		rpt, err = o.ProduceTick(ctx, q)
 	}

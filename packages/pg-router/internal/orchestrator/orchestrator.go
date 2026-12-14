@@ -327,6 +327,17 @@ func (o *Orchestrator) queryEnv() query.Env {
 // NEXT tick's cadence decision sees it — a source cad gated OFF this pass
 // keeps its prior lastTick entry untouched.
 func (o *Orchestrator) ProduceTick(ctx context.Context, q *eventqueue.Queue) (discover.ProduceReport, error) {
+	return o.produceTick(ctx, q, o.Cfg.Queries)
+}
+
+// ProduceTickLoadBackoffExempt is ProduceTick restricted to the sources marked
+// LoadBackoffExempt: the pass the daemon runs on a tick its host-load gate would
+// otherwise skip entirely. Cadence history is shared with ProduceTick.
+func (o *Orchestrator) ProduceTickLoadBackoffExempt(ctx context.Context, q *eventqueue.Queue) (discover.ProduceReport, error) {
+	return o.produceTick(ctx, q, o.Cfg.Queries.LoadBackoffExempt())
+}
+
+func (o *Orchestrator) produceTick(ctx context.Context, q *eventqueue.Queue, sources query.SourceSet) (discover.ProduceReport, error) {
 	o.initCalendar()
 	cad := discover.Cadence{
 		LastTick: o.lastTick, PollInterval: o.Cfg.PollInterval,
@@ -351,7 +362,7 @@ func (o *Orchestrator) ProduceTick(ctx context.Context, q *eventqueue.Queue) (di
 			o.Sampler.Drop(oldest)
 		}
 	}
-	rpt, err := discover.ProduceWithCadence(ctx, o.queryEnv(), o.Cfg.Queries, q, o.Bindings, cad,
+	rpt, err := discover.ProduceWithCadence(ctx, o.queryEnv(), sources, q, o.Bindings, cad,
 		discover.WithSourceFailureObserver(o.SourceFailureObserver),
 		discover.WithSourceActivityObserver(o.SourceActivityObserver))
 	for name, t := range rpt.LastTick {

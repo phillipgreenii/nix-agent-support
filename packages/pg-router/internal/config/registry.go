@@ -228,6 +228,10 @@ type queryTOML struct {
 	// Deadline is the per-pull timeout of this query (default
 	// query.DefaultDeadline, 20s).
 	Deadline *duration `toml:"deadline"`
+	// LoadBackoffExempt exempts this (cheap, read-only) query from the producer
+	// load backoff: it is still polled on a tick skipped for the host-load gate.
+	// Absent: false.
+	LoadBackoffExempt bool `toml:"load_backoff_exempt"`
 	// EnvAllow lists the environment variable names a command query's process
 	// receives besides the minimal base environment (for example SSH_AUTH_SOCK
 	// for a git-credential sensor). Absent: the process gets the base
@@ -581,7 +585,7 @@ func (r *Registry) buildQueries(md toml.MetaData, qts []queryTOML, rawKeys, rawT
 			}
 			deadline = qt.Deadline.D
 		}
-		out = append(out, query.Source{Name: qt.Name, Query: q, Description: qt.Description, LevelSource: qt.LevelSource, Deadline: deadline})
+		out = append(out, query.Source{Name: qt.Name, Query: q, Description: qt.Description, LevelSource: qt.LevelSource, Deadline: deadline, LoadBackoffExempt: qt.LoadBackoffExempt})
 		if qt.ExpectedInterval != nil {
 			overrides[qt.Name] = qt.ExpectedInterval.D.Milliseconds()
 		}

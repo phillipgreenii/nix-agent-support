@@ -392,7 +392,7 @@ tests:
               runbook_id: pg-router/source-persistent-failure
               sleep_class: persistent
   - name: producer-load-backoff fires, survives a 10m sleep gap and fires again after it
-    # The 30m average carries the backoff across a 10m gap, so the rule keeps firing inside it (62m) and after it.
+    # The 2h average carries the backoff across a 10m gap, so the rule keeps firing inside it (62m) and after it.
     interval: 30s
     input_series:
       - series: pg_router_producer_load_backoff{job="pg-router"}
@@ -407,8 +407,8 @@ tests:
               rule_uid: pg-router-producer-load-backoff
             exp_annotations:
               title: pg-router is skipping every producer tick because host load is above its backoff threshold
-              summary: pg-router has skipped most producer ticks for 30m because host load is above its backoff threshold
-              description: 'pg-router skipped producer ticks (no event source polled) for most of the last 30m because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
+              summary: pg-router has skipped most producer ticks for 2h because host load is above its backoff threshold
+              description: 'pg-router skipped producer ticks (no event source polled) for most of the last 2h because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
               runbook_id: pg-router/producer-load-backoff
               sleep_class: persistent
       - eval_time: 62m
@@ -420,8 +420,8 @@ tests:
               rule_uid: pg-router-producer-load-backoff
             exp_annotations:
               title: pg-router is skipping every producer tick because host load is above its backoff threshold
-              summary: pg-router has skipped most producer ticks for 30m because host load is above its backoff threshold
-              description: 'pg-router skipped producer ticks (no event source polled) for most of the last 30m because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
+              summary: pg-router has skipped most producer ticks for 2h because host load is above its backoff threshold
+              description: 'pg-router skipped producer ticks (no event source polled) for most of the last 2h because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
               runbook_id: pg-router/producer-load-backoff
               sleep_class: persistent
       - eval_time: 80m
@@ -433,8 +433,8 @@ tests:
               rule_uid: pg-router-producer-load-backoff
             exp_annotations:
               title: pg-router is skipping every producer tick because host load is above its backoff threshold
-              summary: pg-router has skipped most producer ticks for 30m because host load is above its backoff threshold
-              description: 'pg-router skipped producer ticks (no event source polled) for most of the last 30m because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
+              summary: pg-router has skipped most producer ticks for 2h because host load is above its backoff threshold
+              description: 'pg-router skipped producer ticks (no event source polled) for most of the last 2h because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50). Every source is stale for this one reason; nothing failed. Reduce host load (check the number of concurrent sessions and builds), or raise the threshold. Inspect: grep "producer tick skipped" in the pg-router stderr log.'
               runbook_id: pg-router/producer-load-backoff
               sleep_class: persistent
   - name: janitor-deadline fires, survives a 10m sleep gap and fires again after it

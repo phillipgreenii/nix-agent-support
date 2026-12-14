@@ -161,6 +161,10 @@ type Source struct {
 	// Deadline is the per-pull timeout parsed from the query's deadline key,
 	// DefaultDeadline when unset (the level-source runtime enforces it).
 	Deadline time.Duration
+	// LoadBackoffExempt marks a cheap source the producer load backoff must not
+	// silence: it is still polled on its own cadence on a tick the host-load gate
+	// skips for every other source. Default false.
+	LoadBackoffExempt bool
 }
 
 // DefaultDeadline is the per-query pull deadline when none is configured.
@@ -168,6 +172,17 @@ const DefaultDeadline = 20 * time.Second
 
 // SourceSet is the ordered set of producers a drain fires (config order).
 type SourceSet []Source
+
+// LoadBackoffExempt returns the sources marked LoadBackoffExempt, in order.
+func (s SourceSet) LoadBackoffExempt() SourceSet {
+	var out SourceSet
+	for _, src := range s {
+		if src.LoadBackoffExempt {
+			out = append(out, src)
+		}
+	}
+	return out
+}
 
 // FromIssue (the beads.Issue -> item.Item adapter) is DELETED here (Task
 // 5.8): its only reason to live in this leaf package was the beads-backed

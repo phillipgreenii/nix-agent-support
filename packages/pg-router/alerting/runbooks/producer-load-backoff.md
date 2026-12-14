@@ -2,9 +2,9 @@
 
 ## What it means
 
-pg-router has skipped most producer ticks for 30m because host load is above its backoff threshold.
+pg-router has skipped most producer ticks for 2h because host load is above its backoff threshold.
 
-pg-router skipped producer ticks (no event source polled) for most of the last 30m because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50).
+pg-router skipped producer ticks (no event source polled) for most of the last 2h because host load1 exceeded PG_ROUTER_LOAD_BACKOFF_THRESHOLD (default 50).
 
 ## Where to check
 

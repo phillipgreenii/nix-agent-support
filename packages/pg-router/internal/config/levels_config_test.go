@@ -162,6 +162,30 @@ func TestConfig_queryDeadline(t *testing.T) {
 	}
 }
 
+func TestConfig_queryLoadBackoffExempt(t *testing.T) {
+	absentGlobalConfig(t)
+	const consumer = "\n[[role]]\nname = \"s\"\nhandler = \"/bin/h\"\nbinds = [\"e\"]\n"
+	q := func(extra string) string {
+		return "\n[[query]]\nname = \"cheap\"\ntype = \"command\"\nemits = [\"e\"]\n" + extra + "\n[query.command]\nargv = [\"x\"]\nformat = \"jsonl\"\n"
+	}
+	writeCfg(t, levelsCfgBase+q("load_backoff_exempt = true")+consumer)
+	c, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := c.Queries.LoadBackoffExempt(); len(got) != 1 || got[0].Name != "cheap" {
+		t.Errorf("exempt sources = %v, want just cheap", got)
+	}
+	writeCfg(t, levelsCfgBase+q("")+consumer)
+	c, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := c.Queries.LoadBackoffExempt(); len(got) != 0 {
+		t.Errorf("exempt sources = %v by default, want none", got)
+	}
+}
+
 // Ports of the gate config tests named in the disposition list: the timer
 // query stays level-immune, and the retired path keys are still ignored.
 func TestConfig_timerQueryTypeIsLevelImmune(t *testing.T) {

@@ -14,7 +14,50 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/daemon"
 	"github.com/phillipgreenii/pg-router/internal/eventqueue"
 	"github.com/phillipgreenii/pg-router/internal/metrics"
+	"github.com/phillipgreenii/pg-router/internal/orchestrator"
+	"github.com/phillipgreenii/pg-router/internal/query"
 )
+
+// A source marked LoadBackoffExempt is still polled on a tick the host-load
+// gate skips; a non-exempt source on the same tick is not.
+func TestRunOneTick_loadBackoffExemptSourceStillProduces(t *testing.T) {
+	q, err := eventqueue.New(eventqueue.NewMemStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var exemptPolls, normalPolls atomic.Int64
+	meta := query.Meta{EmitTypes: []string{"t1"}, Trig: query.PeriodTrigger{}}
+	o := &orchestrator.Orchestrator{
+		Cfg: config.Config{
+			Queries: query.SourceSet{
+				{Name: "normal", Query: countingQuery{Meta: meta, polls: &normalPolls}},
+				{Name: "exempt", Query: countingQuery{Meta: meta, polls: &exemptPolls}, LoadBackoffExempt: true},
+			},
+			LoadBackoffThreshold: 50,
+		},
+		Bindings: core.NewBindings("t1"),
+	}
+	tick := func() { runOneTick(context.Background(), o.Cfg, o, &core.Service{}, q, "", io.Discard) }
+
+	pinLoad1(t, 94, true)
+	tick()
+	tick()
+	if got := exemptPolls.Load(); got != 2 {
+		t.Fatalf("exempt polls = %d under backoff, want 2 (polled every tick)", got)
+	}
+	if got := normalPolls.Load(); got != 0 {
+		t.Fatalf("non-exempt polls = %d under backoff, want 0", got)
+	}
+
+	pinLoad1(t, 10, true)
+	tick()
+	if got := normalPolls.Load(); got != 1 {
+		t.Fatalf("non-exempt polls = %d after load dropped, want 1", got)
+	}
+	if got := exemptPolls.Load(); got != 3 {
+		t.Fatalf("exempt polls = %d, want 3 (no double poll on a normal tick)", got)
+	}
+}
 
 func pinLoad1(t *testing.T, v float64, ok bool) {
 	t.Helper()

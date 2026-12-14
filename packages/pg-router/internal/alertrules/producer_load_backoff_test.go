@@ -22,10 +22,10 @@ import (
 const (
 	// the per-source rule, as deployed: the age clause, then the backoff exclusion
 	wantPersistentFailureExclusion = ` unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)`
-	wantBackoffExpr                = `avg_over_time(pg_router_producer_load_backoff[30m]) > 0.7`
+	wantBackoffExpr                = `avg_over_time(pg_router_producer_load_backoff[2h]) > 0.7`
 
 	backoffExcludeWindow = 10 * time.Minute
-	backoffAvgWindow     = 30 * time.Minute
+	backoffAvgWindow     = 2 * time.Hour
 	backoffAvgThreshold  = 0.7
 	backoffFor           = 5 * time.Minute
 )
@@ -181,20 +181,25 @@ func TestFailureAfterBackoffFiresOnceExclusionLapses(t *testing.T) {
 }
 
 func TestSustainedBackoffRuleFiresAndShortOneStaysQuiet(t *testing.T) {
-	long := buildRun(120, 20, 70, nil, true)
-	if !everFiring(120, long.backoffCond) {
-		t.Error("backoff rule did not fire for a 50 minute backoff")
+	// Each run starts with 2h of quiet history so the averaging window is full.
+	long := buildRun(300, 120, 240, nil, true)
+	if !everFiring(300, long.backoffCond) {
+		t.Error("backoff rule did not fire for a 2h backoff")
 	}
-	flap := buildRun(120, 20, 70, func(i int) bool { return i%5 != 0 }, true)
-	if !everFiring(120, flap.backoffCond) {
-		t.Error("backoff rule did not fire for a flapping 50 minute backoff (4 of 5 minutes skipped)")
+	flap := buildRun(300, 120, 240, func(i int) bool { return i%5 != 0 }, true)
+	if !everFiring(300, flap.backoffCond) {
+		t.Error("backoff rule did not fire for a flapping 2h backoff (4 of 5 minutes skipped)")
 	}
-	short := buildRun(120, 20, 35, nil, true)
-	if everFiring(120, short.backoffCond) {
+	mid := buildRun(300, 120, 170, nil, true)
+	if everFiring(300, mid.backoffCond) {
+		t.Error("backoff rule fired for a 50 minute backoff")
+	}
+	short := buildRun(300, 120, 135, nil, true)
+	if everFiring(300, short.backoffCond) {
 		t.Error("backoff rule fired for a 15 minute backoff")
 	}
-	none := buildRun(120, 0, 0, nil, true)
-	if everFiring(120, none.backoffCond) {
+	none := buildRun(300, 0, 0, nil, true)
+	if everFiring(300, none.backoffCond) {
 		t.Error("backoff rule fired with no backoff")
 	}
 }
