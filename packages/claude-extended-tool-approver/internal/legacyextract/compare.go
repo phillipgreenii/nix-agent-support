@@ -259,6 +259,14 @@ func disagreementDisposition(row goldencorpus.Row, newVerdict goldencorpus.Verdi
 			row.ExpectedVerdict, newVerdict, newReason,
 		)
 	}
+	if (familyTag(row) == "primarycommit" || familyTag(row) == "primarypush") &&
+		row.ExpectedVerdict == goldencorpus.Reject && newVerdict == goldencorpus.NotApprove &&
+		strings.Contains(newReason, "unmodeled subcommand") {
+		return "accepted change", fmt.Sprintf(
+			"the legacy rule rejected a git alias (repo-config, shell or injected via -c) that hides a commit or push; the engine abstains (old=%s -> new=%s; new reason: %s). Design P16: an alias.* key without a leading ! has no class, so the verdict is abstain because an alias can hide a forbidden verb; P3: an unknown subcommand is never approved, it abstains; R5. Rejecting the alias would be stricter than the verb it hides (D3: a commit on the canonical primary abstains; R6: a push is approvable). The row grades not-approve and must never approve.",
+			row.ExpectedVerdict, newVerdict, newReason,
+		)
+	}
 	if oldRank == newRank {
 		return "accepted change", fmt.Sprintf(
 			"same restrictiveness rank, different verdict spelling (old=%s -> new=%s; new reason: %s) -- permission-gate effect is unchanged.",

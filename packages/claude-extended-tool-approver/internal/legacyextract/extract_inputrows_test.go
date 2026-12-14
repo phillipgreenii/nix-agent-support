@@ -100,3 +100,18 @@ func TestUndeterminedTargetRowsAreSupersededToNotApprove(t *testing.T) {
 		}
 	}
 }
+
+func TestDisagreementDisposition_GitAliasHidingCommitOrPush(t *testing.T) {
+	reason := "node n0 (git ci): unmodeled subcommand ci"
+	for _, fam := range []string{"primarycommit", "primarypush"} {
+		row := goldencorpus.Row{Tags: []string{"legacy", "legacy-" + fam}, ExpectedVerdict: goldencorpus.Reject}
+		d, why := disagreementDisposition(row, goldencorpus.NotApprove, reason)
+		if d != "accepted change" || !strings.Contains(why, "P16") || !strings.Contains(why, "P3") || !strings.Contains(why, "R5") {
+			t.Errorf("%s alias reject->abstain = %q (%s), want accepted change citing P16, P3 and R5", fam, d, why)
+		}
+	}
+	other := goldencorpus.Row{Tags: []string{"legacy", "legacy-git"}, ExpectedVerdict: goldencorpus.Reject}
+	if d, _ := disagreementDisposition(other, goldencorpus.NotApprove, reason); d == "accepted change" {
+		t.Errorf("non-primarycommit/primarypush family must not take the alias disposition, got %q", d)
+	}
+}

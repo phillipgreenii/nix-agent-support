@@ -131,8 +131,8 @@ Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME productio
 
 Disposition breakdown:
 
-- new too strict: 810
-- accepted change: 36
+- new too strict: 800
+- accepted change: 46
 - comparison artifact (not a genuine disagreement): 165
 - needs manual review: 386
 
