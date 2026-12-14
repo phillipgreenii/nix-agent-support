@@ -83,6 +83,16 @@ type Config struct {
 	// also allowed).
 	SecretPaths    []string `json:"secretPaths"`
 	NotSecretPaths []string `json:"notSecretPaths"`
+
+	// BlockedCommands and ApprovedCommands are the USER-LAYER executable
+	// identity lists of operator ruling D5 (Phillip, 2026-09-26:
+	// "approvedCommands = trusted exec identity with effects still judged,
+	// blockedCommands => reject"). Entries are executable basenames; they feed
+	// evalcontract.Request.BlockedCommands / ApprovedCommands. P7/P17: these are
+	// security inputs read ONLY from this user-level file, never from a repo's
+	// `.ceta/` layer, so a repository cannot widen them.
+	BlockedCommands  []string `json:"blockedCommands"`
+	ApprovedCommands []string `json:"approvedCommands"`
 }
 
 // DefaultPath returns the new engine's user-level config file location,
