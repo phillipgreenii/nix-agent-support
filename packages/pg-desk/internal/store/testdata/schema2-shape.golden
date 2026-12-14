@@ -115,6 +115,8 @@ table interpretation
   col approvals TEXT notnull=0 default=<none> pk=0
   col as_of TEXT notnull=1 default=<none> pk=0
   col category TEXT notnull=0 default=<none> pk=0
+  col ci_state TEXT notnull=0 default=<none> pk=0
+  col ci_state_as_of TEXT notnull=0 default=<none> pk=0
   col degraded INTEGER notnull=1 default=0 pk=0
   col dispositions TEXT notnull=0 default=<none> pk=0
   col enrichment TEXT notnull=0 default=<none> pk=0

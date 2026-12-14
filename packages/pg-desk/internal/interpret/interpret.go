@@ -282,6 +282,12 @@ type Interpretation struct {
 	// Degraded is copied VERBATIM from Facts.Degraded (packet 4) — empty
 	// means healthy, non-empty names the failing gather input.
 	Degraded string `json:"degraded"`
+	// CIState is the CI rollup state (none, unknown, pending, success or
+	// failure) the attention CI rule reads: computed after the
+	// check_interpreters exclusions and never softened by
+	// review_exempt_checks, so it equals DerivePRAttentionFacts' CIState for
+	// the same facts and config. Empty for an interpretation with no pr_show.
+	CIState string `json:"ci_state"`
 	// AsOf is this interpretation's own as-of time (RFC3339, UTC), stamped
 	// from the injected Clock — not part of the Contract's bulleted field
 	// list, but required for the packet's own deterministic-fixed-clock
@@ -385,6 +391,7 @@ func Interpret(facts gather.Facts, clock Clock, cfg *config.Config) (Interpretat
 		Panel:          panel,
 		ReadyToPromote: readyToPromote,
 		Degraded:       degraded,
+		CIState:        ci.State,
 		AsOf:           now,
 	}, nil
 }

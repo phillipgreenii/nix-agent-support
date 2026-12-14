@@ -131,7 +131,7 @@ func (s *Store) WriteInterpretation(ctx context.Context, row Interpretation, opt
 	if opts.RequireStamp && stamp == "" {
 		return InterpretationWriteResult{}, wrap(ErrStampRequired)
 	}
-	haveStamp, err := s.hasInterpStampColumn(ctx)
+	cols, err := s.interpretationColumns(ctx)
 	if err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}
@@ -142,7 +142,7 @@ func (s *Store) WriteInterpretation(ctx context.Context, row Interpretation, opt
 	}
 	defer func() { _ = tx.Rollback() }() // no-op after Commit
 
-	res, err := s.writeInterpretationBody(ctx, tx, row, opts, haveStamp, stamp)
+	res, err := s.writeInterpretationBody(ctx, tx, row, opts, cols, stamp)
 	if err != nil || res.Skipped {
 		return res, err
 	}
@@ -168,20 +168,17 @@ func (s *Store) WriteInterpretationTx(ctx context.Context, tx *sql.Tx, row Inter
 	if opts.RequireStamp && stamp == "" {
 		return InterpretationWriteResult{}, wrap(ErrStampRequired)
 	}
-	var haveStamp bool
-	if err := tx.QueryRowContext(
-		ctx,
-		`SELECT COUNT(*) > 0 FROM pragma_table_info('interpretation') WHERE name = ?`, interpStampColumn,
-	).Scan(&haveStamp); err != nil {
+	cols, err := interpretationColumnsTx(ctx, tx)
+	if err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}
-	return s.writeInterpretationBody(ctx, tx, row, opts, haveStamp, stamp)
+	return s.writeInterpretationBody(ctx, tx, row, opts, cols, stamp)
 }
 
 // writeInterpretationBody is the lock, compare, read-old, upsert and
 // change-record steps of WriteInterpretation inside tx; the commit is the
 // caller's. A Skipped result wrote nothing.
-func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Interpretation, opts InterpretationWriteOptions, haveStamp bool, stamp string) (InterpretationWriteResult, error) {
+func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Interpretation, opts InterpretationWriteOptions, cols interpColumns, stamp string) (InterpretationWriteResult, error) {
 	wrap := func(err error) error {
 		return fmt.Errorf("store: write interpretation (%s,%s,%s): %w", row.Repo, row.EntityType, row.EntityID, err)
 	}
@@ -210,7 +207,7 @@ func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Int
 	if err := s.interpStep(StepUpsert); err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}
-	if err := upsertInterpretationNew(tx, row, haveStamp, stamp); err != nil {
+	if err := upsertInterpretationNew(tx, row, cols, stamp); err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}
 

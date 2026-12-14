@@ -189,3 +189,15 @@ func TestHydrateEntity_PRHeadSHAMatchesPRPath(t *testing.T) {
 		t.Fatalf("PR path %+v vs generic %+v", viaPR, generic)
 	}
 }
+
+// interpretationRow carries the CI rollup state into the stored row, so the
+// one interpretation writer stores it with the interpretation.
+func TestInterpretationRow_CopiesCIState(t *testing.T) {
+	row, err := interpretationRow("o/r", "pr", "o/r#1", interpret.Interpretation{CIState: "pending", AsOf: "2026-12-14T00:00:00Z"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.CIState != "pending" {
+		t.Fatalf("CIState = %q, want pending", row.CIState)
+	}
+}

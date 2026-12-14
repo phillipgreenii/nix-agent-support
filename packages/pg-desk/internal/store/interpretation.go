@@ -35,30 +35,44 @@ type Interpretation struct {
 	// written from this field: the writer stamps with the handle's stamp
 	// (SetInterpStamp).
 	InterpVersion string
+
+	// CIState is the CI rollup state stored with the row (the ci_state
+	// column). The writers store it ("" as NULL) and stamp ci_state_as_of
+	// with AsOf; the readers fill it only while ci_state_as_of equals the
+	// row's as_of, so "" means none, stale (the row was rewritten by a binary
+	// that does not write the state), or a store without the columns.
+	CIState string
 }
 
 // interpretationSelectList is the column list the readers select. It is
-// guarded for the stamp: a store that has not had interp_version added yet (a
-// read-only or raw open that ran before any Open of the new binary) gets NULL
-// in that position, so the readers work and the row reads as unstamped.
-func interpretationSelectList(haveStamp bool) string {
+// guarded for the added columns: a store that has not had interp_version or
+// the CI state columns added yet (a read-only or raw open that ran before any
+// Open of the new binary) gets NULL in that position, so the readers work and
+// the row reads as unstamped and without a CI state. The CI state is selected
+// only while its as-of time equals the row's as_of (the as-of check lives
+// here, in SQL).
+func interpretationSelectList(cols interpColumns) string {
 	stamp := "interp_version"
-	if !haveStamp {
+	if !cols.stamp {
 		stamp = "NULL"
+	}
+	ciState := "CASE WHEN " + ciStateAsOfColumn + " = as_of THEN " + ciStateColumn + " END"
+	if !cols.ciState {
+		ciState = "NULL"
 	}
 	return `repo, entity_type, entity_id, ownership, enrichment, urgency, category,
 		        dispositions, approvals, gate_state, match_reasons, panel,
-		        ready_to_promote, degraded, as_of, ` + stamp
+		        ready_to_promote, degraded, as_of, ` + stamp + `, ` + ciState
 }
 
 // selectListFor decides the guard from the table's current shape, before any
 // query is issued (never while a result set is open).
 func (s *Store) selectListFor(ctx context.Context) (string, error) {
-	haveStamp, err := s.hasInterpStampColumn(ctx)
+	cols, err := s.interpretationColumns(ctx)
 	if err != nil {
 		return "", err
 	}
-	return interpretationSelectList(haveStamp), nil
+	return interpretationSelectList(cols), nil
 }
 
 // UpsertInterpretation inserts or replaces the interpretation row keyed by
@@ -67,11 +81,12 @@ func (s *Store) selectListFor(ctx context.Context) (string, error) {
 //
 // It writes the handle's stamp (SetInterpStamp) into interp_version: a handle
 // with no stamp writes NULL. On a store whose table has no interp_version
-// column (a raw open that never ran the ensure step) the stamp is not written.
+// column (a raw open that never ran the ensure step) the stamp is not written,
+// and likewise the CI state on a store without its columns.
 func (s *Store) UpsertInterpretation(ctx context.Context, i Interpretation) error {
-	haveStamp, err := s.hasInterpStampColumn(ctx)
+	cols, err := s.interpretationColumns(ctx)
 	if err == nil {
-		err = upsertInterpretationNew(s.sql, i, haveStamp, s.InterpStamp())
+		err = upsertInterpretationNew(s.sql, i, cols, s.InterpStamp())
 	}
 	if err != nil {
 		return fmt.Errorf("store: upsert interpretation (%s,%s,%s): %w", i.Repo, i.EntityType, i.EntityID, err)
@@ -101,14 +116,15 @@ func (s *Store) ListInterpretations(ctx context.Context) ([]Interpretation, erro
 	var out []Interpretation
 	for rows.Next() {
 		var interp Interpretation
-		var stamp sql.NullString
+		var stamp, ciState sql.NullString
 		if err := rows.Scan(&interp.Repo, &interp.EntityType, &interp.EntityID, &interp.Ownership,
 			&interp.Enrichment, &interp.Urgency, &interp.Category, &interp.Dispositions, &interp.Approvals,
 			&interp.GateState, &interp.MatchReasons, &interp.Panel, &interp.ReadyToPromote, &interp.Degraded,
-			&interp.AsOf, &stamp); err != nil {
+			&interp.AsOf, &stamp, &ciState); err != nil {
 			return nil, fmt.Errorf("store: scan interpretation row: %w", err)
 		}
 		interp.InterpVersion = stamp.String
+		interp.CIState = ciState.String
 		out = append(out, interp)
 	}
 	if err := rows.Err(); err != nil {
@@ -136,7 +152,7 @@ func (s *Store) GetInterpretation(ctx context.Context, repo, entityType, entityI
 	if err != nil {
 		return Interpretation{}, false, fmt.Errorf("store: get interpretation (%s,%s,%s): %w", repo, entityType, entityID, err)
 	}
-	var stamp sql.NullString
+	var stamp, ciState sql.NullString
 	row := s.sql.QueryRowContext(
 		ctx,
 		`SELECT `+cols+`
@@ -146,13 +162,14 @@ func (s *Store) GetInterpretation(ctx context.Context, repo, entityType, entityI
 	if err := row.Scan(&interp.Repo, &interp.EntityType, &interp.EntityID, &interp.Ownership,
 		&interp.Enrichment, &interp.Urgency, &interp.Category, &interp.Dispositions, &interp.Approvals,
 		&interp.GateState, &interp.MatchReasons, &interp.Panel, &interp.ReadyToPromote, &interp.Degraded,
-		&interp.AsOf, &stamp); err != nil {
+		&interp.AsOf, &stamp, &ciState); err != nil {
 		if err == sql.ErrNoRows {
 			return Interpretation{}, false, nil
 		}
 		return Interpretation{}, false, fmt.Errorf("store: get interpretation (%s,%s,%s): %w", repo, entityType, entityID, err)
 	}
 	interp.InterpVersion = stamp.String
+	interp.CIState = ciState.String
 	return interp, true, nil
 }
 
@@ -165,21 +182,30 @@ type execer interface {
 // row. WriteInterpretation runs it inside its transaction; UpsertInterpretation
 // (the seeding writer of tests, not called from production code) runs it on
 // the handle.
-// stamp is written into interp_version (NULL when empty) when haveStamp, i.e.
-// when the table has the column.
-func upsertInterpretationNew(ex execer, i Interpretation, haveStamp bool, stamp string) error {
-	stampCol, stampVal, stampSet := "", "", ""
-	var stampArgs []any
-	if haveStamp {
-		stampCol, stampVal, stampSet = ", interp_version", ", ?", ", interp_version = excluded.interp_version"
-		stampArgs = []any{nullableString(stamp)}
+// stamp is written into interp_version (NULL when empty) when cols.stamp, i.e.
+// when the table has the column. When cols.ciState, i.CIState is written into
+// ci_state (NULL when empty) and i.AsOf into ci_state_as_of, the as-of time
+// the readers compare against.
+func upsertInterpretationNew(ex execer, i Interpretation, cols interpColumns, stamp string) error {
+	addedCols, addedVals, addedSet := "", "", ""
+	var addedArgs []any
+	if cols.stamp {
+		addedCols, addedVals, addedSet = ", interp_version", ", ?", ", interp_version = excluded.interp_version"
+		addedArgs = []any{nullableString(stamp)}
+	}
+	if cols.ciState {
+		addedCols += ", " + ciStateColumn + ", " + ciStateAsOfColumn
+		addedVals += ", ?, ?"
+		addedSet += ", " + ciStateColumn + " = excluded." + ciStateColumn +
+			", " + ciStateAsOfColumn + " = excluded." + ciStateAsOfColumn
+		addedArgs = append(addedArgs, nullableString(i.CIState), i.AsOf)
 	}
 	_, err := ex.Exec(
 		`INSERT INTO interpretation (
 		   repo, entity_type, entity_id, ownership, enrichment, urgency, category,
 		   dispositions, approvals, gate_state, match_reasons, panel,
-		   ready_to_promote, degraded, as_of`+stampCol+`
-		 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?`+stampVal+`)
+		   ready_to_promote, degraded, as_of`+addedCols+`
+		 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?`+addedVals+`)
 		 ON CONFLICT (repo, entity_type, entity_id) DO UPDATE SET
 		   ownership = excluded.ownership,
 		   enrichment = excluded.enrichment,
@@ -192,12 +218,12 @@ func upsertInterpretationNew(ex execer, i Interpretation, haveStamp bool, stamp 
 		   panel = excluded.panel,
 		   ready_to_promote = excluded.ready_to_promote,
 		   degraded = excluded.degraded,
-		   as_of = excluded.as_of`+stampSet,
+		   as_of = excluded.as_of`+addedSet,
 		append([]any{
 			i.Repo, i.EntityType, i.EntityID, i.Ownership, i.Enrichment, i.Urgency, i.Category,
 			i.Dispositions, i.Approvals, i.GateState, i.MatchReasons, i.Panel,
 			i.ReadyToPromote, i.Degraded, i.AsOf,
-		}, stampArgs...)...,
+		}, addedArgs...)...,
 	)
 	return err
 }

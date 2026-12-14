@@ -92,6 +92,7 @@ func interpretationRow(repo, entityType, entityID string, interp interpret.Inter
 		Panel:          interp.Panel,
 		ReadyToPromote: interp.ReadyToPromote,
 		Degraded:       interp.Degraded != "",
+		CIState:        interp.CIState,
 		AsOf:           interp.AsOf,
 	}
 	return row, nil

@@ -157,6 +157,8 @@ var schemaStatements = []string{
     degraded         INTEGER NOT NULL DEFAULT 0,
     as_of            TEXT NOT NULL,
     interp_version   TEXT,
+    ci_state         TEXT,
+    ci_state_as_of   TEXT,
     PRIMARY KEY (repo, entity_type, entity_id)
 )`,
 	`CREATE TABLE meta (
