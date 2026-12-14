@@ -186,6 +186,39 @@ func resolveRefPath(path string) string {
 	return evalSymlinksWithFallback(path)
 }
 
+// workspaceMarkerFile marks a pn workspace root (or a workforest set directory
+// under one).
+const workspaceMarkerFile = "pn-workspace.toml"
+
+// resolveWorkspaceRoot returns the symlink-resolved workspace root: the
+// WORKSPACE_ROOT environment variable when set, otherwise the nearest ancestor
+// of the first start directory that holds a pn-workspace.toml. Live Claude Code
+// sessions (and so the hook process) carry no WORKSPACE_ROOT: only pool-launched
+// roles set it, so without the marker fallback the workspace zone never applies
+// interactively. A marker directory at or above $HOME is ignored, the same
+// breadth guard rootGrantsZone applies to a fabricated project root.
+func resolveWorkspaceRoot(home string, starts ...string) string {
+	if env := os.Getenv("WORKSPACE_ROOT"); env != "" {
+		return resolveRefPath(env)
+	}
+	for _, start := range starts {
+		for dir := start; dir != "" && filepath.IsAbs(dir); {
+			if st, err := os.Stat(filepath.Join(dir, workspaceMarkerFile)); err == nil && st.Mode().IsRegular() {
+				if home != "" && coversPath(dir, home) {
+					break
+				}
+				return dir
+			}
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				break
+			}
+			dir = parent
+		}
+	}
+	return ""
+}
+
 func New(projectRoot string) *PathEvaluator {
 	rawProjectRoot := filepath.Clean(projectRoot)
 	projectRoot = resolveRefPath(projectRoot)
@@ -197,10 +230,7 @@ func New(projectRoot string) *PathEvaluator {
 	} else {
 		xdgData = resolveRefPath(xdgData)
 	}
-	workspaceRoot := os.Getenv("WORKSPACE_ROOT")
-	if workspaceRoot != "" {
-		workspaceRoot = resolveRefPath(workspaceRoot)
-	}
+	workspaceRoot := resolveWorkspaceRoot(home, projectRoot)
 	gradleHome := os.Getenv("GRADLE_USER_HOME")
 	if gradleHome == "" && home != "" {
 		gradleHome = filepath.Join(home, ".gradle")
@@ -240,10 +270,7 @@ func NewWithCWD(projectRoot, cwd string) *PathEvaluator {
 	} else {
 		xdgData = resolveRefPath(xdgData)
 	}
-	workspaceRoot := os.Getenv("WORKSPACE_ROOT")
-	if workspaceRoot != "" {
-		workspaceRoot = resolveRefPath(workspaceRoot)
-	}
+	workspaceRoot := resolveWorkspaceRoot(home, cwd, projectRoot)
 	gradleHome := os.Getenv("GRADLE_USER_HOME")
 	if gradleHome == "" && home != "" {
 		gradleHome = filepath.Join(home, ".gradle")

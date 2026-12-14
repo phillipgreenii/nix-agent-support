@@ -997,3 +997,48 @@ func TestMatchedDeniedRoot_SurvivesWithCWD(t *testing.T) {
 		t.Errorf("WithCWD-derived evaluator: MatchedDeniedRoot(/repo/x) = (%q, %v), want (/repo, true)", root, ok)
 	}
 }
+
+func TestEvaluator_WorkspaceRootFromMarker(t *testing.T) {
+	t.Setenv("WORKSPACE_ROOT", "")
+	home := resolveRefPath(t.TempDir())
+	t.Setenv("HOME", home)
+	ws := filepath.Join(home, "ws")
+	repo := filepath.Join(ws, "repo-a", "sub")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, "pn-workspace.toml"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pe := NewWithCWD(repo, repo)
+	if got := pe.Evaluate(filepath.Join(ws, "repo-b", "f.go")); got != PathReadWrite {
+		t.Errorf("sibling repo under marker root = %v, want PathReadWrite", got)
+	}
+	if got := pe.Evaluate(filepath.Join(home, "other", "f.go")); got == PathReadWrite {
+		t.Errorf("path outside marker root = %v, want not PathReadWrite", got)
+	}
+
+	// Env still wins over the marker.
+	other := filepath.Join(home, "elsewhere")
+	if err := os.MkdirAll(other, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WORKSPACE_ROOT", other)
+	pe = NewWithCWD(repo, repo)
+	if got := pe.WorkspaceRoot(); got != resolveRefPath(other) {
+		t.Errorf("WorkspaceRoot() = %q, want env value", got)
+	}
+
+	// A marker at $HOME is too broad and is ignored.
+	t.Setenv("WORKSPACE_ROOT", "")
+	if err := os.WriteFile(filepath.Join(home, "pn-workspace.toml"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(ws, "pn-workspace.toml")); err != nil {
+		t.Fatal(err)
+	}
+	pe = NewWithCWD(repo, repo)
+	if got := pe.WorkspaceRoot(); got != "" {
+		t.Errorf("WorkspaceRoot() with only a $HOME marker = %q, want empty", got)
+	}
+}
