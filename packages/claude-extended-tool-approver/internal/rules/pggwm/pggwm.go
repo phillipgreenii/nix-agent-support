@@ -1,6 +1,7 @@
 // Package pggwm approves the read-only verbs of the pg-gwm worktree manager in
 // the LIVE hook: list, info, preserved list, config check, reap --dry-run,
-// completion and version.
+// completion and version, plus the one lease shape the drain protocol runs
+// (`pg-gwm lease --name V -b V --print=path`, see leaseShape).
 //
 // # Why a legacy rule as well as the command spec
 //
@@ -18,6 +19,12 @@
 //     verbs, reap without --dry-run, preserved prune, serve, any unknown verb or
 //     flag, and any path-valued flag (--repo, --config), which the effect
 //     engine path-checks and this rule does not model.
+//   - APPROVE (exception to the lease-class line above): exactly the lease shape
+//     the drain skills instruct, `lease --name V -b V --print=path` (flags in
+//     any order, `--print path` accepted). A router drain worker runs in dontAsk
+//     mode, where an unapproved call is denied outright, so without it a worker
+//     cannot isolate a bead in a repo with a pg-gwm configuration. Any other
+//     lease flag (--repo, --detach, --ttl, ...) still abstains.
 //
 // The raw-worktree deny lives in the separate pggwmworktree rule and is not
 // touched here. A leaf with a redirection, process substitution, heredoc or a
@@ -113,6 +120,9 @@ func readOnly(args []string) bool {
 	if (verb == "preserved" || verb == "config") && len(rest) > 0 {
 		verb, rest = verb+" "+rest[0], rest[1:]
 	}
+	if verb == "lease" {
+		return leaseShape(rest)
+	}
 	s, ok := verbs[verb]
 	if !ok {
 		return false
@@ -155,6 +165,38 @@ func readOnly(args []string) bool {
 		}
 	}
 	return seenRequired
+}
+
+// leaseShape reports whether args are exactly `--name V -b V --print=path`
+// (each once, any order, `--print path` or `--print=path`), every value plain
+// and not dash-leading.
+func leaseShape(args []string) bool {
+	seen := map[string]string{}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !plain(a) {
+			return false
+		}
+		name, val, hasEq := strings.Cut(a, "=")
+		if name != "--name" && name != "-b" && name != "--print" {
+			return false
+		}
+		if _, dup := seen[name]; dup {
+			return false
+		}
+		if !hasEq {
+			if i+1 >= len(args) || !plain(args[i+1]) {
+				return false
+			}
+			i++
+			val = args[i]
+		}
+		if val == "" || strings.HasPrefix(val, "-") {
+			return false
+		}
+		seen[name] = val
+	}
+	return len(seen) == 3 && seen["--print"] == "path"
 }
 
 // plain reports whether tok carries no shell metacharacter, quote, backslash,
