@@ -126,14 +126,14 @@ Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME productio
 
 - Comparable (Bash or a file-edit tool the adapter models): 3134
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
-- Agreed: 1730
-- Disagreed: 1404
+- Agreed: 1737
+- Disagreed: 1397
 
 Disposition breakdown:
 
 - new too strict: 810
 - accepted change: 36
-- comparison artifact (not a genuine disagreement): 172
+- comparison artifact (not a genuine disagreement): 165
 - needs manual review: 386
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
@@ -171,9 +171,8 @@ Disposition breakdown:
 - 17: safecmds: not-approve -> approve
 - 16: git: not-approve -> approve
 - 15: ssh: not-approve -> reject
-- 13: primarycommit: reject -> not-approve
 - 12: envvars: not-approve -> reject
-- 12: primarypush: reject -> not-approve
+- 11: primarycommit: reject -> not-approve
 - 10: engine: not-approve -> approve
 - 10: engine: not-approve -> reject
 - 10: ghstack: reject -> not-approve
@@ -185,6 +184,7 @@ Disposition breakdown:
 - 8: gitdir: reject -> not-approve
 - 8: ssh: reject -> not-approve
 - 7: engine: reject -> approve
+- 7: primarypush: reject -> not-approve
 - 6: configrules: reject -> not-approve
 - 6: safecmds: not-approve -> reject
 - 6: ssh: approve -> reject

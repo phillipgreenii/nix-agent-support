@@ -994,6 +994,12 @@ func buildRow(relFile, funcName string, idx int, name, cmd string, verdict golde
 		family = "engine"
 	}
 
+	notes := fmt.Sprintf("Auto-extracted (tc-o14i5.1.3 legacyextract) from %s:%s (legacy RuleChain-era table test).", relFile, funcName)
+	if verdict == goldencorpus.Reject && undeterminedTargetSuperseded["legacy_"+c] {
+		verdict = goldencorpus.NotApprove
+		notes += " " + undeterminedTargetNote
+	}
+
 	return goldencorpus.Row{
 		Case:      "legacy_" + c,
 		Tags:      []string{"legacy", "legacy-" + family},
@@ -1008,9 +1014,25 @@ func buildRow(relFile, funcName string, idx int, name, cmd string, verdict golde
 		},
 		Mode:            goldencorpus.ModeDefault,
 		ExpectedVerdict: verdict,
-		Notes:           fmt.Sprintf("Auto-extracted (tc-o14i5.1.3 legacyextract) from %s:%s (legacy RuleChain-era table test).", relFile, funcName),
+		Notes:           notes,
 	}
 }
+
+// undeterminedTargetSuperseded names the legacy primarycommit/primarypush rows
+// whose old reject is superseded by an operator ruling: the git -C directory
+// or the push refspec is a runtime expansion ($VAR, ${VAR}, $(...)), so the
+// engine cannot see what it would touch.
+var undeterminedTargetSuperseded = map[string]bool{
+	"legacy_bypass_git_c_var_commit_unresolved":                   true,
+	"legacy_bypass_git_c_var_push_unresolved":                     true,
+	"legacy_bypass_git_c_var_push_with_a_feature_refspec_rejects": true,
+	"legacy_bypass_dynamic_refspec_remote_br":                     true,
+	"legacy_bypass_dynamic_refspec_remote_cmd_subst":              true,
+	"legacy_dontask_git_c_var_commit_unresolved":                  true,
+	"legacy_dontask_git_c_var_push_unresolved":                    true,
+}
+
+const undeterminedTargetNote = "Legacy verdict reject is superseded: operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\"; docket rule R5 (2026-09-25): abstain when unsure but not known unsafe. The row grades not-approve (abstain)."
 
 var nonAlnum = regexp.MustCompile(`[^a-zA-Z0-9]+`)
 

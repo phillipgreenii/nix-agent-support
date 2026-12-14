@@ -89,3 +89,14 @@ func TestDisagreementDisposition_RulingD3CommitOnPrimary(t *testing.T) {
 		t.Errorf("non-primarycommit family must not take the D3 disposition, got %q", d)
 	}
 }
+
+func TestUndeterminedTargetRowsAreSupersededToNotApprove(t *testing.T) {
+	if len(undeterminedTargetSuperseded) != 7 {
+		t.Fatalf("superseded set has %d rows, want 7", len(undeterminedTargetSuperseded))
+	}
+	for _, want := range []string{"2026-11-26", "R5", "not-approve"} {
+		if !strings.Contains(undeterminedTargetNote, want) {
+			t.Errorf("note must cite %q: %s", want, undeterminedTargetNote)
+		}
+	}
+}
