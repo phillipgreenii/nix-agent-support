@@ -806,7 +806,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/info.go:54 fs.BoolVar(&exceptions, \"exceptions\") list the repository's standing exceptions instead of worktrees"
             }
           },
           "--format": {
@@ -1063,16 +1063,16 @@
             "provenance": "pg-gwm help (0.0.0), this host 2026-11-29: prune",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                "source": "packages/pg-gwm/cmd/pg-gwm/main.go:66 usage constant lists `preserved prune [--older-than D] [--dry-run]`; handler preserved.go:38 (sub == \"prune\" at :51)"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go: no read of os.Stdin anywhere in package main (rg os.Stdin finds none)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go:91-103 prune prints the deleted (or, with --dry-run, would-delete) branches to a.stdout, as JSON (a.emit) or text; no file or state output is addressed by an operand"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go:55 parseInterleaved on newFlagSet (flags.go:98, flag.ContinueOnError): an undefined flag is a parse error, a.usageErr, exit 2 (exitUsage)"
               }
             },
             "flags": {
@@ -1085,7 +1085,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                  "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go:53 fs.BoolVar(&dryRun, \"dry-run\") list what would be deleted and delete nothing"
                 }
               },
               "--help": {
@@ -1097,7 +1097,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                  "source": "packages/pg-gwm/cmd/pg-gwm/flags.go:98 newFlagSet: flag.NewFlagSet(name, flag.ContinueOnError); the Go flag package answers -h/--help with flag.ErrHelp, which preserved.go:55-57 returns as a usage error before any state is opened"
                 }
               },
               "--older-than": {
@@ -1109,7 +1109,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                  "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go:52 fs.StringVar(&olderThan, \"older-than\") also delete preserved branches older than this: <int><s|m|h|d>"
                 }
               },
               "-h": {
@@ -1121,7 +1121,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                  "source": "packages/pg-gwm/cmd/pg-gwm/flags.go:98 newFlagSet: flag.NewFlagSet(name, flag.ContinueOnError); the Go flag package answers -h/--help with flag.ErrHelp, which preserved.go:55-57 returns as a usage error before any state is opened"
                 }
               }
             },
@@ -1135,7 +1135,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go:63-64 any positional is a usage error (\"preserved prune takes no arguments\"); main.go:66 synopsis lists no operand"
               }
             },
             "implicitEffects": [
@@ -1146,7 +1146,7 @@
                 },
                 "target": "pg-gwm",
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+                  "source": "packages/pg-gwm/cmd/pg-gwm/preserved.go:87 m.PreservedPrune(ctx, age, dryRun) (internal/manager/preserve.go:241) deletes the repository's preserved pg-gwm branches; --dry-run deletes nothing"
                 }
               }
             ],
@@ -1555,16 +1555,16 @@
         "provenance": "pg-gwm help (0.0.0), this host 2026-11-29: serve",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+            "source": "packages/pg-gwm/cmd/pg-gwm/main.go:69 usage constant lists `serve [--addr 127.0.0.1:9148] loopback /metrics and /leases`; dispatch main.go:111, handler serve.go:35"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+            "source": "packages/pg-gwm/cmd/pg-gwm/serve.go: no read of os.Stdin anywhere in package main (rg os.Stdin finds none)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+            "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:59 serve writes only its \"listening on\" line, to a.stderr; /metrics and /leases are answered over the loopback listener (serve.go:46-58), not on stdout"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+            "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:36-40 flag.NewFlagSet(\"serve\", flag.ContinueOnError); fs.Parse failing on an undefined flag returns exitUsage (exit 2)"
           }
         },
         "flags": {
@@ -1577,7 +1577,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:38 fs.String(\"addr\", defaultServeAddr) loopback listen address host:port (default 127.0.0.1:9148, serve.go:18)"
             }
           },
           "--help": {
@@ -1589,7 +1589,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:36-40 flag.NewFlagSet(\"serve\", flag.ContinueOnError): the Go flag package answers -h/--help with usage on stderr and flag.ErrHelp, returned as exitUsage before any listener opens"
             }
           },
           "-h": {
@@ -1601,7 +1601,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:36-40 flag.NewFlagSet(\"serve\", flag.ContinueOnError): the Go flag package answers -h/--help with usage on stderr and flag.ErrHelp, returned as exitUsage before any listener opens"
             }
           }
         },
@@ -1615,7 +1615,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+            "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:39 fs.Parse(args): leftover operands (fs.Args()) are never read; main.go:69 synopsis lists no operand"
           }
         },
         "implicitEffects": [
@@ -1626,7 +1626,7 @@
             },
             "target": "pg-gwm",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:46 listens on --addr and serve.go:54 runs the snapshot poller (metrics.go:49) over pg-gwm state until SIGINT/SIGTERM"
             }
           }
         ],

@@ -201,16 +201,16 @@
         "provenance": "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: coverage [--view summary|files] [--json] [--wait-caught-up] [--allow-partial]",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:53 dispatch: case \"coverage\" calls a.coverage (coverage.go:12); help.go:15 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go coverage handler: no read of a.stdin (rg a.stdin in package main finds only query.go:22 and removal.go:137,216); all inputs are flags"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go:47 printCoverage writes the coverage report to a.out, JSON with --json (:56-57) or text (:60-75)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go:22-23 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -223,7 +223,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:25 fs.BoolVar(&c.partialOK, \"allow-partial\"): exit 0 instead of 5 while the recorder is behind (consulted at coverage.go:48)"
             }
           },
           "--json": {
@@ -235,7 +235,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           },
           "--view": {
@@ -247,7 +247,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go:19 fs.StringVar(&view, \"view\", \"summary\"): summary or files"
             }
           },
           "--wait-caught-up": {
@@ -259,7 +259,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go:20 fs.BoolVar(&wait, \"wait-caught-up\"): poll until the recorder is caught up"
             }
           }
         },
@@ -273,7 +273,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go:22 fs.Parse(args): the handler never reads fs.Args(); help.go:15 synopsis takes flags only, no positional operands"
           }
         },
         "implicitEffects": [
@@ -284,7 +284,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/coverage.go:34 cl.Post(a.ctx, \"coverage\", wire.CoverageRequest{View: view}) asks the recorder daemon for its coverage report; a read, no write"
             }
           }
         ],
@@ -298,16 +298,16 @@
         "provenance": "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: doctor [--json]   compare every copy with its Claude file by full hash",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:79 dispatch: case \"doctor\" calls a.doctor (removal.go:299); help.go:28 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:299 doctor handler: no read of a.stdin (rg a.stdin in package main finds only query.go:22 and removal.go:137,216); all inputs are flags"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:322-337 doctor writes its result to a.out, JSON with --json (printJSON, removal.go:22-24) or text summary and mismatch lines"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:303-304 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -320,7 +320,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           }
         },
@@ -334,7 +334,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:306-307 any positional is a usage error (\"doctor takes no arguments\"); help.go:28 synopsis"
           }
         },
         "implicitEffects": [
@@ -345,7 +345,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:315 cl.Post(a.ctx, \"doctor\", struct{}{}) asks the recorder daemon to hash-compare copies, journal and archives (help.go:28)"
             }
           }
         ],
@@ -359,16 +359,16 @@
         "provenance": "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: query [--request FILE] [--limit N] [--jsonl] [--json]   request JSON on standard input",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:55 dispatch: case \"query\", \"search\" calls a.request (query.go:40); help.go:16 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:19-23 readRequest: with no --request FILE the request JSON is io.ReadAll(a.stdin); help.go:16 \"request JSON on standard input\""
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:65 printAnswer writes the answer to a.out: one JSON object (:74-75) or, with --jsonl, one object per row (:96-97)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:50-51 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -381,7 +381,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           },
           "--jsonl": {
@@ -393,7 +393,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:49 fs.BoolVar(&jsonl, \"jsonl\"): print one JSON object per row or hit"
             }
           },
           "--limit": {
@@ -405,7 +405,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:48 fs.IntVar(&limit, \"limit\", 0): most rows or hits to return (default 1000, at most 10000)"
             }
           },
           "--request": {
@@ -417,7 +417,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:47 fs.StringVar(&file, \"request\"): read the request JSON from FILE instead of standard input (os.ReadFile at query.go:20)"
             }
           }
         },
@@ -431,7 +431,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:50 fs.Parse(args): the handler never reads fs.Args(); help.go:16 synopsis takes flags only, no positional operands"
           }
         },
         "implicitEffects": [
@@ -442,7 +442,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:62 cl.Post(a.ctx, op, req, &ans) sends the query request to the recorder daemon; a read, no write"
             }
           }
         ],
@@ -456,16 +456,16 @@
         "provenance": "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: remove [<session>...] [--dry-run] [--yes] [--all-eligible] [--json]",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:75 dispatch: case \"remove\" calls a.remove (removal.go:166); help.go:26 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:211-216 without --yes and with a terminal stdin (interactive, removal.go:133-143) remove reads one confirmation line from a.stdin; non-interactive without --yes is a usage error (removal.go:212-213), so a non-terminal stdin is never read"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:190-235 remove writes to a.out: the dry-run list (:198-201), the confirmation prompt (:215), the removed list (:230-233), or JSON with --json (printJSON, :192, :227)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:174-175 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -478,7 +478,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:173 fs.BoolVar(&all, \"all-eligible\"): act on every eligible Conversation (needed when none is named)"
             }
           },
           "--dry-run": {
@@ -490,7 +490,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:171 fs.BoolVar(&dry, \"dry-run\"): print what would go and how many GB; remove nothing"
             }
           },
           "--json": {
@@ -502,7 +502,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           },
           "--yes": {
@@ -514,7 +514,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:172 fs.BoolVar(&yes, \"yes\"): do not ask for confirmation"
             }
           }
         },
@@ -528,7 +528,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:177 sessions := fs.Args(): every operand is a session id sent in the request; help.go:26 synopsis \"[<session>...]\""
           }
         },
         "implicitEffects": [
@@ -539,7 +539,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:223 cl.Post(a.ctx, \"remove\", serve.RemoveRequest{Sessions: sessions}) makes the recorder daemon remove the Conversations (removal.go:187 is the dry-run preview)"
             }
           }
         ],
@@ -553,16 +553,16 @@
         "provenance": "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: search [--request FILE] [--limit N] [--jsonl] [--json]   word or substring search",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:55 dispatch: case \"query\", \"search\" calls a.request (query.go:40); help.go:17 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:19-23 readRequest: with no --request FILE the request JSON is io.ReadAll(a.stdin)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:65 printAnswer writes the answer to a.out: one JSON object (:74-75) or, with --jsonl, one object per hit (:78-83)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:50-51 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -575,7 +575,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           },
           "--jsonl": {
@@ -587,7 +587,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:49 fs.BoolVar(&jsonl, \"jsonl\"): print one JSON object per row or hit"
             }
           },
           "--limit": {
@@ -599,7 +599,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:48 fs.IntVar(&limit, \"limit\", 0): most rows or hits to return (default 1000, at most 10000)"
             }
           },
           "--request": {
@@ -611,7 +611,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:47 fs.StringVar(&file, \"request\"): read the request JSON from FILE instead of standard input (os.ReadFile at query.go:20)"
             }
           }
         },
@@ -625,7 +625,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:50 fs.Parse(args): the handler never reads fs.Args(); help.go:17 synopsis takes flags only, no positional operands"
           }
         },
         "implicitEffects": [
@@ -636,7 +636,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/query.go:62 cl.Post(a.ctx, op, req, &ans) sends the search request to the recorder daemon; a read, no write"
             }
           }
         ],
@@ -735,16 +735,16 @@
         "provenance": "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: sweep --force [--wait] [--json]   empty the skip cache and the seen table and ingest every file now",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:81 dispatch: case \"sweep\" calls a.sweep (sweep.go:14); help.go:29 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:14 sweep handler: no read of a.stdin (rg a.stdin in package main finds only query.go:22 and removal.go:137,216); all inputs are flags"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:55-66 sweep writes to a.out: JSON with --json (printJSON) or one \"sweep: ...\" status line"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:21-22 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -757,7 +757,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:19 fs.BoolVar(&force, \"force\"): empty the skip cache and the seen table and sweep every file now (required)"
             }
           },
           "--json": {
@@ -769,7 +769,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           },
           "--wait": {
@@ -781,7 +781,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:20 fs.BoolVar(&wait, \"wait\"): block until the sweep has finished"
             }
           }
         },
@@ -795,7 +795,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:24-25 any positional is a usage error (\"sweep takes no arguments\"); help.go:29 synopsis"
           }
         },
         "implicitEffects": [
@@ -806,7 +806,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/sweep.go:35 cl.Post(a.ctx, \"sweep\", serve.SweepRequest{Force: true}) makes the recorder daemon empty its skip cache and seen table and start a full sweep (sweep.go:11-13)"
             }
           }
         ],
@@ -820,16 +820,16 @@
         "provenance": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go where, this repo 2026-12-07",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:73 dispatch: case \"where\" calls a.where (removal.go:75); help.go:25 synopsis"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:75 where handler: no read of a.stdin (rg a.stdin in package main finds only query.go:22 and removal.go:137,216); the session id is an operand"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:93-118 where writes the Conversation's stage, blocked_by and clear lines to a.out, or JSON with --json (printJSON)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:79-80 fs.Parse on newFlagSet (common.go:28-29, flag.ContinueOnError): an undefined flag is a usage error, emitError(wire.ErrUsage), exit 2"
           }
         },
         "flags": {
@@ -842,7 +842,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:25 fs.BoolVar(&c.partialOK, \"allow-partial\"): bound for every client subcommand by c.bind (removal.go:78); where does not consult it"
             }
           },
           "--json": {
@@ -854,7 +854,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/common.go:24 fs.BoolVar(&c.jsonOut, \"json\"): print the stable JSON shape"
             }
           }
         },
@@ -873,7 +873,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:82-83 exactly one operand, the session id (fs.Arg(0) at :90), else a usage error; help.go:25 synopsis \"where <session>\""
           }
         },
         "implicitEffects": [
@@ -884,7 +884,7 @@
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-claude-code-recorder\"]"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:90 cl.Post(a.ctx, \"where\", serve.WhereRequest{Session: fs.Arg(0)}) asks the recorder daemon where the Conversation stands; a read, no write"
             }
           }
         ],

@@ -5822,7 +5822,7 @@
         "provenance": "git version 2.54.0, git push -h",
         "citations": {
           "longOptionPrefix": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git help cli (git 2.54.0), \"Abbreviating long options\": \"Commands that support the enhanced option parser accepts unique prefix of a long option as if it is fully spelled out\"; git push parses its options with parse-options"
           },
           "provenance": {
             "source": "git push -h: \"usage: git push [<options>] [<repository> [<refspec>...]]\""

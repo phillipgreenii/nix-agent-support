@@ -238,16 +238,16 @@
             "provenance": "pb drain brief --help (pb built from packages/pb, cmd/pb/drain_brief.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_brief.go:19 Use: \"brief\" in newDrainBriefCmd; registered at packages/pb/cmd/pb/drain.go:16 cmd.AddCommand(newDrainBriefCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_brief.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_brief.go:81 fmt.Fprint(cmd.OutOrStdout(), res.Brief) prints the brief text; --json writes {brief, agent_file, version, skew} via writeJSON at :79; skew=yes goes to stderr (:76)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on brief is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -260,7 +260,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:87 f.StringVar(&p.Bead, \"bead\") bead id (required)"
                 }
               },
               "--branch": {
@@ -272,7 +272,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:90 f.StringVar(&p.Branch, \"branch\") work branch"
                 }
               },
               "--doc": {
@@ -284,7 +284,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:91 f.StringArrayVar(&p.Docs, \"doc\") absolute path of a doc the bead references (repeatable)"
                 }
               },
               "--help": {
@@ -296,7 +296,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:19 Use: \"brief\": cobra's InitDefaultHelpFlag adds -h, --help \"help for brief\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -308,7 +308,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:99 f.BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--leased": {
@@ -320,7 +320,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:93 f.BoolVar(&p.Leased, \"leased\") the worktree is leased and owned by pg-gwm"
                 }
               },
               "--note-file": {
@@ -332,7 +332,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:95 f.StringVar(&p.NoteFile, \"note-file\") absolute path of a file whose text is added as notes"
                 }
               },
               "--precommit": {
@@ -344,7 +344,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:92 f.StringVar(&p.Precommit, \"precommit\") isolate's hook state: bundle, stale, missing, broken or n/a"
                 }
               },
               "--push-authority": {
@@ -356,7 +356,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:98 f.StringVar(&p.PushAuthority, \"push-authority\") lander: none, branch or draft-pr"
                 }
               },
               "--release-policy": {
@@ -368,7 +368,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:97 f.StringVar(&p.ReleasePolicy, \"release-policy\") lander: release or park"
                 }
               },
               "--repo": {
@@ -380,7 +380,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:88 f.StringVar(&p.Repo, \"repo\") absolute repo root (required)"
                 }
               },
               "--role": {
@@ -392,7 +392,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:86 f.StringVar(&p.Role, \"role\") implementer or lander (required)"
                 }
               },
               "--set": {
@@ -404,7 +404,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:94 f.BoolVar(&p.Set, \"set\") the path is a coordinated workforest set root"
                 }
               },
               "--triager-answer": {
@@ -416,7 +416,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:96 f.BoolVar(&p.TriagerAnswer, \"triager-answer\") a TRIAGER-ANSWER comment on the bead is binding"
                 }
               },
               "--worktree": {
@@ -428,7 +428,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:89 f.StringVar(&p.Worktree, \"worktree\") absolute worktree path, or set root with --set (required)"
                 }
               },
               "-h": {
@@ -440,7 +440,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_brief.go:19 Use: \"brief\": cobra's InitDefaultHelpFlag adds -h, --help \"help for brief\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -454,7 +454,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_brief.go:33 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -467,16 +467,16 @@
             "provenance": "pb drain claim-next --help (pb built from packages/pb, cmd/pb/drain_claim_next.go, 2026-12-01)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_claim_next.go:30 Use: \"claim-next\" in newDrainClaimNextCmd; registered at packages/pb/cmd/pb/drain.go:10 cmd.AddCommand(newDrainClaimNextCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_claim_next.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_claim_next.go:112 out := cmd.OutOrStdout(); printClaimLine writes outcome=<...> id=<...> (:163) and the bead projection follows (:134); --json encodes the result on out (:129)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on claim-next is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -489,7 +489,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:146 cmd.Flags().StringVar(&actor, \"actor\") claim actor (default $BEADS_ACTOR)"
                 }
               },
               "--descendant-of": {
@@ -501,7 +501,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:151 cmd.Flags().StringVar(&descendant, \"descendant-of\") claim a descendant of this epic (which --actor must hold); releases the epic"
                 }
               },
               "--dir": {
@@ -513,7 +513,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:145 cmd.Flags().StringVar(&dir, \"dir\") bd -C target directory (default: bd's own resolution from the cwd)"
                 }
               },
               "--help": {
@@ -525,7 +525,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:30 Use: \"claim-next\": cobra's InitDefaultHelpFlag adds -h, --help \"help for claim-next\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -537,7 +537,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:150 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--label": {
@@ -549,7 +549,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:152 cmd.Flags().StringArrayVar(&labels, \"label\") only beads with this label (repeatable, AND)"
                 }
               },
               "--parent": {
@@ -561,7 +561,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:154 cmd.Flags().StringVar(&parent, \"parent\") only descendants of this bead"
                 }
               },
               "--priority": {
@@ -573,7 +573,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:153 cmd.Flags().StringVar(&priority, \"priority\") only beads of this priority (0 to 4)"
                 }
               },
               "--ready-arg": {
@@ -585,7 +585,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:147 cmd.Flags().StringArrayVar(&readyArgs, \"ready-arg\") extra NARROWING bd ready flag (repeatable)"
                 }
               },
               "--retries": {
@@ -597,7 +597,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:149 cmd.Flags().IntVar(&retries, \"retries\") attempts of the list+claim sequence"
                 }
               },
               "--scratchpad": {
@@ -609,7 +609,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:156 cmd.Flags().StringVar(&scratchpad, \"scratchpad\") the session's own directory; clears this actor's container-hit state"
                 }
               },
               "--skip": {
@@ -621,7 +621,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:148 cmd.Flags().StringArrayVar(&skip, \"skip\") bead id not to claim, e.g. released earlier this session (repeatable)"
                 }
               },
               "--type": {
@@ -633,7 +633,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:155 cmd.Flags().StringVar(&typ, \"type\") only beads of this type (not epic)"
                 }
               },
               "-h": {
@@ -645,7 +645,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_claim_next.go:30 Use: \"claim-next\": cobra's InitDefaultHelpFlag adds -h, --help \"help for claim-next\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -659,7 +659,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_claim_next.go:72 RunE func(cmd *cobra.Command, _ []string) discards its operands and the command sets no Args validator; operands are left unmodeled"
               }
             },
             "stdin": "never",
@@ -672,16 +672,16 @@
             "provenance": "pb drain container-hit --help (pb built from packages/pb, cmd/pb/drain_container_hit.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_container_hit.go:22 Use: \"container-hit\" in newDrainContainerHitCmd; registered at packages/pb/cmd/pb/drain.go:14 cmd.AddCommand(newDrainContainerHitCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_container_hit.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_container_hit.go:65 out := cmd.OutOrStdout(); key=value line via kvLine (:73) or writeJSON with --json (:67)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on container-hit is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -694,7 +694,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:100 cmd.Flags().StringVar(&actor, \"actor\") the claiming actor (default $BEADS_ACTOR)"
                 }
               },
               "--bead": {
@@ -706,7 +706,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:99 cmd.Flags().StringVar(&bead, \"bead\") the container bead id (required)"
                 }
               },
               "--dir": {
@@ -718,7 +718,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:102 cmd.Flags().StringVar(&dir, \"dir\") bd -C target directory (default: bd's own resolution from the cwd)"
                 }
               },
               "--help": {
@@ -730,7 +730,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:22 Use: \"container-hit\": cobra's InitDefaultHelpFlag adds -h, --help \"help for container-hit\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -742,7 +742,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:103 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--scratchpad": {
@@ -754,7 +754,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:101 cmd.Flags().StringVar(&scratchpad, \"scratchpad\") the session's own directory (absolute; must carry the session id) (required)"
                 }
               },
               "-h": {
@@ -766,7 +766,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_container_hit.go:22 Use: \"container-hit\": cobra's InitDefaultHelpFlag adds -h, --help \"help for container-hit\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -780,7 +780,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_container_hit.go:50 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -938,16 +938,16 @@
             "provenance": "pb drain land-status --help (pb built from packages/pb, cmd/pb/drain_land_status.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_land_status.go:21 Use: \"land-status\" in newDrainLandStatusCmd; registered at packages/pb/cmd/pb/drain.go:19 cmd.AddCommand(newDrainLandStatusCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_land_status.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_land_status.go:49 out := cmd.OutOrStdout(); stopped=none|yes key=value lines via kvLine (:54, :57) plus next: lines (:60), or writeJSON with --json (:52)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on land-status is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -960,7 +960,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_land_status.go:74 cmd.Flags().StringVar(&bead, \"bead\") bead id (required)"
                 }
               },
               "--branch": {
@@ -972,7 +972,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_land_status.go:76 cmd.Flags().StringVar(&branch, \"branch\") work branch (default drain/<bead>)"
                 }
               },
               "--help": {
@@ -984,7 +984,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_land_status.go:21 Use: \"land-status\": cobra's InitDefaultHelpFlag adds -h, --help \"help for land-status\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -996,7 +996,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_land_status.go:77 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--repo": {
@@ -1008,7 +1008,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_land_status.go:75 cmd.Flags().StringVar(&repo, \"repo\") absolute path of the canonical clone (required)"
                 }
               },
               "-h": {
@@ -1020,7 +1020,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_land_status.go:21 Use: \"land-status\": cobra's InitDefaultHelpFlag adds -h, --help \"help for land-status\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1034,7 +1034,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_land_status.go:33 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -1216,16 +1216,16 @@
             "provenance": "pb drain release --help (pb 0.0.0-b674b6b9, this host 2026-10-05)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_release.go:22 Use: \"release\" in newDrainReleaseCmd; registered at packages/pb/cmd/pb/drain.go:9 cmd.AddCommand(newDrainReleaseCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_release.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_release.go:55 printRelease(cmd.OutOrStdout(), ...) writes outcome=<...> branch=<...> isolation=<...> (:80) or JSON with --json (:77); a refusal line via printRefusal (:53)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on release is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1238,7 +1238,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_release.go:63 cmd.Flags().StringVar(&bead, \"bead\") bead id (required)"
                 }
               },
               "--help": {
@@ -1250,7 +1250,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_release.go:22 Use: \"release\": cobra's InitDefaultHelpFlag adds -h, --help \"help for release\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -1262,7 +1262,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_release.go:66 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--landed": {
@@ -1274,7 +1274,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_release.go:65 cmd.Flags().StringVar(&landed, \"landed\") ff-merge | pull-request (required)"
                 }
               },
               "--repo": {
@@ -1286,7 +1286,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_release.go:64 cmd.Flags().StringVar(&repo, \"repo\") absolute path to the canonical clone (required)"
                 }
               },
               "-h": {
@@ -1298,7 +1298,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_release.go:22 Use: \"release\": cobra's InitDefaultHelpFlag adds -h, --help \"help for release\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1312,7 +1312,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_release.go:40 RunE func(cmd *cobra.Command, _ []string) discards its operands and the command sets no Args validator; operands are left unmodeled"
               }
             },
             "stdin": "never",
@@ -1325,16 +1325,16 @@
             "provenance": "pb drain renew --help (pb built from packages/pb, cmd/pb/drain_renew.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_renew.go:21 Use: \"renew\" in newDrainRenewCmd; registered at packages/pb/cmd/pb/drain.go:13 cmd.AddCommand(newDrainRenewCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_renew.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_renew.go:51 out := cmd.OutOrStdout(); key=value line via kvLine (:55) or writeJSON with --json (:53)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on renew is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1347,7 +1347,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_renew.go:72 cmd.Flags().StringVar(&bead, \"bead\") bead id (required)"
                 }
               },
               "--help": {
@@ -1359,7 +1359,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_renew.go:21 Use: \"renew\": cobra's InitDefaultHelpFlag adds -h, --help \"help for renew\"; it prints usage and runs nothing"
                 }
               },
               "--isolation": {
@@ -1371,7 +1371,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_renew.go:74 cmd.Flags().StringVar(&isolation, \"isolation\") the isolation= value isolate printed: pg-gwm | legacy"
                 }
               },
               "--json": {
@@ -1383,7 +1383,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_renew.go:75 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--repo": {
@@ -1395,7 +1395,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_renew.go:73 cmd.Flags().StringVar(&repo, \"repo\") absolute path to the canonical clone (required)"
                 }
               },
               "-h": {
@@ -1407,7 +1407,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_renew.go:21 Use: \"renew\": cobra's InitDefaultHelpFlag adds -h, --help \"help for renew\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1421,7 +1421,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_renew.go:38 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -1434,16 +1434,16 @@
             "provenance": "pb drain show --help (pb built from packages/pb, cmd/pb/drain_show.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_show.go:24 Use: \"show\" in newDrainShowCmd; registered at packages/pb/cmd/pb/drain.go:12 cmd.AddCommand(newDrainShowCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_show.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_show.go:56 out := cmd.OutOrStdout(); key=value line via kvLine (:63) then the bead projection (:78) and with --design the design field (:81), or writeJSON with --json (:61)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on show is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1456,7 +1456,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:97 cmd.Flags().StringVar(&actor, \"actor\") the claiming actor (default $BEADS_ACTOR)"
                 }
               },
               "--bead": {
@@ -1468,7 +1468,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:96 cmd.Flags().StringVar(&bead, \"bead\") bead id (required)"
                 }
               },
               "--design": {
@@ -1480,7 +1480,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:99 cmd.Flags().BoolVar(&design, \"design\") also print the design field"
                 }
               },
               "--dir": {
@@ -1492,7 +1492,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:100 cmd.Flags().StringVar(&dir, \"dir\") bd -C target directory (default: bd's own resolution from the cwd)"
                 }
               },
               "--help": {
@@ -1504,7 +1504,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:24 Use: \"show\": cobra's InitDefaultHelpFlag adds -h, --help \"help for show\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -1516,7 +1516,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:101 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--probe": {
@@ -1528,7 +1528,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:98 cmd.Flags().BoolVar(&probe, \"probe\") run the container probe"
                 }
               },
               "-h": {
@@ -1540,7 +1540,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_show.go:24 Use: \"show\": cobra's InitDefaultHelpFlag adds -h, --help \"help for show\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1554,7 +1554,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_show.go:41 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -1567,16 +1567,16 @@
             "provenance": "pb drain stamp-check --help (pb built from packages/pb, cmd/pb/drain_stamp.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go:38 Use: \"stamp-check\" in newDrainStampCheckCmd; registered at packages/pb/cmd/pb/drain.go:17 cmd.AddCommand(newDrainStampCheckCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go:61 out := cmd.OutOrStdout(); curated=<no|yes> stamp=<current|refused> key=value line via kvLine (:66-:71) or writeJSON with --json (:64)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on stamp-check is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1589,7 +1589,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:79 cmd.Flags().StringVar(&bead, \"bead\") bead id (required)"
                 }
               },
               "--dir": {
@@ -1601,7 +1601,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:80 cmd.Flags().StringVar(&dir, \"dir\") bd -C target directory (default: bd's own resolution from the cwd)"
                 }
               },
               "--help": {
@@ -1613,7 +1613,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:38 Use: \"stamp-check\": cobra's InitDefaultHelpFlag adds -h, --help \"help for stamp-check\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -1625,7 +1625,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:81 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "-h": {
@@ -1637,7 +1637,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:38 Use: \"stamp-check\": cobra's InitDefaultHelpFlag adds -h, --help \"help for stamp-check\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1651,7 +1651,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go:51 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -1664,16 +1664,16 @@
             "provenance": "pb drain stamp-refuse --help (pb built from packages/pb, cmd/pb/drain_stamp.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go:94 Use: \"stamp-refuse\" in newDrainStampRefuseCmd; registered at packages/pb/cmd/pb/drain.go:18 cmd.AddCommand(newDrainStampRefuseCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go:139 out := cmd.OutOrStdout(); outcome=<...> reclaim=<...> key=value line via kvLine (:143) and a comment: line (:147), or writeJSON with --json (:141)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on stamp-refuse is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1686,7 +1686,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:156 cmd.Flags().StringVar(&actor, \"actor\") the claiming actor (default $BEADS_ACTOR)"
                 }
               },
               "--bead": {
@@ -1698,7 +1698,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:154 cmd.Flags().StringVar(&bead, \"bead\") the packet bead id (required)"
                 }
               },
               "--branch": {
@@ -1710,7 +1710,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:157 cmd.Flags().StringVar(&branch, \"branch\") work branch (default drain/<bead>)"
                 }
               },
               "--dir": {
@@ -1722,7 +1722,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:159 cmd.Flags().StringVar(&dir, \"dir\") bd -C target directory (default: bd's own resolution from the cwd)"
                 }
               },
               "--docket-comment": {
@@ -1734,7 +1734,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:158 cmd.Flags().StringVar(&docketComment, \"docket-comment\") auto (post, deduplicated) or skip"
                 }
               },
               "--help": {
@@ -1746,7 +1746,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:94 Use: \"stamp-refuse\": cobra's InitDefaultHelpFlag adds -h, --help \"help for stamp-refuse\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -1758,7 +1758,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:160 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--repo": {
@@ -1770,7 +1770,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:155 cmd.Flags().StringVar(&repo, \"repo\") absolute path of the canonical clone (required)"
                 }
               },
               "-h": {
@@ -1782,7 +1782,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_stamp.go:94 Use: \"stamp-refuse\": cobra's InitDefaultHelpFlag adds -h, --help \"help for stamp-refuse\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1796,7 +1796,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_stamp.go:112 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -1809,16 +1809,16 @@
             "provenance": "pb drain start --help (pb built from packages/pb, cmd/pb/drain_start.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_start.go:24 Use: \"start\" in newDrainStartCmd; registered at packages/pb/cmd/pb/drain.go:11 cmd.AddCommand(newDrainStartCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_start.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_start.go:67 out := cmd.OutOrStdout(); key=value line via kvLine (:71), --prime output (:76) and resume-bead lines (:81), or writeJSON with --json (:69)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on start is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1831,7 +1831,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:88 cmd.Flags().StringVar(&detail, \"detail\") one plain token for the session-mode detail, e.g. P1,db"
                 }
               },
               "--dir": {
@@ -1843,7 +1843,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:90 cmd.Flags().StringVar(&dir, \"dir\") bd -C target directory (default: bd's own resolution from the cwd)"
                 }
               },
               "--help": {
@@ -1855,7 +1855,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:24 Use: \"start\": cobra's InitDefaultHelpFlag adds -h, --help \"help for start\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -1867,7 +1867,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:91 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--prime": {
@@ -1879,7 +1879,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:89 cmd.Flags().BoolVar(&prime, \"prime\") also run bd prime and print its output"
                 }
               },
               "--scratchpad": {
@@ -1891,7 +1891,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:87 cmd.Flags().StringVar(&scratchpad, \"scratchpad\") the session's own directory (absolute; must carry the session id) (required)"
                 }
               },
               "-h": {
@@ -1903,7 +1903,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_start.go:24 Use: \"start\": cobra's InitDefaultHelpFlag adds -h, --help \"help for start\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -1917,7 +1917,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_start.go:52 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
@@ -1930,16 +1930,16 @@
             "provenance": "pb drain verify-landed --help (pb built from packages/pb, cmd/pb/drain_verify_landed.go, 2026-12-03)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_verify_landed.go:24 Use: \"verify-landed\" in newDrainVerifyLandedCmd; registered at packages/pb/cmd/pb/drain.go:15 cmd.AddCommand(newDrainVerifyLandedCmd())"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_verify_landed.go: no read of os.Stdin or cmd.InOrStdin in the handler (rg 'os.Stdin|InOrStdin' packages/pb/cmd/pb/drain_*.go finds none; the only stdin reader in cmd/pb is unstick_marker.go)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_verify_landed.go:69 out := cmd.OutOrStdout(); verified=<landed|pr|no> key=value line via kvLine (:76, :78, :82) or writeJSON with --json (:72)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/main.go:28 root.SetFlagErrorFunc returns newExitError(exitUsage, err): an undefined flag on verify-landed is a cobra flag-parse error, exit 2; no partial behavior is modeled, so the fail-closed default applies"
               }
             },
             "flags": {
@@ -1952,7 +1952,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:101 cmd.Flags().StringVar(&branch, \"branch\") work branch whose local head is also reported (PR mode)"
                 }
               },
               "--help": {
@@ -1964,7 +1964,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:24 Use: \"verify-landed\": cobra's InitDefaultHelpFlag adds -h, --help \"help for verify-landed\"; it prints usage and runs nothing"
                 }
               },
               "--json": {
@@ -1976,7 +1976,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:102 cmd.Flags().BoolVar(&asJSON, \"json\") JSON output"
                 }
               },
               "--pr": {
@@ -1988,7 +1988,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:99 cmd.Flags().IntVar(&pr, \"pr\") pull request number (PR mode)"
                 }
               },
               "--repo": {
@@ -2000,7 +2000,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:97 cmd.Flags().StringVar(&repo, \"repo\") absolute path of the repository (canonical clone)"
                 }
               },
               "--sha": {
@@ -2012,7 +2012,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:98 cmd.Flags().StringVar(&sha, \"sha\") commit to verify (SHA mode)"
                 }
               },
               "--slug": {
@@ -2024,7 +2024,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:100 cmd.Flags().StringVar(&slug, \"slug\") owner/repo of the pull request (PR mode)"
                 }
               },
               "-h": {
@@ -2036,7 +2036,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "packages/pb/cmd/pb/drain_verify_landed.go:24 Use: \"verify-landed\": cobra's InitDefaultHelpFlag adds -h, --help \"help for verify-landed\"; it prints usage and runs nothing"
                 }
               }
             },
@@ -2050,7 +2050,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "packages/pb/cmd/pb/drain_verify_landed.go:43 Args: cobra.NoArgs: any positional operand is a usage error (exit 2); no operand is modeled"
               }
             },
             "stdin": "never",
