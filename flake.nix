@@ -948,6 +948,7 @@
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
           ./packages/pg-connector/alerting/github/rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/rules.yaml
+          ./packages/pg-desk/alerting/rules.yaml
           ./packages/pg-gwm/alerting/rules.yaml
           ./packages/pg-keep-awake/alerting/rules.yaml
           ./packages/pg-review/alerting/rules.yaml

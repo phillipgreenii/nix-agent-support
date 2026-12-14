@@ -157,7 +157,7 @@
     "pg-router-reoffered-after-shutdown",
     "pg-router-supervisors-per-session",
     "pg-router-role-side-effect-failing",
-    "pg-ccrec-shutdown-overrun"
+    "pg-router-claude-login-expired"
   ],
   "new-rules": [],
   "retired": [],
