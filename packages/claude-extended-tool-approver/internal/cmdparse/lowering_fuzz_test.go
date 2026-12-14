@@ -28,7 +28,8 @@
 // Seeds: every Bash command of the golden corpus
 // (internal/goldencorpus/testdata/corpus.json) plus a curated adversarial set,
 // and the checked-in files under testdata/fuzz/FuzzCmdparseToEffectgraph.
-// `go test` replays them as an ordinary, finite test; the fuzzer is run with
+// `go test` replays them as an ordinary, finite test (the default tier a fixed
+// 1-in-N sample of the corpus seeds, the integration tier all of them); the fuzzer is run with
 // `go test -run '^$' -fuzz FuzzCmdparseToEffectgraph -fuzztime 60s
 // ./internal/cmdparse/`.
 package cmdparse_test
@@ -104,7 +105,14 @@ func loweringCorpusSeeds(f *testing.F) []string {
 			out = append(out, defuseAutofsRoots(c))
 		}
 	}
-	return out
+	// The default tier replays every loweringCorpusSeedStride-th row (a fixed,
+	// reproducible sample); the integration tier replays all of them
+	// (lowering_fuzz_stride_integration_test.go).
+	var sampled []string
+	for i := 0; i < len(out); i += loweringCorpusSeedStride {
+		sampled = append(sampled, out[i])
+	}
+	return sampled
 }
 
 // autofsRoots are top-level directories that macOS serves through autofs
