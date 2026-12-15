@@ -24,14 +24,16 @@ func newDrainReleaseCmd() *cobra.Command {
 		Long: `Run by the drain finish step after a landing, in place of wtdone, when the
 bead's worktree is a pg-gwm lease (see "pb drain isolate").
 
-Both landings run "pg-gwm release --name drain/<bead>" and KEEP the branch
-(pg-gwm keeps the released worktree as a reusable slot with the branch still
-checked out, so git branch -d would refuse; deleting a merged drain/<bead>
-branch later is not a pb step). After a pull-request landing the branch is
-pushed and the worktree clean, so releasing loses nothing, and a lease that
-outlived the run would hold one of the repo's few worktree slots for the whole
-review. A review-fix session runs "pb drain isolate" again to lease the kept
-branch.
+Both landings run "pg-gwm release --name drain/<bead> --remove-landed-branch".
+pg-gwm does the landed check: a drain/<bead> branch that is an ancestor of the
+primary branch (or patch-equivalent to it) is deleted by the release, and an
+unlanded branch is kept without failing the release. After a pull-request
+landing the branch is pushed and the worktree clean, so releasing loses
+nothing, and a lease that outlived the run would hold one of the repo's few
+worktree slots for the whole review; the branch is unlanded until the PR merges
+and is kept. A review-fix session runs "pb drain isolate" again to lease the
+kept branch. With an older pg-gwm that lacks the flag the release is retried
+without it: the lease is given back and the branch kept.
 
 No pg-gwm lease for the bead is not an error: outcome=none isolation=legacy
 (the caller then uses its legacy cleanup). Exit codes: 0 handled; 1 failure

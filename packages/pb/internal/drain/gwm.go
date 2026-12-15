@@ -12,20 +12,20 @@ package drain
 // a pg-gwm/dirty-reaped-* branch).
 //
 // DECISION (lease lifetime after a pull-request landing): the lease is
-// RELEASED and the branch is KEPT. A pull-request landing pushes the branch
-// and leaves the worktree clean, so releasing loses nothing, while a lease that
-// outlived the run would hold one of the repo's few worktree slots (max) for as
-// long as the review takes and then lapse at its 4h TTL anyway. A later
-// review-fix session runs `pb drain isolate` again, which leases drain/<bead>
-// afresh on the kept branch. After a ff-merge-to-main landing the lease is
-// released too. In both cases the BRANCH IS NOT DELETED by pb: pg-gwm keeps a
-// released worktree as a reusable slot that still has the branch checked out,
-// so `git branch -d` refuses it (observed against the real binary), and moving
-// the slot off the branch is pg-gwm's job, not pb's. A merged drain/<bead>
-// branch therefore lingers after a pull-request landing until its slot is
-// reused or reaped. After a ff-merge landing pg-git-lander parks a leased
-// worktree on its placeholder branch and deletes the landed branch before pb
-// releases the lease.
+// RELEASED. A pull-request landing pushes the branch and leaves the worktree
+// clean, so releasing loses nothing, while a lease that outlived the run would
+// hold one of the repo's few worktree slots (max) for as long as the review
+// takes and then lapse at its 4h TTL anyway. A later review-fix session runs
+// `pb drain isolate` again, which leases drain/<bead> afresh on the kept
+// branch. After a ff-merge-to-main landing the lease is released too.
+//
+// DECISION (branch cleanup): every release passes `--remove-landed-branch` to
+// pg-gwm, which does the landed check and the delete itself (pb knows nothing
+// of the landed test). A landed drain/<bead> branch is deleted by the release;
+// an unlanded one (a pull-request landing awaiting its merge, work not
+// integrated) is kept and the release still succeeds. An older pg-gwm without
+// the flag rejects it as an undefined flag (exit 2); Release then retries
+// without it, so the lease is still given back and the branch is kept.
 
 import (
 	"context"
@@ -337,9 +337,11 @@ type ReleaseResult struct {
 var ErrReleaseDirty = errors.New("worktree holds unsaved work; not released")
 
 // Release gives the bead's pg-gwm lease back after a landing, with `pg-gwm
-// release` (never wtdone, never `git worktree remove`). Both landing kinds
-// release and keep the branch: see the DECISION comment at the top of this
-// file. The landing kind is validated and returned for the caller's record.
+// release --remove-landed-branch` (never wtdone, never `git worktree remove`).
+// pg-gwm decides whether the branch is landed (an ancestor of the primary
+// branch or patch-equivalent to it) and deletes it then; an unlanded branch is
+// kept and the release still succeeds. pb only passes the flag. The landing
+// kind is validated and returned for the caller's record.
 func Release(ctx context.Context, inner run.Runner, p ReleaseParams) (ReleaseResult, error) {
 	timeout := p.GitTimeout
 	if timeout <= 0 {
@@ -355,8 +357,13 @@ func Release(ctx context.Context, inner run.Runner, p ReleaseParams) (ReleaseRes
 	if p.Landing != LandedFFMerge && p.Landing != LandedPullRequest {
 		return res, fmt.Errorf("landing %q: want %s or %s", p.Landing, LandedFFMerge, LandedPullRequest)
 	}
-	_, err = gwmCall(ctx, r, repo, timeout, "release", "--name", branch)
+	_, err = gwmCall(ctx, r, repo, timeout, "release", "--name", branch, "--remove-landed-branch")
 	var ge *gwmError
+	if errors.As(err, &ge) && ge.code == 2 && strings.Contains(ge.message, "not defined") {
+		// An older pg-gwm without the flag: give the lease back anyway and keep
+		// the branch (the behavior before the flag existed).
+		_, err = gwmCall(ctx, r, repo, timeout, "release", "--name", branch)
+	}
 	switch {
 	case errors.As(err, &ge) && ge.code == 4: // not found: no lease (already released, or legacy)
 		res.Isolation = IsolationLegacy

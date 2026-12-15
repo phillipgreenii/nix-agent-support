@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -111,6 +112,7 @@ func isolateGwm1(t *testing.T, rr run.Runner, repo, bead string) Result {
 // Acceptance 1 and 4 (ff-merge): lease, --or-renew on redispatch, release after
 // clean work leaves no lease and no wtdone/git worktree remove call.
 func TestGwm_leaseRenewReleaseAfterFFMerge(t *testing.T) {
+	requireRemoveLandedFlag(t)
 	repo, root := gwmFixture(t, 3)
 	rr := &recRunner{}
 	first := isolateGwm1(t, rr, repo, "pg2-g1")
@@ -130,6 +132,14 @@ func TestGwm_leaseRenewReleaseAfterFFMerge(t *testing.T) {
 	if n := len(gwmList(t, repo)); n != 1 {
 		t.Fatalf("%d live leases, want 1", n)
 	}
+	// Land the branch the way an ff-merge landing does: commit, then fast-forward
+	// the primary branch onto it.
+	if err := os.WriteFile(filepath.Join(first.Worktree, "work.txt"), []byte("w\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitTest(t, repo, "-C", first.Worktree, "add", "work.txt")
+	gitTest(t, repo, "-C", first.Worktree, "commit", "-m", "work")
+	gitTest(t, repo, "merge", "--ff-only", "drain/pg2-g1")
 	rel, err := Release(context.Background(), rr, ReleaseParams{RepoPath: repo, BeadID: "pg2-g1", Landing: LandedFFMerge})
 	if err != nil {
 		t.Fatalf("Release: %v", err)
@@ -140,15 +150,25 @@ func TestGwm_leaseRenewReleaseAfterFFMerge(t *testing.T) {
 	if n := len(gwmList(t, repo)); n != 0 {
 		t.Errorf("%d live leases after an ff-merge landing, want 0", n)
 	}
-	if !gwmBranchPresent(t, repo, "drain/pg2-g1") {
-		t.Error("branch deleted: pb must leave it (the released slot still has it checked out)")
+	if gwmBranchPresent(t, repo, "drain/pg2-g1") {
+		t.Error("landed branch still present: release must delete it via --remove-landed-branch")
+	}
+	var passed bool
+	for _, c := range rr.calls {
+		if strings.HasPrefix(c, "pg-gwm release ") && strings.Contains(c, "--remove-landed-branch") {
+			passed = true
+		}
+	}
+	if !passed {
+		t.Errorf("pg-gwm release was not called with --remove-landed-branch: %v", rr.calls)
 	}
 	if bad := rr.forbidden(); len(bad) > 0 {
 		t.Errorf("pg-gwm path ran forbidden commands: %v", bad)
 	}
 }
 
-// Acceptance 4 (pull-request): the recorded decision is release-with-branch-kept.
+// Acceptance 4 (pull-request): the branch is unlanded, so the release succeeds
+// and pg-gwm keeps it despite --remove-landed-branch.
 func TestGwm_pullRequestLandingReleasesAndKeepsBranch(t *testing.T) {
 	repo, _ := gwmFixture(t, 3)
 	rr := &recRunner{}
@@ -214,6 +234,78 @@ func TestGwm_reclaimDirtyExpiresAndReapPreserves(t *testing.T) {
 	}
 	if bad := rr.forbidden(); len(bad) > 0 {
 		t.Errorf("forbidden commands: %v", bad)
+	}
+}
+
+// fakeGwm answers every pg-gwm call from a canned function and records them.
+type fakeGwm struct {
+	calls []string
+	reply func(args []string) (run.Result, error)
+}
+
+func (f *fakeGwm) Run(ctx context.Context, name string, args []string, o run.Options) (run.Result, error) {
+	f.calls = append(f.calls, name+" "+strings.Join(args, " "))
+	if name == "pg-gwm" {
+		return f.reply(args)
+	}
+	return run.CLIRunner{}.Run(ctx, name, args, o)
+}
+
+// An older pg-gwm rejects --remove-landed-branch as an undefined flag (exit 2):
+// Release retries without it, so the lease is still given back and the branch
+// kept, instead of failing the finish step.
+func TestRelease_olderPgGwmWithoutTheFlagStillReleases(t *testing.T) {
+	repo := newRepo(t)
+	f := &fakeGwm{reply: func(args []string) (run.Result, error) {
+		if slices.Contains(args, "--remove-landed-branch") {
+			return run.Result{ExitCode: 2}, errors.New("exit 2: pg-gwm: flag provided but not defined: -remove-landed-branch")
+		}
+		return run.Result{}, nil
+	}}
+	rel, err := Release(context.Background(), f, ReleaseParams{RepoPath: repo, BeadID: "pg2-old", Landing: LandedFFMerge})
+	if err != nil || rel.Outcome != "released" {
+		t.Fatalf("Release = %+v, %v; want released", rel, err)
+	}
+	var withFlag, without int
+	for _, c := range f.calls {
+		if !strings.HasPrefix(c, "pg-gwm release ") {
+			continue
+		}
+		if strings.Contains(c, "--remove-landed-branch") {
+			withFlag++
+		} else {
+			without++
+		}
+	}
+	if withFlag != 1 || without != 1 {
+		t.Errorf("want one flagged call then one plain retry, got %d and %d: %v", withFlag, without, f.calls)
+	}
+}
+
+// Any other usage failure is not retried.
+func TestRelease_otherUsageErrorIsNotRetried(t *testing.T) {
+	repo := newRepo(t)
+	f := &fakeGwm{reply: func([]string) (run.Result, error) {
+		return run.Result{ExitCode: 2}, errors.New("exit 2: bad usage")
+	}}
+	if _, err := Release(context.Background(), f, ReleaseParams{RepoPath: repo, BeadID: "pg2-old2", Landing: LandedFFMerge}); err == nil {
+		t.Fatal("want the usage error")
+	}
+	if n := strings.Count(strings.Join(f.calls, "\n"), "pg-gwm release "); n != 1 {
+		t.Errorf("%d release calls, want 1", n)
+	}
+}
+
+// requireRemoveLandedFlag skips a test that needs the real pg-gwm to delete a
+// landed branch when the installed pg-gwm predates --remove-landed-branch.
+func requireRemoveLandedFlag(t *testing.T) {
+	t.Helper()
+	out, _ := exec.CommandContext(t.Context(), "pg-gwm", "release", "--remove-landed-branch").CombinedOutput()
+	if strings.Contains(string(out), "not defined") {
+		if os.Getenv("PB_REQUIRE_REAL_TOOLS") == "1" {
+			t.Fatal("installed pg-gwm lacks release --remove-landed-branch and PB_REQUIRE_REAL_TOOLS=1")
+		}
+		t.Skip("installed pg-gwm predates release --remove-landed-branch")
 	}
 }
 
