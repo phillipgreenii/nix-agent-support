@@ -41,6 +41,7 @@ import (
 	pingrule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/ping"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pnwf"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pnworkspace"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/prelandeval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/primarycommit"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/primarypush"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/rcpreflight"
@@ -386,6 +387,10 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// only evaluate/replay. Without it the path form abstained live and a dontAsk
 		// session was denied it. --check-cmd and --no-check stay unapproved.
 		pgreconcilerepo.New(pe),
+		// pre-land-eval approves `pre-land-eval [--no-ifd] <abs repo> <ref>` and --help (also
+		// under bgrun and after a cd prefix), mirroring preLandEvalSchema, which alone drives
+		// only evaluate/replay. Other flags and a third positional stay unapproved.
+		prelandeval.New(pe),
 		// pb approves the verbs and flags the pb command spec models (actor, drain
 		// isolate|reclaim|claim-next, gate create|check|attach-verified-child, unstick), per the
 		// operator ruling that skill-prescribed pb commands are auto-approved; the
