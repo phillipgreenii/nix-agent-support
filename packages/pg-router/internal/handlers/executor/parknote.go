@@ -26,6 +26,7 @@ func (r *ccpoolRun) parkNote(ctx context.Context, d DispatchContext, name, trigg
 		Bead:     d.Item.ID,
 		Dirs:     []string{r.deps.Cfg.RepoRoot, cwd},
 		Git:      r.deps.ParkGit,
+		Run:      r.deps.ParkRun,
 		Escalate: escalate,
 	})
 }

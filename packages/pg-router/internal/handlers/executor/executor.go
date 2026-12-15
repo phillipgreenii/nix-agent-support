@@ -27,6 +27,7 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/usage"
 	"github.com/phillipgreenii/pg-router/internal/handlers/watchdog"
 	"github.com/phillipgreenii/pg-router/internal/handlers/worktree"
+	"github.com/phillipgreenii/x/cmdrun"
 )
 
 // DispatchContext is one (role, item) dispatch. This module's own local
@@ -134,6 +135,9 @@ type Deps struct {
 	// ParkGit is the git seam the park note's worktree and branch discovery
 	// uses (bead pg2-78mxs); nil => parknote.OSGit (hermetic, bounded).
 	ParkGit parknote.Git
+	// ParkRun is the seam for the park note's `pg-gwm list` lease lookup; nil
+	// => cmdrun.Exec.
+	ParkRun cmdrun.Runner
 	// Admission runs the on-demand housekeeping of INV-CCH-41 (the
 	// capacity-pressure closed-bead reconcile and the own-bead worktree check)
 	// on every dispatch. nil => none; a dispatch then declines or

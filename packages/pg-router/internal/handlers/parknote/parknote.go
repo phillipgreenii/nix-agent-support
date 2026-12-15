@@ -18,6 +18,7 @@ package parknote
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -88,6 +89,11 @@ type Input struct {
 	Dirs []string
 	// Git is the git seam (nil means OSGit).
 	Git Git
+	// Run is the seam for `pg-gwm list`, which names the worktrees leased for
+	// the bead whatever branch they are on (nil means cmdrun.Exec). When
+	// pg-gwm is absent or fails, discovery falls back to the drain/<bead>
+	// branch and directory-name match alone.
+	Run cmdrun.Runner
 	// Escalate words the note as findings on a bead escalated to the
 	// escalation-triager (on_failure = escalate) instead of a bead parked as
 	// human.
@@ -114,7 +120,7 @@ func Build(ctx context.Context, in Input) string {
 	}
 	dctx, cancel := context.WithTimeout(ctx, discoverTimeout)
 	defer cancel()
-	found, primary, searched, problems := discover(dctx, g, in.Bead, in.Dirs)
+	found, primary, searched, problems := discover(dctx, g, in.Run, in.Bead, in.Dirs)
 	return render(in, found, primary, searched, problems)
 }
 
@@ -197,7 +203,7 @@ func orNone(s string) string {
 // discover finds the worktrees and branches belonging to bead in dirs. It
 // returns what it found, the primary branch name used for the ahead counts, the
 // directories it searched and a list of things it could not determine.
-func discover(ctx context.Context, g Git, bead string, dirs []string) (found []Work, primary string, searched, problems []string) {
+func discover(ctx context.Context, g Git, run cmdrun.Runner, bead string, dirs []string) (found []Work, primary string, searched, problems []string) {
 	if bead == "" {
 		return nil, "", nil, []string{"no bead id"}
 	}
@@ -250,10 +256,62 @@ func discover(ctx context.Context, g Git, bead string, dirs []string) (found []W
 			}
 		}
 	}
+	for _, path := range leasedWorktrees(ctx, run, bead) {
+		if seen[path] {
+			continue
+		}
+		if r, err := filepath.EvalSymlinks(path); err == nil && seen[r] {
+			continue
+		}
+		if _, err := os.Stat(path); err != nil {
+			continue // leased but the directory is gone
+		}
+		seen[path] = true
+		if primary == "" {
+			primary = primaryBranch(ctx, g, path)
+		}
+		// The lease records the branch it was created on; the worktree's own
+		// HEAD is the truth, and no symbolic ref means a detached HEAD.
+		branch := ""
+		if out, err := gitOut(ctx, g, path, "symbolic-ref", "--short", "--quiet", "HEAD"); err == nil {
+			branch = strings.TrimSpace(out)
+		}
+		found = append(found, measure(ctx, g, path, primary, path, branch))
+	}
 	if primary == "" {
 		primary = "main"
 	}
 	return found, primary, searched, problems
+}
+
+// leasedWorktrees returns the worktree paths pg-gwm has leased for bead (the
+// lease metadata's "bead" key), in list order. Any failure (pg-gwm missing,
+// non-zero exit, unparsable output) yields none, so discovery degrades to the
+// branch match.
+func leasedWorktrees(ctx context.Context, run cmdrun.Runner, bead string) []string {
+	if run == nil {
+		run = cmdrun.Exec
+	}
+	res := run(ctx, cmdrun.Call{Name: "pg-gwm", Args: []string{"list"}, Timeout: gitTimeout, WaitDelay: gitWaitDelay})
+	if !res.OK() {
+		return nil
+	}
+	var entries []struct {
+		Path     string `json:"worktree_path"`
+		Metadata struct {
+			Bead string `json:"bead"`
+		} `json:"metadata"`
+	}
+	if err := json.Unmarshal(res.Stdout, &entries); err != nil {
+		return nil
+	}
+	var paths []string
+	for _, e := range entries {
+		if e.Path != "" && e.Metadata.Bead == bead {
+			paths = append(paths, e.Path)
+		}
+	}
+	return paths
 }
 
 func measure(ctx context.Context, g Git, dir, primary, path, branch string) Work {

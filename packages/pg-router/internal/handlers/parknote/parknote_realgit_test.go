@@ -10,6 +10,7 @@ import (
 
 	"github.com/phillipgreenii/pg-router/internal/handlers/gitenv"
 	"github.com/phillipgreenii/x/cmdrun"
+	"github.com/phillipgreenii/x/cmdruntest"
 )
 
 // Real-git guard for the discovery (V-3): the porcelain parsing, the primary
@@ -194,4 +195,63 @@ func gitList(ctx context.Context, t *testing.T, dir string) string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// A worktree leased for the bead (per `pg-gwm list`) is named whatever branch
+// it is on, and a detached HEAD is reported as such, both with their
+// uncommitted state; another bead's lease is not.
+func TestBuild_realGitLeasedWorktrees(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(root, "repo")
+	if err := os.Mkdir(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	git(ctx, t, repo, "init", "-q", "-b", "main")
+	git(ctx, t, repo, "commit", "-q", "--allow-empty", "-m", "base")
+	ticket := filepath.Join(root, "wt-ticket")
+	git(ctx, t, repo, "worktree", "add", "-q", "-b", "alice.TKT-1.thing", ticket)
+	git(ctx, t, ticket, "commit", "-q", "--allow-empty", "-m", "one")
+	if err := os.WriteFile(filepath.Join(ticket, "staged.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	detached := filepath.Join(root, "wt-detached")
+	git(ctx, t, repo, "worktree", "add", "-q", "--detach", detached)
+	other := filepath.Join(root, "wt-other")
+	git(ctx, t, repo, "worktree", "add", "-q", "-b", "alice.TKT-9.other", other)
+
+	lease := func(path, bead string) string {
+		return `{"worktree_path":"` + path + `","branch":"drain/stale","metadata":{"bead":"` + bead + `"}}`
+	}
+	list := "[" + lease(ticket, "b-7") + "," + lease(detached, "b-7") + "," + lease(other, "b-8") + "]"
+	fake := cmdruntest.New(t)
+	fake.On(cmdruntest.Match("pg-gwm", "list")).Return(cmdruntest.Out(list))
+
+	note := Build(ctx, Input{Trigger: "t", Session: "s", Role: "drain", Bead: "b-7", Dirs: []string{repo}, Run: fake.Runner()})
+	for _, want := range []string{
+		"worktree " + ticket + " (branch alice.TKT-1.thing): 1 commit(s) ahead of main; uncommitted changes: yes",
+		"worktree " + detached + " (detached HEAD): commits ahead of the primary branch: not determined; uncommitted changes: no",
+	} {
+		if !strings.Contains(note, want) {
+			t.Errorf("missing %q in:\n%s", want, note)
+		}
+	}
+	if strings.Contains(note, other) || strings.Contains(note, "TKT-9") {
+		t.Errorf("another bead's leased worktree leaked into the note:\n%s", note)
+	}
+
+	// pg-gwm unavailable: the drain/<bead> branch match still works.
+	git(ctx, t, repo, "branch", "drain/b-7")
+	down := cmdruntest.New(t)
+	down.On(cmdruntest.MatchName("pg-gwm")).Return(cmdruntest.Fail(1, "no daemon"))
+	note = Build(ctx, Input{Trigger: "t", Session: "s", Role: "drain", Bead: "b-7", Dirs: []string{repo}, Run: down.Runner()})
+	if !strings.Contains(note, "branch drain/b-7 (no worktree)") || strings.Contains(note, ticket) {
+		t.Errorf("without pg-gwm only the branch match applies:\n%s", note)
+	}
 }
