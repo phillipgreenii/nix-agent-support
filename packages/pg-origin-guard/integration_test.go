@@ -286,22 +286,34 @@ func (r *itRig) gitSSH(c *exec.Cmd, fp string) {
 	c.Env = append(append([]string{}, r.env...), "GIT_SSH_COMMAND="+sshCmd)
 }
 
-func TestRealGitSSHPipesAsleepIsRefused(t *testing.T) {
+func TestRealGitSSHPipesAsleepRunsOneAttemptThenLatches(t *testing.T) {
 	r := newITRig(t, itOpts{presence: "asleep"})
-	c := exec.CommandContext(context.Background(), "git")
-	r.gitSSH(c, "exit")
-	c.Path, _ = exec.LookPath("git")
-	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	var errb bytes.Buffer
-	c.Stderr = &errb
-	if err := c.Run(); err == nil {
-		t.Fatal("git must fail when the guard refuses")
+	runGit := func() string {
+		c := exec.CommandContext(context.Background(), "git")
+		r.gitSSH(c, "exit")
+		c.Path, _ = exec.LookPath("git")
+		c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+		var errb bytes.Buffer
+		c.Stderr = &errb
+		if err := c.Run(); err == nil {
+			t.Fatal("git must fail: the login attempt does not produce a certificate")
+		}
+		return errb.String()
 	}
-	if !strings.Contains(errb.String(), "pg-origin-guard: refused (no-human)") {
-		t.Fatalf("git stderr = %q", errb.String())
+	if got := runGit(); strings.Contains(got, "refused") {
+		t.Fatalf("presence must not refuse the first attempt: %q", got)
+	}
+	if !fileExists(r.marker)() {
+		t.Fatal("the first unattended attempt must run the proxy command while asleep")
+	}
+	if err := os.Remove(r.marker); err != nil {
+		t.Fatal(err)
+	}
+	if got := runGit(); !strings.Contains(got, "pg-origin-guard: refused (latched-after-failure)") {
+		t.Fatalf("git stderr = %q", got)
 	}
 	if fileExists(r.marker)() {
-		t.Fatal("the proxy command must not run when refused")
+		t.Fatal("the proxy command must not run when the latch is closed")
 	}
 }
 

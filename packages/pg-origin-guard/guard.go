@@ -38,8 +38,7 @@ const (
 	ReasonCertExpired      Reason = "cert-expired"
 	ReasonCertMissing      Reason = "cert-missing"
 	ReasonAgentUnreachable Reason = "agent-unreachable"
-	ReasonNoHuman          Reason = "no-human"
-	ReasonBackoff          Reason = "backoff"
+	ReasonLatched          Reason = "latched-after-failure"
 	ReasonAttempting       Reason = "attempting"
 	ReasonAuthRejected     Reason = "auth-rejected"
 	ReasonNetwork          Reason = "network"
@@ -52,7 +51,7 @@ const (
 func Reasons() []Reason {
 	return []Reason{
 		ReasonOK, ReasonIgnored, ReasonCertExpired, ReasonCertMissing,
-		ReasonAgentUnreachable, ReasonNoHuman, ReasonBackoff, ReasonAttempting,
+		ReasonAgentUnreachable, ReasonLatched, ReasonAttempting,
 		ReasonAuthRejected, ReasonNetwork, ReasonTimeout, ReasonUnknown,
 		ReasonMountMissing,
 	}

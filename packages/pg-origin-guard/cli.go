@@ -176,7 +176,7 @@ type statusRealm struct {
 	Failures   int       `json:"consecutive_failures"`
 	OpenUntil  time.Time `json:"open_until,omitzero"`
 	Attempts   int       `json:"attempts"`
-	NextTry    time.Time `json:"next_attempt_at,omitzero"`
+	Latched    bool      `json:"latch_closed"`
 	Attempting bool      `json:"attempting"`
 	LastError  string    `json:"last_error,omitempty"`
 }
@@ -199,7 +199,7 @@ func runStatus(ctx context.Context, args []string, d Deps, cfg Config, c *Checke
 		out = append(out, statusRealm{
 			Realm: n, Ignored: c.Store.Ignored(n), Available: res.Available, Reason: res.Reason,
 			Since: res.Since, Failures: st.ConsecutiveFailures, OpenUntil: st.OpenUntil,
-			Attempts: st.Attempts, NextTry: st.NextAttemptAt, Attempting: att, LastError: res.LastError,
+			Attempts: st.Attempts, Latched: st.LatchClosed, Attempting: att, LastError: res.LastError,
 		})
 	}
 	if *asJSON {
@@ -220,6 +220,9 @@ func runStatus(ctx context.Context, args []string, d Deps, cfg Config, c *Checke
 		}
 		if r.Attempting {
 			fmt.Fprint(d.Stdout, " attempting")
+		}
+		if r.Latched {
+			fmt.Fprint(d.Stdout, " latched")
 		}
 		if !r.Since.IsZero() {
 			fmt.Fprintf(d.Stdout, " since %s", r.Since.UTC().Format(time.RFC3339))

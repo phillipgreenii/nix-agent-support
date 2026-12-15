@@ -29,11 +29,13 @@ const (
 // through seams, so the unit tests drive it with a fake clock, timers,
 // spawner and presence.
 type Proxy struct {
-	Config   Config
-	Clock    Clock
-	Store    *Store
-	Certs    *CertChecker
-	Rec      *Recorder
+	Config Config
+	Clock  Clock
+	Store  *Store
+	Certs  *CertChecker
+	Rec    *Recorder
+	// Presence is no longer consulted for an unattended login (the latch
+	// replaced the presence gate); it stays so the wiring is unchanged.
 	Presence PresenceSource
 	Spawner  Spawner
 	Procs    Procs
@@ -219,8 +221,10 @@ func (p *Proxy) runInvalid(ctx context.Context, realm string, rc RealmConfig, ar
 		defer lk.Unlock()
 		return p.login(ctx, realm, rc, argv, false, lk)
 	}
-	if p.Presence.Read().NoHuman() {
-		return p.refuse(ReasonNoHuman)
+	// Presence does not gate an unattended attempt: the browser's SSO session
+	// may still be live. The per-realm latch bounds the attempts instead.
+	if st, _ := p.Store.Load(realm); st.LatchClosed {
+		return p.refuse(ReasonLatched)
 	}
 	lk, err := p.Store.TryLogin(realm)
 	if errors.Is(err, ErrLockHeld) {
@@ -231,8 +235,8 @@ func (p *Proxy) runInvalid(ctx context.Context, realm string, rc RealmConfig, ar
 		return p.runPlain(ctx, argv)
 	}
 	defer lk.Unlock()
-	if st, _ := p.Store.Load(realm); st.NextAttemptAt.After(p.Clock.Now()) {
-		return p.refuse(ReasonBackoff)
+	if st, _ := p.Store.Load(realm); st.LatchClosed {
+		return p.refuse(ReasonLatched) // closed while this caller waited for the lock
 	}
 	return p.login(ctx, realm, rc, argv, true, lk)
 }
@@ -270,6 +274,9 @@ func (p *Proxy) login(ctx context.Context, realm string, rc RealmConfig, argv []
 	}
 	o, err := p.spawnAndWatch(ctx, spec, tail, w, onStart)
 	if err != nil {
+		if own {
+			p.closeLatch(realm)
+		}
 		p.endAttempt(realm)
 		return p.startFailure(err)
 	}
@@ -284,7 +291,7 @@ func (p *Proxy) login(ctx context.Context, realm string, rc RealmConfig, argv []
 			}
 			var reason Reason
 			_ = p.Store.Update(realm, func(s *RealmState) error {
-				s.ApplyLoginFailure(p.Clock.Now(), rc.Login, RedactTail(o.tail))
+				s.ApplyLoginFailure(p.Clock.Now(), RedactTail(o.tail), own)
 				return nil
 			})
 			reason = p.Certs.Check(ctx, rc)
@@ -292,6 +299,16 @@ func (p *Proxy) login(ctx context.Context, realm string, rc RealmConfig, argv []
 		}
 	}
 	return o.code
+}
+
+// closeLatch closes the realm's login latch after an unattended attempt that
+// could not even start.
+func (p *Proxy) closeLatch(realm string) {
+	_ = p.Store.Update(realm, func(s *RealmState) error {
+		s.LatchClosed = true
+		s.LatchClosedAt = p.Clock.Now()
+		return nil
+	})
 }
 
 func (p *Proxy) endAttempt(realm string) {

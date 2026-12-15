@@ -84,15 +84,12 @@ func TestParseFull(t *testing.T) {
 	}
 	zr := cfg.Realms["zr"]
 	if zr.MatchHost != "github.com" || zr.MatchUser != "org-*" || zr.AgentSocket != "/tmp/agent.sock" ||
-		zr.Login.AttemptTimeout != 4*time.Minute || len(zr.Login.Backoff) != 2 || zr.Login.MaxBackoff() != 2*time.Minute {
+		zr.Login.AttemptTimeout != 4*time.Minute || len(zr.Login.Backoff) != 2 {
 		t.Errorf("zr: %+v", zr)
 	}
 	plain := cfg.Realms["plain"]
 	if plain.Login.AttemptTimeout != 3*time.Minute || len(plain.Login.Backoff) != 3 {
 		t.Errorf("realm login defaults: %+v", plain.Login)
-	}
-	if cfg.MaxBackoff() != 30*time.Minute {
-		t.Errorf("MaxBackoff = %v", cfg.MaxBackoff())
 	}
 }
 

@@ -35,7 +35,7 @@ pg-origin-guard proxy --realm R -- CMD ARGS...
 | 1    | internal fault (carries no branchable meaning)                                                                |
 
 Only 0 means go ahead. Reasons: `ok`, `ignored`, `cert-expired`, `cert-missing`, `agent-unreachable`,
-`no-human`, `backoff`, `attempting`, `auth-rejected`, `network`, `timeout`, `unknown`, `mount-missing`.
+`latched-after-failure`, `attempting`, `auth-rejected`, `network`, `timeout`, `unknown`, `mount-missing`.
 
 ## Config
 
@@ -63,7 +63,7 @@ match = { host = "git.example.com", user = "org-*" }   # used only by `check --r
 # agent_socket = "/path/to/agent.sock"   # optional override; see "Agent socket" below
 [realm.example.login]
 attempt_timeout = "3m"
-backoff = ["5m", "10m", "30m"]
+# backoff = ["5m", "10m", "30m"]   # deprecated: accepted and ignored (see "Unattended logins")
 ```
 
 Unknown keys, a bad realm name (lowercase letters, digits, `_`, `-`) and out-of-range values exit 7.
@@ -95,9 +95,20 @@ A corrupt state file is moved aside as `<name>.corrupt` and treated as no state.
 
 `pg-origin-guard status` lists each realm with its availability, reason, since-when and last (redacted)
 error. `status --json` is the same for a program. Typical reasons: `cert-expired` or `cert-missing` means
-renew the certificate (an interactive terminal login is always allowed); `no-human` means the wrapper
-refused a window because presence says asleep or away; `backoff` and `attempting` mean a login attempt is
-spaced out or in flight; `network`, `timeout` and `auth-rejected` are recorded startup failures.
+renew the certificate (an interactive terminal login is always allowed); `latched-after-failure` means an
+unattended login attempt failed or timed out and no more run until a valid certificate is seen (see below);
+`attempting` means a login attempt is in flight; `network`, `timeout` and `auth-rejected` are recorded startup failures.
+
+## Unattended logins
+
+A caller with no terminal (a pool session, a launchd job) and no valid certificate may run one login attempt
+even while the operator is away or the screen is locked, because the browser's SSO session may still be live.
+Each realm has a persisted success latch. While it is open, one attempt may run at a time, bounded by
+`attempt_timeout`. A success leaves it open, so a later expiry may trigger another attempt. A failure or
+timeout closes it: later unattended callers are refused with `latched-after-failure`, without opening a
+browser, until a valid certificate for the realm is seen from any source (an interactive login, `step ssh
+login`, another script). Time never reopens it. `status` shows `latched` for a closed latch. An interactive
+terminal login ignores the latch and reopens it when it succeeds.
 
 ## How to ignore a realm
 

@@ -154,10 +154,22 @@ func TestCLIProxyRunsThroughGuard(t *testing.T) {
 	r := newCLIRig(t, cliCfg)
 	r.agent["/env.sock"] = nil
 	r.d.Presence = fakePresence{state: PresenceAsleep}
+	r.sp.script = func(c *fakeChild) { c.exit(255) }
+	// asleep does not refuse: the first unattended attempt runs and fails
+	if got := r.run("proxy", "--realm", "zr", "--", "step", "ssh"); got != 255 {
+		t.Fatalf("exit = %d", got)
+	}
+	if r.sp.count() != 1 {
+		t.Fatalf("spawned = %d, want 1", r.sp.count())
+	}
+	// the failure closed the latch: the next caller is refused
 	if got := r.run("proxy", "--realm", "zr", "--", "step", "ssh"); got != 3 {
 		t.Fatalf("exit = %d", got)
 	}
-	if got := r.errb.String(); got != "pg-origin-guard: refused (no-human)\n" {
+	if got := r.errb.String(); got != "pg-origin-guard: refused (latched-after-failure)\n" {
 		t.Fatalf("stderr = %q", got)
+	}
+	if r.sp.count() != 1 {
+		t.Fatalf("a latched caller must not spawn, spawned = %d", r.sp.count())
 	}
 }

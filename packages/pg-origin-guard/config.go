@@ -76,28 +76,13 @@ type RealmConfig struct {
 	Login       LoginConfig
 }
 
-// LoginConfig bounds and spaces login attempts.
+// LoginConfig bounds login attempts.
 type LoginConfig struct {
 	AttemptTimeout time.Duration
-	Backoff        []time.Duration
-}
-
-// MaxBackoff is the longest backoff step.
-func (l LoginConfig) MaxBackoff() time.Duration {
-	var m time.Duration
-	for _, b := range l.Backoff {
-		m = max(m, b)
-	}
-	return m
-}
-
-// MaxBackoff is the longest backoff step over every realm.
-func (c *Config) MaxBackoff() time.Duration {
-	var m time.Duration
-	for _, r := range c.Realms {
-		m = max(m, r.Login.MaxBackoff())
-	}
-	return m
+	// Backoff is deprecated and no longer consulted: the per-realm success
+	// latch replaced the time backoff. It is still accepted and validated so
+	// an existing config file keeps loading.
+	Backoff []time.Duration
 }
 
 var realmNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)

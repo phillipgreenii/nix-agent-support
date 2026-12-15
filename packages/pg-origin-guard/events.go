@@ -144,6 +144,9 @@ func (r *Recorder) Record(realm string, obs Observation) (RealmState, error) {
 		st.LastReason = string(obs.Reason)
 		switch {
 		case avail:
+			// a valid cert seen from any source reopens the login latch
+			st.LatchClosed = false
+			st.LatchClosedAt = time.Time{}
 			st.Since = time.Time{}
 			st.LastHeartbeatAt = time.Time{}
 		case wasAvailable || st.Since.IsZero():

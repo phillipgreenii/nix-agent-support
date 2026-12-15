@@ -171,7 +171,7 @@ backoff = ["5m", "10m"]
 `, env)
 	clock := newClock()
 	sink := &captureSink{}
-	store := NewStore(filepath.Join(t.TempDir(), "state"), clock, cfg.MaxBackoff())
+	store := NewStore(filepath.Join(t.TempDir(), "state"), clock)
 	validCert := Cert{ValidAfter: clock.Now().Add(-time.Hour), ValidBefore: clock.Now().Add(time.Hour)}
 	r := &proxyRig{
 		clock: clock, timers: &fakeTimers{clock: clock}, spawner: &fakeSpawner{}, sink: sink,
@@ -380,22 +380,180 @@ func TestProxyNonZeroAfterStartupWindowIsOK(t *testing.T) {
 	}
 }
 
-func TestProxyTerminalLessAsleepRefusedWithoutSpawning(t *testing.T) {
+func TestProxyPresenceDoesNotRefuseAnUnattendedLogin(t *testing.T) {
 	for _, state := range []PresenceState{PresenceAsleep, PresenceAway} {
 		r := newProxyRig(t)
 		r.expire()
 		r.pres.state = state
-		if got := result(t, r.run()); got != 3 {
-			t.Fatalf("%s: exit = %d", state, got)
+		r.exitWith(0, "")
+		_ = result(t, r.run())
+		if r.spawner.count() != 1 {
+			t.Fatalf("%s: an unattended login attempt must run, spawned %d", state, r.spawner.count())
 		}
-		if r.spawner.count() != 0 {
-			t.Fatalf("%s: must not spawn", state)
-		}
-		if want := "pg-origin-guard: refused (no-human)\n"; r.stderr.String() != want {
-			t.Fatalf("stderr = %q", r.stderr.String())
+		if bytes.Contains([]byte(r.stderr.String()), []byte("refused")) {
+			t.Fatalf("%s: stderr = %q", state, r.stderr.String())
 		}
 	}
 }
+
+// failLogin runs one unattended login attempt that ends with the cert still
+// invalid, and returns Run's exit code.
+func (r *proxyRig) failLogin(t *testing.T) int {
+	t.Helper()
+	r.exitWith(255, "")
+	return result(t, r.run())
+}
+
+func TestProxyLatchFailureClosesAndRefusesWithoutSpawning(t *testing.T) {
+	r := newProxyRig(t)
+	r.expire()
+	r.pres.state = PresenceAway // the operator is away: the attempt still runs once
+	if got := r.failLogin(t); got != 255 {
+		t.Fatalf("first attempt exit = %d", got)
+	}
+	if r.spawner.count() != 1 {
+		t.Fatalf("spawned = %d, want exactly one attempt", r.spawner.count())
+	}
+	st, _ := r.p.Store.Load("zr")
+	if !st.LatchClosed || st.Attempts != 1 {
+		t.Fatalf("a failed unattended attempt must close the latch: %+v", st)
+	}
+	r.stderr.b.Reset()
+	if got := result(t, r.run()); got != 3 {
+		t.Fatalf("second caller exit = %d, want 3", got)
+	}
+	if r.spawner.count() != 1 {
+		t.Fatal("a closed latch must not run step")
+	}
+	if want := "pg-origin-guard: refused (latched-after-failure)\n"; r.stderr.String() != want {
+		t.Fatalf("stderr = %q", r.stderr.String())
+	}
+	// no time reopens it
+	r.clock.Advance(48 * time.Hour)
+	if got := result(t, r.run()); got != 3 || r.spawner.count() != 1 {
+		t.Fatalf("latch must not reopen on a timer: exit=%d spawned=%d", got, r.spawner.count())
+	}
+}
+
+func TestProxyLatchTimeoutClosesIt(t *testing.T) {
+	r := newProxyRig(t)
+	r.expire()
+	ch := r.run()
+	waitUntil(t, "timers", func() bool { return r.spawner.count() == 1 && r.timers.pending() >= 2 })
+	r.timers.advance(3 * time.Minute)
+	if got := result(t, ch); got != 143 {
+		t.Fatalf("exit = %d", got)
+	}
+	st, _ := r.p.Store.Load("zr")
+	if !st.LatchClosed || st.Attempts != 1 || !st.AttemptStartedAt.IsZero() {
+		t.Fatalf("a timed-out attempt must close the latch: %+v", st)
+	}
+	var sawTimeout bool
+	for _, e := range r.sink.list() {
+		sawTimeout = sawTimeout || e.LoginAttempt == "timeout"
+	}
+	if !sawTimeout {
+		t.Fatalf("events = %+v", r.sink.list())
+	}
+	if got := result(t, r.run()); got != 3 || r.spawner.count() != 1 {
+		t.Fatalf("after a timeout: exit=%d spawned=%d", got, r.spawner.count())
+	}
+}
+
+func TestProxyLatchSuccessKeepsItOpenForTheNextExpiry(t *testing.T) {
+	r := newProxyRig(t)
+	for i := 1; i <= 2; i++ {
+		r.expire()
+		ch := r.run()
+		waitUntil(t, "attempt", func() bool { return r.spawner.count() == i && r.timers.pending() >= 2 })
+		r.renew()
+		r.timers.advance(time.Second) // cert poll sees the new cert
+		waitUntil(t, "login recorded", func() bool {
+			st, _ := r.p.Store.Load("zr")
+			return !st.LastSuccessAt.IsZero() && st.AttemptStartedAt.IsZero()
+		})
+		r.spawner.child(i - 1).exit(0)
+		if got := result(t, ch); got != 0 {
+			t.Fatalf("attempt %d exit = %d", i, got)
+		}
+		if st, _ := r.p.Store.Load("zr"); st.LatchClosed {
+			t.Fatalf("a successful attempt must leave the latch open: %+v", st)
+		}
+		r.clock.Advance(time.Minute)
+	}
+}
+
+func TestProxyLatchReopensWhenAValidCertAppearsFromAnySource(t *testing.T) {
+	r := newProxyRig(t)
+	r.expire()
+	r.failLogin(t)
+	if st, _ := r.p.Store.Load("zr"); !st.LatchClosed {
+		t.Fatal("latch should be closed")
+	}
+	// a cert lands from another source (an operator login) and a caller sees it
+	r.renew()
+	r.exitWith(0, "")
+	if got := result(t, r.run()); got != 0 {
+		t.Fatalf("exit = %d", got)
+	}
+	if st, _ := r.p.Store.Load("zr"); st.LatchClosed {
+		t.Fatalf("a valid cert must reopen the latch: %+v", st)
+	}
+	// the cert expires again: exactly one new attempt is allowed
+	r.expire()
+	n := r.spawner.count()
+	r.failLogin(t)
+	if r.spawner.count() != n+1 {
+		t.Fatalf("spawned %d, want one new attempt", r.spawner.count()-n)
+	}
+	if got := result(t, r.run()); got != 3 {
+		t.Fatalf("then refused again, exit = %d", got)
+	}
+}
+
+func TestProxyLatchIgnoredByTerminalAndReopenedByItsSuccess(t *testing.T) {
+	r := newProxyRig(t)
+	r.expire()
+	r.failLogin(t)
+	r.term = true
+	n := r.spawner.count()
+	r.exitWith(255, "")
+	if got := result(t, r.run()); got != 255 || r.spawner.count() != n+1 {
+		t.Fatalf("a terminal caller must run despite the latch: exit=%d", got)
+	}
+	if st, _ := r.p.Store.Load("zr"); !st.LatchClosed {
+		t.Fatalf("an interactive failure must not change the latch: %+v", st)
+	}
+	// an interactive login that succeeds reopens it
+	r.spawner.script = nil
+	p0 := r.timers.pending() // timers left by earlier runs
+	ch := r.run()
+	waitUntil(t, "child", func() bool { return r.spawner.count() == n+2 && r.timers.pending() > p0 })
+	r.renew()
+	r.timers.advance(time.Second)
+	waitUntil(t, "latch reopened", func() bool {
+		st, _ := r.p.Store.Load("zr")
+		return !st.LatchClosed
+	})
+	r.spawner.child(n + 1).exit(0)
+	result(t, ch)
+}
+
+func TestProxyUnattendedSpawnFailureClosesTheLatch(t *testing.T) {
+	r := newProxyRig(t)
+	r.expire()
+	r.p.Spawner = failingSpawner{}
+	if got := result(t, r.run()); got != 127 {
+		t.Fatalf("exit = %d", got)
+	}
+	if st, _ := r.p.Store.Load("zr"); !st.LatchClosed {
+		t.Fatalf("a login that cannot start must close the latch: %+v", st)
+	}
+}
+
+type failingSpawner struct{}
+
+func (failingSpawner) Start(ChildSpec) (Child, error) { return nil, os.ErrNotExist }
 
 func TestProxyTerminalLessPresentRunsInOwnGroupUnderTimeout(t *testing.T) {
 	r := newProxyRig(t)
@@ -428,8 +586,8 @@ func TestProxyTerminalLessPresentRunsInOwnGroupUnderTimeout(t *testing.T) {
 		t.Fatalf("exit = %d", got)
 	}
 	st, _ = r.p.Store.Load("zr")
-	if st.Attempts != 1 || !st.NextAttemptAt.After(r.clock.Now()) || !st.AttemptStartedAt.IsZero() {
-		t.Fatalf("failed attempt must set backoff and clear the attempt: %+v", st)
+	if st.Attempts != 1 || !st.LatchClosed || !st.AttemptStartedAt.IsZero() {
+		t.Fatalf("failed attempt must close the latch and clear the attempt: %+v", st)
 	}
 	var sawTimeout bool
 	for _, e := range r.sink.list() {
@@ -439,17 +597,17 @@ func TestProxyTerminalLessPresentRunsInOwnGroupUnderTimeout(t *testing.T) {
 		t.Fatalf("events = %+v", r.sink.list())
 	}
 
-	// within backoff a terminal-less caller is refused, a terminal one is not
+	// with the latch closed a terminal-less caller is refused, a terminal one is not
 	if got := result(t, r.run()); got != 3 {
-		t.Fatalf("backoff exit = %d", got)
+		t.Fatalf("latched exit = %d", got)
 	}
-	if want := "refused (backoff)"; !bytes.Contains([]byte(r.stderr.String()), []byte(want)) {
+	if want := "refused (latched-after-failure)"; !bytes.Contains([]byte(r.stderr.String()), []byte(want)) {
 		t.Fatalf("stderr %q", r.stderr.String())
 	}
 	r.term = true
 	r.exitWith(0, "")
 	if got := result(t, r.run()); got != 0 {
-		t.Fatalf("terminal caller bypasses backoff, exit = %d", got)
+		t.Fatalf("terminal caller ignores the latch, exit = %d", got)
 	}
 }
 

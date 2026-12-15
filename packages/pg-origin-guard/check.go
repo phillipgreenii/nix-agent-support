@@ -186,7 +186,7 @@ func ParseRemote(remote string) (host, user string, ok bool) {
 
 // NewChecker wires the production dependencies from cfg and env.
 func NewChecker(cfg Config, env Env, dialer AgentDialer, clock Clock) *Checker {
-	store := NewStore(env.StateDir(), clock, cfg.MaxBackoff())
+	store := NewStore(env.StateDir(), clock)
 	sink := &FileSink{Dir: env.StateDir(), Clock: clock, RetentionDays: cfg.Events.RetentionDays}
 	return &Checker{
 		Config: cfg,

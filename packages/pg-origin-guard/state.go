@@ -19,13 +19,18 @@ type RealmState struct {
 	Since               time.Time `json:"since,omitzero"`
 	OpenUntil           time.Time `json:"open_until,omitzero"`
 	Attempts            int       `json:"attempts"`
-	NextAttemptAt       time.Time `json:"next_attempt_at,omitzero"`
-	LastSuccessAt       time.Time `json:"last_success_at,omitzero"`
-	AttemptStartedAt    time.Time `json:"attempt_started_at,omitzero"`
-	HolderPID           int       `json:"holder_pid,omitempty"`
-	HolderToken         string    `json:"holder_token,omitempty"`
-	LastHeartbeatAt     time.Time `json:"last_heartbeat_at,omitzero"`
-	LastError           string    `json:"last_error,omitempty"`
+	// LatchClosed is the per-realm success latch of unattended logins: set
+	// when an unattended login attempt fails or times out, cleared by any
+	// observation of a valid certificate. While set, an unattended caller is
+	// refused without running a login.
+	LatchClosed      bool      `json:"latch_closed,omitempty"`
+	LatchClosedAt    time.Time `json:"latch_closed_at,omitzero"`
+	LastSuccessAt    time.Time `json:"last_success_at,omitzero"`
+	AttemptStartedAt time.Time `json:"attempt_started_at,omitzero"`
+	HolderPID        int       `json:"holder_pid,omitempty"`
+	HolderToken      string    `json:"holder_token,omitempty"`
+	LastHeartbeatAt  time.Time `json:"last_heartbeat_at,omitzero"`
+	LastError        string    `json:"last_error,omitempty"`
 	// LastReason is the reason of the last recorded verdict. Empty means no
 	// verdict was ever recorded, which counts as available.
 	LastReason string `json:"last_reason,omitempty"`
@@ -46,15 +51,14 @@ var ErrLockHeld = errors.New("lock held")
 // load-modify-store, a login lock held for a whole login attempt, and an
 // ignore marker. Every file is local, mode 0600, in directories of mode 0700.
 type Store struct {
-	dir        string
-	clock      Clock
-	maxBackoff time.Duration
+	dir   string
+	clock Clock
 }
 
 // NewStore returns a store rooted at dir (the pg-origin-guard state
-// directory). maxBackoff caps next_attempt_at on read (it is wall-clock).
-func NewStore(dir string, clock Clock, maxBackoff time.Duration) *Store {
-	return &Store{dir: dir, clock: clock, maxBackoff: maxBackoff}
+// directory).
+func NewStore(dir string, clock Clock) *Store {
+	return &Store{dir: dir, clock: clock}
 }
 
 // Dir is the state directory.
@@ -83,24 +87,13 @@ func (s *Store) ensureDirs() error {
 
 // Load reads the state of realm without locking: writes are atomic renames,
 // so a read sees a whole file. A corrupt file is moved aside and read as no
-// state. next_attempt_at is capped at now + the longest backoff.
+// state.
 func (s *Store) Load(realm string) (RealmState, error) {
 	p, err := s.path(realm, ".json")
 	if err != nil {
 		return RealmState{}, err
 	}
-	st := s.loadFile(p)
-	s.capNext(&st)
-	return st, nil
-}
-
-func (s *Store) capNext(st *RealmState) {
-	if s.maxBackoff <= 0 || st.NextAttemptAt.IsZero() {
-		return
-	}
-	if limit := s.clock.Now().Add(s.maxBackoff); st.NextAttemptAt.After(limit) {
-		st.NextAttemptAt = limit
-	}
+	return s.loadFile(p), nil
 }
 
 func (s *Store) loadFile(p string) RealmState {
@@ -133,7 +126,6 @@ func (s *Store) Update(realm string, fn func(*RealmState) error) error {
 	defer lk.Unlock()
 
 	st := s.loadFile(p)
-	s.capNext(&st)
 	if err := fn(&st); err != nil {
 		return err
 	}
@@ -297,14 +289,15 @@ func (s *Store) Attempting(realm string) (bool, RealmState, error) {
 	return false, st, nil
 }
 
-// ApplyOK records a successful startup or a valid cert: backoff and the
-// breaker reset.
+// ApplyOK records a successful startup or a valid cert: the login latch and
+// the breaker reset.
 func (s *RealmState) ApplyOK(now time.Time) {
 	s.ConsecutiveFailures = 0
 	s.Class = ""
 	s.OpenUntil = time.Time{}
 	s.Attempts = 0
-	s.NextAttemptAt = time.Time{}
+	s.LatchClosed = false
+	s.LatchClosedAt = time.Time{}
 	s.LastSuccessAt = now
 	s.LastError = ""
 	s.TrialAt = time.Time{}
@@ -330,12 +323,14 @@ func (s *RealmState) ApplyStartupFailure(now time.Time, class Reason, lastError 
 }
 
 // ApplyLoginFailure records a login attempt that ended with an invalid cert:
-// attempts++ and next_attempt_at from the backoff list (the last step
-// repeats).
-func (s *RealmState) ApplyLoginFailure(now time.Time, l LoginConfig, lastError string) {
-	step := min(s.Attempts, len(l.Backoff)-1)
+// attempts++ and the attempt is over. An unattended attempt (latch true) also
+// closes the realm's login latch; an interactive one never does.
+func (s *RealmState) ApplyLoginFailure(now time.Time, lastError string, latch bool) {
 	s.Attempts++
-	s.NextAttemptAt = now.Add(l.Backoff[step])
+	if latch {
+		s.LatchClosed = true
+		s.LatchClosedAt = now
+	}
 	s.LastError = lastError
 	s.AttemptStartedAt = time.Time{}
 	s.HolderPID = 0

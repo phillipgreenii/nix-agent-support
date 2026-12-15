@@ -52,11 +52,11 @@ flowchart TD
     B -- yes --> FF1["exit 3: refused (network / timeout / unknown)"]
     C -- "invalid: cert-expired / cert-missing / agent-unreachable" --> T{"caller has a terminal?"}
     T -- yes --> L1["wait for realm login lock (status line, 30 s bound, then preempt); run CMD with no timeout"]
-    T -- no --> P{"presence: asleep or away?"}
-    P -- yes --> FF2["exit 3: refused (no-human), no window"]
-    P -- "present, idle, or unknown" --> L2{"login lock free and backoff elapsed?"}
-    L2 -- no --> FF3["exit 3: refused (backoff or attempting)"]
-    L2 -- yes --> L3["take lock; run CMD in its own process group under attempt timeout"]
+    T -- no --> P{"login latch closed for the realm?"}
+    P -- yes --> FF2["exit 3: refused (latched-after-failure), no window"]
+    P -- "no (open)" --> L2{"login lock free?"}
+    L2 -- no --> FF3["exit 3: refused (attempting)"]
+    L2 -- yes --> L3["take lock; run CMD in its own process group under attempt timeout; failure or timeout closes the latch"]
 ```
 
 What the wrapper can and cannot observe (stated so nobody expects more): it sees the ProxyCommand child only. It
@@ -71,11 +71,21 @@ Rules (RFC 2119):
   holding no user certificate is `cert-missing`; one whose user certificates are all outside their validity
   window is `cert-expired`. Any user certificate valid now counts (no principal matching in v1).
 - **W2** `caller-has-terminal` is true when the wrapper's stderr is a terminal OR `/dev/tty` opens. Such a
-  caller is human-initiated: it MUST NOT be refused for presence, backoff or an open breaker.
-- **W3** A caller without a terminal and with an invalid cert MUST be refused (exit 3) only when presence says
-  `asleep` or `away`. `present`, `idle`, and a missing, stale (older than `max(60 s, 2 x the writer's
-refreshSeconds)`), unparsable, symlinked, foreign-owned or group/world-writable presence file all mean
-  "assume human".
+  caller is human-initiated: it MUST NOT be refused for the login latch or an open breaker.
+- **W3** Login latch (operator ruling, Phillip, 2026-12-14, verbatim: "the pg-origin-guard should calls even
+  when i'm away or the screen is locked, but only if successful. ie, do one, if it succeeds, then later on you
+  can do another. if they fail or timeout, then no more. this is to take advantage that the browser may still
+  be authenticated."). Presence MUST NOT gate a login attempt: a caller without a terminal and with an invalid
+  cert MAY attempt a login while the operator is asleep, away or the screen is locked, because the browser's SSO
+  session may still be live. A per-realm success latch bounds those attempts. While the latch is OPEN one
+  unattended attempt MAY run (W4 and W5 still apply). An attempt that SUCCEEDS (a valid cert lands in the agent)
+  leaves the latch open, so a later expiry MAY trigger another. An attempt that FAILS, TIMES OUT or cannot start
+  CLOSES the latch: a terminal-less caller with an invalid cert MUST then be refused (exit 3, reason
+  `latched-after-failure`) without running CMD, opening a window or taking the login lock. Any observation of a
+  valid cert for the realm, from any source (an interactive terminal login, `step ssh login`, another renew
+  script), reopens the latch; time never does. The latch is persisted per realm (`latch_closed`,
+  `latch_closed_at`), not per caller, and survives process exit. A terminal caller ignores the latch, and its
+  failed attempt neither closes it nor counts toward it. The presence file is no longer read by the wrapper.
 - **W4** At most one login attempt per realm MAY be in flight. Terminal-less callers take a NON-blocking
   `flock` on `<state>/realms/<realm>.login.lock`. A terminal caller waits on it, MUST print a status line to
   stderr ("pg-origin-guard: waiting for a login already in progress, started Ns ago"), and after 30 s of
@@ -97,10 +107,10 @@ refreshSeconds)`), unparsable, symlinked, foreign-owned or group/world-writable 
   captured stderr through the shared failure-signature table (`git-auth` to `auth-rejected`, `git-network` to
   `network`, timeout to `timeout`, otherwise `unknown`); a non-zero exit after `startup_window` is `ok` (it
   relayed). Outcomes are recorded at the `established_after` moment or at exit, whichever comes first.
-- **W8** On `ok` with a valid cert the wrapper resets backoff and the breaker and emits `guard_available` when
-  the realm was unavailable. A failed login attempt (invalid cert after the child ended) does `attempts++` and
-  sets `next_attempt_at` from `login.backoff` (default `5m, 10m, 30m`, last repeats). A terminal caller bypasses
-  backoff.
+- **W8** On `ok` with a valid cert the wrapper resets the login latch and the breaker and emits `guard_available`
+  when the realm was unavailable. A failed login attempt (invalid cert after the child ended) does `attempts++`
+  and, for a terminal-less caller, closes the latch (W3). There is no time backoff: `login.backoff` is still
+  accepted in the config file but is ignored.
 - **W9** Breaker (startup failures only): with a valid cert, `failure_threshold` (default 2) consecutive
   non-auth startup failures open the realm for `open_duration` (default 60 s); during it terminal-less callers
   are refused and one caller per window is let through as a trial; the first `ok` closes it.
@@ -147,8 +157,8 @@ it cannot conclude that CMD never ran. To tell them apart it MUST read stderr fo
 `pg-origin-guard: refused (<reason>)` line (or use `check`, which never runs CMD). Exit `0` still means CMD ran
 and succeeded. The guard's own usage, config and fault codes (`2`, `7`, `1`) collide with CMD's the same way.
 
-Reasons (closed set): `ok`, `ignored`, `cert-expired`, `cert-missing`, `agent-unreachable`, `no-human`,
-`backoff`, `attempting`, `auth-rejected`, `network`, `timeout`, `unknown`, `mount-missing`.
+Reasons (closed set): `ok`, `ignored`, `cert-expired`, `cert-missing`, `agent-unreachable`,
+`latched-after-failure`, `attempting`, `auth-rejected`, `network`, `timeout`, `unknown`, `mount-missing`.
 
 ## 5. State, config and events
 
@@ -158,7 +168,7 @@ one writer per file under its lock; atomic temp-file-plus-rename writes; a corru
 
 ```text
 realms/<realm>.json         breaker + login state: consecutive_failures, class, since, open_until, attempts,
-                            next_attempt_at, last_success_at, attempt_started_at, holder_pid, holder_token,
+                            latch_closed, latch_closed_at, last_success_at, attempt_started_at, holder_pid, holder_token,
                             last_heartbeat_at, last_error
 realms/<realm>.state.lock   short flock around load-modify-store
 realms/<realm>.login.lock   flock held for the whole login attempt
@@ -166,7 +176,8 @@ realms/<realm>.ignore       marker file
 events-YYYY-MM-DD.jsonl     UTC date; one O_APPEND write per event, closed after each
 ```
 
-Backoff times are wall-clock; on read cap `next_attempt_at` at `now + max(backoff)`.
+The login latch (W3) holds no time: it is a flag, so no clock reading can reopen it. A state file from an older
+version that still carries `next_attempt_at` is read and the field is ignored.
 
 Config: `${XDG_CONFIG_HOME:-~/.config}/pg-origin-guard/config.toml`; the tool needs no nix, and nix/home-manager
 renders the file for this machine.
@@ -191,7 +202,7 @@ match = { host = "github.com", user = "org-*" }   # used only by `check --remote
 # agent_socket = "/path"
 [realm.zr.login]
 attempt_timeout = "3m"
-backoff = ["5m", "10m", "30m"]
+# backoff = ["5m", "10m", "30m"]   # deprecated: accepted and ignored (the login latch replaced it)
 ```
 
 Events (Loki via the existing `phillipgreenii.observability.logSources` glob `events-*.jsonl`): `guard_state`
@@ -217,18 +228,19 @@ planned elsewhere supply the callers. Not registered with `pg-router-probe` (no 
 
 ## 6. Presence
 
-Source: `<stateDir>/host-activity/userpresence.json` from the host-activity presence-file work item. Only
-`asleep` and `away` mean no human; `idle` counts as a human (operator ruling, this session); anything missing,
-stale or unreadable is "assume human". The file MUST be a regular file (no symlink) owned by the current user
-and not writable by group or others, else it is treated as unreadable. Residual risk, stated plainly: while the
-daemon is down or the file is stale, a terminal-less caller with an invalid cert can open a window; the login
-lock and backoff bound that to one attempt per backoff step.
+Source: `<stateDir>/host-activity/userpresence.json` from the host-activity presence-file work item. The
+wrapper no longer gates a login attempt on presence (W3; this replaces the 2026-11-10 rule that refused
+terminal-less callers with `no-human` while presence said `asleep` or `away`). The reader and the `[presence]`
+config stay for compatibility. Residual risk, stated plainly: a terminal-less caller with an invalid cert can
+open a browser window while the operator is away; the login lock and the failure latch bound that to one
+attempt until a valid cert is seen again.
 
 ## 7. Tests
 
 Unit tier (fast, any order, no network, no real credentials, no real origin): W1 to W11 with a fake clock and
-`cmdruntest.Fake` for the wrapped command; presence cases (asleep, away, present, idle, missing, stale,
-unparsable, symlink, foreign owner, group-writable); an in-process agent from `golang.org/x/crypto/ssh/agent`
+`cmdruntest.Fake` for the wrapped command; presence cases (asleep and away no longer refuse); latch cases (open runs one attempt, success keeps it open, failure
+and timeout close it, a closed latch refuses without running CMD, a valid cert reopens it, a terminal caller
+ignores it); an in-process agent from `golang.org/x/crypto/ssh/agent`
 holding a real certificate with expiry driven by the injected clock; terminal detection through an `IsTTY`
 seam; state races between goroutines on real `flock`; corrupt state; redaction (a fake step printing a login
 URL with `state`, `code_challenge` and `code`; a credential split at the 300-byte boundary); exit-code

@@ -10,13 +10,13 @@ import (
 	"time"
 )
 
-func newTestStore(t *testing.T, clock Clock, maxBackoff time.Duration) *Store {
+func newTestStore(t *testing.T, clock Clock) *Store {
 	t.Helper()
-	return NewStore(filepath.Join(t.TempDir(), "state"), clock, maxBackoff)
+	return NewStore(filepath.Join(t.TempDir(), "state"), clock)
 }
 
 func TestStoreModesAndRoundTrip(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	err := s.Update("zr", func(st *RealmState) error {
 		st.Attempts = 2
 		st.LastError = "boom"
@@ -53,7 +53,7 @@ func TestStoreTightensExistingDirMode(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "realms"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	s := NewStore(dir, newClock(), 0)
+	s := NewStore(dir, newClock())
 	if err := s.Update("zr", func(*RealmState) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestStoreTightensExistingDirMode(t *testing.T) {
 }
 
 func TestStoreUpdateErrorWritesNothing(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	boom := errors.New("boom")
 	if err := s.Update("zr", func(st *RealmState) error { st.Attempts = 9; return boom }); !errors.Is(err, boom) {
 		t.Fatalf("err = %v", err)
@@ -75,7 +75,7 @@ func TestStoreUpdateErrorWritesNothing(t *testing.T) {
 }
 
 func TestStoreRejectsBadRealmName(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	for _, name := range []string{"", "../x", "a/b", "A", ".hidden"} {
 		var ue *UsageError
 		if _, err := s.Load(name); !errors.As(err, &ue) {
@@ -85,7 +85,7 @@ func TestStoreRejectsBadRealmName(t *testing.T) {
 }
 
 func TestStoreCorruptFileMovedAside(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	if err := s.Update("zr", func(st *RealmState) error { st.Attempts = 1; return nil }); err != nil {
 		t.Fatal(err)
 	}
@@ -108,23 +108,26 @@ func TestStoreCorruptFileMovedAside(t *testing.T) {
 	}
 }
 
-func TestStoreCapsNextAttemptAtWallClock(t *testing.T) {
+func TestLatchPersistsAcrossStoreInstances(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "state")
 	clock := newClock()
-	s := newTestStore(t, clock, 30*time.Minute)
-	if err := s.Update("zr", func(st *RealmState) error {
-		st.NextAttemptAt = clock.Now().Add(48 * time.Hour) // clock was set far ahead once
+	if err := NewStore(dir, clock).Update("zr", func(st *RealmState) error {
+		st.ApplyLoginFailure(t0, "e", true)
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
-	st, _ := s.Load("zr")
-	if want := clock.Now().Add(30 * time.Minute); !st.NextAttemptAt.Equal(want) {
-		t.Errorf("NextAttemptAt = %v, want %v", st.NextAttemptAt, want)
+	st, _ := NewStore(dir, clock).Load("zr")
+	if !st.LatchClosed || !st.LatchClosedAt.Equal(t0) {
+		t.Fatalf("latch not persisted: %+v", st)
+	}
+	if other, _ := NewStore(dir, clock).Load("other"); other.LatchClosed {
+		t.Error("latch is per realm")
 	}
 }
 
 func TestStoreRacesBetweenGoroutinesOnRealFlock(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	const n, per = 8, 15
 	var wg sync.WaitGroup
 	for range n {
@@ -149,7 +152,7 @@ func TestStoreRacesBetweenGoroutinesOnRealFlock(t *testing.T) {
 }
 
 func TestLoginLockIsExclusive(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	lk, err := s.TryLogin("zr")
 	if err != nil {
 		t.Fatal(err)
@@ -171,7 +174,7 @@ func TestLoginLockIsExclusive(t *testing.T) {
 }
 
 func TestWaitLoginGetsLockOnRelease(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	lk, err := s.TryLogin("zr")
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +193,7 @@ func TestWaitLoginGetsLockOnRelease(t *testing.T) {
 }
 
 func TestWaitLoginTimesOut(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	lk, _ := s.TryLogin("zr")
 	defer lk.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
@@ -202,7 +205,7 @@ func TestWaitLoginTimesOut(t *testing.T) {
 
 func TestStaleAttemptWithFreeLockIsIgnored(t *testing.T) {
 	clock := newClock()
-	s := newTestStore(t, clock, 0)
+	s := newTestStore(t, clock)
 	if err := s.Update("zr", func(st *RealmState) error {
 		st.AttemptStartedAt = clock.Now().Add(-time.Hour)
 		st.HolderPID = 4242
@@ -221,7 +224,7 @@ func TestStaleAttemptWithFreeLockIsIgnored(t *testing.T) {
 }
 
 func TestHeldLockWithoutAttemptIsNotAttempting(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	lk, _ := s.TryLogin("zr")
 	defer lk.Unlock()
 	if got, _, _ := s.Attempting("zr"); got {
@@ -230,7 +233,7 @@ func TestHeldLockWithoutAttemptIsNotAttempting(t *testing.T) {
 }
 
 func TestIgnoreMarker(t *testing.T) {
-	s := newTestStore(t, newClock(), 0)
+	s := newTestStore(t, newClock())
 	if s.Ignored("zr") {
 		t.Fatal("ignored before set")
 	}
@@ -268,13 +271,20 @@ func TestApplyTransitions(t *testing.T) {
 		t.Fatalf("ok must reset: %+v", st)
 	}
 
-	l := LoginConfig{Backoff: []time.Duration{5 * time.Minute, 10 * time.Minute, 30 * time.Minute}}
-	want := []time.Duration{5 * time.Minute, 10 * time.Minute, 30 * time.Minute, 30 * time.Minute}
-	for i, w := range want {
-		st.AttemptStartedAt = t0
-		st.ApplyLoginFailure(t0, l, "e")
-		if !st.NextAttemptAt.Equal(t0.Add(w)) || st.Attempts != i+1 || !st.AttemptStartedAt.IsZero() {
-			t.Fatalf("attempt %d: %+v, want next %v", i+1, st, w)
-		}
+	// an interactive failure never closes the latch
+	st.AttemptStartedAt = t0
+	st.ApplyLoginFailure(t0, "e", false)
+	if st.LatchClosed || st.Attempts != 1 || !st.AttemptStartedAt.IsZero() {
+		t.Fatalf("interactive failure: %+v", st)
+	}
+	// an unattended failure closes it; a valid cert reopens it
+	st.AttemptStartedAt = t0
+	st.ApplyLoginFailure(t0, "e", true)
+	if !st.LatchClosed || st.Attempts != 2 || !st.AttemptStartedAt.IsZero() {
+		t.Fatalf("unattended failure: %+v", st)
+	}
+	st.ApplyOK(t0)
+	if st.LatchClosed || !st.LatchClosedAt.IsZero() {
+		t.Fatalf("ok must reopen the latch: %+v", st)
 	}
 }

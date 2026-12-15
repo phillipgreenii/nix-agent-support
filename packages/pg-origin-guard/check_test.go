@@ -27,7 +27,7 @@ match = { host = "github.com", user = "org-*" }
 	clock := newClock()
 	sink := &captureSink{}
 	dir := filepath.Join(t.TempDir(), "state")
-	store := NewStore(dir, clock, cfg.MaxBackoff())
+	store := NewStore(dir, clock)
 	agent := fakeAgent{"/env.sock": {{ValidAfter: clock.Now().Add(-time.Hour), ValidBefore: clock.Now().Add(time.Hour)}}}
 	chk := &Checker{
 		Config: cfg, Clock: clock, Store: store,
@@ -168,7 +168,7 @@ func TestCheckStateWriteFailureNeverChangesVerdict(t *testing.T) {
 	if err := os.WriteFile(blocker, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store := NewStore(filepath.Join(blocker, "state"), r.clock, 0)
+	store := NewStore(filepath.Join(blocker, "state"), r.clock)
 	r.chk.Store = store
 	r.chk.Rec.Store = store
 	var recErr error

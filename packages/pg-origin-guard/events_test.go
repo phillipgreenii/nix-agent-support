@@ -134,7 +134,7 @@ func newRecorder(t *testing.T) (*Recorder, *captureSink, *fakeClock) {
 	t.Helper()
 	clock := newClock()
 	sink := &captureSink{}
-	store := NewStore(filepath.Join(t.TempDir(), "state"), clock, 0)
+	store := NewStore(filepath.Join(t.TempDir(), "state"), clock)
 	return &Recorder{Store: store, Sink: sink, Clock: clock, HeartbeatInterval: 5 * time.Minute}, sink, clock
 }
 
@@ -239,7 +239,7 @@ func TestRecordRedactsStoredError(t *testing.T) {
 func TestEventsCarryNoHostUserOrText(t *testing.T) {
 	dir := t.TempDir()
 	clock := newClock()
-	store := NewStore(filepath.Join(t.TempDir(), "state"), clock, 0)
+	store := NewStore(filepath.Join(t.TempDir(), "state"), clock)
 	r := &Recorder{Store: store, Sink: &FileSink{Dir: dir, Clock: clock, RetentionDays: 14}, Clock: clock, HeartbeatInterval: time.Minute}
 	if _, err := r.Record("zr", Observation{Reason: ReasonNetwork, LastError: "ssh: connect to host github.com port 22: org-bob@secret"}); err != nil {
 		t.Fatal(err)
