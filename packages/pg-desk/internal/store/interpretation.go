@@ -42,6 +42,13 @@ type Interpretation struct {
 	// row's as_of, so "" means none, stale (the row was rewritten by a binary
 	// that does not write the state), or a store without the columns.
 	CIState string
+
+	// WaitingOnSince is when approvals.waiting_on last took its current value
+	// (the waiting_on_since column, RFC3339); "" is NULL: a row written before
+	// the column existed or not yet interpreted, or a store without the
+	// column. The seeding writer stores it as given; WriteInterpretation
+	// computes it and ignores this field.
+	WaitingOnSince string
 }
 
 // interpretationSelectList is the column list the readers select. It is
@@ -60,9 +67,13 @@ func interpretationSelectList(cols interpColumns) string {
 	if !cols.ciState {
 		ciState = "NULL"
 	}
+	since := waitingOnSinceColumn
+	if !cols.waitingSince {
+		since = "NULL"
+	}
 	return `repo, entity_type, entity_id, ownership, enrichment, urgency, category,
 		        dispositions, approvals, gate_state, match_reasons, panel,
-		        ready_to_promote, degraded, as_of, ` + stamp + `, ` + ciState
+		        ready_to_promote, degraded, as_of, ` + stamp + `, ` + ciState + `, ` + since
 }
 
 // selectListFor decides the guard from the table's current shape, before any
@@ -116,15 +127,16 @@ func (s *Store) ListInterpretations(ctx context.Context) ([]Interpretation, erro
 	var out []Interpretation
 	for rows.Next() {
 		var interp Interpretation
-		var stamp, ciState sql.NullString
+		var stamp, ciState, since sql.NullString
 		if err := rows.Scan(&interp.Repo, &interp.EntityType, &interp.EntityID, &interp.Ownership,
 			&interp.Enrichment, &interp.Urgency, &interp.Category, &interp.Dispositions, &interp.Approvals,
 			&interp.GateState, &interp.MatchReasons, &interp.Panel, &interp.ReadyToPromote, &interp.Degraded,
-			&interp.AsOf, &stamp, &ciState); err != nil {
+			&interp.AsOf, &stamp, &ciState, &since); err != nil {
 			return nil, fmt.Errorf("store: scan interpretation row: %w", err)
 		}
 		interp.InterpVersion = stamp.String
 		interp.CIState = ciState.String
+		interp.WaitingOnSince = since.String
 		out = append(out, interp)
 	}
 	if err := rows.Err(); err != nil {
@@ -152,7 +164,7 @@ func (s *Store) GetInterpretation(ctx context.Context, repo, entityType, entityI
 	if err != nil {
 		return Interpretation{}, false, fmt.Errorf("store: get interpretation (%s,%s,%s): %w", repo, entityType, entityID, err)
 	}
-	var stamp, ciState sql.NullString
+	var stamp, ciState, since sql.NullString
 	row := s.sql.QueryRowContext(
 		ctx,
 		`SELECT `+cols+`
@@ -162,7 +174,7 @@ func (s *Store) GetInterpretation(ctx context.Context, repo, entityType, entityI
 	if err := row.Scan(&interp.Repo, &interp.EntityType, &interp.EntityID, &interp.Ownership,
 		&interp.Enrichment, &interp.Urgency, &interp.Category, &interp.Dispositions, &interp.Approvals,
 		&interp.GateState, &interp.MatchReasons, &interp.Panel, &interp.ReadyToPromote, &interp.Degraded,
-		&interp.AsOf, &stamp, &ciState); err != nil {
+		&interp.AsOf, &stamp, &ciState, &since); err != nil {
 		if err == sql.ErrNoRows {
 			return Interpretation{}, false, nil
 		}
@@ -170,6 +182,7 @@ func (s *Store) GetInterpretation(ctx context.Context, repo, entityType, entityI
 	}
 	interp.InterpVersion = stamp.String
 	interp.CIState = ciState.String
+	interp.WaitingOnSince = since.String
 	return interp, true, nil
 }
 
@@ -199,6 +212,12 @@ func upsertInterpretationNew(ex execer, i Interpretation, cols interpColumns, st
 		addedSet += ", " + ciStateColumn + " = excluded." + ciStateColumn +
 			", " + ciStateAsOfColumn + " = excluded." + ciStateAsOfColumn
 		addedArgs = append(addedArgs, nullableString(i.CIState), i.AsOf)
+	}
+	if cols.waitingSince {
+		addedCols += ", " + waitingOnSinceColumn
+		addedVals += ", ?"
+		addedSet += ", " + waitingOnSinceColumn + " = excluded." + waitingOnSinceColumn
+		addedArgs = append(addedArgs, nullableString(i.WaitingOnSince))
 	}
 	_, err := ex.Exec(
 		`INSERT INTO interpretation (

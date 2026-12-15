@@ -194,11 +194,16 @@ func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Int
 		return InterpretationWriteResult{}, wrap(err)
 	}
 	var oldApprovals, oldPanel string
+	var oldSince sql.NullString
+	sinceSel := "NULL"
+	if cols.waitingSince {
+		sinceSel = waitingOnSinceColumn
+	}
 	oldErr := tx.QueryRowContext(
 		ctx,
-		`SELECT approvals, panel FROM interpretation WHERE repo = ? AND entity_type = ? AND entity_id = ?`,
+		`SELECT approvals, panel, `+sinceSel+` FROM interpretation WHERE repo = ? AND entity_type = ? AND entity_id = ?`,
 		row.Repo, row.EntityType, row.EntityID,
-	).Scan(&oldApprovals, &oldPanel)
+	).Scan(&oldApprovals, &oldPanel, &oldSince)
 	hadOld := !errors.Is(oldErr, sql.ErrNoRows)
 	if oldErr != nil && hadOld {
 		return InterpretationWriteResult{}, wrap(oldErr)
@@ -207,6 +212,9 @@ func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Int
 	if err := s.interpStep(StepUpsert); err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}
+	oldWaiting, _ := decisionPair(oldApprovals, oldPanel)
+	newWaiting, _ := decisionPair(row.Approvals, row.Panel)
+	row.WaitingOnSince = waitingOnSinceFor(hadOld, oldWaiting, oldSince.String, newWaiting, row.AsOf)
 	if err := upsertInterpretationNew(tx, row, cols, stamp); err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}

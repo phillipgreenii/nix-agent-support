@@ -159,6 +159,7 @@ var schemaStatements = []string{
     interp_version   TEXT,
     ci_state         TEXT,
     ci_state_as_of   TEXT,
+    waiting_on_since TEXT,
     PRIMARY KEY (repo, entity_type, entity_id)
 )`,
 	`CREATE TABLE meta (

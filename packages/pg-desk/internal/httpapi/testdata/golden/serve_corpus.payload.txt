@@ -37,7 +37,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/201",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -67,7 +68,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/202",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -98,7 +100,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/203",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -128,7 +131,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/207",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -159,7 +163,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/209",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -190,7 +195,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/211",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -221,7 +227,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/212",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -253,7 +260,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/301",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -285,7 +293,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/330",
    "waiting_on": "author",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   }
  ],
  "team_awaiting_team": [
@@ -318,7 +327,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/208",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -349,7 +359,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/210",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -379,7 +390,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/213",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -409,7 +421,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/302",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -439,7 +452,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/303",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   }
  ],
  "team_awaiting_me": [
@@ -475,7 +489,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/204",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -506,7 +521,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/205",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -538,7 +554,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/206",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-01T00:00:00Z",
@@ -595,7 +612,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/101",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -619,7 +637,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/102",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -644,7 +663,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/103",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -668,7 +688,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/104",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -692,7 +713,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/105",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -717,7 +739,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/106",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -741,7 +764,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/107",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -765,7 +789,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/311",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -789,7 +814,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/312",
    "waiting_on": "me",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   }
  ],
  "mine_awaiting_team": [
@@ -815,7 +841,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/108",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -839,7 +866,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/310",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -863,7 +891,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/350",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -887,7 +916,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/351",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -911,7 +941,8 @@
    "title": "Corpus change",
    "url": "https://example.invalid/acme/widgets/pull/360",
    "waiting_on": "others",
-   "waiting_on_me": true
+   "waiting_on_me": true,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   },
   {
    "as_of": "2026-09-16T12:00:00Z",
@@ -945,7 +976,8 @@
    "title": "Fix urgent crash in parser",
    "url": "https://example.invalid/acme/widgets/pull/370",
    "waiting_on": "others",
-   "waiting_on_me": false
+   "waiting_on_me": false,
+   "waiting_on_since": "2026-09-16T12:00:00Z"
   }
  ],
  "other_awaiting_owner": [],

@@ -68,7 +68,14 @@ single creation script and the two steps it replaced describe the same schema.
   columns existed); a reader trusts the state only when `ci_state_as_of` equals the row's `as_of`,
   so a row rewritten by an older binary, which leaves the columns untouched, is never misread. The
   columns are added by the same kind of idempotent ensure step as the stamp, and change neither
-  `user_version` nor `meta.schema_version`.
+  `user_version` nor `meta.schema_version`. It also carries `waiting_on_since` (TEXT, RFC3339, NULL
+  for a row written before the column existed): when `approvals.waiting_on` last took its current
+  value. The one interpretation writer keeps the stored value while `waiting_on` is unchanged and
+  sets it to the new row's `as_of` when the value changes, the row is new, or the stored value is
+  NULL (so for a row that predates the column it is the first interpretation after the upgrade, a
+  lower bound). It is persisted, so a restart does not move it. The dashboard serves it as
+  `waiting_on_since` on each entry that has one. The column is added by the same kind of idempotent
+  ensure step.
 - **`xref`** — cross-reference edges (`from`/`to` type and id, the evidence that produced the link,
   first-seen and last-confirmed times) and, for where a link came from and what it means: `origin`
   (`derived:<extractor>` or `external:<actor>`), `relation`, `actor`, `acted_at` and `reason`. Its

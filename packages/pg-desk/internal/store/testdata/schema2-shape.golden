@@ -130,6 +130,7 @@ table interpretation
   col ready_to_promote INTEGER notnull=1 default=0 pk=0
   col repo TEXT notnull=1 default=<none> pk=1
   col urgency TEXT notnull=0 default=<none> pk=0
+  col waiting_on_since TEXT notnull=0 default=<none> pk=0
   index <auto> unique=1 origin=pk (repo,entity_type,entity_id)
 
 table meta

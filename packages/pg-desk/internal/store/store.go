@@ -174,6 +174,10 @@ func Open(path string) (*Store, error) {
 		_ = s.sql.Close()
 		return nil, fmt.Errorf("store: ensure interpretation CI state %s: %w", path, err)
 	}
+	if err := ensureInterpretationWaitingOnSince(context.Background(), s); err != nil {
+		_ = s.sql.Close()
+		return nil, fmt.Errorf("store: ensure interpretation waiting_on_since %s: %w", path, err)
+	}
 	return s, nil
 }
 

@@ -131,6 +131,7 @@ func buildRow(interp store.Interpretation) Row {
 	setIfNonEmpty(row, "category", interp.Category)
 	setIfNonEmpty(row, "gate_state", interp.GateState)
 	setIfNonEmpty(row, "as_of", interp.AsOf)
+	setIfNonEmpty(row, "waiting_on_since", interp.WaitingOnSince)
 	row["ready_to_promote"] = interp.ReadyToPromote
 	row["degraded"] = interp.Degraded
 

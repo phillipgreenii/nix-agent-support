@@ -54,12 +54,16 @@ func ensureInterpretationCIState(ctx context.Context, s *Store) error {
 type interpColumns struct {
 	stamp   bool // interp_version
 	ciState bool // ci_state and ci_state_as_of, both
+
+	waitingSince bool // waiting_on_since
 }
 
 func interpColumnsFrom(have map[string]bool) interpColumns {
 	return interpColumns{
 		stamp:   have[interpStampColumn],
 		ciState: have[ciStateColumn] && have[ciStateAsOfColumn],
+
+		waitingSince: have[waitingOnSinceColumn],
 	}
 }
 
