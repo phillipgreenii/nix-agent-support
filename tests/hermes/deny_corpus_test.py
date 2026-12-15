@@ -1,6 +1,6 @@
 """Deny corpus through Hermes's real approvals.deny matcher.
 
-The matcher is tools.approval_floors._match_user_deny_rule, which reads approvals.deny through
+The matcher is approval.floors._match_user_deny_rule, which reads approvals.deny through
 the real config loader (HERMES_MANAGED_DIR is the rendered directory) and matches case-insensitive
 fnmatch globs against every normalized variant of the command. Each corpus row is asserted:
 
@@ -19,7 +19,7 @@ import sys
 
 site.addsitedir(os.environ["HERMES_SITE"])
 
-from tools.approval_floors import _match_user_deny_rule  # noqa: E402
+from approval.floors import _match_user_deny_rule  # noqa: E402
 
 BLOCK = [
     "cd /tmp && git push",

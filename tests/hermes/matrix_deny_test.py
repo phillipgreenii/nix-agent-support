@@ -12,7 +12,7 @@ import sys
 
 site.addsitedir(os.environ["HERMES_SITE"])
 
-from tools.approval_floors import _match_user_deny_rule  # noqa: E402
+from approval.floors import _match_user_deny_rule  # noqa: E402
 
 init_path = sys.argv[1]
 BLOCK = [
