@@ -397,6 +397,16 @@ const DefaultEscalateNote = "Handler findings: this bead was escalated by the pg
 // and does not stop the update (retried once after it); a failed update is
 // logged and returned.
 func EscalateAndUnclaimHeld(ctx context.Context, r Runner, id, note string) error {
+	return escalateAndUnclaim(ctx, r, id, note, func() []string { return heldGuard(ctx, r, id) })
+}
+
+// EscalateAndUnclaim is EscalateAndUnclaimHeld for a bead whose claim the
+// caller itself holds: the release is unguarded, like AddHumanAndUnclaim.
+func EscalateAndUnclaim(ctx context.Context, r Runner, id, note string) error {
+	return escalateAndUnclaim(ctx, r, id, note, func() []string { return nil })
+}
+
+func escalateAndUnclaim(ctx context.Context, r Runner, id, note string, guardFn func() []string) error {
 	if strings.TrimSpace(note) == "" {
 		note = DefaultEscalateNote
 	}
@@ -404,7 +414,7 @@ func EscalateAndUnclaimHeld(ctx context.Context, r Runner, id, note string) erro
 	if noteErr != nil {
 		slog.Error("findings comment not written; escalating the bead anyway", "bead", id, "err", noteErr)
 	}
-	guard := heldGuard(ctx, r, id)
+	guard := guardFn()
 	args := append([]string{"update", id, "--add-label", LabelEscalated, "--status=open", "--assignee="}, guard...)
 	if _, err := r.Run(ctx, args...); err != nil {
 		slog.Error("escalate: add escalated and release failed; the bead keeps its claim",

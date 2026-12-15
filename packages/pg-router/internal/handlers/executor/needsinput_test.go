@@ -634,6 +634,36 @@ func TestStall_secondConsecutiveStallAddsHumanInOneCall(t *testing.T) {
 	}
 }
 
+// With on_failure = escalate the second consecutive stall ends escalated: the
+// findings comment, then ONE escalated+release call, and never a human label.
+func TestStall_secondConsecutiveStallEscalatesWhenRoleEscalates(t *testing.T) {
+	role := releaseRole(config.Default())
+	role.CCPool.OnFailure = roles.Escalate
+	rig := newStallRig(t, role, nil)
+	rig.bd.labels = []string{drainStallLabel}
+	in := stallT0.Add(time.Minute)
+	rig.lastWrite = in.Add(-5 * time.Second)
+	rig.cc.script = needsInputBetween(in, time.Time{})
+	err := rig.run(stallT0.Add(3 * time.Hour))
+	ns := mustStalled(t, err)
+	if !ns.released || !ns.escalated {
+		t.Fatalf("second strike must release and escalate: %+v", ns)
+	}
+	w := rig.bd.writes()
+	if len(w) != 2 || w[1] != "update zr-d --add-label escalated --status=open --assignee=" ||
+		!strings.HasPrefix(w[0], "comment zr-d "+parknote.Marker) {
+		t.Fatalf("bd writes = %q, want the findings comment, then ONE escalated+release call", w)
+	}
+	for _, c := range w {
+		if strings.Contains(c, "human") && !strings.HasPrefix(c, "comment") {
+			t.Errorf("no human label may be written: %q", c)
+		}
+	}
+	if v := verbOf(rig.e.waitFailureResult(rig.d.Role.CCPool, relBead, err)); v != participant.Escalated {
+		t.Errorf("verb = %q, want %q", v, participant.Escalated)
+	}
+}
+
 // The bead cannot be read at the moment of the clear: nothing is closed (a closed
 // session with an unreadable claim would strand it); the next poll retries.
 func TestStall_unreadableBeadDefersTheCloseToTheNextPoll(t *testing.T) {

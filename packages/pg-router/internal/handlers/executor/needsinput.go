@@ -276,6 +276,9 @@ func (r *ccpoolRun) stallClear(ctx context.Context, d DispatchContext, name stri
 	mine := cc.Actor != "" && iss.Status == "in_progress" && iss.Assignee == cc.Actor
 	switch {
 	case mine:
+		// A role with on_failure = escalate hands the bead to the escalation-triager
+		// (escalated label, findings comment, release): only the triager adds human.
+		esc := cc.OnFailure == roles.Escalate
 		if iss.HasLabel(drainStallLabel) {
 			// Second consecutive stall of this bead: human and the release in ONE call,
 			// preceded by the park note (bead pg2-78mxs): nothing here is a question
@@ -285,8 +288,12 @@ func (r *ccpoolRun) stallClear(ctx context.Context, d DispatchContext, name stri
 				[]string{
 					fmt.Sprintf("the session sat in needs_input for %s without a person (a permission dialog nobody can answer in an unattended session)", quiet.Round(time.Second)),
 					"the handler sent Escape, then closed the session; the bead already carried " + drainStallLabel + " from the previous stall",
-				}, false)
-			err = beads.AddHumanAndUnclaim(ctx, r.deps.BD, beadID, note)
+				}, esc)
+			if esc {
+				err = beads.EscalateAndUnclaim(ctx, r.deps.BD, beadID, note)
+			} else {
+				err = beads.AddHumanAndUnclaim(ctx, r.deps.BD, beadID, note)
+			}
 			res.escalated = err == nil
 		} else {
 			err = beads.Unclaim(ctx, r.deps.BD, beadID)
