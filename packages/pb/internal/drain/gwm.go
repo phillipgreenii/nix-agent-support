@@ -266,8 +266,8 @@ func isolateGwm(ctx context.Context, r run.Runner, repo string, p Params, res Re
 			if errors.As(err, &ge) && ge.code == 20 {
 				return res, fmt.Errorf("%w: %v", ErrGwmMaxReached, ge)
 			}
-		case 25: // lease-lost: the reaper preserved the work; re-lease the preserved branch
-			out, err = releaseLost(ctx, r, repo, p, branch, exists, owner, session, timeout)
+		case 25: // lease-lost: the reaper preserved the work; leasing the branch again restores it
+			out, err = releaseLost(ctx, r, repo, args(), timeout)
 		}
 	}
 	if err != nil {
@@ -299,51 +299,14 @@ func isolateGwm(ctx context.Context, r run.Runner, repo string, p Params, res Re
 }
 
 // releaseLost recovers a lease-lost refusal: the reaper removed the worktree and
-// kept unsaved work on a pg-gwm/dirty-reaped-* branch named in
-// `pg-gwm preserved list`. The branch is leased back under drain/<bead> (-B
-// resets drain/<bead> to it) only when drain/<bead> is an ancestor of it, so no
-// commit is dropped; otherwise the refusal is returned for a person to resolve.
-func releaseLost(ctx context.Context, r run.Runner, repo string, p Params, branch string, exists bool, owner, session string, timeout time.Duration) (string, error) {
-	lost := &gwmError{code: 25, name: "lease-lost", message: "the lease expired and its work is preserved"}
-	out, err := gwmCall(ctx, r, repo, timeout, "preserved", "list")
-	if err != nil {
-		return "", err
-	}
-	var pl struct {
-		Preserved []struct {
-			Branch string `json:"branch"`
-			Name   string `json:"name"`
-			At     string `json:"at"`
-		} `json:"preserved"`
-	}
-	if json.Unmarshal([]byte(out), &pl) != nil {
-		return "", lost
-	}
-	latest := ""
-	for _, e := range pl.Preserved { // list is oldest first; keep the last match
-		if e.Name == branch {
-			latest = e.Branch
-		}
-	}
-	if latest == "" {
-		return "", lost
-	}
-	if exists {
-		if _, err := r.Run(ctx, "git", []string{"-C", repo, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/" + latest}, run.Options{}); err != nil {
-			lost.message = fmt.Sprintf("preserved branch %s does not contain %s; resolve by hand", latest, branch)
-			return "", lost
-		}
-	}
-	a := []string{
-		"--name", branch, "--or-renew", "--owner", owner, "--ttl", gwmTTL,
-		"--metadata", "bead=" + p.BeadID, "--metadata", "session=" + session, "--metadata", "role=drain",
-	}
-	if exists {
-		a = append(a, "-B", branch, latest)
-	} else {
-		a = append(a, "-b", branch, latest)
-	}
-	return gwmCall(ctx, r, repo, timeout, "lease", a...)
+// kept unsaved work on a pg-gwm/dirty-reaped-* branch. pg-gwm restores that work
+// itself when the branch is leased again at the commit the work was built on
+// (the lease output's `restored` field), and deletes the preserved branch, so
+// the recovery is the same lease request again. A preserved branch pg-gwm could
+// not restore (the branch moved) stays in the lease output's
+// `preserved_unrestored` field and in `pg-gwm preserved list` for a person.
+func releaseLost(ctx context.Context, r run.Runner, repo string, args []string, timeout time.Duration) (string, error) {
+	return gwmCall(ctx, r, repo, timeout, "lease", args...)
 }
 
 // Landing kinds for Release.

@@ -132,6 +132,10 @@ func (m *Manager) preserveIfNeeded(ctx context.Context, w state.Worktree) (branc
 	}
 	at := m.now()
 	pb := preservedBranchName(at, w.Branch, label)
+	parent := ""
+	if w.Branch != "" {
+		parent = m.headOf(ctx, w.Path) // the commit the saved work is built on
+	}
 	if err := m.Prov.Preserve(ctx, w.Path, pb, preserveMessage(name, leaseID, w.Branch, pb)); err != nil {
 		return "", err
 	}
@@ -142,7 +146,9 @@ func (m *Manager) preserveIfNeeded(ctx context.Context, w state.Worktree) (branc
 	}
 	defer cancel()
 	defer lk.Unlock()
-	lk.State().Preserved = append(lk.State().Preserved, state.Preserved{Branch: pb, LeaseID: leaseID, Name: name, At: at})
+	lk.State().Preserved = append(lk.State().Preserved, state.Preserved{
+		Branch: pb, LeaseID: leaseID, Name: name, At: at, OriginalBranch: w.Branch, Parent: parent,
+	})
 	if err := lk.Commit(); err != nil {
 		return "", err
 	}
@@ -235,7 +241,9 @@ func stampOf(b string) time.Time {
 }
 
 // PreservedPrune deletes preserved branches that are older than olderThan
-// (when given) or whose commit another local branch contains. It touches only
+// (when given), whose commit another local branch contains, or whose changes
+// the primary branch already holds by patch (git cherry: every commit the
+// preserved branch has beyond the primary has an equivalent there). It touches only
 // branches under pg-gwm/dirty-reaped- and never one checked out in any
 // worktree. dryRun lists what would go and deletes nothing.
 func (m *Manager) PreservedPrune(ctx context.Context, olderThan *time.Duration, dryRun bool) ([]string, error) {
@@ -254,6 +262,7 @@ func (m *Manager) PreservedPrune(ctx context.Context, olderThan *time.Duration, 
 		}
 	}
 	now := m.now()
+	primary := m.primaryBranch(ctx)
 	deleted := []string{}
 	for _, r := range live {
 		if checked[r.branch] {
@@ -264,6 +273,9 @@ func (m *Manager) PreservedPrune(ctx context.Context, olderThan *time.Duration, 
 			contained, err := m.containedElsewhere(ctx, r.branch)
 			if err != nil {
 				return deleted, err
+			}
+			if !contained {
+				contained = m.patchContained(ctx, r.branch, primary)
 			}
 			if !contained {
 				continue
@@ -316,4 +328,39 @@ func (m *Manager) containedElsewhere(ctx context.Context, b string) (bool, error
 		}
 	}
 	return false, nil
+}
+
+// primaryBranch is the branch the main checkout has checked out (the primary
+// branch in steady state), else main or master when one exists, else "".
+func (m *Manager) primaryBranch(ctx context.Context) string {
+	if out, err := m.git(ctx, m.Repo.Main, "symbolic-ref", "-q", "--short", "HEAD"); err == nil {
+		if b := strings.TrimSpace(out); b != "" {
+			return b
+		}
+	}
+	for _, b := range []string{"main", "master"} {
+		if _, err := m.git(ctx, m.Repo.Main, "rev-parse", "--verify", "-q", "refs/heads/"+b); err == nil {
+			return b
+		}
+	}
+	return ""
+}
+
+// patchContained reports whether every commit branch b has beyond primary has
+// a patch-equivalent commit in primary (git cherry shows no "+" line). A
+// missing primary or a git error reads false: nothing is deleted on doubt.
+func (m *Manager) patchContained(ctx context.Context, b, primary string) bool {
+	if primary == "" || b == primary {
+		return false
+	}
+	out, err := m.git(ctx, m.Repo.Main, "cherry", "refs/heads/"+primary, "refs/heads/"+b)
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "+") {
+			return false
+		}
+	}
+	return true
 }

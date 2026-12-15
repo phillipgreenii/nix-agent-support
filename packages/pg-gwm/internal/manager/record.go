@@ -25,6 +25,12 @@ type Record struct {
 	Managed         bool              `json:"managed"`
 	// Renewed is set only by lease --or-renew.
 	Renewed *bool `json:"renewed,omitempty"`
+	// Restored is set by a lease that put saved work from an earlier reap of
+	// the branch back into the worktree as staged changes.
+	Restored *Restored `json:"restored,omitempty"`
+	// PreservedUnrestored lists preserved branches of the leased branch that
+	// were not restored, with context for resolving them.
+	PreservedUnrestored []PreservedContext `json:"preserved_unrestored,omitempty"`
 	// Warnings are for standard error; they are not part of the output.
 	Warnings []string `json:"-"`
 }

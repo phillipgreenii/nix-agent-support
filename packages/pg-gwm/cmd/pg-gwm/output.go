@@ -121,6 +121,29 @@ func writeRecordText(w io.Writer, r manager.Record) {
 	if len(r.Metadata) > 0 {
 		fmt.Fprintf(w, "%-8s %v\n", "metadata:", r.Metadata)
 	}
+	if r.Restored != nil {
+		fmt.Fprintf(w, "%-8s saved work from %s is in the worktree as staged changes; the preserved branch is deleted\n", "restored:", r.Restored.Branch)
+	}
+	for _, p := range r.PreservedUnrestored {
+		fmt.Fprintf(w, "%-8s %s (lease %s, saved %s): %d extra commit(s); branch %s, files: %s\n",
+			"saved:", p.Branch, orDashStr(p.Name), p.At, p.Commits, aheadBehind(p), strings.Join(p.Files, ", "))
+	}
+}
+
+func orDashStr(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+// aheadBehind words how the leased branch compares with the commit the saved
+// work was built on.
+func aheadBehind(p manager.PreservedContext) string {
+	if p.Ahead == nil || p.Behind == nil {
+		return "relation unknown"
+	}
+	return fmt.Sprintf("is %d ahead and %d behind that commit", *p.Ahead, *p.Behind)
 }
 
 // emitErr reports err and returns its exit code. Text goes to standard error

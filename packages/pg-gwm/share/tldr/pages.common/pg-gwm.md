@@ -43,7 +43,9 @@
 
 `pg-gwm preserved prune --older-than {{30d}} --dry-run`
 
-- Recover work from a reaped worktree: lease the preserved branch under a new branch, then turn its `adding dirty WIP` commit back into staged changes:
+- Recover work from a reaped worktree: lease the same branch again; when the branch is still at the commit the work was saved on, the lease restores it as staged changes and deletes the preserved branch (JSON `restored`). A preserved branch it could not restore is listed in `preserved_unrestored` (branch, name, at, commits, ahead, behind, files); lease that one under a new branch, then turn its `adding dirty WIP` commit back into staged changes:
+
+`pg-gwm lease --name {{task_name}} {{branch}}`
 
 `pg-gwm lease --name {{task_name}} -b {{new_branch}} {{preserved_branch}}`
 

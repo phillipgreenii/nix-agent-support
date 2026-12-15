@@ -73,12 +73,28 @@ own branch or the old worktree path shows nothing and is not evidence of loss.
 Operator ruling (Phillip, 2026-12-08, verbatim): "when pg-gwm reclaims, it creates a branch for the
 contents, so nothing should be lost".
 
+Lease the same branch again (`pg-gwm lease --name <task name> <branch>`, or `-b`/`-B` when you create
+or reset it). When the branch still points at the commit the saved work was built on, and the saved
+work is the one `adding dirty WIP` commit, the lease puts the changes back in the new worktree as
+staged changes (the state `git reset --soft HEAD~1` would leave) and deletes the preserved branch and
+its record. The lease output says so: JSON field `restored` (`branch`, `removed`), and a `restored:`
+line in text. Several preserved branches with the same parent and tree are all removed by one restore.
+A fresh lease always starts from a clean checkout, so the restore never merges with other changes.
+
+When the branch has moved since the reap, or the preserved branch carries more than one extra commit,
+nothing is restored and the preserved branch is left alone. The lease output lists each such branch in
+the JSON field `preserved_unrestored` (text: `saved:` lines) with `branch`, `name`, `at`, `commits`
+(extra commits), `ahead` and `behind` (how your branch compares with the commit the work was built on,
+null when unknown) and `files` (the paths it touches). Resolve it by hand:
+
 1. Run `pg-gwm preserved list`. Each entry has `branch`, `name`, `lease_id` and `at`; match on `name`,
    never by parsing the branch string.
 2. Lease the preserved branch under a branch of your own:
    `pg-gwm lease --name <task name> -b <your branch> <preserved branch>`.
 3. In the new worktree, check that `git log -1 --format=%s` reads `adding dirty WIP`, then run
    `git reset --soft HEAD~1` to turn the commit back into staged changes.
+4. Delete the preserved branch once its work is merged in (`pg-gwm preserved prune` also deletes a
+   preserved branch whose changes the primary branch already holds by patch).
 
 Cautions:
 

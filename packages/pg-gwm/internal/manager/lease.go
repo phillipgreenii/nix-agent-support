@@ -530,6 +530,13 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 		m.phase(ctx, "create", t1)
 	}
 
+	// A fresh checkout of a branch is clean; put back any work saved from an
+	// earlier reap of that branch before the lease is recorded.
+	var restore restoreOutcome
+	if p.spec.Branch != "" && !p.spec.Detach {
+		restore = m.restorePreserved(ctx, p.w.Path, p.spec.Branch, p.w.Lease.Name)
+	}
+
 	lk, cancel, err := m.lockDetached(ctx)
 	if err != nil {
 		return Record{}, err
@@ -547,6 +554,7 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 	}
 	w.Branch = p.spec.Branch
 	m.markLeased(w, w.Lease, m.now())
+	removed := m.dropRestored(ctx, lk, &restore)
 	if err := lk.Commit(); err != nil {
 		return Record{}, err
 	}
@@ -554,7 +562,19 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 		Kind: "lease", WorktreeID: w.ID, LeaseID: w.Lease.ID, Name: w.Lease.Name, Owner: w.Lease.Owner,
 		Outcome: "ok", Details: map[string]any{"branch": w.Branch, "path": w.Path, "slot": w.Slot},
 	})
-	return m.finalRecord(ctx, *w, r), nil
+	if restore.restored != "" {
+		m.event(state.Event{
+			Kind: "restore", WorktreeID: w.ID, LeaseID: w.Lease.ID, Name: w.Lease.Name, Owner: w.Lease.Owner,
+			Outcome: "ok", Details: map[string]any{"branch": w.Branch, "preserved": restore.restored, "removed": removed},
+		})
+	}
+	rec := m.finalRecord(ctx, *w, r)
+	if restore.restored != "" {
+		rec.Restored = &Restored{Branch: restore.restored, Removed: append([]string{}, removed...)}
+	}
+	rec.PreservedUnrestored = restore.unrestored
+	rec.Warnings = append(rec.Warnings, restore.warnings...)
+	return rec, nil
 }
 
 // finalRecord renders w with the head its directory reports, and registers

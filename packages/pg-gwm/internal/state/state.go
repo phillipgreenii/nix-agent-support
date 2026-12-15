@@ -135,6 +135,12 @@ type Preserved struct {
 	LeaseID string    `json:"lease_id"`
 	Name    string    `json:"name"`
 	At      time.Time `json:"at"`
+	// OriginalBranch is the branch the worktree had checked out when the work
+	// was saved, and Parent the commit that branch pointed at; the saved
+	// commit sits directly on Parent. Both are empty for a record written
+	// before they were kept, or for a detached worktree.
+	OriginalBranch string `json:"original_branch,omitempty"`
+	Parent         string `json:"parent,omitempty"`
 }
 
 // State is the content of state.json.
