@@ -14608,6 +14608,28 @@
                     touch $out
                   '';
 
+              # hermes-matrix-apply-init: hash gate, lock, check-then-act, RESULT line, notification
+              # (fake init commands and notifier; no real Matrix or Hermes).
+              test-hermes-matrix-apply-init =
+                pkgs.runCommand "test-hermes-matrix-apply-init"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.bash
+                      pkgs.coreutils
+                      pkgs.findutils
+                      pkgs.jq
+                      pkgs.gnugrep
+                      pkgs.gnused
+                    ];
+                    HMAI_SCRIPT = "${./home/programs/hermes/hermes-matrix-apply-init.sh}";
+                  }
+                  ''
+                    bats --tap ${./tests/hermes-matrix-apply-init.bats} >apply-init.tap || { cat apply-init.tap; exit 1; }
+                    cat apply-init.tap
+                    touch $out
+                  '';
+
               # Conduit's alert rule: logcli over fixture lines in Conduit's real output format.
               test-matrix-conduit-alert-rules =
                 let
