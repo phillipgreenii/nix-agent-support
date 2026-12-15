@@ -55,7 +55,6 @@
     "pg-desk-issue-hydration-failing",
     "pg-desk-pr-hydrate-dead-man",
     "pg-desk-pr-hidden-open-anchor",
-    "pg-conn-beads-bd-timeouts",
     "pg-conn-beads-budget-denied",
     "pg-conn-github-consumer-stuck",
     "pg-conn-github-daemon-down",
@@ -159,8 +158,13 @@
     "pg-router-role-side-effect-failing",
     "pg-router-claude-login-expired"
   ],
-  "new-rules": [],
-  "retired": [],
+  "new-rules": ["pg-conn-beads-bd-timeouts", "pg-conn-beads-write-timeout"],
+  "retired": [
+    {
+      "uid": "pg-conn-beads-bd-timeouts",
+      "reason": "retuned to a sustained killed-call share (over 5% of bd-backed calls in 1h, for 30m); the Grafana baseline no longer describes it"
+    }
+  ],
   "undocumented": {
     "ceiling": 0,
     "entries": []

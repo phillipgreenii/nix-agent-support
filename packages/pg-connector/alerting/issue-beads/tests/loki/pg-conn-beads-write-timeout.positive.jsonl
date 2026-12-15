@@ -1,0 +1,3 @@
+{"time":"2026-12-04T01:28:00.000Z","level":"info","msg":"show ok","service":"pg-connector-issue-beads","op":"show","duration_ms":120,"bd_calls":1,"bd_slowest_ms":110,"bd_slowest_argv":"bd -C /ws show --json"}
+{"time":"2026-12-04T01:28:10.000Z","level":"info","msg":"list ok","service":"pg-connector-issue-beads","op":"list","duration_ms":180,"bd_calls":1,"bd_slowest_ms":170,"bd_slowest_argv":"bd -C /ws list --json --limit 0"}
+{"time":"2026-12-04T01:28:35.000Z","level":"error","msg":"update failed: unavailable","service":"pg-connector-issue-beads","op":"update","duration_ms":30004,"error_code":"unavailable","error":"bd -C /ws update --json (after 30.001s): signal: killed: ","bd_calls":1,"bd_slowest_ms":30001,"bd_slowest_argv":"bd -C /ws update --json","bd_timeouts":1}

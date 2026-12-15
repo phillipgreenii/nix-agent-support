@@ -2,7 +2,7 @@
 
 ## What it means
 
-`pg-conn-beads-bd-timeouts` (warning): At least 5 calls of the beads backend in the last 15 minutes, sustained for 5 minutes, had a bd execution killed by the call deadline. The bd budget limits concurrency, so the dolt server itself is probably saturated or wedged. Inspect the events with {service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 and read op, bd_slowest_argv and bd_slowest_ms.
+`pg-conn-beads-bd-timeouts` (warning): More than 5% of the bd-backed calls of the beads backend in the last hour (at least 200 calls, so more than 10 killed calls), sustained for 30 minutes, had a bd execution killed by the call deadline. A short burst of host load kills a few reads that the next tick retries and does not fire this rule; a sustained share means the dolt server itself is saturated or wedged. Inspect the events with {service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 and read op, bd_slowest_argv and bd_slowest_ms. A killed write fires `pg-conn-beads-write-timeout` on its own.
 
 ## Where to check
 
@@ -12,7 +12,8 @@
 ## Possible causes
 
 - The Dolt server is saturated or wedged, so `bd` runs hit the call deadline.
+- Sustained host overload slows the Dolt server (127.0.0.1:25252) for longer than a burst.
 
 ## Resolution
 
-Read `op`, `bd_slowest_argv` and `bd_slowest_ms` of the events and check the Dolt server.
+Read `op`, `bd_slowest_argv` and `bd_slowest_ms` of the events and check host load and the Dolt server.

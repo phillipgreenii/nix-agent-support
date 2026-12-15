@@ -23,14 +23,26 @@ groups:
           runbook_id: "pg-connector/beads-budget-denied"
           sleep_class: "event"
       - alert: pg-conn-beads-bd-timeouts
-        expr: 'sum(count_over_time({service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 [15m])) > 4'
-        for: 5m
+        expr: '(sum(count_over_time({service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 [1h])) / sum(count_over_time({service_name="pg-connector-issue-beads"} | json | bd_calls > 0 [1h]))) > 0.05 and on() (sum(count_over_time({service_name="pg-connector-issue-beads"} | json | bd_calls > 0 [1h])) >= 200)'
+        for: 30m
         labels:
           rule_uid: pg-conn-beads-bd-timeouts
           severity: warning
         annotations:
           title: "pg-connector-issue-beads bd calls timing out"
-          summary: "pg-connector-issue-beads: at least 5 calls had a bd killed at the call deadline in 15 minutes"
-          description: 'At least 5 calls of the beads backend in the last 15 minutes, sustained for 5 minutes, had a bd execution killed by the call deadline. The bd budget limits concurrency, so the dolt server itself is probably saturated or wedged. Inspect the events with {service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 and read op, bd_slowest_argv and bd_slowest_ms.'
+          summary: "pg-connector-issue-beads: more than 5% of bd-backed calls were killed at the call deadline over 1 hour"
+          description: 'More than 5% of the bd-backed calls of the beads backend in the last hour (at least 200 calls, so more than 10 killed calls), sustained for 30 minutes, had a bd execution killed by the call deadline. A short burst of host load kills a few reads that the next tick retries and does not fire this rule; a sustained share means the dolt server itself is saturated or wedged. Inspect the events with {service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 and read op, bd_slowest_argv and bd_slowest_ms. A killed write fires pg-conn-beads-write-timeout on its own.'
           runbook_id: "pg-connector/beads-bd-timeouts"
+          sleep_class: "event"
+      - alert: pg-conn-beads-write-timeout
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 | op =~ "create|update|close|comment|transition" [15m])) > 0'
+        for: 0m
+        labels:
+          rule_uid: pg-conn-beads-write-timeout
+          severity: warning
+        annotations:
+          title: "pg-connector-issue-beads bd write killed at the call deadline"
+          summary: "pg-connector-issue-beads: a bd write (create, update, close, comment or transition) was killed at the call deadline"
+          description: 'At least one write call of the beads backend (op create, update, close, comment or transition) in the last 15 minutes had a bd execution killed by the call deadline. A killed write may or may not have reached the dolt server, so the bead may be in an unknown state. Inspect the events with {service_name="pg-connector-issue-beads"} | json | bd_timeouts > 0 | op =~ "create|update|close|comment|transition" and read op, bd_slowest_argv and bd_slowest_ms, then check the affected bead.'
+          runbook_id: "pg-connector/beads-write-timeout"
           sleep_class: "event"

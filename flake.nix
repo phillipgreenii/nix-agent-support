@@ -5677,7 +5677,7 @@
                     done
                     # The alert rules query the budget fields of the event, and the
                     # file is the one the module registers.
-                    for pair in pg-conn-beads-budget-denied:budget_denied pg-conn-beads-bd-timeouts:bd_timeouts; do
+                    for pair in pg-conn-beads-budget-denied:budget_denied pg-conn-beads-bd-timeouts:bd_timeouts pg-conn-beads-write-timeout:bd_timeouts; do
                       uid="''${pair%%:*}"
                       field="''${pair##*:}"
                       expr="$(yq ".groups[].rules[] | select(.alert == \"$uid\") | .expr" "$alerts")"
