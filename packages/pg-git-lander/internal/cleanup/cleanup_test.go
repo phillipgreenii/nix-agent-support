@@ -721,3 +721,72 @@ func TestUnmanagedWorktreeStillRemovedWhenPgGwmAnswersNo(t *testing.T) {
 		t.Fatalf("fate = %+v, exists=%v", r.WorktreeFate, f.swExists())
 	}
 }
+
+func TestLandingThatReleasesItsIdleWorktreeLeavesNoIdleBranch(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	// An idle branch left by an earlier landing: landed (an ancestor) and
+	// checked out nowhere. The worktree is removed, so no placeholder is
+	// parked either.
+	f.git(f.repo.Dir, "branch", f.placeholder(), f.base)
+	f.git(f.repo.Dir, "branch", IdleOther, f.result)
+	r := f.run(f.input())
+	if r.WorktreeFate.Fate != outcome.WorktreeRemoved {
+		t.Fatalf("worktree fate = %+v", r.WorktreeFate)
+	}
+	for _, b := range []string{f.placeholder(), IdleOther} {
+		if f.ref(b) != "" {
+			t.Fatalf("%s survived", b)
+		}
+	}
+	if len(warnings(r)) != 0 {
+		t.Fatalf("warnings = %v", warnings(r))
+	}
+}
+
+const IdleOther = cleanup.IdlePrefix + "other"
+
+func TestPatchEquivalentIdleBranchIsDeleted(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	// A branch whose commit is patch-equivalent to a commit on TARGET but is
+	// not an ancestor of it: same tree change, different parent and message.
+	f.git(f.repo.Dir, "branch", IdleOther, f.base)
+	eq := f.commit("scratch-eq", f.base, "a.txt")
+	f.git(f.repo.Dir, "update-ref", "refs/heads/"+IdleOther, eq)
+	f.git(f.repo.Dir, "branch", "-D", "scratch-eq")
+	f.run(f.input())
+	if f.ref(IdleOther) != "" {
+		t.Fatalf("%s survived", IdleOther)
+	}
+}
+
+func TestIdleBranchCheckedOutInAWorktreeIsKept(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	in := f.input()
+	in.KeepSourceWorktree = true // sw is parked on its placeholder
+	other := filepath.Join(f.repo.Root(), "other-wt")
+	f.git(f.repo.Dir, "worktree", "add", other, "-b", IdleOther, f.base)
+	r := f.run(in)
+	if f.ref(IdleOther) == "" {
+		t.Fatalf("checked-out %s was deleted", IdleOther)
+	}
+	if f.ref(f.placeholder()) == "" {
+		t.Fatal("parked placeholder was deleted")
+	}
+	if len(warnings(r)) != 0 {
+		t.Fatalf("warnings = %v", warnings(r))
+	}
+}
+
+func TestUnlandedIdleBranchIsKeptAndReported(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	own := f.commit(IdleOther, f.base, "unlanded.txt")
+	r := f.run(f.input())
+	if f.ref(IdleOther) != own {
+		t.Fatalf("%s = %s, want %s", IdleOther, f.ref(IdleOther), own)
+	}
+	wantWarn(t, r, outcome.WarnBranchNotDeleted, outcome.NotDeletedNotContained+": "+IdleOther)
+}

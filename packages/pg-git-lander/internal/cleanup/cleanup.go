@@ -300,7 +300,77 @@ func (c *Cleaner) Run(ctx context.Context, in Input) Result {
 	if err := (&workbranch.Brancher{Git: c.Git}).Delete(ctx, in.Dir, in.OpID); err != nil {
 		return stop(outcome.StopGitError, "deleting the work branch: %v", err)
 	}
+
+	// 5. Idle placeholder branches nothing uses any more.
+	c.sweepIdle(ctx, in, &res)
 	return res
+}
+
+// sweepIdle deletes every pg-git-lander/idle/* branch that no worktree has
+// checked out and that is landed (an ancestor of TARGET, or patch-equivalent
+// to it), with a compare-and-delete on the tip it inspected. A branch still
+// checked out is left alone silently; an unlanded one is left alone with a
+// branch-not-deleted warning. Failures only warn: the sweep never stops an
+// operation.
+func (c *Cleaner) sweepIdle(ctx context.Context, in Input, res *Result) {
+	if in.Operation != worktrees.Land || in.Target == "" {
+		return
+	}
+	keep := func(reason, detail string) {
+		res.Warnings = append(res.Warnings, Warning{outcome.WarnBranchNotDeleted, reason + ": " + detail})
+	}
+	list, r := c.out(ctx, in.Dir, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/"+IdlePrefix)
+	if !r.OK() {
+		keep(outcome.NotDeletedMoved, "cannot list idle branches: "+errText(r))
+		return
+	}
+	if list == "" {
+		return
+	}
+	wts, err := c.listed(ctx, in.Dir)
+	if err != nil {
+		keep(outcome.NotDeletedMoved, "cannot list worktrees: "+err.Error())
+		return
+	}
+	for _, ln := range strings.Split(list, "\n") {
+		name, oid, ok := strings.Cut(strings.TrimSpace(ln), " ")
+		if !ok {
+			continue
+		}
+		inUse := false
+		for _, w := range wts {
+			if w.Branch == branchRef(name) {
+				inUse = true
+				break
+			}
+		}
+		if inUse {
+			continue
+		}
+		// git cherry marks a commit "-" when the target has an equivalent;
+		// no "+" line means the branch is landed (an ancestor prints nothing).
+		out, cr := c.out(ctx, in.Dir, "cherry", branchRef(in.Target), oid)
+		if !cr.OK() {
+			keep(outcome.NotDeletedNotContained, fmt.Sprintf("%s: cannot compare with %s: %s", name, in.Target, errText(cr)))
+			continue
+		}
+		if strings.Contains("\n"+out, "\n+") {
+			keep(outcome.NotDeletedNotContained, fmt.Sprintf("%s has commits %s does not contain", name, in.Target))
+			continue
+		}
+		var b strings.Builder
+		b.WriteString("start\n")
+		for _, l := range in.Fence.Checks() {
+			fmt.Fprintf(&b, "verify %s %s\n", l.Ref, l.Oid)
+		}
+		fmt.Fprintf(&b, "delete %s %s\nprepare\ncommit\n", branchRef(name), oid)
+		if dr := c.Git.RunInput(ctx, in.Dir, []byte(b.String()), "update-ref", "--stdin"); !dr.OK() {
+			if now, err := c.tip(ctx, in.Dir, name); err == nil && now == "" {
+				continue // deleted meanwhile
+			}
+			keep(outcome.NotDeletedMoved, fmt.Sprintf("%s: delete failed: %s", name, errText(dr)))
+		}
+	}
 }
 
 // state is the current branch name (empty when detached) and HEAD oid.
