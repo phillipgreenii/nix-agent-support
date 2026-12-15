@@ -244,6 +244,49 @@ func (m *Manager) removeWorktree(ctx context.Context, path string) error {
 	return markRemovalStarted(m.Prov.Remove(ctx, path))
 }
 
+// trashDirName is the directory under worktree-root that holds trees renamed
+// aside until a reap deletes them.
+const trashDirName = ".trash"
+
+func (m *Manager) trashDir() string { return filepath.Join(m.Cfg.WorktreeRoot, trashDirName) }
+
+// moveAside renames the directory at w.Path into the trash directory on the
+// same volume, an O(1) step however large the tree. A directory that is
+// already gone is success.
+func (m *Manager) moveAside(w state.Worktree) error {
+	if _, err := os.Lstat(w.Path); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err := os.MkdirAll(m.trashDir(), 0o755); err != nil {
+		return err
+	}
+	dst := filepath.Join(m.trashDir(), fmt.Sprintf("%s-%d", w.ID, m.nowWall().UnixNano()))
+	if err := os.Rename(w.Path, dst); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// removeAside finishes the removal of a worktree whose removal already
+// started, in time that does not grow with the tree: it unlocks and stops the
+// file-system monitor, renames the directory into the trash directory and
+// prunes the registration. Nothing in the tree needs saving (work was
+// preserved before the removal began); a reap deletes the renamed tree later,
+// outside reap-item-timeout (sweepTrash).
+func (m *Manager) removeAside(ctx context.Context, w state.Worktree) error {
+	var ge *gitrun.GitError
+	if err := m.Prov.Unlock(ctx, w.Path); err != nil && (!errors.As(err, &ge) || !strings.Contains(ge.Stderr, "not locked")) {
+		return err
+	}
+	if err := m.Prov.StopFSMonitor(ctx, w.Path); err != nil {
+		return markRemovalStarted(err)
+	}
+	if err := m.moveAside(w); err != nil {
+		return markRemovalStarted(err)
+	}
+	return markRemovalStarted(m.Prov.Prune(ctx))
+}
+
 // removalStartedError marks a failure of a removal that had already unlocked
 // the worktree, which a killed git may have left half deleted.
 type removalStartedError struct{ err error }

@@ -100,7 +100,19 @@ Extensions:
   deleted files are never saved as a branch of deletions and no preserved branch appears. A record that lacks that flag (written by an older build) MUST be
   treated the same way when its worktree is no longer locked and its only changes are deleted tracked
   files, with no modified, staged or untracked file, no unreachable commit and no operation in progress;
-  a worktree with any real unsaved work is still preserved. A missing directory
+  a worktree with any real unsaved work is still preserved. The retry of a worktree whose removal
+  started MUST NOT run `git worktree remove` on it, which on a large tree takes longer than the reap's
+  per-item bound: it MUST unlock the worktree, stop its file-system monitor, rename its directory (an
+  O(1) rename on the same volume) into the `.trash` directory under `worktree-root`, prune the
+  registration and drop the record, all within one reap, so the worktree leaves the pool and stops
+  counting as `broken` at once. The same rename replaces deleting the leftover directory of a worktree
+  git no longer knows. A reap MUST delete the trees in `.trash` as its last step, bounded by the reap
+  deadline and not by `reap-item-timeout`; a tree not finished stays for the next reap, and nothing
+  else waits on it. A removal that has not started (a reclaim, or a retry of a worktree whose removal
+  never started) MUST still preserve unsaved work first and then remove with git, as before. When
+  several worktrees are `broken`, the retry step MUST try the one retried least recently first (one
+  never retried before any that was), and MUST record each attempt, including one cut off as slow git,
+  so one slow removal cannot take every reap's share of the retry step and starve the others. A missing directory
   MUST be handled by unlocking, pruning its registration and dropping its record, never by deleting a
   branch. When `worktree-root` itself is missing, reap MUST change nothing in that repository and warn.
 - **`INV-GWM-31`** <!-- uuid: 890a6355-fead-4a95-9821-dbaf85814f3b --> — Every repository operation

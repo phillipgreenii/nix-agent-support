@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"time"
 
@@ -249,6 +250,7 @@ func (r *reaper) run() (ReapResult, error) {
 	r.timed("reclaim", r.reclaimAll)
 	r.timed("check", r.checkAvailable)
 	r.timed("create", r.standbys)
+	r.timed("trash", r.sweepTrash)
 
 	if after, err := m.Store.ReadUnlocked(); err == nil {
 		for _, p := range after.Preserved {
@@ -452,10 +454,16 @@ func (r *reaper) retryBroken() {
 		r.retryUntil = m.nowWall().Add(r.o.Deadline.Sub(m.nowWall()) / retryShareDen)
 		defer func() { r.retryUntil = time.Time{} }()
 	}
+	var broken []state.Worktree
 	for _, w := range st.Worktrees {
-		if w.Status != state.Broken {
-			continue
+		if w.Status == state.Broken {
+			broken = append(broken, w)
 		}
+	}
+	// Least recently tried first (never tried before any), so a removal that
+	// keeps outlasting its bound does not take every reap's share.
+	sort.SliceStable(broken, func(i, j int) bool { return broken[i].RetriedAt.Before(broken[j].RetriedAt) })
+	for _, w := range broken {
 		if r.stop() {
 			return
 		}
@@ -543,7 +551,7 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 		// git no longer knows the directory, so there is nothing for it to
 		// preserve and every git command inside it fails: delete what is
 		// left and forget the registration.
-		if err := os.RemoveAll(w.Path); err != nil {
+		if err := m.moveAside(w); err != nil {
 			return err
 		}
 		_ = m.Prov.Unlock(r.ctx, w.Path) // a locked leftover registration blocks the prune
@@ -575,7 +583,47 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 			return err
 		}
 	}
+	if w.RemovalStarted {
+		return m.removeAside(r.ctx, w)
+	}
 	return m.removeWorktree(r.ctx, w.Path)
+}
+
+// sweepTrash deletes the trees that removeAside renamed into the trash
+// directory. It is the last step of a reap and is bounded by the reap
+// deadline, not by reap-item-timeout: a tree it does not finish stays for the
+// next reap, and nothing waits on it (the worktree's record is already gone).
+func (r *reaper) sweepTrash() {
+	m := r.m
+	entries, err := os.ReadDir(m.trashDir())
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if r.ctx.Err() != nil || (!r.o.Deadline.IsZero() && !m.nowWall().Before(r.o.Deadline)) {
+			return
+		}
+		path := filepath.Join(m.trashDir(), e.Name())
+		done := make(chan error, 1)
+		go func() { done <- os.RemoveAll(path) }()
+		var timeout <-chan time.Time
+		if !r.o.Deadline.IsZero() {
+			t := time.NewTimer(r.o.Deadline.Sub(m.nowWall()))
+			defer t.Stop()
+			timeout = t.C
+		}
+		select {
+		case err := <-done:
+			if err != nil {
+				r.warn("deleting %s: %v", path, err)
+			}
+		case <-timeout:
+			r.warn("deleting %s continues in the next reap", path)
+			return
+		case <-r.ctx.Done():
+			return
+		}
+	}
 }
 
 func (r *reaper) settleRetry(w state.Worktree, gitErr error) {
@@ -593,12 +641,14 @@ func (r *reaper) settleRetry(w state.Worktree, gitErr error) {
 			continue
 		}
 		if gitErr != nil {
+			// Recorded even for slow git, so the next reap tries another
+			// broken worktree first (retryBroken's rotation).
+			st.Worktrees[i].RetriedAt = m.now()
 			if removalStarted(gitErr) && !st.Worktrees[i].RemovalStarted {
-				// Recorded even for slow git: the next retry must not
-				// preserve what this removal deleted.
+				// The next retry must not preserve what this removal deleted.
 				st.Worktrees[i].RemovalStarted = true
-				_ = lk.Commit()
 			}
+			_ = lk.Commit()
 			if transient(gitErr) {
 				// Slow git is not damage: keep the record as it is (broken, its
 				// directory intact) for the next reap to retry, and say so once.

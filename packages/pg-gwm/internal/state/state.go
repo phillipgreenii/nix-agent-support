@@ -107,6 +107,10 @@ type Worktree struct {
 	// files) is not work, so a retry skips preservation. Any unsaved work
 	// was already preserved before that removal began.
 	RemovalStarted bool `json:"removal_started,omitempty"`
+	// RetriedAt is when a reap last retried this broken worktree (zero: never),
+	// so the retry step goes to the least recently tried one first and one
+	// slow removal cannot starve the others.
+	RetriedAt time.Time `json:"retried_at,omitzero"`
 }
 
 // Effective is the status a reader reports: a Leased worktree whose expiry has
