@@ -2630,6 +2630,31 @@
                     touch $out
                   '';
 
+              # Unattended wait contract: a headless drain session never ends its turn while its
+              # own background job is pending (worker-mode.md; rules.md qualifies the loop-mode
+              # "end the turn" advice). Each assertion has a named mutant that must fail.
+              test-pb-drain-unattended-wait =
+                let
+                  drainUnattendedWaitSrc = lib.fileset.toSource {
+                    root = ./claude-marketplace;
+                    fileset = ./claude-marketplace/pb;
+                  };
+                in
+                pkgs.runCommand "test-pb-drain-unattended-wait"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.gawk
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export PBD_PB_DIR="${drainUnattendedWaitSrc}/pb"
+                    bats --verbose-run ${./tests/pb-drain-unattended-wait.bats}
+                    touch $out
+                  '';
+
               # TRIAGER-ANSWER handling: drain-one's UNDERSTAND step reads comments and follows a
               # triager answer; drain-stuck demands a stated reason to re-escalate past one.
               test-pb-triager-answer =
