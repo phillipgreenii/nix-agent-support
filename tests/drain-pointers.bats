@@ -25,6 +25,17 @@ allowed_keys() {
   allowed_keys | sort >"$BATS_TEST_TMPDIR/allowed"
   printf '%s\n' "$output" | sort >"$BATS_TEST_TMPDIR/found"
   run comm -13 "$BATS_TEST_TMPDIR/allowed" "$BATS_TEST_TMPDIR/found"
+  if [ -n "$output" ]; then
+    # Name what was found: a bare `[ -z "$output" ]` failure hides it, and this test
+    # has failed in full parallel runs while passing alone. Print the pointers, an
+    # immediate re-scan (does the finding persist, or was the tree changing?) and the
+    # tree state, on fd 3 so bats shows them.
+    {
+      printf 'unresolved pointers not in the allowlist:\n%s\n' "$output"
+      printf 're-scan right after:\n%s\n' "$(DP_ROOT="$REPO" bash "$SCRIPT" 2>&1)"
+      printf 'git status of claude-marketplace:\n%s\n' "$(git -C "$REPO" status --porcelain -- claude-marketplace 2>&1)"
+    } >&3
+  fi
   [ -z "$output" ]
 }
 
