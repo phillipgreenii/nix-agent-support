@@ -134,6 +134,7 @@ func TestBashErrorSitesReportGenuineFailure(t *testing.T) {
 		"nix-out-link":               true,
 		"pg-gwm-readonly":            true,
 		"pg-git-lander":              true,
+		"pg-reconcile-repo":          true,
 		"pg-review":                  true,
 		"pb":                         true,
 		"pg-disk-reclaimer-readonly": true,

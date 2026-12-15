@@ -36,6 +36,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pggwm"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pggwmworktree"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgnixlogwrapped"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgreconcilerepo"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgreview"
 	pingrule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/ping"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pnwf"
@@ -380,6 +381,11 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// unattended (dontAsk) lander could not abort a stopped land. Starting a
 		// land stays unapproved here.
 		pggitlander.New(pe),
+		// pg-reconcile-repo approves `pg-reconcile-repo <abs path>` and --help (also under
+		// bgrun and after a cd prefix), mirroring pgReconcileRepoSchema, which alone drives
+		// only evaluate/replay. Without it the path form abstained live and a dontAsk
+		// session was denied it. --check-cmd and --no-check stay unapproved.
+		pgreconcilerepo.New(pe),
 		// pb approves the verbs and flags the pb command spec models (actor, drain
 		// isolate|reclaim|claim-next, gate create|check|attach-verified-child, unstick), per the
 		// operator ruling that skill-prescribed pb commands are auto-approved; the
