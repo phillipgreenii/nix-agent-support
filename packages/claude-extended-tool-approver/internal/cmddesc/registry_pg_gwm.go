@@ -67,6 +67,10 @@ func pgGwmMutatingVerb(name string, flags map[string]FlagSpec) CommandSchema {
 	c := pgGwmVerb(name, flags, PositionalSpec{})
 	c.Provenance = "pg-gwm help (0.0.0), this host 2026-11-29: " + name
 	c.ImplicitEffects = []ImplicitEffect{{Role: Remote("mutate"), Target: "pg-gwm"}}
+	if name == "serve" {
+		// serve writes only to stderr (serve.go:59); its listener answers over loopback.
+		c.Stdout = StdoutNone
+	}
 	return c
 }
 

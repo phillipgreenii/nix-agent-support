@@ -585,8 +585,8 @@ var paMonitorSchema = CommandSchema{
 // asks the daemon over its socket, else reads the offline answer from disk, and
 // writes nothing. --watch (polls, may never return) and the --socket/--config/
 // --client path-or-name flags are NOT modeled, so they abstain. serve and every
-// other unlisted subcommand are absent; coverage, query, search and doctor (reads)
-// and remove and sweep (mutating) are modeled below.
+// other unlisted subcommand are absent; coverage, query and search (reads)
+// and remove, sweep and doctor (mutating) are modeled below.
 var recorderSchema = CommandSchema{
 	Name:         "pg-claude-code-recorder",
 	Provenance:   "pg-claude-code-recorder --help, packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go, this repo 2026-11-04",
@@ -639,7 +639,7 @@ var recorderSchema = CommandSchema{
 			UnknownFlag:     UnknownFlagInsufficient,
 			EndOfOptions:    true,
 		},
-		// coverage, query, search and doctor are read-only verbs of the installed tool's own
+		// coverage, query and search are read-only verbs of the installed tool's own
 		// `pg-claude-code-recorder --help` usage block (2026-11-29, version 0.0.0): coverage
 		// prints copy and parse offsets, query and search answer a request JSON (standard
 		// input, or --request FILE), doctor compares each copy with its Claude file by hash.
@@ -653,8 +653,11 @@ var recorderSchema = CommandSchema{
 			recorderRequestFlags(), StdinAlways),
 		"search": recorderReadVerb("search", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: search [--request FILE] [--limit N] [--jsonl] [--json]   word or substring search",
 			recorderRequestFlags(), StdinAlways),
-		"doctor": recorderReadVerb("doctor", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: doctor [--json]   compare every copy with its Claude file by full hash",
-			map[string]FlagSpec{"--json": inert}, StdinNever),
+		// doctor is not a pure read: it can finish a rolling cycle left half-way and start a
+		// new generation for a repaired mismatch (removal.go:326-334), so it carries a mutate
+		// effect and never auto-approves.
+		"doctor": recorderMutatingVerb("doctor", "pg-claude-code-recorder --help (0.0.0), this host 2026-11-29: doctor [--json]   compare every copy with its Claude file by full hash",
+			map[string]FlagSpec{"--json": inert}, PositionalSpec{}),
 		// remove and sweep change recorder state: remove retires recorded Conversations,
 		// sweep --force empties the skip cache and the seen table and ingests every file.
 		// Both carry a mutate effect, never approved (an Ask), whatever the flags.

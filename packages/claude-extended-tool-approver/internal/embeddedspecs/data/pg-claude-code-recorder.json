@@ -341,11 +341,11 @@
           {
             "role": {
               "kind": "remote",
-              "operation": "read"
+              "operation": "mutate"
             },
             "target": "pg-claude-code-recorder",
             "citation": {
-              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:315 cl.Post(a.ctx, \"doctor\", struct{}{}) asks the recorder daemon to hash-compare copies, journal and archives (help.go:28)"
+              "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:315 cl.Post(a.ctx, \"doctor\", struct{}{}) asks the recorder daemon to hash-compare copies, journal and archives (help.go:28); the daemon can also complete a rolling cycle left mid-way (TookOver, removal.go:326-328) and start a new generation for a repaired mismatch (removal.go:333-334), so it is a mutate, never a read"
             }
           }
         ],
@@ -459,7 +459,7 @@
             "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/main.go:75 dispatch: case \"remove\" calls a.remove (removal.go:166); help.go:26 synopsis"
           },
           "stdin": {
-            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:211-216 without --yes and with a terminal stdin (interactive, removal.go:133-143) remove reads one confirmation line from a.stdin; non-interactive without --yes is a usage error (removal.go:212-213), so a non-terminal stdin is never read"
+            "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:211-216 without --yes and with a terminal stdin (interactive, removal.go:133-143) remove reads one confirmation line from a.stdin; non-interactive without --yes is a usage error (removal.go:212-213), so a non-terminal stdin is never read; an agent's Bash stdin is never a terminal, hence never"
           },
           "stdout": {
             "source": "packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/removal.go:190-235 remove writes to a.out: the dry-run list (:198-201), the confirmation prompt (:215), the removed list (:230-233), or JSON with --json (printJSON, :192, :227)"

@@ -26,7 +26,7 @@ func interpretRecorder(t *testing.T, cmd string) Interpretation {
 }
 
 // TestRecorderSubcommandsFromHelp pins the pg-claude-code-recorder verbs recorded from the
-// installed tool's --help: coverage, query, search and doctor read; remove and sweep mutate.
+// installed tool's --help: coverage, query and search read; remove, sweep and doctor mutate.
 func TestRecorderSubcommandsFromHelp(t *testing.T) {
 	reads := []string{
 		"pg-claude-code-recorder coverage",
@@ -34,8 +34,6 @@ func TestRecorderSubcommandsFromHelp(t *testing.T) {
 		"pg-claude-code-recorder query --limit 5 --jsonl",
 		"pg-claude-code-recorder query --request /tmp/req.json --json",
 		"pg-claude-code-recorder search --limit 5",
-		"pg-claude-code-recorder doctor",
-		"pg-claude-code-recorder doctor --json",
 	}
 	for _, c := range reads {
 		in := interpretRecorder(t, c)
@@ -52,6 +50,8 @@ func TestRecorderSubcommandsFromHelp(t *testing.T) {
 		"pg-claude-code-recorder remove --all-eligible --yes",
 		"pg-claude-code-recorder sweep --force",
 		"pg-claude-code-recorder sweep --force --wait --json",
+		"pg-claude-code-recorder doctor",
+		"pg-claude-code-recorder doctor --json",
 	}
 	for _, c := range muts {
 		in := interpretRecorder(t, c)

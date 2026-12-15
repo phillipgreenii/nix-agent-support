@@ -1626,12 +1626,12 @@
             },
             "target": "pg-gwm",
             "citation": {
-              "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:46 listens on --addr and serve.go:54 runs the snapshot poller (metrics.go:49) over pg-gwm state until SIGINT/SIGTERM"
+              "source": "packages/pg-gwm/cmd/pg-gwm/serve.go:46 listens on --addr and serve.go:54 runs the snapshot poller (metrics.go:49) over pg-gwm state until SIGINT/SIGTERM. Deliberate fail-closed stand-in: no effect kind expresses 'starts a long-running loopback listener', and an effect the schema cannot express must not approve"
             }
           }
         ],
         "stdin": "never",
-        "stdout": "content",
+        "stdout": "none",
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
