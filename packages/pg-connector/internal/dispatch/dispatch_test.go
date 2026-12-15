@@ -3,6 +3,7 @@ package dispatch
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/registry"
@@ -353,5 +354,77 @@ func TestDispatchTargeted_Pr_MultipleBackends_FirstError_ShortCircuits(t *testin
 	}
 	if errors.Is(err, scriptout.ErrNotFound) {
 		t.Fatalf("err = %v, must not classify as not_found", err)
+	}
+}
+
+const (
+	depUnknownOp = `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unknown_op","message":"no"}}`
+	depNotFound  = `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"not_found","message":"gone"}}`
+	depOK        = `{"protocolVersion":1,"schemaVersion":1,"result":{"id":"from-second"}}`
+)
+
+func TestDispatchTargeted_DepWrite_UnknownOpWinsOverNotFound(t *testing.T) {
+	for _, op := range []string{"dep_add", "dep_remove"} {
+		t.Run(op, func(t *testing.T) {
+			writeFakeBackend(t, "dep-lacking-"+op, depUnknownOp)
+			writeFakeBackend(t, "dep-owner-"+op, depNotFound)
+			reg, err := registry.Parse([]byte("connector:\n  issue:\n    - dep-lacking-"+op+"\n    - dep-owner-"+op+"\n"), "test.yaml")
+			if err != nil {
+				t.Fatalf("registry.Parse: %v", err)
+			}
+			_, err = DispatchTargeted(context.Background(), reg, "issue", op, nil, "")
+			if !errors.Is(err, scriptout.ErrUnknownOp) {
+				t.Fatalf("err = %v, want unknown_op", err)
+			}
+			if errors.Is(err, scriptout.ErrNotFound) {
+				t.Fatalf("err must not read as not_found: %v", err)
+			}
+			if !strings.Contains(err.Error(), "dep-lacking-"+op) || strings.Contains(err.Error(), "dep-owner-"+op) {
+				t.Fatalf("message must name only the lacking backend: %v", err)
+			}
+		})
+	}
+}
+
+func TestDispatchTargeted_DepWrite_SkipsLackingBackend(t *testing.T) {
+	writeFakeBackend(t, "dep-skip-lacking", depUnknownOp)
+	writeFakeBackend(t, "dep-skip-owner", depOK)
+	reg, err := registry.Parse([]byte("connector:\n  issue:\n    - dep-skip-lacking\n    - dep-skip-owner\n"), "test.yaml")
+	if err != nil {
+		t.Fatalf("registry.Parse: %v", err)
+	}
+	resp, err := DispatchTargeted(context.Background(), reg, "issue", "dep_add", nil, "")
+	if err != nil {
+		t.Fatalf("DispatchTargeted: %v", err)
+	}
+	var got dispatchTargetedTestResult
+	if err := scriptout.Decode(resp.Result, &got); err != nil || got.ID != "from-second" {
+		t.Fatalf("got %+v, err %v", got, err)
+	}
+}
+
+func TestDispatchTargeted_Children_NotFoundStillWinsOverUnknownOp(t *testing.T) {
+	writeFakeBackend(t, "kids-lacking", depUnknownOp)
+	writeFakeBackend(t, "kids-owner", depNotFound)
+	reg, err := registry.Parse([]byte("connector:\n  issue:\n    - kids-lacking\n    - kids-owner\n"), "test.yaml")
+	if err != nil {
+		t.Fatalf("registry.Parse: %v", err)
+	}
+	_, err = DispatchTargetedOptional(context.Background(), reg, "issue", "children", nil, "")
+	if !errors.Is(err, scriptout.ErrNotFound) {
+		t.Fatalf("err = %v, want not_found", err)
+	}
+}
+
+func TestDispatchTargeted_DepWrite_OtherErrorStillShortCircuits(t *testing.T) {
+	writeFakeBackend(t, "dep-err-a", `{"protocolVersion":1,"schemaVersion":1,"error":{"code":"unavailable","message":"down"}}`)
+	writeFakeBackend(t, "dep-err-b", depOK)
+	reg, err := registry.Parse([]byte("connector:\n  issue:\n    - dep-err-a\n    - dep-err-b\n"), "test.yaml")
+	if err != nil {
+		t.Fatalf("registry.Parse: %v", err)
+	}
+	_, err = DispatchTargeted(context.Background(), reg, "issue", "dep_remove", nil, "")
+	if !errors.Is(err, scriptout.ErrUnavailable) {
+		t.Fatalf("err = %v, want unavailable", err)
 	}
 }

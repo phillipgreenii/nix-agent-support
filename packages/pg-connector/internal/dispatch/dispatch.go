@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/registry"
 
@@ -163,10 +164,17 @@ func DispatchTargetedFor(ctx context.Context, reg *registry.Registry, entityType
 		}
 		return InvokeOne(ctx, reg, b, op, argsFor(b))
 	}
+	// A dependency write is an optional op whose refusal is explicit: a
+	// backend lacking it is skipped, and unknown_op from ANY tried backend
+	// beats not_found from another, so a write the deployment cannot honour
+	// is never reported as an unknown id.
+	depWrite := isDepWriteOp(op)
+	skipUnknownOp = skipUnknownOp || depWrite
 	var resp *scriptout.Response
 	var callErr error
 	var notFoundResp *scriptout.Response
 	var notFoundErr error
+	var lacking []string
 	for _, b := range backends {
 		resp, callErr = InvokeOne(ctx, reg, b, op, argsFor(b))
 		if callErr == nil {
@@ -179,6 +187,7 @@ func DispatchTargetedFor(ctx context.Context, reg *registry.Registry, entityType
 		case skipUnknownOp && errors.Is(callErr, scriptout.ErrUnknownOp):
 			// This backend does not implement the optional op: try the
 			// next registered backend.
+			lacking = append(lacking, b)
 		default:
 			// Any other error: short-circuit immediately and return as-is
 			// — never swallowed to fall through to the next backend.
@@ -188,8 +197,17 @@ func DispatchTargetedFor(ctx context.Context, reg *registry.Registry, entityType
 	// Every registered backend answered not_found (or, for an optional op,
 	// unknown_op): that is the aggregate targeted-op result. An optional
 	// op's not_found wins over unknown_op, since it says the id is unknown.
+	if depWrite && len(lacking) > 0 {
+		return nil, scriptout.WrapError(scriptout.ErrUnknownOp, fmt.Sprintf(
+			"%s is not supported by backend(s) %s registered for connector.%s",
+			op, strings.Join(lacking, ", "), entityType,
+		))
+	}
 	if notFoundErr != nil {
 		return notFoundResp, notFoundErr
 	}
 	return resp, callErr
 }
+
+// isDepWriteOp reports whether op is one of the two dependency writes.
+func isDepWriteOp(op string) bool { return op == "dep_add" || op == "dep_remove" }
