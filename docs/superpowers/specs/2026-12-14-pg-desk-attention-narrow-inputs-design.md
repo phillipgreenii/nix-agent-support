@@ -32,7 +32,10 @@ pull from that dynamically."
 ## Anti-goals
 
 - A hide or WIP annotation MUST still take effect on the very next request.
-- The attention feed, the dashboard panels and `pg-desk links` MUST NOT disagree about CI state.
+- The attention feed and the dashboard panels MUST NOT disagree about CI state: both read the stored
+  interpretation. `pg-desk links` derives the rollup from the current facts and configuration, so it
+  agrees with them once the interpretation is current (after a CI configuration change, or while an
+  interpretation write is skipped because newer facts arrived, it can differ until re-derivation).
 
 ## Design
 

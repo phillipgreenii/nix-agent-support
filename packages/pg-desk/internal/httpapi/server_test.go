@@ -702,4 +702,7 @@ func TestDashboardHandler_StopsWhenServerContextCancelled(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500", rec.Code)
 	}
+	if got := strings.TrimSpace(rec.Body.String()); got != `{"error":"store read failed"}` {
+		t.Fatalf("body = %q", got)
+	}
 }

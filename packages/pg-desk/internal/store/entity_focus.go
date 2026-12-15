@@ -45,7 +45,8 @@ const (
 //	issue_deps   (top level, whole)
 //
 // The issue comments are NOT carried (the explain verb reads them, through the
-// full-facts reader). A change to this document MUST raise entityFocusShape.
+// full-facts reader). A change to this document MUST raise entityFocusShape, and a new shape
+// MUST only add keys (an older binary reads a newer shape's projection unchecked).
 func entityFocusDoc(facts string) string {
 	m := func(path string) string { return facts + ` -> '` + path + `'` }
 	return `CASE WHEN json_valid(` + facts + `) THEN json_object(
@@ -221,7 +222,7 @@ func upgradeEntityFocusShape(ctx context.Context, s *Store) error {
 
 // ListEntitiesForFocus returns every entity row, ordered like ListEntities, but
 // with Facts set to the pruned document entity.focus_facts (see
-// entityFocusColumn) instead of the full facts. Every other field is the same
+// entityFocusDoc) instead of the full facts. Every other field is the same
 // as ListEntities returns. It is served from the covering index entity_focus
 // and reads no facts bytes (INDEXED BY, because without statistics the planner
 // would pick the primary key index and walk the table rows). It falls back to

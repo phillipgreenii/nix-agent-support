@@ -42,9 +42,14 @@ clock, and returns the surviving items and their groups. It runs four stages in 
    interpretation does not carry. The projector reads the stored interpretation row and the
    entity's narrow stored projection, never the full facts, except that an own, open, non-draft PR
    whose interpretation row carries no CI state computed for that row's as-of time reads that one
-   PR's full facts until it is re-interpreted. The failing-check set is derived through the same
-   CI rollup the dashboard and `pg-desk links` use, so the menu bar, the build links and the
-   dashboard cannot disagree about what is failing. The projector MUST NOT re-implement the interpretation rules.
+   PR's full facts until it is re-interpreted. The failing-check set is the stored CI rollup state
+   the dashboard panels read, so the attention feed and the panels cannot disagree about what is
+   failing. `pg-desk links` derives the same rollup from the current facts and the current CI check
+   configuration, so it agrees with them once the interpretation is current: after a change to the
+   CI check configuration it reflects the new configuration at once, while the feed and the panels
+   follow when the interpretation is re-derived. The same window exists while an interpretation
+   write is skipped because newer facts arrived. The projector MUST NOT re-implement the
+   interpretation rules.
 2. **Raise.** Every enabled rule kind sees each view and returns zero or more candidates, each
    with a rule kind, severity, reason and the time it began. Rule kinds are independent of one
    another.
@@ -300,7 +305,8 @@ evaluation is reported (`attention` is `null` with an `attention_error`, never `
   as "all clear".
 - **INV-ATTNEVAL-7.** <!-- uuid: 7fb7f1c6-fb9a-4c95-9de6-f67f17ebe99f --> The evaluator MUST NOT read an entity's full facts, except for the CI state of an own,
   open, non-draft PR whose interpretation row carries no CI state computed for that row's as-of
-  time.
+  time, and except while the stored projection shape is older than the reader's, when the narrow
+  read returns full facts (see [`store-schema.md`](store-schema.md), "The narrow entity projection").
 
 ## Dependency suppression
 

@@ -155,9 +155,12 @@ issue, `issue_show.status_changed_at`, `issue_show.operator_updated_at` and the 
 - The projection has a shape version, stored in the `meta` key `entity_focus_shape`. When a binary
   with a newer shape opens the store, it recreates the triggers and re-projects every entity row
   once, in one write transaction. This is a one-time rewrite of every entity row, hundreds of MB
-  through the write-ahead log, at the first ordinary open after the upgrade. A store with no
+  through the write-ahead log, at the first ordinary open after the upgrade. While that rewrite
+  holds the write lock, other writers (a second open, a hide or WIP annotation write) wait up to
+  the store's busy timeout and can fail with "database is busy"; this happens once. A store with no
   `entity_focus_shape` (created before the key existed, or just created) takes this path, and a
   stored shape newer than the binary's is left alone.
+- A new shape MUST only add keys: an older binary reads a newer shape's projection unchecked.
 - A reader MUST fall back to full facts while the stored shape is older than its own. This matters
   to the read-only opens (`attention` and the plugin), which never run the ensure step and so can
   meet a store the upgrade has not reached.

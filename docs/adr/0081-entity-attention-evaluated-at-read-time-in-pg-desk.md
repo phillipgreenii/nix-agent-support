@@ -194,7 +194,14 @@ an entity's full facts in steady state.
 The read-time CI re-derivation is retired. It read the same stored facts the interpretation was
 derived from, so it was never fresher than hydration, and it let the feed and the panels disagree
 after a CI configuration edit. A configuration edit now reaches the feed when the interpretation
-is re-derived, the same moment it reaches the panels.
+is re-derived, the same moment it reaches the panels. The attention feed and the panels always
+agree, because both read the stored interpretation. `pg-desk links` still derives the CI rollup
+from the current facts and the current CI check configuration, so it agrees with them once the
+interpretation is current: after a configuration change it shows the new configuration at once
+while the feed and the panels follow at re-derivation, and the same window exists while an
+interpretation write is skipped because newer facts arrived. Until the narrow projection carried
+the head and base branches and the issue dependencies, the health signals that read them were
+always empty.
 
 The operator direction (Phillip, 2026-12-14): "we don't need to store the attention", and "what we
 should store is the processing and enrichment of the PRs". Only the inputs are stored, never the

@@ -15,16 +15,11 @@ import (
 
 // noFullFactsReader wraps a real store and fails the test on any read of an
 // entity's full facts: attention must read the narrow projection and the
-// stored CI state (INV-ATTNEVAL-7).
+// stored CI state (INV-ATTNEVAL-7). The Reader interface has no full-list
+// method, so only GetEntity needs a guard.
 type noFullFactsReader struct {
 	Reader
 	t *testing.T
-}
-
-func (r noFullFactsReader) ListEntities(context.Context) ([]store.Entity, error) {
-	r.t.Helper()
-	r.t.Fatal("attention read every entity's full facts through ListEntities")
-	return nil, nil
 }
 
 func (r noFullFactsReader) GetEntity(_ context.Context, _, typ, id string) (store.Entity, bool, error) {
