@@ -439,11 +439,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797259221,
-        "narHash": "sha256-51nkr4zoQ8JUZI8EUH88yZS1jnF8KD/sxOKqYu9yoW8=",
+        "lastModified": 1797260722,
+        "narHash": "sha256-6amDMLkfZghVIjiP/Li+QKaPuoI2xAxerzVEOqqQawQ=",
         "owner": "phillipgreenii",
         "repo": "nix-overlay",
-        "rev": "071ea9e582a7102d0707ab8e0baf6d4298d1835d",
+        "rev": "0365cf1b5f5fe0c7cc45b479f033c3fe63d67405",
         "type": "github"
       },
       "original": {
