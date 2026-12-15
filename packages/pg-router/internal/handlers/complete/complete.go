@@ -180,6 +180,8 @@ func (t *Tracker) EndKind(c roles.Completion, obs Observation, ok bool, actor st
 // OnFailure applies the configured failure action:
 //   - add-human: add the `human` label, never unclaim (a dead worker may hold a
 //     half-built worktree; blind retry is unsafe).
+//   - escalate:  add the `escalated` label (no `human`), never unclaim, for the
+//     same reason as add-human.
 //   - unclaim:   status=open, assignee cleared, so the next pass retries.
 //
 // This is the completion-policy write-back half of this module's own
@@ -188,6 +190,9 @@ func (t *Tracker) EndKind(c roles.Completion, obs Observation, ok bool, actor st
 func OnFailure(ctx context.Context, br beads.Runner, action roles.FailureAction, beadID string) error {
 	if action == roles.AddHuman {
 		return beads.AddHuman(ctx, br, beadID)
+	}
+	if action == roles.Escalate {
+		return beads.AddLabel(ctx, br, beadID, beads.LabelEscalated)
 	}
 	return beads.Unclaim(ctx, br, beadID)
 }
@@ -200,6 +205,10 @@ func OnFailure(ctx context.Context, br beads.Runner, action roles.FailureAction,
 //     assignee cleared) in a single update, so the bead is never left
 //     in_progress under a dead session (pg2-0fsuu). parkNote is written as a
 //     comment first (beads.AddHumanAndUnclaim); it is unused for unclaim.
+//   - escalate:  add the `escalated` label (no `human`) AND clear the claim in a
+//     single update, with parkNote written as a findings comment first
+//     (beads.EscalateAndUnclaimHeld), so the escalation-triager, not a person,
+//     picks the bead up.
 //   - unclaim:   status=open, assignee cleared (identical to OnFailure).
 //
 // The human label (not the claim) is what stops a blind retry of a bead whose
@@ -215,6 +224,9 @@ func OnFailure(ctx context.Context, br beads.Runner, action roles.FailureAction,
 func OnDeath(ctx context.Context, br beads.Runner, action roles.FailureAction, beadID, parkNote string) error {
 	if action == roles.AddHuman {
 		return beads.AddHumanAndUnclaimHeld(ctx, br, beadID, parkNote)
+	}
+	if action == roles.Escalate {
+		return beads.EscalateAndUnclaimHeld(ctx, br, beadID, parkNote)
 	}
 	return beads.UnclaimHeld(ctx, br, beadID)
 }

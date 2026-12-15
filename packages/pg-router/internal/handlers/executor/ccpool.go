@@ -676,7 +676,7 @@ func (r *ccpoolRun) waitFailureResult(cc *roles.CCPoolConfig, beadID string, err
 			return participant.Report{}
 		}
 		res := failureAction(participant.Unclaimed, beadID)
-		if cc.OnFailure == roles.AddHuman && (sd == nil || !sd.exempt) {
+		if (cc.OnFailure == roles.AddHuman || cc.OnFailure == roles.Escalate) && (sd == nil || !sd.exempt) {
 			res.Actions = append([]participant.Action{{Verb: participant.Escalated, Refs: res.Actions[0].Refs}}, res.Actions...)
 		}
 		return res
@@ -684,7 +684,7 @@ func (r *ccpoolRun) waitFailureResult(cc *roles.CCPoolConfig, beadID string, err
 	switch cc.OnFailure {
 	case roles.Unclaim:
 		return failureAction(participant.Unclaimed, beadID)
-	case roles.AddHuman:
+	case roles.AddHuman, roles.Escalate:
 		return failureAction(participant.Escalated, beadID)
 	}
 	return participant.Report{}
@@ -1917,8 +1917,8 @@ func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reaso
 		action = roles.Unclaim
 	}
 	note := ""
-	if action == roles.AddHuman {
-		note = r.parkNote(ctx, d, name, "session died before completing ("+reason+")", r.deathDetail())
+	if action == roles.AddHuman || action == roles.Escalate {
+		note = r.parkNote(ctx, d, name, "session died before completing ("+reason+")", r.deathDetail(), action == roles.Escalate)
 	}
 	derr := complete.OnDeath(ctx, r.deps.BD, action, d.Item.ID, note)
 	if derr != nil {

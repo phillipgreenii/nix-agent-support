@@ -382,6 +382,43 @@ func addHumanAndUnclaim(ctx context.Context, r Runner, id, note string, guard []
 	return nil
 }
 
+// DefaultEscalateNote is the comment EscalateAndUnclaimHeld writes when its
+// caller supplied none, so no escalation is ever silent.
+const DefaultEscalateNote = "Handler findings: this bead was escalated by the pg-router-ccpool-handler because its session ended " +
+	"before finishing it. No person-question was identified; the escalation-triager decides what happens next."
+
+// EscalateAndUnclaimHeld hands a bead whose session is gone to the escalation
+// path AND releases its claim in ONE write:
+// `bd update <id> --add-label escalated --status=open --assignee=` plus the
+// guard flags of heldGuard. It never adds `human`: only the escalation-triager
+// hands a bead to a person. The findings comment is written first so the
+// explanation is on the bead before the label makes it visible to the triager;
+// an empty note is replaced by DefaultEscalateNote. A failed comment is logged
+// and does not stop the update (retried once after it); a failed update is
+// logged and returned.
+func EscalateAndUnclaimHeld(ctx context.Context, r Runner, id, note string) error {
+	if strings.TrimSpace(note) == "" {
+		note = DefaultEscalateNote
+	}
+	noteErr := Comment(ctx, r, id, note)
+	if noteErr != nil {
+		slog.Error("findings comment not written; escalating the bead anyway", "bead", id, "err", noteErr)
+	}
+	guard := heldGuard(ctx, r, id)
+	args := append([]string{"update", id, "--add-label", LabelEscalated, "--status=open", "--assignee="}, guard...)
+	if _, err := r.Run(ctx, args...); err != nil {
+		slog.Error("escalate: add escalated and release failed; the bead keeps its claim",
+			"bead", id, "guarded", len(guard) > 0, "guard_stale", IsGuardStale(err), "err", err)
+		return fmt.Errorf("escalate-and-unclaim %s: %w", id, err)
+	}
+	if noteErr != nil {
+		if err := Comment(ctx, r, id, note); err != nil {
+			slog.Error("findings comment not written after the escalation either; the bead carries no explanation", "bead", id, "err", err)
+		}
+	}
+	return nil
+}
+
 // AddLabel adds an arbitrary label: `bd update <id> --add-label <label>`.
 func AddLabel(ctx context.Context, r Runner, id, label string) error {
 	_, err := r.Run(ctx, "update", id, "--add-label", label)

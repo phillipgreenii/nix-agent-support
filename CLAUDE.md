@@ -645,7 +645,7 @@ When adding any AI agent, LLM tool, or coding assistant, use this lookup order:
   its `handler` and carries a `[role.config.ccpool]` table with `actor` AND `promptBody` (or
   `skillMD`) AND `completion` AND `onFailure` AND `onDispatchFail` (enums: `completion` =
   close-only|close-or-handback|close-or-triage|close-or-split-triage|close-or-release; the failure
-  fields = unclaim|add-human). `pg-router doctor` calls the adapter's real `validate`, so run it on
+  fields: `onFailure` = unclaim|add-human|escalate, `onDispatchFail` = unclaim|leave; `escalate` adds the `escalated` label, never `human`, and on a dead session writes a findings comment and releases the claim in one update). `pg-router doctor` calls the adapter's real `validate`, so run it on
   the hand-rolled config.
   To prove the backing-command check actually RAN, run the same config against the unwrapped
   binary `bin/.pg-router-wrapped` under `env -i PATH=/usr/bin:/bin` — it must exit 7 with

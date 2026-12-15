@@ -13,19 +13,20 @@ import (
 // statement that no person-question was identified. Worktree discovery is
 // best effort and bounded (internal/parknote): it can degrade the note but
 // never block or fail the park.
-func (r *ccpoolRun) parkNote(ctx context.Context, d DispatchContext, name, trigger string, detail []string) string {
+func (r *ccpoolRun) parkNote(ctx context.Context, d DispatchContext, name, trigger string, detail []string, escalate bool) string {
 	r.sigMu.Lock()
 	cwd := r.row.CWD
 	r.sigMu.Unlock()
 	return parknote.Build(ctx, parknote.Input{
-		Trigger: trigger,
-		Detail:  detail,
-		Session: name,
-		Display: d.Role.DisplayName(r.deps.Cfg.SessionPrefix, d.Item.ID),
-		Role:    d.Role.Name,
-		Bead:    d.Item.ID,
-		Dirs:    []string{r.deps.Cfg.RepoRoot, cwd},
-		Git:     r.deps.ParkGit,
+		Trigger:  trigger,
+		Detail:   detail,
+		Session:  name,
+		Display:  d.Role.DisplayName(r.deps.Cfg.SessionPrefix, d.Item.ID),
+		Role:     d.Role.Name,
+		Bead:     d.Item.ID,
+		Dirs:     []string{r.deps.Cfg.RepoRoot, cwd},
+		Git:      r.deps.ParkGit,
+		Escalate: escalate,
 	})
 }
 

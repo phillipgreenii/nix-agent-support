@@ -43,6 +43,10 @@ func TestDispatch_deathReleasesClaim(t *testing.T) {
 			[]participant.Verb{participant.Escalated, participant.Unclaimed},
 		},
 		{
+			"escalate", roles.Escalate, "update bead-1 --add-label escalated --status=open --assignee=",
+			[]participant.Verb{participant.Escalated, participant.Unclaimed},
+		},
+		{
 			"unclaim", roles.Unclaim, "update bead-1 --status=open --assignee=",
 			[]participant.Verb{participant.Unclaimed},
 		},

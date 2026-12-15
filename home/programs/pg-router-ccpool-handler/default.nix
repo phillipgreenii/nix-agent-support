@@ -1330,6 +1330,7 @@ let
                 type = lib.types.enum [
                   "unclaim"
                   "add-human"
+                  "escalate"
                 ];
                 description = "What to do to the bead on a flagged dispatch (`roleFile.CCPool.OnFailure` / `roles.FailureAction`).";
               };

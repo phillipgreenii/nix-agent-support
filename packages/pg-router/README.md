@@ -225,6 +225,12 @@ A query is a tagged union discriminated by a `type` field; a role is not:
   collapsed to one line (lines joined by `|`), and prefixed `...` when cut.
   A successful run's stderr is never logged. A role MUST set `handler`: a role without it is an
   error naming the role (`DEC-ROLE-1`); see `MIGRATION.md`'s section on the handler split.
+- **ccpool `onFailure`** (in the ccpool adapter's `[role.config.ccpool]` table): `unclaim` releases the
+  bead, `add-human` adds the `human` label, and `escalate` adds the `escalated` label (never `human`) so
+  the escalation-triager, not a person, decides what happens next. For a session that died, `add-human`
+  and `escalate` both write a comment first (the session, worktree, branch and whether uncommitted work
+  was left) and release the claim in the same single `bd update`. An unknown value fails validation
+  and `pg-router doctor` with the message listing `unclaim, add-human, escalate`.
 - **query `type`**: `command` (run an executable that emits items as
   JSON/JSONL — an opaque token pg-router just invokes and never interprets, so
   this is how you wire pg-router to an issue-tracker CLI, a code-host CLI, or anything else) or

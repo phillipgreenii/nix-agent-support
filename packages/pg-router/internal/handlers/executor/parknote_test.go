@@ -11,6 +11,7 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/config"
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
 	"github.com/phillipgreenii/pg-router/internal/handlers/item"
+	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
 )
 
 // The park note (bead pg2-78mxs): every path that parks a bead as human with a
@@ -137,6 +138,47 @@ func TestParkNote_stallNamesTheDrainWorktree(t *testing.T) {
 	for _, want := range []string{"worktree /repo/.worktrees/" + relBead + " (branch drain/" + relBead + ")", "3 commit(s) ahead of main", "bound 15m0s", "No person-question was identified"} {
 		if !strings.Contains(w[0], want) {
 			t.Errorf("the park note must contain %q; got:\n%s", want, w[0])
+		}
+	}
+}
+
+// A dying worker under on_failure = escalate ends escalated (never human) with
+// the claim released and a findings comment naming the session, worktree,
+// branch and the uncommitted-work state.
+func TestParkNote_escalateDeathWritesFindingsAndEscalates(t *testing.T) {
+	cfg := fastCfg()
+	cfg.RepoRoot = "/repo"
+	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"bw-1": {"in_progress", "in_progress", "in_progress"}}}
+	row := ccpool.Session{ExternalID: "pg-router-worker-bw-1", Live: false, State: ccpool.StateErrored, CloseReason: "handler"}
+	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{row}, {row}, {row}}}
+	e := newExec(cc, bd, cfg)
+	e.deps.ParkGit = drainGit("bw-1")
+	role := workerRole(cfg)
+	role.CCPool.OnFailure = roles.Escalate
+	d := DispatchContext{Role: role, Item: item.Item{ID: "bw-1"}}
+	if err := e.waitDone(context.Background(), nil, d, "pg-router-worker-bw-1"); err == nil {
+		t.Fatal("death must return an error")
+	}
+	if len(bd.Comments) != 1 {
+		t.Fatalf("exactly one findings comment, got %q", bd.Comments)
+	}
+	for _, want := range []string{
+		"findings", "escalated", "pg-router-worker-bw-1",
+		"worktree /repo/.worktrees/bw-1 (branch drain/bw-1)", "uncommitted changes:",
+	} {
+		if !strings.Contains(bd.Comments[0], want) {
+			t.Errorf("the findings comment must contain %q; got:\n%s", want, bd.Comments[0])
+		}
+	}
+	if strings.Contains(bd.Comments[0], "parked as human") {
+		t.Errorf("an escalation note must not say the bead was parked as human:\n%s", bd.Comments[0])
+	}
+	if !dtest.HasUpdate(bd, "update bw-1 --add-label escalated --status=open --assignee=") {
+		t.Errorf("the bead must be escalated and released in one update; updates=%v", bd.Updates)
+	}
+	for _, u := range bd.Updates {
+		if strings.Contains(u, "human") {
+			t.Errorf("no update may add human: %q", u)
 		}
 	}
 }

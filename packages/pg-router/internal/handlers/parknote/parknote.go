@@ -88,6 +88,10 @@ type Input struct {
 	Dirs []string
 	// Git is the git seam (nil means OSGit).
 	Git Git
+	// Escalate words the note as findings on a bead escalated to the
+	// escalation-triager (on_failure = escalate) instead of a bead parked as
+	// human.
+	Escalate bool
 }
 
 // Work is one worktree and/or branch the session left behind.
@@ -116,7 +120,11 @@ func Build(ctx context.Context, in Input) string {
 
 func render(in Input, found []Work, primary string, searched, problems []string) string {
 	var b strings.Builder
-	b.WriteString(Marker + " this bead was parked as human by the pg-router-ccpool-handler, not by a person or by the worker.\n\n")
+	if in.Escalate {
+		b.WriteString(Marker + " findings: this bead was escalated by the pg-router-ccpool-handler, not by a person or by the worker.\n\n")
+	} else {
+		b.WriteString(Marker + " this bead was parked as human by the pg-router-ccpool-handler, not by a person or by the worker.\n\n")
+	}
 	fmt.Fprintf(&b, "Trigger: %s\n", in.Trigger)
 	for _, d := range in.Detail {
 		fmt.Fprintf(&b, "  %s\n", d)
@@ -138,7 +146,11 @@ func render(in Input, found []Work, primary string, searched, problems []string)
 	}
 	b.WriteString("\nNo person-question was identified. This is resume-or-land work, not a decision: ")
 	b.WriteString("resume the work from the worktree or branch above, or land its commits, and release the bead. ")
-	b.WriteString("Do not wait for a person to answer anything.\n")
+	if in.Escalate {
+		b.WriteString("The escalation-triager picks this bead up; it, not this note, decides whether a person is needed.\n")
+	} else {
+		b.WriteString("Do not wait for a person to answer anything.\n")
+	}
 	return b.String()
 }
 

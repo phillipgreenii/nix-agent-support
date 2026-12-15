@@ -46,6 +46,29 @@ func TestOnFailure_addHumanNeverUnclaims(t *testing.T) {
 	}
 }
 
+func TestOnFailure_escalateAddsEscalatedNeverHumanOrUnclaim(t *testing.T) {
+	fr := &recRunner{}
+	if err := OnFailure(context.Background(), fr, roles.Escalate, "zr-w1"); err != nil {
+		t.Fatal(err)
+	}
+	if !fr.has("update zr-w1 --add-label escalated") {
+		t.Errorf("escalate failure must add escalated; calls=%v", fr.calls)
+	}
+	if fr.has("--add-label human") || fr.has("--status=open") {
+		t.Errorf("escalate failure must NOT add human or unclaim; calls=%v", fr.calls)
+	}
+}
+
+func TestOnDeath_escalateReleasesClaimInOneUpdateWithoutHuman(t *testing.T) {
+	fr := &recRunner{}
+	if err := OnDeath(context.Background(), fr, roles.Escalate, "zr-w1", "findings"); err != nil {
+		t.Fatal(err)
+	}
+	if len(fr.calls) != 3 || fr.calls[0] != "comment zr-w1 findings" || fr.calls[1] != "show zr-w1 --json" || fr.calls[2] != "update zr-w1 --add-label escalated --status=open --assignee=" {
+		t.Errorf("escalate death must comment, then add escalated AND release in one update, never human; calls=%v", fr.calls)
+	}
+}
+
 func TestOnFailure_unclaimNeverAddsHuman(t *testing.T) {
 	fr := &recRunner{}
 	if err := OnFailure(context.Background(), fr, roles.Unclaim, "zr-c1"); err != nil {
@@ -113,6 +136,7 @@ func TestOnDeath_guardsReleaseWithObservedHolder(t *testing.T) {
 		want   string
 	}{
 		{"add-human", roles.AddHuman, "update zr-w1 --add-label human --remove-label escalated --status=open --assignee= --if-assignee dead-actor --if-status in_progress"},
+		{"escalate", roles.Escalate, "update zr-w1 --add-label escalated --status=open --assignee= --if-assignee dead-actor --if-status in_progress"},
 		{"unclaim", roles.Unclaim, "update zr-w1 --status=open --assignee= --if-assignee dead-actor --if-status in_progress"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -82,15 +82,19 @@ type FailureAction string
 const (
 	Unclaim  FailureAction = "unclaim"
 	AddHuman FailureAction = "add-human"
+	// Escalate hands the bead to the escalation path instead of a person: it adds
+	// the `escalated` label (never `human`) and, for a session that is gone,
+	// writes a findings comment and releases the claim in the same update.
+	Escalate FailureAction = "escalate"
 )
 
 func (a *FailureAction) UnmarshalText(b []byte) error {
 	switch FailureAction(b) {
-	case Unclaim, AddHuman:
+	case Unclaim, AddHuman, Escalate:
 		*a = FailureAction(b)
 		return nil
 	}
-	return fmt.Errorf("invalid on_failure %q (valid: unclaim, add-human)", b)
+	return fmt.Errorf("invalid on_failure %q (valid: unclaim, add-human, escalate)", b)
 }
 
 // DispatchFailAction is what to do when the nudge could not be SENT.

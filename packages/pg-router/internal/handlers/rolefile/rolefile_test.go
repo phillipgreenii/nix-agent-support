@@ -873,3 +873,24 @@ func TestDecodeRole_leaseTimeout(t *testing.T) {
 		}
 	}
 }
+
+// TestDecodeRole_onFailureEnum: escalate loads next to unclaim and add-human; an
+// unknown value is rejected with the message listing the whole enum.
+func TestDecodeRole_onFailureEnum(t *testing.T) {
+	mk := func(v string) string {
+		return `{"name":"zr-drain","ccpool":{"actor":"a","completion":"close-or-release","onFailure":"` + v + `","onDispatchFail":"leave","promptBody":"p"}}`
+	}
+	for _, v := range []roles.FailureAction{roles.Unclaim, roles.AddHuman, roles.Escalate} {
+		role, err := loadRoleFile(mustWriteRoleFile(t, mk(string(v))))
+		if err != nil {
+			t.Fatalf("%s: %v", v, err)
+		}
+		if role.CCPool.OnFailure != v {
+			t.Errorf("OnFailure = %q, want %q", role.CCPool.OnFailure, v)
+		}
+	}
+	_, err := loadRoleFile(mustWriteRoleFile(t, mk("bogus")))
+	if err == nil || !strings.Contains(err.Error(), "invalid on_failure") || !strings.Contains(err.Error(), "valid: unclaim, add-human, escalate") {
+		t.Fatalf("err = %v, want the enum message", err)
+	}
+}

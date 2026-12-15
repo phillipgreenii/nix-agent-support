@@ -285,7 +285,7 @@ func (r *ccpoolRun) stallClear(ctx context.Context, d DispatchContext, name stri
 				[]string{
 					fmt.Sprintf("the session sat in needs_input for %s without a person (a permission dialog nobody can answer in an unattended session)", quiet.Round(time.Second)),
 					"the handler sent Escape, then closed the session; the bead already carried " + drainStallLabel + " from the previous stall",
-				})
+				}, false)
 			err = beads.AddHumanAndUnclaim(ctx, r.deps.BD, beadID, note)
 			res.escalated = err == nil
 		} else {
