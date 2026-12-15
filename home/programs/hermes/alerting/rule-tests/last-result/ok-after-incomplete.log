@@ -1,0 +1,3 @@
+# expect: quiet
+2026-12-01 08:00:00,100 INFO hermes-matrix-apply-init: RESULT incomplete=1 reasons=account-missing:hermes inputs_hash=ccc at=2026-12-01T08:00:00Z
+2026-12-03 08:00:00,100 INFO hermes-matrix-apply-init: RESULT incomplete=0 reasons=none inputs_hash=ddd at=2026-12-03T08:00:00Z

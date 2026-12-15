@@ -187,13 +187,14 @@ in
         bash ${pgConnectorGrafana}/check-alert-rules.sh "$matrix_alerts" ${alertDir}/rule-tests
         bash ${pgConnectorGrafana}/check-loki-rules.sh "$matrix_alerts" ${alertDir}/rule-tests/loki
         bash ${alertDir}/check-login-rule.sh "$alerts" ${alertDir}/rule-tests/loki
+        bash ${alertDir}/check-init-incomplete-rule.sh "$matrix_alerts" ${alertDir}/rule-tests/last-result
 
         echo "--- structure"
         json="$(yq -o=json -I=0 '.' "$alerts")"
         [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$json")" = hermes-claude-login-lapsed,hermes-cron-heartbeat-stale,hermes-cron-jobs-overdue,hermes-gateway-down ] ||
           fail "unexpected rule uids"
         mjson="$(yq -o=json -I=0 '.' "$matrix_alerts")"
-        [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$mjson")" = hermes-matrix-platform-down,hermes-matrix-sync-stopped ] ||
+        [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$mjson")" = hermes-matrix-init-incomplete,hermes-matrix-platform-down,hermes-matrix-sync-stopped ] ||
           fail "unexpected Matrix rule uids"
         jq -e '[.groups[].rules[].uid | length] | all(. <= 40)' <<<"$json" >/dev/null || fail "a uid is longer than 40"
         jq -e '[.groups[].rules[].uid | length] | all(. <= 40)' <<<"$mjson" >/dev/null || fail "a Matrix uid is longer than 40"

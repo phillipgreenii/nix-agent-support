@@ -75,6 +75,9 @@ lint() {
   fi
   while IFS= read -r uid; do
     expr="$(jq -r --arg u "$uid" '.groups[].rules[] | select(.uid == $u) | .data[0].model.expr' <<<"$json")"
+    # A last_over_time rule (last-result semantics) is not a count threshold; logcli --stdin cannot
+    # evaluate it, so its own check script covers it (hermes: check-init-incomplete-rule.sh).
+    case "$expr" in "max(last_over_time("*) continue ;; esac
     thr="$(jq -r --arg u "$uid" '.groups[].rules[] | select(.uid == $u) | .data[] | select(.refId == "C") | .model.conditions[0].evaluator.params[0]' <<<"$json")"
     if [ ! -s "$dir/$uid.positive.jsonl" ] || [ ! -s "$dir/$uid.negative.jsonl" ]; then
       echo "RULE-L1: $uid: missing or empty $uid.positive.jsonl or $uid.negative.jsonl" >&2

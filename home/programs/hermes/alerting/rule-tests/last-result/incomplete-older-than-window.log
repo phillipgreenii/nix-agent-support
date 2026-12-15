@@ -1,0 +1,4 @@
+# expect: fires
+2026-12-01 08:00:00,100 INFO hermes-matrix-apply-init: RESULT incomplete=1 reasons=homeserver-not-answering inputs_hash=ccc at=2026-12-01T08:00:00Z
+2026-12-05 08:00:00,100 INFO hermes-matrix-apply-init: skipped, the lock is held by a manual run
+2026-12-06 08:00:00,100 INFO hermes-matrix-apply-init: nothing changed, exiting

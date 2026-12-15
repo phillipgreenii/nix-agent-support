@@ -24,6 +24,15 @@
 #   rule quiet while the whole gateway is down (hermes-gateway-down owns that), and the same
 #   host-awake guard as hermes-gateway-down keeps a sleeping host quiet.
 #
+#   hermes-matrix-init-incomplete (Loki, last-result semantics). The apply-triggered init
+#   (hermes-matrix-apply-init) logs exactly one RESULT line per acting run to matrix-init-apply.log
+#   (raw log source hermes-matrix-init-apply) and runs only on an apply that changed its inputs, so
+#   there is no heartbeat. The rule reads the most recent RESULT line over a 7 day look-back
+#   (last_over_time of its unwrapped incomplete value): incomplete=1 keeps firing until a later run
+#   logs incomplete=0, however old the line; no result line at all means no data, which is OK.
+#   Runbook: runbooks/matrix-init-incomplete.md (runbook_id hermes/matrix-init-incomplete). The rule
+#   uid must also be registered with pg-router-probe in the deployment repository to become a bead.
+#
 # TESTS. Same machinery as hermes-alerts.yaml (flake check test-hermes-alert-rules): promtool
 # over rule-tests/hermes-matrix-platform-down.test.yaml, logcli --stdin over
 # rule-tests/loki/hermes-matrix-sync-stopped.{positive,negative}.jsonl. The Loki fixtures are the
@@ -114,3 +123,44 @@ groups:
                 - evaluator:
                     type: lt
                     params: [1]
+
+      - uid: hermes-matrix-init-incomplete
+        title: Hermes Matrix first-run init incomplete
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "The last apply-triggered Matrix/Hermes init run finished incomplete"
+          description: 'The most recent RESULT line of the apply-triggered init (matrix-init-apply.log, service hermes-matrix-init-apply) says incomplete=1, so a Matrix account, the bot token, the room or a membership is missing, or Conduit was not answering when the apply ran. The init runs only on an apply that changed its inputs, so there is no periodic line: this rule reads the LAST result over 7 days and keeps firing until a later run logs incomplete=0. Run `hermes-matrix-init --check` as the operator to see why (exit 3 lists each reason, exit 4 means the homeserver is not answering), repair with `hermes-matrix-init`, then run `pn workspace apply` so a later run logs incomplete=0. Runbook: "When Matrix or Hermes breaks" in the Hermes README.'
+          runbook_id: hermes/matrix-init-incomplete
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 604800
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'max(last_over_time({service_name="hermes-matrix-init-apply"} |= "RESULT incomplete=" | regexp "incomplete=(?P<incomplete>[01]) " | unwrap incomplete [7d]))'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
