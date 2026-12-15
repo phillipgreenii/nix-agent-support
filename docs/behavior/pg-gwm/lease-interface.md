@@ -206,6 +206,13 @@ manager does not manage reports the pseudo-status `unmanaged`.
   lease: the worktree becomes `released`, the name is free, and any later `renew` or `release` of that
   lease MUST fail with `lease-released`; a `release` of a reclaimed lease MUST fail with `lease-lost`.
   Release MUST accept a lease id or a name, and its output MUST name the owner of the lease it ended.
+  Release MUST keep the leased branch unless given `--remove-landed-branch`; `--keep-landed-branch`
+  states the default, and giving both MUST fail as a usage error. With `--remove-landed-branch` the
+  release MUST delete the branch only when it is landed (an ancestor of the primary branch, or
+  patch-equivalent to it), only as a compare-and-swap on the tip it checked, and never while another
+  worktree has it checked out; otherwise it MUST keep the branch and still succeed. The output MUST
+  carry `branch_removed` and, when false, `branch_kept_reason` (`flag-not-given`, `not-landed`,
+  `checked-out-elsewhere`, `tip-moved` or `no-branch`).
 - **`INV-GWM-10`** <!-- uuid: 2ee2c811-e9a6-4866-9f3b-788bd90f1efd --> — A lease id MUST be unique per
   lease and MUST never be reused, even after its worktree is reused. Holding a lease id, or the name of
   a valid or expired lease, MUST be enough to renew or release it; the owner field MUST NOT be checked.
@@ -258,7 +265,7 @@ manager does not manage reports the pseudo-status `unmanaged`.
   - `lease [--name N [--or-renew]] [--owner O] [--metadata k=v]... [--ttl <duration>|none]
 [-b B | -B B | --detach] [<commit-ish>] [--wait <duration>] [--print=path]`
   - `renew <lease id> | --name N [--ttl <duration>] [--metadata k=v]... [--print=path]`
-  - `release <lease id> | --name N`
+  - `release <lease id> | --name N [--remove-landed-branch | --keep-landed-branch]`
   - `expire <lease id> | --name N`
   - `info <key> | --path P | --id W | --lease-id L | --name N [--print=path]`
   - `list [--include-unmanaged | --exceptions]` (`--exceptions` prints the repository's standing

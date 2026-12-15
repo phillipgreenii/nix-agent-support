@@ -57,7 +57,7 @@ commands:
   lease    [--name N [--or-renew]] [--owner O] [--metadata k=v]... [--ttl D|none]
            [-b B | -B B | --detach] [<commit-ish>] [--wait D] [--print=path]
   renew    <lease id> | --name N [--ttl D] [--metadata k=v]... [--print=path]
-  release  <lease id> | --name N
+  release  <lease id> | --name N [--remove-landed-branch | --keep-landed-branch]
   expire   <lease id> | --name N
   info     <key> | --path P | --id W | --lease-id L | --name N [--print=path]
   list     [--include-unmanaged | --exceptions]

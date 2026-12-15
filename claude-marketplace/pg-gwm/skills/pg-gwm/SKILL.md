@@ -51,6 +51,18 @@ pg-gwm release --name <task name>
 If release refuses with `dirty`, it lists the unsaved work and the commands that resolve it. Save that
 work (commit it, or discard what you do not need), then release again.
 
+Release keeps your branch by default (`--keep-landed-branch` says so explicitly). When your work has
+landed on the primary branch and you no longer need the branch, add `--remove-landed-branch`:
+
+```bash
+pg-gwm release --name <task name> --remove-landed-branch
+```
+
+The branch is deleted only if it is landed (an ancestor of the primary branch, or patch-equivalent to
+it) and still at the commit pg-gwm checked. Otherwise it is kept and release still succeeds. The output
+reports `branch_removed` and, when false, `branch_kept_reason`: `flag-not-given`, `not-landed`,
+`checked-out-elsewhere`, `tip-moved` or `no-branch`.
+
 ## Refusals
 
 - `max-reached`: every worktree is in use. Retry once with `--wait 10m` added to the lease command; if

@@ -26,7 +26,7 @@ func leaseKey(pos []string, name string) (manager.LeaseKey, error) {
 }
 
 // leaseCommand parses and runs renew, release or expire; do runs the engine.
-func (a *app) leaseCommand(cmd string, args []string, do func(*manager.Manager, manager.LeaseKey, *config.Duration, map[string]string) (manager.Record, error)) int {
+func (a *app) leaseCommand(cmd string, args []string, do func(*manager.Manager, manager.LeaseKey, *config.Duration, map[string]string, manager.ReleaseOptions) (manager.Record, error)) int {
 	fs := newFlagSet(cmd)
 	var c commonFlags
 	c.register(fs, cmd == "renew")
@@ -35,6 +35,12 @@ func (a *app) leaseCommand(cmd string, args []string, do func(*manager.Manager, 
 		meta      = kvFlag{}
 	)
 	fs.StringVar(&name, "name", "", "name of the lease")
+	var ro manager.ReleaseOptions
+	var keepLanded bool
+	if cmd == "release" {
+		fs.BoolVar(&ro.RemoveLandedBranch, "remove-landed-branch", false, "delete the branch after releasing when it is landed (an ancestor of the primary branch or patch-equivalent to it)")
+		fs.BoolVar(&keepLanded, "keep-landed-branch", false, "keep the branch (the default)")
+	}
 	if cmd == "renew" {
 		fs.StringVar(&ttl, "ttl", "", "new time to live: <int><s|m|h|d>")
 		fs.Var(meta, "metadata", "key=value (repeatable); replaces the lease's metadata")
@@ -47,6 +53,9 @@ func (a *app) leaseCommand(cmd string, args []string, do func(*manager.Manager, 
 	printPath, perr := c.printPath()
 	if err := errors.Join(ferr, perr); err != nil {
 		return a.usageErr(err)
+	}
+	if ro.RemoveLandedBranch && keepLanded {
+		return a.emitErr(format, printPath, manager.ErrUsage("--remove-landed-branch and --keep-landed-branch contradict each other", "give at most one", nil))
 	}
 	key, err := leaseKey(pos, name)
 	if err != nil {
@@ -71,7 +80,7 @@ func (a *app) leaseCommand(cmd string, args []string, do func(*manager.Manager, 
 	if err != nil {
 		return a.emitErr(format, printPath, err)
 	}
-	rec, err := do(m, key, d, md)
+	rec, err := do(m, key, d, md, ro)
 	if err != nil {
 		return a.emitErr(format, printPath, err)
 	}
@@ -91,7 +100,7 @@ func (a *app) emitRecord(format string, printPath bool, rec manager.Record) int 
 }
 
 func (a *app) renew(args []string) int {
-	return a.leaseCommand("renew", args, func(m *manager.Manager, k manager.LeaseKey, ttl *config.Duration, md map[string]string) (manager.Record, error) {
+	return a.leaseCommand("renew", args, func(m *manager.Manager, k manager.LeaseKey, ttl *config.Duration, md map[string]string, _ manager.ReleaseOptions) (manager.Record, error) {
 		ctx, stop := cmdContext()
 		defer stop()
 		return m.Renew(ctx, k, ttl, md)
@@ -99,15 +108,15 @@ func (a *app) renew(args []string) int {
 }
 
 func (a *app) release(args []string) int {
-	return a.leaseCommand("release", args, func(m *manager.Manager, k manager.LeaseKey, _ *config.Duration, _ map[string]string) (manager.Record, error) {
+	return a.leaseCommand("release", args, func(m *manager.Manager, k manager.LeaseKey, _ *config.Duration, _ map[string]string, ro manager.ReleaseOptions) (manager.Record, error) {
 		ctx, stop := cmdContext()
 		defer stop()
-		return m.Release(ctx, k)
+		return m.ReleaseWith(ctx, k, ro)
 	})
 }
 
 func (a *app) expire(args []string) int {
-	return a.leaseCommand("expire", args, func(m *manager.Manager, k manager.LeaseKey, _ *config.Duration, _ map[string]string) (manager.Record, error) {
+	return a.leaseCommand("expire", args, func(m *manager.Manager, k manager.LeaseKey, _ *config.Duration, _ map[string]string, _ manager.ReleaseOptions) (manager.Record, error) {
 		ctx, stop := cmdContext()
 		defer stop()
 		return m.Expire(ctx, k)

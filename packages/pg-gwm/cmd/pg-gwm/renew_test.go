@@ -42,6 +42,37 @@ func TestRenewReleaseCLI(t *testing.T) {
 	}
 }
 
+func TestReleaseBranchFlagsCLI(t *testing.T) {
+	c := newCLI(t)
+	if code, _, e := c.run("lease", "--name", "a", "-b", "feature/a"); code != 0 {
+		t.Fatalf("lease: %d %s", code, e)
+	}
+	if code, _, _ := c.run("release", "--name", "a", "--remove-landed-branch", "--keep-landed-branch"); code != 2 {
+		t.Errorf("both flags exit %d", code)
+	}
+	// The branch has no commits of its own, so it is landed.
+	code, out, e := c.run("release", "--name", "a", "--remove-landed-branch")
+	m := decode(t, out)
+	if code != 0 || m["branch_removed"] != true || m["branch"] != "feature/a" {
+		t.Fatalf("release --remove-landed-branch: %d %s %s", code, out, e)
+	}
+	if got := c.git("branch", "--list", "feature/a"); got != "" {
+		t.Errorf("branch left: %q", got)
+	}
+
+	if code, _, e := c.run("lease", "--name", "b", "-b", "feature/b"); code != 0 {
+		t.Fatalf("lease: %d %s", code, e)
+	}
+	code, out, _ = c.run("release", "--name", "b", "--keep-landed-branch")
+	m = decode(t, out)
+	if code != 0 || m["branch_removed"] != false || m["branch_kept_reason"] != "flag-not-given" {
+		t.Errorf("release --keep-landed-branch: %d %s", code, out)
+	}
+	if got := c.git("branch", "--list", "feature/b"); got == "" {
+		t.Error("the branch was deleted")
+	}
+}
+
 func TestOrRenewCLI(t *testing.T) {
 	c := newCLI(t)
 	_, out, _ := c.run("lease", "--name", "w", "-b", "wb")

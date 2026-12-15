@@ -115,6 +115,13 @@ func writeRecordText(w io.Writer, r manager.Record) {
 	if r.Renewed != nil {
 		rows = append(rows, [2]string{"renewed", fmt.Sprint(*r.Renewed)})
 	}
+	if r.BranchRemoved != nil {
+		v := fmt.Sprint(*r.BranchRemoved)
+		if r.BranchKeptReason != "" {
+			v += " (" + r.BranchKeptReason + ")"
+		}
+		rows = append(rows, [2]string{"branch removed", v})
+	}
 	for _, row := range rows {
 		fmt.Fprintf(w, "%-8s %s\n", row[0]+":", row[1])
 	}

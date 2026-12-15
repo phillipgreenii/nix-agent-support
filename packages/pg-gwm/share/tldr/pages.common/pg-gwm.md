@@ -23,6 +23,10 @@
 
 `pg-gwm release --name {{x}}`
 
+- Give a worktree back and also delete its branch when it is landed (an ancestor of the primary branch or patch-equivalent to it; else it is kept and JSON `branch_removed` is false with `branch_kept_reason`); `--keep-landed-branch` is the default:
+
+`pg-gwm release --name {{x}} --remove-landed-branch`
+
 `pg-gwm expire --name {{x}}`
 
 - Show one worktree, or list every managed one:

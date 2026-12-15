@@ -16,7 +16,7 @@ var commonCompletionFlags = []string{"--repo", "--format", "--json"}
 var completionFlags = map[string][]string{
 	"lease":      {"--name", "--or-renew", "--owner", "--metadata", "--ttl", "-b", "-B", "--detach", "--wait", "--print"},
 	"renew":      {"--name", "--ttl", "--metadata", "--print"},
-	"release":    {"--name"},
+	"release":    {"--name", "--remove-landed-branch", "--keep-landed-branch"},
 	"expire":     {"--name"},
 	"info":       {"--path", "--id", "--lease-id", "--name", "--print"},
 	"list":       {"--include-unmanaged", "--exceptions"},

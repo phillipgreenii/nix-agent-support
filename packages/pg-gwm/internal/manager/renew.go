@@ -186,8 +186,14 @@ func (m *Manager) renewLocked(l *state.Locked, w *state.Worktree, ttl *config.Du
 	return nil
 }
 
-// Release ends a lease whose worktree holds no unsaved work.
+// Release ends a lease whose worktree holds no unsaved work and keeps its
+// branch.
 func (m *Manager) Release(ctx context.Context, k LeaseKey) (Record, error) {
+	return m.ReleaseWith(ctx, k, ReleaseOptions{})
+}
+
+// ReleaseWith is Release with the options o.
+func (m *Manager) ReleaseWith(ctx context.Context, k LeaseKey, o ReleaseOptions) (Record, error) {
 	if err := k.check(); err != nil {
 		return Record{}, err
 	}
@@ -257,7 +263,12 @@ func (m *Manager) Release(ctx context.Context, k LeaseKey) (Record, error) {
 		Kind: "release", WorktreeID: w.ID, LeaseID: le.ID, Name: le.Name, Owner: le.Owner, Outcome: "ok",
 		Details: details,
 	})
+	// The record names the branch the lease held, even when it is removed.
+	heldBranch := w.Branch
+	removed, reason := m.removeLandedBranch(ctx, lk, w, o)
 	rec := m.record(*w, m.headOf(ctx, w.Path))
+	rec.Branch = strPtr(heldBranch)
+	rec.BranchRemoved, rec.BranchKeptReason = &removed, reason
 	// The record of a released worktree no longer carries the lease; the
 	// output still names who held it.
 	rec.Owner, rec.LeaseID, rec.Name = strPtr(le.Owner), strPtr(le.ID), strPtr(le.Name)
