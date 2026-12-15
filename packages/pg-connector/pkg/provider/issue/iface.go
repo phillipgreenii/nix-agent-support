@@ -43,6 +43,11 @@ type IssueInput struct {
 	Description string            `json:"description,omitempty"`
 	Metadata    map[string]string `json:"metadata,omitempty"`
 	Parent      string            `json:"parent,omitempty"`
+	// Deps are typed dependencies the new issue holds on existing issues (the
+	// new issue depends on each id). A backend that does not implement
+	// DependencyWriter refuses a create that carries any, before creating
+	// anything.
+	Deps []schema.IssueDependency `json:"deps,omitempty"`
 }
 
 // IssueUpdateFields is Update's caller-supplied field set — every field

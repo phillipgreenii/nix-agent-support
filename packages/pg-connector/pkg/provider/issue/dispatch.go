@@ -56,6 +56,9 @@ func NewDispatchTable(p Provider) scriptout.DispatchTable {
 				if err := scriptout.Decode(args, &input); err != nil {
 					return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "decode create args: "+err.Error())
 				}
+				if err := checkCreateDeps(ctx, p, input.Deps); err != nil {
+					return nil, err
+				}
 				return p.Create(ctx, input)
 			},
 		},
@@ -287,4 +290,39 @@ func depWriteHandler(dw DependencyWriter, op string, write func(ctx context.Cont
 			return schema.IssueDepWriteResult{ID: a.ID, To: a.To, Type: a.Type, Changed: changed}, nil
 		},
 	}
+}
+
+// checkCreateDeps validates the typed dependencies of a create before any
+// backend call is made, so a refusal never leaves a half-created issue. A
+// create without dependencies passes untouched. A backend that does not
+// implement DependencyWriter (it declares no dependency_types) refuses any
+// create that carries a dependency; otherwise every edge must name an id and
+// a type the backend declares, and never parent-child (set with --parent).
+func checkCreateDeps(ctx context.Context, p Provider, deps []schema.IssueDependency) error {
+	if len(deps) == 0 {
+		return nil
+	}
+	dw, ok := p.(DependencyWriter)
+	if !ok {
+		return scriptout.WrapError(scriptout.ErrInvalidArgument,
+			"create: this backend declares no dependency_types, so it cannot create an issue with dependencies; nothing was created")
+	}
+	accepted, err := dw.DependencyTypes(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range deps {
+		if strings.TrimSpace(d.ID) == "" || strings.TrimSpace(d.Type) == "" {
+			return scriptout.WrapError(scriptout.ErrInvalidArgument, "create: each dependency needs an id and a type")
+		}
+		if d.Type == ParentChildDependencyType {
+			return scriptout.WrapError(scriptout.ErrInvalidArgument,
+				"create: type parent-child is not a dependency type; set an issue's parent with issue create --parent")
+		}
+		if !slices.Contains(accepted, d.Type) {
+			return scriptout.WrapError(scriptout.ErrInvalidArgument,
+				fmt.Sprintf("create: dependency type %q is not accepted by this backend (accepted types: %s)", d.Type, strings.Join(accepted, ", ")))
+		}
+	}
+	return nil
 }

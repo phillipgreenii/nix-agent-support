@@ -1042,3 +1042,29 @@ func TestRun_IssueList_WritesTheListingBackWithOneCacheSave(t *testing.T) {
 		}
 	}
 }
+
+func TestRun_IssueCreate_DepFlagFillsDeps(t *testing.T) {
+	writeEchoFakeBackend(t, "backend-issue-create-dep")
+	writeIssueConfigFor(t, "backend-issue-create-dep")
+
+	stdout, _, code := executePr(t, []string{"issue", "create", "--title", "t", "--dep", "blocks:issue-1", "--dep", "related:issue-2"})
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stdout=%s", code, stdout)
+	}
+	if !strings.Contains(stdout, `"deps":[{"id":"issue-1","type":"blocks"},{"id":"issue-2","type":"related"}]`) {
+		t.Fatalf("request deps not as expected: %s", stdout)
+	}
+}
+
+func TestRun_IssueCreate_MalformedDepFlagFailsBeforeDispatch(t *testing.T) {
+	writeEchoFakeBackend(t, "backend-issue-create-baddep")
+	writeIssueConfigFor(t, "backend-issue-create-baddep")
+
+	stdout, _, code := executePr(t, []string{"issue", "create", "--title", "t", "--dep", "blocks"})
+	if code == 0 {
+		t.Fatalf("a malformed --dep must fail; stdout=%s", stdout)
+	}
+	if strings.Contains(stdout, `"op":"create"`) {
+		t.Fatalf("create reached the backend: %s", stdout)
+	}
+}

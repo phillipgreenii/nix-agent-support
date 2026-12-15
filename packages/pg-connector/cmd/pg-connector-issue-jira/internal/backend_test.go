@@ -1593,3 +1593,20 @@ func TestBackend_Show_CreatedAt(t *testing.T) {
 		})
 	}
 }
+
+// TestBackend_Create_WithDependencyIsRefusedBeforeAnyCall proves a Jira create
+// that carries a dependency fails invalid_argument with no pjira invocation.
+func TestBackend_Create_WithDependencyIsRefusedBeforeAnyCall(t *testing.T) {
+	fr := &fakeRunner{}
+	b := &Backend{runner: fr, getenv: fakeEnv(map[string]string{EnvProject: "PROJ"})}
+	_, err := b.Create(context.Background(), issue.IssueInput{
+		Title: "t", IssueType: "Task",
+		Deps: []schema.IssueDependency{{ID: "PROJ-1", Type: "blocks"}},
+	})
+	if len(fr.calls) != 0 {
+		t.Fatalf("expected no pjira invocation, got %v", fr.calls)
+	}
+	if !errors.Is(err, scriptout.ErrInvalidArgument) {
+		t.Fatalf("err = %v, want errors.Is(err, ErrInvalidArgument)", err)
+	}
+}

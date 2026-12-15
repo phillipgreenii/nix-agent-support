@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -313,6 +314,24 @@ func (b *Backend) Create(ctx context.Context, input issue.IssueInput) (*schema.I
 		}
 		args = append(args, "--metadata", string(encoded))
 	}
+	if len(input.Deps) > 0 {
+		// The new issue depends on each id, created in bd's own atomic create.
+		// Types are validated against bd's declared list first, so an
+		// undeclared type fails before bd creates anything.
+		types, typesErr := b.DependencyTypes(ctx)
+		if typesErr != nil {
+			return nil, typesErr
+		}
+		specs := make([]string, 0, len(input.Deps))
+		for _, d := range input.Deps {
+			if !slices.Contains(types, d.Type) {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+					fmt.Sprintf("issue: dependency type %q is not accepted (accepted types: %s)", d.Type, strings.Join(types, ", ")))
+			}
+			specs = append(specs, bdCreateDepSpec(d))
+		}
+		args = append(args, "--deps", strings.Join(specs, ","))
+	}
 	data, err := b.run(ctx, args...)
 	if err != nil {
 		return nil, err
@@ -322,6 +341,18 @@ func (b *Backend) Create(ctx context.Context, input issue.IssueInput) (*schema.I
 		return nil, err
 	}
 	return toSchemaIssue(iss, b.tracker(), time.Now().UTC()), nil
+}
+
+// bdCreateDepSpec spells one dependency for `bd create --deps`: the new issue
+// depends on d.ID. bd reads the type "blocks" there as the reverse direction
+// (d.ID would depend on the new issue), so the portable "blocks" is spelled
+// blocked-by, which bd maps to its blocking type in the right direction; every
+// other type is passed verbatim.
+func bdCreateDepSpec(d schema.IssueDependency) string {
+	if d.Type == "blocks" {
+		return "blocked-by:" + d.ID
+	}
+	return d.Type + ":" + d.ID
 }
 
 // Comment implements issue.Provider.Comment via `bd comment <id> <body>

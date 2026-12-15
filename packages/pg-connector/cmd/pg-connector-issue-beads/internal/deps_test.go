@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/issue"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -241,6 +244,55 @@ func TestIsWriteVerb_DepAddAndRemoveAreWritesButListAndHelpAreNot(t *testing.T) 
 	} {
 		if got := isWriteVerb(strings.Fields(args)); got != want {
 			t.Errorf("isWriteVerb(%q) = %v, want %v", args, got, want)
+		}
+	}
+}
+
+func TestBackend_Create_WithDepsUsesBdAtomicCreate(t *testing.T) {
+	r := newDepRunner(nil)
+	base := r.handle
+	r.handle = func(args []string) (string, error) {
+		if args[0] == "create" {
+			return `{"data":{"id":"tp-9","title":"t","status":"open","priority":2,"issue_type":"task"},"schema_version":1}`, nil
+		}
+		return base(args)
+	}
+	b := New(r)
+	_, err := b.Create(context.Background(), issue.IssueInput{
+		Title: "t",
+		Deps: []schema.IssueDependency{
+			{ID: "tp-1", Type: "blocks"},
+			{ID: "tp-2", Type: "discovered-from"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	var create []string
+	for _, c := range r.calls {
+		if c[0] == "create" {
+			create = c
+		}
+	}
+	idx := slices.Index(create, "--deps")
+	if idx < 0 || create[idx+1] != "blocked-by:tp-1,discovered-from:tp-2" {
+		t.Fatalf("create args = %v, want --deps blocked-by:tp-1,discovered-from:tp-2", create)
+	}
+}
+
+func TestBackend_Create_UndeclaredDepTypeFailsBeforeCreate(t *testing.T) {
+	r := newDepRunner(nil)
+	b := New(r)
+	_, err := b.Create(context.Background(), issue.IssueInput{
+		Title: "t",
+		Deps:  []schema.IssueDependency{{ID: "tp-1", Type: "frobnicates"}},
+	})
+	if !errors.Is(err, scriptout.ErrInvalidArgument) || !strings.Contains(err.Error(), "blocks") {
+		t.Fatalf("err = %v, want invalid_argument naming the accepted types", err)
+	}
+	for _, c := range r.calls {
+		if c[0] == "create" {
+			t.Fatalf("bd create was called: %v", c)
 		}
 	}
 }

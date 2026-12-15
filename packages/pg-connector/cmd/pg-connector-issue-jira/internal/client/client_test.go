@@ -600,3 +600,28 @@ func TestAWriteWithoutAnIdSendsNoNotice(t *testing.T) {
 		t.Errorf("events %v: a malformed write tells the daemon nothing", got)
 	}
 }
+
+// TestACreateCarryingADependencyIsRefusedBeforeAnyCreate proves the client's
+// write path, which re-decodes IssueInput from the request bytes, still sees
+// the deps and refuses: no pjira create (or any pjira call) is made, and the
+// answer is an invalid_argument error.
+func TestACreateCarryingADependencyIsRefusedBeforeAnyCreate(t *testing.T) {
+	cfg := testConfig(t)
+	t.Setenv(jira.EnvProject, "ABC")
+	ev := &events{}
+	noticeDaemon(t, cfg, ev)
+	backend := jira.New(&fakeRunner{ev: ev, created: "ABC-42"})
+	res := runClient(t, baseOptions(cfg, backend),
+		`{"op":"create","args":{"title":"t","issue_type":"Task","deps":[{"id":"ABC-1","type":"blocks"}]}}`)
+	if res.code == 0 {
+		t.Fatalf("a create with a dependency must be refused: %s", res.out)
+	}
+	if e := errBody(t, res.out); e.Code != "invalid_argument" {
+		t.Errorf("error code %q, want invalid_argument", e.Code)
+	}
+	for _, e := range ev.all() {
+		if strings.HasPrefix(e, "pjira") {
+			t.Errorf("events %v: no pjira call may happen for a refused create", ev.all())
+		}
+	}
+}

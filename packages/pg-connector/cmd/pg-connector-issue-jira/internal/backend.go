@@ -483,6 +483,11 @@ func (b *Backend) Create(ctx context.Context, input issue.IssueInput) (*schema.I
 	if title == "" {
 		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: title required")
 	}
+	if len(input.Deps) > 0 {
+		// Jira declares no dependency_types until its dependency phase lands:
+		// refuse before any pjira call, so nothing is created.
+		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: this backend declares no dependency_types, so it cannot create an issue with dependencies; nothing was created")
+	}
 	issueType := strings.TrimSpace(input.IssueType)
 	if issueType == "" {
 		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: issue_type required (Jira requires an issue type per project, with no safe cross-project default)")

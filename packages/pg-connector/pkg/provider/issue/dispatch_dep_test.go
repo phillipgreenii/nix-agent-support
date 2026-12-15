@@ -175,3 +175,52 @@ func serveOne(t *testing.T, table scriptout.DispatchTable, request string) scrip
 	}
 	return resp
 }
+
+func TestCreate_DepsRefusedWithoutDependencyWriter(t *testing.T) {
+	created := 0
+	table := NewDispatchTable(&fakeProvider{createFn: func(context.Context, IssueInput) (*schema.Issue, error) {
+		created++
+		return &schema.Issue{ID: "x"}, nil
+	}})
+	resp := serveOne(t, table, `{"op":"create","args":{"title":"t","deps":[{"id":"a","type":"blocks"}]}}`)
+	if resp.Error == nil || resp.Error.Code != "invalid_argument" {
+		t.Fatalf("response = %#v, want invalid_argument", resp)
+	}
+	if created != 0 {
+		t.Fatalf("Create ran %d times, want 0", created)
+	}
+}
+
+func TestCreate_DepsValidatedAgainstDeclaredTypes(t *testing.T) {
+	var got IssueInput
+	p := &fakeProviderWithDeps{types: []string{"blocks", "related"}}
+	p.createFn = func(_ context.Context, in IssueInput) (*schema.Issue, error) {
+		got = in
+		return &schema.Issue{ID: "x"}, nil
+	}
+	table := NewDispatchTable(p)
+
+	resp := serveOne(t, table, `{"op":"create","args":{"title":"t","deps":[{"id":"a","type":"related"}]}}`)
+	if resp.Error != nil || len(got.Deps) != 1 || got.Deps[0].ID != "a" || got.Deps[0].Type != "related" {
+		t.Fatalf("declared type: resp = %#v, input = %+v", resp, got)
+	}
+
+	got = IssueInput{}
+	for _, body := range []string{
+		`{"id":"a","type":"nope"}`,
+		`{"id":"a","type":"parent-child"}`,
+		`{"id":"","type":"blocks"}`,
+	} {
+		resp = serveOne(t, table, `{"op":"create","args":{"title":"t","deps":[`+body+`]}}`)
+		if resp.Error == nil || resp.Error.Code != "invalid_argument" {
+			t.Fatalf("%s: response = %#v, want invalid_argument", body, resp)
+		}
+	}
+	if got.Title != "" {
+		t.Fatalf("Create ran for a refused dependency: %+v", got)
+	}
+	resp = serveOne(t, table, `{"op":"create","args":{"title":"t","deps":[{"id":"a","type":"nope"}]}}`)
+	if resp.Error == nil || !strings.Contains(resp.Error.Message, "blocks, related") {
+		t.Fatalf("message must name accepted types: %#v", resp.Error)
+	}
+}

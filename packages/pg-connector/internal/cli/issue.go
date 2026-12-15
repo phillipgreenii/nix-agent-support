@@ -106,7 +106,7 @@ func newIssueShowCmd() *cobra.Command {
 
 func newIssueCreateCmd() *cobra.Command {
 	var title, priority, issueType, description, parent string
-	var labels []string
+	var labels, deps []string
 	var metadata map[string]string
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -115,6 +115,10 @@ func newIssueCreateCmd() *cobra.Command {
 	}
 	backendFlag := addBackendFlag(cmd, "pin to exactly this backend (required when more than one is registered under connector.issue, since create cannot fan out meaningfully)")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		depEdges, depErr := parseCreateDeps(deps)
+		if depErr != nil {
+			return reportIssueTargetedOutcome(cmd, nil, depErr, humanizeIssueCreate)
+		}
 		reg, err := registry.LoadRegistry()
 		if err != nil {
 			return reportIssueTargetedOutcome(cmd, nil, err, humanizeIssueCreate)
@@ -132,6 +136,7 @@ func newIssueCreateCmd() *cobra.Command {
 			"description": description,
 			"metadata":    metadata,
 			"parent":      parent,
+			"deps":        depEdges,
 		}, *backendFlag)
 		return reportIssueTargetedOutcome(cmd, resp, dispatchErr, humanizeIssueCreate)
 	}
@@ -146,8 +151,25 @@ func newIssueCreateCmd() *cobra.Command {
 	// own Contract widening IssueInput).
 	cmd.Flags().Var(newMetadataFlag(&metadata), "metadata", "custom metadata key=value (repeatable, or comma-separated within one flag)")
 	cmd.Flags().StringVar(&parent, "parent", "", "parent issue id")
+	cmd.Flags().StringArrayVar(&deps, "dep", nil, "typed dependency TYPE:ID: the new issue depends on ID (repeatable); the backend declares its accepted types, and one that declares none refuses the create")
 	_ = cmd.MarkFlagRequired("title")
 	return cmd
+}
+
+// parseCreateDeps turns the repeatable --dep TYPE:ID values into the wire
+// edges of IssueInput.Deps. The split is at the first colon, so an id may
+// itself contain one; an empty type or id is invalid_argument.
+func parseCreateDeps(values []string) ([]schema.IssueDependency, error) {
+	var edges []schema.IssueDependency
+	for _, v := range values {
+		depType, id, ok := strings.Cut(v, ":")
+		depType, id = strings.TrimSpace(depType), strings.TrimSpace(id)
+		if !ok || depType == "" || id == "" {
+			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, fmt.Sprintf("--dep %q: want TYPE:ID", v))
+		}
+		edges = append(edges, schema.IssueDependency{ID: id, Type: depType})
+	}
+	return edges, nil
 }
 
 func newIssueCommentCmd() *cobra.Command {
