@@ -5,6 +5,7 @@
 #
 #   matrix-conduit-init [options]
 #   matrix-conduit-init [options] --reset <user>
+#   matrix-conduit-init [options] --check
 #
 # Options (a later flag wins; --user repeats and keeps its order, the first user is the admin):
 #   --homeserver URL        the homeserver's client-server base URL
@@ -16,6 +17,23 @@
 #                           kickstart -k of --label)
 #   --label LABEL           the Conduit launchd label the default restart command kicks
 #   --ready-timeout SECS    how long to wait for Conduit to answer after a restart (default 60)
+#   --unattended            when registering the admin, generate its password and discard it: it
+#                           is never printed, stored or logged. Registering the admin also deletes
+#                           the operator-login-issued marker (also after a database rebuild).
+#                           Affects registration only.
+#   --check                 read-only: exit 0 when every account exists and every non-admin
+#                           password file exists; otherwise exit 3 with one `account-missing:<user>`
+#                           or `password-file-missing:<user>` line per defect on stdout. Changes no
+#                           file, takes no lock and restarts nothing.
+#   --allow-non-tty         allow an ADMIN --reset when stdin is not a terminal (it refuses
+#                           otherwise: the new password is printed once and must reach a person)
+#
+# The operator-login-issued marker (an empty file next to --config-dir) is created when an ADMIN
+# --reset completes, and deleted when --unattended registers the admin.
+#
+# Lock: a bare run takes the mkdir lock (HERMES_MATRIX_LOCK_DIR, default
+# $XDG_STATE_HOME/hermes-matrix-init/lock; stale after 15 minutes) and refuses while it is held.
+# HERMES_MATRIX_LOCK_HELD=1 means the caller holds it: the script never takes it then.
 #
 # Secrets: none goes in argv (bodies go on curl's stdin, the bearer header in a curl config read
 # from a process substitution, and jq takes values from its environment), none in a store path,
@@ -38,6 +56,9 @@ restart_command=""
 label=""
 ready_timeout=60
 reset_user=""
+unattended=0
+check=0
+allow_non_tty=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -54,6 +75,18 @@ while [ "$#" -gt 0 ]; do
     --reset) reset_user="$2" ;;
     esac
     shift 2
+    ;;
+  --unattended)
+    unattended=1
+    shift
+    ;;
+  --check)
+    check=1
+    shift
+    ;;
+  --allow-non-tty)
+    allow_non_tty=1
+    shift
     ;;
   -h | --help)
     sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
@@ -81,7 +114,62 @@ fi
 admin_user="${users[0]}"
 token_file="$config_dir/registration-token"
 emergency_file="$config_dir/emergency-password"
+marker_file="$(dirname "$config_dir")/operator-login-issued"
 password_file() { printf '%s/%s.password' "$config_dir" "$1"; }
+
+[ "$check" = 0 ] || [ -z "$reset_user" ] || die "--check cannot be combined with --reset"
+
+# ---- --check: read-only, so it branches before every mutating step below (the lock, the
+# config dir, the state dir, leftover deletion and every restart). No temp file: curl writes the
+# body to stdout and the HTTP code follows it.
+if [ "$check" = 1 ]; then
+  missing_lines=()
+  for u in "${users[@]}"; do
+    resp="$(curl -sS --max-time 30 -o /dev/stdout -w '%{http_code}' \
+      "$homeserver/_matrix/client/v3/register/available?username=$u")" || die "cannot reach $homeserver"
+    code="${resp: -3}"
+    body="${resp%???}"
+    case "$code" in
+    200) missing_lines+=("account-missing:$u") ;;
+    400)
+      [ "$(jq -r '.errcode // empty' <<<"$body" 2>/dev/null || true)" = M_USER_IN_USE ] || die "cannot tell whether account $u exists (HTTP $code)"
+      if [ "$u" != "$admin_user" ] && [ ! -e "$(password_file "$u")" ]; then
+        missing_lines+=("password-file-missing:$u")
+      fi
+      ;;
+    *) die "cannot tell whether account $u exists (HTTP $code)" ;;
+    esac
+  done
+  if [ "${#missing_lines[@]}" -gt 0 ]; then
+    printf '%s\n' "${missing_lines[@]}"
+    exit 3
+  fi
+  exit 0
+fi
+
+# An admin reset prints the new password once: with no terminal nobody sees it, so refuse unless
+# the caller says it knows (--allow-non-tty). A non-admin reset writes a file and needs no TTY.
+if [ -n "$reset_user" ] && [ "$reset_user" = "$admin_user" ] && [ "$allow_non_tty" = 0 ] && [ ! -t 0 ]; then
+  die "--reset $reset_user is the admin: its new password is printed once and stdin is not a terminal; run it in a terminal or pass --allow-non-tty"
+fi
+
+# Lock: only the outermost entry takes it; HERMES_MATRIX_LOCK_HELD=1 says the caller holds it.
+lock_dir="${HERMES_MATRIX_LOCK_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/hermes-matrix-init/lock}"
+lock_taken=0
+if [ "${HERMES_MATRIX_LOCK_HELD:-}" != 1 ]; then
+  mkdir -p "$(dirname "$lock_dir")"
+  if ! mkdir "$lock_dir" 2>/dev/null; then
+    # stale after 15 minutes by mtime (macOS has no flock)
+    if [ -n "$(find "$lock_dir" -maxdepth 0 -mmin +15 2>/dev/null)" ]; then
+      rmdir "$lock_dir" 2>/dev/null || true
+      mkdir "$lock_dir" 2>/dev/null || die "another Matrix init holds the lock ($lock_dir)"
+    else
+      die "another Matrix init holds the lock ($lock_dir); try again when it is done"
+    fi
+  fi
+  lock_taken=1
+  trap 'rmdir "$lock_dir" 2>/dev/null' EXIT
+fi
 
 install -d -m 0700 "$config_dir"
 chmod 0700 "$config_dir"
@@ -195,6 +283,7 @@ emergency_open=0
 conduit_token=""
 conduit_room=""
 redact_pending=()
+marker_pending=0
 
 # Redact (best effort) the events still in redact_pending, in the admin room.
 redact_events() {
@@ -222,6 +311,9 @@ finish() {
     (restart_conduit) || status=1
   fi
   rm -rf "$work"
+  # a completed admin reset: an empty marker, no value
+  if [ "$status" = 0 ] && [ "$marker_pending" = 1 ]; then : >"$marker_file" || status=1; fi
+  if [ "$lock_taken" = 1 ]; then rmdir "$lock_dir" 2>/dev/null; fi
   exit "$status"
 }
 trap finish EXIT
@@ -287,6 +379,8 @@ if [ -n "$reset_user" ]; then
 
   if [ "$reset_user" = "$admin_user" ]; then
     printf '%s password (shown once, not stored anywhere): %s\n' "$reset_user" "$new_pw"
+    # the operator now holds a login: the exit trap records it once cleanup succeeded
+    marker_pending=1
   else
     write_secret "$(password_file "$reset_user")" "$new_pw"
     log "wrote $(password_file "$reset_user")"
@@ -323,7 +417,11 @@ for u in "${missing[@]}"; do
   if [ "$u" = "$admin_user" ]; then
     pw="$(new_password)"
     register "$u" "$pw" admin
-    printf '%s password (shown once, not stored anywhere): %s\n' "$u" "$pw"
+    if [ "$unattended" = 1 ]; then
+      rm -f "$marker_file"
+    else
+      printf '%s password (shown once, not stored anywhere): %s\n' "$u" "$pw"
+    fi
     pw=""
   else
     f="$(password_file "$u")"

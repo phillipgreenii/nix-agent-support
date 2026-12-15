@@ -142,6 +142,8 @@ fi
 EOF
 echo 'bash '"$T"'/lifecycle.sh' >>"$T/restart.sh"
 
+export HERMES_MATRIX_LOCK_DIR="$T/lock"
+unset HERMES_MATRIX_LOCK_HELD
 init() { # args... ; stdout captured by the caller
   "$INIT" --homeserver "$HS" --config-dir "$CFG" --restart-command "bash $T/restart.sh" --ready-timeout 60 "$@"
 }
@@ -304,7 +306,7 @@ ok "the command and reply events are redacted"
 ok "an existing session still works"
 
 echo "--- 5b. --reset of the first account: the password is printed once and written nowhere"
-out="$(init --reset alice)"
+out="$(init --reset alice --allow-non-tty </dev/null)"
 NEW_ALICE_PW="$(sed -nE 's/^alice password \(shown once, not stored anywhere\): (.+)$/\1/p' <<<"$out")"
 [ -n "$NEW_ALICE_PW" ] || fail "--reset alice printed no password: $out"
 [ -n "$(login_token alice "$NEW_ALICE_PW")" ] || fail "the printed password does not log in"
@@ -313,6 +315,15 @@ if grep -rF -- "$NEW_ALICE_PW" "$T" --exclude=out 2>/dev/null | grep -q .; then
   fail "a file under the throwaway root holds alice's new password"
 fi
 ok "alice's new password is in no file"
+[ -e "$T/config/operator-login-issued" ] || fail "a completed admin --reset left no operator-login-issued marker"
+ok "the admin --reset made the operator-login-issued marker"
+
+echo "--- 5b2. --check: read-only, exit 0 when every account and password file exists"
+RESTARTS_BEFORE="$(wc -l <"$RESTARTS")"
+init --check >"$T/check.out" || fail "--check failed on a complete setup: $(cat "$T/check.out")"
+[ -z "$(cat "$T/check.out")" ] || fail "--check printed output on a complete setup"
+[ "$(wc -l <"$RESTARTS")" = "$RESTARTS_BEFORE" ] || fail "--check restarted Conduit"
+ok "--check passes and restarts nothing"
 
 echo "--- 5c. hermes-matrix-init: the bot's token, the room, the invites, the restarts"
 HCFG="$T/config/hermes-matrix"
