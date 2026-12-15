@@ -223,8 +223,8 @@ func TestAddHumanAndUnclaim_commentFailureStillParksAndReleases(t *testing.T) {
 	if err := AddHumanAndUnclaim(context.Background(), fr, "zr-1", "note"); err != nil {
 		t.Fatalf("a failed comment must not fail the park: %v", err)
 	}
-	if !slices.Equal(fr.calls, []string{"comment", "update"}) {
-		t.Fatalf("calls = %v, want comment then update", fr.calls)
+	if !slices.Equal(fr.calls, []string{"comment", "update", "comment"}) {
+		t.Fatalf("calls = %v, want comment, update, then one comment retry", fr.calls)
 	}
 }
 

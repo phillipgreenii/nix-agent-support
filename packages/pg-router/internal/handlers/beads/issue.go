@@ -360,14 +360,24 @@ func addHumanAndUnclaim(ctx context.Context, r Runner, id, note string, guard []
 	if strings.TrimSpace(note) == "" {
 		note = DefaultParkNote
 	}
-	if err := Comment(ctx, r, id, note); err != nil {
-		slog.Error("park note not written; parking the bead anyway", "bead", id, "err", err)
+	noteErr := Comment(ctx, r, id, note)
+	if noteErr != nil {
+		slog.Error("park note not written; parking the bead anyway", "bead", id, "err", noteErr)
 	}
 	args := append([]string{"update", id, "--add-label", "human", "--remove-label", "escalated", "--status=open", "--assignee="}, guard...)
 	if _, err := r.Run(ctx, args...); err != nil {
 		slog.Error("park: add human and release failed; the bead keeps its claim",
 			"bead", id, "guarded", len(guard) > 0, "guard_stale", IsGuardStale(err), "err", err)
 		return fmt.Errorf("add-human-and-unclaim %s: %w", id, err)
+	}
+	if noteErr != nil {
+		// A bd store that was too slow for the first comment (the park is
+		// usually written under load) is often back by the time the update
+		// returned: one retry so a parked bead is not left without the note
+		// that says why, which session left it and where its worktree is.
+		if err := Comment(ctx, r, id, note); err != nil {
+			slog.Error("park note not written after the park either; the bead carries no explanation", "bead", id, "err", err)
+		}
 	}
 	return nil
 }
