@@ -7812,6 +7812,10 @@
                     ++ pkgs.lib.optional (
                       (phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system} or { }) ? pre-land-eval
                     ) phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system}.pre-land-eval
+                    # pg-reconcile-repo (data/pg-reconcile-repo.json): likewise a repo-base package.
+                    ++ pkgs.lib.optional (
+                      (phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system} or { }) ? pg-reconcile-repo
+                    ) phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system}.pg-reconcile-repo
                     ++ pkgs.lib.optional (pkgs ? pnwf) pkgs.pnwf
                     # pb (pg2-cjfpy.1): this repo's own overlay package (packages/pb).
                     ++ [ pkgs.pb ]
@@ -7832,6 +7836,8 @@
                       pkgs.pa-monitor
                       # data/pg-claude-code-recorder.json: this repo's own overlay package.
                       pkgs.pg-claude-code-recorder
+                      # data/pg-disk-reclaimer.json: this repo's own overlay package.
+                      pkgs.pg-disk-reclaimer
                       # No top-level bd/rtk overlay attr in THIS standalone flake --
                       # resolve them the same way pb-contract (above) already does.
                       (pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads)
