@@ -224,7 +224,7 @@ post-rebase-fix = [
 ]
 pre-merge-verify = [
   { run = ["sh", "-c", "exec pg-hooks run pre-land --only check --base \"$PG_GIT_LANDER_TARGET_TIP\""], timeout = "20m", skip_exit_codes = [13, 127] },
-  { run = ["pre-land-eval", ".", "HEAD"], timeout = "25m", retry_guard = ["sh", "-c", "! pgrep -f 'nix[ ](build|flake|eval)' >/dev/null"] },
+  { run = ["pre-land-eval", ".", "HEAD"], timeout = "25m", retry_guard = ["sh", "-c", "! pgrep -f '^(/[^ ]*/)?nix (build|flake|eval)' >/dev/null"] },
 ]
 ```
 
