@@ -1,8 +1,9 @@
 # pg-connector typed issue dependencies: design
 
-**Status**: Draft, awaiting operator review. Nothing here is decided, implemented or decomposed.
-Every item under "Open decisions" is the operator's to answer, and the answers MAY change the
-design. This draft was written by an agent from the code and documents named in section 1.
+**Status**: Approved. The operator approved the design on 2026-12-14 (Phillip, verbatim: "D6: yes
+to all."), choosing the recommended option for each decision in section 13. This file does not
+start implementation; a decomposition of the design exists separately. The design was written by
+an agent from the code and documents named in section 1.
 **Date**: 2026-12-09
 
 Like the other files under `docs/superpowers/specs/`, this file is an extraction source, not a
@@ -331,15 +332,16 @@ not an issue, and the PR relation has no tracker to own it. The attention-evalua
 leaves open whether bead dependencies should be a third `DependencySource`; that, if wanted, is a
 read adapter over `deps` and is a later pg-desk decision, not part of this capability.
 
-## 13. Open decisions
+## 13. Decisions
 
-Each has a recommendation above; all are the operator's.
+The operator approved the design and chose the recommended option for each decision (Phillip,
+2026-12-14, verbatim: "D6: yes to all.").
 
-1. **Approve or change the model and ops** (sections 3 to 5): reserved portable `blocks` plus
-   backend-native types (recommended), separate `dep_add` / `dep_remove` ops (recommended), refusal
-   by absence with `unknown_op` winning the aggregate (recommended).
-2. **Phasing:** beads first, Jira deferred until the origin tool's link support is established
-   (recommended), versus holding everything for both backends.
-3. **Parent** stays outside the write model (recommended), versus folding it in.
-4. **Deferral write** as its own bead (recommended), versus inside this capability.
-5. **Hand-to-human:** confirm the intended meaning (section 10).
+1. **Model and ops** (sections 3 to 5): decided. Reserved portable `blocks` plus backend-native
+   types, separate `dep_add` / `dep_remove` ops, refusal by absence with `unknown_op` winning the
+   aggregate.
+2. **Phasing:** decided. Beads first; Jira is deferred until the origin tool's link support is
+   established (gated on that support).
+3. **Parent:** decided. It stays outside the dependency write model.
+4. **Deferral write:** decided. It is its own bead, not part of this capability.
+5. **Hand-to-human:** decided. It stays label-based (section 10).
