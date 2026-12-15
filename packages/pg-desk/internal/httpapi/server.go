@@ -554,7 +554,18 @@ func readyGate(ctx context.Context, st *store.Store, next http.Handler) http.Han
 
 func dashboardHandler(ctx context.Context, st *store.Store, cfg *config.Config) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		payload, err := BuildPayload(ctx, st, cfg, nowUTC())
+		// The build follows the request (a client that gave up) and the
+		// server (shutdown): it stops at its next store read when either ends.
+		buildCtx, cancel := context.WithCancel(r.Context())
+		defer cancel()
+		stop := context.AfterFunc(ctx, cancel)
+		defer stop()
+		if ctx.Err() != nil {
+			// AfterFunc runs cancel on its own goroutine; cancel here so an
+			// already-ended server context stops the build deterministically.
+			cancel()
+		}
+		payload, err := BuildPayload(buildCtx, st, cfg, nowUTC()) //nolint:contextcheck // buildCtx derives from the request context and the server context
 		if err != nil {
 			http.Error(w, `{"error":"store read failed"}`, http.StatusInternalServerError)
 			return

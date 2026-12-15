@@ -675,3 +675,31 @@ func hideForTest(t *testing.T, s *store.Store, id, reason, at string) {
 		t.Fatalf("SetAnnotation: %v", err)
 	}
 }
+
+func TestDashboardHandler_StopsWhenRequestCancelled(t *testing.T) {
+	s := store.OpenForTest(t)
+	h := dashboardHandler(context.Background(), s, testConfig())
+	reqCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequestWithContext(reqCtx, http.MethodGet, "/api/v1/dashboard", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	if got := strings.TrimSpace(rec.Body.String()); got != `{"error":"store read failed"}` {
+		t.Fatalf("body = %q", got)
+	}
+}
+
+func TestDashboardHandler_StopsWhenServerContextCancelled(t *testing.T) {
+	s := store.OpenForTest(t)
+	srvCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	h := dashboardHandler(srvCtx, s, testConfig())
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/dashboard", nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+}
