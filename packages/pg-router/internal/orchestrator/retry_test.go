@@ -568,3 +568,40 @@ func TestOffer_RetryCountSurvivesQueueRestart(t *testing.T) {
 		t.Fatalf("attempt at the cap after restart = %+v, want accept (no further retry)", got)
 	}
 }
+
+// fakeDispatchRefusedObserver records every OnDispatchRefused call.
+type fakeDispatchRefusedObserver struct {
+	calls []struct{ evtType, role string }
+}
+
+func (f *fakeDispatchRefusedObserver) OnDispatchRefused(evtType, listenerID string) {
+	f.calls = append(f.calls, struct{ evtType, role string }{evtType, listenerID})
+}
+
+// A dispatch that ended on a refused work-item lookup is its own outcome: the
+// refused observer is told once and the failed-dispatch observer is not, while an
+// ordinary deterministic failure still reaches only the failed one.
+func TestOffer_RefusedLookupIsNotAFailedDispatch(t *testing.T) {
+	refusal := &wireclient.ExitError{Role: "desk-pr", Code: 30, Detail: "pg-pr-change: the decider's work-item lookup was refused and a retry cannot clear it (stage=decide, class=decide_partial): param \"pr_number\" value \"7\" does not match [0-9]{4,9}"}
+	o := newOrch(fastCfg(t), testQuerySet(nil, nil))
+	o.Handler = &seqHandler{errs: []error{refusal}}
+	fobs, robs := &fakeDispatchFailedObserver{}, &fakeDispatchRefusedObserver{}
+	o.DispatchFailedObserver = fobs
+	o.DispatchRefusedObserver = robs
+	role := roles.Role{Name: "desk-pr", Binds: []string{"pr.changed"}}
+	l := o.NewListener(context.Background(), role)
+	l.Offer(eventqueue.Offering{ID: "dsp", Event: retryEvent("e1")})
+	if len(fobs.calls) != 0 {
+		t.Fatalf("refused lookup counted as failed dispatch: %+v", fobs.calls)
+	}
+	if len(robs.calls) != 1 || robs.calls[0].evtType != "pr.changed" || robs.calls[0].role != "desk-pr" {
+		t.Fatalf("refused calls = %+v, want one {pr.changed desk-pr}", robs.calls)
+	}
+
+	o.Handler = &seqHandler{errs: []error{&wireclient.ExitError{Role: "desk-pr", Code: 1, Detail: "invalid_argument: bad PR id"}}}
+	l2 := o.NewListener(context.Background(), role)
+	l2.Offer(eventqueue.Offering{ID: "dsp", Event: retryEvent("e2")})
+	if len(fobs.calls) != 1 || len(robs.calls) != 1 {
+		t.Fatalf("ordinary failure: failed=%d refused=%d, want 1 and 1", len(fobs.calls), len(robs.calls))
+	}
+}

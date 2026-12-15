@@ -173,6 +173,10 @@ type Orchestrator struct {
 	// captured by NewListener like the observers above. cmd/pg-router's
 	// bootCore wires the metrics.Emitter in here.
 	DispatchFailedObserver DispatchFailedObserver
+	// DispatchRefusedObserver is notified, instead of DispatchFailedObserver, once
+	// per dispatch that ended on a refused work-item lookup (see
+	// LookupRefusedSentinel). nil disables it; captured by NewListener.
+	DispatchRefusedObserver DispatchRefusedObserver
 	// DispatchLevelObserver snapshots resource levels at dispatch start and
 	// books the finished dispatch against them (see retry.go). nil disables it;
 	// captured by NewListener like the observers above. cmd/pg-router's bootCore

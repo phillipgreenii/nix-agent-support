@@ -208,6 +208,11 @@ const (
 	// attempt. Both labels are bounded: type by the configured bindings, role by
 	// the configured roles (DEC-OBS-5).
 	MetricDispatchFailed = "pg_router_dispatch_failed"
+	// MetricDispatchRefused counts each dispatch that ended on a refused
+	// work-item lookup (the connector refused the entity's own parameter), per
+	// event type and role. It is its own outcome: such a dispatch is NOT counted in
+	// MetricDispatchFailed, so it cannot fire pg-router-pr-dispatch-failed.
+	MetricDispatchRefused = "pg_router_dispatch_refused"
 	// MetricLiveness reports 1 while the daemon's last tick is within its
 	// liveness window, else 0. Registered ONLY when New is given WithLiveness
 	// (daemon-mode only — Task 3.3 binding decision: drain-and-exit never
@@ -553,6 +558,7 @@ type Emitter struct {
 	dispatchRetries  metric.Int64Counter
 	dispatchRedrives metric.Int64Counter
 	dispatchFailed   metric.Int64Counter
+	dispatchRefused  metric.Int64Counter
 	dispatchLatency  metric.Float64Histogram
 	queueWait        metric.Float64Histogram
 	run              metric.Float64Histogram
@@ -1018,6 +1024,14 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 	if err != nil {
 		return nil, err
 	}
+	dispatchRefused, err := m.Int64Counter(
+		MetricDispatchRefused,
+		metric.WithUnit("{dispatch}"),
+		metric.WithDescription("dispatches that ended on a refused work-item lookup (a standing refusal no retry clears, not a failed dispatch), per event type and role"),
+	)
+	if err != nil {
+		return nil, err
+	}
 	dispatchLatency, err := m.Float64Histogram(
 		MetricDispatchLatency,
 		metric.WithUnit("ms"),
@@ -1334,6 +1348,7 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 	e.dispatchRetries = dispatchRetries
 	e.dispatchRedrives = dispatchRedrives
 	e.dispatchFailed = dispatchFailed
+	e.dispatchRefused = dispatchRefused
 	e.dispatchLatency = dispatchLatency
 	e.queueWait = queueWait
 	e.run = run
@@ -1819,6 +1834,16 @@ func (e *Emitter) OnDispatchFailed(evtType, listenerID string) {
 
 func (e *Emitter) recordDispatchFailed(evtType, listenerID string) {
 	e.dispatchFailed.Add(context.Background(), 1, metric.WithAttributes(
+		attribute.String("type", evtType),
+		attribute.String("role", listenerID),
+	))
+}
+
+// OnDispatchRefused implements orchestrator.DispatchRefusedObserver: a dispatch
+// ended on a refused work-item lookup, which is counted here and not in the
+// failed-dispatch series.
+func (e *Emitter) OnDispatchRefused(evtType, listenerID string) {
+	e.dispatchRefused.Add(context.Background(), 1, metric.WithAttributes(
 		attribute.String("type", evtType),
 		attribute.String("role", listenerID),
 	))

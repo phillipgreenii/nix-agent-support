@@ -1787,3 +1787,19 @@ func TestOnExpiredPendingCountsPerRoleAndType(t *testing.T) {
 		t.Fatalf("review/pr.changed = %d, want 1", got)
 	}
 }
+
+// pg_router_dispatch_refused_total{type,role} counts a dispatch that ended on a
+// refused work-item lookup and leaves pg_router_dispatch_failed_total untouched.
+func TestDispatchRefusedSeriesIsSeparateFromFailed(t *testing.T) {
+	h := newHarness(t)
+	h.emitter.OnDispatchRefused("pr.changed", "pr-role")
+	h.emitter.OnDispatchRefused("pr.changed", "pr-role")
+	rm := h.collect(t)
+	if findMetricOK(rm, MetricDispatchFailed) {
+		t.Fatalf("%s present after only refusals, want absent", MetricDispatchFailed)
+	}
+	dr := findMetric(t, rm, MetricDispatchRefused)
+	if got := sumForBoth(dr, "type", "pr.changed", "role", "pr-role"); got != 2 {
+		t.Fatalf("dispatch_refused[pr.changed,pr-role] = %d, want 2", got)
+	}
+}

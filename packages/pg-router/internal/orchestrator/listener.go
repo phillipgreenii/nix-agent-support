@@ -241,6 +241,9 @@ type roleListener struct {
 	// failedObs is notified of a dispatch that ended failed (not re-run),
 	// captured at construction like the observers above; nil disables it.
 	failedObs DispatchFailedObserver
+	// refusedObs is notified of a dispatch that ended on a refused work-item
+	// lookup instead of failedObs; nil disables it.
+	refusedObs DispatchRefusedObserver
 	// levelObs snapshots levels at dispatch start and books the outcome against
 	// them, captured at construction like the observers above; nil disables it.
 	levelObs DispatchLevelObserver
@@ -295,6 +298,7 @@ func (o *Orchestrator) NewListener(ctx context.Context, role roles.Role) eventqu
 		handlerFailureObs: o.HandlerFailureObserver,
 		retryObs:          o.DispatchRetryObserver,
 		failedObs:         o.DispatchFailedObserver,
+		refusedObs:        o.DispatchRefusedObserver,
 		levelObs:          o.DispatchLevelObserver,
 		progressObs:       o.RoleProgressObserver,
 		skippedObs:        o.SkippedObserver,
@@ -703,7 +707,13 @@ func (l *roleListener) Offer(o eventqueue.Offering) eventqueue.OfferResult {
 	// redriven (ADR 0121): then it is not the last generation, so it is neither
 	// counted as a failed dispatch nor recorded as a dead letter.
 	redriven := err != nil && l.redrive(evt, err)
-	if err != nil && !redriven && l.failedObs != nil {
+	if err != nil && !redriven && isLookupRefused(err) {
+		// A refused work-item lookup is a standing refusal, not a failed dispatch:
+		// it has its own series and never reaches the dispatch-failed one.
+		if l.refusedObs != nil {
+			l.refusedObs.OnDispatchRefused(evt.Type, l.role.Name)
+		}
+	} else if err != nil && !redriven && l.failedObs != nil {
 		// The dispatch ended failed: no re-run follows (shouldRetry said no above).
 		l.failedObs.OnDispatchFailed(evt.Type, l.role.Name)
 	}

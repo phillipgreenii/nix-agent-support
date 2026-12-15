@@ -286,6 +286,9 @@ func BootCore(ctx context.Context, cfg config.Config, o *orchestrator.Orchestrat
 	o.DispatchRedriveObserver = emitter
 	// pg_router_dispatch_failed_total{type,role}: a dispatch that ended failed.
 	o.DispatchFailedObserver = emitter
+	// pg_router_dispatch_refused_total{type,role}: a dispatch that ended on a
+	// refused work-item lookup, kept out of the failed series.
+	o.DispatchRefusedObserver = emitter
 	// pg_router_dispatch_at_level_{,seconds_}total{role,resource,level[,outcome]}.
 	o.DispatchLevelObserver = emitter
 	// pg_router_role_{last_progress_age_seconds,unsuccessful_since_progress,

@@ -252,6 +252,11 @@ terminal `pr.changed` dispatch failure after retries. It is deliberately NOT reg
 `alerting/tests/pg-router-pr-dispatch-failed.test.yaml`. Action: check the pg-decider
 work-item lookup backend (beads dolt health) and host load.
 
+A dispatch that ended on a refused work-item lookup (the connector refused the PR number as not matching the lookup's pattern; nothing was written and no retry can clear it) is its own outcome:
+the router counts it in `pg_router_dispatch_refused_total{type,role}` and not in
+`pg_router_dispatch_failed_total`, so it never feeds this alert nor the issue.changed one
+(operator ruling, Phillip, 2026-12-14: "D1: yes", stop counting a refused lookup as a failed pr-change dispatch).
+
 ### `DEC-OBS-4` — a source is persistently failing when it has not succeeded for max(3 x its period, 30m); a pause is not a failure <!-- uuid: 91571075-a2d2-4e39-8e31-4ce6e7f020c9 -->
 
 **Decided** (operator approval, Phillip, 2026-10-05; bead `pg2-tv11a`). The core exports two gauges per

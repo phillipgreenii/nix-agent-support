@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -54,6 +55,27 @@ type RedriveQueue interface {
 // pg_router_dispatch_failed_total{type,role}. nil disables the notification.
 type DispatchFailedObserver interface {
 	OnDispatchFailed(evtType, listenerID string)
+}
+
+// LookupRefusedSentinel is the text the pg-pr-change composed command puts in
+// its failure line when the decider's work-item lookup was refused by the
+// connector (a parameter that does not match the lookup's pattern). The router
+// tells that standing refusal from a dispatch failure by this text.
+const LookupRefusedSentinel = "work-item lookup was refused"
+
+// isLookupRefused reports whether a handler error carries LookupRefusedSentinel.
+func isLookupRefused(err error) bool {
+	return err != nil && strings.Contains(err.Error(), LookupRefusedSentinel)
+}
+
+// DispatchRefusedObserver is notified once per dispatch that ended because the
+// work-item lookup refused the entity's own parameters (a standing refusal,
+// not a failed dispatch: nothing was written and no retry can clear it). Such a
+// dispatch is NOT reported to DispatchFailedObserver, so it never feeds the
+// dispatch-failed alerts. The production implementation is metrics.Emitter's
+// pg_router_dispatch_refused_total{type,role}. nil disables the notification.
+type DispatchRefusedObserver interface {
+	OnDispatchRefused(evtType, listenerID string)
 }
 
 // DispatchLevelObserver measures work against the resource levels it started

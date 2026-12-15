@@ -16,4 +16,4 @@ sum by (type, role) (increase(pg_router_dispatch_failed_total{type="pr.changed"}
 
 ## Resolution
 
-The first failure of a role after a pg-router restart is not counted (increase() takes a new series' first sample as its baseline).
+The first failure of a role after a pg-router restart is not counted (increase() takes a new series' first sample as its baseline). A refused work-item lookup is not counted here, it ends as its own outcome in pg_router_dispatch_refused_total{type,role} and is not a failed dispatch.
