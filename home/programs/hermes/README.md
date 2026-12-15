@@ -32,7 +32,16 @@ hermes-dashboard-init-auth
 launchctl kickstart gui/$(id -u)/com.phillipg.hermes-dashboard
 ```
 
-To rotate, remove both files yourself and run the command again.
+Unattended and rotation modes (no prompt, the password is never printed):
+
+- `hermes-dashboard-init-auth --check` reports which credential file is missing and exits 0 (both
+  present) or 3; it changes nothing.
+- `hermes-dashboard-init-auth --unattended` generates a random password, writes the hash, the
+  session secret and the plaintext password to `dashboard-password` (mode 0600, next to the hash
+  file), and prints only that file's path. It never overwrites: both files present is a no-op;
+  partial state is refused.
+- `hermes-dashboard-init-auth --rotate` replaces the password and the hash (atomically, 0600) and
+  prints only the password file's path; restart the dashboard afterwards with the `kickstart` above.
 
 ### While the files are missing
 
@@ -52,7 +61,7 @@ once, allow for the session, always allow, deny, and deny with instructions.
 
 `test-hermes-hm-launchd` (eval cases and the wrapper under `env -i` with files absent, one present
 and both present), `test-hermes-dashboard-init` (the real plugin verifier accepts the password;
-modes; no overwrite). Opt-in, outside `checks`: `nix build --no-link .#integration-checks.hermes-dashboard-login`
+modes; no overwrite; `--check`, `--unattended` and `--rotate`, including that no password reaches stdout or stderr). Opt-in, outside `checks`: `nix build --no-link .#integration-checks.hermes-dashboard-login`
 boots the real dashboard with a non-loopback public URL and the login, and
 `.#integration-checks.hermes-dashboard-chat-probe` additionally drives the Chat tab against a
 scripted model and prints what it saw (it never fails).

@@ -48,4 +48,91 @@ assert r.returncode != 0 and not os.path.exists(secret_file), "created a file ne
 os.remove(hash_file)
 assert run("\n").returncode != 0, "accepted an empty password"
 assert not os.path.exists(hash_file) and not os.path.exists(secret_file)
+
+# ---- --check, --unattended, --rotate -------------------------------------------------------
+pw_file = os.path.join(os.path.dirname(hash_file), "dashboard-password")
+
+
+def snapshot():
+    out = {}
+    for d, _, fs in os.walk(os.path.dirname(hash_file)):
+        for f in fs:
+            p = os.path.join(d, f)
+            out[p] = (open(p).read(), os.stat(p).st_mtime_ns, stat.S_IMODE(os.stat(p).st_mode))
+    return out
+
+
+def mode(p):
+    return stat.S_IMODE(os.stat(p).st_mode)
+
+
+def no_leak(r, *secrets_):
+    for s in secrets_:
+        assert s not in r.stdout + r.stderr, "a password reached stdout or stderr"
+
+
+def runf(*flags):
+    return subprocess.run([cmd, *flags], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+
+
+# --check on an empty state: exit 3, names both files, creates nothing
+snap = snapshot()
+r = runf("--check")
+assert r.returncode == 3 and "missing:hash-file" in r.stdout and "missing:secret-file" in r.stdout, (r.returncode, r.stdout)
+assert snap == snapshot() == {}, "--check created something"
+
+# --unattended creates all three files 0600, reports the path, never prints the password
+r = runf("--unattended")
+assert r.returncode == 0, r.stderr
+assert pw_file in r.stdout, "the password file path is not reported"
+for p in (hash_file, secret_file, pw_file):
+    assert mode(p) == 0o600, "%s has mode %o" % (p, mode(p))
+gen = open(pw_file).read().strip()
+assert len(gen) >= 24 and gen not in ("admin", "password", "hermes"), "weak or fixed password"
+no_leak(r, gen)
+assert _verify_password(gen, open(hash_file).read().strip()), "the plugin does not accept the generated password"
+
+# --check is read-only and reports success
+snap = snapshot()
+r = runf("--check")
+assert r.returncode == 0, (r.returncode, r.stdout)
+no_leak(r, gen)
+assert snap == snapshot(), "--check changed a file"
+
+# --unattended never overwrites: with everything present it is a no-op (exit 0); partial state refuses
+r = runf("--unattended")
+assert r.returncode == 0 and snap == snapshot(), "--unattended touched existing files"
+no_leak(r, gen)
+os.remove(secret_file)
+snap = snapshot()
+r = runf("--unattended")
+assert r.returncode != 0 and "refusing to overwrite" in r.stderr and snap == snapshot(), (r.returncode, r.stderr)
+no_leak(r, gen)
+r = runf("--check")
+assert r.returncode == 3 and "missing:secret-file" in r.stdout
+
+# --rotate replaces the password and the hash, keeps 0600, recreates the missing secret, never prints it
+r = runf("--rotate")
+assert r.returncode == 0, r.stderr
+new = open(pw_file).read().strip()
+assert new != gen and len(new) >= 24, "the password was not replaced"
+no_leak(r, gen, new)
+assert pw_file in r.stdout
+h = open(hash_file).read().strip()
+assert _verify_password(new, h) and not _verify_password(gen, h), "the hash does not match the new password only"
+for p in (hash_file, secret_file, pw_file):
+    assert mode(p) == 0o600, "%s has mode %o after --rotate" % (p, mode(p))
+leftovers = [f for f in os.listdir(os.path.dirname(hash_file)) if f.endswith(".tmp")]
+assert not leftovers, leftovers
+secret_before = open(secret_file).read()
+assert runf("--rotate").returncode == 0 and open(secret_file).read() == secret_before, "--rotate changed the session secret"
+
+# the password never appears in the argument list of the command: flags carry no value
+assert "--password" not in " ".join(sys.argv), "a password was passed in argv"
+
+# --rotate with no credentials at all refuses
+for p in (hash_file, secret_file, pw_file):
+    os.remove(p)
+r = runf("--rotate")
+assert r.returncode != 0 and not os.path.exists(hash_file), (r.returncode, r.stderr)
 print("dashboard login files ok")
