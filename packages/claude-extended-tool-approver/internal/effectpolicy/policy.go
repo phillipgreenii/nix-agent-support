@@ -16,6 +16,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hooktypes"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pathspec"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/secretpath"
@@ -1626,6 +1627,17 @@ func judgeRead(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
 func judgeWrite(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
 	if ctx.PathEval.IsDenyWrite(e.Path) {
 		return Finding{Verdict: Forbidden, Reason: "path is denyWrite"}, true
+	}
+	// A write to one of the standard device sinks (/dev/null, /dev/stdout,
+	// /dev/stderr, /dev/tty, /dev/fd/N) carries no data anywhere, exactly as
+	// the effect graph already treats a shell redirect to one
+	// (hooktypes.IsSafeRedirectTarget). General rule keyed on the literal
+	// path, so `curl -o /dev/null` and any other operand-form write agree
+	// with `> /dev/null`. A runtime expansion never reaches here (Judge
+	// returns Unknown for e.Dynamic first) and a lookalike such as
+	// /dev/nullx does not match.
+	if hooktypes.IsSafeRedirectTarget(e.Path) {
+		return Finding{Verdict: Permitted, Reason: "standard device sink " + e.Path}, true
 	}
 	abs := resolvePathAccessAbs(ctx.PathEval, e.Path)
 	// P5 (tc-o14i5.3.9): a non-git-verb write into the resolved git dir,
