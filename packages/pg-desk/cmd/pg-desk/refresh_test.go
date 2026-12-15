@@ -790,3 +790,38 @@ func TestRefreshOfAnUnchangedIssueTwiceAppendsNoRowAndKeepsTheVersion(t *testing
 		}
 	}
 }
+
+// A work item stored open and unclaimed, then claimed and closed at the
+// source, shows as closed and claimed in a linking entity's links once
+// `issue refresh` has re-hydrated it: a link carries no copy of the target's
+// state, it is read from the target's stored snapshot at show time.
+func TestRefreshOfAClosedAndClaimedIssueIsReflectedInTheLinksOfItsLinker(t *testing.T) {
+	f := newRefreshFixture(t)
+	ctx := context.Background()
+	stale := `{"issue_show":{"id":"bd-w","title":"work item","state":"open","assignee":""}}`
+	for _, e := range [][2]string{{"bd-p", `{}`}, {"bd-w", stale}} {
+		if _, err := f.seed.WriteEntityWithLog(ctx, store.Entity{Repo: "o/r", EntityType: "issue", EntityID: e[0], Facts: e[1], AsOf: "2026-09-01T00:00:00Z"},
+			0, []string{"created"}, "sync", "2026-09-01T00:00:00Z"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.seed.AddExternalXref(ctx, store.XrefLink{
+		Repo: "o/r", FromType: "issue", FromID: "bd-p", ToType: "issue", ToID: "bd-w",
+		Relation: "work", FirstSeen: "2026-09-01T00:00:00Z", LastConfirmed: "2026-09-01T00:00:00Z", Actor: "operator", ActedAt: "2026-09-01T00:00:00Z",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	before := linksByID(t, "issue", "bd-p")["bd-w"]
+	if before["state"] != "open" || before["assignee"] != "" {
+		t.Fatalf("link before refresh = %v, want open and unassigned", before)
+	}
+
+	f.write("show-bd-w.json", `{"protocolVersion":1,"schemaVersion":4,"result":{"id":"bd-w","title":"work item","owner":"me","assignee":"pool","issue_type":"task","state":"closed","updated_at":"2026-12-11T22:05:59Z","as_of":"2026-12-14T20:00:35Z"}}`)
+	if _, err := runRefreshCmd(t, "issue", "bd-w"); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	after := linksByID(t, "issue", "bd-p")["bd-w"]
+	if after["state"] != "closed" || after["assignee"] != "pool" {
+		t.Errorf("link after refresh = %v, want closed and assigned to pool", after)
+	}
+}

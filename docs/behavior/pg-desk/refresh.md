@@ -41,6 +41,7 @@ written)`.
   stored `backend` is NULL it resolves the backend from the configured watched queries; an id served by
   watched queries of two different backends is a `doctor` gate (see
   [`operator-commands.md`](operator-commands.md), "doctor").
+- A link in another entity's `links[]` carries no copy of the linked entity's state or assignee: they are read from the linked entity's stored snapshot when the view is built, so a successful refresh of an `issue` that was closed or claimed at the source is reflected in every linking entity's links at once. Until then (nothing refreshes an unwatched issue on its own), and after a refresh that exits `5` or `3`, the links show the previous snapshot.
 - Every call, whatever its outcome, is counted in the store's `meta` hydration totals and
   per-entity degraded set, exactly like a hydration made by `changes`.
 
