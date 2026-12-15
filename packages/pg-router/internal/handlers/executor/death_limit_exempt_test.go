@@ -142,8 +142,8 @@ func TestDeathOnOtherCause_triagerIsStillParkedHuman(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := runTriagerDeath(t, tc.state, tc.live, tc.lines...)
-			if out.err == nil || out.err.Error() != triBead+": session exited before completing" {
-				t.Fatalf("the failure text must be unchanged; err=%v", out.err)
+			if out.err == nil || !strings.HasPrefix(out.err.Error(), triBead+": session exited before completing (signature=") {
+				t.Fatalf("the failure text must keep its prefix and name the exit cause; err=%v", out.err)
 			}
 			if !dtest.HasUpdate(out.bd, "update "+triBead+" --add-label human --remove-label escalated --status=open --assignee=") {
 				t.Errorf("on_failure=add-human must apply in one update; updates=%v", out.bd.Updates)

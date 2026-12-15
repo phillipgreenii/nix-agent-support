@@ -99,7 +99,7 @@ func TestDispatch_unexplainedDeath_logsUsageLimitReading(t *testing.T) {
 			_, err := (ccpoolExecutor{}).Dispatch(context.Background(), d, deps)
 			elapsed := time.Since(start)
 
-			if err == nil || err.Error() != "bead-1: session exited before completing" {
+			if err == nil || !strings.HasPrefix(err.Error(), "bead-1: session exited before completing (signature=") {
 				t.Errorf("the failure must be unchanged; err=%v", err)
 			}
 			if elapsed > deathUsageLimitTimeout+3*time.Second {

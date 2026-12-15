@@ -1924,7 +1924,35 @@ func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reaso
 	if derr != nil {
 		r.deathReleaseFailed(d, name, derr)
 	}
-	return &sessionDied{beadID: d.Item.ID, reason: reason, releaseErr: derr, exempt: exempt, signature: sig.Signature}
+	return &sessionDied{beadID: d.Item.ID, reason: reason, releaseErr: derr, exempt: exempt, signature: sig.Signature, cause: r.exitCause(sig.Signature)}
+}
+
+// exitCause renders the exit facts the handler observed as one short string for
+// the failure text, so a dead session can be classified from the dispatch log
+// alone: the failure signature, ccpool's recorded close reason and the last
+// observed row state.
+func (r *ccpoolRun) exitCause(sig failsig.Signature) string {
+	r.sigMu.Lock()
+	ex := r.exit
+	r.sigMu.Unlock()
+	return formatExitCause(sig, ex)
+}
+
+// formatExitCause is exitCause's pure rendering.
+func formatExitCause(sig failsig.Signature, ex failsig.ExitFacts) string {
+	reason := ex.CloseReason
+	if reason == "" {
+		reason = "none"
+	}
+	row := "not-observed"
+	switch {
+	case !ex.Observed:
+	case !ex.Present:
+		row = "absent"
+	default:
+		row = fmt.Sprintf("%s/live=%t", ex.State, ex.Live)
+	}
+	return fmt.Sprintf("signature=%s close_reason=%s last_row=%s", sig, reason, row)
 }
 
 // deathReleaseKind is the eventlog kind of a dead session's claim release that
@@ -1971,11 +1999,17 @@ type sessionDied struct {
 	// on_failure, and the error text carries UsageLimitEndSentinel.
 	exempt    bool
 	signature failsig.Signature
+	// cause is the exit facts (exitCause), appended to the failure text of a
+	// non-exempt death; the text keeps its "<bead>: <reason>" prefix.
+	cause string
 }
 
 func (e *sessionDied) Error() string {
 	if e.exempt {
 		return fmt.Sprintf("%s: %s before completing (%s; claim released, no human added)", e.beadID, UsageLimitEndSentinel, e.signature)
+	}
+	if e.cause != "" {
+		return fmt.Sprintf("%s: %s (%s)", e.beadID, e.reason, e.cause)
 	}
 	return fmt.Sprintf("%s: %s", e.beadID, e.reason)
 }

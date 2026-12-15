@@ -78,8 +78,8 @@ func TestDispatch_deathReleasesClaim(t *testing.T) {
 			deps.GitOpener = (&dtest.NoopGitOpener{}).Open
 
 			res, err := (ccpoolExecutor{}).Dispatch(context.Background(), d, deps)
-			if err == nil || err.Error() != "bead-1: session exited before completing" {
-				t.Fatalf("the failure text must be unchanged; err=%v", err)
+			if err == nil || !strings.HasPrefix(err.Error(), "bead-1: session exited before completing (signature=") {
+				t.Fatalf("the failure text must keep its prefix and name the exit cause; err=%v", err)
 			}
 			if !dtest.HasUpdate(bd, tc.wantBD) {
 				t.Errorf("the dead session's claim must be released in one update %q; updates=%v", tc.wantBD, bd.Updates)
@@ -153,8 +153,8 @@ func TestDispatch_deathReleaseFailureIsSurfaced(t *testing.T) {
 	}
 
 	res, err := (ccpoolExecutor{}).Dispatch(context.Background(), d, run.deps)
-	if err == nil || err.Error() != "bead-1: session exited before completing" {
-		t.Fatalf("the failure text must be unchanged; err=%v", err)
+	if err == nil || !strings.HasPrefix(err.Error(), "bead-1: session exited before completing (signature=") {
+		t.Fatalf("the failure text must keep its prefix and name the exit cause; err=%v", err)
 	}
 	if len(res.Actions) != 0 {
 		t.Errorf("a release bd refused wrote nothing, so no verb may be reported; got %v", verbsOf(res))
