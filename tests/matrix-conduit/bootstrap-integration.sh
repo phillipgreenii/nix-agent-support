@@ -430,6 +430,7 @@ grep -q 'access-token: present' <<<"$st" || fail "--status does not report the a
 grep -q 'registration-token' <<<"$st" || fail "--status does not report a leftover registration-token: $st"
 grep -q 'MATRIX_ACCESS_TOKEN' <<<"$st" || fail "--status does not report the MATRIX_* key: $st"
 grep -q 'resolves' <<<"$st" || fail "--status does not report the alias: $st"
+grep -qx '  alice: exists' <<<"$st" || fail "--status does not report the account lines: $st"
 [ -e "$TOKEN_FILE" ] || fail "--status deleted the leftover file"
 rm -f "$TOKEN_FILE" "$HHOME/.env"
 ok "--status is read-only and prints no values"
@@ -470,6 +471,32 @@ grep -qx "@third:$SERVER_NAME join" <<<"$mem" || fail "the third member is not i
 ALICE_PW="$(alice_pw_from "$(cat "$T/hinit.out")")"
 [ -n "$ALICE_PW" ] || fail "the admin was not re-registered (no password printed)"
 ok "accounts re-registered, access-token and home-room rewritten"
+
+echo "--- 5h. hermes-matrix-init --check: read-only, joins no room, a member who left is healthy"
+c_before="$(snap)"
+g_before="$(wc -l <"$GWR")"
+n_before="$(wc -l <"$RESTARTS")"
+hinit --check >"$T/hcheck.out" 2>"$T/hcheck.err" || fail "--check failed on a healthy setup: $(cat "$T/hcheck.out" "$T/hcheck.err")"
+[ ! -s "$T/hcheck.out" ] || fail "--check printed output on a healthy setup: $(cat "$T/hcheck.out")"
+[ "$(snap)" = "$c_before" ] || fail "--check changed a file"
+[ "$(wc -l <"$GWR")" = "$g_before" ] && [ "$(wc -l <"$RESTARTS")" = "$n_before" ] || fail "--check restarted something"
+ALICE_TOK="$(login_token alice "$ALICE_PW")"
+code POST "/_matrix/client/v3/rooms/$(jq -rn --arg s "$ROOM" '$s|@uri')/leave" "$ALICE_TOK" '{}' >/dev/null
+code POST /_matrix/client/v3/logout "$ALICE_TOK" >/dev/null
+grep -qx "@alice:$SERVER_NAME leave" <<<"$(members_of "$ROOM" "$HTOK")" || fail "the operator did not leave"
+hinit --check >"$T/hcheck.out" 2>&1 || fail "--check failed after the operator left: $(cat "$T/hcheck.out")"
+mv "$HCFG/access-token" "$T/access-token.saved"
+set +e
+hinit --check >"$T/hcheck.out" 2>&1
+rc=$?
+set -e
+mv "$T/access-token.saved" "$HCFG/access-token"
+[ "$rc" = 3 ] || fail "--check exited $rc with the access-token missing"
+grep -qx 'derived-file-missing:access-token' "$T/hcheck.out" || fail "--check does not report the missing access-token: $(cat "$T/hcheck.out")"
+grep -q "@alice:$SERVER_NAME" <<<"$(members_of "$ROOM" "$HTOK")" || fail "the operator's membership vanished"
+hinit >/dev/null 2>"$T/hinit.err" || fail "a run after the operator left failed: $(cat "$T/hinit.err")"
+grep -qx "@alice:$SERVER_NAME leave" <<<"$(members_of "$ROOM" "$HTOK")" || fail "a run re-invited the operator who left"
+ok "--check is read-only, a left member is healthy, a missing derived file is reported, no re-invite"
 
 echo "--- 6. Conduit's log has no ESC bytes"
 [ -s "$LOG" ] || fail "the log is empty, so the check would be vacuous"

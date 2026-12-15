@@ -5,6 +5,7 @@
 #
 #   hermes-matrix-init [options]
 #   hermes-matrix-init [options] --status
+#   hermes-matrix-init [options] --check
 #
 # What it does:
 #   1. Bot token: keeps the access-token and device-id files when whoami accepts the token and
@@ -15,11 +16,26 @@
 #      operator and the third member when either is neither joined nor invited; the third member
 #      joins (login with its file, join, logout of that session). Rewrites the home-room file when
 #      it differs.
+#      A member who left (the operator or the third member) is healthy: the room is never
+#      re-invited to someone who left, only to a member who was never invited or joined.
 #   3. Restarts the gateway only when a derived file changed.
 #   --status: read-only. Prints no values: the presence of the two password files and the three
 #      derived files, whether the alias resolves and who is joined or invited, any leftover
 #      registration-token or emergency-password file, and the names of MATRIX_* keys in
-#      HERMES_HOME/.env.
+#      HERMES_HOME/.env. Also prints one account line per configured user (exists or missing),
+#      read from `matrix-conduit-init --check`.
+#   --check: read-only, no values printed, machine-readable. Takes no lock, writes no file,
+#      restarts nothing, and reads membership with the bot's token only (it never joins the room).
+#      Exit 0 when healthy; exit 3 with one defect per line on stdout (account-missing:<name>,
+#      password-file-missing:<name>, token-invalid, derived-file-missing:<name>, room-missing,
+#      member-missing:<name>, leftover-registration-file); exit 4 when the homeserver is not
+#      answering (not an init defect). It needs --conduit-init.
+#
+# Lock: a bare run takes the mkdir lock (HERMES_MATRIX_LOCK_DIR, default
+# $XDG_STATE_HOME/hermes-matrix-init/lock; stale after 15 minutes) and refuses while it is held;
+# it exports HERMES_MATRIX_LOCK_HELD=1 to the conduit init it runs. When HERMES_MATRIX_LOCK_HELD=1
+# is already set the caller holds the lock and this script never takes it. --status and --check
+# take no lock.
 #
 # Options (a later flag wins):
 #   --homeserver URL                 the homeserver's client-server base URL
@@ -32,7 +48,9 @@
 #   --access-token-file FILE         derived: the bot's access token
 #   --device-id-file FILE            derived: the bot's device id
 #   --home-room-file FILE            derived: the home room id
-#   --hermes-home DIR                HERMES_HOME (only --status reads its .env)
+#   --unattended                     passed through to the conduit init (it affects registration
+#                                    only: the admin's password is generated and discarded)
+#   --hermes-home DIR               HERMES_HOME (only --status reads its .env)
 #   --conduit-init CMD               the matrix-conduit-init executable, run first
 #   --conduit-restart-command CMD    run through `bash -c` to restart Conduit (default: launchctl
 #                                    kickstart -k of --conduit-label); also passed to --conduit-init
@@ -72,11 +90,21 @@ gateway_restart_command=""
 gateway_label=""
 ready_timeout=60
 status_only=0
+check_only=0
+unattended=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
   --status)
     status_only=1
+    shift
+    ;;
+  --check)
+    check_only=1
+    shift
+    ;;
+  --unattended)
+    unattended=1
     shift
     ;;
   --homeserver | --server-name | --bot-user | --operator-user | --third-user | --bot-password-file | --third-password-file | --access-token-file | --device-id-file | --home-room-file | --hermes-home | --conduit-init | --conduit-restart-command | --conduit-label | --gateway-restart-command | --gateway-label | --ready-timeout)
@@ -113,6 +141,7 @@ done
 for v in homeserver server_name bot_user operator_user third_user bot_password_file third_password_file access_token_file device_id_file home_room_file; do
   [ -n "${!v}" ] || die "--${v//_/-} is required"
 done
+[ "$status_only" = 0 ] || [ "$check_only" = 0 ] || die "--status and --check cannot be combined"
 case "$ready_timeout" in '' | *[!0-9]*) die "--ready-timeout must be whole seconds" ;; esac
 
 conduit_config_dir="$(dirname "$bot_password_file")"
@@ -123,6 +152,10 @@ operator_id="@$operator_user:$server_name"
 bot_id="@$bot_user:$server_name"
 third_id="@$third_user:$server_name"
 alias_enc="%23$alias_localpart%3A$server_name"
+
+conduit_args=(--homeserver "$homeserver" --config-dir "$conduit_config_dir" --ready-timeout "$ready_timeout")
+if [ -n "$conduit_restart_command" ]; then conduit_args+=(--restart-command "$conduit_restart_command"); fi
+if [ "$unattended" = 1 ]; then conduit_args+=(--unattended); fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/hermes-matrix-init.XXXXXX")"
 chmod 0700 "$work"
@@ -197,6 +230,29 @@ write_secret() {
 # ---- --status ------------------------------------------------------------------------------
 present() { if [ -s "$1" ]; then echo present; else echo missing; fi; }
 
+membership_of() { # USER_ID LISTING
+  awk -v u="$1" '$1 == u { print $2 }' <<<"$2"
+}
+
+# conduit_check: runs `matrix-conduit-init --check` (read-only) and leaves its defect lines
+# (account-missing:<name>, password-file-missing:<name>) in cdefects. Returns 1 when it could not
+# be run or exited with anything other than 0 or 3.
+cdefects=()
+conduit_check() {
+  local out rc=0 l
+  cdefects=()
+  out="$("$conduit_init" "${conduit_args[@]}" --check)" || rc=$?
+  case "$rc" in
+  0) ;;
+  3)
+    while IFS= read -r l; do
+      if [ -n "$l" ]; then cdefects+=("$l"); fi
+    done <<<"$out"
+    ;;
+  *) return 1 ;;
+  esac
+}
+
 if [ "$status_only" = 1 ]; then
   trap 'rm -rf "$work"' EXIT
   echo "password files:"
@@ -216,6 +272,20 @@ if [ "$status_only" = 1 ]; then
   if ! curl -fsS --max-time 5 -o /dev/null "$homeserver/_matrix/client/versions" 2>/dev/null; then
     echo "homeserver: not answering"
     exit 0
+  fi
+  if [ -z "$conduit_init" ]; then
+    echo "accounts: unknown (no --conduit-init)"
+  elif conduit_check; then
+    echo "accounts:"
+    for u in "$bot_user" "$operator_user" "$third_user"; do
+      acct=exists
+      for l in ${cdefects[@]+"${cdefects[@]}"}; do
+        if [ "$l" = "account-missing:$u" ]; then acct=missing; fi
+      done
+      echo "  $u: $acct"
+    done
+  else
+    echo "accounts: unknown (matrix-conduit-init --check failed)"
   fi
   api GET "/_matrix/client/v3/directory/room/$alias_enc" "$(if [ -s "$access_token_file" ]; then read_secret "$access_token_file"; fi)"
   if [ "$HTTP_CODE" != 200 ]; then
@@ -237,12 +307,73 @@ if [ "$status_only" = 1 ]; then
   exit 0
 fi
 
+# ---- --check ------------------------------------------------------------------------------
+# Read-only: it branches before the lock, the leftover deletion and every restart, and reads
+# membership with the bot's token only (the members() path of a normal run joins the room).
+if [ "$check_only" = 1 ]; then
+  trap 'rm -rf "$work"' EXIT
+  [ -n "$conduit_init" ] || die "--conduit-init is required with --check"
+  if ! curl -fsS --max-time 5 -o /dev/null "$homeserver/_matrix/client/versions" 2>/dev/null; then
+    echo "homeserver: not answering"
+    exit 4
+  fi
+  defects=()
+  conduit_check || die "matrix-conduit-init --check failed"
+  for l in ${cdefects[@]+"${cdefects[@]}"}; do defects+=("$l"); done
+  for pair in "access-token:$access_token_file" "device-id:$device_id_file" "home-room:$home_room_file"; do
+    if [ ! -s "${pair#*:}" ]; then defects+=("derived-file-missing:${pair%%:*}"); fi
+  done
+  for f in "$token_file" "$emergency_file"; do
+    if [ -e "$f" ]; then
+      defects+=("leftover-registration-file")
+      break
+    fi
+  done
+  tok=""
+  token_ok=0
+  if [ -s "$access_token_file" ] && [ -s "$device_id_file" ]; then
+    tok="$(read_secret "$access_token_file")"
+    api GET /_matrix/client/v3/account/whoami "$tok"
+    if [ "$HTTP_CODE" = 200 ] &&
+      [ "$(jq -r '.user_id' "$work/body")" = "$bot_id" ] &&
+      [ "$(jq -r '.device_id // empty' "$work/body")" = "$(read_secret "$device_id_file")" ]; then
+      token_ok=1
+    else
+      defects+=("token-invalid")
+    fi
+  fi
+  api GET "/_matrix/client/v3/directory/room/$alias_enc" "$(if [ "$token_ok" = 1 ]; then echo "$tok"; fi)"
+  if [ "$HTTP_CODE" != 200 ]; then
+    defects+=("room-missing")
+  elif [ "$token_ok" = 1 ]; then
+    room_enc="$(uri "$(jq -r '.room_id' "$work/body")")"
+    api GET "/_matrix/client/v3/rooms/$room_enc/members" "$tok"
+    if [ "$HTTP_CODE" = 200 ]; then
+      listing="$(jq -r '.chunk[] | select(.type == "m.room.member") | "\(.state_key) \(.content.membership)"' "$work/body")"
+      # a member who left is healthy: only one never invited or joined is missing
+      for pair in "$bot_user:$bot_id" "$operator_user:$operator_id" "$third_user:$third_id"; do
+        if [ -z "$(membership_of "${pair#*:}" "$listing")" ]; then defects+=("member-missing:${pair%%:*}"); fi
+      done
+    else
+      defects+=("member-missing:$bot_user")
+    fi
+  fi
+  if [ "${#defects[@]}" -gt 0 ]; then
+    printf '%s\n' "${defects[@]}"
+    exit 3
+  fi
+  exit 0
+fi
+
 # ---- cleanup ------------------------------------------------------------------------------
 third_token=""
+lock_dir="${HERMES_MATRIX_LOCK_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/hermes-matrix-init/lock}"
+lock_taken=0
 finish() {
   local status=$?
   trap - EXIT
   set +e
+  if [ "$lock_taken" = 1 ]; then rmdir "$lock_dir" 2>/dev/null; fi
   if [ -n "$third_token" ]; then
     api POST /_matrix/client/v3/logout "$third_token" </dev/null
     third_token=""
@@ -252,6 +383,23 @@ finish() {
 }
 trap finish EXIT
 trap 'exit 130' INT TERM
+
+# Lock: only the outermost entry takes it. HERMES_MATRIX_LOCK_HELD=1 says the caller holds it, so
+# this script never takes it then; a bare run takes it (stale after 15 minutes by mtime: macOS has
+# no flock) and tells the conduit init it runs that the lock is held.
+if [ "${HERMES_MATRIX_LOCK_HELD:-}" != 1 ]; then
+  mkdir -p "$(dirname "$lock_dir")"
+  if ! mkdir "$lock_dir" 2>/dev/null; then
+    if [ -n "$(find "$lock_dir" -maxdepth 0 -mmin +15 2>/dev/null)" ]; then
+      rmdir "$lock_dir" 2>/dev/null || true
+      mkdir "$lock_dir" 2>/dev/null || die "another Matrix init holds the lock ($lock_dir)"
+    else
+      die "another Matrix init holds the lock ($lock_dir); try again when it is done"
+    fi
+  fi
+  lock_taken=1
+  export HERMES_MATRIX_LOCK_HELD=1
+fi
 
 # A killed run's leftovers: delete them, and restart Conduit so the closed state is real.
 stale=0
@@ -266,8 +414,6 @@ if [ "$stale" = 1 ]; then restart_conduit; fi
 
 # ---- 1. accounts (matrix-conduit-init), and only on success the rest ----------------------
 [ -n "$conduit_init" ] || die "--conduit-init is required"
-conduit_args=(--homeserver "$homeserver" --config-dir "$conduit_config_dir" --ready-timeout "$ready_timeout")
-if [ -n "$conduit_restart_command" ]; then conduit_args+=(--restart-command "$conduit_restart_command"); fi
 "$conduit_init" "${conduit_args[@]}" || die "matrix-conduit-init failed; nothing else was done"
 wait_ready
 
@@ -370,14 +516,11 @@ members() {
   fi
   jq -r '.chunk[] | select(.type == "m.room.member") | "\(.state_key) \(.content.membership)"' "$work/body"
 }
-membership_of() { # USER_ID LISTING
-  awk -v u="$1" '$1 == u { print $2 }' <<<"$2"
-}
-
 listing="$(members)"
 for uid in "$operator_id" "$third_id"; do
   case "$(membership_of "$uid" "$listing")" in
-  join | invite) ;;
+  # joined, invited, or left (a member who left is never re-invited)
+  join | invite | leave) ;;
   *)
     log "inviting $uid"
     api_body POST "/_matrix/client/v3/rooms/$room_enc/invite" "$bot_token" < <(U="$uid" jq -n '{user_id: env.U}')
@@ -386,7 +529,8 @@ for uid in "$operator_id" "$third_id"; do
   esac
 done
 
-if [ "$(membership_of "$third_id" "$(members)")" != join ]; then
+# the third member joins once, when it holds an invitation (one who left stays out)
+if [ "$(membership_of "$third_id" "$(members)")" = invite ]; then
   [ -s "$third_password_file" ] || die "$third_password_file is missing: run matrix-conduit-init --reset $third_user"
   pw="$(read_secret "$third_password_file")"
   api_body POST /_matrix/client/v3/login < <(U="$third_user" P="$pw" jq -n '{type:"m.login.password", identifier:{type:"m.id.user", user:env.U}, password:env.P}')

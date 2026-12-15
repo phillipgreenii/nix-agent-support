@@ -12,6 +12,8 @@ setup() {
   HMI_SCRIPT="${HMI_SCRIPT:-$BATS_TEST_DIRNAME/../home/programs/hermes/hermes-matrix-init.sh}"
   W="$BATS_TEST_TMPDIR"
   mkdir -p "$W/bin" "$W/state" "$W/conduit" "$W/hm-config" "$W/hm-state"
+  export HERMES_MATRIX_LOCK_DIR="$W/lock"
+  unset HERMES_MATRIX_LOCK_HELD
   export STUB_STATE="$W/state" STUB_ARGV="$W/argv.log" STUB_BODIES="$W/bodies.log" STUB_CFG="$W/cfg.log"
   : >"$STUB_ARGV"
   : >"$STUB_BODIES"
@@ -22,6 +24,13 @@ setup() {
   cat >"$W/bin/fake-conduit-init" <<'INIT'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$STUB_ARGV"
+printf 'held=%s\n' "${HERMES_MATRIX_LOCK_HELD:-}" >>"$STUB_STATE/conduit-env"
+case " $* " in
+*" --check "*)
+  [ -z "${STUB_CHECK_OUT:-}" ] || printf '%s\n' "$STUB_CHECK_OUT"
+  exit "${STUB_CHECK_RC:-0}"
+  ;;
+esac
 INIT
   chmod +x "$W/bin/fake-conduit-init"
   cat >"$W/bin/curl" <<'STUB'
@@ -64,7 +73,8 @@ case "$method $path" in
   ;;
 "POST /_matrix/client/v3/createRoom") touch "$STUB_STATE/room"; resp='{"room_id":"!hermes:test"}' ;;
 "GET /_matrix/client/v3/rooms/"*"/members")
-  resp='{"chunk":[{"type":"m.room.member","state_key":"@bot:test","content":{"membership":"join"}}]}'
+  resp='{"chunk":[{"type":"m.room.member","state_key":"@bot:test","content":{"membership":"join"}},{"type":"m.room.member","state_key":"@alice:test","content":{"membership":"invite"}},{"type":"m.room.member","state_key":"@third:test","content":{"membership":"invite"}}]}'
+  if [ -e "$STUB_STATE/members" ]; then resp="$(cat "$STUB_STATE/members")"; fi
   ;;
 esac
 if [ -n "$out" ] && [ "$out" != /dev/null ]; then printf '%s' "$resp" >"$out"; fi
@@ -153,4 +163,163 @@ assert_no_secret_in_argv() {
   [[ "$output" != *"env-secret-value"* ]]
   [[ "$output" != *"status-token-value"* ]]
   [[ "$output" != *"bot-password-0123456789"* ]]
+}
+
+# ---- --check, --unattended, the lock, account lines ---------------------------------------
+
+members_json() { # "user:membership" ...
+  local out="" e
+  for e in "$@"; do
+    out+="${out:+,}{\"type\":\"m.room.member\",\"state_key\":\"@${e%%:*}:test\",\"content\":{\"membership\":\"${e#*:}\"}}"
+  done
+  printf '{"chunk":[%s]}' "$out" >"$STUB_STATE/members"
+}
+
+healthy_setup() {
+  touch "$STUB_STATE/whoami-ok" "$STUB_STATE/room"
+  printf 'kept-token\n' >"$W/hm-config/access-token"
+  printf 'STUBDEV\n' >"$W/hm-config/device-id"
+  printf '!hermes:test\n' >"$W/hm-state/home-room"
+}
+
+tree_sum() { find "$W/conduit" "$W/hm-config" "$W/hm-state" "$W/state" -type f ! -name conduit-env -exec cksum {} + | sort; }
+
+@test "--check on a healthy setup exits 0, prints nothing, changes no file and joins no room" {
+  healthy_setup
+  members_json bot:join alice:join third:join
+  before="$(tree_sum)"
+  run_init --check
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$(tree_sum)" = "$before" ]
+  [ ! -e "$W/gateway-restarted" ]
+  [ ! -d "$W/lock" ]
+  [ "$(grep -c '/join/' "$STUB_ARGV" || true)" = 0 ]
+  [ "$(grep -c 'login' "$STUB_ARGV" || true)" = 0 ]
+  grep -q -- '--check' "$STUB_ARGV"
+}
+
+@test "--check reads membership with the bot token only and never joins even when the bot is not a member" {
+  healthy_setup
+  run_init --check
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '/join/' "$STUB_ARGV" || true)" = 0 ]
+  [ "$(grep -c '/invite' "$STUB_ARGV" || true)" = 0 ]
+}
+
+@test "--check reports the missing derived files, the room and a leftover registration file" {
+  printf 'x\n' >"$W/conduit/registration-token"
+  run_init --check
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"derived-file-missing:access-token"* ]]
+  [[ "$output" == *"derived-file-missing:device-id"* ]]
+  [[ "$output" == *"derived-file-missing:home-room"* ]]
+  [[ "$output" == *"room-missing"* ]]
+  [[ "$output" == *"leftover-registration-file"* ]]
+  [ -e "$W/conduit/registration-token" ]
+}
+
+@test "--check reports a rejected token" {
+  healthy_setup
+  rm -f "$STUB_STATE/whoami-ok"
+  run_init --check
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"token-invalid"* ]]
+}
+
+@test "--check passes the conduit init's account defects through" {
+  healthy_setup
+  members_json bot:join alice:join third:join
+  STUB_CHECK_RC=3 STUB_CHECK_OUT=$'account-missing:alice\npassword-file-missing:third' run_init --check
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"account-missing:alice"* ]]
+  [[ "$output" == *"password-file-missing:third"* ]]
+}
+
+@test "--check fails when the conduit init check cannot run" {
+  healthy_setup
+  STUB_CHECK_RC=1 run_init --check
+  [ "$status" -eq 1 ]
+}
+
+@test "--check exits 4 when the homeserver does not answer" {
+  printf '#!/usr/bin/env bash\nexit 7\n' >"$W/bin/curl"
+  run_init --check
+  [ "$status" -eq 4 ]
+}
+
+@test "a member who left is healthy under --check" {
+  healthy_setup
+  members_json bot:join alice:leave third:leave
+  run_init --check
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "a member who was never invited reports member-missing" {
+  healthy_setup
+  members_json bot:join alice:join
+  run_init --check
+  [ "$status" -eq 3 ]
+  [ "$output" = "member-missing:third" ]
+}
+
+@test "a normal run does not re-invite or rejoin a member who left" {
+  healthy_setup
+  members_json bot:join alice:leave third:leave
+  run_init
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '/invite' "$STUB_ARGV" || true)" = 0 ]
+  [ "$(grep -c 'third-password' "$STUB_BODIES" || true)" = 0 ]
+}
+
+@test "a normal run invites a member who was never invited" {
+  healthy_setup
+  members_json bot:join alice:join
+  run_init
+  [ "$status" -eq 0 ]
+  grep -q '/invite' "$STUB_ARGV"
+}
+
+@test "--unattended is passed through to the conduit init, and only then" {
+  run_init --unattended
+  [ "$status" -eq 0 ]
+  grep -q -- '--unattended' "$STUB_ARGV"
+  : >"$STUB_ARGV"
+  run_init
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--unattended' "$STUB_ARGV" || true)" = 0 ]
+}
+
+@test "--status prints the account lines from the conduit init check" {
+  healthy_setup
+  STUB_CHECK_RC=3 STUB_CHECK_OUT='account-missing:third' run_init --status
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"accounts:"* ]]
+  [[ "$output" == *"  bot: exists"* ]]
+  [[ "$output" == *"  alice: exists"* ]]
+  [[ "$output" == *"  third: missing"* ]]
+}
+
+@test "a bare run takes the lock, tells the conduit init it is held and releases it" {
+  run_init
+  [ "$status" -eq 0 ]
+  grep -qx 'held=1' "$STUB_STATE/conduit-env"
+  [ ! -d "$W/lock" ]
+}
+
+@test "a bare run refuses while another run holds a fresh lock" {
+  mkdir "$W/lock"
+  run_init
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"holds the lock"* ]]
+  [ -d "$W/lock" ]
+}
+
+@test "a nested call under HERMES_MATRIX_LOCK_HELD=1 does not refuse and leaves the caller's lock" {
+  mkdir "$W/lock"
+  HERMES_MATRIX_LOCK_HELD=1 run_init
+  [ "$status" -eq 0 ]
+  [ -d "$W/lock" ]
+  grep -qx 'held=1' "$STUB_STATE/conduit-env"
 }
