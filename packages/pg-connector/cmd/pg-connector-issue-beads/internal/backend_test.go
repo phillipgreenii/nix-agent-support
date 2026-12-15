@@ -1044,6 +1044,39 @@ func TestBackend_Update_ClearDeferInSameCall(t *testing.T) {
 	}
 }
 
+// TestBackend_Update_DeferUntilPassesSingleToken pins INV-DEFER-1: DeferUntil
+// is bd's single-token --defer=<time> in the same update call.
+func TestBackend_Update_DeferUntilPassesSingleToken(t *testing.T) {
+	calls := 0
+	fr := &fakeRunner{handle: func(args []string) (string, error) {
+		calls++
+		if !containsArg(args, "--defer=+2h") {
+			t.Fatalf("args = %v, missing the single-token --defer=+2h", args)
+		}
+		return `{"data":[{"id":"tp-1","title":"t","status":"open","priority":2}],"schema_version":1}`, nil
+	}}
+	b := New(fr)
+	if _, err := b.Update(context.Background(), "tp-1", issue.IssueUpdateFields{DeferUntil: " +2h "}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("bd invoked %d times, want exactly 1", calls)
+	}
+}
+
+// TestBackend_Update_DeferUntilWithClearDeferRefused pins INV-DEFER-1: both
+// set and clear is invalid_argument and never reaches bd.
+func TestBackend_Update_DeferUntilWithClearDeferRefused(t *testing.T) {
+	fr := &fakeRunner{handle: func(args []string) (string, error) {
+		t.Fatalf("bd must not run, got %v", args)
+		return "", nil
+	}}
+	_, err := New(fr).Update(context.Background(), "tp-1", issue.IssueUpdateFields{DeferUntil: "+2h", ClearDefer: true})
+	if err == nil || !strings.Contains(err.Error(), "mutually exclusive") {
+		t.Fatalf("err = %v, want mutually exclusive refusal", err)
+	}
+}
+
 // releaseClaimRunner answers `show` with an in_progress bead held by "dead"
 // whose lease expires at leaseExpires, and records every `update` argv.
 func releaseClaimRunner(leaseExpires string, updates *[][]string) *fakeRunner {

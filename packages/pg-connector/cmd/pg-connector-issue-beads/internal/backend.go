@@ -563,6 +563,13 @@ func (b *Backend) Update(ctx context.Context, id string, fields issue.IssueUpdat
 		// the issue stays out of `bd ready` (pg2-vhs3e, verified on bd 1.2.2).
 		args = append(args, "--defer=")
 	}
+	if strings.TrimSpace(fields.DeferUntil) != "" {
+		if fields.ClearDefer {
+			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: defer_until and clear_defer are mutually exclusive")
+		}
+		// Single token so a value starting with "-" or "+" is never parsed as a flag.
+		args = append(args, "--defer="+strings.TrimSpace(fields.DeferUntil))
+	}
 	if fields.ReleaseExpiredClaim {
 		if !fields.ClearAssignee {
 			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: release_expired_claim requires clear_assignee")

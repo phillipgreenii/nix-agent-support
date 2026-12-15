@@ -273,6 +273,55 @@ func reopenClearDeferRealBD(t *testing.T) {
 	}
 }
 
+// TestBackend_Update_SetThenClearDefer_RealBD pins INV-DEFER-1 against a REAL
+// bd: DeferUntil hides an open issue from `bd ready`, ClearDefer makes it
+// ready again.
+func TestBackend_Update_SetThenClearDefer_RealBD(t *testing.T) {
+	if _, err := exec.LookPath("bd"); err != nil {
+		t.Skip("bd not on PATH")
+	}
+	dir := t.TempDir()
+	env := cleanBDEnv(t)
+	prefix := "tp" + fmt.Sprintf("%x", time.Now().UnixNano())[:10]
+	bd := func(args ...string) string {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "bd", args...)
+		cmd.Dir = dir
+		cmd.Env = env
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("bd %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	bd("init", "--prefix", prefix, "--non-interactive", "-q", "--skip-agents", "--skip-hooks")
+	b := New(&CLIRunner{Dir: dir, Env: env, Actor: realBDTestActor})
+	ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
+	defer cancel()
+	created, err := b.Create(ctx, issue.IssueInput{Title: "defer set probe", IssueType: "task"})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	ready := func() bool { return strings.Contains(bd("ready", "--json"), created.ID) }
+	if !ready() {
+		t.Fatal("a fresh issue must be ready")
+	}
+	if _, err := b.Update(ctx, created.ID, issue.IssueUpdateFields{DeferUntil: "+12h"}); err != nil {
+		t.Fatalf("Update (DeferUntil): %v", err)
+	}
+	if ready() {
+		t.Fatal("an issue given DeferUntil must not be ready")
+	}
+	if _, err := b.Update(ctx, created.ID, issue.IssueUpdateFields{Status: "open", ClearDefer: true}); err != nil {
+		t.Fatalf("Update (ClearDefer): %v", err)
+	}
+	if !ready() {
+		t.Fatal("an issue whose deferral was cleared must be ready")
+	}
+}
+
 // hookLeakEnv is a git-hook-shaped environment plus every workspace binding a
 // test process could have inherited, all pointing at "another repository".
 var hookLeakEnv = []string{

@@ -1003,7 +1003,16 @@ dependency writes and the typed read of them (`STORY-OP-16`, `USECASE-ISSUE-DEPE
 - **`INV-DEP-7`** <!-- uuid: 859cc314-3604-4ccc-91be-94d9c1936e55 --> — "Hand an issue to a person" is NOT a dependency
   operation: it is labelling the issue for that person through the existing `issue update` label
   fields (`add_labels`), and no dependency op or new command exists for it. Setting a deferral time
-  is likewise not a dependency matter and is not part of this capability.
+  is likewise not a dependency matter and is not part of this capability; it is the separate
+  deferral field of `INV-DEFER-1`.
+- **`INV-DEFER-1`** <!-- uuid: 29bff2d1-ced4-4997-82fa-6e40731cef92 --> — `issue update` MUST be able
+  to set and to clear an issue's deferral time ("hidden until"). `fields.defer_until` sets it to a
+  backend-native time expression and `fields.clear_defer` clears it, each in the same single call as
+  every other field. A call carrying both MUST fail `invalid_argument`. The beads backend passes
+  `defer_until` to `bd update --defer=<time>` verbatim (bd's own absolute and relative time forms)
+  and maps `clear_defer` to `--defer=`; a time bd rejects is that call's error. A backend with no
+  deferral notion MUST refuse a call carrying `defer_until` rather than ignore it (the Jira backend
+  refuses every `update` today). An unset `defer_until` changes no deferral.
 
 ## Goal
 

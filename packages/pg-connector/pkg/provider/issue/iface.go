@@ -80,6 +80,11 @@ type IssueUpdateFields struct {
 	// at once MUST set it: a plain status change keeps the old deferral, so
 	// the reopened issue stays out of every ready query until it expires.
 	ClearDefer bool `json:"clear_defer,omitempty"`
+	// DeferUntil, when non-empty, sets the issue's deferral to that
+	// backend-native time expression in the same call (INV-DEFER-1). The
+	// beads backend passes it to `bd update --defer=<time>` verbatim.
+	// Mutually exclusive with ClearDefer (invalid_argument).
+	DeferUntil string `json:"defer_until,omitempty"`
 	// ReleaseExpiredClaim, when true together with ClearAssignee, lets the
 	// call take the issue back from a DEAD claimant (pg2-9rq3r). A beads
 	// backend refuses to change the assignee of an in_progress issue held by

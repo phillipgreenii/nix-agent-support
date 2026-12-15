@@ -230,6 +230,26 @@ func TestRun_IssueUpdate_ClearDeferReachesWire(t *testing.T) {
 	}
 }
 
+// TestRun_IssueUpdate_DeferUntilReachesWire pins INV-DEFER-1: --defer-until
+// is forwarded as fields.defer_until.
+func TestRun_IssueUpdate_DeferUntilReachesWire(t *testing.T) {
+	argvLog := filepath.Join(t.TempDir(), "argv.log")
+	registerFake(t, "backend-issue-defer-until", fakeAnswers(t, argvLog, nil, `{"protocolVersion":1,"schemaVersion":1,"result":{"id":"issue-1","state":"open"}}`))
+	writeIssueConfigFor(t, "backend-issue-defer-until")
+
+	_, _, code := executePr(t, []string{"issue", "update", "issue-1", "--defer-until", "+2h"})
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	b, err := os.ReadFile(argvLog)
+	if err != nil {
+		t.Fatalf("read request log: %v", err)
+	}
+	if !strings.Contains(string(b), `"defer_until":"+2h"`) {
+		t.Fatalf("backend request missing defer_until; got %s", b)
+	}
+}
+
 // TestRun_IssueUpdate_ReleaseExpiredClaimReachesWire pins pg2-9rq3r: --release-expired-claim is
 // forwarded as fields.release_expired_claim, and is false when the flag is absent.
 func TestRun_IssueUpdate_ReleaseExpiredClaimReachesWire(t *testing.T) {

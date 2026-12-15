@@ -234,7 +234,7 @@ func newIssueTransitionCmd() *cobra.Command {
 // struct dependency needed at this thin CLI layer" precedent
 // newIssueCreateCmd's own args map already sets for IssueInput.
 func newIssueUpdateCmd() *cobra.Command {
-	var priority, title, description, status, releaseClaimFrom string
+	var priority, title, description, status, releaseClaimFrom, deferUntil string
 	var clearAssignee, clearDefer, releaseExpiredClaim bool
 	var addLabels, removeLabels []string
 	var metadata map[string]string
@@ -261,6 +261,7 @@ func newIssueUpdateCmd() *cobra.Command {
 				"status":         status,
 				"clear_assignee": clearAssignee,
 				"clear_defer":    clearDefer,
+				"defer_until":    deferUntil,
 
 				"release_expired_claim": releaseExpiredClaim,
 				"release_claim_from":    releaseClaimFrom,
@@ -277,6 +278,7 @@ func newIssueUpdateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&status, "status", "", "move the issue to this backend-native state in the same call (e.g. open, to reopen)")
 	cmd.Flags().BoolVar(&clearAssignee, "clear-assignee", false, "clear the issue's assignee in the same call (use with --status open when reopening)")
 	cmd.Flags().BoolVar(&clearDefer, "clear-defer", false, "clear the issue's deferral in the same call (use with --status open when reopening, or the reopened issue stays hidden until the old deferral expires)")
+	cmd.Flags().StringVar(&deferUntil, "defer-until", "", "set the issue's deferral (hidden until) to this time in the same call, in the backend's own time syntax (beads: RFC3339, +2h, tomorrow); exclusive with --clear-defer")
 	cmd.Flags().BoolVar(&releaseExpiredClaim, "release-expired-claim", false, "with --clear-assignee: also take the issue from a holder whose claim lease has EXPIRED (a live lease is never taken; the tracker's own refusal is the error)")
 	cmd.Flags().StringVar(&releaseClaimFrom, "release-claim-from", "", "with --clear-assignee: take the issue from this holder even if its lease is live, guarded on the holder and in_progress status (a holder that changed since the caller's read makes the call fail without writing)")
 	return cmd
