@@ -28,6 +28,14 @@ without one.
   write, and a precondition MUST read its own writes. The secondary `issue show` lookups of linked
   tickets are display data and MAY be served from the cache.
 
+The `issue list --query work-beads` answer covers every PR's beads, so the PR's stored facts MUST
+keep only the part about that PR: its own work beads (matched by the same metadata or title key,
+sorted by id, each passed through verbatim) and each source's name and status. The other PRs' beads,
+the per-source counts and reasons and the id list MUST NOT be stored: nothing reads another PR's
+bead out of a PR's facts, and keeping them made them most of every PR's stored size. An answer that
+cannot be decoded is stored as received. Rows written before this rule shrink when their PR is next
+hydrated; there is no backfill.
+
 The `ci list` payload is stored verbatim with the PR's facts, so any per-job results it carries
 travel with it (no separate store field or migration). Job results are optional: pg-connector
 attaches them only to completed, non-passing runs on the PR's current head, so an absent `jobs`

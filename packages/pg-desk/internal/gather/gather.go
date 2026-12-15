@@ -152,11 +152,12 @@ type Facts struct {
 	// stored as-is: it is not wrapped in a result/error envelope at the
 	// wire level (fan-out ops print their outcome struct directly).
 	CI json.RawMessage `json:"ci,omitempty"`
-	// WorkBeads is `issue list --query work-beads`'s full fan-out result
-	// ({"entities":[...],"present_ids":[...],"sources":[...]}) — the FULL
-	// answer, not pre-filtered to this PR's own matches, so packet 5/6 can
-	// see every source's health too; matchWorkBeads (this file) is only
-	// used internally, to pick which matched entity's id feeds Deps below.
+	// WorkBeads is the PR-scoped view of `issue list --query work-beads`
+	// ({"entities":[...],"sources":[{"source","status"}]}): only this PR's own
+	// work beads (sorted by id) plus each source's name and status, as
+	// PRWorkBeadsView reduces the full fan-out answer. The other PRs' beads are
+	// NOT stored: they were most of every PR's facts and nothing reads them
+	// from a PR. When the answer cannot be decoded it is kept as received.
 	WorkBeads json.RawMessage `json:"work_beads,omitempty"`
 	// Deps is `issue deps --full <id>`'s result ({"ids":[...],"entities":[...]}),
 	// for the "waiting-on-me" input — the id used is the FIRST work bead
@@ -521,7 +522,11 @@ func (g *Gatherer) gatherWorkBeads(ctx context.Context, repo string, number int,
 		f.degrade("issue list --query work-beads")
 		return nil
 	}
-	f.WorkBeads = raw
+	if view, ok := PRWorkBeadsView(raw, repo, number); ok {
+		f.WorkBeads = view
+	} else {
+		f.WorkBeads = raw
+	}
 	return matchWorkBeads(raw, repo, number)
 }
 
