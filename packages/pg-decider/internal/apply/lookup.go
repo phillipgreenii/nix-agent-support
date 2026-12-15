@@ -165,7 +165,9 @@ func paramArgs(names []string, repo, number string) ([]string, error) {
 	return out, nil
 }
 
-// ReadLookup reads the all-status listing through config.work_items_query. When config.work_items_query_params
+// ReadLookup reads the all-status listing through config.work_items_query, or
+// the viewed PR's repository entry of config.work_items_queries when it has
+// one (Config.WorkItemsLookupFor). When the chosen query's parameter names
 // is set the query is the per-PR one: each named parameter is sent as --param
 // with the viewed PR's identity (PRIdentity), and the answer is then checked
 // against v's own index (checkConsistency). It returns a *LookupError (never a
@@ -174,27 +176,28 @@ func paramArgs(names []string, repo, number string) ([]string, error) {
 // item the view's index owns or adopts.
 func ReadLookup(ctx context.Context, env Env, v *view.DeskView) (*Lookup, error) {
 	cfg := env.Config
-	if cfg == nil || cfg.WorkItemsQuery == "" {
+	repo, number, haveIdentity := PRIdentity(v)
+	query, paramNames := cfg.WorkItemsLookupFor(repo)
+	if cfg == nil || query == "" {
 		return nil, &LookupError{
 			Reason: LookupReasonQueryAbsent,
 			Err:    fmt.Errorf("work-item lookup: work_items_query is not configured, so the work items of a PR cannot be listed in every status; nothing was written"),
 		}
 	}
 	var params []string
-	if len(cfg.WorkItemsQueryParams) > 0 {
-		repo, number, ok := PRIdentity(v)
-		if !ok {
+	if len(paramNames) > 0 {
+		if !haveIdentity {
 			return nil, &LookupError{
 				Reason: LookupReasonNoPRIdentity,
 				Err:    fmt.Errorf("work-item lookup: the view names no repository and PR number to send as work_items_query_params; nothing was written"),
 			}
 		}
 		var err error
-		if params, err = paramArgs(cfg.WorkItemsQueryParams, repo, number); err != nil {
+		if params, err = paramArgs(paramNames, repo, number); err != nil {
 			return nil, &LookupError{Reason: LookupReasonQueryAbsent, Err: fmt.Errorf("work-item lookup: %w; nothing was written", err)}
 		}
 	}
-	args := append([]string{"issue", "list", "--query", cfg.WorkItemsQuery}, params...)
+	args := append([]string{"issue", "list", "--query", query}, params...)
 	args = append(args, backendFlag(env)...)
 	out, err := call(ctx, env, args)
 	if err != nil {

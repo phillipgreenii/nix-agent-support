@@ -404,6 +404,48 @@ func TestReadLookupSendsThePRIdentityAsParams(t *testing.T) {
 	}
 }
 
+func perRepoCfg() *config.Config {
+	c := perPRCfg()
+	c.WorkItemsQueries = map[string]config.WorkItemsQuerySpec{
+		"acme/api": {Query: "work-items-meta", Params: []string{"repo", "pr_number"}},
+		"acme/raw": {Query: "work-items-raw"},
+	}
+	return c
+}
+
+func TestReadLookupUsesThePerRepoQueryAndFallsBackToTheGlobalOne(t *testing.T) {
+	for _, tc := range []struct{ repo, want string }{
+		{"acme/api", "pg-connector issue list --query work-items-meta --param repo=acme/api --param pr_number=7"},
+		{"acme/raw", "pg-connector issue list --query work-items-raw"},
+		{"other/repo", "pg-connector issue list --query work-items-for-pr --param repo=other/repo --param pr_number=7"},
+	} {
+		d := newDouble(t, respRule{Match: "issue list", Stdout: listing("", "")})
+		v := &view.DeskView{Type: "pr", ID: tc.repo + "#7", Snapshot: view.PRSnapshot{ID: tc.repo + "#7", Repo: tc.repo, Number: 7}}
+		if _, err := ReadLookup(context.Background(), testEnv(d, perRepoCfg()), v); err != nil {
+			t.Fatalf("%s: %v", tc.repo, err)
+		}
+		if got := d.lines(); len(got) != 1 || got[0] != tc.want {
+			t.Errorf("%s: calls = %q, want %q", tc.repo, got, tc.want)
+		}
+	}
+}
+
+func TestReadLookupPerRepoQueryAloneNeedsNoGlobalQuery(t *testing.T) {
+	cfg := &config.Config{WorkItemsQueries: map[string]config.WorkItemsQuerySpec{"acme/api": {Query: "work-items-meta"}}}
+	d := newDouble(t, respRule{Match: "issue list", Stdout: listing("", "")})
+	if _, err := ReadLookup(context.Background(), testEnv(d, cfg), lookupView()); err != nil {
+		t.Fatal(err)
+	}
+	// A repo without an entry and no global query still fails closed.
+	d = newDouble(t)
+	v := &view.DeskView{Type: "pr", ID: "x/y#1", Snapshot: view.PRSnapshot{Repo: "x/y", Number: 1}}
+	_, err := ReadLookup(context.Background(), testEnv(d, cfg), v)
+	var le *LookupError
+	if !errors.As(err, &le) || le.Reason != LookupReasonQueryAbsent {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestReadLookupPerPRFailsClosedWithoutAPRIdentity(t *testing.T) {
 	d := newDouble(t)
 	lk, err := ReadLookup(context.Background(), testEnv(d, perPRCfg()), &view.DeskView{Type: "pr", ID: "weird"})

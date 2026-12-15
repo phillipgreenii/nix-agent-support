@@ -278,3 +278,35 @@ func TestLoadReadsTheQueryParams(t *testing.T) {
 		t.Fatalf("got %+v", c.WorkItemsQueryParams)
 	}
 }
+
+func TestLoadReadsPerRepoWorkItemsQueries(t *testing.T) {
+	writeCfg(t, `{"work_items_query":"g","work_items_queries":{"acme/api":{"query":"q","params":["repo","pr_number"]}}}`)
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, p := c.WorkItemsLookupFor("acme/api")
+	if q != "q" || len(p) != 2 {
+		t.Fatalf("per-repo: %q %v", q, p)
+	}
+	if q, p := c.WorkItemsLookupFor("other/x"); q != "g" || p != nil {
+		t.Fatalf("fallback: %q %v", q, p)
+	}
+	if q, _ := (*Config)(nil).WorkItemsLookupFor("a/b"); q != "" {
+		t.Fatalf("nil config: %q", q)
+	}
+}
+
+func TestInvalidPerRepoWorkItemsQueriesFailLoudly(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{`{"work_items_queries":{"a/b":{"query":" "}}}`, "query must not be blank"},
+		{`{"work_items_queries":{"a/b":{"query":"q","params":["nope"]}}}`, "nope"},
+		{`{"work_items_queries":{"a/b":{"query":"q","params":["repo","repo"]}}}`, "twice"},
+		{`{"work_items_queries":{" ":{"query":"q"}}}`, "blank repository"},
+	} {
+		writeCfg(t, tc.body)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("%s: err = %v", tc.body, err)
+		}
+	}
+}

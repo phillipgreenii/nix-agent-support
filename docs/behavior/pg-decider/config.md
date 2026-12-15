@@ -102,7 +102,14 @@ no such lookup and needs neither.
 | `work_items_query`        | string          | empty   | The name of the pg-connector named query that lists the work items of all six PR kinds (`merge-request`, `process-feedback`, `review-pr`, `fix-ci`, `resolve-conflict`, `focus-item`) in EVERY status, closed included, with no result cap. It MUST NOT be a feed name the work-bead feeds share                                                                       |
 | `work_items_query_params` | list of strings | empty   | The parameter names of `work_items_query` when it is the per-PR query: each of `repo` and `pr_number` (at most once) is sent as `--param name=value` from the viewed PR. Unset means the query takes none and lists the whole tracker (the rollback form), and the consistency check against the view does not run. A name other than those two makes the file invalid |
 
-`work_items_query` is required for a `pr` run: with it unset the run fails closed (exit `20`, nothing
+`work_items_queries` (object, empty by default) overrides the pair per repository: it is keyed by the
+PR's repository (`owner/name`), and each value is `{"query": <name>, "params": [<names>]}` with the same
+meaning and validation as `work_items_query` and `work_items_query_params` (a blank query, a blank
+repository key, or a bad or repeated parameter name makes the file invalid). A `pr` run reads the entry
+of the viewed PR's repository when there is one and the global pair otherwise, so different repositories
+can use different lookups (for example a metadata-only per-PR lookup that accepts any PR number).
+
+`work_items_query` is required for a `pr` run, unless the viewed PR's repository has a `work_items_queries` entry: with it unset the run fails closed (exit `20`, nothing
 written) with a message naming the missing key, and it never falls back to the gather's work-beads
 query. An `issue` run, and any run with no `pr`, is unaffected.
 

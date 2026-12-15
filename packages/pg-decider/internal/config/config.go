@@ -91,6 +91,11 @@ type Config struct {
 	// the whole tracker (the rollback form); set, the answer is also checked
 	// against the view's own work items.
 	WorkItemsQueryParams []string `json:"work_items_query_params,omitempty"`
+	// WorkItemsQueries is work_items_queries: a per-repository override of
+	// work_items_query and work_items_query_params, keyed by the PR's
+	// repository (owner/name). A repository with no entry uses the global
+	// pair. Read it through WorkItemsLookupFor.
+	WorkItemsQueries map[string]WorkItemsQuerySpec `json:"work_items_queries,omitempty"`
 	// FocusPriorityMap is focus_priority_map: tracker priority name to P0..P4,
 	// the priority of a focus bead minted for that source. When set it
 	// replaces the default (Highest:P0, High:P1, Medium:P2, Low:P3, Lowest:P4)
@@ -104,6 +109,27 @@ type Config struct {
 	// record sources the rule accepts. Empty means the default, the chat
 	// source. Read it through ThreadActivitySourceList.
 	ThreadActivitySources []string `json:"thread_activity_sources,omitempty"`
+}
+
+// WorkItemsQuerySpec is one repository's work-item lookup: the named query and
+// its parameter names (same meaning as work_items_query and
+// work_items_query_params).
+type WorkItemsQuerySpec struct {
+	Query  string   `json:"query"`
+	Params []string `json:"params,omitempty"`
+}
+
+// WorkItemsLookupFor is the work-item query and parameter names for a PR of
+// repo: the repository's work_items_queries entry when there is one, else the
+// global work_items_query and work_items_query_params.
+func (c *Config) WorkItemsLookupFor(repo string) (query string, params []string) {
+	if c == nil {
+		return "", nil
+	}
+	if spec, ok := c.WorkItemsQueries[repo]; ok && repo != "" {
+		return spec.Query, spec.Params
+	}
+	return c.WorkItemsQuery, c.WorkItemsQueryParams
 }
 
 // BeadIDRegexp returns the compiled bead_id_pattern, or (nil, nil) when it is
@@ -142,13 +168,32 @@ func validateLookupKeys(c *Config) error {
 	if c.WorkItemsQuery != "" && strings.TrimSpace(c.WorkItemsQuery) == "" {
 		return fmt.Errorf("work_items_query %q must not be blank", c.WorkItemsQuery)
 	}
+	if err := validateParamNames("work_items_query_params", c.WorkItemsQueryParams); err != nil {
+		return err
+	}
+	for repo, spec := range c.WorkItemsQueries {
+		key := fmt.Sprintf("work_items_queries[%q]", repo)
+		if strings.TrimSpace(repo) == "" {
+			return fmt.Errorf("work_items_queries has a blank repository key")
+		}
+		if strings.TrimSpace(spec.Query) == "" {
+			return fmt.Errorf("%s: query must not be blank", key)
+		}
+		if err := validateParamNames(key+" params", spec.Params); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateParamNames(key string, names []string) error {
 	seen := map[string]bool{}
-	for _, n := range c.WorkItemsQueryParams {
+	for _, n := range names {
 		if n != "repo" && n != "pr_number" {
-			return fmt.Errorf("work_items_query_params names %q; the only names are \"repo\" and \"pr_number\"", n)
+			return fmt.Errorf("%s names %q; the only names are \"repo\" and \"pr_number\"", key, n)
 		}
 		if seen[n] {
-			return fmt.Errorf("work_items_query_params names %q twice", n)
+			return fmt.Errorf("%s names %q twice", key, n)
 		}
 		seen[n] = true
 	}
