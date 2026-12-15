@@ -237,6 +237,61 @@ func TestGwm_reclaimDirtyExpiresAndReapPreserves(t *testing.T) {
 	}
 }
 
+// leaseCapture records the stdout of every pg-gwm lease call, so a test can read
+// fields (restored) that Isolate does not surface.
+type leaseCapture struct {
+	recRunner
+	leaseOut []string
+}
+
+func (l *leaseCapture) Run(ctx context.Context, name string, args []string, o run.Options) (run.Result, error) {
+	res, err := l.recRunner.Run(ctx, name, args, o)
+	if name == "pg-gwm" && len(args) > 0 && args[0] == "lease" {
+		l.mu.Lock()
+		l.leaseOut = append(l.leaseOut, res.Stdout)
+		l.mu.Unlock()
+	}
+	return res, err
+}
+
+// After a reap preserved unsaved work, isolating the same bead again re-leases
+// the branch at the same tip: the real pg-gwm restores the work as staged
+// changes, reports it as restored, and leaves no pg-gwm/dirty-reaped-* branch.
+func TestGwm_isolateAfterReapRestoresSavedWork(t *testing.T) {
+	repo, _ := gwmFixture(t, 3)
+	rr := &leaseCapture{}
+	first := isolateGwm1(t, rr, repo, "pg2-g4")
+	if err := os.WriteFile(filepath.Join(first.Worktree, "unsaved.txt"), []byte("u\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Reclaim(context.Background(), rr, ReclaimParams{RepoPath: repo, BeadID: "pg2-g4", Actor: "sess-1"}); err != nil {
+		t.Fatalf("Reclaim: %v", err)
+	}
+	if o, err := exec.CommandContext(t.Context(), "pg-gwm", "reap", "--repo", repo, "--format=json").CombinedOutput(); err != nil {
+		t.Fatalf("pg-gwm reap: %v: %s", err, o)
+	}
+	if got := gitTest(t, repo, "branch", "--list", "pg-gwm/dirty-reaped-*"); strings.TrimSpace(got) == "" {
+		t.Fatalf("no preserved branch after the reap; branches:\n%s", gitTest(t, repo, "branch"))
+	}
+	again := isolateGwm1(t, rr, repo, "pg2-g4")
+	if again.Worktree == "" {
+		t.Fatalf("second Isolate = %+v", again)
+	}
+	if st := gitTest(t, repo, "-C", again.Worktree, "status", "--porcelain"); !strings.Contains(st, "A  unsaved.txt") {
+		t.Errorf("saved work not restored as staged changes; status:\n%s", st)
+	}
+	if got := gitTest(t, repo, "branch", "--list", "pg-gwm/dirty-reaped-*"); strings.TrimSpace(got) != "" {
+		t.Errorf("preserved branch remains after the restore:\n%s", got)
+	}
+	last := rr.leaseOut[len(rr.leaseOut)-1]
+	if !strings.Contains(last, `"restored"`) {
+		t.Errorf("lease output does not report restored: %s", last)
+	}
+	if bad := rr.forbidden(); len(bad) > 0 {
+		t.Errorf("forbidden commands: %v", bad)
+	}
+}
+
 // fakeGwm answers every pg-gwm call from a canned function and records them.
 type fakeGwm struct {
 	calls []string
