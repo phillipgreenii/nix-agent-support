@@ -2343,6 +2343,33 @@
                     touch $out
                   '';
 
+              # bats test of the run-unit-tests hook's root-suite input allow-list:
+              # a flake.nix-only change selects no root bats suite, a tests/ or
+              # scripts/ change still does. Real pg-test-runner (the locked
+              # phillipgreenii-nix-base one) and real bats, through the EXACT
+              # wrapper the pre-commit extraHooks entry installs.
+              run-unit-tests-root-inputs =
+                let
+                  wrapper = run-unit-tests-hook-pkg pkgs;
+                in
+                pkgs.runCommand "check-run-unit-tests-root-inputs"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.git
+                      pkgs.parallel
+                    ];
+                    WRAPPER = "${wrapper}/bin/run-unit-tests-hook";
+                    RUNNER_BIN = "${
+                      phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system}.pg-test-runner
+                    }/bin";
+                  }
+                  ''
+                    export HOME="$TMPDIR/home"; mkdir -p "$HOME"
+                    bats ${./tests/run-unit-tests-root-inputs.bats}
+                    touch $out
+                  '';
+
               # bats test of the pg-connector-filesets hook (real go, throwaway module).
               pg-connector-filesets-hook =
                 let

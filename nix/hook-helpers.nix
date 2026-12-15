@@ -3,7 +3,56 @@
 # cannot diverge. This file is a staleness-stamp input of the hook bundle (it is
 # listed in `stampPaths` in hooks.nix): an edit here changes the hooks.
 { phillipgreenii-nix-base }:
+let
+  # The files whose change makes the commit-time `run-unit-tests` hook run the
+  # repo-root bats suite (all of tests/). pg-test-runner's `projectInputs` is an
+  # allow-list: a changed root-level file outside it (flake.nix, hooks.nix,
+  # README.md, docs/ ...) selects no root suite, so a flake.nix-only change no
+  # longer runs hundreds of unrelated bats tests under the 300s per-project
+  # cap. flake.nix evaluation is covered by the hermetic checks.* tier and the
+  # pre-land eval. The list names every tree the root suite reads: tests/ itself,
+  # the scripts/ it drives, the marketplace plugins, home/ and packages/ files
+  # and the lock/updater files its fixtures copy. Add a path here when a new
+  # root test starts reading it. Pinned by tests/run-unit-tests-root-inputs.bats.
+  rootSuiteInputs = [
+    "tests"
+    "scripts"
+    "claude-marketplace"
+    "behavior-docs"
+    "home"
+    "packages"
+    "nix"
+    "lib"
+    "darwin"
+    "nixos"
+    "alerting"
+    ".update-locks"
+    "update-locks.sh"
+    "flake.lock"
+    ".pg-git-lander.toml"
+    "go.work"
+    "go.work.sum"
+  ];
+
+  # The shared registry plus this repo's `projectInputs`. A key is a project
+  # path suffix (no leading slash), and the clone directory name differs per
+  # worktree, so the key is the placeholder below and the hook wrapper rewrites
+  # it to the toplevel's basename at run time.
+  rootPlaceholder = "@REPO_ROOT@";
+  pgTestRunnerRepoConfig =
+    pkgs:
+    (pkgs.formats.json { }).generate "pg-test-runner-repo-config.json" (
+      (import "${phillipgreenii-nix-base}/modules/pg-test-runner/config.nix")
+      // {
+        projectInputs = {
+          ${rootPlaceholder} = rootSuiteInputs;
+        };
+      }
+    );
+in
 {
+  inherit pgTestRunnerRepoConfig;
+
   # The `run-unit-tests` pre-commit hook wrapper, hoisted to ONE shared `let`
   # binding so the production hook entry (extraHooks below) and its bats
   # regression test (tests/run-unit-tests-pinned-go.bats, built as
@@ -20,6 +69,7 @@
         pkgs.git
         pkgs.coreutils
         pkgs.diffutils
+        pkgs.jq
         pkgs.gnused
         # tests/go-work.bats and tests/refresh-go-work-sum.bats build a
         # fixture module proxy with `zip`; without it they fail, not skip.
@@ -56,7 +106,17 @@
         export GOTOOLCHAIN=local
         # go.work is for the editor and go-work-vet; hook runs resolve through go.mod.
         export GOWORK=off
-        exec bash ${../scripts/run-unit-tests-guard.sh} pg-test-runner --labels unit --files "$@"
+
+        # Repo-specific registry: the shared one plus `projectInputs` for the
+        # repo root, so a config-only root change (flake.nix) skips the root
+        # bats suite. The key is this clone's directory name.
+        root_name="$(basename "$(git rev-parse --show-toplevel)")"
+        runner_config="$(mktemp "''${TMPDIR:-/tmp}/pg-test-runner-config.XXXXXX")"
+        trap 'rm -f "$runner_config"' EXIT
+        jq --arg root "$root_name" \
+          '.projectInputs |= with_entries(.key = $root)' \
+          ${pgTestRunnerRepoConfig pkgs} >"$runner_config"
+        bash ${../scripts/run-unit-tests-guard.sh} pg-test-runner --config "$runner_config" --labels unit --files "$@"
       '';
     };
 
