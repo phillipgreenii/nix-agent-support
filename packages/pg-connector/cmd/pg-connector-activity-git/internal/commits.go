@@ -34,6 +34,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"sort"
 	"strings"
 	"time"
 
@@ -99,32 +100,71 @@ func (b *Backend) logSkip(path, reason string) {
 	_, _ = fmt.Fprint(b.stderr, line)
 }
 
+// repoRead is one repo's filtered commits, read but not yet enriched.
+type repoRead struct {
+	repo   string
+	kept   []commitRecord
+	floor  string // committer-date floor for the enrichment region; "" = none
+	oldest time.Time
+}
+
 // collectCommits is the collector seam ListActivity calls: it reads every
 // configured repo_paths entry in order, then every repo discovered under
 // repo_search_paths (see repoList), and concatenates the per-repo items.
-// Dedupe by id is NOT done here;
-// ListActivity does it over the final list. When the op deadline fires after
-// at least one repo was read, the repos already read come back with
-// truncated=true instead of an error.
+// Dedupe by id is NOT done here; ListActivity does it over the final list.
+//
+// Enrichment order (the fix for tail repos losing enrichment on every
+// truncated pull). Operator ruling, Phillip, 2026-12-14: "can we change the
+// processing order to do oldest first so that there is less likely things
+// are missed?". Enrichment batches per repo (one batched git call over a
+// repo's shas, see enrichCommitsSince), so the chosen ordering is the
+// PER-REPO-OLDEST FALLBACK, not a strict per-commit oldest-first across
+// repos: every repo is read first (the cheap log walk), then the repos are
+// enriched ordered by their oldest kept commit, oldest first (ties keep
+// config order). Under a short budget the repos holding the commits nearest
+// the 48 h window edge are enriched first and the ones holding only newer
+// commits are the ones left for the next pull. The stored-copy rules (an
+// unenriched item never replaces an enriched stored one) are untouched.
+//
+// When the op deadline fires after at least one repo was read, what was
+// already done comes back with truncated=true instead of an error.
 func (b *Backend) collectCommits(ctx context.Context, cfg Config, emails []string, since, before time.Time) ([]schema.ActivityItem, bool, error) {
 	asOf := b.now().UTC().Format(time.RFC3339)
-	items := []schema.ActivityItem{}
-	truncated := false
+	var reads []*repoRead
 	for _, repo := range b.repoList(cfg) {
-		got, ok, partial, err := b.collectRepoCommits(ctx, repo, cfg.IncludeMerges, emails, since, before, asOf)
+		rr, ok, err := b.readRepoCommits(ctx, repo, cfg.IncludeMerges, emails, since, before)
 		if err != nil {
 			// The op deadline (or a cancel) fired mid-read: keep every repo
-			// already read and say so with truncated=true, which the caller
-			// MUST treat as incomplete coverage, rather than discarding them.
-			// With nothing read yet there is nothing to keep: the error stands.
-			if ctx.Err() != nil && len(items) > 0 {
+			// already read, unenriched, and say so with truncated=true, which
+			// the caller MUST treat as incomplete coverage. With nothing read
+			// yet there is nothing to keep: the error stands.
+			if ctx.Err() != nil && len(reads) > 0 {
 				b.logSkip(repo, "deadline reached; returning the repos already read as a truncated result")
+				items := []schema.ActivityItem{}
+				for _, r := range reads {
+					items = append(items, b.buildItems(ctx, r, nil, asOf)...)
+				}
 				return items, true, nil
 			}
 			return nil, false, err
 		}
-		if !ok {
-			continue
+		if ok {
+			reads = append(reads, rr)
+		}
+	}
+	// Oldest unenriched commit first; stable so equal ages keep config order.
+	sort.SliceStable(reads, func(i, j int) bool { return reads[i].oldest.Before(reads[j].oldest) })
+
+	items := []schema.ActivityItem{}
+	truncated := false
+	for _, rr := range reads {
+		got, partial, err := b.enrichRepo(ctx, rr, asOf)
+		if err != nil {
+			if ctx.Err() != nil && len(items) > 0 {
+				b.logSkip(rr.repo, "deadline reached; returning the repos already read as a truncated result")
+				return items, true, nil
+			}
+			return nil, false, err
 		}
 		items = append(items, got...)
 		truncated = truncated || partial
@@ -132,28 +172,26 @@ func (b *Backend) collectCommits(ctx context.Context, cfg Config, emails []strin
 	return items, truncated, nil
 }
 
-// collectRepoCommits reads one repo. ok is false when the path was skipped
-// (missing or not a repo; already logged). An error means a git failure on a
-// valid repo, which is never silent. partial is true when the commits were
-// read but their enrichment ran out of its budget (see enrichBudget): the
-// items then carry no branch label and no line counts, and the caller MUST
-// report the result as truncated.
-func (b *Backend) collectRepoCommits(ctx context.Context, repo string, includeMerges bool, emails []string, since, before time.Time, asOf string) (items []schema.ActivityItem, ok, partial bool, err error) {
+// readRepoCommits reads one repo's commits and filters them to the range. ok
+// is false when the path was skipped (missing or not a repo; already
+// logged). An error means a git failure on a valid repo, which is never
+// silent.
+func (b *Backend) readRepoCommits(ctx context.Context, repo string, includeMerges bool, emails []string, since, before time.Time) (rr *repoRead, ok bool, err error) {
 	st, statErr := os.Stat(repo)
 	switch {
 	case statErr != nil:
 		b.logSkip(repo, "path does not exist or is not readable")
-		return nil, false, false, nil
+		return nil, false, nil
 	case !st.IsDir():
 		b.logSkip(repo, "path is not a directory")
-		return nil, false, false, nil
+		return nil, false, nil
 	}
 	if _, err := b.runner.Run(ctx, repo, "rev-parse", "--git-dir"); err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
-			return nil, false, false, fmt.Errorf("pg-connector-activity-git: git is not available: %w", err)
+			return nil, false, fmt.Errorf("pg-connector-activity-git: git is not available: %w", err)
 		}
 		b.logSkip(repo, "not a git repository")
-		return nil, false, false, nil
+		return nil, false, nil
 	}
 
 	args := []string{"log", "--branches", "--fixed-strings", "--regexp-ignore-case"}
@@ -170,17 +208,17 @@ func (b *Backend) collectRepoCommits(ctx context.Context, repo string, includeMe
 	args = append(args, logFormat)
 	out, err := b.runner.Run(ctx, repo, args...)
 	if err != nil {
-		return nil, false, false, fmt.Errorf("pg-connector-activity-git: read commits of %s: %w", repo, err)
+		return nil, false, fmt.Errorf("pg-connector-activity-git: read commits of %s: %w", repo, err)
 	}
 	commits, err := parseLog(out)
 	if err != nil {
-		return nil, false, false, fmt.Errorf("pg-connector-activity-git: read commits of %s: %w", repo, err)
+		return nil, false, fmt.Errorf("pg-connector-activity-git: read commits of %s: %w", repo, err)
 	}
 
 	// Filter first, then enrich the survivors in one batch: the git cost of
 	// enrichment must not scale with the commit count (pg2-sgj06).
 	seen := map[string]bool{}
-	var kept []commitRecord
+	rr = &repoRead{repo: repo}
 	for _, c := range commits {
 		if seen[c.sha] || !emailListed(emails, c.email) {
 			continue
@@ -192,35 +230,51 @@ func (b *Backend) collectRepoCommits(ctx context.Context, repo string, includeMe
 		if !c.when.Before(before) {
 			continue
 		}
-		kept = append(kept, c)
-	}
-	shas := make([]string, len(kept))
-	for i, c := range kept {
-		shas[i] = c.sha
+		rr.kept = append(rr.kept, c)
+		if rr.oldest.IsZero() || c.when.Before(rr.oldest) {
+			rr.oldest = c.when
+		}
 	}
 	// The branch region is bounded by the same committer-date floor the log
 	// walk used (every kept commit was found by that walk), not by the
 	// candidates' common ancestor (pg2-p5asw, see enrich.go).
-	enrichFloor := ""
 	if bounded {
-		enrichFloor = floor
+		rr.floor = floor
+	}
+	return rr, true, nil
+}
+
+// enrichRepo enriches one read repo and builds its items. partial is true when
+// the commits were read but their enrichment ran out of its budget (see
+// enrichBudget): the items then carry no branch label and no line counts, and
+// the caller MUST report the result as truncated.
+func (b *Backend) enrichRepo(ctx context.Context, rr *repoRead, asOf string) (items []schema.ActivityItem, partial bool, err error) {
+	shas := make([]string, len(rr.kept))
+	for i, c := range rr.kept {
+		shas[i] = c.sha
 	}
 	enrichCtx, cancelEnrich := enrichBudget(ctx)
 	defer cancelEnrich()
-	details, err := enrichCommitsSince(enrichCtx, b.runner, repo, shas, enrichFloor)
+	details, err := enrichCommitsSince(enrichCtx, b.runner, rr.repo, shas, rr.floor)
 	if err != nil {
 		if enrichCtx.Err() == nil || ctx.Err() != nil {
-			return nil, false, false, fmt.Errorf("pg-connector-activity-git: enrich commits of %s: %w", repo, err)
+			return nil, false, fmt.Errorf("pg-connector-activity-git: enrich commits of %s: %w", rr.repo, err)
 		}
 		// Only enrichment's own budget ran out: the op deadline is still
 		// ahead. The commits are already read; keep them without the extras.
-		b.logSkip(repo, "enrichment budget spent; returning its commits without branch labels and line counts as a truncated result")
+		b.logSkip(rr.repo, "enrichment budget spent; returning its commits without branch labels and line counts as a truncated result")
 		details, partial = nil, true
 	}
+	return b.buildItems(ctx, rr, details, asOf), partial, nil
+}
 
+// buildItems turns a repo's kept commits into activity items; a nil details
+// map yields plain (unenriched) items.
+func (b *Backend) buildItems(ctx context.Context, rr *repoRead, details map[string]commitDetails, asOf string) []schema.ActivityItem {
+	repo := rr.repo
 	ident := repoIdent(ctx, b.runner, repo)
-	items = []schema.ActivityItem{}
-	for _, c := range kept {
+	items := []schema.ActivityItem{}
+	for _, c := range rr.kept {
 		det, enriched := details[c.sha]
 		labels := []string{"repo:" + ident}
 		if det.branch != "" {
@@ -253,7 +307,7 @@ func (b *Backend) collectRepoCommits(ctx context.Context, repo string, includeMe
 			Stale:      false,
 		})
 	}
-	return items, true, partial, nil
+	return items
 }
 
 type commitRecord struct {
