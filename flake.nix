@@ -14630,6 +14630,26 @@
                     touch $out
                   '';
 
+              # hermes-matrix-init-trigger: the activation step that kicks the one-shot init agent
+              # only on a changed hash or a non-OK last run, and always exits 0 (fake launchctl).
+              test-hermes-matrix-init-trigger =
+                pkgs.runCommand "test-hermes-matrix-init-trigger"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.bash
+                      pkgs.coreutils
+                      pkgs.jq
+                      pkgs.gnugrep
+                    ];
+                    HMIT_SCRIPT = "${./home/programs/hermes/hermes-matrix-init-trigger.sh}";
+                  }
+                  ''
+                    bats --tap ${./tests/hermes-matrix-init-trigger.bats} >trigger.tap || { cat trigger.tap; exit 1; }
+                    cat trigger.tap
+                    touch $out
+                  '';
+
               # Conduit's alert rule: logcli over fixture lines in Conduit's real output format.
               test-matrix-conduit-alert-rules =
                 let

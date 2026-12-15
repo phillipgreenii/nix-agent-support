@@ -52,6 +52,7 @@ let
     lib.genAttrs (lib.unique [
       "matrix-conduit-init"
       "hermes-matrix-init"
+      "hermes-matrix-apply-init"
       (builtins.unsafeDiscardStringContext (baseNameOf mx.initCommand))
     ]) (_: [ "" ])
   );
@@ -206,6 +207,63 @@ let
       } \
       --gateway-label com.phillipg.hermes-gateway \
       "$@"
+  '';
+
+  # The apply-triggered init (matrix.autoInit): the activation step only compares hashes and kicks a
+  # one-shot launchd agent that runs the runner once; apply is never blocked. There is no interval.
+  autoInit = mx.enable && mx.autoInit.enable;
+  labelPrefix = "com.phillipg";
+  applyInitLabel = "${labelPrefix}.hermes-matrix-init-apply";
+  applyInitLog = "${logDir}/matrix-init-apply.log";
+  applyInitStateFile = "${config.xdg.stateHome}/hermes-matrix-init/state.json";
+  conduitConfigDir = if conduitOn then conduit.configDir else builtins.dirOf mx.hermesPasswordFile;
+  # Rendered by nix; its sha256 is the "input hash" that gates the run. No secret is in it. The
+  # script and wrapper store paths are included so a script change also counts as a change.
+  matrixInitInputs = pkgs.writeText "hermes-matrix-init-inputs.json" (
+    builtins.toJSON {
+      inherit (mx)
+        homeserverUrl
+        serverName
+        botUser
+        operatorUser
+        thirdMember
+        ;
+      inherit labelPrefix;
+      dashboardEnable = cfg.dashboard.enable;
+      matrixInit = "${matrixInit}";
+      conduitInit = mx.initCommand;
+      dashboardInit = if cfg.dashboard.enable then "${initCommand}" else null;
+      applyInitScript = "${./hermes-matrix-apply-init.sh}";
+      initScript = "${./hermes-matrix-init.sh}";
+      dashboardScript = "${./dashboard_auth_init.py}";
+    }
+  );
+  applyInitPath = lib.makeBinPath [
+    pkgs.bash
+    pkgs.coreutils
+    pkgs.findutils
+    pkgs.jq
+  ];
+  applyInit = pkgs.writeShellScriptBin "hermes-matrix-apply-init" ''
+    export PATH=${applyInitPath}:$PATH
+    exec bash ${./hermes-matrix-apply-init.sh} \
+      --inputs-file ${matrixInitInputs} \
+      --matrix-init ${matrixInit}/bin/hermes-matrix-init \
+      --conduit-init ${lib.escapeShellArg mx.initCommand} ${lib.optionalString cfg.dashboard.enable "--dashboard-init ${initCommand}/bin/hermes-dashboard-init-auth"} \
+      --config-dir ${lib.escapeShellArg conduitConfigDir} \
+      --admin-user ${lib.escapeShellArg mx.operatorUser} \
+      --state-file ${lib.escapeShellArg applyInitStateFile} \
+      --notify-bin pg-osx-notify \
+      "$@"
+  '';
+  initTrigger = pkgs.writeShellScript "hermes-matrix-init-trigger" ''
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.jq
+      ]
+    }:$PATH
+    exec ${pkgs.bash}/bin/bash ${./hermes-matrix-init-trigger.sh} "$@"
   '';
 
   agentEnvironment = {
@@ -540,6 +598,18 @@ in
         defaultText = lib.literalExpression ''"''${config.xdg.stateHome}/hermes-matrix/home-room"'';
         description = "Absolute path of the 0600 file holding the home room id (not secret; exported as MATRIX_HOME_ROOM, MATRIX_ALLOWED_ROOMS and MATRIX_FREE_RESPONSE_ROOMS).";
       };
+
+      autoInit.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = mx.enable;
+        defaultText = lib.literalExpression "config.phillipgreenii.programs.hermes.matrix.enable";
+        description = ''
+          Run the first-run init after `pn workspace apply`, only when its rendered inputs changed or
+          the last run did not succeed. An activation step compares hashes and kicks a one-shot launchd
+          agent (`hermes-matrix-init-apply`, run once per load, no interval); the apply never waits for
+          it and never fails because of it. Off renders neither the trigger nor the agent.
+        '';
+      };
     };
 
     observability = {
@@ -619,10 +689,18 @@ in
       phillipgreenii.programs.hermes = {
         activateScript = activate;
         observability = {
-          logSources = obsData.mkLogSources {
-            inherit (obs) logDir;
-            inherit (cfg) hermesHome;
-          };
+          logSources =
+            obsData.mkLogSources {
+              inherit (obs) logDir;
+              inherit (cfg) hermesHome;
+            }
+            // lib.optionalAttrs autoInit {
+              hermes-matrix-init-apply = {
+                path = applyInitLog;
+                format = "raw";
+                serviceName = "hermes-matrix-init-apply";
+              };
+            };
           commands = {
             inherit toolCallHook decisionRecord usageExport;
           };
@@ -708,6 +786,57 @@ in
         HERMES_PLUGINS=${lib.escapeShellArg pluginLines} \
           run ${activate}
       '';
+    })
+
+    # The apply-triggered init: a NON-BLOCKING trigger. It never runs the init inline: it compares
+    # hashes and kicks the one-shot agent below, every error ignored (`|| true`, and the script
+    # itself always exits 0), so apply completes whether or not the init works or Conduit is up.
+    (lib.mkIf (cfg.enable && autoInit && lib.all (v: v != null) matrixValues) {
+      home.activation.hermesMatrixInitTrigger = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        ${initTrigger} \
+          --inputs-file ${matrixInitInputs} \
+          --state-file ${lib.escapeShellArg applyInitStateFile} \
+          --label ${applyInitLabel} || true
+      '';
+    })
+
+    # The one-shot agent the trigger kicks (pg-router-probe precedent): runs once per load, never
+    # restarts, no StartInterval and no schedule. Because runAtLoad also fires on login, the runner
+    # repeats the hash comparison and exits silently when nothing changed and the last run succeeded.
+    (lib.optionalAttrs hasLaunchdRegistry {
+      phillipgreenii.programs.launchdServices.userAgents.hermes-matrix-init-apply =
+        lib.mkIf (cfg.enable && autoInit && isDarwin && lib.all (v: v != null) matrixValues)
+          {
+            label = applyInitLabel;
+            script = ''
+              exec ${applyInit}/bin/hermes-matrix-apply-init
+            '';
+            runAtLoad = true;
+            keepAlive = false;
+            healthCheck = false;
+            backgroundBand = {
+              serves = false;
+              reason = "A one-shot Matrix/Hermes init kicked by the apply and at load; it records its result and exits, and nothing waits on it.";
+            };
+            manageLogs.files = [ applyInitLog ];
+            serviceConfig = {
+              ProcessType = "Background";
+              StandardOutPath = applyInitLog;
+              StandardErrorPath = applyInitLog;
+              EnvironmentVariables = {
+                HOME = config.home.homeDirectory;
+                XDG_CONFIG_HOME = config.xdg.configHome;
+                XDG_STATE_HOME = config.xdg.stateHome;
+                PATH = lib.concatStringsSep ":" [
+                  "/etc/profiles/per-user/${config.home.username}/bin"
+                  "/run/current-system/sw/bin"
+                  "/nix/var/nix/profiles/default/bin"
+                  "/usr/bin"
+                  "/bin"
+                ];
+              };
+            };
+          };
     })
 
     # The gateway as an HM-scoped launchd user agent. Never `hermes gateway install`, which

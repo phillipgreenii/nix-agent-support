@@ -221,6 +221,8 @@ let
       hermes.matrix.enable = true;
     }).config;
   matrixEntry = entryOf matrixOn;
+  autoInitEntry =
+    matrixOn.phillipgreenii.programs.launchdServices.userAgents.hermes-matrix-init-apply;
   matrixManaged = matrixOn.phillipgreenii.programs.hermes.managedConfig;
   dashboardEntry = c: c.phillipgreenii.programs.launchdServices.userAgents.hermes-dashboard;
   dashboardManaged = dashboardOn.phillipgreenii.programs.hermes.managedConfig;
@@ -388,6 +390,95 @@ let
         "hermes-matrix-init"
         "hermes-matrix-init *"
       ];
+    matrixOnDeniesTheApplyInitRunner =
+      let
+        d = matrixManaged.approvals.deny;
+      in
+      lib.all (g: lib.elem g d) [
+        "hermes-matrix-apply-init"
+        "hermes-matrix-apply-init *"
+      ];
+    matrixOffDoesNotDenyTheApplyInitRunner =
+      !(lib.any (g: lib.hasInfix "apply-init" g) managed.approvals.deny);
+    # ---- apply-triggered init (matrix.autoInit)
+    autoInitDefaultsToMatrixEnable =
+      matrixOn.phillipgreenii.programs.hermes.matrix.autoInit.enable == true
+      && live.phillipgreenii.programs.hermes.matrix.autoInit.enable == false;
+    autoInitOffRendersNothing =
+      let
+        o = evaluate {
+          hermes.matrix = matrixOptions // {
+            autoInit.enable = false;
+          };
+        };
+      in
+      !(o.phillipgreenii.programs.launchdServices.userAgents ? hermes-matrix-init-apply)
+      && !(o.home.activation ? hermesMatrixInitTrigger)
+      && !(o.phillipgreenii.programs.hermes.observability.logSources ? hermes-matrix-init-apply)
+      && failed o == [ ];
+    matrixOffRendersNoAutoInit =
+      !(live.phillipgreenii.programs.launchdServices.userAgents ? hermes-matrix-init-apply)
+      && !(live.home.activation ? hermesMatrixInitTrigger)
+      && !(live.phillipgreenii.programs.hermes.observability.logSources ? hermes-matrix-init-apply);
+    autoInitOnRendersTheOneShotAgent =
+      let
+        a = autoInitEntry;
+      in
+      a.label == "com.phillipg.hermes-matrix-init-apply"
+      && a.runAtLoad == true
+      && a.keepAlive == false
+      && a.healthCheck == false
+      && a.backgroundBand.serves == false
+      && carries "hermes-matrix-apply-init" a.script;
+    autoInitHasNoIntervalOrSchedule =
+      let
+        s = autoInitEntry.serviceConfig;
+      in
+      !(s ? StartInterval)
+      && !(s ? StartCalendarInterval)
+      && !(s ? WatchPaths)
+      && !(s ? KeepAlive)
+      && autoInitEntry.launchOnlyOnce == false;
+    autoInitLogsToTheRegisteredFile =
+      let
+        a = autoInitEntry;
+        logFile = "/example/home/.local/state/hermes-launchd/matrix-init-apply.log";
+        src = matrixOn.phillipgreenii.programs.hermes.observability.logSources.hermes-matrix-init-apply;
+      in
+      a.serviceConfig.StandardOutPath == logFile
+      && a.serviceConfig.StandardErrorPath == logFile
+      && a.manageLogs.files == [ logFile ]
+      && src.path == logFile
+      && src.format == "raw";
+    autoInitActivationIsNonBlocking =
+      let
+        t = matrixOn.home.activation.hermesMatrixInitTrigger;
+      in
+      t.deps == [ "writeBoundary" ]
+      && lib.hasSuffix "|| true\n" t.text
+      && carries "--label com.phillipg.hermes-matrix-init-apply" t.text
+      && carries "hermes-matrix-init-inputs.json" t.text
+      && carries "/example/home/.local/state/hermes-matrix-init/state.json" t.text
+      && !(carries "hermes-matrix-apply-init" t.text);
+    autoInitInputsFollowTheOptions =
+      let
+        o = evaluate {
+          hermes.matrix = matrixOptions // {
+            botUser = "other-bot";
+          };
+        };
+      in
+      o.home.activation.hermesMatrixInitTrigger.text
+      != matrixOn.home.activation.hermesMatrixInitTrigger.text;
+    autoInitAbsentOnLinux =
+      let
+        o = evaluate {
+          isDarwin = false;
+          declareLaunchd = false;
+          hermes.matrix = matrixOptions;
+        };
+      in
+      !(o.phillipgreenii.programs ? launchdServices) && o.home.activation ? hermesMatrixInitTrigger;
     matrixOnKeepsTheBaselineDeny = lib.all (
       g: lib.elem g matrixManaged.approvals.deny
     ) managed.approvals.deny;

@@ -24,6 +24,8 @@ BLOCK = [
     "hermes-matrix-init",
     "hermes-matrix-init --status",
     "hermes-matrix-init --rotate-token",
+    "hermes-matrix-apply-init",
+    "hermes-matrix-apply-init --wait-seconds 1",
     "/etc/profiles/per-user/x/bin/hermes-matrix-init --status",
     init_path,
     init_path + " --reset",
