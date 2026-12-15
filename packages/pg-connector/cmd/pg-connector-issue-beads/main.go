@@ -19,8 +19,10 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -173,7 +175,30 @@ func newDispatchTable(backend *internal.Backend) scriptout.DispatchTable {
 	for op, handler := range attention.NewDispatchTable(backend) {
 		table[op] = handler
 	}
-	return scriptout.AddCapabilities(table, schema.IssueSchemaVersion, capabilitiesBase(backend))
+	table = scriptout.AddCapabilities(table, schema.IssueSchemaVersion, capabilitiesBase(backend, nil))
+	// dependency_types is read live from bd (the list is bd's own, not a copy),
+	// so the capabilities answer is built per call rather than once at start:
+	// the static base above gives the ops list, and this wrapper adds the
+	// vocabulary key. When bd cannot report the list the key is omitted, which
+	// means "no dependency write", and a dep_add call then answers unavailable
+	// instead of guessing.
+	static := table[scriptout.OpCapabilities]
+	table[scriptout.OpCapabilities] = scriptout.OpHandler{
+		SchemaVersion: static.SchemaVersion,
+		Handle: func(ctx context.Context, args json.RawMessage) (any, error) {
+			out, err := static.Handle(ctx, args)
+			if err != nil {
+				return out, err
+			}
+			resp, ok := out.(scriptout.CapabilitiesResponse)
+			if !ok {
+				return out, nil
+			}
+			resp.Vocabulary = capabilitiesBase(backend, backend.DependencyVocabulary(ctx)).Vocabulary
+			return resp, nil
+		},
+	}
+	return table
 }
 
 // capabilitiesBase declares this backend's schemaVersions and its
@@ -193,7 +218,10 @@ func newDispatchTable(backend *internal.Backend) scriptout.DispatchTable {
 // error, not a health-check failure. Version carries this binary's own
 // ldflags-stamped build var, so capabilities is now the wire exposure for
 // the version this binary otherwise had no way to report (bead pg2-a8uf2).
-func capabilitiesBase(backend *internal.Backend) scriptout.CapabilitiesResponse {
+//
+// dependencyTypes is the live list of dependency types bd accepts on a write
+// (parent-child excluded); nil omits vocabulary.dependency_types.
+func capabilitiesBase(backend *internal.Backend, dependencyTypes []string) scriptout.CapabilitiesResponse {
 	vocabulary := map[string]any{
 		"state":    internal.Vocabulary,
 		"priority": internal.PriorityVocabulary,
@@ -208,6 +236,9 @@ func capabilitiesBase(backend *internal.Backend) scriptout.CapabilitiesResponse 
 		// {name} placeholders. The umbrella refuses --param against a backend
 		// that does not declare this key (bead pg2-eclw3j.3).
 		"query_params": true,
+	}
+	if len(dependencyTypes) > 0 {
+		vocabulary["dependency_types"] = dependencyTypes
 	}
 	if dir, err := backend.Workspace(); err == nil && dir != "" {
 		vocabulary["workspace_dir"] = dir

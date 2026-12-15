@@ -10,6 +10,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
@@ -20,7 +22,8 @@ import (
 // show, create, comment, transition, list, update, close, and deps
 // always; auth_status only when p
 // also implements pkg/provider.AuthChecker, and children only when p
-// implements ChildrenLister (iface.go), each asserted via a type-check
+// implements ChildrenLister (iface.go), and dep_add and dep_remove only when p
+// implements DependencyWriter (iface.go), each asserted via a type-check
 // rather than folded into the Provider interface. Every handler passes p's
 // returned error straight through unwrapped — a well-behaved Provider
 // implementation (built by a Tier-2 issue backend packet) is responsible
@@ -229,5 +232,59 @@ func NewDispatchTable(p Provider) scriptout.DispatchTable {
 		}
 	}
 
+	// dep_add and dep_remove are optional the same way: a provider not
+	// implementing DependencyWriter leaves both ops out of the table.
+	if dw, ok := p.(DependencyWriter); ok {
+		table["dep_add"] = depWriteHandler(dw, "dep_add", dw.AddDependency)
+		table["dep_remove"] = depWriteHandler(dw, "dep_remove", dw.RemoveDependency)
+	}
+
 	return table
+}
+
+// depWriteHandler builds the dep_add / dep_remove entry: it decodes
+// {id, to, type}, rejects what no backend could accept (a missing id, to or
+// type, a self-edge, the parent-child type, a type the provider does not
+// declare) with invalid_argument before the provider is called, then answers
+// {id, to, type, changed}.
+func depWriteHandler(dw DependencyWriter, op string, write func(ctx context.Context, id, to, depType string) (bool, error)) scriptout.OpHandler {
+	return scriptout.OpHandler{
+		SchemaVersion: schema.IssueSchemaVersion,
+		Handle: func(ctx context.Context, args json.RawMessage) (any, error) {
+			var a struct {
+				ID   string `json:"id"`
+				To   string `json:"to"`
+				Type string `json:"type"`
+			}
+			if err := scriptout.Decode(args, &a); err != nil {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "decode "+op+" args: "+err.Error())
+			}
+			if a.ID == "" || a.To == "" {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, op+": id and to are required")
+			}
+			if a.Type == "" {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, op+": type is required")
+			}
+			if a.ID == a.To {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, op+": an issue cannot depend on itself")
+			}
+			if a.Type == ParentChildDependencyType {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+					op+": type parent-child is not a dependency type; set an issue's parent with issue create --parent")
+			}
+			accepted, err := dw.DependencyTypes(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if !slices.Contains(accepted, a.Type) {
+				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+					fmt.Sprintf("%s: type %q is not accepted by this backend (accepted types: %s)", op, a.Type, strings.Join(accepted, ", ")))
+			}
+			changed, err := write(ctx, a.ID, a.To, a.Type)
+			if err != nil {
+				return nil, err
+			}
+			return schema.IssueDepWriteResult{ID: a.ID, To: a.To, Type: a.Type, Changed: changed}, nil
+		},
+	}
 }

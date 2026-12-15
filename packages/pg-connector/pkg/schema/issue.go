@@ -99,7 +99,13 @@ import "encoding/json"
 // per-entity metadata the connector keeps BESIDE the normalised content; today
 // the watched flag) - same "any field-shape change bumps the version"
 // precedent as every earlier bump on this constant.
-const IssueSchemaVersion = 12
+//
+// Bumped 12 -> 13 by the dependency-write change, which added the optional
+// "dep_add" and "dep_remove" ops and their IssueDepWriteResult wire shape, and
+// the capabilities.vocabulary.dependency_types declaration - same "a
+// capability gaining a whole new op's wire shape bumps its one schemaVersion
+// integer" precedent as the 8 -> 9 bump for the children op.
+const IssueSchemaVersion = 13
 
 // Issue is the issue capability's shared JSON wire shape, returned by the
 // issue capability's "show" and "create" ops and carried by
@@ -376,6 +382,18 @@ type IssueListResult struct {
 type IssueDepsResult struct {
 	IDs      []string `json:"ids"`
 	Entities []Issue  `json:"entities,omitempty"`
+}
+
+// IssueDepWriteResult is the "dep_add" and "dep_remove" ops' wire result
+// payload: the edge the call addressed (ID depends on To, with Type) and
+// whether the call changed the tracker. Changed is false for an add of an
+// edge that already exists with that type and for a remove of an absent edge,
+// both of which succeed so a retried call is safe.
+type IssueDepWriteResult struct {
+	ID      string `json:"id"`
+	To      string `json:"to"`
+	Type    string `json:"type"`
+	Changed bool   `json:"changed"`
 }
 
 // IssueChildrenResult is the "children" op's wire result payload for the

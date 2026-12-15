@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-issue-beads/internal/budget"
@@ -36,6 +37,11 @@ import (
 // implementation.
 type Backend struct {
 	runner Runner
+
+	// depTypes caches the dependency types bd reported (deps.go), guarded by
+	// depTypesMu; nil until the first successful read.
+	depTypesMu sync.Mutex
+	depTypes   []string
 }
 
 // New returns a Backend wrapping the given Runner. Production wiring passes

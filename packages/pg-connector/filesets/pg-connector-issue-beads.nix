@@ -8,6 +8,7 @@
   "cmd/pg-connector-issue-beads/internal/backend.go"
   "cmd/pg-connector-issue-beads/internal/bd.go"
   "cmd/pg-connector-issue-beads/internal/budget/budget.go"
+  "cmd/pg-connector-issue-beads/internal/deps.go"
   "cmd/pg-connector-issue-beads/internal/eventlog/eventlog.go"
   "cmd/pg-connector-issue-beads/internal/listrange.go"
   "cmd/pg-connector-issue-beads/internal/runner.go"

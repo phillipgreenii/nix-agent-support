@@ -258,11 +258,32 @@ var bdWriteVerbs = map[string]bool{"create": true, "update": true, "close": true
 // adds its --actor prefix) start a write: its first non-flag word is a write
 // verb.
 func isWriteVerb(args []string) bool {
+	var words []string
 	for _, a := range args {
 		if strings.HasPrefix(a, "-") {
 			continue
 		}
-		return bdWriteVerbs[a]
+		words = append(words, a)
+		if len(words) == 2 {
+			break
+		}
+	}
+	if len(words) == 0 {
+		return false
+	}
+	// `bd dep add` and `bd dep remove` change a tracker; `bd dep list` does not.
+	if words[0] == "dep" {
+		return len(words) == 2 && (words[1] == "add" || words[1] == "remove") && !hasHelpFlag(args)
+	}
+	return bdWriteVerbs[words[0]]
+}
+
+// hasHelpFlag reports whether args ask for bd's help text, which writes nothing.
+func hasHelpFlag(args []string) bool {
+	for _, a := range args {
+		if a == "--help" || a == "-h" {
+			return true
+		}
 	}
 	return false
 }

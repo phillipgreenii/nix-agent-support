@@ -159,15 +159,14 @@ func TestIssueDepsResult_IDsPopulatedRegardlessOfFull_EntitiesOmittedWhenEmpty(t
 	}
 }
 
-// TestIssueSchemaVersion_PinnedAtTwelveAndRegistered pins the issue
-// capability's schema version at 12 (bead pg2-0o693 bumped 11 -> 12 for
-// EntityMeta; pg2-2qyyh.2.1's 10 -> 11 added the Version, comment-summary and
-// read-annotation fields; pg2-2j5ac.44.2's earlier 9 -> 10 added CreatedAt) and
-// that CurrentSchemaVersions derives from the constant rather than carrying its
-// own copy.
-func TestIssueSchemaVersion_PinnedAtTwelveAndRegistered(t *testing.T) {
-	if IssueSchemaVersion != 12 {
-		t.Fatalf("IssueSchemaVersion = %d, want 12 (11 -> 12 by bead pg2-0o693)", IssueSchemaVersion)
+// TestIssueSchemaVersion_PinnedAtThirteenAndRegistered pins the issue
+// capability's schema version at 13 (the dependency-write ops bumped 12 -> 13;
+// the earlier 11 -> 12 added EntityMeta, 10 -> 11 the Version, comment-summary
+// and read-annotation fields, 9 -> 10 CreatedAt) and that CurrentSchemaVersions
+// derives from the constant rather than carrying its own copy.
+func TestIssueSchemaVersion_PinnedAtThirteenAndRegistered(t *testing.T) {
+	if IssueSchemaVersion != 13 {
+		t.Fatalf("IssueSchemaVersion = %d, want 13 (12 -> 13 by the dependency-write ops)", IssueSchemaVersion)
 	}
 	if got := CurrentSchemaVersions["issue"]; got != IssueSchemaVersion {
 		t.Fatalf(`CurrentSchemaVersions["issue"] = %d, want %d`, got, IssueSchemaVersion)

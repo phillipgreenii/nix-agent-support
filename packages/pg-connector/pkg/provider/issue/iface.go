@@ -217,6 +217,48 @@ type ChildrenLister interface {
 	Children(ctx context.Context, id string) (*schema.IssueChildrenResult, error)
 }
 
+// DependencyWriter is an OPTIONAL issue provider capability: a backend whose
+// tracker can store typed edges between its own issues implements it, and
+// NewDispatchTable then registers the "dep_add" and "dep_remove" write ops. A
+// provider that does not implement it has neither op in its table, so both are
+// absent from capabilities.ops and a call answers the wire-level unknown_op
+// error; no new error code exists for it, and a write is never answered with
+// an empty success that dropped the edge.
+//
+// The dispatch table, not the provider, validates what is common to every
+// backend before any method below runs: a missing type, a self-edge, the
+// parent-child type (which belongs to issue create --parent) and a type absent
+// from DependencyTypes are all invalid_argument. The provider then owns the
+// tracker-specific half: both endpoints MUST exist in its tracker (an unknown
+// one is not_found), the reserved portable type "blocks" maps to its own
+// blocking type, and it runs no cycle check of its own (a cycle is refused only
+// when the tracker refuses the write, and that refusal is the backend's
+// ordinary error for a failed tracker call).
+type DependencyWriter interface {
+	// DependencyTypes returns the type names the backend accepts on a
+	// dependency write and filters on a dependency read, never including
+	// parent-child. Backends read the live list from their tracker where it can
+	// report one. The result is what capabilities.vocabulary.dependency_types
+	// declares.
+	DependencyTypes(ctx context.Context) ([]string, error)
+
+	// AddDependency records that issue id depends on issue to with edge type
+	// depType, and reports whether the tracker changed: false when the same
+	// edge with the same type already existed.
+	AddDependency(ctx context.Context, id, to, depType string) (changed bool, err error)
+
+	// RemoveDependency drops the edge of type depType from id to to, and
+	// reports whether the tracker changed: false when no such edge existed
+	// (including an edge between the same pair with a different type, which is
+	// left alone).
+	RemoveDependency(ctx context.Context, id, to, depType string) (changed bool, err error)
+}
+
+// ParentChildDependencyType is the dependency type that is outside the
+// dependency write model: an issue's parent is its own field, set with issue
+// create --parent.
+const ParentChildDependencyType = "parent-child"
+
 // ForceCloser is an OPTIONAL issue provider capability (bead pg2-jp5m8): a
 // backend whose tracker can REFUSE a close (beads refuses to close an issue
 // that still has an open blocker) implements it so a caller that owns the

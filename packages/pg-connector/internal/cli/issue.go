@@ -70,6 +70,7 @@ func newIssueCmd() *cobra.Command {
 	issueCmd.AddCommand(newIssueCloseCmd())
 	issueCmd.AddCommand(newIssueDepsCmd())
 	issueCmd.AddCommand(newIssueChildrenCmd())
+	issueCmd.AddCommand(newIssueDepCmd())
 	issueCmd.AddCommand(newIssueChangesCmd())
 	issueCmd.AddCommand(newChangesAckCmd("issue"))
 	issueCmd.AddCommand(newCapabilitiesCmd("issue"))
