@@ -54,6 +54,10 @@ type RunRecord struct {
 	SkipCounter string `json:"skip_counter,omitempty"`
 
 	Hydrate HydrateRecord `json:"hydrate"`
+	// Redecided is true when an apply abandoned a write as skipped-stale and
+	// the run read the view again and decided once more (the decide member is
+	// then the second pass's, with the actions of both passes).
+	Redecided bool `json:"redecided,omitempty"`
 	// ExitCode is the process exit code; ErrorClass and FailingStage are empty
 	// for a run that succeeded.
 	ExitCode     int    `json:"exit_code"`

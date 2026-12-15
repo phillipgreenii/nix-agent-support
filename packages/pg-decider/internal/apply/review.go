@@ -14,7 +14,8 @@ import (
 // Like a focus hold, the write is therefore preceded by a live read of the item
 // that can only ABANDON it: an item that was claimed (or left the open status)
 // in the meantime is never rewritten under its reviewer. The abandoned write is
-// skipped-stale, not applied, and the next run decides again from the view.
+// skipped-stale, not applied, and the abandon path refreshes the stale store row;
+// the composed pg-pr-change apply then decides once more from the repaired view.
 
 // The facts the review rule writes on a refresh; apply does not import the
 // rules package, so they are restated here.

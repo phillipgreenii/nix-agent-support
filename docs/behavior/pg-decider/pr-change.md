@@ -132,6 +132,18 @@ flowchart LR
    `decide.actions`. It carries no refs, so the router's log row records each action against the
    dispatched item. A `plan` run, a run that fails, and an `apply` with nothing to do print no such
    line, so the router logs an empty `actions` for them.
+   **Re-decide once after an abandoned write.** When an `apply` that exited `0` ended any action
+   `skipped-stale` (the decider's run counters line carries a per-rule `skipped_stale` above zero: for
+   example a review head refresh whose item the live re-read found claimed or closed, which also
+   refreshed the stale store row), the command reads the stored view again
+   (`pg-desk pr show <id> --json`, with the same fail-closed checks; no second `pg-desk pr refresh`)
+   and runs the decider once more, in the same run and under the same lock. Nothing else starts a
+   run for a quiet PR, so without this pass a new head would stay unreviewed until the forge next
+   changed the PR. The extra pass happens at most once per run: if the second pass also abandons a
+   write, the run records that residual and ends. An `apply` with no `skipped-stale` action, a `plan`,
+   and an `apply` that failed or exited `2` make no second pass. The run record then says
+   `redecided` true, its `decide` member is the second pass's (with the planned actions of both passes), the lane state's decisions
+   count both passes, and the residual and the exit code are the second pass's.
 4. **Record.** The run is recorded in the lane state and in the run record (see "The run record" and
    "Lane state"). A failure to record never changes the exit code: the decider has already acted.
 
@@ -145,7 +157,7 @@ decisions come from. The residual read is skipped when the apply's own plan was 
 no actions and the apply exited 0: then the residual is 0 by definition (recorded as residual 0, no
 residual error); an apply that exited 2, or whose result was not readable JSON, still reads the
 residual. A no-action `apply` therefore makes one decider invocation and an `apply` with actions
-two. The reads write nothing. An `apply` that exited 0 or 2 whose `--json` result is not readable
+two (a re-decide after a `skipped-stale` action adds the same again). The reads write nothing. An `apply` that exited 0 or 2 whose `--json` result is not readable
 sets `plan_error` as an unreadable plan did, and one that failed outright (any other exit) sets it
 to that exit.
 
@@ -396,6 +408,9 @@ in `apply` mode.
 - **INV-PRCHANGE-8.** <!-- uuid: 4cd36cf0-c939-478f-a29f-fedcfd096665 --> An escalation lookup that cannot be trusted (a degraded or disabled beads row, a row at the
   cap, an unreadable answer, no beads row, or a failed open-anchor probe) MUST exit as the transient
   class and MUST NOT be read as "no match".
+- **INV-PRCHANGE-8A.** <!-- uuid: 5b7f1f9e-3c1d-4a53-9a0e-0c5d8a41b7d2 --> An `apply` that exited `0` having ended any action `skipped-stale` MUST read the view and
+  decide once more in the same run and lock, and MUST NOT do so more than once per run; an `apply` with no
+  `skipped-stale` action MUST make no second pass.
 - **INV-PRCHANGE-9.** <!-- uuid: 8e14b894-f308-4e78-b568-59dc4153a6a8 --> In `apply` mode a run with a delivery key MUST pass the decider `--from-item -` with a minimal
   routed item on its standard input whose `metadata.seq` is the key, so a router retry of one delivery
   counts once in the decider's failure counter; a run with no key MUST pass no `--from-item`, and the

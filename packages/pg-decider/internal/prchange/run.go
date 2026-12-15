@@ -445,6 +445,35 @@ func (r *run) appliedPlan(res Result) (*action.PlanResult, string) {
 // and the lane state need: the plan (the actions and skips, read-only), the
 // decider's apply counters, and the residual after the run.
 func (r *run) decide() int {
+	code, stale := r.decidePass()
+	if !stale || r.o.Mode != ModeApply || code != ExitOK {
+		return code
+	}
+	// A write was abandoned as skipped-stale (the live re-read found the item
+	// changed, and the abandon path refreshed the stale store row). Nothing
+	// else starts a run for the PR from here, so decide once more on the repaired
+	// view, inside this run and its lock. One extra pass at most: a second
+	// abandoned write is recorded as the residual and the run ends.
+	first, firstDecisions := r.rec.Decide, r.decisions
+	if c, stop := r.checkView(); stop {
+		return c
+	}
+	r.rec.Redecided = true
+	code, _ = r.decidePass()
+	r.decisions = append(firstDecisions, r.decisions...)
+	if first != nil && r.rec.Decide != nil {
+		r.rec.Decide.Actions = append(first.Actions, r.rec.Decide.Actions...)
+		for k, n := range first.ByKind {
+			r.rec.Decide.ByKind[k] += n
+		}
+	}
+	return code
+}
+
+// decidePass is one run of the decider and everything the run record and lane
+// state take from it. stale is true when an apply ended an action
+// skipped-stale.
+func (r *run) decidePass() (code int, stale bool) {
 	rec := &DecideRecord{Rules: []RuleOutcome{}, Actions: []PlannedAction{}, ByKind: map[string]int{}}
 	r.rec.Decide = rec
 
@@ -452,10 +481,10 @@ func (r *run) decide() int {
 	deciderStart := r.o.Clock()
 	res := r.call(r.deciderCall())
 	rec.ApplyMs = r.ms(deciderStart)
-	code := r.mapDecide(res)
+	code = r.mapDecide(res)
 	rec.ExitCode = res.Code
 	if res.StartErr != nil || signaled(res) {
-		return code
+		return code, false
 	}
 	if r.o.Mode == ModeApply {
 		// The apply's own --json result is the plan it applied: it says which
@@ -492,6 +521,11 @@ func (r *run) decide() int {
 	}
 
 	counters := parseCounters(string(res.Stderr))
+	if counters != nil {
+		for _, c := range counters.Rules {
+			stale = stale || c.SkippedStale > 0
+		}
+	}
 	rec.Actions, rec.ByKind = plannedActions(pre)
 	rec.Rules = ruleOutcomes(r.o.Mode, pre, counters)
 	r.decisions = decisionsFor(r.o.Mode, pre, counters)
@@ -505,7 +539,7 @@ func (r *run) decide() int {
 	if counters != nil {
 		rec.LookupMs = counters.LookupMs
 	}
-	return code
+	return code, stale
 }
 
 // lookupFromDecider extracts the decider's work-item lookup item count from

@@ -252,6 +252,8 @@ before anything else happens.
   (no update, no audit comment, the same `pg-desk issue refresh` repair), so a refresh never
   rewrites an item under its reviewer. A force-review consumption that follows an abandoned refresh
   is `skipped-dependency`, so the flag stays set and the next run decides again from the new state.
+  Nothing guarantees a next run for a quiet PR, so `pg-pr-change apply` itself decides once more
+  after a run that ended any action `skipped-stale` (see `pr-change.md`, "Hydrate, then decide").
 - **A hold reads the bead's children live.** The "no open children" condition of a hold is read with
   `pg-connector issue children <id>`, a live read that bypasses the entity cache. Open children
   abandon the hold as `skipped-stale`. A children read that fails (including a backend without the
@@ -413,6 +415,7 @@ is written even for a run that planned nothing.
   (for `focus.item`) had a counted skip.
 - `planned` is every action of the rule, and `planned = applied + deduped + failed + skipped`.
   `skipped` counts `skipped-dependency` and `skipped-stale` outcomes, which are not failures.
+  `skipped_stale` (additive, omitted when zero) is how many of those ended `skipped-stale`.
 - `escalations` is the number of escalation items the run created.
 - Members MAY be added to `v1`; none will be removed or change meaning.
 

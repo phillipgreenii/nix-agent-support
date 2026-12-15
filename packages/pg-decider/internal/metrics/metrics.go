@@ -20,6 +20,9 @@
 //     facts.transition they carry and the outcome word they ended in (applied,
 //     deduped, failed, skipped-dependency, skipped-stale), for example
 //     {"hold":{"applied":1,"skipped-stale":1}};
+//   - per rule, "skipped_stale": how many of the skipped actions ended
+//     skipped-stale (the live re-read abandoned the write), so the composed
+//     command can tell an abandoned write from a dependency skip;
 //   - per rule, "skips": {"<cause>":N}, every skip of a source that has a focus
 //     bead (the skip's facts carry "bead"), counted by facts.cause, so a strike
 //     that never takes effect still emits a counter. The rule then appears in
@@ -80,6 +83,9 @@ type RuleCounters struct {
 	Deduped int `json:"deduped"`
 	Failed  int `json:"failed"`
 	Skipped int `json:"skipped"`
+	// SkippedStale is how many of the skipped actions ended skipped-stale (the
+	// live re-read abandoned the write); omitted when zero.
+	SkippedStale int `json:"skipped_stale,omitempty"`
 	// Transitions counts the rule's actions by facts.transition, then by the
 	// outcome word they ended in.
 	Transitions map[string]map[string]int `json:"transitions,omitempty"`
@@ -179,8 +185,11 @@ func Counters(evs []apply.Event) map[string]RuleCounters {
 			c.Deduped++
 		case apply.OutcomeFailed:
 			c.Failed++
-		case apply.OutcomeSkippedDependency, apply.OutcomeSkippedStale:
+		case apply.OutcomeSkippedDependency:
 			c.Skipped++
+		case apply.OutcomeSkippedStale:
+			c.Skipped++
+			c.SkippedStale++
 		}
 		out[ev.Action.Rule] = c
 	}

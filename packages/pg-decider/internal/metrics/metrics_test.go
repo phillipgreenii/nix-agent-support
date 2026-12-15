@@ -63,7 +63,7 @@ func TestPlannedIsTheSumOfTheOutcomes(t *testing.T) {
 		ev("r", apply.OutcomeSkippedStale),
 	}
 	c := Counters(evs)["r"]
-	if c.Planned != 5 || c.Skipped != 2 || c.Applied+c.Deduped+c.Failed+c.Skipped != c.Planned {
+	if c.Planned != 5 || c.Skipped != 2 || c.SkippedStale != 1 || c.Applied+c.Deduped+c.Failed+c.Skipped != c.Planned {
 		t.Fatalf("%+v", c)
 	}
 }
@@ -129,7 +129,7 @@ func TestTransitionsCountEachFocusTransitionUnderItsOutcome(t *testing.T) {
 		ev("r.pr", apply.OutcomeApplied),
 	}
 	got, l := finishLine(t, New(nil, "issue", "ACME-7"), evs)
-	want := `"focus.item":{"planned":6,"applied":4,"deduped":1,"failed":0,"skipped":1,` +
+	want := `"focus.item":{"planned":6,"applied":4,"deduped":1,"failed":0,"skipped":1,"skipped_stale":1,` +
 		`"transitions":{"hold":{"applied":1,"skipped-stale":1},"hold_terminal":{"applied":1},` +
 		`"mint":{"applied":1,"deduped":1},"release":{"applied":1}}}`
 	if !strings.Contains(got, want) {

@@ -90,7 +90,7 @@ func TestApplyRunCountersCarryFocusTransitionsAndTheAuditCommentsCarryFactsTrans
 	}
 	line, _ := counterLine(t, errOut)
 	want := `{"contract":"pg-decider.run-counters/v1","type":"pr","id":"acme/widgets#42","rules":{"focus.item":{` +
-		`"planned":5,"applied":4,"deduped":0,"failed":0,"skipped":1,"transitions":{` +
+		`"planned":5,"applied":4,"deduped":0,"failed":0,"skipped":1,"skipped_stale":1,"transitions":{` +
 		`"hold":{"applied":1,"skipped-stale":1},"hold_terminal":{"applied":1},"mint":{"applied":1},"release":{"applied":1}}}},` +
 		`"escalations":0}`
 	if line != want {
