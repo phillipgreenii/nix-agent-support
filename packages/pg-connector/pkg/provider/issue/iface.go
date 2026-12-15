@@ -22,8 +22,11 @@ package issue
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
 // IssueInput is the caller-supplied field set for Create. It is
@@ -200,7 +203,80 @@ type Provider interface {
 	// (design's section 4.13) can fall through to the next registered
 	// backend — an unconditional empty success for every id, regardless
 	// of ownership, silently defeats that resolution policy.
-	Deps(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error)
+	//
+	// q carries the read's type filter, direction and depth. The dispatch
+	// table hands the provider an already normalized and validated q (see
+	// DepsQuery.Normalized); a provider called directly should normalize it
+	// itself.
+	Deps(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error)
+}
+
+// Deps read directions, depths and the default type (wire values of the deps
+// op).
+const (
+	// DepsDirectionBlockedBy follows the edges the given issue depends on
+	// (the default).
+	DepsDirectionBlockedBy = "blocked-by"
+	// DepsDirectionBlocking follows the edges of the issues that depend on
+	// the given one.
+	DepsDirectionBlocking = "blocking"
+	// DepsDepthAll walks the edges transitively (the default).
+	DepsDepthAll = "all"
+	// DepsDepthOne returns only the direct edges.
+	DepsDepthOne = "1"
+	// DepsDefaultType is the one portable dependency type name and the
+	// default type filter of the deps read.
+	DepsDefaultType = "blocks"
+)
+
+// DepsQuery is the argument set of the deps read beyond the id. The zero
+// value means: type blocks, direction blocked-by, depth all, ids only.
+type DepsQuery struct {
+	// Full also returns the full issue entity of every reached issue.
+	Full bool
+	// Types is the set of edge types to follow; empty means [blocks].
+	Types []string
+	// Direction is DepsDirectionBlockedBy (default) or DepsDirectionBlocking.
+	Direction string
+	// Depth is DepsDepthAll (default) or DepsDepthOne.
+	Depth string
+}
+
+// Normalized returns q with its defaults filled in and duplicate types
+// dropped, or an invalid_argument error for an unknown direction or depth.
+// It is idempotent.
+func (q DepsQuery) Normalized() (DepsQuery, error) {
+	switch q.Direction {
+	case "":
+		q.Direction = DepsDirectionBlockedBy
+	case DepsDirectionBlockedBy, DepsDirectionBlocking:
+	default:
+		return q, scriptout.WrapError(scriptout.ErrInvalidArgument,
+			fmt.Sprintf("deps: direction %q is not one of %s, %s", q.Direction, DepsDirectionBlockedBy, DepsDirectionBlocking))
+	}
+	switch q.Depth {
+	case "":
+		q.Depth = DepsDepthAll
+	case DepsDepthAll, DepsDepthOne:
+	default:
+		return q, scriptout.WrapError(scriptout.ErrInvalidArgument,
+			fmt.Sprintf("deps: depth %q is not one of %s, %s", q.Depth, DepsDepthAll, DepsDepthOne))
+	}
+	var types []string
+	seen := map[string]bool{}
+	for _, t := range q.Types {
+		t = strings.TrimSpace(t)
+		if t == "" || seen[t] {
+			continue
+		}
+		seen[t] = true
+		types = append(types, t)
+	}
+	if len(types) == 0 {
+		types = []string{DepsDefaultType}
+	}
+	q.Types = types
+	return q, nil
 }
 
 // ChildrenLister is an OPTIONAL issue provider capability (bead pg2-nd60k,

@@ -379,9 +379,22 @@ type IssueListResult struct {
 // passed full=true, each entry the same Issue shape "show" returns
 // (INV-VER-1 — no separate schema for this). A backend with no dependency
 // concept of its own answers an empty IDs/Entities, never an error.
+//
+// Edges lists the edges the read walked, each {from, to, type} meaning from
+// depends on to, whichever direction the walk took. It is always present (an
+// empty list when nothing was walked or the backend has no dependencies).
 type IssueDepsResult struct {
-	IDs      []string `json:"ids"`
-	Entities []Issue  `json:"entities,omitempty"`
+	IDs      []string        `json:"ids"`
+	Entities []Issue         `json:"entities,omitempty"`
+	Edges    []IssueDepsEdge `json:"edges"`
+}
+
+// IssueDepsEdge is one walked edge of an IssueDepsResult: From depends on To
+// with the given Type.
+type IssueDepsEdge struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+	Type string `json:"type"`
 }
 
 // IssueDepWriteResult is the "dep_add" and "dep_remove" ops' wire result

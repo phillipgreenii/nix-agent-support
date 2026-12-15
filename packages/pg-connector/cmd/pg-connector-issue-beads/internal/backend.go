@@ -677,41 +677,75 @@ func (b *Backend) closeIssue(ctx context.Context, id, reason string, force bool)
 // dependency graph is not guaranteed acyclic in every workspace); each id
 // is visited at most once, and the root id itself is never included in
 // the result.
-func (b *Backend) Deps(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error) {
+//
+// The query's type filter picks the edge types followed (one `bd dep list`
+// call per type per visited issue), direction blocking walks `--direction up`
+// (the issues that depend on the given one), and depth 1 stops after the
+// root's own edges. Every walked edge is reported as {from, to, type} with
+// from depending on to, in either direction.
+func (b *Backend) Deps(ctx context.Context, id string, q issue.DepsQuery) (*schema.IssueDepsResult, error) {
 	if strings.TrimSpace(id) == "" {
 		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: id required")
+	}
+	q, qerr := q.Normalized()
+	if qerr != nil {
+		return nil, qerr
+	}
+	bdDirection := "down"
+	if q.Direction == issue.DepsDirectionBlocking {
+		bdDirection = "up"
 	}
 	tracker := b.tracker()
 	visited := map[string]bool{id: true}
 	queue := []string{id}
 	ids := make([]string, 0)
+	edges := make([]schema.IssueDepsEdge, 0)
+	seenEdges := map[schema.IssueDepsEdge]bool{}
 	var entities []schema.Issue
 	for len(queue) > 0 {
 		cur := queue[0]
 		queue = queue[1:]
-		data, err := b.run(ctx, "dep", "list", "--direction", "down", "--type", "blocks", "--json", "--", cur)
-		if err != nil {
-			return nil, err
-		}
-		recs, recErr := bdDepRecordsFromArray(data)
-		if recErr != nil {
-			return nil, recErr
-		}
-		asOf := time.Now().UTC()
-		for i := range recs {
-			rec := recs[i]
-			if visited[rec.ID] {
-				continue
+		for _, depType := range q.Types {
+			data, err := b.run(ctx, "dep", "list", "--direction", bdDirection, "--type", depType, "--json", "--", cur)
+			if err != nil {
+				return nil, err
 			}
-			visited[rec.ID] = true
-			ids = append(ids, rec.ID)
-			if full {
-				entities = append(entities, *toSchemaIssue(&rec.bdIssue, tracker, asOf))
+			recs, recErr := bdDepRecordsFromArray(data)
+			if recErr != nil {
+				return nil, recErr
 			}
-			queue = append(queue, rec.ID)
+			asOf := time.Now().UTC()
+			for i := range recs {
+				rec := recs[i]
+				edge := schema.IssueDepsEdge{From: cur, To: rec.ID, Type: depType}
+				if q.Direction == issue.DepsDirectionBlocking {
+					edge.From, edge.To = rec.ID, cur
+				}
+				if rec.DependencyType != "" {
+					edge.Type = rec.DependencyType
+				}
+				if !seenEdges[edge] {
+					seenEdges[edge] = true
+					edges = append(edges, edge)
+				}
+				if visited[rec.ID] {
+					continue
+				}
+				visited[rec.ID] = true
+				ids = append(ids, rec.ID)
+				if q.Full {
+					entities = append(entities, *toSchemaIssue(&rec.bdIssue, tracker, asOf))
+				}
+				if q.Depth != issue.DepsDepthOne {
+					queue = append(queue, rec.ID)
+				}
+			}
+		}
+		if q.Depth == issue.DepsDepthOne {
+			break
 		}
 	}
-	return &schema.IssueDepsResult{IDs: ids, Entities: entities}, nil
+	return &schema.IssueDepsResult{IDs: ids, Entities: entities, Edges: edges}, nil
 }
 
 // Children implements issue.ChildrenLister via `bd list --parent=<id>

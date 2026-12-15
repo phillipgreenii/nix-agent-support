@@ -652,7 +652,7 @@ func TestBackend_Deps_NoDependencyConcept_EmptyResult(t *testing.T) {
 		return `{"key":"PROJ-1","summary":"probe","status":"To Do"}`, nil
 	}}
 	b := New(fr)
-	got, err := b.Deps(context.Background(), "PROJ-1", true)
+	got, err := b.Deps(context.Background(), "PROJ-1", issue.DepsQuery{Full: true})
 	if err != nil {
 		t.Fatalf("Deps: %v, want nil (empty result, never an error)", err)
 	}
@@ -674,7 +674,7 @@ func TestBackend_Deps_UnknownID_NotFound(t *testing.T) {
 		return "", errors.New("pjira issue -- pg2-2j5ac.30: exit status 1: pjira: issue pg2-2j5ac.30 not found")
 	}}
 	b := New(fr)
-	_, err := b.Deps(context.Background(), "pg2-2j5ac.30", false)
+	_, err := b.Deps(context.Background(), "pg2-2j5ac.30", issue.DepsQuery{})
 	if !errors.Is(err, scriptout.ErrNotFound) {
 		t.Fatalf("err = %v, want errors.Is(err, ErrNotFound)", err)
 	}
@@ -692,7 +692,7 @@ func TestBackend_Deps_UnknownID_NotFound(t *testing.T) {
 func TestBackend_Deps_EmptyID(t *testing.T) {
 	fr := &fakeRunner{}
 	b := New(fr)
-	_, err := b.Deps(context.Background(), "  ", false)
+	_, err := b.Deps(context.Background(), "  ", issue.DepsQuery{})
 	if len(fr.calls) != 0 {
 		t.Fatalf("expected no pjira invocation for an invalid call, got %v", fr.calls)
 	}

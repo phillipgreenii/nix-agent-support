@@ -939,7 +939,7 @@ func (b *Backend) Close(ctx context.Context, id, reason string) error {
 // concept" empty result — so an id Jira does not recognize propagates
 // ErrNotFound and multi-instance resolution correctly falls through to
 // the next registered backend, exactly as it already does for Show.
-func (b *Backend) Deps(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error) {
+func (b *Backend) Deps(ctx context.Context, id string, _ issue.DepsQuery) (*schema.IssueDepsResult, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: id required")
@@ -952,7 +952,7 @@ func (b *Backend) Deps(ctx context.Context, id string, full bool) (*schema.Issue
 	if _, err := b.Show(ctx, id); err != nil {
 		return nil, err
 	}
-	return &schema.IssueDepsResult{IDs: []string{}}, nil
+	return &schema.IssueDepsResult{IDs: []string{}, Edges: []schema.IssueDepsEdge{}}, nil
 }
 
 // Compile-time check that Backend also implements the optional children

@@ -372,6 +372,24 @@ func TestRun_IssueDeps_Full_HumanOutput(t *testing.T) {
 	}
 }
 
+func TestRun_IssueDeps_FiltersAndEdges_HumanOutput(t *testing.T) {
+	writeOpAwareFakeBackend(t, "backend-issue-deps-edges", map[string]string{
+		"deps": `{"protocolVersion":1,"schemaVersion":1,"result":{"ids":["issue-2"],"edges":[{"from":"issue-2","to":"issue-1","type":"related"}]}}`,
+	}, `{}`)
+	writeIssueConfigFor(t, "backend-issue-deps-edges")
+
+	stdout, _, code := executePr(t, []string{
+		"--output", "human", "issue", "deps", "issue-1",
+		"--type", "related", "--type", "blocks", "--direction", "blocking", "--depth", "1",
+	})
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stdout=%s", code, stdout)
+	}
+	if !strings.Contains(stdout, "issue-2 -[related]-> issue-1") {
+		t.Fatalf("human output missing the edge; stdout=%s", stdout)
+	}
+}
+
 func TestRun_IssueComment_Success(t *testing.T) {
 	writeOpAwareFakeBackend(t, "backend-issue-comment", map[string]string{
 		"comment": `{"protocolVersion":1,"schemaVersion":1,"result":null}`,

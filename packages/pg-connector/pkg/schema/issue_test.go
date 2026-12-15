@@ -134,11 +134,11 @@ func TestIssue_FreshnessAndMetadataFields_RoundTripAndOmitWhenEmpty(t *testing.T
 // well-formed empty-set answer still writes "ids":[]), entities is
 // omitempty (never sent unless the caller passed full=true).
 func TestIssueDepsResult_IDsPopulatedRegardlessOfFull_EntitiesOmittedWhenEmpty(t *testing.T) {
-	raw, err := json.Marshal(IssueDepsResult{IDs: []string{}})
+	raw, err := json.Marshal(IssueDepsResult{IDs: []string{}, Edges: []IssueDepsEdge{}})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	want := `{"ids":[]}`
+	want := `{"ids":[],"edges":[]}`
 	if string(raw) != want {
 		t.Fatalf("got %s, want %s", raw, want)
 	}

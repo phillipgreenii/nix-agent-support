@@ -323,9 +323,11 @@ func newIssueCloseCmd() *cobra.Command {
 // from `issue show`'s own one-level Deps field.
 func newIssueDepsCmd() *cobra.Command {
 	var full bool
+	var depTypes []string
+	var direction, depth string
 	cmd := &cobra.Command{
 		Use:   "deps <id>",
-		Short: "Show an issue's recursive blocked-by dependency set",
+		Short: "Show an issue's dependency set (recursive blocked-by of type blocks by default)",
 		Args:  cobra.ExactArgs(1),
 	}
 	backendFlag := addBackendFlag(cmd, "pin to exactly this backend, skipping the multi-instance try-each resolution policy")
@@ -334,13 +336,26 @@ func newIssueDepsCmd() *cobra.Command {
 		if err != nil {
 			return reportIssueTargetedOutcome(cmd, nil, err, humanizeIssueDeps)
 		}
-		resp, dispatchErr := dispatch.DispatchTargeted(cmd.Context(), reg, "issue", "deps", map[string]any{
+		wireArgs := map[string]any{
 			"id":   args[0],
 			"full": full,
-		}, *backendFlag)
+		}
+		if len(depTypes) > 0 {
+			wireArgs["type"] = depTypes
+		}
+		if direction != "" {
+			wireArgs["direction"] = direction
+		}
+		if depth != "" {
+			wireArgs["depth"] = depth
+		}
+		resp, dispatchErr := dispatch.DispatchTargeted(cmd.Context(), reg, "issue", "deps", wireArgs, *backendFlag)
 		return reportIssueTargetedOutcome(cmd, resp, dispatchErr, humanizeIssueDeps)
 	}
 	cmd.Flags().BoolVar(&full, "full", false, "return full issue entities for each dependency, not just ids")
+	cmd.Flags().StringArrayVar(&depTypes, "type", nil, "dependency type to follow (repeatable; default blocks); must be one the backend declares")
+	cmd.Flags().StringVar(&direction, "direction", "", "blocked-by (default: what the issue depends on) or blocking (the issues that depend on it)")
+	cmd.Flags().StringVar(&depth, "depth", "", "all (default: recursive) or 1 (direct edges only)")
 	return cmd
 }
 
@@ -681,6 +696,9 @@ func humanizeIssueDeps(raw json.RawMessage) (string, error) {
 	}
 	for _, issue := range result.Entities {
 		fmt.Fprintf(&b, "  [%s] %q [%s]\n", issue.ID, issue.Title, issue.State)
+	}
+	for _, e := range result.Edges {
+		fmt.Fprintf(&b, "  %s -[%s]-> %s\n", e.From, e.Type, e.To)
 	}
 	return strings.TrimRight(b.String(), "\n"), nil
 }

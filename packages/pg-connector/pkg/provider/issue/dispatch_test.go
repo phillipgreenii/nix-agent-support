@@ -22,7 +22,7 @@ type fakeProvider struct {
 	listFn       func(ctx context.Context, query schema.QueryExpr, idsOnly bool, cursor json.RawMessage) (*schema.IssueListResult, error)
 	updateFn     func(ctx context.Context, id string, fields IssueUpdateFields) (*schema.Issue, error)
 	closeFn      func(ctx context.Context, id, reason string) error
-	depsFn       func(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error)
+	depsFn       func(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error)
 }
 
 var _ Provider = (*fakeProvider)(nil)
@@ -55,8 +55,8 @@ func (f *fakeProvider) Close(ctx context.Context, id, reason string) error {
 	return f.closeFn(ctx, id, reason)
 }
 
-func (f *fakeProvider) Deps(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error) {
-	return f.depsFn(ctx, id, full)
+func (f *fakeProvider) Deps(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error) {
+	return f.depsFn(ctx, id, q)
 }
 
 // fakeProviderWithAuth additionally implements pkg/provider.AuthChecker, to
@@ -540,8 +540,8 @@ func TestNewDispatchTable_Deps(t *testing.T) {
 	var gotID string
 	var gotFull bool
 	p := &fakeProvider{
-		depsFn: func(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error) {
-			gotID, gotFull = id, full
+		depsFn: func(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error) {
+			gotID, gotFull = id, q.Full
 			return &schema.IssueDepsResult{IDs: []string{"issue-2"}, Entities: []schema.Issue{{ID: "issue-2"}}}, nil
 		},
 	}
@@ -562,7 +562,7 @@ func TestNewDispatchTable_Deps(t *testing.T) {
 
 func TestNewDispatchTable_Deps_DecodeFailureIsInvalidArgument(t *testing.T) {
 	p := &fakeProvider{
-		depsFn: func(ctx context.Context, id string, full bool) (*schema.IssueDepsResult, error) {
+		depsFn: func(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error) {
 			t.Fatal("Deps must not be invoked when args fail to decode")
 			return nil, nil
 		},
@@ -571,6 +571,73 @@ func TestNewDispatchTable_Deps_DecodeFailureIsInvalidArgument(t *testing.T) {
 	_, err := table["deps"].Handle(context.Background(), json.RawMessage(`{not valid json`))
 	if !errors.Is(err, scriptout.ErrInvalidArgument) {
 		t.Fatalf("err = %v, want errors.Is(err, ErrInvalidArgument)", err)
+	}
+}
+
+// TestNewDispatchTable_Deps_DefaultsAndFilters pins the normalized query the
+// provider receives: defaults with no new args, the passed values otherwise.
+func TestNewDispatchTable_Deps_DefaultsAndFilters(t *testing.T) {
+	var got DepsQuery
+	p := &fakeProviderWithDeps{
+		types: []string{"blocks", "related"},
+		fakeProvider: fakeProvider{
+			depsFn: func(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error) {
+				got = q
+				return &schema.IssueDepsResult{IDs: []string{}}, nil
+			},
+		},
+	}
+	table := NewDispatchTable(p)
+	if _, err := table["deps"].Handle(context.Background(), json.RawMessage(`{"id":"a"}`)); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if got.Direction != DepsDirectionBlockedBy || got.Depth != DepsDepthAll || len(got.Types) != 1 || got.Types[0] != "blocks" {
+		t.Fatalf("defaults = %+v", got)
+	}
+	if _, err := table["deps"].Handle(context.Background(),
+		json.RawMessage(`{"id":"a","type":["related","blocks","related"],"direction":"blocking","depth":"1"}`)); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if got.Direction != DepsDirectionBlocking || got.Depth != DepsDepthOne || len(got.Types) != 2 || got.Types[0] != "related" || got.Types[1] != "blocks" {
+		t.Fatalf("filters = %+v", got)
+	}
+}
+
+func TestNewDispatchTable_Deps_RefusesBadArgs(t *testing.T) {
+	p := &fakeProviderWithDeps{
+		types: []string{"blocks", "related"},
+		fakeProvider: fakeProvider{
+			depsFn: func(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error) {
+				t.Fatal("Deps must not be invoked for a refused query")
+				return nil, nil
+			},
+		},
+	}
+	table := NewDispatchTable(p)
+	for _, args := range []string{
+		`{"id":"a","type":["nope"]}`,
+		`{"id":"a","type":["parent-child"]}`,
+		`{"id":"a","direction":"sideways"}`,
+		`{"id":"a","depth":"2"}`,
+	} {
+		_, err := table["deps"].Handle(context.Background(), json.RawMessage(args))
+		if !errors.Is(err, scriptout.ErrInvalidArgument) {
+			t.Fatalf("%s: err = %v, want invalid_argument", args, err)
+		}
+	}
+}
+
+// TestNewDispatchTable_Deps_BackendWithoutVocabularyKeepsRead proves a backend
+// that declares no dependency_types still gets the read, with the type filter
+// unchecked.
+func TestNewDispatchTable_Deps_BackendWithoutVocabularyKeepsRead(t *testing.T) {
+	called := false
+	p := &fakeProvider{depsFn: func(ctx context.Context, id string, q DepsQuery) (*schema.IssueDepsResult, error) {
+		called = true
+		return &schema.IssueDepsResult{IDs: []string{}}, nil
+	}}
+	if _, err := NewDispatchTable(p)["deps"].Handle(context.Background(), json.RawMessage(`{"id":"a","type":["related"]}`)); err != nil || !called {
+		t.Fatalf("err = %v, called = %v", err, called)
 	}
 }
 

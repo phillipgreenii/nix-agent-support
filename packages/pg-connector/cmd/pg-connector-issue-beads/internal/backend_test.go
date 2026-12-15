@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/cmd/pg-connector-issue-beads/internal/budget"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/provider/issue"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 )
 
@@ -1280,7 +1282,7 @@ func TestBackend_Close_NotFound_ViaStderrOnlyFailure(t *testing.T) {
 func TestBackend_Deps_EmptyID(t *testing.T) {
 	fr := &fakeRunner{}
 	b := New(fr)
-	_, err := b.Deps(context.Background(), "  ", false)
+	_, err := b.Deps(context.Background(), "  ", issue.DepsQuery{})
 	if len(fr.calls) != 0 {
 		t.Fatalf("expected no bd invocation for an invalid call, got %v", fr.calls)
 	}
@@ -1317,9 +1319,13 @@ func TestBackend_Deps_RecursiveBlocksOnly_IDsOnly(t *testing.T) {
 		return "", nil
 	}}
 	b := New(fr)
-	got, err := b.Deps(context.Background(), "tp-1", false)
+	got, err := b.Deps(context.Background(), "tp-1", issue.DepsQuery{})
 	if err != nil {
 		t.Fatalf("Deps: %v", err)
+	}
+	wantEdges := []schema.IssueDepsEdge{{From: "tp-1", To: "tp-2", Type: "blocks"}, {From: "tp-2", To: "tp-3", Type: "blocks"}}
+	if !slices.Equal(got.Edges, wantEdges) {
+		t.Fatalf("Edges = %+v, want %+v", got.Edges, wantEdges)
 	}
 	if len(got.IDs) != 2 {
 		t.Fatalf("IDs = %+v, want exactly [tp-2 tp-3]", got.IDs)
@@ -1346,7 +1352,7 @@ func TestBackend_Deps_Full_PopulatesEntities(t *testing.T) {
 		return `{"data":[],"schema_version":1}`, nil
 	}}
 	b := New(fr)
-	got, err := b.Deps(context.Background(), "tp-1", true)
+	got, err := b.Deps(context.Background(), "tp-1", issue.DepsQuery{Full: true})
 	if err != nil {
 		t.Fatalf("Deps: %v", err)
 	}
@@ -1362,12 +1368,56 @@ func TestBackend_Deps_NoDependencies_EmptyResult(t *testing.T) {
 		return `{"data":[],"schema_version":1}`, nil
 	}}
 	b := New(fr)
-	got, err := b.Deps(context.Background(), "tp-1", false)
+	got, err := b.Deps(context.Background(), "tp-1", issue.DepsQuery{})
 	if err != nil {
 		t.Fatalf("Deps: %v", err)
 	}
 	if len(got.IDs) != 0 {
 		t.Fatalf("IDs = %+v, want empty", got.IDs)
+	}
+	if got.Edges == nil || len(got.Edges) != 0 {
+		t.Fatalf("Edges = %#v, want a non-nil empty list", got.Edges)
+	}
+}
+
+// TestBackend_Deps_BlockingDirectionDepthOneMultiType proves direction
+// blocking asks bd for --direction up and reports each edge from the
+// dependent to the given issue, that depth 1 stops after the root's edges,
+// and that each requested type is its own bd call.
+func TestBackend_Deps_BlockingDirectionDepthOneMultiType(t *testing.T) {
+	var calls [][]string
+	fr := &fakeRunner{handle: func(args []string) (string, error) {
+		calls = append(calls, args)
+		typ := args[slices.Index(args, "--type")+1]
+		if typ == "blocks" {
+			return `{"data":[{"id":"tp-2","title":"b","status":"open","dependency_type":"blocks"}],"schema_version":1}`, nil
+		}
+		return `{"data":[{"id":"tp-3","title":"c","status":"open","dependency_type":"related"}],"schema_version":1}`, nil
+	}}
+	got, err := New(fr).Deps(context.Background(), "tp-1", issue.DepsQuery{
+		Types: []string{"blocks", "related"}, Direction: issue.DepsDirectionBlocking, Depth: issue.DepsDepthOne,
+	})
+	if err != nil {
+		t.Fatalf("Deps: %v", err)
+	}
+	if len(calls) != 2 {
+		t.Fatalf("bd calls = %v, want one per type and no recursion", calls)
+	}
+	for _, c := range calls {
+		if i := slices.Index(c, "--direction"); i < 0 || c[i+1] != "up" {
+			t.Fatalf("call %v lacks --direction up", c)
+		}
+	}
+	wantEdges := []schema.IssueDepsEdge{{From: "tp-2", To: "tp-1", Type: "blocks"}, {From: "tp-3", To: "tp-1", Type: "related"}}
+	if !slices.Equal(got.Edges, wantEdges) || !slices.Equal(got.IDs, []string{"tp-2", "tp-3"}) {
+		t.Fatalf("IDs = %v Edges = %+v", got.IDs, got.Edges)
+	}
+}
+
+func TestBackend_Deps_RefusesBadDirection(t *testing.T) {
+	_, err := New(&fakeRunner{handle: func([]string) (string, error) { return "", nil }}).Deps(context.Background(), "tp-1", issue.DepsQuery{Direction: "sideways"})
+	if !errors.Is(err, scriptout.ErrInvalidArgument) {
+		t.Fatalf("err = %v, want invalid_argument", err)
 	}
 }
 
@@ -1388,7 +1438,7 @@ func TestBackend_Deps_CycleProtection(t *testing.T) {
 		return `{"data":[{"id":"tp-1","title":"a","status":"open","dependency_type":"blocks"}],"schema_version":1}`, nil
 	}}
 	b := New(fr)
-	got, err := b.Deps(context.Background(), "tp-1", false)
+	got, err := b.Deps(context.Background(), "tp-1", issue.DepsQuery{})
 	if err != nil {
 		t.Fatalf("Deps: %v", err)
 	}

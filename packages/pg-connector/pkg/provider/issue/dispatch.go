@@ -185,13 +185,37 @@ func NewDispatchTable(p Provider) scriptout.DispatchTable {
 			SchemaVersion: schema.IssueSchemaVersion,
 			Handle: func(ctx context.Context, args json.RawMessage) (any, error) {
 				var a struct {
-					ID   string `json:"id"`
-					Full bool   `json:"full"`
+					ID        string   `json:"id"`
+					Full      bool     `json:"full"`
+					Type      []string `json:"type"`
+					Direction string   `json:"direction"`
+					Depth     string   `json:"depth"`
 				}
 				if err := scriptout.Decode(args, &a); err != nil {
 					return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "decode deps args: "+err.Error())
 				}
-				return p.Deps(ctx, a.ID, a.Full)
+				q, err := DepsQuery{Full: a.Full, Types: a.Type, Direction: a.Direction, Depth: a.Depth}.Normalized()
+				if err != nil {
+					return nil, err
+				}
+				// An explicit type filter is validated against the backend's
+				// declared vocabulary. A backend declaring none keeps today's
+				// read (existence check, then an empty answer).
+				if len(a.Type) > 0 {
+					if dw, ok := p.(DependencyWriter); ok {
+						accepted, terr := dw.DependencyTypes(ctx)
+						if terr != nil {
+							return nil, terr
+						}
+						for _, t := range q.Types {
+							if !slices.Contains(accepted, t) {
+								return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+									fmt.Sprintf("deps: type %q is not accepted by this backend (accepted types: %s)", t, strings.Join(accepted, ", ")))
+							}
+						}
+					}
+				}
+				return p.Deps(ctx, a.ID, q)
 			},
 		},
 	}
