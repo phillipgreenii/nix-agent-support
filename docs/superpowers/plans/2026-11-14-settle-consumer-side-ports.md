@@ -612,8 +612,10 @@ the store, outside the ports, like the `Recover` loop; `StageBook` gets no metho
 before it.
 
 Only tests where the real system's own semantics are the thing under test keep a real store, copier,
-parser or file system. These are the real tier; they are expected to be a short list (the target is
-at most 25 tests, which phase 0's classification MAY revise by a plan amendment, down from the phase 0 baseline):
+parser or file system. These are the real tier. The original expectation was a short list of at most
+25 tests; the Phase 6 amendment (below, "Phase 6 amendment: the real-tier target") replaces that
+number with the measured final count, 149 real tests of 207 (the phase 6 row of
+`packages/pg-claude-code-recorder/docs/settle-test-census.md`), down from the phase 0 baseline of 158:
 
 - Durability and crash-reopen: any test that closes and reopens the store, depends on journal versus
   database durability, or checks `invariants.Check` over a real database. This includes the
@@ -645,6 +647,45 @@ at most 25 tests, which phase 0's classification MAY revise by a plan amendment,
 Everything else (the stage transition cases, held rechecks, rate limits, ordering of writes and
 removals, wake work sets, counts and gauges that read only through the ports) MUST move to the pure
 core and the fake. A test moves; it is not duplicated, so the baseline falls rather than grows.
+
+### Phase 6 amendment: the real-tier target
+
+The target of at most 25 real tests is replaced by the measured Phase 6 count: 149 real tests of 207
+(default 144, integration 56, crashsweep 4, lockorder 2, soak 1). The phase 0 baseline was 158 real
+tests, so the whole run moved 9 tests off the real harness (packets 5a to 5e). The census classified
+66 rows `moves to fake` and 13 `moves to core table`; the Phase 5 reclassification kept the rest on
+the real harness, each for a stated reason. The count is justified per category, from the census
+subjects file (`packages/pg-claude-code-recorder/scripts/settlecensus/subjects.tsv`) and the census
+table:
+
+- The subjects file labels 66 tests as real subjects (the Phase 6 note's count; the file at that
+  commit holds 65 `real:*` entries), by category:
+  - `real:no-port-read`, 34: the test reads the store directly (for example the raw-SQL `parse_state`
+    read, the doctor and last-seen reads, the prefetch blocker reads, the rolling-cycle journal
+    replay) and no port serves that read. The Phase 6 packet ruled a `CopyReader` port "not worth
+    adding"; ports for these reads are not part of this plan.
+  - `real:os-semantics`, 13: hard links, `EXDEV`, `clonefile`, the real `lsof` probes, quarantine
+    rename (the "Real OS semantics" bullet of "What stays real").
+  - `real:archive-content`, 5, and `real:sql-path-compare`, 3: the real archive writer's content and
+    the comparison of real SQL paths (the "Real archive content and real SQL paths" bullet).
+  - `real:durability`, 3, and `real:crash-reopen`, 2: close and reopen, journal versus database
+    durability, `invariants.Check` over a real database (the "Durability and crash-reopen" bullet).
+  - `real:thin-e2e`, 3: the contract suite's real half and the thin end-to-end settles per mode.
+  - `real:claude-dir-snapshot`, 2: the test snapshots a real Claude directory, a real file-system
+    subject.
+- The tests whose real tier follows from their build tag: `integration` (56), `crashsweep` (4),
+  `lockorder` (2) and `soak` (1), unchanged by this plan (the last bullet of "What stays real"). A
+  tagged test that also carries a subject label above is counted in both lists, so these category
+  counts justify the 149 and are not an additive breakdown of it.
+- The remainder: default-tier tests that build a real harness and are named by the other bullets of
+  "What stays real" (the rapid model, the four archive rows, the `Recover` and `Extract` journal
+  carve-outs, the contract suite's real half).
+
+Reducing the real tier remains a goal. The operator ruling of Phillip, 2026-12-10, verbatim: "not
+using a real store is a goal of these changes. if we have to keep a test with a real store in the
+short term, that is acceptable." The 149 is that short-term acceptance, not a new goal. Porting the
+reads behind the `real:no-port-read` rows, like a `CopyReader` port, would be a separate follow-up
+plan, not part of this one; commissioning it is the operator's call.
 
 ## Risks
 
@@ -1015,7 +1056,8 @@ error)`, which returns every file with its current paths (`FileRow.Paths`), in f
   so `real_after = real_before - moved + added_real` still holds. The operator ruling of 2026-12-10
   allows a real store in the short term. A row whose test can run on the fake after 4d is moved, not
   reclassified. The final real count that Phase 6 reports includes reclassified rows, and the target
-  of at most 25 real tests is amended by the Phase 6 packet (a plan amendment) when they exceed it.
+  of at most 25 real tests is replaced by the measured count of 149 real tests of 207 (see "Phase 6
+  amendment: the real-tier target").
 - The `real_before` of the first Phase 5 packet is the `real_after` of the last Phase 4 row of the
   Measurements table (the 4d row), never a re-count from memory; when a re-run of the census shows a
   different number than that row (a test added to the package since), the packet writes the drift and
@@ -1095,7 +1137,7 @@ total. The packet report cites the row; it does not restate the numbers anywhere
 | 4a-4c | real count unchanged (no test edits); recorded operation list identical                                                   | no change; the order check is exact                        |
 | 4d    | the two 4b order tests leave the real count (`moved` 2); `real_after = real_before - moved + added_real`                  | real count falls by 2 plus any added test that is not real |
 | 5     | per packet `real_after = real_before - moved + added_real`; reclassified rows are unmoved; final count against the target | falls packet by packet, less the reclassified rows         |
-| 6     | final census, final times, ratio to the same-day baseline                                                                 | at most 25 real tests, or an amendment                     |
+| 6     | final census, final times, ratio to the same-day baseline                                                                 | 149 real tests of 207 (amended target)                     |
 
 ## Validation per phase
 
