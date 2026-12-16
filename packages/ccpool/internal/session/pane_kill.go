@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -104,6 +105,15 @@ type ProcInfo struct {
 	PID, PGID  int
 	ExternalID string // CCPOOL_EXTERNAL_ID from its environment
 	Pool       string // CCPOOL_POOL ("" in default mode)
+	Exe        string // the process's executable as ps printed it (argv[0])
+}
+
+// isTmuxExe reports whether exe names a tmux client or server. The pool's tmux
+// server is forked from the first session's launch client without an exec, so
+// its argv still carries that session's -e CCPOOL_EXTERNAL_ID=...; it is never
+// a session's own process.
+func isTmuxExe(exe string) bool {
+	return strings.HasPrefix(filepath.Base(exe), "tmux")
 }
 
 // ProcLister enumerates processes that carry CCPOOL_EXTERNAL_ID.
@@ -127,7 +137,7 @@ func ParsePSLine(line string) (ProcInfo, bool) {
 	if err1 != nil || err2 != nil || m == nil {
 		return ProcInfo{}, false
 	}
-	p := ProcInfo{PID: pid, PGID: pgid, ExternalID: m[1]}
+	p := ProcInfo{PID: pid, PGID: pgid, ExternalID: m[1], Exe: f[2]}
 	if pm := rePool.FindStringSubmatch(line); pm != nil {
 		p.Pool = pm[1]
 	}
@@ -165,9 +175,21 @@ func (s *Service) sweepOrphans(ctx context.Context) int {
 		return 0
 	}
 	self, selfPG := os.Getpid(), syscall.Getpgrp()
+	// A group holding a tmux process is the pool's terminal server (or a
+	// client), never an orphaned session: signaling it would end every live
+	// session on that server.
+	tmuxGroups := map[int]bool{}
+	for _, p := range procs {
+		if isTmuxExe(p.Exe) {
+			tmuxGroups[p.PGID] = true
+		}
+	}
 	ended := map[int]bool{}
 	n := 0
 	for _, p := range procs {
+		if tmuxGroups[p.PGID] {
+			continue
+		}
 		if p.PGID <= 1 || p.PID == self || p.PGID == selfPG || ended[p.PGID] {
 			continue
 		}

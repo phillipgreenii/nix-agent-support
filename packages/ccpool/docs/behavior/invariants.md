@@ -37,7 +37,10 @@ Rules this set's implementation MUST hold, following the behavior-docs method
   bounded grace, and the close MUST record which ended it (or that none was needed). A sweep MUST
   likewise end the process group of a session ccpool closed (or whose record is gone) when its
   terminal session is no longer live, so a session hung on background work never outlives its
-  close.
+  close. A sweep MUST NOT signal a process group that holds a tmux process: the pool's terminal
+  server keeps the launch arguments of the first session started on it, so it can carry a closed
+  session's identifier while other sessions still run on it, and ending its group would kill them
+  all.
   A close MUST also end a session whose process has died but whose terminal session still
   exists (it can hold background children), not only a session that still runs.
 - **`INV-POOL-9`** <!-- uuid: 5c0e0d3a-8f4b-4f0e-9a52-3b7c1d6e2a91 --> — **A closed session record

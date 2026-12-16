@@ -127,6 +127,37 @@ func TestSweepOrphans_endsClosedSessionsOnly(t *testing.T) {
 	}
 }
 
+func TestSweepOrphans_neverEndsThePoolTmuxServerGroup(t *testing.T) {
+	ctx := context.Background()
+	st := newMemStore(t)
+	// The first session closed; a second still runs on the same tmux server,
+	// whose argv carries the first session's id.
+	_ = st.Insert(ctx, store.Session{ExternalID: "first", ClaudeSessionID: "u1", State: store.Working, TmuxSession: "cc-first"})
+	_ = st.SetCloseReason(ctx, "first", "operator")
+	_ = st.Insert(ctx, store.Session{ExternalID: "second", ClaudeSessionID: "u2", State: store.Working, TmuxSession: "cc-second"})
+	g := &fakeGroups{alive: map[int]bool{8054: true, 9000: true, 9100: true}, ignores: map[int][]syscall.Signal{}}
+	tm := &liveSet{live: map[string]bool{"cc-second": true}}
+	s := New(Deps{
+		Tmux: tm, Store: st, Prefix: "cc-", Signal: g.signal, KillGrace: time.Second,
+		Procs: func(context.Context) ([]ProcInfo, error) {
+			return []ProcInfo{
+				{PID: 8054, PGID: 8054, ExternalID: "first", Exe: "tmux"},
+				{PID: 9001, PGID: 9000, ExternalID: "second", Exe: "claude"},
+				{PID: 9101, PGID: 9100, ExternalID: "first", Exe: "claude"}, // genuine orphan
+			}, nil
+		},
+		Now: func() time.Time { return time.Unix(1, 0) },
+	})
+	if n := s.sweepOrphans(ctx); n != 1 {
+		t.Fatalf("ended %d groups, want 1 (the orphaned claude only)", n)
+	}
+	for pg, wantAlive := range map[int]bool{8054: true, 9000: true, 9100: false} {
+		if g.alive[pg] != wantAlive {
+			t.Errorf("group %d alive = %v, want %v", pg, g.alive[pg], wantAlive)
+		}
+	}
+}
+
 // liveSet is a Tmux whose HasSession reads a set.
 type liveSet struct {
 	closeTmux
@@ -137,7 +168,7 @@ func (l *liveSet) HasSession(n string) bool { return l.live[n] }
 
 func TestParsePSLine(t *testing.T) {
 	p, ok := ParsePSLine("  123   120 claude --x HOME=/h CCPOOL_EXTERNAL_ID=ext-1 CCPOOL_POOL=/pools/a PATH=/bin")
-	if !ok || p.PID != 123 || p.PGID != 120 || p.ExternalID != "ext-1" || p.Pool != "/pools/a" {
+	if !ok || p.PID != 123 || p.PGID != 120 || p.ExternalID != "ext-1" || p.Pool != "/pools/a" || p.Exe != "claude" {
 		t.Fatalf("got %+v ok=%v", p, ok)
 	}
 	if _, ok := ParsePSLine("  5 5 vim notes.txt HOME=/h"); ok {
