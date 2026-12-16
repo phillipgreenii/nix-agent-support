@@ -1653,6 +1653,30 @@ func TestBackend_Show_CreatedAt(t *testing.T) {
 	}
 }
 
+// TestBackend_Show_DeferUntil: bd's defer_until is carried onto
+// schema.Issue.DeferUntil unparsed, and an issue without one leaves it empty.
+func TestBackend_Show_DeferUntil(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, want string
+	}{
+		{"present", `"defer_until":"2026-12-20T00:00:00Z",`, "2026-12-20T00:00:00Z"},
+		{"absent", ``, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fr := &fakeRunner{handle: func(args []string) (string, error) {
+				return `{"data":[{"id":"tp-1","title":"t",` + tc.body + `"status":"open","priority":1}],"schema_version":1}`, nil
+			}}
+			got, err := New(fr).Show(context.Background(), "tp-1")
+			if err != nil {
+				t.Fatalf("Show: %v", err)
+			}
+			if got.DeferUntil != tc.want {
+				t.Fatalf("DeferUntil = %q, want %q", got.DeferUntil, tc.want)
+			}
+		})
+	}
+}
+
 // A budget denial from the runner is the retryable wire error unavailable,
 // whatever wraps it, with the pinned message.
 func TestBackend_BudgetDeniedIsRetryableUnavailable(t *testing.T) {

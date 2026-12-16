@@ -56,8 +56,8 @@ func TestIssueDepOps_AdvertisedWithTheLiveTypeListWithoutParentChild(t *testing.
 	if !ok || !slices.Equal(types, []string{"blocks", "related", "discovered-from"}) {
 		t.Fatalf("vocabulary.dependency_types = %#v, want the list bd reported without parent-child", resp.Vocabulary.Map()["dependency_types"])
 	}
-	if resp.SchemaVersions["issue"] != 13 {
-		t.Fatalf("schemaVersions.issue = %d, want 13", resp.SchemaVersions["issue"])
+	if resp.SchemaVersions["issue"] != 14 {
+		t.Fatalf("schemaVersions.issue = %d, want 14", resp.SchemaVersions["issue"])
 	}
 }
 

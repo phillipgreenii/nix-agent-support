@@ -105,7 +105,12 @@ import "encoding/json"
 // the capabilities.vocabulary.dependency_types declaration - same "a
 // capability gaining a whole new op's wire shape bumps its one schemaVersion
 // integer" precedent as the 8 -> 9 bump for the children op.
-const IssueSchemaVersion = 13
+//
+// Bumped 13 -> 14 by the deferral read change, which added the optional
+// DeferUntil field below (a deferred issue's own wake-up time) - same "any
+// field-shape change bumps the version" precedent as every earlier bump on
+// this constant.
+const IssueSchemaVersion = 14
 
 // Issue is the issue capability's shared JSON wire shape, returned by the
 // issue capability's "show" and "create" ops and carried by
@@ -237,6 +242,13 @@ type Issue struct {
 	// touched, which is what makes it a stable age key. Empty when the
 	// backend does not supply one — added by bead pg2-2j5ac.44.2.
 	CreatedAt string `json:"created_at,omitempty"`
+
+	// DeferUntil is the time until which the issue is deferred (RFC3339, as
+	// its tracker reports it, passed through unparsed), so a consumer can see
+	// a deferral that has not yet expired. Empty when the issue is not
+	// deferred or the backend has no such notion (only the beads backend
+	// fills it).
+	DeferUntil string `json:"defer_until,omitempty"`
 
 	// UpdatedAt is the issue's own last-modified time, in whatever
 	// timestamp form its tracker returns (bd's own `updated_at` is

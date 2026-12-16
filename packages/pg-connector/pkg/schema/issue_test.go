@@ -159,14 +159,41 @@ func TestIssueDepsResult_IDsPopulatedRegardlessOfFull_EntitiesOmittedWhenEmpty(t
 	}
 }
 
-// TestIssueSchemaVersion_PinnedAtThirteenAndRegistered pins the issue
-// capability's schema version at 13 (the dependency-write ops bumped 12 -> 13;
-// the earlier 11 -> 12 added EntityMeta, 10 -> 11 the Version, comment-summary
+// TestIssue_DeferUntil_RoundTripAndOmitWhenEmpty: defer_until is omitted when
+// empty and round-trips when set.
+func TestIssue_DeferUntil_RoundTripAndOmitWhenEmpty(t *testing.T) {
+	empty, err := json.Marshal(Issue{ID: "issue-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(empty), `"defer_until"`) {
+		t.Fatalf("expected defer_until omitted when empty, got %s", empty)
+	}
+	const until = "2026-12-20T00:00:00Z"
+	raw, err := json.Marshal(Issue{ID: "issue-1", DeferUntil: until})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"defer_until":"`+until+`"`) {
+		t.Fatalf("defer_until missing from %s", raw)
+	}
+	var out Issue
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.DeferUntil != until {
+		t.Fatalf("DeferUntil = %q, want %q", out.DeferUntil, until)
+	}
+}
+
+// TestIssueSchemaVersion_PinnedAtFourteenAndRegistered pins the issue
+// capability's schema version at 14 (the defer_until field bumped 13 -> 14;
+// 12 -> 13 added the dependency-write ops; the earlier 11 -> 12 added EntityMeta, 10 -> 11 the Version, comment-summary
 // and read-annotation fields, 9 -> 10 CreatedAt) and that CurrentSchemaVersions
 // derives from the constant rather than carrying its own copy.
-func TestIssueSchemaVersion_PinnedAtThirteenAndRegistered(t *testing.T) {
-	if IssueSchemaVersion != 13 {
-		t.Fatalf("IssueSchemaVersion = %d, want 13 (12 -> 13 by the dependency-write ops)", IssueSchemaVersion)
+func TestIssueSchemaVersion_PinnedAtFourteenAndRegistered(t *testing.T) {
+	if IssueSchemaVersion != 14 {
+		t.Fatalf("IssueSchemaVersion = %d, want 14 (13 -> 14 by the defer_until field)", IssueSchemaVersion)
 	}
 	if got := CurrentSchemaVersions["issue"]; got != IssueSchemaVersion {
 		t.Fatalf(`CurrentSchemaVersions["issue"] = %d, want %d`, got, IssueSchemaVersion)

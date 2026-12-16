@@ -79,6 +79,7 @@ type bdIssue struct {
 	LeaseExpiresAt string                     `json:"lease_expires_at,omitempty"`
 	CreatedBy      string                     `json:"created_by,omitempty"`
 	DueAt          string                     `json:"due_at,omitempty"`
+	DeferUntil     string                     `json:"defer_until,omitempty"`
 	ExternalRef    string                     `json:"external_ref,omitempty"`
 	Metadata       map[string]json.RawMessage `json:"metadata,omitempty"`
 }

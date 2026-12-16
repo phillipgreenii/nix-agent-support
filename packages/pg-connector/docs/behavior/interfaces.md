@@ -177,6 +177,12 @@ field is ordinary entity content, adding it changes every Jira issue's `list --f
 once, so the first listing after a Jira backend starts carrying it reports every Jira issue as
 changed.
 
+**`issue` deferral time** (`schema.Issue.DeferUntil`, `IssueSchemaVersion` 13 → 14) — `show`, `list` and
+`create` answers gain an additive, optional `defer_until`, the time until which the tracker defers the
+issue, passed through unparsed (the beads backend carries bd's `defer_until`, RFC3339 text). It lets a
+consumer see a deferral that has not yet expired. An absent field means the issue is not deferred or the
+backend has no such notion (the Jira backend never sets it).
+
 **`issue` creation time** (`schema.Issue.CreatedAt`, `IssueSchemaVersion` 9 → 10, bead
 `pg2-2j5ac.44.2`) — `show`, `list` and `create` answers gain an additive, optional `created_at`, the
 tracker's own creation time of the issue, passed through exactly as the backend received it and never

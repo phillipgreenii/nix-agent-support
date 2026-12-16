@@ -213,6 +213,7 @@ func toSchemaIssue(iss *bdIssue, tracker string, asOf time.Time) *schema.Issue {
 		CreatedAt:    iss.CreatedAt,
 		UpdatedAt:    iss.UpdatedAt,
 		DueDate:      iss.DueAt,
+		DeferUntil:   iss.DeferUntil,
 		Metadata:     bdMetadataToStrings(iss.Metadata),
 		ExternalRefs: externalRefs,
 	}
