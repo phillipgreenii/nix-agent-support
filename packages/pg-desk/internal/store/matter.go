@@ -64,7 +64,9 @@ type MatterTxn struct {
 // MatterTx runs fn inside one write transaction on repo's matters: it commits
 // when fn returns nil and rolls back otherwise, so every Write, ReplaceRows
 // and counter change of fn commits or rolls back together. The caller holds
-// MatterLock around it.
+// MatterLock around it. The transaction takes the store's write lock when it
+// begins (waiting at most the busy timeout for another writer), so a writer
+// that does not take MatterLock cannot invalidate what fn has read.
 func (s *Store) MatterTx(ctx context.Context, repo string, fn func(t *MatterTxn) error) error {
 	if err := s.RequireNewSchema(ctx); err != nil {
 		return err
@@ -79,6 +81,22 @@ func (s *Store) MatterTx(ctx context.Context, repo string, fn func(t *MatterTxn)
 		return fmt.Errorf("store: matter transaction: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }() // no-op after Commit
+	// Take the store's write lock BEFORE the first read, which makes this
+	// transaction behave as BEGIN IMMEDIATE. MatterLock serializes matter
+	// writers only; every other writer (serve, run, sweep, annotations,
+	// heartbeat) can commit at any time. A deferred transaction that reads and
+	// then writes after such a commit fails at once with SQLITE_BUSY_SNAPSHOT
+	// (517), which busy_timeout does not wait out. A write statement as the
+	// first statement instead waits its turn under busy_timeout, because the
+	// transaction holds no snapshot yet, and from then on no other writer can
+	// commit until this one ends. Nothing changes: the value is set to itself,
+	// and a missing key matches no row (the statement still takes the lock).
+	// The handle's driver has one begin mode per connection, so a literal
+	// BEGIN IMMEDIATE would need a second connection; this keeps the one
+	// writer connection and every *sql.Tx helper (as annotation_kv.go does).
+	if _, err := tx.ExecContext(ctx, `UPDATE meta SET value = value WHERE key = ?`, MetaKeyMatterLastID); err != nil {
+		return fmt.Errorf("store: matter transaction: take the write lock: %w", err)
+	}
 	if err := fn(&MatterTxn{s: s, ctx: ctx, tx: tx, repo: repo, feedCols: feedCols}); err != nil {
 		return err
 	}
@@ -100,13 +118,18 @@ type MatterWrite struct {
 	// a mismatch is ErrVersionConflict.
 	ExpectedVersion int64
 	// ImportVersion, when > 0, is the version written instead of
-	// ExpectedVersion+1.
+	// ExpectedVersion+1. It is meant for an id with no stored row (with
+	// ExpectedVersion 0): import inserts only absent ids, an identical stored
+	// matter goes through ReplaceRows, and a differing one is a conflict the
+	// caller refuses before writing.
 	ImportVersion int64
 	// FirstSeenAt is the first_seen_at an insert stamps; empty means At. An
 	// update never rewrites it.
 	FirstSeenAt string
-	// Kind is the change record's kind; empty appends no record (the row is
-	// still written and its version still bumped).
+	// Kind is the change record's kind and is required: every Write changes
+	// the facts, bumps the version and appends one record. A write that would
+	// change nothing does not call Write (the no-op paths use ReplaceRows), so
+	// an empty Kind is refused and nothing is written.
 	Kind string
 	// Active is the active column: true while open.
 	Active bool
@@ -122,13 +145,17 @@ type MatterWrite struct {
 // content_hash = sha256 of the facts, active, first_seen_at = FirstSeenAt or
 // At on insert, stale 0, the hydration and feed columns NULL), replaces the
 // matter's derived:matter rows with w.Links stamped from the matter, and
-// appends the record (origin pg-desk) at the new version when w.Kind is set.
+// appends one record of w.Kind (origin pg-desk) at the new version. An empty
+// Kind is refused before anything is written.
 func (t *MatterTxn) Write(w MatterWrite) (id, version int64, err error) {
 	if w.ID < 0 {
 		return 0, 0, fmt.Errorf("store: write matter: id %d is not positive", w.ID)
 	}
 	if w.At == "" {
 		return 0, 0, fmt.Errorf("store: write matter %d: no time", w.ID)
+	}
+	if w.Kind == "" {
+		return 0, 0, fmt.Errorf("store: write matter %d: no change kind (a write that changes nothing uses ReplaceRows)", w.ID)
 	}
 	if !json.Valid(w.Facts) {
 		return 0, 0, fmt.Errorf("store: write matter %d: facts are not valid JSON", w.ID)
@@ -146,13 +173,9 @@ func (t *MatterTxn) Write(w MatterWrite) (id, version int64, err error) {
 		Repo: t.repo, EntityType: EntityTypeMatter, EntityID: strconv.FormatInt(id, 10),
 		Facts: string(w.Facts), AsOf: w.At, ContentHash: hex.EncodeToString(sum[:]),
 	}
-	var kinds []string
-	if w.Kind != "" {
-		kinds = []string{w.Kind}
-	}
 	version, err = t.s.writeEntityTx(t.ctx, t.tx, entityWrite{
 		e: e, expectedVersion: w.ExpectedVersion, state: &entityState{active: w.Active},
-		kinds: kinds, origin: matterOrigin, at: w.At,
+		kinds: []string{w.Kind}, origin: matterOrigin, at: w.At,
 		explicitVersion: w.ImportVersion, firstSeenAt: w.FirstSeenAt,
 	})
 	if err != nil {

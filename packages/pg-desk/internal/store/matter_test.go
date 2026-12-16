@@ -215,16 +215,43 @@ func TestMatterWriteKinds(t *testing.T) {
 		t.Fatalf("records = %d, want 4", n)
 	}
 
-	// Kind empty appends no record (the row is still written).
-	_, v := mtWrite(t, s, MatterWrite{ID: 1, ExpectedVersion: version, Facts: mtFacts("quiet"), Active: true, At: mtAt2})
-	if v != version+1 {
-		t.Fatalf("kind-empty version = %d, want %d", v, version+1)
+	// Kind empty is refused and writes nothing: no row, no version bump, no
+	// rows, no record (a no-change write bumps nothing; ReplaceRows is the
+	// rows-only path). Both an update and a create are refused.
+	before, _, err := s.GetEntity(context.Background(), mtRepo, EntityTypeMatter, "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []MatterWrite{
+		{
+			ID: 1, ExpectedVersion: version, Facts: mtFacts("quiet"), Active: true, At: mtAt2,
+			Links: []XrefLink{{ToType: "issue", ToID: "ABC-9", Relation: "includes"}},
+		},
+		{Facts: mtFacts("quiet-create"), Active: true, At: mtAt2},
+	} {
+		err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+			_, _, err := tx.Write(w)
+			return err
+		})
+		if err == nil {
+			t.Fatalf("kind-empty write (id %d): no error", w.ID)
+		}
+	}
+	after, _, err := s.GetEntity(context.Background(), mtRepo, EntityTypeMatter, "1")
+	if err != nil || after.Version != version || after.Facts != before.Facts || after.AsOf != before.AsOf {
+		t.Fatalf("row after refused kind-empty write = %+v (%v), want unchanged %+v", after, err, before)
 	}
 	if n := len(mtHistory(t, s, "1")); n != 4 {
 		t.Fatalf("records after kind-empty write = %d, want 4", n)
 	}
+	if rows := mtRows(t, s, "1"); len(rows) != 0 {
+		t.Fatalf("rows after kind-empty write = %+v, want none", rows)
+	}
+	if got := mtCounter(t, s); got != 1 {
+		t.Fatalf("counter after kind-empty create = %d, want 1", got)
+	}
 
-	err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+	err = s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
 		_, _, err := tx.Write(MatterWrite{ID: 1, ExpectedVersion: 1, Facts: mtFacts("stale"), Kind: "matter_updated", Active: true, At: mtAt2})
 		return err
 	})
@@ -514,6 +541,87 @@ func TestMatterLockTimeout(t *testing.T) {
 		t.Fatalf("lock after release: %v", err)
 	}
 	again()
+}
+
+// INV-MATTER-41, INV-MATTER-1: the group lock serializes matter writers only,
+// so a non-matter writer (one that never takes it) MAY commit while a matter
+// transaction is open. A matter transaction that has already read MUST still
+// write: it takes the store's write lock when it begins, so the other writer
+// waits on busy_timeout instead of the matter write failing with a stale
+// snapshot (SQLITE_BUSY_SNAPSHOT). Both writes MUST end up committed.
+func TestMatterTxSurvivesConcurrentWriter(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		seeded bool // a matter (and so the counter) exists before the race
+	}{{"fresh store", false}, {"counter set", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "desk.db")
+			a, err := Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = a.Close() })
+			b, err := Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = b.Close() })
+			if tc.seeded {
+				mtCreate(t, a, "seed")
+			}
+
+			readDone := make(chan struct{})
+			otherStarted := make(chan struct{})
+			matterErr := make(chan error, 1)
+			go func() {
+				unlock, err := MatterLock(a, mtRepo, LockDefaultTimeout)
+				if err != nil {
+					close(readDone)
+					matterErr <- err
+					return
+				}
+				defer unlock()
+				matterErr <- a.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+					if _, err := tx.List(); err != nil {
+						close(readDone)
+						return err
+					}
+					if _, _, err := tx.Get(1); err != nil {
+						close(readDone)
+						return err
+					}
+					close(readDone)
+					<-otherStarted
+					// Give the other writer time to commit if it can.
+					time.Sleep(150 * time.Millisecond)
+					_, _, err := tx.Write(MatterWrite{Facts: mtFacts("raced"), Kind: "matter_created", Active: true, At: mtAt})
+					return err
+				})
+			}()
+
+			<-readDone
+			close(otherStarted)
+			pr := Entity{Repo: mtRepo, EntityType: "pr", EntityID: "acme/api#123", Facts: "{}", AsOf: mtAt, ContentHash: "h"}
+			if _, err := b.WriteEntityWithLog(context.Background(), pr, 0, []string{"created"}, "sync", mtAt); err != nil {
+				t.Fatalf("non-matter write: %v", err)
+			}
+			if err := <-matterErr; err != nil {
+				t.Fatalf("matter write beside a non-matter commit: %v", err)
+			}
+
+			want := 1
+			if tc.seeded {
+				want = 2
+			}
+			ms, err := b.ListMatters(context.Background(), mtRepo)
+			if err != nil || len(ms) != want {
+				t.Fatalf("matters = %d (%v), want %d", len(ms), err, want)
+			}
+			if _, found, err := a.GetEntity(context.Background(), mtRepo, "pr", "acme/api#123"); err != nil || !found {
+				t.Fatalf("pr row = (%v, %v), want committed", found, err)
+			}
+		})
+	}
 }
 
 // INV-MATTER-44 (store half): matter.last_export_at reads back what was set.
