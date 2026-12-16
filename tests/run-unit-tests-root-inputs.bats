@@ -16,7 +16,10 @@ setup() {
   repo="$work/nix-agent-support-wt-9"
   mkdir -p "$repo/tests" "$repo/scripts"
   git -C "$repo" init -q -b main
-  printf '#!/usr/bin/env bats\n@test "root suite ran" { true; }\n' >"$repo/tests/a.bats"
+  # a.bats names scripts/s.sh; b.bats names nothing, so it must run only for a
+  # change to b.bats itself (the hook selects bats files, not the whole tier).
+  printf '#!/usr/bin/env bats\n# reads scripts/s.sh\n@test "root suite ran" { true; }\n' >"$repo/tests/a.bats"
+  printf '#!/usr/bin/env bats\n@test "b ran" { false; }\n' >"$repo/tests/b.bats"
   printf '{ }\n' >"$repo/flake.nix"
   printf 'echo hi\n' >"$repo/scripts/s.sh"
   printf '# readme\n' >"$repo/README.md"
@@ -59,4 +62,22 @@ run_wrapper() {
   run_wrapper flake.nix tests/a.bats
   [ "$status" -eq 0 ]
   [[ "$output" == *"[PASS] "* ]]
+}
+
+@test "a change names only the bats files that mention it: an unrelated failing file is not run" {
+  run_wrapper scripts/s.sh
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"[PASS] "* ]]
+}
+
+@test "a changed bats file runs itself" {
+  run_wrapper tests/b.bats
+  [ "$status" -eq 10 ]
+}
+
+@test "a root-suite input no bats file names runs no bats file and passes" {
+  mkdir -p "$repo/home/programs/x"
+  printf '{ }\n' >"$repo/home/programs/x/default.nix"
+  run_wrapper home/programs/x/default.nix
+  [ "$status" -eq 0 ]
 }

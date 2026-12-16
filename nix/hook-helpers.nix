@@ -34,6 +34,8 @@ let
     "go.work.sum"
   ];
 
+  rootSuiteInputsCsv = builtins.concatStringsSep "," rootSuiteInputs;
+
   # The shared registry plus this repo's `projectInputs`. A key is a project
   # path suffix (no leading slash), and the clone directory name differs per
   # worktree, so the key is the placeholder below and the hook wrapper rewrites
@@ -71,6 +73,8 @@ in
         pkgs.diffutils
         pkgs.jq
         pkgs.gnused
+        # scripts/select-root-bats.sh scans bats files with grep.
+        pkgs.gnugrep
         # tests/go-work.bats and tests/refresh-go-work-sum.bats build a
         # fixture module proxy with `zip`; without it they fail, not skip.
         pkgs.zip
@@ -113,8 +117,20 @@ in
         root_name="$(basename "$(git rev-parse --show-toplevel)")"
         runner_config="$(mktemp "''${TMPDIR:-/tmp}/pg-test-runner-config.XXXXXX")"
         trap 'rm -f "$runner_config"' EXIT
-        jq --arg root "$root_name" \
-          '.projectInputs |= with_entries(.key = $root)' \
+        #
+        # The root bats tier is also narrowed to the bats files the change
+        # affects (scripts/select-root-bats.sh), because the whole tier
+        # overran the 300s cap at ordinary host load. Its unit command ends
+        # in the `tests/` directory; that last argument is replaced by the
+        # selected files, or the command becomes a no-op when none is affected.
+        # Regression guard: tests/select-root-bats.bats and
+        # tests/run-unit-tests-root-inputs.bats.
+        top="$(git rev-parse --show-toplevel)"
+        selected="$(bash ${../scripts/select-root-bats.sh} "$top" ${rootSuiteInputsCsv} "$@")"
+        jq --arg root "$root_name" --arg selected "$selected" \
+          '.projectInputs |= with_entries(.key = $root)
+           | (.languages[] | select(.name == "bats") | .run.unit) |=
+             (if $selected == "" then ["true"] else .[:-1] + ($selected | split("\n")) end)' \
           ${pgTestRunnerRepoConfig pkgs} >"$runner_config"
         bash ${../scripts/run-unit-tests-guard.sh} pg-test-runner --config "$runner_config" --labels unit --files "$@"
       '';

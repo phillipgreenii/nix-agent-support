@@ -2384,6 +2384,22 @@
                     touch $out
                   '';
 
+              # bats test of scripts/select-root-bats.sh, the root-bats selection of
+              # the run-unit-tests hook (real script, throwaway fixture tree).
+              select-root-bats =
+                pkgs.runCommand "check-select-root-bats"
+                  {
+                    nativeBuildInputs = [ pkgs.bats ];
+                  }
+                  ''
+                    export HOME="$TMPDIR/home"; mkdir -p "$HOME"
+                    mkdir -p tests scripts
+                    cp ${./tests/select-root-bats.bats} tests/select-root-bats.bats
+                    cp ${./scripts/select-root-bats.sh} scripts/select-root-bats.sh
+                    bats tests/select-root-bats.bats
+                    touch $out
+                  '';
+
               # bats test of the pg-connector-filesets hook (real go, throwaway module).
               pg-connector-filesets-hook =
                 let
