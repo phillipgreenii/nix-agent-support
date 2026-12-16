@@ -118,16 +118,17 @@ func TestReleaseDetachedHasNoBranchToRemove(t *testing.T) {
 	}
 }
 
-func TestReleaseKeepsBranchCheckedOutElsewhere(t *testing.T) {
+func TestReleaseKeepsBranchTheWorktreeGaveUp(t *testing.T) {
 	e := newEnv(t)
 	rec := e.mustLease(LeaseRequest{Name: "else", Branch: "feature/else", Create: true})
-	// The lease's worktree gave the branch up and another worktree took it.
+	// The lease's worktree gave the branch up and another worktree took it:
+	// the worktree has no branch checked out now, so release has none to remove.
 	e.git(rec.WorktreePath, "checkout", "--detach")
 	other := filepath.Join(t.TempDir(), "other")
 	e.git(e.repo.Dir, "worktree", "add", other, "feature/else")
 
 	got := e.releaseWith("else", true)
-	wantKept(t, e, got, "feature/else", "checked-out-elsewhere")
+	wantKept(t, e, got, "feature/else", "no-branch")
 }
 
 func TestDropBranchAtKeepsMovedBranch(t *testing.T) {
@@ -155,5 +156,29 @@ func TestDropBranchAtKeepsMovedBranch(t *testing.T) {
 	}
 	if e.hasBranch("feature/mov") {
 		t.Error("branch is still there")
+	}
+}
+
+func TestReleaseActsOnBranchSwitchedInsideLease(t *testing.T) {
+	e := newEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "sw", Branch: "feature/a", Create: true})
+	e.git(rec.WorktreePath, "switch", "-c", "feature/b")
+	e.write(rec.WorktreePath, "b.txt", "work\n")
+	e.git(rec.WorktreePath, "add", "b.txt")
+	e.git(rec.WorktreePath, "commit", "-m", "work")
+	e.git(e.repo.Dir, "merge", "--ff-only", "feature/b")
+
+	got := e.releaseWith("sw", true)
+	if got.Branch == nil || *got.Branch != "feature/b" {
+		t.Fatalf("branch = %v, want feature/b", got.Branch)
+	}
+	if got.BranchRemoved == nil || !*got.BranchRemoved {
+		t.Fatalf("branch_removed = %v, reason %q", got.BranchRemoved, got.BranchKeptReason)
+	}
+	if e.hasBranch("feature/b") {
+		t.Error("the switched-to landed branch is still there")
+	}
+	if !e.hasBranch("feature/a") {
+		t.Error("the branch the lease was given was deleted")
 	}
 }

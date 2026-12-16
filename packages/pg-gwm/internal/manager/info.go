@@ -136,6 +136,26 @@ func (m *Manager) gitWorktrees(ctx context.Context) ([]gitWT, error) {
 	return parseWorktreeList(out), nil
 }
 
+// liveBranch reports the branch git has checked out at path ("" when HEAD is
+// detached). ok is false when git cannot list the worktrees or does not know
+// path; the caller then keeps the recorded branch.
+func (m *Manager) liveBranch(ctx context.Context, path string) (branch string, ok bool) {
+	list, err := m.gitWorktrees(ctx)
+	if err != nil {
+		return "", false
+	}
+	want := realPath(path)
+	for _, g := range list {
+		if realPath(g.Path) == want {
+			if g.Detached {
+				return "", true
+			}
+			return g.Branch, true
+		}
+	}
+	return "", false
+}
+
 func (m *Manager) unmanagedRecord(ctx context.Context, g gitWT) Record {
 	head := g.Head
 	if h := m.headOf(ctx, g.Path); h != "" {

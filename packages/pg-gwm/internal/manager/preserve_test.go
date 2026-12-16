@@ -273,3 +273,26 @@ func TestHandOutPreservesWrites(t *testing.T) {
 		t.Error("handed-out worktree is not clean")
 	}
 }
+
+func TestReapPreservedBranchNamesSwitchedBranch(t *testing.T) {
+	e := newEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "sw", Branch: "feature/a", Create: true, TTL: ptr(dur(t, "1h"))})
+	e.git(rec.WorktreePath, "switch", "-c", "feature/b")
+	e.write(rec.WorktreePath, "new.txt", "new\n")
+	e.now = e.now.Add(2 * time.Hour) // the lease is expired
+	e.mustReap(ReapOptions{})
+
+	got := strings.Fields(e.git(e.repo.Dir, "branch", "--list", "--format=%(refname:short)", "pg-gwm/dirty-reaped-*"))
+	if len(got) != 1 {
+		t.Fatalf("preserved branches = %v, want one", got)
+	}
+	want := preservedBranchName(e.now, "feature/b", "sw")
+	suffix := want[strings.Index(want, "-feature-b-"):]
+	if !strings.HasSuffix(got[0], suffix) {
+		t.Errorf("branch %q does not end with %q", got[0], suffix)
+	}
+	st := e.state()
+	if len(st.Preserved) != 1 || st.Preserved[0].OriginalBranch != "feature/b" {
+		t.Errorf("preserved entries = %+v", st.Preserved)
+	}
+}

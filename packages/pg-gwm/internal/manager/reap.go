@@ -579,7 +579,11 @@ func (r *reaper) preserveAndRemove(w state.Worktree) error {
 		}
 	}
 	if !m.neverLeased(w) && !w.RemovalStarted {
-		if _, err := m.preserveIfNeeded(r.ctx, w); err != nil {
+		pw := w
+		if b, ok := m.liveBranch(r.ctx, pw.Path); ok {
+			pw.Branch = b
+		}
+		if _, err := m.preserveIfNeeded(r.ctx, pw); err != nil {
 			return err
 		}
 	}
@@ -867,7 +871,11 @@ func (r *reaper) checkOne(id string) {
 	if m.neverLeased(*w) {
 		return // nothing was written into it on anyone's behalf
 	}
-	pb, gitErr := m.preserveIfNeeded(r.ctx, *w)
+	cur := *w
+	if b, ok := m.liveBranch(r.ctx, cur.Path); ok {
+		cur.Branch = b
+	}
+	pb, gitErr := m.preserveIfNeeded(r.ctx, cur)
 	if gitErr == nil && pb != "" {
 		gitErr = m.Prov.Switch(r.ctx, w.Path, provision.BranchSpec{Detach: true}, m.Cfg.ReuseHookPolicy != "skip")
 	}

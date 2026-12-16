@@ -181,7 +181,8 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
 - **`INV-GWM-24`** <!-- uuid: 403aa816-cafe-426f-8d03-b5147605f076 --> — Before any worktree is
   reclaimed, and before a `released` or `available` worktree is handed out, a worktree that is dirty, or
   whose head is a commit no branch or tag reaches, MUST have its work preserved: a new branch
-  `pg-gwm/dirty-reaped-<UTC timestamp>-<branch>-<name or lease id>` is created at the worktree's
+  `pg-gwm/dirty-reaped-<UTC timestamp>-<branch>-<name or lease id>` (`<branch>` is the branch checked
+  out when the work is preserved, so a later lease of that branch restores it) is created at the worktree's
   current commit (`detached` stands in for an empty branch; each component is made safe for a branch
   name), every change except ignored files is added, untracked files included, and committed with
   signing off, the repository's commit hooks skipped, and a fallback author when git resolves none (for

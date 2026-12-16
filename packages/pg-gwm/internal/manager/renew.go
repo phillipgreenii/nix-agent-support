@@ -247,6 +247,11 @@ func (m *Manager) ReleaseWith(ctx context.Context, k LeaseKey, o ReleaseOptions)
 	if w.ID != id || w.Status != state.Leased {
 		return Record{}, ErrBusy("")
 	}
+	// The holder may have switched branches; release acts on the one checked
+	// out now (INV-GWM-9). Set before the commit so the record persists it.
+	if b, ok := m.liveBranch(ctx, w.Path); ok {
+		w.Branch = b
+	}
 	now := m.now()
 	le := w.Lease
 	w.Status, w.StatusSince, w.Lease = state.Released, now, nil

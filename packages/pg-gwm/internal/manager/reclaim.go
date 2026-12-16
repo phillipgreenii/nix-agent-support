@@ -109,6 +109,9 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 	defer rel()
 
 	snap := *w // keeps the lease, which names the preserved branch
+	if b, ok := m.liveBranch(ctx, snap.Path); ok {
+		snap.Branch = b
+	}
 	if snap.Lease != nil {
 		le := snap.Lease
 		l.State().Tombstones = append(l.State().Tombstones, state.Tombstone{

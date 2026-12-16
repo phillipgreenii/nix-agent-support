@@ -212,7 +212,9 @@ manager does not manage reports the pseudo-status `unmanaged`.
   patch-equivalent to it), only as a compare-and-swap on the tip it checked, and never while another
   worktree has it checked out; otherwise it MUST keep the branch and still succeed. The output MUST
   carry `branch_removed` and, when false, `branch_kept_reason` (`flag-not-given`, `not-landed`,
-  `checked-out-elsewhere`, `tip-moved` or `no-branch`).
+  `checked-out-elsewhere`, `tip-moved` or `no-branch`). The branch release keeps, removes or frees
+  MUST be the one the worktree has checked out when release runs, which MAY differ from the one the
+  lease was given.
 - **`INV-GWM-10`** <!-- uuid: 2ee2c811-e9a6-4866-9f3b-788bd90f1efd --> — A lease id MUST be unique per
   lease and MUST never be reused, even after its worktree is reused. Holding a lease id, or the name of
   a valid or expired lease, MUST be enough to renew or release it; the owner field MUST NOT be checked.
