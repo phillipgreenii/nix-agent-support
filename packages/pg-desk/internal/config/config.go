@@ -183,6 +183,53 @@ type Config struct {
 	// id from any other issue id (an issue whose id matches is a bead). Empty
 	// means unset. Read it through BeadIDRegexp().
 	BeadIDPattern string `yaml:"bead_id_pattern,omitempty" json:"bead_id_pattern,omitempty"`
+
+	// Matter is the matter block (docs/behavior/pg-desk/config.md, "The
+	// matter read's hub cap"). Read it through MatterReachCap, which owns the
+	// default.
+	Matter MatterConfig `yaml:"matter,omitempty" json:"matter,omitempty"`
+}
+
+// DefaultMatterReachCap is matter.reach_cap's default.
+const DefaultMatterReachCap = 20
+
+// MatterConfig is config.yaml's matter block.
+type MatterConfig struct {
+	// ReachCap is reach_cap: how many entities a direct member of a matter
+	// may reach by one relation before the matter read treats it as a hub;
+	// nil means DefaultMatterReachCap. A pointer so an explicit 0 is rejected
+	// rather than read as unset.
+	ReachCap *int `yaml:"reach_cap,omitempty" json:"reach_cap,omitempty"`
+}
+
+// UnmarshalYAML decodes the matter block so that a reach_cap that is not an
+// integer fails the load with an error naming the key (the generic decoder's
+// error names only the line).
+func (m *MatterConfig) UnmarshalYAML(n *yaml.Node) error {
+	var raw struct {
+		ReachCap yaml.Node `yaml:"reach_cap"`
+	}
+	if err := n.Decode(&raw); err != nil {
+		return fmt.Errorf("matter: %w", err)
+	}
+	*m = MatterConfig{}
+	if raw.ReachCap.Kind == 0 {
+		return nil
+	}
+	var v int
+	if raw.ReachCap.Kind != yaml.ScalarNode || raw.ReachCap.ShortTag() != "!!int" || raw.ReachCap.Decode(&v) != nil {
+		return fmt.Errorf("matter.reach_cap %q is not an integer", raw.ReachCap.Value)
+	}
+	m.ReachCap = &v
+	return nil
+}
+
+// MatterReachCap returns matter.reach_cap (default 20). Safe on a nil Config.
+func (c *Config) MatterReachCap() int {
+	if c == nil || c.Matter.ReachCap == nil {
+		return DefaultMatterReachCap
+	}
+	return *c.Matter.ReachCap
 }
 
 // FocusConfig is config.yaml's focus block. Later packets add keys to it
@@ -672,6 +719,7 @@ func validateChangeFlow(cfg *Config) error {
 		{"sweep.max_per_poll", cfg.Sweep.MaxPerPoll},
 		{"hydration.max_per_poll", cfg.Hydration.MaxPerPoll},
 		{"hydration.orphan_max_per_poll", cfg.Hydration.OrphanMaxPerPoll},
+		{"matter.reach_cap", cfg.Matter.ReachCap},
 	} {
 		if n.val != nil && *n.val <= 0 {
 			return fmt.Errorf("%s %d must be positive", n.key, *n.val)

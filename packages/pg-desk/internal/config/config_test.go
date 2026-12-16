@@ -58,6 +58,8 @@ func TestConfigCoversAllSection78Keys(t *testing.T) {
 		"watch", "sweep", "hydration", "change_log_retention", "consumer_stale_after",
 		// Focus keys (daily-focus design, section 12 (m)).
 		"focus", "bead_id_pattern",
+		// matter (the matter read): its hub cap.
+		"matter",
 		// pr_lane (PR lane refactor, P0b): the lane mode the deployment renders.
 		"pr_lane",
 	}
@@ -95,6 +97,7 @@ func TestConfigCoversAllSection78Keys(t *testing.T) {
 		{"WatchThreadConfig", reflect.TypeOf(WatchThreadConfig{}), []string{"queries", "active_window"}},
 		{"SweepConfig", reflect.TypeOf(SweepConfig{}), []string{"max_age", "max_per_poll", "reconcile_age"}},
 		{"HydrationConfig", reflect.TypeOf(HydrationConfig{}), []string{"max_per_poll", "orphan_max_per_poll", "read_issue_deps", "ingest_failed_max_age"}},
+		{"MatterConfig", reflect.TypeOf(MatterConfig{}), []string{"reach_cap"}},
 		{"FocusConfig", reflect.TypeOf(FocusConfig{}), []string{"time_zone", "coverage_backlog_max", "pending_gate_age", "operator_identities", "priority_map", "suppressed_kind"}},
 	}
 	for _, c := range cases {

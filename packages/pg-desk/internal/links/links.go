@@ -224,11 +224,16 @@ func entityURL(ctx context.Context, d Deps, typ, id string) (string, error) {
 
 // templateURL renders links.issue_url_template for a ticket key, "" when no
 // template is configured. The template is validated at config load.
-func templateURL(d Deps, key string) string {
-	if d.IssueURLTemplate == "" {
+func templateURL(d Deps, key string) string { return TemplateURL(d.IssueURLTemplate, key) }
+
+// TemplateURL renders an issue_url_template for a ticket key: the key,
+// path-escaped, replaces the first %s. It is "" when tmpl is empty or the
+// result is not a plain http(s) URL.
+func TemplateURL(tmpl, key string) string {
+	if tmpl == "" {
 		return ""
 	}
-	return cleanURL(strings.Replace(d.IssueURLTemplate, "%s", url.PathEscape(key), 1))
+	return cleanURL(strings.Replace(tmpl, "%s", url.PathEscape(key), 1))
 }
 
 // issueURL is the URL of an issue-type entity. A ticket key (jiraEdge, or an

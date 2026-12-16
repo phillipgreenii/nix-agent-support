@@ -112,3 +112,6 @@ freshness:
       label: PRs
       stale_after: 30m
   retired_sources: []
+
+matter:
+  reach_cap: 20

@@ -1,0 +1,45 @@
+{
+  "contract": "pg-desk.matter/v1",
+  "verb": "close",
+  "version": 5,
+  "matter": {
+    "id": 9,
+    "ref": "matter:9",
+    "title": "Retire the old client",
+    "description": "",
+    "status": "closed",
+    "tags": [],
+    "external_refs": [],
+    "created_at": "2026-12-01T10:00:00Z",
+    "created_by": "example-actor",
+    "closed_at": "2026-12-16T09:00:00Z",
+    "closed_by": "example-actor",
+    "close_reason": "done"
+  },
+  "parent": null,
+  "children": [],
+  "related": [
+    {
+      "id": 17,
+      "ref": "matter:17",
+      "title": "Retry flaky client calls",
+      "status": "open",
+      "tags": ["client", "reliability"]
+    }
+  ],
+  "members": [],
+  "related_items": [],
+  "not_stored": [],
+  "counts": {
+    "direct": 0,
+    "reached": 0,
+    "related": 0,
+    "not_stored": 0
+  },
+  "changes": [
+    {
+      "ref": "status",
+      "result": "updated"
+    }
+  ]
+}

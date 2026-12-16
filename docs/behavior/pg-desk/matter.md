@@ -548,18 +548,22 @@ reverse lookups.
    that child, which keeps a large parent's read small.
 
 Each member carries `type`, `id`, `title`, `state`, `url`, `snapshot_at` (its snapshot time),
-`stale`, `known` (false when the store has no row), `truncated` and `via`: empty for a direct member,
+`stale`, `known` (false when the store has no row), `truncated` and `via`: null for a direct member,
 else the one link that reached it as `{from, relation, direction}`, where `from` is the direct
 member's ref and `direction` is `out` (the link runs from the direct member) or `in`. When several
 links reach an entity, `via` is the first by the relation order of item 2 and then by the direct
 member's id. Members are ordered direct first, then by type (`pr`, `issue`, `thread`), then by id.
 A member the store does not hold is also listed in `not_stored[]` as `{type, id, remedy}`, `remedy`
-being `pg-desk <type> refresh <id>`.
+being `pg-desk <type> refresh <id>`. A related item carries the same fields, its `via` naming the
+direct member and the link that relates it: `depends_on` (`out`) for a dependency, `blocks` (`in`)
+for a bead that blocks the member, and `parent` (`out`) for the member's parent; when several links
+relate it, `via` is the first in that order and then by the direct member's id. Related items are
+ordered as members are.
 
 The JSON form is the contract `pg-desk.matter/v1`, additive-only: `contract`, `verb`, `version`,
 `matter` (`id`, `ref`, `title`, `description`, `status`, `tags`, `external_refs`, `created_at`,
 `created_by` and the closed fields), `parent`, `children[]`, `related[]`, `members[]`,
-`related_items[]`, `not_stored[]`, `counts` (`direct`, `reached`, `related`, `not_stored`) and
+`related_items[]`, `not_stored[]`, `counts` (`direct` and `reached` members, `related` items, `not_stored`) and
 `as_of`, the oldest snapshot time among the stored members (absent when none is stored). Every
 writing matter verb answers with the same document, its `version` the version after the write, plus
 `changes[]`: one `{ref, result}` per ref or field the call named, `result` being `added`,

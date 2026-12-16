@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pg-desk.matter-list/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "verb", "matters"],
+  "properties": {
+    "contract": {
+      "const": "pg-desk.matter-list/v1"
+    },
+    "verb": {
+      "type": "string"
+    },
+    "matters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ref",
+          "title",
+          "status",
+          "tags",
+          "parent",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": ["open", "closed"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parent": {
+            "type": ["integer", "null"]
+          },
+          "members": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}
