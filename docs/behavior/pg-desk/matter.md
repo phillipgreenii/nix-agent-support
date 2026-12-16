@@ -66,7 +66,7 @@ The words used below:
   aside, I want to carry every matter into the new store with its id, and to be told how many
   matters changed since my last export. _(→ `JOURNEY-MATTER-MOVE-ASIDE`; `INV-MATTER-42`,
   `INV-MATTER-43`, `INV-MATTER-44`, `INV-MATTER-45`, `INV-MATTER-46`, `INV-MATTER-47`,
-  `INV-MATTER-48`, `INV-MATTER-49`, `INV-MATTER-55`.)_
+  `INV-MATTER-48`, `INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-58`.)_
 - **`STORY-MATTER-QUIET`** <!-- uuid: 6973efd2-6c61-4082-b1bf-1e143d241014 --> — As the operator, I want the rest of
   `pg-desk` (the change flow, attention, the focus rank, the dashboard, the metrics, `doctor`) to
   behave as if matters did not exist, because nothing gathers a matter and nothing must wait for one.
@@ -87,18 +87,18 @@ The words used below:
 ### `JOURNEY-MATTER-WORK` — start a matter and work it <!-- uuid: e35f68ce-0bcf-4f0f-91f9-166b9813f50b -->
 
 **Primary actor:** the operator. **Other actors:** an agent, the gather pipeline. _Requires:_
-`INV-MATTER-1`, `INV-MATTER-2`, `INV-MATTER-4`, `INV-MATTER-5`, `INV-MATTER-6`, `INV-MATTER-7`,
+`INV-MATTER-1`, `INV-MATTER-2`, `INV-MATTER-4`, `INV-MATTER-5`, `INV-MATTER-7`,
 `INV-MATTER-8`, `INV-MATTER-9`, `INV-MATTER-11`, `INV-MATTER-12`, `INV-MATTER-15`, `INV-MATTER-17`,
 `INV-MATTER-19`, `INV-MATTER-21`, `INV-MATTER-22`, `INV-MATTER-23`, `INV-MATTER-24`,
 `INV-MATTER-25`, `INV-MATTER-27`, `INV-MATTER-28`, `INV-MATTER-29`, `INV-MATTER-30`,
-`INV-MATTER-31`, `INV-MATTER-33`, `INV-MATTER-34`, `INV-MATTER-36`, `INV-MATTER-50`,
-`INV-MATTER-51`. _Includes:_ none.
+`INV-MATTER-31`, `INV-MATTER-33`, `INV-MATTER-34`, `INV-MATTER-36`, `INV-MATTER-37`,
+`INV-MATTER-50`, `INV-MATTER-51`. _Includes:_ none.
 
 1. The operator asks for a matter for the missing client retries. The agent runs
    `pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123
 --add issue:abc-9`. `pg-desk` gives it the next id, 17, stores the PR as `acme/api#123` and the
    ticket as `ABC-9`, and answers with the matter's view and `changes[]` (`INV-MATTER-1`,
-   `INV-MATTER-4`, `INV-MATTER-5`, `INV-MATTER-17`, `INV-MATTER-34`, `INV-MATTER-51`).
+   `INV-MATTER-4`, `INV-MATTER-5`, `INV-MATTER-17`, `INV-MATTER-34`, `INV-MATTER-36`, `INV-MATTER-51`).
 2. One version and one `matter_created` record are written, with the matter's link rows, in one
    transaction; no record is appended to the PR or the ticket (`INV-MATTER-7`, `INV-MATTER-8`,
    `INV-MATTER-12`, `INV-MATTER-21`).
@@ -111,13 +111,13 @@ The words used below:
 5. The operator says "the retry thing". The agent runs `matter show 17 --json`: the three direct
    members, the bead, and the pull request the ticket's `jira` link reaches in another configured
    repository, each with how it was reached (`INV-MATTER-27`, `INV-MATTER-28`, `INV-MATTER-29`,
-   `INV-MATTER-31`, `INV-MATTER-33`, `INV-MATTER-36`).
+   `INV-MATTER-31`, `INV-MATTER-33`, `INV-MATTER-34`).
 6. Meanwhile the change flow, the attention evaluator, the focus rank and the metrics never see the
    matter row, and a change to a member appends nothing to the matter (`INV-MATTER-22`,
    `INV-MATTER-23`, `INV-MATTER-24`, `INV-MATTER-25`).
 7. The work is done; the operator says so and the agent runs `matter close 17 --reason shipped`. The
    configured actor is recorded, the links are kept, and `matter history 17` shows the writes
-   (`INV-MATTER-6`, `INV-MATTER-9`, `INV-MATTER-50`).
+   (`INV-MATTER-9`, `INV-MATTER-37`, `INV-MATTER-50`).
 
 Extensions:
 
@@ -182,7 +182,7 @@ Extensions:
 
 **Primary actor:** the operator. **Other actors:** none. _Requires:_ `INV-MATTER-43`,
 `INV-MATTER-44`, `INV-MATTER-45`, `INV-MATTER-46`, `INV-MATTER-47`, `INV-MATTER-48`,
-`INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-56`. _Includes:_ none.
+`INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-56`, `INV-MATTER-58`. _Includes:_ none.
 
 1. The store is damaged. Before moving it aside, the operator runs `pg-desk matter export --output
 matters.jsonl`: a header line and one line per matter, sorted by id (`INV-MATTER-43`).
@@ -204,7 +204,9 @@ Extensions:
 - 3b. The file was edited by hand and a line has a `parent` naming a matter neither the file nor the
   store holds: the import fails with `4` and writes nothing (`INV-MATTER-47`, `INV-MATTER-48`).
 - 3c. The file has Windows line endings and a trailing blank line: both are accepted
-  (`INV-MATTER-45`).
+  (`INV-MATTER-45`, `INV-MATTER-58`).
+- 3d. A hand edit left a blank line between two matter lines: the import fails with `2`, the blank
+  line is listed in `problems[]` with its line number, and nothing is written (`INV-MATTER-58`).
 
 ### `JOURNEY-MATTER-REFUSALS` — refused calls and races <!-- uuid: b8b378d1-2664-4a1b-a3e6-4e717bf259bf -->
 
@@ -253,8 +255,8 @@ repository), its type and its id.
   with a leading zero (`017`), `#17`, `matter:` with nothing after it and anything that is not a
   number, with exit `2`. Output always writes a matter as `matter:17 "<title>"` (JSON carries both
   the number `id` and the string `ref` `matter:17`), because a bare number reads like a pull-request
-  number. A matter id never matches a configured ticket key pattern, so a matter ref is never read as
-  a ticket key.
+  number. A matter ref is recognized by its own spelling before any ticket key pattern is consulted,
+  so a configured ticket key pattern never reinterprets it as a ticket key.
 - **Facts.** The facts document has one section, `matter`, holding:
   - `title`: required, 1 to 200 characters, one line (no line break);
   - `description`: free text, MAY be empty and MAY span lines;
@@ -297,8 +299,11 @@ repository), its type and its id.
   `matter:17` with the prefix in any case, and either with surrounding spaces, as id 17, and MUST
   refuse `0`, a negative number, a leading zero, `#17`, an empty id and a non-number with exit `2`.
   Human output MUST write a matter as `matter:<n> "<title>"`.
-- **INV-MATTER-3.** <!-- uuid: 2be95c2e-ea7b-403c-988e-a4d9d60f411d --> No matter ref (`<n>` or `matter:<n>`, in any case)
-  MUST match a configured ticket key pattern.
+- **INV-MATTER-3.** <!-- uuid: 2be95c2e-ea7b-403c-988e-a4d9d60f411d --> A matter ref MUST be recognized by its own spelling
+  (bare digits, or the `matter:` prefix in any case) before any ticket key pattern is consulted, so a
+  configured ticket key pattern MUST NOT reinterpret a matter ref; and the id spellings (`17`,
+  `matter:17`, `MATTER:17`) MUST NOT match any ticket key pattern of the shipped example
+  configuration.
 - **INV-MATTER-4.** <!-- uuid: 9becd399-2388-4f4c-8403-001a59207174 --> A matter's facts MUST sit under one `matter` section
   holding exactly the fields above. A title MUST be 1 to 200 characters with no line break, the
   status MUST be `open` or `closed`, the three closed fields MUST be present only while the matter is
@@ -352,13 +357,14 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
 - **`related` is stored once**, on the lower-numbered of the two matters, whichever one the verb
   names first: `relate 4 9` and `relate 9 4` are the same link, stored on 4, and both matters' reads
   show it. `unrelate` removes it from either side. A matter cannot be related to itself.
-- **Duplicates and absences, one rule.** Adding what is already there reports it as
+- **Duplicates and absences, one rule.** On an open matter, adding what is already there reports it as
   `already_present`, writes nothing for it and exits `0`: an `includes` already in `links[]`, an
   issue already a member through `source`, a `related` pair already stored (in either order), the
   same parent again, a `--add-tag` of a present tag, a `--add-ref` of a present URL (the stored label
   is kept). Removing what is not there exits `4` and writes nothing: a `remove` of an absent
   `includes`, an `unrelate` of an absent pair, a `--remove-tag` or `--remove-ref` of an absent value,
-  `--no-parent` on a matter with no parent.
+  `--no-parent` on a matter with no parent. A write to a closed matter is refused with `11` before
+  this rule applies, even when every value it names is already present (see "Changing a matter").
 - **Targets need not be stored yet.** A `pr`, `issue` or `thread` target that `pg-desk` has never
   stored is accepted. An issue key that matches a configured ticket key pattern, compared without
   regard to case, is upper-cased (`issue:abc-9` is stored as `ABC-9`), so it meets the stored entity
@@ -373,8 +379,9 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
   It goes in `external_refs` until rows can cross repositories.
 - **Beads join by themselves.** `matter` is an accepted `source_type` for the derived `source` link
   (see [`links.md`](links.md), "Derived `source` links"). An agent-tracker issue whose metadata has
-  `source_type` `matter` and a `source_id` spelled as a matter verb accepts it (`17`, `matter:17`)
-  gets one derived `source` link to `matter:17`, its id normalized to `17`. A `source_id` that is not
+  `source_type` `matter` and a `source_id` in exactly a spelling a matter ref accepts (`17`,
+  `matter:17`, `MATTER:17`, any of them with surrounding spaces) gets one derived `source` link to
+  `matter:17`, its id normalized to `17`. A `source_id` that is not
   such a spelling (`017`, `x`) yields no link, as an unknown type does. A `source_id` naming a closed
   or missing matter still yields the link. The issue is a direct member of the matter (`via`
   `source`) and is not copied into `links[]`. `matter add` of such an issue reports
@@ -398,18 +405,19 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
 - **INV-MATTER-12.** <!-- uuid: a37e4a3e-c5ae-4f66-9ace-087125ff94ae --> Every matter write, including one that leaves `links[]`
   unchanged and including an import, MUST leave the matter's `derived:matter` rows equal to its
   `links[]`, written in the same transaction as the row. A matter's own links MUST be read from its
-  facts, never from the rows; nothing but a matter write MUST write those rows, and nothing MUST
-  repair them when the store opens.
+  facts, never from the rows. A path other than a matter write MUST NOT write those rows, and opening
+  the store MUST NOT repair them.
 - **INV-MATTER-13.** <!-- uuid: 692d61ea-c409-4a86-8349-048750b7d97b --> A matter's children MUST be the matters whose `parent`
   names it, read from the derived rows. A `parent` naming the matter itself or one of its descendants
   MUST be refused with exit `11`.
 - **INV-MATTER-14.** <!-- uuid: ebd30abb-fdf2-42fc-8c3f-0b7404b854ae --> A `related` link MUST be stored once, on the lower id,
   whichever order the verb names the two; both matters' reads MUST show it; `unrelate` from either
   side MUST remove it; a matter related to itself MUST be refused with exit `2`.
-- **INV-MATTER-15.** <!-- uuid: 2701244c-8164-4ee8-aee8-e559f7d0a5e3 --> Adding an `includes` already present, an issue already a
-  member through `source`, a stored `related` pair in either order, the current parent, a present tag
-  or a present URL MUST report `already_present`, MUST write nothing for it and MUST exit `0`; a call
-  in which every named value is already present MUST append no record.
+- **INV-MATTER-15.** <!-- uuid: 2701244c-8164-4ee8-aee8-e559f7d0a5e3 --> On an open matter, adding an `includes` already present,
+  an issue already a member through `source`, a stored `related` pair in either order, the current
+  parent, a present tag or a present URL MUST report `already_present`, MUST write nothing for it and
+  MUST exit `0`; a call in which every named value is already present MUST append no record. On a
+  closed matter the closed rule of `INV-MATTER-37` comes first.
 - **INV-MATTER-16.** <!-- uuid: 690515f4-ec96-40b3-bf73-2657edcb2aa2 --> A verb naming a matter that does not exist, a `remove`
   of an absent `includes`, an `unrelate` of an absent pair, a `--remove-tag` or `--remove-ref` of an
   absent value and a `--no-parent` on a matter with no parent MUST exit `4` and write nothing.
@@ -422,7 +430,8 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
   any other repository MUST be refused with exit `2` and the remedy line naming `--add-ref`,
   wherever a link is given (`create --add`, `add`, an import line).
 - **INV-MATTER-19.** <!-- uuid: 82337299-1c55-4d53-bc67-27150bd508de --> An issue whose metadata has `source_type` `matter` and a
-  `source_id` in a spelling a matter verb accepts MUST get one derived `source` link to that matter,
+  `source_id` in exactly a spelling a matter ref accepts (`INV-MATTER-2`: `17`, `matter:17`,
+  `MATTER:17`, with or without surrounding spaces) MUST get one derived `source` link to that matter,
   normalized to the bare id, whether the matter is open, closed or missing; any other `source_id`
   MUST yield no link and no error. Such an issue MUST be a direct member via `source`, MUST NOT be
   copied into `links[]`, MUST leave the matter when the metadata goes, and a `matter remove` of it
@@ -533,7 +542,7 @@ reverse lookups.
    `truncated`; it is a hub, such as an epic or a digest thread.
 4. **Related items, not members**: the entities a direct member depends on or is blocked by (stored
    links and the dependencies derived at read time) and a direct member's own `parent`, unless they
-   are members themselves.
+   are members themselves: such an entity is listed only as a member, never also as a related item.
 5. **Matters around it**: the parent, the children and the `related` matters, each with id, ref,
    title, status and tags. Their links are not expanded: an agent that needs a child's items reads
    that child, which keeps a large parent's read small.
@@ -594,7 +603,8 @@ not stored: issue ABC-77 (run pg-desk issue refresh ABC-77)
   configuration load with an error naming the key.
 - **INV-MATTER-31.** <!-- uuid: 4f816153-94d2-404e-a680-2082967cbacd --> The entities a direct member depends on or is blocked
   by, stored or derived at read time, and a direct member's `parent` MUST be listed as related items
-  and MUST NOT be members.
+  and MUST NOT be members, unless such an entity is a member itself (direct or reached), in which case
+  it MUST be listed only as a member and never also as a related item.
 - **INV-MATTER-32.** <!-- uuid: 53dd4f8e-18b6-487d-bd8d-49857fcae6e1 --> The read MUST list the parent, the children and the
   related matters with id, title, status and tags, and MUST NOT expand their links.
 - **INV-MATTER-33.** <!-- uuid: 89ff219b-dd6c-4d76-9248-1050cc91f2f9 --> Each member MUST carry type, id, title, state, URL,
@@ -649,8 +659,11 @@ Rules:
 - Only these verbs and `import` change a matter. `pg-desk` MUST NOT close, reopen or rename a matter
   because of anything a linked item does.
 - A closed matter is read-only: every write but `reopen` is refused with exit `11`, `close`
-  included. Closing keeps the links.
-- Closing a parent leaves its children as they are; their reads and `list` show the parent's status.
+  included. The closed check comes before the duplicate rule, so the write is refused even when every
+  value it names is already present (`add 17 <present>` on a closed matter 17 exits `11`, not `0`).
+  Closing keeps the links.
+- Closing a parent leaves its children as they are; the read and `list` show each child's own
+  status.
   Giving a matter a closed parent is refused with exit `11`; an open child MAY leave a closed parent
   (`update --no-parent` writes only the child). `relate` and `unrelate` need both matters open,
   because the link is stored on one of them.
@@ -665,17 +678,21 @@ Rules:
   check and the `related` rule read other matters. It is the store's cross-process lock in the
   store's own directory, so two processes and two store handles share it. The wait is the store's
   default lock timeout, 5 seconds. A wait that times out exits `9` and writes nothing; a caller MAY
-  retry once. Reading verbs take no lock.
+  retry once. Reading verbs take no lock, and neither does `export`: it reads the matters and then
+  writes only its one `meta` key, changing no matter.
 
-- **INV-MATTER-36.** <!-- uuid: b90a7081-fc6d-4720-88cf-71209afc2658 --> Only the matter verbs and `import` MUST change a matter;
-  nothing a linked item does MUST create, close, reopen or rename one. `create` MUST write version 1
+- **INV-MATTER-36.** <!-- uuid: b90a7081-fc6d-4720-88cf-71209afc2658 --> A path other than the matter verbs and `import` MUST NOT
+  change a matter, and `pg-desk` MUST NOT create, close, reopen or rename a matter because of anything
+  a linked item does. `create` MUST write version 1
   with every link, tag and ref it names, and `update` with no change flag, or with both `--parent`
   and `--no-parent`, MUST exit `2`.
 - **INV-MATTER-37.** <!-- uuid: 795f155f-1da8-4c29-b70b-d4cb0eecf423 --> On a closed matter every write but `reopen` MUST be
-  refused with exit `11` and write nothing; closing MUST keep the links; reopening MUST remove
+  refused with exit `11` and write nothing, even when every value it names is already present: the
+  closed check MUST come before the duplicate rule of `INV-MATTER-15`; closing MUST keep the links; reopening MUST remove
   `closed_at`, `closed_by` and `close_reason`; a `reopen` of an open matter MUST exit `0` and write
   nothing.
-- **INV-MATTER-38.** <!-- uuid: afa2d6da-3bb8-4855-9389-5ce54054bfe5 --> Closing a parent MUST leave its children unchanged;
+- **INV-MATTER-38.** <!-- uuid: afa2d6da-3bb8-4855-9389-5ce54054bfe5 --> Closing a parent MUST leave its children unchanged, and
+  the read and `list` MUST show each child's own status;
   giving a matter a closed parent MUST be refused with exit `11`; `update --no-parent` of an open
   child of a closed parent MUST succeed and write only the child; `relate` and `unrelate` with a
   closed side MUST be refused with exit `11`.
@@ -687,14 +704,15 @@ Rules:
 - **INV-MATTER-41.** <!-- uuid: 06d8b4c7-7a39-473c-90f4-08d2e68353f5 --> Every matter write, `import` included, MUST hold the one
   group lock `(primary repository, matter, *)`, shared across processes and store handles, for its
   whole transaction, waiting at most the store's default 5 seconds; a wait that times out MUST exit
-  `9` and write nothing. Two calls adding the same link at once MUST leave one link, one answering
-  `added` and the other `already_present`, both exiting `0`.
+  `9` and write nothing; `export`, which changes no matter, MUST NOT take it. Two calls adding the
+  same link at once MUST leave one link, one answering `added` and the other `already_present`, both
+  exiting `0`.
 
 ## Export and import
 
 - **Export.** `pg-desk matter export [--output FILE]` writes every matter, open and closed, as JSON
   lines, to `FILE` or else standard output: a header line `{"contract":
-"pg-desk.matter-export/v1", "counter": <last id issued>}` (no timestamp), then one line
+"pg-desk.matter-export/v1", "verb": "export", "counter": <last id issued>}` (no timestamp), then one line
   `{"id", "version", "facts"}` per matter. Derived rows and history are not exported; the rows are
   rebuilt from the facts. Lines are sorted by id and keys are written in a fixed order, so two exports
   of the same store are byte-identical. Export reads the store without needing to write it.
@@ -713,7 +731,8 @@ Rules:
     only the fields `id`, `version` and `facts`, a canonical id, a positive version, and facts that
     pass the facts rules (no unknown field, named), valid tags, only the three relations, at most one
     `parent`, no pull request outside the primary repository. Lines MAY end in CRLF, and the file MAY
-    end with a newline and blank lines; a blank line before the last matter line is a problem.
+    end with a newline and blank lines; a blank line before the last matter line is a usage problem
+    (`2`), listed in `problems[]` with its line number.
   - **Cross-line checks**, each a conflict (`11`): no id twice; each `related` pair stored once, on
     the lower id (on the higher id, or on both sides, is a problem); no matter whose facts differ from
     the stored matter with that id; no parent cycle.
@@ -746,8 +765,8 @@ Rules:
 - **INV-MATTER-42.** <!-- uuid: 31aa9c83-dafe-4248-9734-e8360d2290bb --> `matter export` MUST write to `--output FILE`, or to
   standard output without it, MUST read the store without needing to write it, so it works on a
   read-only store, and MUST exit `3` and record no time when its output cannot be written.
-- **INV-MATTER-43.** <!-- uuid: 4bb42a1d-bcf7-4719-be2e-7a3cc5e111b1 --> `matter export` MUST write a header line with contract
-  `pg-desk.matter-export/v1` and the counter and no timestamp, then one `{id, version, facts}` line per
+- **INV-MATTER-43.** <!-- uuid: 4bb42a1d-bcf7-4719-be2e-7a3cc5e111b1 --> `matter export` MUST write a header line with `contract`
+  `pg-desk.matter-export/v1`, `verb` `export` and the `counter`, and no timestamp, then one `{id, version, facts}` line per
   matter, open and closed, sorted by id in a fixed key order, so two exports of one store are
   byte-identical; it MUST NOT export derived rows or history.
 - **INV-MATTER-44.** <!-- uuid: 14054581-447a-4b23-a235-cf76df6430d4 --> `matter export` MUST take its time before reading the
@@ -773,6 +792,9 @@ Rules:
   header's and the highest imported id, MUST rewrite the derived rows of every matter in the file, and
   MUST answer with `pg-desk.matter-import/v1`; an export imported into an empty store MUST reproduce
   the matters, ids, versions, counter and derived rows.
+- **INV-MATTER-58.** <!-- uuid: ce666299-e1e8-49e7-bb42-7c583bad1ca9 --> In an import file, a blank line before the last matter
+  line MUST be a per-line usage problem: it MUST fail the import with exit `2` and MUST be listed in
+  `problems[]` with its line number, while blank lines after the last matter line MUST be accepted.
 
 ## Shared flags, exit codes and errors
 
@@ -781,6 +803,10 @@ Rules:
   actor unless `--actor` is given. With neither they exit `7` with the remedy
   `set the actor in the pg-desk config or pass --actor`. The other verbs record no actor and take no
   `--actor` (given, it is a usage error).
+- A missing store is created by the writing verbs, `import` included, exactly as every ordinary
+  store open creates one (see [`store-schema.md`](store-schema.md), "The schema version"). The
+  read-only verbs (`show`, `list`, `history`) and `export` never create a store: for them a missing
+  store is unavailable (`3`).
 - Exit codes are the shared ones of the workspace's exit-code package, with no application code:
 
 | Exit | Meaning                                                                                                                                                                                                                                                                      |
@@ -788,7 +814,7 @@ Rules:
 | `0`  | Done, including an add of something already present, an empty `list` and a read with members not stored.                                                                                                                                                                     |
 | `1`  | An unexpected error only; never a branchable outcome.                                                                                                                                                                                                                        |
 | `2`  | Usage: a bad or missing flag, a malformed ref, tag, title or import line, `--depth` outside `0` and `1`, a pull request outside the primary repository, an unknown relation or target type, a `matter:` end given to a generic link verb.                                    |
-| `3`  | Unavailable: the store cannot be opened (missing, unreadable, on the retired schema 1 or newer than the binary), or an export output cannot be written.                                                                                                                      |
+| `3`  | Unavailable: the store cannot be opened (unreadable, on the retired schema 1 or newer than the binary, or, for `show`, `list`, `history` and `export` only, missing), or an export output cannot be written.                                                                 |
 | `4`  | Not found: a matter id with no row, a `matter` link target with no row, a `remove` or `unrelate` of a link that is not there, a `--remove-tag` or `--remove-ref` of an absent value, `--no-parent` with no parent, a missing `--parent` of `list`, an import target missing. |
 | `7`  | Config: no actor for `create` or `close`.                                                                                                                                                                                                                                    |
 | `9`  | Busy: the matter lock wait timed out.                                                                                                                                                                                                                                        |

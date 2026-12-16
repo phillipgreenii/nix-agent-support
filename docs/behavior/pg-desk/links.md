@@ -98,8 +98,9 @@ those two fields name, relation `source`, origin `derived:source-entity`. `sourc
 of the registered entity types (`pr`, `issue`, `thread`, `matter`); any other value, or a missing
 `source_type` or `source_id`, derives nothing and is not an error.
 
-- For `source_type` `matter`, `source_id` is read as a matter verb reads a matter ref (`17`,
-  `matter:17`) and the link's target id is the bare number. A `source_id` that is not such a spelling
+- For `source_type` `matter`, `source_id` MUST be exactly a spelling a matter ref accepts (`17`,
+  `matter:17` or `MATTER:17`, the prefix in any case, any of them with surrounding spaces; see
+  [`matter.md`](matter.md), "The record") and the link's target id is the bare number. A `source_id` that is not such a spelling
   (`017`, `x`) derives nothing, as an unknown type does. A `source_id` naming a closed or missing
   matter still derives the link. This is how a bead joins a matter by itself: it is a direct member of
   that matter (see [`matter.md`](matter.md), "Links"), and the link is not copied into the matter's

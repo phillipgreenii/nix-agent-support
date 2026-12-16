@@ -60,9 +60,8 @@ hydration". A non-boolean value is a load error naming the key.
 matter may reach by one relation before `pg-desk matter show` treats it as a hub: a direct member
 that reaches more than the cap by one relation contributes none by that relation and is flagged
 `truncated` (see [`matter.md`](matter.md), "Reading a matter"). A missing key means the default; a
-zero, negative or non-integer value is a load error naming the key. The key has no home-module option
-in this change, so a deployment that renders its configuration through the home module runs with the
-default.
+zero, negative or non-integer value is a load error naming the key. The home module does not expose
+this key; set it in the configuration file.
 
 ## The PR lane mode: `pr_lane.mode`
 
