@@ -11,20 +11,25 @@ import (
 
 // Names inside a sweep work directory.
 const (
-	ExportFile      = "export.jsonl"
-	ExportPostFile  = "export.post.jsonl"
-	ReadyFile       = "ready.json"
-	PrepareFile     = "prepare.json"
-	ProgressFile    = "progress.txt"
-	FollowupsFile   = "followups.txt"
-	BatchesDir      = "batches"
-	ResultsDir      = "results"
-	FactsDir        = "facts"
-	ProbesDir       = "probes"
-	WorkDir         = "work"
-	GateCheckFile   = "gate-check.json" // inside ProbesDir
-	workdirPrefix   = "bead-unstick-"
-	maxAllocAttempt = 10000
+	ExportFile     = "export.jsonl"
+	ExportPostFile = "export.post.jsonl"
+	ReadyFile      = "ready.json"
+	PrepareFile    = "prepare.json"
+	ProgressFile   = "progress.txt"
+	FollowupsFile  = "followups.txt"
+	BatchesDir     = "batches"
+	ResultsDir     = "results"
+	FactsDir       = "facts"
+	ProbesDir      = "probes"
+	WorkDir        = "work"
+	GateCheckFile  = "gate-check.json" // inside ProbesDir
+	// OrphanRequestsFile lists the open support-requests that block no open
+	// bead, one id per line; LiveReasonsFile lists "<id> <reason>" for the
+	// Live targets whose liveness rests on an exception.
+	OrphanRequestsFile = "triage-orphan-requests.txt"
+	LiveReasonsFile    = "triage-live-reasons.txt"
+	workdirPrefix      = "bead-unstick-"
+	maxAllocAttempt    = 10000
 )
 
 // Workdir is a freshly created sweep work directory.

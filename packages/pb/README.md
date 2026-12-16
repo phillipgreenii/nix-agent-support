@@ -690,10 +690,32 @@ pb unstick batch   --workdir W --name FOLLOWUPS --ids a,b,c
 pb unstick marker  --outcome O --reason R --recheck-when X      # prints one marker line
 pb unstick marker  --check [--export FILE]                      # lines on stdin
 pb unstick report  --workdir W [--root R] [--json]
+pb unstick withdraw-orphans --workdir W --actor ID [--root R]
 ```
 
 `--root` defaults to `$PN_WORKSPACE_ROOT`, else the nearest `pn-workspace.toml`. A hidden
 `--now <RFC3339>` pins the clock for tests and goldens.
+
+### Support-requests
+
+A `support-request` bead that is still open is a deliberate blocker: someone is meant to answer it.
+
+- **Live classification.** A target whose open blockers include a support-request joins LIVE with
+  the reason word `support-request` (`triage-live-reasons.txt`, `TriageResult.LiveReasons`),
+  whatever label the request carries (none, `escalated`, `human`). The request needs no liveness of
+  its own; every other open blocker must still be live. A bead blocked only by a closed request is
+  unaffected. The LIVE + MARKER + REVIEW partition check still holds.
+- **orphan-requests section.** Each open support-request that blocks no open bead is listed, one id
+  per line, in `triage-orphan-requests.txt`, in `prepare.json` and in the `report` (human section
+  `orphan-requests`, JSON key `orphan_requests`; both omitted when empty). It is computed from the
+  export rows and the dependency graph, not from the ready list.
+- **`pb unstick withdraw-orphans`** reads that section from `prepare.json` in `--workdir` (it does
+  not compute the orphans again), resolves the tracker root as `prepare` does, and runs
+  `support-request withdraw --request <id> --responder agent --bd-dir <root> --actor <ID>` once per
+  id. The first stdout line is `outcome=withdrawn count=<n> refused=<csv> failed=<csv>`; a helper
+  refusal (`reason=blocks-open-bead`, a stale export) is listed under `refused` and the request is
+  left, any other failure under `failed`. When `support-request` is not on `PATH` nothing runs and
+  the line is `outcome=skipped reason=no-helper`. Exit 0 unless a call failed (3).
 
 ### Sweep flow
 
@@ -799,6 +821,8 @@ prepare.json          pre-sweep snapshot read back by report
 triage-targets.txt    triage-live.txt   triage-marker.txt   triage-review.txt
 triage-inprog.txt     triage-assigned_open.txt              triage-drain.txt
 triage-epic-candidates.txt   every finished-epic candidate (marker-skipped ones included)
+triage-live-reasons.txt      "<id> support-request" for each LIVE target that rests on a support-request blocker
+triage-orphan-requests.txt   the orphan-requests section: open support-requests that block no open bead
 batches/B<NN>         one bead id per line (REVIEW beads, clustered)
 batches/E<NN>         one epic id per line (finished-epic candidates, 3-5 each, unclustered)
 facts/B<NN>.json      per-bead facts for the worker (projection; no raw dependencies);
@@ -815,7 +839,8 @@ targets, live_skip, marker_skip, review, drainable, focus_excluded, research_hol
 epic_marker_skip), the sorted `review` ids, `ready_ids`, `pre` (id to status for every non-closed
 bead), `closed` (ids closed before the sweep), and `epic_candidates` / `epic_marker_skip` (all
 finished-epic candidates, and the marker-skipped subset). The two epic keys are optional: a
-`prepare.json` written before they existed still loads, as no candidates.
+`prepare.json` written before they existed still loads, as no candidates. `prepare.json` also
+carries `orphan_requests` (optional, same rule), the ids `pb unstick withdraw-orphans` acts on.
 `prepare` asserts that LIVE + MARKER + REVIEW partition the targets
 (`targets N = live a + marker b + review c`), that every REVIEW id is in exactly one
 B batch, and that every dispatched epic candidate is in exactly one E batch of at most 5; a

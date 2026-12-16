@@ -194,12 +194,27 @@ func runPrepare(cmd *cobra.Command, env unstickEnv, w unstick.Workdir, root stri
 		{"triage-drain.txt", res.Drainable},
 		{"triage-epic-candidates.txt", res.EpicCandidates},
 	}
+	lists = append(lists, struct {
+		name string
+		ids  []string
+	}{unstick.OrphanRequestsFile, res.OrphanRequests})
 	for _, l := range lists {
 		if err := writeIDList(w.Join(l.name), l.ids); err != nil {
 			return sum, err
 		}
 		written = append(written, l.name)
 	}
+	// Live targets whose liveness rests on an exception, "<id> <reason>" per line.
+	var reasons strings.Builder
+	for _, id := range res.Live {
+		if why := res.LiveReasons[id]; why != "" {
+			reasons.WriteString(id + " " + why + "\n")
+		}
+	}
+	if err := os.WriteFile(w.Join(unstick.LiveReasonsFile), []byte(reasons.String()), 0o600); err != nil {
+		return sum, err
+	}
+	written = append(written, unstick.LiveReasonsFile)
 
 	g := unstick.NewGraph(rows)
 	batches := unstick.Cluster(res.Review, g)
@@ -236,6 +251,7 @@ func runPrepare(cmd *cobra.Command, env unstickEnv, w unstick.Workdir, root stri
 		Start: sum.Start, Now: sum.Start, Review: res.Review,
 		Counts: countsMap(res.Counts), Pre: map[string]string{},
 		EpicCandidates: res.EpicCandidates, EpicMarkerSkip: res.EpicMarkerSkip,
+		OrphanRequests: res.OrphanRequests,
 	}
 	for _, rr := range ready {
 		st.ReadyIDs = append(st.ReadyIDs, rr.ID)

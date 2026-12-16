@@ -979,3 +979,73 @@ func TestElapsedDeferredInReadyGoesToReview(t *testing.T) {
 	trEq(t, "drainable", res.Drainable, nil)
 	trEq(t, "review", res.Review, []string{"d"})
 }
+
+func TestTriage_supportRequestBlockerIsLive(t *testing.T) {
+	for _, label := range []string{"", "escalated", "human"} {
+		var lopts []trOpt
+		lopts = append(lopts, trTyp("support-request"), trBlockedBy("ctx"))
+		if label != "" {
+			lopts = append(lopts, trLabel(label))
+		}
+		// The request itself waits on an open context request, so it is not
+		// ready; the bead it blocks must still be LIVE, not REVIEW.
+		rows := []Row{
+			trMk("ctx", trTyp("support-request")),
+			trMk("req", lopts...),
+			trMk("b-1", trStatus(StatusBlocked), trBlockedBy("req")),
+		}
+		res := trRun(t, rows, trRdy(rows, "ctx"), TriageOptions{})
+		// A request that is itself held (labeled) is its own matter; what it
+		// blocks is LIVE whatever label it carries.
+		if label == "" {
+			trEq(t, "live/"+label, res.Live, []string{"b-1", "req"})
+			trEq(t, "review/"+label, res.Review, nil)
+		} else {
+			trEq(t, "live/"+label, res.Live, []string{"b-1"})
+			trEq(t, "review/"+label, res.Review, []string{"req"})
+		}
+		if res.LiveReasons["b-1"] != ReasonSupportRequest {
+			t.Errorf("label %q: LiveReasons[b-1] = %q, want %q", label, res.LiveReasons["b-1"], ReasonSupportRequest)
+		}
+	}
+}
+
+func TestTriage_supportRequestMixedBlockers(t *testing.T) {
+	rows := []Row{
+		trMk("req", trTyp("support-request")),
+		trMk("dead", trStatus(StatusDeferred), trDeferUntil("2026-01-01T00:00:00Z")),
+		trMk("b-1", trStatus(StatusBlocked), trBlockedBy("req", "dead")),
+	}
+	res := trRun(t, rows, trRdy(rows, "req"), TriageOptions{})
+	if !contains(res.Review, "b-1") {
+		t.Errorf("a non-live second blocker must still send b-1 to REVIEW: live=%v review=%v", res.Live, res.Review)
+	}
+}
+
+func TestTriage_closedSupportRequestIsUnaffected(t *testing.T) {
+	rows := []Row{
+		trMk("req", trTyp("support-request"), trClosedAt("2026-10-01T00:00:00Z")),
+		trMk("b-1", trStatus(StatusBlocked), trBlockedBy("req")),
+	}
+	res := trRun(t, rows, nil, TriageOptions{})
+	// A closed request leaves no open blocker: the anomalous no-open-blocker
+	// rule applies as it did before requests existed.
+	trEq(t, "review", res.Review, []string{"b-1"})
+	if len(res.LiveReasons) != 0 {
+		t.Errorf("LiveReasons = %v, want none", res.LiveReasons)
+	}
+}
+
+func TestTriage_orphanRequests(t *testing.T) {
+	rows := []Row{
+		trMk("orphan", trTyp("support-request")),
+		trMk("orphan-closed-dep", trTyp("support-request")),
+		trMk("held", trTyp("support-request")),
+		trMk("done", trTyp("support-request"), trClosedAt("2026-10-01T00:00:00Z")),
+		trMk("closed-b", trClosedAt("2026-10-01T00:00:00Z"), trBlockedBy("orphan-closed-dep")),
+		trMk("open-b", trStatus(StatusBlocked), trBlockedBy("held")),
+		trMk("plain"),
+	}
+	res := trRun(t, rows, trRdy(rows, "orphan", "orphan-closed-dep", "held", "plain"), TriageOptions{})
+	trEq(t, "orphans", res.OrphanRequests, []string{"orphan", "orphan-closed-dep"})
+}

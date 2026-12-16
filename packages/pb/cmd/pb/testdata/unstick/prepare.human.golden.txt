@@ -22,8 +22,10 @@ written:
   <WORKDIR>/triage-drain.txt
   <WORKDIR>/triage-epic-candidates.txt
   <WORKDIR>/triage-inprog.txt
+  <WORKDIR>/triage-live-reasons.txt
   <WORKDIR>/triage-live.txt
   <WORKDIR>/triage-marker.txt
+  <WORKDIR>/triage-orphan-requests.txt
   <WORKDIR>/triage-review.txt
   <WORKDIR>/triage-skip-focus-item.txt
   <WORKDIR>/triage-skip-research-hold.txt

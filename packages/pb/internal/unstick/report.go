@@ -45,6 +45,10 @@ type PrepareState struct {
 	// EpicMarkerSkip is the subset of EpicCandidates skipped on a valid sweep
 	// marker (counted, never batched). Optional like EpicCandidates.
 	EpicMarkerSkip []string `json:"epic_marker_skip"`
+	// OrphanRequests lists the open support-requests that blocked no open
+	// bead when prepare ran, sorted. `pb unstick withdraw-orphans` withdraws
+	// exactly these, and the report lists them. Optional like EpicCandidates.
+	OrphanRequests []string `json:"orphan_requests,omitempty"`
 }
 
 // Normalize sorts and de-duplicates the slice fields and allocates nil maps.
@@ -54,6 +58,7 @@ func (p *PrepareState) Normalize() {
 	p.Closed = rptSortedUnique(p.Closed)
 	p.EpicCandidates = rptSortedUnique(p.EpicCandidates)
 	p.EpicMarkerSkip = rptSortedUnique(p.EpicMarkerSkip)
+	p.OrphanRequests = rptSortedUnique(p.OrphanRequests)
 	if p.Counts == nil {
 		p.Counts = map[string]int{}
 	}
@@ -337,6 +342,10 @@ type Report struct {
 	ChangedBy string   `json:"changed_arithmetic"`
 	// Epics accounts for the finished-epic candidates of the sweep.
 	Epics EpicReport `json:"epics"`
+	// OrphanRequests is the orphan-requests section: the open
+	// support-requests that blocked no open bead at prepare time, one id per
+	// line in the human rendering. Omitted when there are none.
+	OrphanRequests []string `json:"orphan_requests,omitempty"`
 }
 
 // AttributionHeuristic is the documented rule (kept as one string so the
@@ -600,6 +609,7 @@ func BuildReport(in ReportInput) Report {
 		}
 	}
 	rep.Epics = buildEpicReport(st, postRow, latest, attr)
+	rep.OrphanRequests = st.OrphanRequests
 
 	rep.Operator, rep.Followup = ParseFollowups(in.Followups)
 	return rep
@@ -749,6 +759,13 @@ func (r Report) RenderHuman() string {
 	if len(r.Epics.Unresolved) > 0 {
 		rptSection(&b, "Epic candidates left unresolved", len(r.Epics.Unresolved), func() {
 			fmt.Fprintf(&b, "  %s\n", strings.Join(r.Epics.Unresolved, ", "))
+		})
+	}
+	if len(r.OrphanRequests) > 0 {
+		rptSection(&b, "orphan-requests", len(r.OrphanRequests), func() {
+			for _, id := range r.OrphanRequests {
+				fmt.Fprintf(&b, "  %s\n", id)
+			}
 		})
 	}
 	rptSection(&b, "Claims released", len(r.ClaimsReleased), func() {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -30,6 +31,18 @@ type unstickEnv struct {
 	Getenv    func(string) string
 	Getwd     func() (string, error)
 	GateCheck GateCheckFunc // nil = in-process gate.Check over Runner
+	// LookPath resolves a helper binary on PATH (nil = exec.LookPath); a non-nil
+	// error means the binary is absent.
+	LookPath func(string) (string, error)
+}
+
+func (e unstickEnv) lookPath(name string) error {
+	lp := e.LookPath
+	if lp == nil {
+		lp = exec.LookPath
+	}
+	_, err := lp(name)
+	return err
 }
 
 func defaultUnstickEnv() unstickEnv {
@@ -57,8 +70,9 @@ func newUnstickCmdWith(env unstickEnv) *cobra.Command {
 		Short:        "Deterministic stages of the /pb:unstick-beads sweep",
 		SilenceUsage: true,
 		Long: `Deterministic stages of the /pb:unstick-beads sweep: inventory and triage
-(prepare), follow-up batches (batch), sweep markers (marker) and the closing
-report (report). Per-bead judgement stays with the batch workers.
+(prepare), follow-up batches (batch), sweep markers (marker), the closing
+report (report) and the withdrawal of orphan support-requests (withdraw-orphans).
+Per-bead judgement stays with the batch workers.
 
 Exit codes: 0 ok; 1 IO or internal error; 2 usage error; 3 a bd call failed; 22 marker --check found a
 non-conforming marker.`,
@@ -67,6 +81,7 @@ non-conforming marker.`,
 	cmd.AddCommand(newUnstickBatchCmd(env))
 	cmd.AddCommand(newUnstickMarkerCmd(env))
 	cmd.AddCommand(newUnstickReportCmd(env))
+	cmd.AddCommand(newUnstickWithdrawOrphansCmd(env))
 	return cmd
 }
 

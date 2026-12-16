@@ -42,7 +42,15 @@ const (
 	// bead is never reopened), so it is excluded from TARGETS in EVERY
 	// status. Mirrors unstick-beads.md SKIP-focus-item.
 	labelFocusItem = "focus-item"
+	// issueTypeSupportRequest is the type of a support-request bead: an open
+	// one that blocks a bead is a valid, deliberate blocker (a person or the
+	// triager answers it), whatever label it carries.
+	issueTypeSupportRequest = "support-request"
 )
+
+// ReasonSupportRequest is the Live reason of a target whose open blockers
+// include a support-request.
+const ReasonSupportRequest = "support-request"
 
 // Review reasons recorded in TriageResult.ReviewReasons.
 const (
@@ -121,6 +129,14 @@ type TriageResult struct {
 	Live       []string
 	MarkerSkip []string
 	Review     []string
+	// LiveReasons maps a LIVE target id to the reason word for the targets
+	// whose liveness rests on an exception (today only ReasonSupportRequest).
+	// A Live id without an entry is live because its blockers are.
+	LiveReasons map[string]string
+	// OrphanRequests lists the open support-requests that block no open bead,
+	// sorted. They are not targets (an open request with no open blocker is
+	// ready) and are never narrowed by Label or IDPrefix.
+	OrphanRequests []string
 	// FocusExcluded lists unclaimed focus-item beads (any status) removed
 	// from the target set. They belong to none of Live, MarkerSkip or Review
 	// and are sent to no worker.
@@ -189,6 +205,9 @@ type triager struct {
 	opts    TriageOptions
 	ancBad  map[string]bool // memo: id has a disqualifying ancestor
 	liveSet map[string]bool
+	// liveReason holds the exception reason of the beads that joined LIVE
+	// through a support-request blocker.
+	liveReason map[string]string
 }
 
 // Triage classifies the open-but-not-ready beads of an export. rows is the
@@ -197,17 +216,18 @@ type triager struct {
 // all output is id-sorted).
 func Triage(rows []Row, ready []ReadyRow, opts TriageOptions, now time.Time) TriageResult {
 	t := &triager{
-		g:       NewGraph(rows),
-		ready:   map[string]ReadyRow{},
-		now:     now.UTC(),
-		opts:    opts,
-		ancBad:  map[string]bool{},
-		liveSet: map[string]bool{},
+		g:          NewGraph(rows),
+		ready:      map[string]ReadyRow{},
+		now:        now.UTC(),
+		opts:       opts,
+		ancBad:     map[string]bool{},
+		liveSet:    map[string]bool{},
+		liveReason: map[string]string{},
 	}
 	for _, r := range ready {
 		t.ready[r.ID] = r
 	}
-	res := TriageResult{ReviewReasons: map[string]string{}}
+	res := TriageResult{ReviewReasons: map[string]string{}, LiveReasons: map[string]string{}}
 	res.Counts.Ready = len(ready)
 
 	// Sorted unique rows by id (the first duplicate wins, as in Graph).
@@ -285,6 +305,9 @@ func Triage(rows []Row, ready []ReadyRow, opts TriageOptions, now time.Time) Tri
 		switch {
 		case t.liveSet[id]:
 			res.Live = append(res.Live, id)
+			if why := t.liveReason[id]; why != "" {
+				res.LiveReasons[id] = why
+			}
 		default:
 			if skip, why := t.markerSkip(row); skip {
 				res.MarkerSkip = append(res.MarkerSkip, id)
@@ -300,6 +323,7 @@ func Triage(rows []Row, ready []ReadyRow, opts TriageOptions, now time.Time) Tri
 	res.Counts.Review = len(res.Review)
 	res.Counts.FocusExcluded = len(res.FocusExcluded)
 	res.Counts.ResearchHold = len(res.ResearchHold)
+	res.OrphanRequests = t.orphanRequests()
 
 	res.EpicCandidates = t.epicCandidates()
 	for _, id := range res.EpicCandidates {
@@ -407,10 +431,19 @@ func (t *triager) canJoinLive(id string) bool {
 	if len(open) == 0 {
 		return false // anomalous: non-ready with no open blocker => REVIEW
 	}
+	// An open support-request is a deliberate blocker and needs no liveness of
+	// its own; every other open blocker must be live.
+	viaRequest := false
+	var others []string
 	for _, b := range open {
+		if t.isSupportRequest(b) {
+			viaRequest = true
+			continue
+		}
 		if !t.liveSet[b] {
 			return false
 		}
+		others = append(others, b)
 	}
 	if t.badAncestor(id) {
 		return false
@@ -419,12 +452,43 @@ func (t *triager) canJoinLive(id string) bool {
 	for _, d := range t.g.Descendants(id) {
 		desc[d] = true
 	}
-	for _, b := range open {
+	for _, b := range others {
 		if desc[b] || t.badAncestor(b) {
 			return false
 		}
 	}
+	if viaRequest {
+		t.liveReason[id] = ReasonSupportRequest
+	}
 	return true
+}
+
+func (t *triager) isSupportRequest(id string) bool {
+	r, ok := t.g.Row(id)
+	return ok && r.IssueType == issueTypeSupportRequest
+}
+
+// orphanRequests lists the non-closed support-requests that block no open
+// bead, computed from the export rows and the dependency graph.
+func (t *triager) orphanRequests() []string {
+	var out []string
+	for _, id := range t.g.IDs() {
+		r, _ := t.g.Row(id)
+		if r.IssueType != issueTypeSupportRequest || r.Status == StatusClosed {
+			continue
+		}
+		blocksOpen := false
+		for _, d := range t.g.BlockerDependents(id) {
+			if dr, ok := t.g.Row(d); !ok || dr.Status != StatusClosed {
+				blocksOpen = true // an id absent from the export counts as open
+				break
+			}
+		}
+		if !blocksOpen {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // badAncestor reports whether id has a parent-child ancestor that is deferred,

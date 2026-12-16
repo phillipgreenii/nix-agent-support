@@ -15,6 +15,23 @@ var (
 	rtNow   = time.Date(2026, 10, 10, 13, 0, 0, 0, time.UTC)
 )
 
+func TestReport_orphanRequestsSection(t *testing.T) {
+	st := PrepareState{Start: FormatTime(rtStart), Now: FormatTime(rtStart), OrphanRequests: []string{"r-2", "r-1"}}
+	st.Normalize()
+	rep := BuildReport(ReportInput{Prepare: st})
+	if !reflect.DeepEqual(rep.OrphanRequests, []string{"r-1", "r-2"}) {
+		t.Fatalf("OrphanRequests = %v", rep.OrphanRequests)
+	}
+	if h := rep.RenderHuman(); !strings.Contains(h, "orphan-requests (2):\n  r-1\n  r-2\n") {
+		t.Errorf("human report lacks the section:\n%s", h)
+	}
+	none := PrepareState{Start: FormatTime(rtStart), Now: FormatTime(rtStart)}
+	none.Normalize()
+	if strings.Contains(BuildReport(ReportInput{Prepare: none}).RenderHuman(), "orphan-requests") {
+		t.Error("an empty section must not render")
+	}
+}
+
 func rtMarker(ts, outcome string) string {
 	return "[unstick " + ts + "] " + outcome + ": synthetic reason; recheck-when: on-change"
 }
@@ -94,6 +111,7 @@ func TestPrepareState_roundTrip(t *testing.T) {
 		Counts: map[string]int{"open": 2, "ready": 1}, Review: []string{"b", "a", "a"},
 		ReadyIDs: []string{"z"}, Pre: map[string]string{"a": "open"}, Closed: []string{"c2", "c1"},
 		EpicCandidates: []string{"e2", "e1", "e1"}, EpicMarkerSkip: []string{"e2"},
+		OrphanRequests: []string{"r2", "r1", "r1"},
 	}
 	if err := WritePrepare(p, in); err != nil {
 		t.Fatal(err)
@@ -106,6 +124,7 @@ func TestPrepareState_roundTrip(t *testing.T) {
 	want.Review = []string{"a", "b"}
 	want.Closed = []string{"c1", "c2"}
 	want.EpicCandidates = []string{"e1", "e2"}
+	want.OrphanRequests = []string{"r1", "r2"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v want %+v", got, want)
 	}
