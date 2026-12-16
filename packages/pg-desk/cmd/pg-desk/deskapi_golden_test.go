@@ -18,6 +18,8 @@ func TestProducerGoldensAreTheContractGoldens(t *testing.T) {
 		"testdata/changes_issue_envelope.golden.json": "../../pkg/deskapi/testdata/golden/changes_issue.json",
 		"testdata/matter_show.golden.json":            "../../pkg/deskapi/testdata/golden/matter_show.json",
 		"testdata/matter_list.golden.json":            "../../pkg/deskapi/testdata/golden/matter-list_open.json",
+		"testdata/matter_import.golden.json":          "../../pkg/deskapi/testdata/golden/matter-import_imported.json",
+		"testdata/matter_import_failed.golden.json":   "../../pkg/deskapi/testdata/golden/matter-import_failed.json",
 	} {
 		a, err := os.ReadFile(local)
 		if err != nil {

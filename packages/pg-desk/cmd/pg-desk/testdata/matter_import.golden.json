@@ -1,0 +1,9 @@
+{
+  "contract": "pg-desk.matter-import/v1",
+  "verb": "import",
+  "dry_run": true,
+  "outcome": "imported",
+  "inserted": [2, 3],
+  "skipped": [1],
+  "problems": []
+}

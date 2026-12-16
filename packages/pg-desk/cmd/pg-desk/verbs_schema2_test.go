@@ -190,6 +190,12 @@ func verbClasses() map[string]verbClass {
 	m["matter unrelate"] = safe("1", "2")
 	m["matter close"] = safe("1", "--reason", "verb test")
 	m["matter reopen"] = safe("1")
+	// Export reads the store read-only and then writes its one meta key;
+	// import opens the store as every writing verb does and, on an empty file
+	// (/dev/null, which it refuses with 2), still reads the stored matters
+	// inside its transaction.
+	m["matter export"] = safe()
+	m["matter import"] = safe("/dev/null")
 	return m
 }
 

@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 )
 
 // The matter contracts: the read (and every writing matter verb's answer) and
 // the listing (docs/behavior/pg-desk/matter.md, "Reading a matter" and
-// "Finding a matter"). Both are additive-only.
+// "Finding a matter"). Both are additive-only. The export and import
+// contracts are below.
 const (
 	MatterContract     = "pg-desk.matter/v1"
 	MatterListContract = "pg-desk.matter-list/v1"
@@ -237,4 +239,138 @@ func decodeStrict(data []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	return dec.Decode(v)
+}
+
+// The export and import contracts (docs/behavior/pg-desk/matter.md, "Export
+// and import"): the export file is JSON lines, a header then one line per
+// matter; the import answer is one document. Both are additive-only.
+const (
+	MatterExportContract = "pg-desk.matter-export/v1"
+	MatterImportContract = "pg-desk.matter-import/v1"
+)
+
+// The verb of the export header.
+const MatterExportVerb = "export"
+
+// Import outcomes.
+const (
+	ImportImported    = "imported"
+	ImportNothingToDo = "nothing_to_do"
+	ImportFailed      = "failed"
+)
+
+// MatterExportHeader is the first line of an export: its contract, its verb
+// and the last matter id issued. It carries no timestamp, so two exports of
+// one store are byte-identical.
+type MatterExportHeader struct {
+	Contract string `json:"contract"`
+	Verb     string `json:"verb"`
+	Counter  int64  `json:"counter"`
+}
+
+// MatterExportLine is one matter of an export: its id, its version and its
+// facts document ({"matter": {...}}).
+type MatterExportLine struct {
+	ID      int64           `json:"id"`
+	Version int64           `json:"version"`
+	Facts   json.RawMessage `json:"facts"`
+}
+
+// EncodeMatterExport encodes an export: the header and each line as one
+// compact JSON line, in the order given, each ending in a newline.
+func EncodeMatterExport(h MatterExportHeader, lines []MatterExportLine) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(h); err != nil {
+		return nil, fmt.Errorf("encode matter export: header: %w", err)
+	}
+	for _, l := range lines {
+		if err := enc.Encode(l); err != nil {
+			return nil, fmt.Errorf("encode matter export: matter %d: %w", l.ID, err)
+		}
+	}
+	return b.Bytes(), nil
+}
+
+// DecodeMatterExportHeader strictly decodes an export header line: an unknown
+// member or trailing data is an error. It does not check the contract.
+func DecodeMatterExportHeader(line []byte) (MatterExportHeader, error) {
+	var h MatterExportHeader
+	if err := decodeStrictOne(line, &h); err != nil {
+		return MatterExportHeader{}, fmt.Errorf("decode matter export header: %w", err)
+	}
+	return h, nil
+}
+
+// DecodeMatterExportLine strictly decodes one matter line of an export: an
+// unknown member or trailing data is an error. It does not check the facts.
+func DecodeMatterExportLine(line []byte) (MatterExportLine, error) {
+	var l MatterExportLine
+	if err := decodeStrictOne(line, &l); err != nil {
+		return MatterExportLine{}, fmt.Errorf("decode matter export line: %w", err)
+	}
+	return l, nil
+}
+
+// MatterImport is the pg-desk.matter-import/v1 document: what an import did,
+// or would do under --dry-run, and every problem it found.
+type MatterImport struct {
+	Contract string `json:"contract"`
+	Verb     string `json:"verb"`
+	DryRun   bool   `json:"dry_run"`
+	// Outcome is ImportImported, ImportNothingToDo or ImportFailed.
+	Outcome string `json:"outcome"`
+	// Inserted are the ids written (or, under --dry-run, to be written);
+	// Skipped are the ids whose stored facts are identical.
+	Inserted []int64 `json:"inserted"`
+	Skipped  []int64 `json:"skipped"`
+	// Problems are every problem found; any one fails the whole import.
+	Problems []ImportProblem `json:"problems"`
+}
+
+// ImportProblem is one problem of an import: the file line (1-based), the
+// matter id when known (0 otherwise), the field it concerns ("" for the whole
+// line), its exit code class (2, 4 or 11) and the message.
+type ImportProblem struct {
+	Line  int    `json:"line"`
+	ID    int64  `json:"id"`
+	Field string `json:"field"`
+	Code  int    `json:"code"`
+	Msg   string `json:"msg"`
+}
+
+// EncodeMatterImport encodes an import answer as indented JSON; every nil
+// list is written as [].
+func EncodeMatterImport(m MatterImport) ([]byte, error) {
+	m.Inserted = orEmpty(m.Inserted)
+	m.Skipped = orEmpty(m.Skipped)
+	m.Problems = orEmpty(m.Problems)
+	b, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("encode matter import: %w", err)
+	}
+	return b, nil
+}
+
+// DecodeMatterImport strictly decodes an import answer.
+func DecodeMatterImport(data []byte) (MatterImport, error) {
+	var m MatterImport
+	if err := decodeStrict(data, &m); err != nil {
+		return MatterImport{}, fmt.Errorf("decode matter import: %w", err)
+	}
+	return m, nil
+}
+
+// decodeStrictOne is decodeStrict that also refuses trailing data.
+func decodeStrictOne(data []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return fmt.Errorf("trailing data after the JSON value")
+	}
+	return nil
 }

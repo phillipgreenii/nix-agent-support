@@ -60,7 +60,7 @@ func newMatterCmd() *cobra.Command {
 		Short: "Record a piece of work and link the items it spreads over",
 		Long: `A matter is the record of one thing the operator works on: a title, a little
 metadata and typed links to the pull requests, issues and threads of the work.
-pg-desk owns it: only these verbs and import change one.
+pg-desk owns it: only these verbs change one.
 
 A matter is named as 17, matter:17 or MATTER:17. Every verb takes --json (or
 PG_DESK_OUTPUT=json); show and every writing verb answer with the matter's
@@ -81,6 +81,8 @@ Verbs:
   unrelate  remove that mark
   close     close the matter (its links are kept)
   reopen    open it again
+  export    write every matter as JSON lines, to carry them into a new store
+  import    write the matters of an export into the store, keeping their ids
 
 ` + matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		Example: `  pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123
@@ -106,6 +108,8 @@ Verbs:
 		newMatterUnrelateCmd(),
 		newMatterCloseCmd(),
 		newMatterReopenCmd(),
+		newMatterExportCmd(),
+		newMatterImportCmd(),
 	)
 	return g
 }
@@ -116,7 +120,7 @@ var matterExitMeanings = map[int]string{
 	exitcode.OK:          "done, including an add of something already present on an open matter",
 	exitcode.Error:       "an unexpected error",
 	exitcode.Usage:       "usage: a bad or missing flag, a malformed ref, tag, title or URL, a pull request outside the primary repository",
-	exitcode.Unavailable: "unavailable: the store cannot be opened",
+	exitcode.Unavailable: "unavailable: the store cannot be opened, or an export output cannot be written",
 	exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
 	exitcode.Config:      "config: the configuration cannot be loaded, or no actor (set it or pass --actor)",
 	exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",

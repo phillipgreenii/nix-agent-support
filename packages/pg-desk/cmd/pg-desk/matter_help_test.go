@@ -43,6 +43,8 @@ func TestMatterHelpDocumentsExitCodes(t *testing.T) {
 		"show":     {0, 1, 2, 3, 4, 7},
 		"list":     {0, 1, 2, 3, 4, 7},
 		"history":  {0, 1, 2, 3, 4, 7},
+		"export":   {0, 1, 2, 3, 7},
+		"import":   {0, 1, 2, 3, 4, 7, 9, 11},
 	}
 	for verb, want := range cases {
 		var args []string
@@ -81,7 +83,7 @@ func TestMatterVerbsAbsent(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"show", "list", "history", "create", "update", "add", "remove", "relate", "unrelate", "close", "reopen"} {
+	for _, name := range []string{"show", "list", "history", "create", "update", "add", "remove", "relate", "unrelate", "close", "reopen", "export", "import"} {
 		c, _, err := rootCmd.Find([]string{"matter", name})
 		if err != nil || c.Name() != name || c.Parent() != g {
 			t.Errorf("matter %s is not registered: %v", name, err)

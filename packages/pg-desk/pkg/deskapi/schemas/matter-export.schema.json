@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pg-desk.matter-export/v1",
+  "description": "A matter export is JSON lines: the first line is a header, every other line one matter, sorted by id. Each line is validated against its definition.",
+  "oneOf": [{ "$ref": "#/$defs/header" }, { "$ref": "#/$defs/line" }],
+  "$defs": {
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "verb", "counter"],
+      "properties": {
+        "contract": {
+          "const": "pg-desk.matter-export/v1"
+        },
+        "verb": {
+          "const": "export"
+        },
+        "counter": {
+          "type": "integer"
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "facts"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["matter"],
+          "properties": {
+            "matter": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "description",
+                "status",
+                "tags",
+                "external_refs",
+                "links",
+                "created_at",
+                "created_by"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["open", "closed"]
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "external_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["url", "label"],
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "links": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["relation", "target"],
+                    "properties": {
+                      "relation": {
+                        "enum": ["includes", "parent", "related"]
+                      },
+                      "target": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["type", "id"],
+                        "properties": {
+                          "type": {
+                            "enum": ["pr", "issue", "thread", "matter"]
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "created_by": {
+                  "type": "string"
+                },
+                "closed_at": {
+                  "type": "string"
+                },
+                "closed_by": {
+                  "type": "string"
+                },
+                "close_reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

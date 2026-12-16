@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/pkg/deskapi"
@@ -195,5 +196,136 @@ func TestMatterSchemaRejectsBadDocuments(t *testing.T) {
 	}
 	if errs := validate(list, v, "$"); len(errs) != 1 {
 		t.Errorf("expected 1 schema error (parent), got %v", errs)
+	}
+}
+
+// exportSchemaDef returns one of the export schema's line definitions.
+func exportSchemaDef(t *testing.T, name string) map[string]any {
+	t.Helper()
+	defs, _ := loadSchema(t, "matter-export.schema.json")["$defs"].(map[string]any)
+	def, ok := defs[name].(map[string]any)
+	if !ok {
+		t.Fatalf("matter-export.schema.json has no $defs.%s", name)
+	}
+	return def
+}
+
+// TestMatterExportGolden decodes the export golden strictly, line by line,
+// checks the header against $defs.header and each matter line against
+// $defs.line, and re-encodes it byte for byte. INV-MATTER-43 (a header with
+// contract, verb and counter and no timestamp, then {id, version, facts}
+// lines in a fixed key order).
+func TestMatterExportGolden(t *testing.T) {
+	for _, f := range golden(t, "matter-export_*.jsonl") {
+		t.Run(filepath.Base(f), func(t *testing.T) {
+			raw, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
+			h, err := deskapi.DecodeMatterExportHeader([]byte(lines[0]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if h.Contract != deskapi.MatterExportContract || h.Verb != deskapi.MatterExportVerb {
+				t.Errorf("header = %+v", h)
+			}
+			validateJSON(t, exportSchemaDef(t, "header"), []byte(lines[0]))
+			var ms []deskapi.MatterExportLine
+			for _, l := range lines[1:] {
+				m, err := deskapi.DecodeMatterExportLine([]byte(l))
+				if err != nil {
+					t.Fatal(err)
+				}
+				validateJSON(t, exportSchemaDef(t, "line"), []byte(l))
+				ms = append(ms, m)
+			}
+			enc, err := deskapi.EncodeMatterExport(h, ms)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(enc) != string(raw) {
+				t.Errorf("round trip drifted:\n got: %s\nwant: %s", enc, raw)
+			}
+		})
+	}
+}
+
+// TestMatterImportGoldens runs the encoder and the strict decoder over every
+// import answer golden and checks the schema; between them the goldens hold
+// an imported answer with inserted and skipped ids and a failed one with
+// problems of each class. INV-MATTER-48, INV-MATTER-49.
+func TestMatterImportGoldens(t *testing.T) {
+	schema := loadSchema(t, "matter-import.schema.json")
+	outcomes := map[string]bool{}
+	codes := map[int]bool{}
+	for _, f := range golden(t, "matter-import_*.json") {
+		t.Run(filepath.Base(f), func(t *testing.T) {
+			raw, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v, err := deskapi.DecodeMatterImport(raw)
+			if err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if v.Contract != deskapi.MatterImportContract {
+				t.Errorf("contract = %q", v.Contract)
+			}
+			enc, err := deskapi.EncodeMatterImport(v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if compact(t, enc) != compact(t, raw) {
+				t.Errorf("round trip drifted:\n got: %s\nwant: %s", compact(t, enc), compact(t, raw))
+			}
+			validateJSON(t, schema, enc)
+			outcomes[v.Outcome] = true
+			for _, p := range v.Problems {
+				codes[p.Code] = true
+			}
+		})
+	}
+	if !outcomes[deskapi.ImportImported] || !outcomes[deskapi.ImportFailed] || !codes[2] || !codes[4] {
+		t.Errorf("import goldens cover outcomes %v and problem codes %v; want imported, failed, 2 and 4", outcomes, codes)
+	}
+}
+
+// TestMatterExportImportRejects is the negative control of the export and
+// import contracts: the strict line decoders refuse an unknown member and
+// trailing data, an empty answer encodes its lists as [], and the schemas
+// refuse an unknown member and a bad outcome.
+func TestMatterExportImportRejects(t *testing.T) {
+	if _, err := deskapi.DecodeMatterExportLine([]byte(`{"id":1,"version":1,"facts":{},"extra":1}`)); err == nil {
+		t.Error("line: unknown member accepted")
+	}
+	if _, err := deskapi.DecodeMatterExportLine([]byte(`{"id":1,"version":1,"facts":{}} {}`)); err == nil {
+		t.Error("line: trailing data accepted")
+	}
+	if _, err := deskapi.DecodeMatterExportHeader([]byte(`{"contract":"pg-desk.matter-export/v1","verb":"export","counter":1,"at":"x"}`)); err == nil {
+		t.Error("header: unknown member (a timestamp) accepted")
+	}
+	if _, err := deskapi.DecodeMatterImport([]byte(`{"contract":"pg-desk.matter-import/v1","bogus":1}`)); err == nil {
+		t.Error("import: unknown member accepted")
+	}
+	enc, err := deskapi.EncodeMatterImport(deskapi.MatterImport{Contract: deskapi.MatterImportContract, Verb: "import", Outcome: deskapi.ImportNothingToDo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if compact(t, enc) != `{"contract":"pg-desk.matter-import/v1","verb":"import","dry_run":false,"outcome":"nothing_to_do","inserted":[],"skipped":[],"problems":[]}` {
+		t.Errorf("empty answer = %s", enc)
+	}
+	var v any
+	if err := json.Unmarshal([]byte(`{"contract":"pg-desk.matter-import/v1","verb":"import","dry_run":false,"outcome":"maybe","inserted":[],"skipped":[],"problems":[{"line":1,"id":0,"field":"","code":3,"msg":"x","extra":1}]}`), &v); err != nil {
+		t.Fatal(err)
+	}
+	if errs := validate(loadSchema(t, "matter-import.schema.json"), v, "$"); len(errs) != 3 {
+		t.Errorf("expected 3 schema errors (outcome, code, extra), got %v", errs)
+	}
+	if err := json.Unmarshal([]byte(`{"id":1,"version":1,"facts":{"matter":{"title":"t","description":"","status":"open","tags":[],"external_refs":[],"links":[{"relation":"blocks","target":{"type":"pr","id":"x"}}],"created_at":"a","created_by":"b","owner":"x"}}}`), &v); err != nil {
+		t.Fatal(err)
+	}
+	if errs := validate(exportSchemaDef(t, "line"), v, "$"); len(errs) != 2 {
+		t.Errorf("expected 2 schema errors (relation, owner), got %v", errs)
 	}
 }

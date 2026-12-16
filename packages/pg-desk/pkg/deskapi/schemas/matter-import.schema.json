@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pg-desk.matter-import/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "verb",
+    "dry_run",
+    "outcome",
+    "inserted",
+    "skipped",
+    "problems"
+  ],
+  "properties": {
+    "contract": {
+      "const": "pg-desk.matter-import/v1"
+    },
+    "verb": {
+      "const": "import"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": ["imported", "nothing_to_do", "failed"]
+    },
+    "inserted": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["line", "id", "field", "code", "msg"],
+        "properties": {
+          "line": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "field": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [2, 4, 11]
+          },
+          "msg": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

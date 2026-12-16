@@ -1,0 +1,743 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/matter"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/pkg/deskapi"
+)
+
+// Tests of matter export and import (docs/behavior/pg-desk/matter.md,
+// "Export and import", and JOURNEY-MATTER-MOVE-ASIDE). They drive rootCmd and
+// so run serially. A second fixture stands for the new store of a
+// move-aside: newMatterFixture repoints the store seams at its own store.
+
+// exportTo runs `matter export --output` into a new file and returns its
+// bytes; it must exit 0 with an empty stderr.
+func (f *matterFixture) exportTo(path string) []byte {
+	f.t.Helper()
+	out, errOut, code := f.run("matter", "export", "--output", path)
+	if code != 0 || errOut != "" {
+		f.t.Fatalf("export: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return b
+}
+
+// importText writes content to a file and runs `matter import` on it with
+// the extra flags; it returns the decoded answer, stderr and the exit code.
+func (f *matterFixture) importText(content string, extra ...string) (deskapi.MatterImport, string, int) {
+	f.t.Helper()
+	path := filepath.Join(f.t.TempDir(), "matters.jsonl")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	out, errOut, code := f.run(append([]string{"matter", "import", path}, extra...)...)
+	ans, err := deskapi.DecodeMatterImport([]byte(out))
+	if err != nil {
+		f.t.Fatalf("import answer: %v\nstdout %q\nstderr %q", err, out, errOut)
+	}
+	if code != 0 && (strings.TrimSpace(errOut) == "" || strings.Count(strings.TrimRight(errOut, "\n"), "\n") != 0) {
+		f.t.Errorf("import: stderr must be one line, got %q", errOut) // INV-MATTER-53
+	}
+	return ans, errOut, code
+}
+
+// snapshot is everything an import may write: the counter, the matter
+// records, each matter's version, facts and rows, and the export time.
+func (f *matterFixture) snapshot() string {
+	f.t.Helper()
+	ctx := context.Background()
+	ms, err := f.seed.ListMatters(ctx, mwRepo)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var b strings.Builder
+	at, found, _ := f.seed.MatterExportedAt(ctx)
+	_, hasCounter, _ := f.seed.GetMeta(ctx, store.MetaKeyMatterLastID)
+	fmt.Fprintf(&b, "counter %d (key %v)\nrecords %v\nexport %q %v\n", f.counter(), hasCounter, f.records(), at, found)
+	for _, e := range ms {
+		var id int64
+		_, _ = fmt.Sscan(e.EntityID, &id)
+		fmt.Fprintf(&b, "%s v%d %s rows %v\n", e.EntityID, e.Version, e.Facts, f.rows(id))
+	}
+	return b.String()
+}
+
+// mfacts is a valid open matter's facts with the given title and links.
+func mfacts(title string, links ...matter.Link) matter.Facts {
+	return matter.Facts{
+		Title: title, Status: matter.StatusOpen, Links: links,
+		CreatedAt: "2026-12-01T10:00:00Z", CreatedBy: "example-actor",
+	}
+}
+
+func relatedLink(id string) matter.Link {
+	return matter.Link{Relation: matter.RelRelated, Target: matter.Target{Type: matter.EntityType, ID: id}}
+}
+
+// header is an export header line with the counter.
+func header(counter int64) string {
+	return fmt.Sprintf(`{"contract":"pg-desk.matter-export/v1","verb":"export","counter":%d}`, counter)
+}
+
+// mline is one matter line of an export.
+func mline(t *testing.T, id, version int64, f matter.Facts) string {
+	t.Helper()
+	facts, err := json.Marshal(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(deskapi.MatterExportLine{ID: id, Version: version, Facts: facts})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func jsonl(lines ...string) string { return strings.Join(lines, "\n") + "\n" }
+
+// seedVerbMatters writes a small store through the verbs: an open matter
+// with members, tags and a ref, its child (closed), a third matter related to
+// the first, and an update so the versions differ.
+func (f *matterFixture) seedVerbMatters() {
+	f.t.Helper()
+	f.ok("create", "--title", "Retry flaky client calls", "--add-tag", "reliability", "--add", "pr:123",
+		"--add", "issue:ABC-9", "--add", "thread:C1/1.5", "--add-ref", "https://example.com/design/retries=retry design")
+	f.ok("create", "--title", "Retry config flag", "--parent", "1", "--add", "pr:130")
+	f.ok("create", "--title", "API reliability", "--description", "Line one.\nLine two.")
+	f.ok("relate", "1", "3")
+	f.ok("update", "1", "--add-tag", "client")
+	f.ok("close", "2", "--reason", "shipped")
+}
+
+// INV-MATTER-42, INV-MATTER-43, INV-MATTER-44: two exports of one store are
+// byte-identical, sorted by id in numeric order, start with the header
+// (contract, verb, counter, no timestamp), equal the golden and the contract
+// golden, go to standard output without --output, and record the export
+// time.
+func TestExportStable(t *testing.T) {
+	f := newMatterFixture(t)
+	f.seedVerbMatters()
+	f.seedMatter(10, mfacts("Tenth matter"))
+	dir := t.TempDir()
+	a := f.exportTo(filepath.Join(dir, "a.jsonl"))
+	b := f.exportTo(filepath.Join(dir, "b.jsonl"))
+	if string(a) != string(b) {
+		t.Fatalf("two exports differ:\n%s\n%s", a, b)
+	}
+	stdout, errOut, code := f.run("matter", "export")
+	if code != 0 || errOut != "" || stdout != string(a) {
+		t.Errorf("export to stdout: exit %d, stderr %q, equal to the file %v", code, errOut, stdout == string(a))
+	}
+	lines := strings.Split(strings.TrimSuffix(string(a), "\n"), "\n")
+	if lines[0] != header(10) {
+		t.Errorf("header = %s, want %s", lines[0], header(10))
+	}
+	var ids []int64
+	for _, l := range lines[1:] {
+		ml, err := deskapi.DecodeMatterExportLine([]byte(l))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, ml.ID)
+	}
+	if fmt.Sprint(ids) != "[1 2 3 10]" {
+		t.Errorf("ids = %v, want [1 2 3 10] (numeric order, closed included)", ids)
+	}
+	assertTextGolden(t, "matter_export.golden.jsonl", string(a))
+	contract, err := os.ReadFile("../../pkg/deskapi/testdata/golden/matter-export_v1.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(contract) != string(a) {
+		t.Error("testdata/matter_export.golden.jsonl differs from the contract golden pkg/deskapi/testdata/golden/matter-export_v1.jsonl")
+	}
+	if at, found, err := f.seed.MatterExportedAt(context.Background()); err != nil || !found || at != mwAt {
+		t.Errorf("matter.last_export_at = %q, %v, %v; want %s", at, found, err, mwAt)
+	}
+}
+
+// INV-MATTER-44, INV-MATTER-55: export takes its time before it reads, so a
+// matter written between the two counts as changed since the export (its
+// last write is at or after the recorded export time).
+func TestExportStampPrecedesRead(t *testing.T) {
+	f := newMatterFixture(t)
+	base, _ := time.Parse(time.RFC3339, mwAt)
+	tick := 0
+	matterNow = func() string {
+		tick++
+		return base.Add(time.Duration(tick) * time.Second).UTC().Format(time.RFC3339)
+	}
+	f.ok("create", "--title", "Before the export")
+	orig := matterExportBeforeRead
+	t.Cleanup(func() { matterExportBeforeRead = orig })
+	matterExportBeforeRead = func(ctx context.Context) {
+		st, err := f.open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = st.Close() }()
+		if _, err := applyMatterWrite(ctx, st, f.cfg, 1, matterKindUpdated, func(fs *matter.Facts, _ *store.MatterTxn) ([]deskapi.Change, error) {
+			fs.Title = "Written during the export"
+			return nil, nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data := f.exportTo(filepath.Join(t.TempDir(), "m.jsonl"))
+	at, found, err := f.seed.MatterExportedAt(context.Background())
+	if err != nil || !found {
+		t.Fatalf("no export time: %v", err)
+	}
+	e, _ := f.entity(1)
+	if e.AsOf < at {
+		t.Errorf("the matter written during the export (as_of %s) is not changed since the export time %s", e.AsOf, at)
+	}
+	if !strings.Contains(string(data), "Written during the export") {
+		t.Errorf("the export does not hold the write made before its read:\n%s", data)
+	}
+}
+
+// INV-MATTER-44: when the export time cannot be recorded, export exits 0,
+// keeps the complete file and prints exactly one stderr line; this holds for
+// a failing stamp and for a store that opens only read-only.
+func TestExportStampFailure(t *testing.T) {
+	f := newMatterFixture(t)
+	f.seedVerbMatters()
+	orig := matterExportStamp
+	t.Cleanup(func() { matterExportStamp = orig })
+	matterExportStamp = func(context.Context, string) error { return nil } // the reference export records nothing
+	want, _, _ := f.run("matter", "export")
+	for name, setup := range map[string]func(){
+		"failing stamp": func() {
+			matterExportStamp = func(context.Context, string) error { return errors.New("disk I/O error") }
+		},
+		"read-only store": func() {
+			matterExportStamp = orig
+			deskStoreOpen = func() (*store.Store, error) { return store.OpenReadOnly(f.seed.Path()) }
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setup()
+			path := filepath.Join(t.TempDir(), "m.jsonl")
+			out, errOut, code := f.run("matter", "export", "--output", path)
+			if code != 0 || out != "" {
+				t.Fatalf("exit %d, stdout %q, want 0 and nothing", code, out)
+			}
+			if !strings.HasPrefix(errOut, "export written; could not record its time: ") || strings.Count(errOut, "\n") != 1 || !strings.HasSuffix(errOut, "\n") {
+				t.Errorf("stderr = %q, want one line `export written; could not record its time: <error>`", errOut)
+			}
+			if got, _ := os.ReadFile(path); string(got) != want {
+				t.Errorf("file = %q, want the complete export %q", got, want)
+			}
+			if _, found, _ := f.seed.MatterExportedAt(context.Background()); found {
+				t.Error("an export time was recorded")
+			}
+		})
+	}
+}
+
+// INV-MATTER-41, INV-MATTER-42, INV-MATTER-59: an output that cannot be
+// written exits 3 and records no time; a missing store is 3 and is not
+// created; export takes no matter lock; the human form with --output is one
+// summary line.
+func TestExportRefusalsAndLock(t *testing.T) {
+	f := newMatterFixture(t)
+	f.ok("create", "--title", "One")
+	f.fails(3, "export", "--output", filepath.Join(t.TempDir(), "no-such-dir", "m.jsonl"))
+	if _, found, _ := f.seed.MatterExportedAt(context.Background()); found {
+		t.Error("an unwritable output recorded an export time")
+	}
+
+	unlock, err := store.MatterLock(f.seed, mwRepo, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matterLockTimeout = 50 * time.Millisecond
+	t.Setenv(outputEnvVar, "")
+	path := filepath.Join(t.TempDir(), "m.jsonl")
+	out, errOut, code := f.run("matter", "export", "--output", path)
+	unlock()
+	if code != 0 || errOut != "" || out != "exported 1 matters to "+path+"\n" {
+		t.Errorf("export under a held matter lock: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+
+	t.Setenv(outputEnvVar, "json")
+	missing := filepath.Join(t.TempDir(), "missing.db")
+	deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(missing) }
+	deskStoreOpen = func() (*store.Store, error) { return store.Open(missing) }
+	f.fails(3, "export")
+	if _, err := os.Stat(missing); !os.IsNotExist(err) {
+		t.Errorf("export created the missing store: %v", err)
+	}
+}
+
+// INV-MATTER-49, INV-MATTER-59, JOURNEY-MATTER-MOVE-ASIDE: an export imported
+// into an empty store reproduces the matters, ids, versions, counter and
+// derived rows, with first_seen_at each matter's created_at, the as_of the
+// import time and one matter_imported record each; the import creates a
+// missing store.
+func TestExportImportRoundTrip(t *testing.T) {
+	old := newMatterFixture(t)
+	old.seedVerbMatters()
+	path := filepath.Join(t.TempDir(), "m.jsonl")
+	old.exportTo(path)
+	data, _ := os.ReadFile(path)
+
+	nw := newMatterFixture(t)
+	fresh := filepath.Join(t.TempDir(), "new", "store.db")
+	if err := os.MkdirAll(filepath.Dir(fresh), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	deskStoreOpen = func() (*store.Store, error) { return store.Open(fresh) }
+	const importAt = "2026-12-17T08:00:00Z"
+	matterNow = func() string { return importAt }
+	ans, errOut, code := nw.importText(string(data))
+	if code != 0 || ans.Outcome != deskapi.ImportImported || fmt.Sprint(ans.Inserted) != "[1 2 3]" || len(ans.Skipped) != 0 {
+		t.Fatalf("import: exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	st, err := store.Open(fresh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	nw.seed = st
+	deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(fresh) }
+	if nw.counter() != old.counter() {
+		t.Errorf("counter = %d, want %d", nw.counter(), old.counter())
+	}
+	for id := int64(1); id <= 3; id++ {
+		a, _ := old.entity(id)
+		b, found := nw.entity(id)
+		if !found {
+			t.Fatalf("matter %d not imported", id)
+		}
+		if a.Facts != b.Facts || a.Version != b.Version || a.Inactive != b.Inactive || a.ContentHash != b.ContentHash {
+			t.Errorf("matter %d: imported (v%d, inactive %v) %s, want (v%d, inactive %v) %s", id, b.Version, b.Inactive, b.Facts, a.Version, a.Inactive, a.Facts)
+		}
+		if !eq(old.rows(id), nw.rows(id)) {
+			t.Errorf("matter %d rows = %v, want %v", id, nw.rows(id), old.rows(id))
+		}
+		if b.FirstSeenAt != nw.facts(id).CreatedAt || b.AsOf != importAt {
+			t.Errorf("matter %d first_seen_at %q as_of %q, want %q and %q", id, b.FirstSeenAt, b.AsOf, nw.facts(id).CreatedAt, importAt)
+		}
+	}
+	if got := nw.records(); fmt.Sprint(got) != "[1:matter_imported 2:matter_imported 3:matter_imported]" {
+		t.Errorf("records = %v, want one matter_imported per matter", got)
+	}
+	again := nw.exportTo(filepath.Join(t.TempDir(), "again.jsonl"))
+	if string(again) != string(data) {
+		t.Errorf("re-export of the imported store differs:\n%s\nwant\n%s", again, data)
+	}
+}
+
+// importedFixture is a fixture holding the import of the verb-built store's
+// export, with the export file's text.
+func importedFixture(t *testing.T) (*matterFixture, string) {
+	t.Helper()
+	old := newMatterFixture(t)
+	old.seedVerbMatters()
+	data := old.exportTo(filepath.Join(t.TempDir(), "m.jsonl"))
+	nw := newMatterFixture(t)
+	if ans, errOut, code := nw.importText(string(data)); code != 0 {
+		t.Fatalf("import: exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	return nw, string(data)
+}
+
+// INV-MATTER-49: a re-import of the same file is nothing_to_do and exits 0,
+// with no version bump and no record.
+func TestImportIdempotent(t *testing.T) {
+	f, data := importedFixture(t)
+	before := f.snapshot()
+	ans, errOut, code := f.importText(data)
+	if code != 0 || ans.Outcome != deskapi.ImportNothingToDo || len(ans.Inserted) != 0 || fmt.Sprint(ans.Skipped) != "[1 2 3]" {
+		t.Fatalf("re-import: exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	if after := f.snapshot(); after != before {
+		t.Errorf("a re-import changed the store:\n%s\nwant\n%s", after, before)
+	}
+}
+
+// INV-MATTER-47: a child before its parent in the file is accepted.
+func TestImportOrderIndependent(t *testing.T) {
+	f := newMatterFixture(t)
+	ans, errOut, code := f.importText(jsonl(header(2),
+		mline(t, 2, 1, mfacts("Child", parentLink("1"))),
+		mline(t, 1, 3, mfacts("Parent"))))
+	if code != 0 || fmt.Sprint(ans.Inserted) != "[1 2]" {
+		t.Fatalf("exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	if f.version(1) != 3 || f.version(2) != 1 || !eq(f.rows(2), []string{"parent matter:1"}) {
+		t.Errorf("versions %d, %d; rows of 2 %v", f.version(1), f.version(2), f.rows(2))
+	}
+}
+
+// INV-MATTER-45, INV-MATTER-46, INV-MATTER-47, INV-MATTER-48: every check
+// fails the whole import with its class, writes nothing, and lists every
+// problem with its own code; a mixed file exits with the most fundamental
+// class present.
+func TestImportChecks(t *testing.T) {
+	closed := mfacts("Closed")
+	closed.Status, closed.ClosedAt, closed.ClosedBy = matter.StatusClosed, "2026-12-02T10:00:00Z", "example-actor"
+	badTag := mfacts("Bad tag")
+	badTag.Tags = []string{"Has Space"}
+	cases := []struct {
+		name  string
+		seed  func(f *matterFixture)
+		lines func(t *testing.T) []string
+		code  int
+		codes []int // the problems' codes, sorted
+		has   []string
+	}{
+		{name: "bad JSON", lines: func(t *testing.T) []string { return []string{header(1), `{"id":1,`} }, code: 2, codes: []int{2}, has: []string{"line 2"}},
+		{name: "bad tag", lines: func(t *testing.T) []string { return []string{header(1), mline(t, 1, 1, badTag)} }, code: 2, codes: []int{2}, has: []string{"Has Space"}},
+		{name: "unknown relation", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, 1, 1, mfacts("x", matter.Link{Relation: "blocks", Target: matter.Target{Type: "pr", ID: "acme/api#1"}}))}
+		}, code: 2, codes: []int{2}, has: []string{`unknown relation "blocks"`}},
+		{name: "two parents", lines: func(t *testing.T) []string {
+			return []string{header(3), mline(t, 1, 1, mfacts("p1")), mline(t, 2, 1, mfacts("p2")), mline(t, 3, 1, mfacts("c", parentLink("1"), parentLink("2")))}
+		}, code: 2, codes: []int{2}, has: []string{"at most one parent"}},
+		{name: "pr outside the primary repository", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, 1, 1, mfacts("x", includesLinks("pr:other/repo#5")...))}
+		}, code: 2, codes: []int{2}, has: []string{"matter links take PRs in acme/api only", "pg-desk matter update 1 --add-ref"}},
+		{name: "id twice", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, 1, 1, mfacts("a")), mline(t, 1, 1, mfacts("a"))}
+		}, code: 11, codes: []int{11}, has: []string{"given twice"}},
+		{name: "related on the higher id", lines: func(t *testing.T) []string {
+			return []string{header(2), mline(t, 1, 1, mfacts("a")), mline(t, 2, 1, mfacts("b", relatedLink("1")))}
+		}, code: 11, codes: []int{11}, has: []string{"higher id"}},
+		{name: "related on both sides", lines: func(t *testing.T) []string {
+			return []string{header(2), mline(t, 1, 1, mfacts("a", relatedLink("2"))), mline(t, 2, 1, mfacts("b", relatedLink("1")))}
+		}, code: 11, codes: []int{11}, has: []string{"both sides"}},
+		{
+			name: "differing facts", seed: func(f *matterFixture) { f.ok("create", "--title", "Created in the new store first") },
+			lines: func(t *testing.T) []string { return []string{header(1), mline(t, 1, 4, mfacts("The exported matter"))} },
+			code:  11, codes: []int{11},
+			has: []string{"file version 4", "stored version 1", "the store already holds a different matter 1; import into an empty store"},
+		},
+		{name: "parent cycle", lines: func(t *testing.T) []string {
+			return []string{header(2), mline(t, 1, 1, mfacts("a", parentLink("2"))), mline(t, 2, 1, mfacts("b", parentLink("1")))}
+		}, code: 11, codes: []int{11, 11}, has: []string{"cycle"}},
+		{
+			name: "parent cycle through the store", seed: func(f *matterFixture) { f.seedMatter(1, mfacts("a", parentLink("2"))) },
+			lines: func(t *testing.T) []string {
+				return []string{header(2), mline(t, 2, 1, mfacts("b", parentLink("1")))}
+			}, code: 11, codes: []int{11}, has: []string{"cycle"},
+		},
+		{name: "missing matter target", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, 1, 1, mfacts("a", parentLink("9")))}
+		}, code: 4, codes: []int{4}, has: []string{"matter:9"}},
+		{name: "mixed file", lines: func(t *testing.T) []string {
+			return []string{header(2), `not json`, mline(t, 1, 1, mfacts("a", relatedLink("8"))), mline(t, 2, 1, mfacts("b")), mline(t, 2, 1, mfacts("b"))}
+		}, code: 2, codes: []int{2, 4, 11}, has: []string{"line 2", "matter:8", "given twice"}},
+		{name: "closed parent is no problem, a missing one is", lines: func(t *testing.T) []string {
+			return []string{header(2), mline(t, 1, 1, closed), mline(t, 2, 1, mfacts("child", parentLink("1"), relatedLink("7")))}
+		}, code: 4, codes: []int{4}, has: []string{"matter:7"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newMatterFixture(t)
+			if tc.seed != nil {
+				tc.seed(f)
+			}
+			before := f.snapshot()
+			ans, errOut, code := f.importText(jsonl(tc.lines(t)...))
+			if code != tc.code || ans.Outcome != deskapi.ImportFailed || len(ans.Inserted)+len(ans.Skipped) != 0 {
+				t.Fatalf("exit %d (want %d), %+v, stderr %q", code, tc.code, ans, errOut)
+			}
+			var codes []int
+			var msgs []string
+			for _, p := range ans.Problems {
+				codes = append(codes, p.Code)
+				msgs = append(msgs, fmt.Sprintf("line %d: %s", p.Line, p.Msg))
+			}
+			sort.Ints(codes)
+			if fmt.Sprint(codes) != fmt.Sprint(tc.codes) {
+				t.Errorf("problem codes = %v, want %v: %v", codes, tc.codes, msgs)
+			}
+			for _, s := range tc.has {
+				if !strings.Contains(strings.Join(msgs, "\n"), s) || !strings.Contains(errOut, s) {
+					t.Errorf("%q missing from the problems %v or stderr %q", s, msgs, errOut)
+				}
+			}
+			if after := f.snapshot(); after != before {
+				t.Errorf("a failed import wrote:\n%s\nwant\n%s", after, before)
+			}
+		})
+	}
+}
+
+// INV-MATTER-12, INV-MATTER-49: an import of a file whose matters are stored
+// rewrites their tampered rows with no record and no version bump.
+func TestImportRepairsRows(t *testing.T) {
+	f, data := importedFixture(t)
+	want := f.rows(1)
+	if err := f.seed.ReplaceDerivedXrefs(context.Background(), mwRepo, store.EntityTypeMatter, "1", nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.rows(1)) != 0 {
+		t.Fatal("tampering left rows")
+	}
+	records, version := f.records(), f.version(1)
+	ans, errOut, code := f.importText(data)
+	if code != 0 || ans.Outcome != deskapi.ImportNothingToDo {
+		t.Fatalf("exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	if !eq(f.rows(1), want) || !eq(f.records(), records) || f.version(1) != version {
+		t.Errorf("rows %v (want %v), records %v (want %v), version %d (want %d)", f.rows(1), want, f.records(), records, f.version(1), version)
+	}
+}
+
+// INV-MATTER-47: an export may hold a closed parent with an open child.
+func TestImportClosedParent(t *testing.T) {
+	f := newMatterFixture(t)
+	parent := mfacts("Closed parent")
+	parent.Status, parent.ClosedAt, parent.ClosedBy = matter.StatusClosed, "2026-12-02T10:00:00Z", "example-actor"
+	ans, errOut, code := f.importText(jsonl(header(2), mline(t, 1, 2, parent), mline(t, 2, 1, mfacts("Open child", parentLink("1")))))
+	if code != 0 || fmt.Sprint(ans.Inserted) != "[1 2]" {
+		t.Fatalf("exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	if e, _ := f.entity(1); !e.Inactive {
+		t.Error("the closed parent is active")
+	}
+}
+
+// INV-MATTER-48, INV-MATTER-59: --dry-run gives the same answer and exit
+// code with dry_run true and writes nothing, on success and on failure; on a
+// missing store it MAY create the empty schema but writes no matter, no
+// record and no meta key.
+func TestImportDryRun(t *testing.T) {
+	good := func(t *testing.T) string {
+		return jsonl(header(5), mline(t, 1, 2, mfacts("a")), mline(t, 2, 1, mfacts("b", parentLink("1"))))
+	}
+	t.Run("success", func(t *testing.T) {
+		f := newMatterFixture(t)
+		f.seedMatter(1, mfacts("a"))
+		before := f.snapshot()
+		dry, errOut, code := f.importText(good(t), "--dry-run")
+		if code != 0 || !dry.DryRun {
+			t.Fatalf("dry run: exit %d, %+v, stderr %q", code, dry, errOut)
+		}
+		if after := f.snapshot(); after != before {
+			t.Fatalf("a dry run wrote:\n%s\nwant\n%s", after, before)
+		}
+		real, _, code := f.importText(good(t))
+		if code != 0 {
+			t.Fatalf("import: exit %d", code)
+		}
+		dry.DryRun = false
+		if fmt.Sprintf("%+v", dry) != fmt.Sprintf("%+v", real) {
+			t.Errorf("dry run answer %+v, import answer %+v", dry, real)
+		}
+		if f.counter() != 5 {
+			t.Errorf("counter = %d, want the header's 5", f.counter())
+		}
+	})
+	t.Run("failure", func(t *testing.T) {
+		f := newMatterFixture(t)
+		bad := jsonl(header(1), mline(t, 1, 1, mfacts("a", parentLink("9"))), "{")
+		dry, _, dcode := f.importText(bad, "--dry-run")
+		real, _, rcode := f.importText(bad)
+		dry.DryRun = false
+		if dcode != rcode || dcode != 2 || fmt.Sprintf("%+v", dry) != fmt.Sprintf("%+v", real) {
+			t.Errorf("dry run exit %d %+v, import exit %d %+v", dcode, dry, rcode, real)
+		}
+	})
+	t.Run("missing store", func(t *testing.T) {
+		f := newMatterFixture(t)
+		path := filepath.Join(t.TempDir(), "missing.db")
+		deskStoreOpen = func() (*store.Store, error) { return store.Open(path) }
+		if _, errOut, code := f.importText(good(t), "--dry-run"); code != 0 {
+			t.Fatalf("dry run: exit %d, stderr %q", code, errOut)
+		}
+		st, err := store.OpenReadOnly(path)
+		if err != nil {
+			return // the dry run created nothing at all
+		}
+		defer func() { _ = st.Close() }()
+		ctx := context.Background()
+		ms, err := st.ListMatters(ctx, mwRepo)
+		if err != nil || len(ms) != 0 {
+			t.Errorf("matters = %v, %v", ms, err)
+		}
+		for _, key := range []string{store.MetaKeyMatterLastID, store.MetaKeyMatterLastExportAt} {
+			if _, found, _ := st.GetMeta(ctx, key); found {
+				t.Errorf("meta key %s written", key)
+			}
+		}
+		if rs, _ := st.ListChangesAfter(ctx, store.EntityTypeMatter, 0, 10); len(rs) != 0 {
+			t.Errorf("records = %v", rs)
+		}
+	})
+}
+
+// INV-MATTER-45, INV-MATTER-58, Review Focus 3: CRLF line endings and a
+// trailing newline and blank lines are accepted; a blank line before the last
+// matter line, an unknown facts field, an unknown line member and another
+// contract version are usage problems naming what is wrong.
+func TestImportTolerance(t *testing.T) {
+	lines := []string{header(2), mline(t, 1, 1, mfacts("a")), mline(t, 2, 1, mfacts("b"))}
+	t.Run("crlf and trailing blank lines", func(t *testing.T) {
+		f := newMatterFixture(t)
+		ans, errOut, code := f.importText(strings.Join(lines, "\r\n") + "\r\n\r\n\n")
+		if code != 0 || fmt.Sprint(ans.Inserted) != "[1 2]" {
+			t.Fatalf("exit %d, %+v, stderr %q", code, ans, errOut)
+		}
+	})
+	unknownFact := strings.Replace(mline(t, 1, 1, mfacts("a")), `"title":"a"`, `"title":"a","owner":"x"`, 1)
+	for name, tc := range map[string]struct {
+		content string
+		line    int
+		field   string
+		has     string
+	}{
+		"blank line inside":   {content: jsonl(lines[0], lines[1], "", lines[2]), line: 3, has: "blank line"},
+		"unknown facts field": {content: jsonl(header(1), unknownFact), line: 2, field: "facts", has: `"owner"`},
+		"unknown line member": {content: jsonl(header(1), strings.Replace(lines[1], `{"id":1,`, `{"id":1,"extra":true,`, 1)), line: 2, field: "extra", has: `"extra"`},
+		"another version":     {content: jsonl(strings.Replace(header(1), "/v1", "/v2", 1), lines[1]), line: 1, field: "contract", has: "pg-desk.matter-export/v2"},
+		"string id":           {content: jsonl(header(1), strings.Replace(lines[1], `"id":1`, `"id":"1"`, 1)), line: 2, field: "id", has: "id"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newMatterFixture(t)
+			ans, errOut, code := f.importText(tc.content)
+			if code != 2 || len(ans.Problems) != 1 {
+				t.Fatalf("exit %d, %+v, stderr %q", code, ans, errOut)
+			}
+			p := ans.Problems[0]
+			if p.Line != tc.line || p.Field != tc.field || p.Code != 2 || !strings.Contains(p.Msg, tc.has) {
+				t.Errorf("problem = %+v, want line %d field %q code 2 naming %q", p, tc.line, tc.field, tc.has)
+			}
+			if f.counter() != 0 || len(f.records()) != 0 {
+				t.Error("a refused import wrote")
+			}
+		})
+	}
+}
+
+// INV-MATTER-49, INV-MATTER-48: the counter becomes the largest of its
+// value, the header's and the highest id in the file.
+func TestImportCounter(t *testing.T) {
+	for name, tc := range map[string]struct {
+		stored, header, want int64
+		ids                  []int64
+	}{
+		"header highest": {header: 7, ids: []int64{1, 2}, want: 7},
+		"store highest":  {stored: 9, header: 3, ids: []int64{1}, want: 9},
+		"id highest":     {header: 3, ids: []int64{12}, want: 12},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newMatterFixture(t)
+			if tc.stored > 0 {
+				f.seedMatter(tc.stored, mfacts("stored"))
+			}
+			content := []string{header(tc.header)}
+			for _, id := range tc.ids {
+				content = append(content, mline(t, id, 1, mfacts(fmt.Sprint("m", id))))
+			}
+			if _, errOut, code := f.importText(jsonl(content...)); code != 0 {
+				t.Fatalf("exit %d, stderr %q", code, errOut)
+			}
+			if f.counter() != tc.want {
+				t.Errorf("counter = %d, want %d", f.counter(), tc.want)
+			}
+		})
+	}
+}
+
+// INV-MATTER-41: import holds the matter lock; a wait that times out is 9
+// and writes nothing.
+func TestImportLockBusy(t *testing.T) {
+	f := newMatterFixture(t)
+	unlock, err := store.MatterLock(f.seed, mwRepo, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	matterLockTimeout = 50 * time.Millisecond
+	path := filepath.Join(t.TempDir(), "m.jsonl")
+	if err := os.WriteFile(path, []byte(jsonl(header(1), mline(t, 1, 1, mfacts("a")))), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before := f.snapshot()
+	errOut := f.fails(9, "import", path)
+	if !strings.Contains(errOut, "retry once") {
+		t.Errorf("stderr = %q", errOut)
+	}
+	if f.snapshot() != before {
+		t.Error("a busy import wrote")
+	}
+}
+
+// INV-MATTER-49, INV-MATTER-48: the answer's two shapes match the goldens
+// (which are the contract goldens), and the human forms name the ids and
+// every problem.
+func TestImportAnswerGolden(t *testing.T) {
+	f := newMatterFixture(t)
+	f.seedMatter(1, mfacts("Already stored"))
+	content := jsonl(header(3), mline(t, 1, 1, mfacts("Already stored")), mline(t, 2, 1, mfacts("New", parentLink("1"))), mline(t, 3, 2, mfacts("Also new")))
+	path := filepath.Join(t.TempDir(), "m.jsonl")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, errOut, code := f.run("matter", "import", path, "--dry-run")
+	if code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, errOut)
+	}
+	assertGolden(t, "matter_import.golden.json", out)
+
+	bad := filepath.Join(t.TempDir(), "bad.jsonl")
+	if err := os.WriteFile(bad, []byte(jsonl(header(2), mline(t, 2, 1, mfacts("Orphan", parentLink("9"))), "", `{"id":3}`)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code = f.run("matter", "import", bad)
+	if code != 2 {
+		t.Fatalf("exit %d", code)
+	}
+	assertGolden(t, "matter_import_failed.golden.json", out)
+
+	t.Setenv(outputEnvVar, "")
+	out, _, _ = f.run("matter", "import", path, "--dry-run")
+	if out != "dry run, nothing written: imported: inserted matter:2, matter:3; skipped matter:1\n" {
+		t.Errorf("human answer = %q", out)
+	}
+	out, _, _ = f.run("matter", "import", bad)
+	for _, s := range []string{"import failed, nothing written: 4 problem(s)", "line 2 (exit 4)", "line 3 (exit 2)", "line 4 (exit 2)"} {
+		if !strings.Contains(out, s) {
+			t.Errorf("human failure %q lacks %q", out, s)
+		}
+	}
+}
+
+// INV-MATTER-54: the matter group registers exactly the thirteen verbs.
+func TestMatterVerbSet(t *testing.T) {
+	g, _, err := rootCmd.Find([]string{"matter"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range g.Commands() {
+		if c.Name() != "help" && c.Name() != "completion" {
+			got = append(got, c.Name())
+		}
+	}
+	sort.Strings(got)
+	want := []string{"add", "close", "create", "export", "history", "import", "list", "relate", "remove", "reopen", "show", "unrelate", "update"}
+	if !eq(got, want) {
+		t.Errorf("matter verbs = %v, want %v", got, want)
+	}
+}

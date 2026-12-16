@@ -36,7 +36,9 @@ links
 matter add
 matter close
 matter create
+matter export
 matter history
+matter import
 matter list
 matter relate
 matter remove

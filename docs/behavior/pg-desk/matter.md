@@ -733,7 +733,8 @@ Rules:
 "pg-desk.matter-export/v1", "verb": "export", "counter": <last id issued>}` (no timestamp), then one line
   `{"id", "version", "facts"}` per matter. Derived rows and history are not exported; the rows are
   rebuilt from the facts. Lines are sorted by id and keys are written in a fixed order, so two exports
-  of the same store are byte-identical. Export reads the store without needing to write it.
+  of the same store are byte-identical. Export reads the store without needing to write it. With
+  `--output` it prints one summary line, `exported <n> matters to <FILE>` (nothing under `--json`).
 - **The export time.** Export takes the time **before** reading the matters and, once the file is
   complete, records that time in the `meta` key `matter.last_export_at`; that one write makes export a
   writing verb, and a matter written while the export runs counts as changed since. If the file is
@@ -761,7 +762,8 @@ Rules:
   - **All or nothing.** Any problem fails the whole import and writes nothing. The answer lists every
     problem found, each with its own code. The exit code is the most fundamental class present: `2` if
     any line is malformed, else `4` if any target is missing, else `11`. `--dry-run` gives the same
-    answer and exit code and writes nothing.
+    answer and exit code and writes nothing. On a missing store `--dry-run` MAY create the empty store
+    schema, as every writing open does, but it writes no matter, no change record and no `meta` key.
   - **What is written.** A matter whose id is absent is inserted at its exported version, with
     `first_seen_at` its `created_at` and `as_of` the import time, and one `matter_imported` record at
     that version. A matter whose stored facts are identical is skipped: no version bump, no record.

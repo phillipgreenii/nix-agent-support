@@ -1,0 +1,38 @@
+{
+  "contract": "pg-desk.matter-import/v1",
+  "verb": "import",
+  "dry_run": false,
+  "outcome": "failed",
+  "inserted": [],
+  "skipped": [],
+  "problems": [
+    {
+      "line": 2,
+      "id": 2,
+      "field": "links",
+      "code": 4,
+      "msg": "parent target matter:9 is neither in the file nor in the store"
+    },
+    {
+      "line": 3,
+      "id": 0,
+      "field": "",
+      "code": 2,
+      "msg": "a blank line before the last matter line; remove it"
+    },
+    {
+      "line": 4,
+      "id": 3,
+      "field": "version",
+      "code": 2,
+      "msg": "version 0 is not a positive integer"
+    },
+    {
+      "line": 4,
+      "id": 3,
+      "field": "facts",
+      "code": 2,
+      "msg": "the line has no facts"
+    }
+  ]
+}
