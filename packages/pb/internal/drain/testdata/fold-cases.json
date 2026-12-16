@@ -1,0 +1,158 @@
+[
+  {
+    "name": "no blockers",
+    "blockers": [],
+    "folded": [],
+    "want": []
+  },
+  {
+    "name": "one answered",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "answered"
+      }
+    ],
+    "folded": [],
+    "want": ["r-1"]
+  },
+  {
+    "name": "one done",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "done"
+      }
+    ],
+    "folded": [],
+    "want": ["r-1"]
+  },
+  {
+    "name": "one declined counts",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "declined"
+      }
+    ],
+    "folded": [],
+    "want": ["r-1"]
+  },
+  {
+    "name": "one withdrawn does not count",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "withdrawn"
+      }
+    ],
+    "folded": [],
+    "want": []
+  },
+  {
+    "name": "closed with no resolution counts",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": ""
+      }
+    ],
+    "folded": [],
+    "want": ["r-1"]
+  },
+  {
+    "name": "open request does not count",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "open",
+        "resolution": ""
+      }
+    ],
+    "folded": [],
+    "want": []
+  },
+  {
+    "name": "closed blocker of another type does not count",
+    "blockers": [
+      { "id": "t-1", "type": "task", "status": "closed", "resolution": "" }
+    ],
+    "folded": [],
+    "want": []
+  },
+  {
+    "name": "already folded",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "answered"
+      }
+    ],
+    "folded": ["r-1"],
+    "want": []
+  },
+  {
+    "name": "folded list naming an id that is not a blocker is ignored",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "answered"
+      }
+    ],
+    "folded": ["r-9"],
+    "want": ["r-1"]
+  },
+  {
+    "name": "two waiting and one folded",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "answered"
+      },
+      {
+        "id": "r-2",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "done"
+      },
+      {
+        "id": "r-3",
+        "type": "support-request",
+        "status": "closed",
+        "resolution": "answered"
+      }
+    ],
+    "folded": ["r-2"],
+    "want": ["r-1", "r-3"]
+  },
+  {
+    "name": "deferred request does not count",
+    "blockers": [
+      {
+        "id": "r-1",
+        "type": "support-request",
+        "status": "deferred",
+        "resolution": ""
+      }
+    ],
+    "folded": [],
+    "want": []
+  }
+]

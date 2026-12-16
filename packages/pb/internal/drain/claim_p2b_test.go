@@ -47,6 +47,7 @@ func descFake(t *testing.T, ready string) *cmdruntest.Fake {
 		Return(cmdruntest.Out(`{"data":[{"id":"example-d","issue_type":"task","status":"in_progress","assignee":"a","priority":2,"title":"T"}]}`))
 	f.On(func(c cmdrun.Call) bool { return matchChildren(c) && strings.Contains(bdArgs(c), "--parent example-d") }).Return(cmdruntest.Out(`{"data":[]}`))
 	f.On(matchUpdate).Return(cmdruntest.Out(`{}`))
+	f.On(matchDepList).Return(cmdruntest.Out(`{"data":[]}`))
 	return f
 }
 
@@ -168,6 +169,7 @@ func TestClaimNext_descendantEpicReleaseFailureKeepsTheClaim(t *testing.T) {
 		Return(cmdruntest.Out(`{"data":[{"id":"example-d","issue_type":"task","status":"in_progress","priority":2}]}`))
 	g.On(func(c cmdrun.Call) bool { return matchChildren(c) && strings.Contains(bdArgs(c), "--parent example-d") }).Return(cmdruntest.Out(`{"data":[]}`))
 	g.On(func(c cmdrun.Call) bool { return matchUpdate(c) && !matchClaim(c) }).Return(cmdruntest.Fail(1, "boom"))
+	g.On(matchDepList).Return(cmdruntest.Out(`{"data":[]}`))
 	res, err := claim(t, g, ClaimParams{Descendant: "example-e"})
 	if !errors.Is(err, ErrEpicReleaseFailed) || res.Outcome != ClaimClaimed || res.EpicReleased != "failed" || res.ID != "example-d" {
 		t.Fatalf("res=%+v err=%v", res, err)
@@ -226,6 +228,7 @@ func TestClaimNext_scratchpadStateClearedExceptOnContainerHit(t *testing.T) {
 	h.On(matchClaim).Return(cmdruntest.Out(`{}`))
 	h.On(matchShow).Return(cmdruntest.Out(`{"data":[{"id":"example-d","issue_type":"task"}]}`))
 	h.On(matchChildren).Return(cmdruntest.Out(`{"data":[]}`))
+	h.On(matchDepList).Return(cmdruntest.Out(`{"data":[]}`))
 	if res, err := claim(t, h, ClaimParams{Scratchpad: sp}); err != nil || res.Outcome != ClaimClaimed || exists() {
 		t.Errorf("claimed must clear the file (res %+v err %v)", res, err)
 	}

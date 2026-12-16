@@ -70,6 +70,8 @@ type ClaimResult struct {
 	Note     string        `json:"note,omitempty"`  // container-hit, check note: the notes verbatim
 	Children []bd.ChildRef `json:"children,omitempty"`
 	Bead     *bd.FullBead  `json:"bead,omitempty"` // claimed: the understand projection source
+	// Fold: claimed only, the count of responses waiting to be folded (or "unknown").
+	Fold string `json:"fold,omitempty"`
 	// Epic and EpicReleased (yes | no | failed) are set by a --descendant-of call.
 	Epic         string `json:"epic,omitempty"`
 	EpicReleased string `json:"epic_released,omitempty"`
@@ -194,6 +196,8 @@ func claimNext(ctx context.Context, r run.Runner, p ClaimParams) (ClaimResult, e
 		res.Attempts = attempt
 		if err != nil {
 			res.Outcome = ClaimUnprobed
+		} else if res.Outcome == ClaimClaimed && res.Bead != nil {
+			res.Fold = foldCount(ctx, r, p.Dir, id, res.Bead.Metadata)
 		}
 		return epicRes(res, err)
 	}

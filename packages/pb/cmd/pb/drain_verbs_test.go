@@ -100,6 +100,7 @@ func showFake(t *testing.T, typ, assignee string, kids string) drain.Deps {
 	f.On(func(c cmdrun.Call) bool { return c.Name == "bd" && c.Args[0] == "show" }).
 		Return(cmdruntest.Out(`{"data":[{"id":"example-1","issue_type":"` + typ + `","status":"in_progress","assignee":"` + assignee + `","priority":2,"title":"T","design":"D-TEXT","metadata":{"pd_curated_rev":1}}]}`))
 	f.On(func(c cmdrun.Call) bool { return c.Name == "bd" && c.Args[0] == "list" }).Return(cmdruntest.Out(`{"data":` + kids + `}`))
+	f.On(func(c cmdrun.Call) bool { return c.Name == "bd" && c.Args[0] == "dep" }).Return(cmdruntest.Out(`{"data":[]}`))
 	return drain.Deps{Run: f.Runner()}
 }
 
@@ -111,8 +112,9 @@ func TestDrainShow_firstLines(t *testing.T) {
 		want            string
 	}{
 		{"task", "task", `[]`, nil, strings.Replace(base, "%s", "task", 1) + " curated=yes"},
+		{"task probed", "task", `[]`, []string{"--probe"}, strings.Replace(base, "%s", "task", 1) + " curated=yes fold=0"},
 		{"epic with children", "epic", `[{"id":"c","status":"open","priority":2}]`, nil, strings.Replace(base, "%s", "epic", 1) + " next=drill-down curated=yes"},
-		{"epic without children", "epic", `[]`, []string{"--probe"}, strings.Replace(base, "%s", "epic", 1) + " check=never-decomposed curated=yes"},
+		{"epic without children", "epic", `[]`, []string{"--probe"}, strings.Replace(base, "%s", "epic", 1) + " check=never-decomposed curated=yes fold=0"},
 	}
 	for _, c := range cases {
 		out, err := execCmd(newDrainShowCmdWith(showFake(t, c.typ, "a-drain", c.kids)), append([]string{"--bead", "example-1", "--actor", "a-drain"}, c.args...)...)

@@ -2522,6 +2522,36 @@
                     touch $out
                   '';
 
+              # Drift check between the two copies of the fold case table (the
+              # support-request helper's and pb's), with automated mutants. The copies are
+              # byte-identical by design: neither module imports the other.
+              test-fold-cases-mirror =
+                let
+                  foldCasesSrc = lib.fileset.toSource {
+                    root = ./packages;
+                    fileset = lib.fileset.unions [
+                      ./packages/support-request/testdata/fold-cases.json
+                      ./packages/pb/internal/drain/testdata/fold-cases.json
+                    ];
+                  };
+                in
+                pkgs.runCommand "test-fold-cases-mirror"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.jq
+                      pkgs.gnused
+                      pkgs.diffutils
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export FOLD_SOURCE="${foldCasesSrc}/support-request/testdata/fold-cases.json"
+                    export FOLD_MIRROR="${foldCasesSrc}/pb/internal/drain/testdata/fold-cases.json"
+                    bats --verbose-run ${./tests/fold-cases-mirror.bats}
+                    touch $out
+                  '';
+
               # Escalation conformance (pg2-zpj6z, ADR 0107): a drain agent that cannot finish a
               # bead escalates it (`escalated`, claim released in the SAME update) and never
               # parks it for a person by writing `human` itself; nothing but hand-to-human writes

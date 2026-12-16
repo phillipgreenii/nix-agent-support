@@ -92,6 +92,7 @@ func TestShow_probeContainerNoteAndChildren(t *testing.T) {
 	f3 := cmdruntest.New(t)
 	f3.On(matchShow).Return(showBody("task", "in_progress", "a-drain", ""))
 	f3.On(matchChildren).Return(cmdruntest.Out(`{"data":[]}`))
+	f3.On(matchDepList).Return(cmdruntest.Out(`{"data":[]}`))
 	res, err = show(t, f3, ShowParams{Probe: true})
 	if err != nil || res.Outcome != ShowClaimed || res.Check != "" {
 		t.Errorf("clean: res = %+v err = %v", res, err)
@@ -112,6 +113,7 @@ func TestShow_neverDecomposedEpicHasNoNext(t *testing.T) {
 	f := cmdruntest.New(t)
 	f.On(matchShow).Return(showBody("epic", "in_progress", "a-drain", ""))
 	f.On(matchChildren).Return(cmdruntest.Out(`{"data":[]}`))
+	f.On(matchDepList).Return(cmdruntest.Out(`{"data":[]}`))
 	res, err := show(t, f, ShowParams{Probe: true})
 	if err != nil || res.Outcome != ShowClaimed || res.Check != "never-decomposed" || res.Next != "" {
 		t.Errorf("res = %+v err = %v", res, err)

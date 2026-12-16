@@ -365,6 +365,11 @@ assignee=<a> [check=note|children|never-decomposed] [next=drill-down] curated=<y
 prints `next=drill-down` and a `child <id> <status> P<n>` line each; one without children prints
 `check=never-decomposed` and no `next=` (implement it directly).
 
+With `--probe`, a line with `outcome=claimed` ends in `fold=<n>`: the number of responses that wait to
+be folded into the bead (see "The `fold=` pair" below), or `fold=unknown` when a `bd` call behind the
+count failed. The verb's own outcome and exit code are unchanged by that failure. Other outcomes and a
+run without `--probe` carry no `fold=` pair.
+
 | Exit | Meaning                                                               |
 | ---- | --------------------------------------------------------------------- |
 | `0`  | `claimed` or `container-hit`.                                         |
@@ -587,6 +592,19 @@ epic_released=yes`; `outcome=none epic=<E> epic_released=yes` when no candidate 
   `--type`. `--type epic` is a usage error, because epics are always excluded.
 - `--scratchpad` names the session's own directory; the actor's container-hit state there is
   cleared on any outcome other than `container-hit`.
+
+### The `fold=` pair
+
+The `outcome=claimed` line of `claim-next` (after `attempts=<n>`) and of `show --probe` ends in
+`fold=<n>`, or `fold=unknown` when a `bd` call behind the count failed (the outcome and exit code stay
+as they were). A response waits to be folded when its request is a `blocks` blocker of the bead, has type
+`support-request`, is closed, has a resolution other than `withdrawn` (an absent resolution counts, read
+as `answered`) and is not in the bead's `folded_requests` (read as a JSON array or as a string that
+holds one). The count costs one `bd dep list <id> --type blocks --json` (with `-C <dir>` when `--dir` is
+given) and, only when a closed support-request is among the blockers, one `bd show <ids> --json`. Both
+`bd --json` envelopes are accepted. The rule and its case table
+(`internal/drain/testdata/fold-cases.json`) are a byte-identical copy of the support-request helper's;
+`checks.<system>.test-fold-cases-mirror` fails when the two differ.
 
 ## `next=` hints on `isolate` and `release` refusals
 

@@ -28,7 +28,8 @@ for a bead claimed another way, so no separate "bd show" read is needed.
 
 First line: outcome=<claimed|container-hit|not-mine> id=<id> type=<t>
 priority=<n> status=<s> assignee=<a> [check=note|children|never-decomposed]
-[next=drill-down] curated=<yes|no>. "curated" reads metadata.pd_curated_rev.
+[next=drill-down] curated=<yes|no> [fold=<n|unknown>]. "curated" reads metadata.pd_curated_rev;
+"fold" (--probe, outcome=claimed only) counts the responses waiting to be folded.
 
   --probe   run the container probe (note check, then children for a non-epic).
   --design  also print the design field after the projection.
@@ -64,7 +65,7 @@ assignee not --actor); 4 not found; 3 bd unavailable; 2 usage.`,
 						[2]string{"outcome", res.Outcome}, [2]string{"id", res.ID}, [2]string{"type", res.Type},
 						[2]string{"priority", strconv.Itoa(res.Priority)}, [2]string{"status", res.Status},
 						[2]string{"assignee", res.Assignee}, [2]string{"?check", res.Check},
-						[2]string{"?next", res.Next}, [2]string{"curated", res.Curated},
+						[2]string{"?next", res.Next}, [2]string{"curated", res.Curated}, [2]string{"?fold", res.Fold},
 					))
 					switch {
 					case res.Check == "note":

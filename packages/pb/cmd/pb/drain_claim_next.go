@@ -39,7 +39,8 @@ The first output line is outcome=<claimed|container-hit|empty> id=<id> ...:
   claimed        the bead is claimed; the compact understand projection follows
                  (header, labels, deps, design length, description, acceptance
                  criteria, notes, every comment), so no separate "bd show" read
-                 is needed. Exit 0.
+                 is needed. The line ends in fold=<n|unknown>: the responses
+                 waiting to be folded into the bead. Exit 0.
   container-hit  claimed but it is a container; you STILL HOLD the claim. The
                  line carries check=note|children and the evidence follows (the
                  notes verbatim, or one child per line). The caller owns the
@@ -178,6 +179,9 @@ func printClaimLine(out io.Writer, res drain.ClaimResult) {
 	}
 	if res.Attempts > 0 {
 		fmt.Fprintf(out, " attempts=%d", res.Attempts)
+	}
+	if res.Fold != "" {
+		fmt.Fprintf(out, " fold=%s", res.Fold)
 	}
 	fmt.Fprintln(out)
 }

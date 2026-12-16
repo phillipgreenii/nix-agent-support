@@ -45,6 +45,9 @@ type ShowResult struct {
 	Note     string        `json:"note,omitempty"`
 	Children []bd.ChildRef `json:"children,omitempty"`
 	Bead     *bd.FullBead  `json:"bead,omitempty"`
+	// Fold is the count of responses waiting to be folded (or "unknown"); set
+	// only by --probe on a claimed bead.
+	Fold string `json:"fold,omitempty"`
 }
 
 // Show prints the claim-next projection for a bead claimed another way. An
@@ -89,6 +92,9 @@ func Show(ctx context.Context, d Deps, p ShowParams) (ShowResult, error) {
 			return res, err
 		}
 		res.Outcome, res.Check, res.Note, res.Children = pr.Outcome, pr.Check, pr.Note, pr.Children
+	}
+	if p.Probe && res.Outcome == ShowClaimed {
+		res.Fold = foldCount(ctx, d.runner(), p.Dir, b.ID, b.Metadata)
 	}
 	res.Bead = &b
 	return res, nil
