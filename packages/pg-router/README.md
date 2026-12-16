@@ -14,6 +14,9 @@ instead. Bare `pg-router` (no subcommand) requires an explicit subcommand.
 > deployment, not here. For how the code realizes a review flow today, see the
 > downstream reference [`docs/pr-review-flow.md`](../../docs/pr-review-flow.md).
 
+`pg-router-probe` clears a future deferral on a matched, non-human bead when its alert fires a new
+episode; see [`docs/probe-undefer.md`](docs/probe-undefer.md).
+
 ## Folded members and the import boundary
 
 `pg-router-heartbeat`, `pg-router-probe` and `pg-router-sensors` are built from this one Go module

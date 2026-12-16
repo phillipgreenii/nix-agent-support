@@ -380,7 +380,10 @@ type runDeps struct {
 	createIssue    func(ctx context.Context, title string, labels []string, metadata map[string]string, description string, warn func(string)) (connectorIssue, error)
 	updateMetadata func(ctx context.Context, id string, metadata map[string]string, warn func(string)) error
 	comment        func(ctx context.Context, id, body string, warn func(string)) error
-	fetchBacklog   func(ctx context.Context, opts runOptions) (int, error)
+	// undefer clears a bead's deferral (and reopens it when reopen is set);
+	// nil disables the un-defer.
+	undefer      func(ctx context.Context, id string, reopen bool, warn func(string)) error
+	fetchBacklog func(ctx context.Context, opts runOptions) (int, error)
 	// fetchLogs returns the newest lines for a LogQL query (Loki). nil, or
 	// an empty --loki-url, disables log fetching; a failure never blocks
 	// filing the bead.
@@ -423,6 +426,9 @@ func defaultRunDeps(backend string) runDeps {
 		},
 		comment: func(ctx context.Context, id, body string, warn func(string)) error {
 			return commentIssue(ctx, backend, id, body, warn)
+		},
+		undefer: func(ctx context.Context, id string, reopen bool, warn func(string)) error {
+			return undeferIssue(ctx, backend, id, reopen, warn)
 		},
 		fetchBacklog: fetchBacklogFromStatus,
 		fetchLogs: func(ctx context.Context, opts runOptions, query string) ([]string, error) {
@@ -888,6 +894,29 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				match.Metadata[k] = v
 			}
 		}
+		// undeferMatch clears a still-future deferral on a bead whose alert
+		// just fired a NEW episode, so it re-enters the escalation feed. A
+		// failure is reported but never blocks the episode's other writes.
+		undeferMatch := func(f finding, match *connectorIssue, now time.Time) {
+			if deps.undefer == nil {
+				return
+			}
+			clear, reopen := futureDeferral(match, now)
+			if !clear {
+				return
+			}
+			uctx, cancel := withPgTimeout()
+			err := deps.undefer(uctx, match.ID, reopen, warn)
+			cancel()
+			if err != nil {
+				writeFailed(f, fmt.Sprintf("failed to clear deferral on bd issue %s for %s", match.ID, f.Fingerprint), err)
+				return
+			}
+			match.DeferUntil = ""
+			if reopen {
+				match.State = "open"
+			}
+		}
 		noted := func(f finding) {
 			alertStates[f.Fingerprint] = recordEpisode(alertStates[f.Fingerprint], f.StartsAt, now)
 			alertsChanged = true
@@ -1016,6 +1045,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				}
 				noted(f)
 				markBurst(f)
+				undeferMatch(f, match, now)
 				joinMeta := withLastFiring(recurrenceMetadata(f, match), now)
 				updateCtx, cancel2 := withPgTimeout()
 				err = deps.updateMetadata(updateCtx, match.ID, joinMeta, warn)
@@ -1064,6 +1094,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 				noted(f)
 				meta := map[string]string{}
 				if action == actionRecurrence {
+					undeferMatch(f, match, now)
 					meta = recurrenceMetadata(f, match)
 				}
 				setBeadMeta(f, match, withLastFiring(meta, now))

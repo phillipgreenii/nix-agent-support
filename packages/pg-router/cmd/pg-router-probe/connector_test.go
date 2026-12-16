@@ -300,6 +300,12 @@ func TestEveryPgConnectorCallUsesTheOverriddenBackend(t *testing.T) {
 	check("update", recordedArgs(t, func() {
 		_ = deps.updateMetadata(context.Background(), "zr-1", map[string]string{"k": "v"}, noopWarn)
 	}))
+	withFactory(t, "update_ok")
+	undeferArgs := recordedArgs(t, func() { _ = deps.undefer(context.Background(), "zr-1", true, noopWarn) })
+	check("undefer", undeferArgs)
+	if !strings.Contains(undeferArgs, "--clear-defer") || !strings.Contains(undeferArgs, "--status open") {
+		t.Fatalf("undefer argv missing --clear-defer/--status open: %s", undeferArgs)
+	}
 	withFactory(t, "comment_ok")
 	check("comment", recordedArgs(t, func() { _ = deps.comment(context.Background(), "zr-1", "note", noopWarn) }))
 }

@@ -92,6 +92,11 @@ type connectorIssue struct {
 	// closed bead it is effectively its close time (dedup.go's
 	// newestClosedMatch).
 	UpdatedAt string `json:"updated_at,omitempty"`
+	// State is the issue's tracker status ("open", "deferred", ...).
+	State string `json:"state,omitempty"`
+	// DeferUntil (RFC3339, may be empty) is the time the bead is deferred
+	// until; a future value means the deferral still hides the bead.
+	DeferUntil string `json:"defer_until,omitempty"`
 	// CloseReason is bd's close_reason on a closed bead ("" when absent).
 	CloseReason string `json:"close_reason,omitempty"`
 }
@@ -252,6 +257,19 @@ func updateIssueMetadata(ctx context.Context, backend, id string, metadata map[s
 		"--output", "json",
 	}
 	args = append(args, metadataArgs(metadata)...)
+	_, err := callConnector(ctx, args, false, warn)
+	return err
+}
+
+// undeferIssue runs `pg-connector issue update <id> --clear-defer`, adding
+// `--status open` when reopen is true (the bead's status is deferred, so
+// clearing the date alone would leave it hidden).
+func undeferIssue(ctx context.Context, backend, id string, reopen bool, warn func(string)) error {
+	args := []string{"issue", "update", id, "--clear-defer"}
+	if reopen {
+		args = append(args, "--status", "open")
+	}
+	args = append(args, "--backend", backend, "--output", "json")
 	_, err := callConnector(ctx, args, false, warn)
 	return err
 }

@@ -201,6 +201,29 @@ func decideAction(f finding, existing []connectorIssue, dc dedupContext) (dedupA
 	return actionSkip, match
 }
 
+// humanFamilyLabels mark a bead as the operator's: the probe leaves such a
+// bead's deferral alone, since it may be theirs.
+var humanFamilyLabels = []string{"attention", "human-focus", "human-focus-required", "human"}
+
+// futureDeferral reports whether b is deferred to a time after now and carries
+// no human-family label (clear), and whether its status is deferred, so that
+// clearing the date must also reopen it (reopen). An open bead with a future
+// defer_until, which a triager's defer can leave behind, counts too.
+func futureDeferral(b *connectorIssue, now time.Time) (clear, reopen bool) {
+	until, err := time.Parse(time.RFC3339, b.DeferUntil)
+	if err != nil || !until.After(now) {
+		return false, false
+	}
+	for _, l := range b.Labels {
+		for _, h := range humanFamilyLabels {
+			if l == h {
+				return false, false
+			}
+		}
+	}
+	return true, b.State == "deferred"
+}
+
 // newestClosedMatch returns the most recently updated issue in closed
 // whose fingerprint (or alias) matches f, or nil. "Newest" is by the
 // issue's own updated_at (for a closed bead, effectively its close time);

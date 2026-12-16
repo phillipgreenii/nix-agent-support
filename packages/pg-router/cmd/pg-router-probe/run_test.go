@@ -66,6 +66,11 @@ type spyDeps struct {
 		body string
 	}
 	commentErr error
+
+	undeferred []struct {
+		id     string
+		reopen bool
+	}
 }
 
 func (s *spyDeps) toRunDeps(clock time.Time) runDeps {
@@ -102,6 +107,13 @@ func (s *spyDeps) toRunDeps(clock time.Time) runDeps {
 				metadata map[string]string
 			}{id, metadata})
 			return s.updateErr
+		},
+		undefer: func(ctx context.Context, id string, reopen bool, warn func(string)) error {
+			s.undeferred = append(s.undeferred, struct {
+				id     string
+				reopen bool
+			}{id, reopen})
+			return nil
 		},
 		fetchBacklog: func(ctx context.Context, opts runOptions) (int, error) {
 			return s.backlogResult, s.backlogErr
