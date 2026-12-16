@@ -20485,6 +20485,20 @@
                     touch $out
                   '';
 
+              # Beads home module custom-type list and activation step: eval cases in
+              # tests/beads-custom-types-hm.nix.
+              test-beads-custom-types-hm =
+                let
+                  r = import ./tests/beads-custom-types-hm.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-beads-custom-types-hm" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "beads custom types eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch $out
+                '';
+
               # Beads bundle switch: pb.enable and pgd components.beads follow
               # phillipgreenii.programs.beads.enable (eval cases in tests/bundle-beads-switch.nix).
               test-bundle-beads-switch =

@@ -5,15 +5,45 @@ type (for example `handoff`, the session-wrapup pointer type) in a beads
 database. Custom types are per-database state, so the step MUST be run once per
 tracker (database) that will hold beads of that type.
 
-## Provisioning status: imperative, not declarative
+## Declarative path (use this first)
 
-Nothing in the nix repos provisions `types.custom`. The nix-provisioned
+The beads home module registers declared types at activation.
+
+1. Declare the type next to the code that uses it, by appending to
+   `phillipgreenii.programs.beads.customTypes` inside that module's own
+   `mkIf cfg.enable` (the handoff tooling appends `handoff` this way). The
+   lists merge by concatenation; the module sorts and de-duplicates them.
+2. List each tracker root in the deployment, in
+   `phillipgreenii.programs.beads.trackerRoots` (absolute paths; a relative
+   path fails an assertion that names it).
+3. Apply. The `beadsReconcileCustomTypes` activation entry runs
+   `bd-reconcile-types --bd-dir <root> --bd <package>/bin/bd --type <t>...`
+   once per root, after `writeBoundary`, and never fails the activation
+   (`|| true`). It reads the union of the config value and the `custom_types`
+   table and writes back only when a declared type is missing, so it is
+   idempotent. It names bd by the store path of
+   `phillipgreenii.programs.beads.package`, so a deployment that wraps bd
+   overlays that package.
+
+For a database created between applies, run the same command by hand
+(`bd-reconcile-types` is on the PATH through the module):
+
+```bash
+bd-reconcile-types --bd-dir <tracker-root> --type handoff
+```
+
+Its first stdout line is `outcome=unchanged|written|warned`.
+
+## Fallback: the manual procedure
+
+The rest of this page is the manual read-modify-write, kept for a tracker the
+module does not cover or when the command warns. The nix-provisioned
 `.beads` client config (`metadata.json`, `config.yaml`, `dolt-server.port`)
 covers only how a clone reaches the shared server; `types.custom` is a row in
 the database's own `config` table (not in `config.yaml`). It persists across a
-nix rebuild but is NOT recreated for a fresh database. Registering a type is
-therefore a manual, one-time step per database, and anyone who re-creates a
-database (or stands up a new tracker) MUST repeat it.
+nix rebuild but is NOT recreated for a fresh database, so a database that is
+re-created (or a new tracker) needs the declarative step to run again, or this
+procedure.
 
 ## Why a naive `bd config set types.custom <list>` is unsafe
 
@@ -103,7 +133,9 @@ If any prior type is missing from `bd types` after the set, re-run
 A database that has not had the step run rejects the type with
 `invalid issue type "<type>"`. A creator of typed beads SHOULD fall back to
 `task` exactly once on that error rather than fail the whole operation, so a
-database that has not been migrated yet degrades instead of breaking.
+database that has not been migrated yet degrades instead of breaking. This fallback-to-task guidance does not apply to
+`support-request`: a creator of a `support-request` bead MUST fail loudly when
+the type is not registered, never fall back to `task`.
 
 ## Which bd build
 

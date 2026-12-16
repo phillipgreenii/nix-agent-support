@@ -26,6 +26,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Register the handoff bead type in every declared tracker root.
+    phillipgreenii.programs.beads.customTypes = [ "handoff" ];
+
     home.packages = [ cfg.package ];
 
     programs.tldr.customPages = lib.mkIf config.programs.tldr.enable {
