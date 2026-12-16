@@ -439,6 +439,34 @@ flowchart TD
     val -->|"yes"| wr["write the typed edge: changed true or false"]
 ```
 
+### `USECASE-ISSUE-UPDATE-DEFER` — set or clear an issue's deferral time in one update <!-- uuid: de811dfd-6959-4b9e-85a9-90bfdc900187 -->
+
+**Actor:** `ACTOR-OP` (directly, or via automation such as triage tooling).
+**Level:** user-goal.
+**Preconditions:** one or more backends registered under `connector.issue`.
+**Intent:** (1) hide an issue until a time by setting its deferral time through `issue update`,
+alongside any other field, in the same single call; (2) clear that deferral time again; (3) learn at
+once, from an error and never from a silent no-op, that the call was contradictory or that the
+backend cannot defer.
+_Requires:_ `INV-DEFER-1`, `INV-REG-2`, `INV-ERR-1`.
+_Includes:_ `USECASE-TARGETED-CALL`.
+
+**Flow.** `issue update` is a targeted, id-keyed write. `fields.defer_until` sets the deferral time
+from a backend-native time expression and `fields.clear_defer` clears it. A call carrying both is
+`invalid_argument`, and a time the backend rejects is that call's error. A backend with no deferral
+notion refuses a call carrying `defer_until` rather than ignoring it. A call carrying neither
+leaves the deferral unchanged.
+
+```mermaid
+flowchart TD
+    call["issue update with fields"] --> res["id-keyed resolution across issue backends"]
+    res --> both{"defer_until and clear_defer both set?"}
+    both -->|"yes"| bad["invalid_argument: nothing written"]
+    both -->|"no"| sup{"backend has a deferral notion?"}
+    sup -->|"no, defer_until given"| ref["refused: nothing written"]
+    sup -->|"yes, or no defer field given"| wr["apply the fields in one call; deferral set, cleared or unchanged"]
+```
+
 ### `USECASE-ALERT-READ` — read currently-firing alerts, their history, and the unknown-versus-none distinction <!-- uuid: 32809625-aff9-4052-9f86-523438b9e392 -->
 
 **Actor:** `ACTOR-OP` (directly, or via a Tier-3 consumer such as a menu bar indicator or a
