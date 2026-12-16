@@ -24,6 +24,7 @@ subcommands=(
   'close:close a session (stop it; --purge also removes its stored data)'
   "doctor:print each session's pool context and cached store state"
   "hook:internal: report a turn event from the agent's own hooks"
+  'emit-counter:emit one generic OTLP counter increment (name, labels, non-negative integer value as arguments)'
   'emit-gauge:emit one generic OTLP gauge point (name, labels, value as arguments)'
   'list:list sessions in the pool'
   "meta:get/set/list/remove a session's opaque metadata key/value tags"

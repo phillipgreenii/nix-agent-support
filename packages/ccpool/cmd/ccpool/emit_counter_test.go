@@ -1,0 +1,120 @@
+package main
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/phillipgreenii/ccpool/internal/telemetry"
+)
+
+type counterSpy struct {
+	names  []string
+	values []int64
+	labels []map[string]string
+	err    error
+}
+
+func (s *counterSpy) record(n string, v int64, l map[string]string) error {
+	s.names = append(s.names, n)
+	s.values = append(s.values, v)
+	s.labels = append(s.labels, l)
+	return s.err
+}
+
+func TestEmitCounter_recordsNameValueAndLabels(t *testing.T) {
+	spy := &counterSpy{}
+	code := emitCounter([]string{"--name", "x_total", "--label", "action=decide", "--label", "k=a=b", "--value", "3"}, spy.record, devNull(t))
+	if code != 0 || len(spy.names) != 1 {
+		t.Fatalf("code=%d calls=%d", code, len(spy.names))
+	}
+	if spy.names[0] != "x_total" || spy.values[0] != 3 {
+		t.Errorf("got %q %v", spy.names[0], spy.values[0])
+	}
+	if want := map[string]string{"action": "decide", "k": "a=b"}; !reflect.DeepEqual(spy.labels[0], want) {
+		t.Errorf("labels = %v, want %v", spy.labels[0], want)
+	}
+}
+
+func TestEmitCounter_zeroIsAccepted(t *testing.T) {
+	spy := &counterSpy{}
+	if code := emitCounter([]string{"--name", "m", "--value", "0"}, spy.record, devNull(t)); code != 0 || len(spy.names) != 1 || spy.values[0] != 0 {
+		t.Fatalf("code=%d values=%v", code, spy.values)
+	}
+}
+
+func TestEmitCounter_usageErrorsExit2AndRecordNothing(t *testing.T) {
+	for _, args := range [][]string{
+		nil,
+		{"--name", "m"},
+		{"--value", "1"},
+		{"--name", "m", "--value", "abc"},
+		{"--name", "m", "--value", "-1"},
+		{"--name", "m", "--value", "1.5"},
+		{"--name", "m", "--value", "1e3"},
+		{"--name", "m", "--value", "NaN"},
+		{"--name", "m", "--value", "1", "--label", "nokv"},
+		{"--name", "m", "--value", "1", "--label", "=v"},
+		{"--bogus"},
+	} {
+		spy := &counterSpy{}
+		if code := emitCounter(args, spy.record, devNull(t)); code != 2 || len(spy.names) != 0 {
+			t.Errorf("args %q: code=%d calls=%d, want 2/0", args, code, len(spy.names))
+		}
+	}
+}
+
+func TestEmitCounter_recorderErrorIsNonZero(t *testing.T) {
+	spy := &counterSpy{err: errors.New("boom")}
+	if code := emitCounter([]string{"--name", "m", "--value", "1"}, spy.record, devNull(t)); code == 0 {
+		t.Fatal("recorder error must not exit 0")
+	}
+}
+
+func TestEmitCounter_pointsRecordEveryPointInOrder(t *testing.T) {
+	spy := &counterSpy{}
+	code := emitCounter([]string{
+		"--point", `{"name":"a","value":1}`,
+		"--point", `{"name":"b","value":25,"labels":{"role":"r"}}`,
+	}, spy.record, devNull(t))
+	if code != 0 || !reflect.DeepEqual(spy.names, []string{"a", "b"}) || !reflect.DeepEqual(spy.values, []int64{1, 25}) {
+		t.Fatalf("code=%d names=%v values=%v", code, spy.names, spy.values)
+	}
+	if want := map[string]string{"role": "r"}; !reflect.DeepEqual(spy.labels[1], want) {
+		t.Errorf("labels = %v, want %v", spy.labels[1], want)
+	}
+}
+
+func TestEmitCounter_badPointsExit2AndRecordNothing(t *testing.T) {
+	for _, args := range [][]string{
+		{"--point", "notjson"},
+		{"--point", `{"value":1}`},
+		{"--point", `{"name":"a"}`},
+		{"--point", `{"name":"a","value":-1}`},
+		{"--point", `{"name":"a","value":1.5}`},
+		{"--point", `{"name":"a","value":"abc"}`},
+		{"--point", `{"name":"a","value":null}`},
+		{"--point", `{"name":"a","value":1}`, "--name", "m", "--value", "1"},
+		{"--point", `{"name":"a","value":1}`, "--point", "{"},
+		{"--point", `{"name":"a","value":1}`, "--point", `{"name":"b","value":-2}`},
+	} {
+		spy := &counterSpy{}
+		if code := emitCounter(args, spy.record, devNull(t)); code != 2 || len(spy.names) != 0 {
+			t.Errorf("args %q: code=%d calls=%d, want 2/0", args, code, len(spy.names))
+		}
+	}
+}
+
+// TestRunEmitCounter_noEndpointIsSilentNoop: with no OTLP endpoint Init
+// installs no-op providers, so the real recorder succeeds and exits 0.
+func TestRunEmitCounter_noEndpointIsSilentNoop(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+	shutdown := telemetry.Init(t.Context())
+	defer func() { _ = shutdown(t.Context()) }()
+	if code := runEmitCounter([]string{"--name", "ccpool_test_counter", "--label", "k=v", "--value", "3"}); code != 0 {
+		t.Fatalf("exit = %d, want 0", code)
+	}
+	if code := runEmitCounter([]string{"--point", `{"name":"ccpool_test_counter","value":2}`}); code != 0 {
+		t.Fatalf("point exit = %d, want 0", code)
+	}
+}
