@@ -64,6 +64,32 @@ setup() {
   mkdir -p "$HANDLERS" "$HLOG" "$GFH_WORK/repos"
   export PG_RESCUE_CONFIG="$GFH_WORK/pg-rescue.toml"
   write_handlers
+  install_fake_flox
+}
+
+# install_fake_flox: a flox first on PATH (flox is host-provided, never pinned).
+# `flox [-q] activate -d DIR -- CMD...` logs "DIR <TAB> CMD..." to flox.log and
+# runs CMD; when FAKE_FLOX_FAIL=1 it prints a stderr line and exits 3 instead.
+install_fake_flox() {
+  FLOX_LOG="$GFH_WORK/flox.log"
+  mkdir -p "$GFH_WORK/flox-bin"
+  cat >"$GFH_WORK/flox-bin/flox" <<EOF
+#!$BASH
+[ "\${1:-}" = "-q" ] && shift
+[ "\${1:-}" = "activate" ] && shift
+[ "\${1:-}" = "-d" ] || exit 64
+dir=\$2
+shift 3
+printf '%s\t%s\n' "\$dir" "\$*" >>"$FLOX_LOG"
+if [ "\${FAKE_FLOX_FAIL:-}" = "1" ]; then
+  echo "fake flox: cannot activate \$dir" >&2
+  exit 3
+fi
+exec "\$@"
+EOF
+  chmod +x "$GFH_WORK/flox-bin/flox"
+  PATH="$GFH_WORK/flox-bin:$PATH"
+  export PATH
 }
 
 teardown() {
@@ -350,6 +376,36 @@ add_filtered_file() {
   [ ! -e "$HLOG/give-up.ran" ]
   # The outcome record is "<run-id> <outcome> <item id>".
   [[ "$(cat "$(outcome_file)")" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]+\ resolved\ $ITEM$ ]]
+}
+
+@test "flox: the rebase and the pg-rescue chain run under flox activate -d <leased worktree> --" {
+  make_pr clean
+  ITEM=$(new_item)
+  run_shim
+  assert_resolved
+  # One probe, then the chain, both against the same leased worktree path.
+  [ "$(wc -l <"$FLOX_LOG")" -eq 2 ]
+  probe_dir=$(sed -n 1p "$FLOX_LOG" | cut -f1)
+  chain_dir=$(sed -n 2p "$FLOX_LOG" | cut -f1)
+  [[ $probe_dir == /* ]]
+  [ "$probe_dir" = "$chain_dir" ]
+  [[ $(sed -n 2p "$FLOX_LOG" | cut -f2) == "pg-rescue --chain conflict -C $chain_dir "*"-- git rebase origin/main" ]]
+}
+
+@test "flox: a failed activation prints the pg-wrap[flox] marker, exits 77, and the chain never runs" {
+  make_pr clean
+  ITEM=$(new_item)
+  export FAKE_FLOX_FAIL=1
+  run_shim
+  [ "$status" -eq 77 ]
+  [[ $stderr == *"pg-wrap[flox]: flox activate -d /"*" failed (exit 3): fake flox: cannot activate /"* ]]
+  # Only the probe ran; the rebase chain and any handler did not.
+  [ "$(wc -l <"$FLOX_LOG")" -eq 1 ]
+  [[ $(cut -f2 "$FLOX_LOG") == "true" ]]
+  assert_released
+  assert_pushed_nothing
+  assert_no_worktree
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "failed" ]
 }
 
 @test "conflicting rebase resolved by a handler: pushes, closes, no worktree; handler sees the item id and the worktree" {

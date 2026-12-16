@@ -115,6 +115,10 @@ Exit codes:
      closed as stale (its head moved, or the push lease was rejected); or a peer
      holds the item or it is already closed
   1  any other failure (a pg-rescue exit 9 is remapped to 1)
+  77 activating the leased worktree's flox environment failed: a
+     "pg-wrap[flox]: flox activate -d <dir> failed (exit N): <stderr tail>"
+     line is printed and the rebase and pg-rescue chain never run (the wrap
+     entry's dedicated code); the item is released and counted as a failure
   2  usage error (checked before bd is touched)
 
 Each run writes "<run-id> <outcome> <item id>" to
@@ -134,6 +138,9 @@ GIT_LOCAL_TIMEOUT=60
 GIT_REMOTE_TIMEOUT=120
 PUSH_TIMEOUT=120
 RESCUE_TIMEOUT=1800
+FLOX_TIMEOUT=120
+# The exit code of the kernel's flox wrap entry when activation fails (not 9).
+FLOX_FAIL_EXIT=77
 
 # Policy switches and sweep bounds; an environment variable of the same name
 # overrides each (a test ages a claim or lowers the cap that way).
@@ -559,7 +566,22 @@ wt=$(<"$lease_out")
 rm -f "$lease_out"
 [[ $wt == /* && -d $wt ]] || fail "pg-gwm printed no usable worktree path for $lease_name: '$wt'"
 
-# 3. Rebase under pg-rescue. -C is mandatory: a command role sets no working
+# 3a. Activate the leased worktree's flox environment (operator ruling, Phillip,
+# 2026-12-15: "any agent working againt the monorepo should activate flox for the
+# worktree for which they are working"). The activation is probed first so a
+# failure is loud and the chain never starts: the pg-wrap[flox] marker line on
+# stderr and the wrap entry's dedicated exit code (not 9, which reads as busy).
+flox_probe_err="$state_dir/$run_id.flox.err"
+flox_rc=0
+timeout "$FLOX_TIMEOUT" flox -q activate -d "$wt" -- true >/dev/null 2>"$flox_probe_err" || flox_rc=$?
+if ((flox_rc != 0)); then
+  warn "pg-wrap[flox]: flox activate -d $wt failed (exit $flox_rc): $(tail -n 5 "$flox_probe_err" | tr '\n' ' ')"
+  outcome=failed
+  exit "$FLOX_FAIL_EXIT"
+fi
+rm -f "$flox_probe_err"
+
+# 3. Rebase under pg-rescue (inside that flox environment). -C is mandatory: a command role sets no working
 # directory. The default verify re-runs the (non-idempotent) rebase, so an
 # explicit one checks the state instead. Only this process tree gets the git
 # configuration environment that makes origin's push URL unusable; the new key
@@ -573,7 +595,7 @@ rescue_rc=0
 bg_run env "GIT_CONFIG_COUNT=$((git_cfg_n + 1))" \
   "GIT_CONFIG_KEY_$git_cfg_n=remote.origin.pushurl" \
   "GIT_CONFIG_VALUE_$git_cfg_n=$PUSH_DENIED_URL" \
-  timeout "$RESCUE_TIMEOUT" pg-rescue --chain conflict -C "$wt" \
+  timeout "$RESCUE_TIMEOUT" flox activate -d "$wt" -- pg-rescue --chain conflict -C "$wt" \
   --context "$context" --verify "$verify" \
   --result-file "$result_file" \
   -- git rebase "origin/$base" >&2 || rescue_rc=$?
