@@ -223,13 +223,20 @@ func (s *Store) queryXrefLinks(ctx context.Context, where string, args ...any) (
 	if err := s.RequireNewSchema(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := s.sql.QueryContext(
-		ctx,
-		`SELECT `+xrefLinkCols+` FROM xref `+where+` ORDER BY from_type, from_id, to_type, to_id, relation, origin`, args...,
-	)
+	rows, err := s.sql.QueryContext(ctx, xrefLinksQuery(where), args...)
 	if err != nil {
 		return nil, fmt.Errorf("store: list xref links: %w", err)
 	}
+	return scanXrefLinks(rows)
+}
+
+// xrefLinksQuery is the SELECT of queryXrefLinks for a WHERE clause.
+func xrefLinksQuery(where string) string {
+	return `SELECT ` + xrefLinkCols + ` FROM xref ` + where + ` ORDER BY from_type, from_id, to_type, to_id, relation, origin`
+}
+
+// scanXrefLinks reads and closes the rows of an xrefLinksQuery.
+func scanXrefLinks(rows *sql.Rows) ([]XrefLink, error) {
 	defer func() { _ = rows.Close() }()
 	var out []XrefLink
 	for rows.Next() {

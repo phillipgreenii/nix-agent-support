@@ -281,6 +281,10 @@ func (s *Store) LockConsumer(consumerType, name string) (unlock func(), err erro
 // staleAfter before now, is stale and excluded. With no non-stale consumer
 // for a type, every row older than retention is prunable. A zero (or
 // negative) retention or staleAfter means the design default (14 and 7 days).
+//
+// A row of entity type matter is never deleted, whatever its age: a matter's
+// change records are its whole history, and nothing outside the store can
+// rebuild them.
 func (s *Store) PruneChangeLog(ctx context.Context, now time.Time, retention, staleAfter time.Duration) (int64, error) {
 	if err := s.RequireNewSchema(ctx); err != nil {
 		return 0, err
@@ -301,6 +305,7 @@ func (s *Store) PruneChangeLog(ctx context.Context, now time.Time, retention, st
 		ctx,
 		`DELETE FROM change_log
 		 WHERE at < ?
+		   AND entity_type <> '`+EntityTypeMatter+`'
 		   AND seq <= COALESCE(
 		     (SELECT MIN(c.cursor) FROM consumer c
 		      WHERE c.type = change_log.entity_type

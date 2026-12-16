@@ -81,29 +81,45 @@ func (s *Store) GetEntity(ctx context.Context, repo, entityType, entityID string
 	if err != nil {
 		return Entity{}, false, err
 	}
-	var headSHA, hydratedAt, listFP, firstSeenAt, backend, readAttempt, readOK sql.NullString
-	var watched sql.NullInt64
-	var active int
 	row := s.sql.QueryRowContext(
 		ctx,
-		`SELECT repo, entity_type, entity_id, facts, as_of, stale, content_hash, head_sha, version, hydrated_at, active, list_fp, first_seen_at, `+feedCols+`
-		 FROM entity WHERE repo = ? AND entity_type = ? AND entity_id = ?`,
+		entitySelect(feedCols)+` WHERE repo = ? AND entity_type = ? AND entity_id = ?`,
 		repo, entityType, entityID,
 	)
-	if err := row.Scan(&entity.Repo, &entity.EntityType, &entity.EntityID, &entity.Facts,
-		&entity.AsOf, &entity.Stale, &entity.ContentHash, &headSHA, &entity.Version, &hydratedAt, &active, &listFP, &firstSeenAt, &backend, &watched, &readAttempt, &readOK); err != nil {
+	if err := scanEntity(row, &entity); err != nil {
 		if err == sql.ErrNoRows {
 			return Entity{}, false, nil
 		}
 		return Entity{}, false, fmt.Errorf("store: get entity (%s,%s,%s): %w", repo, entityType, entityID, err)
 	}
-	entity.HeadSHA = headSHA.String
-	entity.HydratedAt = hydratedAt.String
-	entity.Inactive = active == 0
-	entity.ListFP = listFP.String
-	entity.FirstSeenAt = firstSeenAt.String
-	applyIssueFeedColumns(&entity, backend, watched, readAttempt, readOK)
 	return entity, true, nil
+}
+
+// entitySelect is the SELECT of every Entity field, for a feedCols from
+// issueFeedSelect; the caller appends its WHERE and ORDER BY. scanEntity
+// reads one of its rows.
+func entitySelect(feedCols string) string {
+	return `SELECT repo, entity_type, entity_id, facts, as_of, stale, content_hash, head_sha, version, hydrated_at, active, list_fp, first_seen_at, ` + feedCols + `
+		 FROM entity`
+}
+
+// scanEntity reads one entitySelect row into e. The error is the scanner's,
+// unwrapped, so sql.ErrNoRows stays comparable.
+func scanEntity(row interface{ Scan(...any) error }, e *Entity) error {
+	var headSHA, hydratedAt, listFP, firstSeenAt, backend, readAttempt, readOK sql.NullString
+	var watched sql.NullInt64
+	var active int
+	if err := row.Scan(&e.Repo, &e.EntityType, &e.EntityID, &e.Facts, &e.AsOf, &e.Stale, &e.ContentHash, &headSHA, &e.Version,
+		&hydratedAt, &active, &listFP, &firstSeenAt, &backend, &watched, &readAttempt, &readOK); err != nil {
+		return err
+	}
+	e.HeadSHA = headSHA.String
+	e.HydratedAt = hydratedAt.String
+	e.Inactive = active == 0
+	e.ListFP = listFP.String
+	e.FirstSeenAt = firstSeenAt.String
+	applyIssueFeedColumns(e, backend, watched, readAttempt, readOK)
+	return nil
 }
 
 // CountEntities returns the total number of rows in the entity table,
@@ -131,35 +147,27 @@ func (s *Store) ListEntities(ctx context.Context) ([]Entity, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.sql.QueryContext(
-		ctx,
-		`SELECT repo, entity_type, entity_id, facts, as_of, stale, content_hash, head_sha, version, hydrated_at, active, list_fp, first_seen_at, `+feedCols+`
-		 FROM entity ORDER BY repo, entity_type, entity_id`,
-	)
+	rows, err := s.sql.QueryContext(ctx, entitySelect(feedCols)+` ORDER BY repo, entity_type, entity_id`)
 	if err != nil {
 		return nil, fmt.Errorf("store: list entities: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
+	return scanEntities(rows, "list entities")
+}
 
+// scanEntities reads and closes every row of an entitySelect query; op names
+// the read in an iteration error.
+func scanEntities(rows *sql.Rows, op string) ([]Entity, error) {
+	defer func() { _ = rows.Close() }()
 	var out []Entity
 	for rows.Next() {
 		var e Entity
-		var headSHA, hydratedAt, listFP, firstSeenAt, backend, readAttempt, readOK sql.NullString
-		var watched sql.NullInt64
-		var active int
-		if err := rows.Scan(&e.Repo, &e.EntityType, &e.EntityID, &e.Facts, &e.AsOf, &e.Stale, &e.ContentHash, &headSHA, &e.Version, &hydratedAt, &active, &listFP, &firstSeenAt, &backend, &watched, &readAttempt, &readOK); err != nil {
+		if err := scanEntity(rows, &e); err != nil {
 			return nil, fmt.Errorf("store: scan entity row: %w", err)
 		}
-		e.HeadSHA = headSHA.String
-		e.HydratedAt = hydratedAt.String
-		e.Inactive = active == 0
-		e.ListFP = listFP.String
-		e.FirstSeenAt = firstSeenAt.String
-		applyIssueFeedColumns(&e, backend, watched, readAttempt, readOK)
 		out = append(out, e)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("store: list entities: %w", err)
+		return nil, fmt.Errorf("store: %s: %w", op, err)
 	}
 	return out, nil
 }

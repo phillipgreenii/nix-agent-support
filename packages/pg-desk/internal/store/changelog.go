@@ -123,7 +123,52 @@ func (s *Store) writeEntity(ctx context.Context, e Entity, expectedVersion int64
 	}
 	defer func() { _ = tx.Rollback() }() // no-op after Commit
 
+	newVersion, err := s.writeEntityTx(ctx, tx, entityWrite{
+		e: e, expectedVersion: expectedVersion, state: state,
+		kinds: kinds, origin: origin, at: at, opts: opts,
+	})
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("store: write entity (%s,%s,%s): commit: %w", e.Repo, e.EntityType, e.EntityID, err)
+	}
+	return newVersion, nil
+}
+
+// entityWrite is one compare-and-set write of writeEntityTx. The first group
+// is writeEntity's arguments; the second is what only a caller inside its own
+// transaction sets (the matter write), and its zero value is writeEntity's
+// behavior.
+type entityWrite struct {
+	e               Entity
+	expectedVersion int64
+	state           *entityState
+	kinds           []string
+	origin, at      string
+	opts            WriteOptions
+
+	// explicitVersion, when > 0, is the version written instead of
+	// expectedVersion+1 (an import keeps the exported version).
+	explicitVersion int64
+	// firstSeenAt, when non-empty, is the first_seen_at an insert stamps
+	// instead of at.
+	firstSeenAt string
+}
+
+// writeEntityTx is writeEntity's body inside the caller's transaction: it
+// begins and commits nothing and uses only tx. The caller has checked the
+// schema. It returns the new version.
+func (s *Store) writeEntityTx(ctx context.Context, tx *sql.Tx, w entityWrite) (int64, error) {
+	e, expectedVersion, state, kinds, origin, at, opts := w.e, w.expectedVersion, w.state, w.kinds, w.origin, w.at, w.opts
 	newVersion := expectedVersion + 1
+	if w.explicitVersion > 0 {
+		newVersion = w.explicitVersion
+	}
+	firstSeenAt := at
+	if w.firstSeenAt != "" {
+		firstSeenAt = w.firstSeenAt
+	}
 	updateSQL := `UPDATE entity SET facts = ?, as_of = ?, stale = ?, content_hash = ?, head_sha = ?, version = ?`
 	updateArgs := []any{e.Facts, e.AsOf, e.Stale, e.ContentHash, nullableString(e.HeadSHA), newVersion}
 	insertCols := `repo, entity_type, entity_id, facts, as_of, stale, content_hash, head_sha, version`
@@ -131,7 +176,7 @@ func (s *Store) writeEntity(ctx context.Context, e Entity, expectedVersion int64
 	// first_seen_at is stamped by the INSERT only (the write's own time) and
 	// is deliberately absent from updateSQL, so an update never rewrites it.
 	insertCols += `, first_seen_at`
-	insertArgs = append(insertArgs, nullableString(at))
+	insertArgs = append(insertArgs, nullableString(firstSeenAt))
 	if state != nil {
 		activeInt := 0
 		if state.active {
@@ -223,9 +268,6 @@ func (s *Store) writeEntity(ctx context.Context, e Entity, expectedVersion int64
 		if err := opts.InTx(ctx, tx); err != nil {
 			return 0, err
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return 0, fmt.Errorf("store: write entity (%s,%s,%s): commit: %w", e.Repo, e.EntityType, e.EntityID, err)
 	}
 	return newVersion, nil
 }

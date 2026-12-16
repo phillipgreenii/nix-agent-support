@@ -1,0 +1,556 @@
+package store
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"slices"
+	"sort"
+	"sync"
+	"testing"
+	"time"
+)
+
+const (
+	mtRepo = "acme/api"
+	mtAt   = "2026-12-16T10:00:00Z"
+	mtAt2  = "2026-12-16T11:00:00Z"
+)
+
+func mtFacts(title string) json.RawMessage {
+	return json.RawMessage(`{"matter":{"title":"` + title + `","status":"open","created_at":"` + mtAt + `","created_by":"example-actor"}}`)
+}
+
+// mtWrite runs one MatterTx holding a single Write and returns its result.
+func mtWrite(t *testing.T, s *Store, w MatterWrite) (int64, int64) {
+	t.Helper()
+	var id, version int64
+	if err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+		var err error
+		id, version, err = tx.Write(w)
+		return err
+	}); err != nil {
+		t.Fatalf("MatterTx write: %v", err)
+	}
+	return id, version
+}
+
+func mtCreate(t *testing.T, s *Store, title string, links ...XrefLink) int64 {
+	t.Helper()
+	id, _ := mtWrite(t, s, MatterWrite{Facts: mtFacts(title), Kind: "matter_created", Active: true, Links: links, At: mtAt})
+	return id
+}
+
+func mtCounter(t *testing.T, s *Store) int64 {
+	t.Helper()
+	n, err := s.MatterCounter(context.Background())
+	if err != nil {
+		t.Fatalf("MatterCounter: %v", err)
+	}
+	return n
+}
+
+func mtHistory(t *testing.T, s *Store, id string) []ChangeRecord {
+	t.Helper()
+	recs, err := s.ListEntityHistory(context.Background(), mtRepo, EntityTypeMatter, id, 0)
+	if err != nil {
+		t.Fatalf("history: %v", err)
+	}
+	return recs
+}
+
+func mtRows(t *testing.T, s *Store, id string) []XrefLink {
+	t.Helper()
+	links, err := s.ListXrefLinksFrom(context.Background(), mtRepo, EntityTypeMatter, id)
+	if err != nil {
+		t.Fatalf("list rows: %v", err)
+	}
+	return links
+}
+
+// INV-MATTER-1: ids are positive, assigned in order, never reused, and a
+// failed create uses no id.
+func TestMatterWriteAllocatesIDs(t *testing.T) {
+	s := OpenForTest(t)
+	for want := int64(1); want <= 3; want++ {
+		if got := mtCreate(t, s, "m"); got != want {
+			t.Fatalf("create %d: id = %d", want, got)
+		}
+	}
+	errBoom := errors.New("boom")
+	err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+		id, _, err := tx.Write(MatterWrite{Facts: mtFacts("fourth"), Kind: "matter_created", Active: true, At: mtAt})
+		if err != nil {
+			return err
+		}
+		if id != 4 {
+			t.Errorf("in-tx id = %d, want 4", id)
+		}
+		return errBoom
+	})
+	if !errors.Is(err, errBoom) {
+		t.Fatalf("MatterTx err = %v, want boom", err)
+	}
+	if got := mtCounter(t, s); got != 3 {
+		t.Fatalf("counter after failed create = %d, want 3", got)
+	}
+	if got := mtCreate(t, s, "m"); got != 4 {
+		t.Fatalf("next create id = %d, want 4", got)
+	}
+}
+
+// INV-MATTER-1: an explicit id above the counter raises it, so a later
+// create never takes an id that is already stored.
+func TestMatterWriteExplicitIDRaisesCounter(t *testing.T) {
+	s := OpenForTest(t)
+	mtWrite(t, s, MatterWrite{ID: 5, Facts: mtFacts("five"), ImportVersion: 2, Kind: "matter_imported", Active: true, At: mtAt})
+	if got := mtCounter(t, s); got != 5 {
+		t.Fatalf("counter = %d, want 5", got)
+	}
+	if got := mtCreate(t, s, "next"); got != 6 {
+		t.Fatalf("next create id = %d, want 6", got)
+	}
+}
+
+// INV-MATTER-1: RaiseCounter only raises; Counter reads it in the
+// transaction.
+func TestMatterRaiseCounter(t *testing.T) {
+	s := OpenForTest(t)
+	err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+		if n, err := tx.Counter(); err != nil || n != 0 {
+			t.Errorf("fresh counter = (%d, %v), want 0", n, err)
+		}
+		if err := tx.RaiseCounter(9); err != nil {
+			return err
+		}
+		if err := tx.RaiseCounter(4); err != nil {
+			return err
+		}
+		if n, err := tx.Counter(); err != nil || n != 9 {
+			t.Errorf("counter = (%d, %v), want 9", n, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mtCounter(t, s); got != 9 {
+		t.Fatalf("committed counter = %d, want 9", got)
+	}
+}
+
+// INV-MATTER-7, INV-MATTER-8: a create writes every column as listed, at
+// version 1, with one record of the given kind and origin pg-desk.
+func TestMatterWriteColumns(t *testing.T) {
+	s := OpenForTest(t)
+	facts := mtFacts("columns")
+	id, version := mtWrite(t, s, MatterWrite{Facts: facts, Kind: "matter_created", Active: true, At: mtAt})
+	if id != 1 || version != 1 {
+		t.Fatalf("(id, version) = (%d, %d), want (1, 1)", id, version)
+	}
+	var (
+		facts2, asOf, hash, firstSeen string
+		stale, active, ver            int64
+		nulls                         int64
+	)
+	if err := s.sql.QueryRowContext(
+		context.Background(),
+		`SELECT facts, as_of, content_hash, first_seen_at, stale, active, version,
+		   (head_sha IS NULL) + (hydrated_at IS NULL) + (backend IS NULL) + (watched IS NULL) +
+		   (list_fp IS NULL) + (read_attempt_at IS NULL) + (read_ok_at IS NULL)
+		 FROM entity WHERE repo = ? AND entity_type = 'matter' AND entity_id = '1'`, mtRepo,
+	).Scan(&facts2, &asOf, &hash, &firstSeen, &stale, &active, &ver, &nulls); err != nil {
+		t.Fatalf("read row: %v", err)
+	}
+	sum := sha256.Sum256(facts)
+	if facts2 != string(facts) || asOf != mtAt || hash != hex.EncodeToString(sum[:]) || firstSeen != mtAt ||
+		stale != 0 || active != 1 || ver != 1 || nulls != 7 {
+		t.Fatalf("row = facts %q as_of %q hash %q first_seen %q stale %d active %d version %d nulls %d",
+			facts2, asOf, hash, firstSeen, stale, active, ver, nulls)
+	}
+	recs := mtHistory(t, s, "1")
+	if len(recs) != 1 || recs[0].Version != 1 || !slices.Equal(recs[0].Kinds, []string{"matter_created"}) ||
+		recs[0].Origin != "pg-desk" || recs[0].At != mtAt {
+		t.Fatalf("records = %+v", recs)
+	}
+
+	// A closed matter is inactive.
+	_, _ = mtWrite(t, s, MatterWrite{ID: 1, ExpectedVersion: 1, Facts: mtFacts("columns"), Kind: "matter_closed", Active: false, At: mtAt2})
+	err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+		e, found, err := tx.Get(1)
+		if err != nil || !found {
+			t.Errorf("Get = (%v, %v)", found, err)
+		}
+		if !e.Inactive || e.Version != 2 || e.AsOf != mtAt2 || e.FirstSeenAt != mtAt {
+			t.Errorf("closed row = %+v", e)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// INV-MATTER-8: each verb kind appends one record and bumps the version; a
+// stale expected version is a conflict that writes nothing.
+func TestMatterWriteKinds(t *testing.T) {
+	s := OpenForTest(t)
+	mtCreate(t, s, "kinds")
+	version := int64(1)
+	for _, kind := range []string{"matter_updated", "matter_closed", "matter_reopened"} {
+		_, v := mtWrite(t, s, MatterWrite{ID: 1, ExpectedVersion: version, Facts: mtFacts(kind), Kind: kind, Active: kind != "matter_closed", At: mtAt2})
+		if v != version+1 {
+			t.Fatalf("%s: version = %d, want %d", kind, v, version+1)
+		}
+		version = v
+		recs := mtHistory(t, s, "1")
+		if recs[0].Version != v || !slices.Equal(recs[0].Kinds, []string{kind}) {
+			t.Fatalf("%s: newest record = %+v", kind, recs[0])
+		}
+	}
+	if n := len(mtHistory(t, s, "1")); n != 4 {
+		t.Fatalf("records = %d, want 4", n)
+	}
+
+	// Kind empty appends no record (the row is still written).
+	_, v := mtWrite(t, s, MatterWrite{ID: 1, ExpectedVersion: version, Facts: mtFacts("quiet"), Active: true, At: mtAt2})
+	if v != version+1 {
+		t.Fatalf("kind-empty version = %d, want %d", v, version+1)
+	}
+	if n := len(mtHistory(t, s, "1")); n != 4 {
+		t.Fatalf("records after kind-empty write = %d, want 4", n)
+	}
+
+	err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+		_, _, err := tx.Write(MatterWrite{ID: 1, ExpectedVersion: 1, Facts: mtFacts("stale"), Kind: "matter_updated", Active: true, At: mtAt2})
+		return err
+	})
+	if !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("stale write err = %v, want ErrVersionConflict", err)
+	}
+	if n := len(mtHistory(t, s, "1")); n != 4 {
+		t.Fatalf("records after conflict = %d, want 4", n)
+	}
+}
+
+// INV-MATTER-49 (store half), INV-MATTER-8: an import write lands at the
+// exported version and first_seen_at, with one matter_imported record there.
+func TestMatterWriteImportVersion(t *testing.T) {
+	s := OpenForTest(t)
+	const created = "2026-01-02T03:04:05Z"
+	id, version := mtWrite(t, s, MatterWrite{ID: 3, Facts: mtFacts("imported"), ImportVersion: 7, FirstSeenAt: created, Kind: "matter_imported", Active: true, At: mtAt})
+	if id != 3 || version != 7 {
+		t.Fatalf("(id, version) = (%d, %d), want (3, 7)", id, version)
+	}
+	e, found, err := s.GetEntity(context.Background(), mtRepo, EntityTypeMatter, "3")
+	if err != nil || !found {
+		t.Fatalf("GetEntity = (%v, %v)", found, err)
+	}
+	if e.Version != 7 || e.FirstSeenAt != created || e.AsOf != mtAt {
+		t.Fatalf("row = %+v", e)
+	}
+	recs := mtHistory(t, s, "3")
+	if len(recs) != 1 || recs[0].Version != 7 || !slices.Equal(recs[0].Kinds, []string{"matter_imported"}) || recs[0].Origin != "pg-desk" {
+		t.Fatalf("records = %+v", recs)
+	}
+}
+
+// INV-MATTER-12: the write stamps each link and replaces the matter's
+// derived:matter rows so they equal links[]; other entities' rows stay.
+func TestMatterWriteStampsLinks(t *testing.T) {
+	s := OpenForTest(t)
+	ctx := context.Background()
+	other := XrefLink{
+		Repo: mtRepo, FromType: "pr", FromID: "acme/api#5", ToType: "issue", ToID: "ABC-9",
+		Relation: "references", Origin: "derived:body", FirstSeen: mtAt, LastConfirmed: mtAt,
+	}
+	if err := s.ReplaceDerivedXrefs(ctx, mtRepo, "pr", "acme/api#5", []XrefLink{other}); err != nil {
+		t.Fatal(err)
+	}
+	pr := XrefLink{ToType: "pr", ToID: "acme/api#123", Relation: "includes"}
+	issue := XrefLink{ToType: "issue", ToID: "ABC-9", Relation: "includes"}
+	id := mtCreate(t, s, "links", pr, issue)
+	if id != 1 {
+		t.Fatalf("id = %d", id)
+	}
+	rows := mtRows(t, s, "1")
+	if len(rows) != 2 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	for _, r := range rows {
+		if r.Repo != mtRepo || r.FromType != EntityTypeMatter || r.FromID != "1" || r.Origin != "derived:matter" ||
+			r.Relation != "includes" || r.FirstSeen != mtAt || r.LastConfirmed != mtAt {
+			t.Fatalf("row = %+v", r)
+		}
+	}
+
+	mtWrite(t, s, MatterWrite{ID: 1, ExpectedVersion: 1, Facts: mtFacts("links"), Kind: "matter_updated", Active: true, Links: []XrefLink{issue}, At: mtAt2})
+	rows = mtRows(t, s, "1")
+	if len(rows) != 1 || rows[0].ToType != "issue" || rows[0].ToID != "ABC-9" || rows[0].FirstSeen != mtAt || rows[0].LastConfirmed != mtAt2 {
+		t.Fatalf("rows after second write = %+v", rows)
+	}
+	others, err := s.ListXrefLinksFrom(ctx, mtRepo, "pr", "acme/api#5")
+	if err != nil || len(others) != 1 || others[0].Origin != "derived:body" {
+		t.Fatalf("other entity rows = %+v (%v)", others, err)
+	}
+
+	// LinksTo sees every row arriving at a target, inside the transaction.
+	if err := s.MatterTx(ctx, mtRepo, func(tx *MatterTxn) error {
+		got, err := tx.LinksTo(mtRepo, "issue", "ABC-9")
+		if err != nil {
+			return err
+		}
+		var from []string
+		for _, l := range got {
+			from = append(from, l.FromType+":"+l.FromID)
+		}
+		sort.Strings(from)
+		if !slices.Equal(from, []string{"matter:1", "pr:acme/api#5"}) {
+			t.Errorf("LinksTo = %v", from)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// INV-MATTER-12: ReplaceRows rewrites the rows only: no version, no record.
+func TestMatterReplaceRowsOnly(t *testing.T) {
+	s := OpenForTest(t)
+	ctx := context.Background()
+	mtCreate(t, s, "rows", XrefLink{ToType: "pr", ToID: "acme/api#123", Relation: "includes"})
+	if err := s.MatterTx(ctx, mtRepo, func(tx *MatterTxn) error {
+		return tx.ReplaceRows(1, []XrefLink{{ToType: "thread", ToID: "t-1", Relation: "includes"}}, mtAt2)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows := mtRows(t, s, "1")
+	if len(rows) != 1 || rows[0].ToType != "thread" || rows[0].Origin != "derived:matter" || rows[0].FirstSeen != mtAt2 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	e, _, err := s.GetEntity(ctx, mtRepo, EntityTypeMatter, "1")
+	if err != nil || e.Version != 1 || e.AsOf != mtAt {
+		t.Fatalf("row after ReplaceRows = %+v (%v)", e, err)
+	}
+	if n := len(mtHistory(t, s, "1")); n != 1 {
+		t.Fatalf("records = %d, want 1", n)
+	}
+	err = s.MatterTx(ctx, mtRepo, func(tx *MatterTxn) error {
+		return tx.ReplaceRows(42, nil, mtAt2)
+	})
+	if !errors.Is(err, ErrNoEntity) {
+		t.Fatalf("ReplaceRows on a missing matter err = %v, want ErrNoEntity", err)
+	}
+}
+
+// INV-MATTER-1, INV-MATTER-12: every write of one MatterTx commits or
+// rolls back together, the counter and the derived rows included.
+func TestMatterTxOneTransaction(t *testing.T) {
+	s := OpenForTest(t)
+	ctx := context.Background()
+	errBoom := errors.New("boom")
+	err := s.MatterTx(ctx, mtRepo, func(tx *MatterTxn) error {
+		for i := 0; i < 3; i++ {
+			if _, _, err := tx.Write(MatterWrite{
+				Facts: mtFacts("tx"), Kind: "matter_created", Active: true,
+				Links: []XrefLink{{ToType: "issue", ToID: "ABC-9", Relation: "includes"}}, At: mtAt,
+			}); err != nil {
+				return err
+			}
+		}
+		got, err := tx.List()
+		if err != nil {
+			return err
+		}
+		if len(got) != 3 {
+			t.Errorf("in-tx List = %d rows, want 3", len(got))
+		}
+		return errBoom
+	})
+	if !errors.Is(err, errBoom) {
+		t.Fatalf("err = %v", err)
+	}
+	ms, err := s.ListMatters(ctx, mtRepo)
+	if err != nil || len(ms) != 0 {
+		t.Fatalf("matters = %d (%v), want 0", len(ms), err)
+	}
+	if n := changeCount(t, s); n != 0 {
+		t.Fatalf("records = %d, want 0", n)
+	}
+	if got := mtCounter(t, s); got != 0 {
+		t.Fatalf("counter = %d, want 0", got)
+	}
+	links, err := s.ListXrefLinksTo(ctx, mtRepo, "issue", "ABC-9")
+	if err != nil || len(links) != 0 {
+		t.Fatalf("rows = %+v (%v)", links, err)
+	}
+}
+
+// List and ListMatters return the repo's matters only, in numeric id order.
+func TestMatterListNumericOrder(t *testing.T) {
+	s := OpenForTest(t)
+	ctx := context.Background()
+	for i := 0; i < 11; i++ {
+		mtCreate(t, s, "m")
+	}
+	if _, err := s.WriteEntityWithLog(ctx, Entity{Repo: mtRepo, EntityType: "pr", EntityID: "acme/api#1", Facts: "{}", AsOf: mtAt, ContentHash: "h"}, 0, []string{"created"}, "sync", mtAt); err != nil {
+		t.Fatal(err)
+	}
+	ids := func(es []Entity) []string {
+		var out []string
+		for _, e := range es {
+			out = append(out, e.EntityID)
+		}
+		return out
+	}
+	want := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"}
+	ms, err := s.ListMatters(ctx, mtRepo)
+	if err != nil || !slices.Equal(ids(ms), want) {
+		t.Fatalf("ListMatters = %v (%v)", ids(ms), err)
+	}
+	if other, err := s.ListMatters(ctx, "acme/other"); err != nil || len(other) != 0 {
+		t.Fatalf("other repo = %v (%v)", ids(other), err)
+	}
+	if err := s.MatterTx(ctx, mtRepo, func(tx *MatterTxn) error {
+		got, err := tx.List()
+		if err != nil {
+			return err
+		}
+		if !slices.Equal(ids(got), want) {
+			t.Errorf("List = %v", ids(got))
+		}
+		if _, found, err := tx.Get(12); err != nil || found {
+			t.Errorf("Get(12) = (%v, %v), want not found", found, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// INV-MATTER-1, INV-MATTER-41: two store handles on one file, each holding
+// the group lock around its transaction, get distinct ids.
+func TestMatterConcurrentCreates(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "desk.db")
+	var handles []*Store
+	for i := 0; i < 2; i++ {
+		s, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = s.Close() })
+		handles = append(handles, s)
+	}
+	const perHandle = 3
+	var mu sync.Mutex
+	var got []int64
+	var wg sync.WaitGroup
+	errs := make(chan error, 2*perHandle)
+	for _, s := range handles {
+		wg.Add(1)
+		go func(s *Store) {
+			defer wg.Done()
+			for i := 0; i < perHandle; i++ {
+				unlock, err := MatterLock(s, mtRepo, LockDefaultTimeout)
+				if err != nil {
+					errs <- err
+					return
+				}
+				err = s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+					id, _, err := tx.Write(MatterWrite{Facts: mtFacts("c"), Kind: "matter_created", Active: true, At: mtAt})
+					if err == nil {
+						mu.Lock()
+						got = append(got, id)
+						mu.Unlock()
+					}
+					return err
+				})
+				unlock()
+				if err != nil {
+					errs <- err
+					return
+				}
+			}
+		}(s)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("concurrent create: %v", err)
+	}
+	sort.Slice(got, func(i, j int) bool { return got[i] < got[j] })
+	for i, id := range got {
+		if id != int64(i+1) {
+			t.Fatalf("ids = %v, want 1..%d", got, 2*perHandle)
+		}
+	}
+	if len(got) != 2*perHandle {
+		t.Fatalf("ids = %v", got)
+	}
+}
+
+// INV-MATTER-41: a second holder of the group lock times out with
+// ErrLockTimeout while the first holds it, and gets it once released.
+func TestMatterLockTimeout(t *testing.T) {
+	s := OpenForTest(t)
+	other, err := Open(s.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = other.Close() })
+	unlock, err := MatterLock(s, mtRepo, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := MatterLock(other, mtRepo, 10*time.Millisecond); !errors.Is(err, ErrLockTimeout) {
+		t.Fatalf("second lock err = %v, want ErrLockTimeout", err)
+	}
+	unlock()
+	again, err := MatterLock(other, mtRepo, 10*time.Millisecond)
+	if err != nil {
+		t.Fatalf("lock after release: %v", err)
+	}
+	again()
+}
+
+// INV-MATTER-44 (store half): matter.last_export_at reads back what was set.
+func TestMatterExportedAt(t *testing.T) {
+	s := OpenForTest(t)
+	ctx := context.Background()
+	if _, found, err := s.MatterExportedAt(ctx); err != nil || found {
+		t.Fatalf("unset = (%v, %v), want not found", found, err)
+	}
+	if err := s.SetMatterExportedAt(ctx, mtAt); err != nil {
+		t.Fatal(err)
+	}
+	at, found, err := s.MatterExportedAt(ctx)
+	if err != nil || !found || at != mtAt {
+		t.Fatalf("read back = (%q, %v, %v)", at, found, err)
+	}
+	if v, _, _ := s.GetMeta(ctx, MetaKeyMatterLastExportAt); v != mtAt {
+		t.Fatalf("meta key %s = %q", MetaKeyMatterLastExportAt, v)
+	}
+}
+
+// INV-MATTER-10: pruning never deletes a matter record, whatever its age and
+// with no consumer; old records of other types are pruned as before.
+func TestPruneKeepsMatterRecords(t *testing.T) {
+	s := OpenForTest(t)
+	old := formatTime(curNow.Add(-90 * 24 * time.Hour))
+	mtWrite(t, s, MatterWrite{Facts: mtFacts("old"), Kind: "matter_created", Active: true, At: old})
+	mtWrite(t, s, MatterWrite{ID: 1, ExpectedVersion: 1, Facts: mtFacts("old2"), Kind: "matter_updated", Active: true, At: old})
+	prs := seedChanges(t, s, "pr", 2, curNow.Add(-30*24*time.Hour))
+	n, err := s.PruneChangeLog(context.Background(), curNow, 0, 0)
+	if err != nil || n != int64(len(prs)) {
+		t.Fatalf("prune = (%d, %v), want %d", n, err, len(prs))
+	}
+	if got := len(mtHistory(t, s, "1")); got != 2 {
+		t.Fatalf("matter records = %d, want 2", got)
+	}
+	if got := len(logSeqs(t, s, "pr")); got != 0 {
+		t.Fatalf("pr records = %d, want 0", got)
+	}
+}
