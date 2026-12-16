@@ -167,6 +167,11 @@ func openNewSchemaStore(ctx context.Context, cmdName string) (*store.Store, erro
 
 func runLinkAdd(cmd *cobra.Command, entityType, ref, other, relation, reason, actorFlag string) error {
 	ctx := cmd.Context()
+	// A matter's links live in its facts; the generic verbs never write one
+	// (INV-MATTER-20).
+	if isMatterEnd(ref) || isMatterEnd(other) {
+		return matterGenericLinkRefusal(entityType + " link add")
+	}
 
 	cfg, err := deskConfigLoad(cmd.Context())
 	if err != nil {
@@ -216,6 +221,9 @@ func runLinkAdd(cmd *cobra.Command, entityType, ref, other, relation, reason, ac
 
 func runLinkRemove(cmd *cobra.Command, entityType, ref, other, actorFlag string) error {
 	ctx := cmd.Context()
+	if isMatterEnd(ref) || isMatterEnd(other) {
+		return matterGenericLinkRefusal(entityType + " link remove")
+	}
 
 	cfg, err := deskConfigLoad(cmd.Context())
 	if err != nil {

@@ -58,6 +58,9 @@ var versionCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(versionCmd)
+	// The matter group registers directly, not as a typed entity group:
+	// nothing gathers a matter, so it has none of the typed verbs.
+	rootCmd.AddCommand(newMatterCmd())
 }
 
 func main() {

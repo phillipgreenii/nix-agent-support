@@ -172,6 +172,18 @@ func verbClasses() map[string]verbClass {
 	m["issue backfill-backend"] = safe()
 	// The verbs `version` reads nothing from the store at all.
 	m["version"] = safe()
+	// The writing matter verbs: each opens the store as every writing verb
+	// does and writes in one matter transaction. On the fixture store, which
+	// holds no matter, create writes matter 1 and the others exit 4 for a
+	// missing matter, not with a schema error.
+	m["matter create"] = safe("--title", "verb test", "--add", "issue:"+testIssue)
+	m["matter update"] = safe("1", "--title", "verb test")
+	m["matter add"] = safe("1", "issue:other-1")
+	m["matter remove"] = safe("1", "issue:other-1")
+	m["matter relate"] = safe("1", "2")
+	m["matter unrelate"] = safe("1", "2")
+	m["matter close"] = safe("1", "--reason", "verb test")
+	m["matter reopen"] = safe("1")
 	return m
 }
 

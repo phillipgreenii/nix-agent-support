@@ -33,6 +33,14 @@ issue unhide
 issue unsuppress
 issue wip
 links
+matter add
+matter close
+matter create
+matter relate
+matter remove
+matter reopen
+matter unrelate
+matter update
 pr annotate
 pr annotation-items
 pr consumer forget
