@@ -165,14 +165,12 @@ in
             # Not a service that stays running: the activation health check would
             # misread the gap between runs as a failure.
             healthCheck = false;
-            backgroundBand = {
-              serves = false;
-              reason = "A timer-driven batch reap that nothing waits on for an answer; it runs to its deadline and exits.";
-            };
             serviceConfig = {
               StartInterval = cfg.reaper.intervalSeconds;
               Nice = 10;
-              ProcessType = "Background";
+              # Standard, not Background: Background I/O throttling made a 2 s `git status`
+              # take 55 to 77 s under load (measured 2026-12-15); Nice 10 keeps it polite.
+              ProcessType = "Standard";
               StandardOutPath = "${reaperLogDir}/reap.jsonl";
               StandardErrorPath = "${reaperLogDir}/launchd-stderr.log";
               EnvironmentVariables = {

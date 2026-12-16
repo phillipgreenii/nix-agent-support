@@ -159,8 +159,12 @@ let
         && (agent customC).serviceConfig.StartInterval == 300;
     }
     {
-      name = "the reaper is not keep-alive and runs at Nice 10";
-      ok = (agent defaultC).keepAlive == false && (agent defaultC).serviceConfig.Nice == 10;
+      name = "the reaper is not keep-alive, runs at Nice 10, and is a Standard job";
+      ok =
+        (agent defaultC).keepAlive == false
+        && (agent defaultC).serviceConfig.Nice == 10
+        && (agent defaultC).serviceConfig.ProcessType == "Standard"
+        && (agent defaultC).backgroundBand == null;
     }
     {
       name = "the reaper has the label and a PATH with the per-user profile, /usr/bin and /bin";
