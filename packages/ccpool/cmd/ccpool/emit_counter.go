@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
 	"regexp"
@@ -21,45 +20,34 @@ var nonNegativeIntRE = regexp.MustCompile(`^[0-9]+$`)
 
 func parseCounterValue(s string) (int64, error) {
 	if !nonNegativeIntRE.MatchString(s) {
-		return 0, fmt.Errorf("value %q is not a non-negative integer", s)
+		return 0, fmt.Errorf("not a non-negative integer")
 	}
 	v, err := strconv.ParseInt(s, 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf("value %q is not a non-negative integer: %v", s, err)
+		return 0, fmt.Errorf("not a non-negative integer: %v", err)
 	}
 	return v, nil
 }
 
-// counterPoint is one parsed --point.
-type counterPoint struct {
-	Name   string
-	Value  int64
-	Labels map[string]string
-}
-
-// counterPointFlags collects repeated --point JSON flags.
-type counterPointFlags []counterPoint
-
-func (p *counterPointFlags) String() string { return fmt.Sprint([]counterPoint(*p)) }
-
-func (p *counterPointFlags) Set(s string) error {
+// parseCounterPoint decodes one --point JSON. The value is kept as raw JSON
+// so that -1, 1.5, "abc" and null are all rejected by parseCounterValue.
+func parseCounterPoint(s string) (emitPoint[int64], error) {
 	var raw struct {
 		Name   string            `json:"name"`
 		Value  json.RawMessage   `json:"value"`
 		Labels map[string]string `json:"labels"`
 	}
 	if err := json.Unmarshal([]byte(s), &raw); err != nil {
-		return fmt.Errorf("point %q: %v", s, err)
+		return emitPoint[int64]{}, fmt.Errorf("point %q: %v", s, err)
 	}
 	if raw.Name == "" {
-		return fmt.Errorf("point %q needs a name", s)
+		return emitPoint[int64]{}, fmt.Errorf("point %q needs a name", s)
 	}
 	v, err := parseCounterValue(string(raw.Value))
 	if err != nil {
-		return fmt.Errorf("point %q: %v", s, err)
+		return emitPoint[int64]{}, fmt.Errorf("point %q: value %s: %v", s, raw.Value, err)
 	}
-	*p = append(*p, counterPoint{Name: raw.Name, Value: v, Labels: raw.Labels})
-	return nil
+	return emitPoint[int64]{Name: raw.Name, Value: v, Labels: raw.Labels}, nil
 }
 
 // runEmitCounter is `ccpool emit-counter --name N [--label k=v]... --value V`
@@ -72,42 +60,11 @@ func runEmitCounter(args []string) int {
 }
 
 func emitCounter(args []string, record counterRecorder, stderr *os.File) int {
-	fs := flag.NewFlagSet("emit-counter", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	name := fs.String("name", "", "metric name (Prometheus identifier)")
-	value := fs.String("value", "", "amount to add (non-negative integer)")
-	labels := labelFlags{}
-	fs.Var(labels, "label", "label key=value (repeatable)")
-	var points counterPointFlags
-	fs.Var(&points, "point", `batch point as JSON {"name":N,"value":V,"labels":{k:v}} (repeatable; replaces --name/--value)`)
-	if err := fs.Parse(args); err != nil {
-		return 2
-	}
-	if len(points) > 0 {
-		if *name != "" || *value != "" {
-			fmt.Fprintln(stderr, "emit-counter: --point cannot be combined with --name/--value")
-			return 2
-		}
-		for _, pt := range points {
-			if err := record(pt.Name, pt.Value, pt.Labels); err != nil {
-				fmt.Fprintf(stderr, "emit-counter: %v\n", err)
-				return 2
-			}
-		}
-		return 0
-	}
-	if *name == "" || *value == "" {
-		fmt.Fprintln(stderr, "emit-counter: --name and --value are required")
-		return 2
-	}
-	v, err := parseCounterValue(*value)
-	if err != nil {
-		fmt.Fprintf(stderr, "emit-counter: invalid --value: %v\n", err)
-		return 2
-	}
-	if err := record(*name, v, labels); err != nil {
-		fmt.Fprintf(stderr, "emit-counter: %v\n", err)
-		return 2
-	}
-	return 0
+	return emitCommand[int64]{
+		name:       "emit-counter",
+		valueHelp:  "amount to add (non-negative integer)",
+		parseValue: parseCounterValue,
+		parsePoint: parseCounterPoint,
+		record:     record,
+	}.run(args, stderr)
 }

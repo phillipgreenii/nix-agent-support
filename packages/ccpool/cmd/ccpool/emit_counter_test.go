@@ -1,9 +1,16 @@
 package main
 
 import (
+	"context"
 	"errors"
+	"net"
 	"reflect"
+	"sync"
 	"testing"
+
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	colmetrics "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
+	"google.golang.org/grpc"
 
 	"github.com/phillipgreenii/ccpool/internal/telemetry"
 )
@@ -105,16 +112,57 @@ func TestEmitCounter_badPointsExit2AndRecordNothing(t *testing.T) {
 	}
 }
 
+type countingReceiver struct {
+	colmetrics.UnimplementedMetricsServiceServer
+	mu   sync.Mutex
+	reqs int
+}
+
+func (r *countingReceiver) Export(context.Context, *colmetrics.ExportMetricsServiceRequest) (*colmetrics.ExportMetricsServiceResponse, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.reqs++
+	return &colmetrics.ExportMetricsServiceResponse{}, nil
+}
+
 // TestRunEmitCounter_noEndpointIsSilentNoop: with no OTLP endpoint Init
-// installs no-op providers, so the real recorder succeeds and exits 0.
+// installs no-op providers, so the real recorder succeeds, exits 0 and
+// exports nothing. A receiver is wired through the metrics-specific endpoint
+// variable, which the exporter would honor if Init had built one, and must
+// see no request.
 func TestRunEmitCounter_noEndpointIsSilentNoop(t *testing.T) {
+	lis, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rcv := &countingReceiver{}
+	srv := grpc.NewServer()
+	colmetrics.RegisterMetricsServiceServer(srv, rcv)
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(srv.Stop)
+
 	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "http://"+lis.Addr().String())
+	t.Setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc")
 	shutdown := telemetry.Init(t.Context())
-	defer func() { _ = shutdown(t.Context()) }()
+	// Init with no endpoint leaves the package's no-op provider installed
+	// (its default), so no later test inherits a real provider from here.
+	t.Cleanup(func() { _ = shutdown(context.Background()) })
+	if _, ok := telemetry.MeterProvider().(metricnoop.MeterProvider); !ok {
+		t.Fatalf("provider = %T, want the no-op provider", telemetry.MeterProvider())
+	}
 	if code := runEmitCounter([]string{"--name", "ccpool_test_counter", "--label", "k=v", "--value", "3"}); code != 0 {
 		t.Fatalf("exit = %d, want 0", code)
 	}
 	if code := runEmitCounter([]string{"--point", `{"name":"ccpool_test_counter","value":2}`}); code != 0 {
 		t.Fatalf("point exit = %d, want 0", code)
+	}
+	if err := shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	rcv.mu.Lock()
+	defer rcv.mu.Unlock()
+	if rcv.reqs != 0 {
+		t.Fatalf("receiver saw %d export requests, want 0", rcv.reqs)
 	}
 }
