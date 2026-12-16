@@ -32,16 +32,9 @@ type PRAttentionFacts struct {
 // clock. A document with no pr_show, or one that does not decode, is an
 // error: the caller treats such an entity as not evaluable.
 func DerivePRAttentionFacts(factsJSON string, cfg *config.Config) (PRAttentionFacts, error) {
-	var facts gather.Facts
-	if err := json.Unmarshal([]byte(factsJSON), &facts); err != nil {
-		return PRAttentionFacts{}, fmt.Errorf("interpret: decode stored facts: %w", err)
-	}
-	if len(facts.PRShow) == 0 {
-		return PRAttentionFacts{}, errNoPRShow
-	}
-	pr, err := decodePRShow(facts.PRShow)
+	facts, pr, err := decodeStoredPR(factsJSON)
 	if err != nil {
-		return PRAttentionFacts{}, fmt.Errorf("interpret: decode pr show: %w", err)
+		return PRAttentionFacts{}, err
 	}
 	var interps []config.CheckInterpreterConfig
 	var exempt []string
@@ -72,18 +65,29 @@ var errNoPRShow = errors.New("interpret: stored facts carry no pr_show")
 // It also accepts the full facts (the store falls back to them before the
 // projection reaches the current shape).
 func PRAttentionFactsFromStored(projectedFacts string, ciState string) (PRAttentionFacts, error) {
+	_, pr, err := decodeStoredPR(projectedFacts)
+	if err != nil {
+		return PRAttentionFacts{}, err
+	}
+	return PRAttentionFacts{Open: pr.State == "open", Draft: pr.Draft, CIState: ciState}, nil
+}
+
+// decodeStoredPR decodes a stored facts document and its pr_show section, the
+// sequence both attention-facts builders share. A pr_show that is sectionAbsent
+// is errNoPRShow.
+func decodeStoredPR(factsJSON string) (gather.Facts, prShow, error) {
 	var facts gather.Facts
-	if err := json.Unmarshal([]byte(projectedFacts), &facts); err != nil {
-		return PRAttentionFacts{}, fmt.Errorf("interpret: decode stored facts: %w", err)
+	if err := json.Unmarshal([]byte(factsJSON), &facts); err != nil {
+		return facts, prShow{}, fmt.Errorf("interpret: decode stored facts: %w", err)
 	}
 	if sectionAbsent(facts.PRShow) {
-		return PRAttentionFacts{}, errNoPRShow
+		return facts, prShow{}, errNoPRShow
 	}
 	pr, err := decodePRShow(facts.PRShow)
 	if err != nil {
-		return PRAttentionFacts{}, fmt.Errorf("interpret: decode pr show: %w", err)
+		return facts, prShow{}, fmt.Errorf("interpret: decode pr show: %w", err)
 	}
-	return PRAttentionFacts{Open: pr.State == "open", Draft: pr.Draft, CIState: ciState}, nil
+	return facts, pr, nil
 }
 
 // sectionAbsent reports whether a facts section reads as missing: empty, JSON

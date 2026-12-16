@@ -364,6 +364,56 @@ func TestEnsureEntityFocusStorage_NewerShapeIsLeftAlone(t *testing.T) {
 	}
 }
 
+// An equal shape would backfill a NULL projection; a newer one must not.
+func TestEnsureEntityFocusStorage_NewerShapeDoesNotBackfill(t *testing.T) {
+	s, path := openShapeTestStore(t)
+	s.ExecForTest(t, `UPDATE entity SET focus_facts = NULL WHERE entity_id = 'X-2'`)
+	if err := s.SetMeta(context.Background(), entityFocusShapeKey, "3"); err != nil {
+		t.Fatal(err)
+	}
+	s = reopenForShapeTest(t, s, path)
+	var nulls int
+	if err := s.sql.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM entity WHERE entity_id = 'X-2' AND focus_facts IS NULL`).Scan(&nulls); err != nil || nulls != 1 {
+		t.Fatalf("NULL projections of X-2 = %d (%v), want it left NULL", nulls, err)
+	}
+}
+
+// Under the write lock the upgrade re-reads the shape and stops when another
+// opener already brought the store to the current shape.
+func TestUpgradeEntityFocusShape_AlreadyUpgradedLeavesRowsAlone(t *testing.T) {
+	s, _ := openShapeTestStore(t)
+	t.Cleanup(func() { _ = s.Close() })
+	if v := focusShapeMeta(t, s); v != "2" {
+		t.Fatalf("meta %s = %q, want 2", entityFocusShapeKey, v)
+	}
+	s.ExecForTest(t, `UPDATE entity SET focus_facts = '{"sentinel":1}' WHERE entity_id = '1'`)
+	if err := upgradeEntityFocusShape(context.Background(), s); err != nil {
+		t.Fatal(err)
+	}
+	if got := focusDocs(t, s)["1"]; string(got["sentinel"]) != "1" {
+		t.Fatalf("row 1 projection = %v, want the sentinel to survive", got)
+	}
+}
+
+func TestParseEntityFocusShape(t *testing.T) {
+	for _, c := range []struct {
+		value string
+		found bool
+		want  int
+	}{
+		{"", false, 1},
+		{"not-a-number", true, 1},
+		{"", true, 1},
+		{"1", true, 1},
+		{"2", true, 2},
+		{"3", true, 3},
+	} {
+		if got := parseEntityFocusShape(c.value, c.found); got != c.want {
+			t.Errorf("parseEntityFocusShape(%q, %v) = %d, want %d", c.value, c.found, got, c.want)
+		}
+	}
+}
+
 // A read-only open never runs the ensure step, so on an old-shape file the
 // reader serves the full facts rather than a projection missing keys.
 func TestListEntitiesForFocus_ReadOnlyOldShapeFallsBack(t *testing.T) {
