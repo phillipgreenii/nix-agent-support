@@ -8,8 +8,9 @@
 # the runner's working directory for that project.
 #
 # Usage: root-bats-unit.sh <repo-root> <selected> -- <unit-command>...
-#   <selected> is the newline-separated output of select-root-bats.sh (empty
-#   when no root bats file is affected); <unit-command> is the language's
+#   <selected> is the output of select-root-bats.sh, files separated by newlines
+#   or commas (the hook joins them with commas because pg-test-runner splits an
+#   argv token on newlines); empty when no root bats file is affected; <unit-command> is the language's
 #   unchanged unit argv, whose last argument is the `tests/` directory.
 # In the repo root: runs <unit-command> with its last argument replaced by the
 #   selected files, or exits 0 without running anything when none is selected.
@@ -36,6 +37,7 @@ if [ -z "$selected" ]; then
   exit 0
 fi
 
+selected="${selected//,/$'\n'}"
 files=()
 while IFS= read -r f; do
   [ -n "$f" ] && files+=("$f")

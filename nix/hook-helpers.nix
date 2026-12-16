@@ -132,6 +132,11 @@ in
         # tests/run-unit-tests-root-inputs.bats.
         top="$(git rev-parse --show-toplevel)"
         selected="$(bash ${../scripts/select-root-bats.sh} "$top" ${rootSuiteInputsCsv} "$@")"
+        # pg-test-runner splits each argv token of the unit command on
+        # newlines (mapfile over jq output), so a multi-line selection would
+        # arrive as several tokens and fail root-bats-unit.sh's usage parse.
+        # Pass it as ONE comma-separated token instead.
+        selected="''${selected//$'\n'/,}"
         jq --arg root "$root_name" --arg selected "$selected" --arg top "$top" \
           --arg bash "${pkgs.bash}/bin/bash" --arg dispatch "${../scripts/root-bats-unit.sh}" \
           '.projectInputs |= with_entries(.key = $root)

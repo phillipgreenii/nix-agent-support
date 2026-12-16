@@ -84,6 +84,13 @@ unit() { run bash "${BATS_TEST_DIRNAME}/../scripts/root-bats-unit.sh" "$@"; }
   [ "$output" = "bats --jobs 4 tests/a.bats tests/b.bats" ]
 }
 
+@test "root-bats-unit: a comma-separated selection of several files is accepted" {
+  cd "$repo" || return 1
+  unit "$repo" "tests/a.bats,tests/b.bats,tests/c.bats" -- echo bats --jobs 4 tests/
+  [ "$status" -eq 0 ]
+  [ "$output" = "bats --jobs 4 tests/a.bats tests/b.bats tests/c.bats" ]
+}
+
 @test "root-bats-unit: in the repo root an empty selection runs nothing and passes" {
   cd "$repo" || return 1
   unit "$repo" "" -- false
