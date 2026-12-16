@@ -27,16 +27,42 @@ const StatusDeferred = "deferred"
 //     let an "open" bead count without the latch need labels and dates, so they
 //     live in Tracker.Done.
 func DoneSignal(c roles.Completion, status string, seenClaimed bool, assignee string, sessionEnded bool) bool {
+	return SignalKind(c, status, seenClaimed, assignee, sessionEnded) != NotDone
+}
+
+// Kind says how a bead completed: closed, or handed back (released open or
+// deferred by a worker that could not finish it). A hand-back is not a close:
+// the bead is offered again, so the handler counts hand-backs of one bead
+// (INV-CCH-43).
+type Kind int
+
+const (
+	// NotDone: the completion rule is not satisfied.
+	NotDone Kind = iota
+	// Closed: the bead is closed.
+	Closed
+	// HandedBack: the worker released the bead open (or deferred) instead of
+	// closing it.
+	HandedBack
+	// Other: done by a triage outcome that is neither a close nor a hand-back
+	// (the escalated label gone, a comment appended, a blocker or a deferral).
+	Other
+)
+
+// SignalKind is DoneSignal returning how the bead completed rather than
+// whether: NotDone, Closed or HandedBack.
+func SignalKind(c roles.Completion, status string, seenClaimed bool, assignee string, sessionEnded bool) Kind {
 	if status == "closed" {
-		return true
+		return Closed
 	}
 	if (c == roles.CloseOrHandback || c == roles.CloseOrTriage) && seenClaimed && status == "open" {
-		return true
+		return HandedBack
 	}
-	if c == roles.CloseOrRelease && sessionEnded && assignee == "" {
-		return status == StatusDeferred || (seenClaimed && status == "open")
+	if c == roles.CloseOrRelease && sessionEnded && assignee == "" &&
+		(status == StatusDeferred || (seenClaimed && status == "open")) {
+		return HandedBack
 	}
-	return false
+	return NotDone
 }
 
 // EscalatedLabel is the label whose removal counts as de-escalation for the
@@ -83,26 +109,42 @@ type Tracker struct {
 // bead counts as handed back even without the latch (a restarted handler lost
 // it) when it carries escalated or human, a future defer_until or an open blocker.
 func (t *Tracker) Done(c roles.Completion, obs Observation, ok bool, sessionEnded bool) bool {
+	return t.DoneKind(c, obs, ok, sessionEnded) != NotDone
+}
+
+// DoneKind is Done returning how the bead completed: NotDone, Closed,
+// HandedBack, or Other for a triage outcome that is neither. The caller that
+// counts hand-backs reads the kind of the observation that ended the wait.
+func (t *Tracker) DoneKind(c roles.Completion, obs Observation, ok bool, sessionEnded bool) Kind {
 	if !ok {
-		return DoneSignal(c, "", t.SeenClaimed, "", sessionEnded)
+		return SignalKind(c, "", t.SeenClaimed, "", sessionEnded)
 	}
-	if DoneSignal(c, obs.Status, t.SeenClaimed, obs.Assignee, sessionEnded) {
-		return true
+	if k := SignalKind(c, obs.Status, t.SeenClaimed, obs.Assignee, sessionEnded); k != NotDone {
+		return k
 	}
 	if c == roles.CloseOrRelease {
-		return sessionEnded && obs.Assignee == "" && obs.Status == "open" && releaseMark(obs)
+		if sessionEnded && obs.Assignee == "" && obs.Status == "open" && releaseMark(obs) {
+			return HandedBack
+		}
+		return NotDone
 	}
 	if c == roles.CloseOrSplitTriage {
-		return !slices.Contains(obs.Labels, beads.LabelNeedsSplitReview)
+		if !slices.Contains(obs.Labels, beads.LabelNeedsSplitReview) {
+			return Other
+		}
+		return NotDone
 	}
 	if c != roles.CloseOrTriage {
-		return false
+		return NotDone
 	}
 	if !t.haveBase {
 		t.haveBase, t.baseComment = true, obs.Comments
 	}
-	return !slices.Contains(obs.Labels, EscalatedLabel) || obs.Comments > t.baseComment ||
-		obs.Blocked || obs.FutureDefer
+	if !slices.Contains(obs.Labels, EscalatedLabel) || obs.Comments > t.baseComment ||
+		obs.Blocked || obs.FutureDefer {
+		return Other
+	}
+	return NotDone
 }
 
 // releaseMark reports whether an open, unassigned bead carries a mark that

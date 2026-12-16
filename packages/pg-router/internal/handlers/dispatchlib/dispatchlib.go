@@ -20,6 +20,7 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/handlerstate"
 	"github.com/phillipgreenii/pg-router/internal/handlers/item"
 	"github.com/phillipgreenii/pg-router/internal/handlers/originguard"
+	"github.com/phillipgreenii/pg-router/internal/handlers/originprobe"
 	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
 	"github.com/phillipgreenii/pg-router/internal/handlers/sessionlock"
 )
@@ -154,6 +155,9 @@ func BuildDeps(cfg config.Config, role roles.Role) executor.Deps {
 		Log: handlerstate.NewEventLog(cfg),
 		// pg-origin-guard's Check, for the review pre-fetch (INV-CCH-10).
 		OriginCheck: originguard.ExecCheck(cfg.OriginProbe.GuardBin),
+		// A dispatch that ends on git-auth holds its origin; a clean end resets
+		// the hold (INV-CCH-10). The same state directory the gate reads.
+		OriginHold: originprobe.NewWithEvents(cfg.OriginProbe),
 		// Per-session flocks under the handler state directory (the same one as
 		// events.jsonl) serialize the orphan reconcile against an absorbing
 		// dispatch (pg2-g2u9m, INV-CCH-18).

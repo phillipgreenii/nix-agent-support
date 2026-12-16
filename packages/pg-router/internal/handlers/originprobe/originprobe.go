@@ -54,6 +54,16 @@
 // dispatch instead of a TTL later. While gated, each dispatch re-probes subject
 // to the TTL, so recovery is noticed without a timer daemon.
 //
+// # Session-reported hold
+//
+// The probe runs in the handler's environment and a session in another, so an
+// ok probe says nothing about whether a session can authenticate. A dispatch
+// whose hand-back or death carries the git-auth signature therefore sets a hold
+// on its origin (hold.go): 30 minutes, doubling to a 4-hour cap while git-auth
+// repeats, reset by a dispatch that ends without it. The hold gates like a
+// failed probe (the same origin-unavailable decline and alert), is NOT cleared
+// by an ok probe, and is lifted by hand with `origin clear-hold <key>`.
+//
 // # Operator override
 //
 // <StateDir>/origin-state/<sanitized-key>.disable makes [Prober.Check] a no-op
@@ -272,6 +282,15 @@ func (p *Prober) saveState(st State) error {
 func (p *Prober) Check(ctx context.Context, w config.WatchedOrigin) Decision {
 	if p.Disabled(w.Key) {
 		return Decision{}
+	}
+	// A session-reported git-auth hold gates until it expires or is cleared by
+	// hand; the probe below runs in a different environment from the sessions,
+	// so its ok verdict proves nothing about them and does not lift it.
+	if h, held := p.ActiveHold(w.Key); held {
+		return Decision{Gated: true, State: State{
+			Key: w.Key, Class: AuthUnavailable, Since: h.Since, LastChecked: h.Since,
+			ConsecutiveFailures: h.Level, LastError: "session-reported git-auth hold until " + h.Until.UTC().Format(time.RFC3339) + ": " + h.Evidence,
+		}}
 	}
 	k := p.cfg.FailureThreshold
 	if k < 1 {

@@ -33,6 +33,10 @@ const (
 const (
 	// OutcomeCompleted: the payload exited 0, or the session completed its work.
 	OutcomeCompleted = "completed"
+	// OutcomeHandedBack (declared in handback.go) is the outcome of a worker that
+	// released its bead open instead of closing it; its record carries
+	// failure_signature and signature_evidence.
+
 	// OutcomeUnclaimedEnd: the session ended without claiming its bead (INV-CCH-28).
 	OutcomeUnclaimedEnd = "unclaimed-end"
 	// OutcomePeerHeld: another actor holds the bead; nothing was written to it.
@@ -82,11 +86,23 @@ func AddCorrelationIDs(fields map[string]any, eventID, dispatchID string) {
 // emitDispatchEnd writes the dispatch_end outcome record. session is the ccpool
 // session's external id, "" for a command role (the field is then omitted).
 func emitDispatchEnd(log *eventlog.Writer, d DispatchContext, session, outcome string) {
+	emitDispatchEndWith(log, d, session, outcome, nil)
+}
+
+// emitDispatchEndWith is emitDispatchEnd with extra fields (a hand-back's
+// failure_signature and strike facts). The base fields win over a clashing key.
+func emitDispatchEndWith(log *eventlog.Writer, d DispatchContext, session, outcome string, extra map[string]any) {
 	if log == nil {
 		return
 	}
-	fields := map[string]any{
+	fields := map[string]any{}
+	for k, v := range extra {
+		fields[k] = v
+	}
+	for k, v := range map[string]any{
 		"role": d.Role.Name, "item_id": d.Item.ID, "item_type": d.Item.Type, "outcome": outcome,
+	} {
+		fields[k] = v
 	}
 	if session != "" {
 		fields["session"] = session

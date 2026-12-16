@@ -131,6 +131,14 @@ type Deps struct {
 	// pre-fetch's network fetch (INV-CCH-10). nil => no guard (the fetch runs);
 	// a returned error is a guard fault and the fetch runs (fail open).
 	OriginCheck originguard.Check
+	// OriginHold receives how each ccpool dispatch ended, so a git-auth hand-back
+	// or death holds the origin and a clean end resets the hold (INV-CCH-10).
+	// nil => no hold is set or reset.
+	OriginHold OriginHolder
+	// HandbackWork reads the head and unpushed commits of a handed-back bead's
+	// work branch (INV-CCH-43); nil => parknote.Handback. Tests substitute a
+	// script so they never touch git.
+	HandbackWork func(ctx context.Context, in parknote.Input) parknote.HandbackState
 	// PR is the read-only PR reader the review precheck uses (INV-CCH-22, bead
 	// pg2-5x29j). nil => ConnectorReader over Cmd (nil Cmd => OSCommander).
 	// Tests substitute a fake so they never run pg-connector.

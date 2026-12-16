@@ -12,7 +12,6 @@ import (
 
 	"github.com/phillipgreenii/pg-router/api/participant"
 	"github.com/phillipgreenii/pg-router/internal/handlers/config"
-	"github.com/phillipgreenii/pg-router/internal/handlers/eventlog"
 	"github.com/phillipgreenii/pg-router/internal/handlers/originguard"
 	"github.com/phillipgreenii/pg-router/internal/handlers/originprobe"
 	"github.com/phillipgreenii/pg-router/internal/handlers/rolefile"
@@ -29,34 +28,13 @@ const busyReasonOriginUnavailable = originprobe.ReasonOriginUnavailable
 // into <stateDir>/origin-events.jsonl. The event log is best effort: if it
 // cannot be opened, transitions are still logged through slog.
 func newOriginProber(cfg config.Config) *originprobe.Prober {
-	p := originprobe.New(cfg.OriginProbe)
-	if len(cfg.OriginProbe.Origins) == 0 {
-		return p
-	}
-	if w, err := eventlog.New(filepath.Join(filepath.Dir(p.Dir()), "origin-events.jsonl")); err == nil {
-		p.Emit = w.Emit
-	} else {
-		slog.Warn("origin probe: event log unavailable", "err", err)
-	}
-	return p
+	return originprobe.NewWithEvents(cfg.OriginProbe)
 }
 
 // dispatchRepoRoot is the repo root a dispatch of role runs in, or "" when it
-// has none this feature can resolve. A command role runs no session in a repo,
-// and a workforest spans several, so neither has one and neither is ever
-// gated. A "path" role runs in its fixed directory.
+// has none this feature can resolve (originprobe.DispatchRepoRoot).
 func dispatchRepoRoot(role roles.Role, cfg config.Config) string {
-	if role.CCPool == nil {
-		return ""
-	}
-	switch role.CCPool.Isolation.Type {
-	case "", "worktree", "none":
-		return cfg.RepoRoot
-	case "path":
-		return role.CCPool.Isolation.Path
-	default:
-		return ""
-	}
+	return originprobe.DispatchRepoRoot(role, cfg)
 }
 
 // originGate reports whether a dispatch of role must be declined because the
@@ -175,7 +153,7 @@ func (w wiring) runOriginTo(args []string, stdout, stderr io.Writer) int {
 	cfgPath := fs.String("config", os.Getenv(rolefile.EnvConfig), "path to this process's own launch config JSON (or "+rolefile.EnvConfig+")")
 	// flag stops at the first non-flag, so the verb comes first: origin <verb> [flags] [key].
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "origin: a verb is required (status|ignore|unignore)")
+		fmt.Fprintln(stderr, "origin: a verb is required (status|ignore|unignore|clear-hold)")
 		return participant.ExitUsage
 	}
 	verb, rest := args[0], args[1:]
@@ -209,6 +187,22 @@ func (w wiring) runOriginTo(args []string, stdout, stderr io.Writer) int {
 			return participant.ExitError
 		}
 		return participant.ExitOK
+	case "clear-hold":
+		if fs.NArg() != 1 {
+			fmt.Fprintln(stderr, "origin clear-hold: exactly one <key> is required")
+			return participant.ExitUsage
+		}
+		key := fs.Arg(0)
+		if !watched(p, key) {
+			fmt.Fprintf(stderr, "origin clear-hold: %q is not a watched origin (see: origin status)\n", key)
+			return participant.ExitUsage
+		}
+		if err := p.ClearHold(key); err != nil {
+			fmt.Fprintf(stderr, "origin clear-hold: %v\n", err)
+			return participant.ExitError
+		}
+		fmt.Fprintf(stdout, "clear-hold: %s\n", key)
+		return participant.ExitOK
 	case "ignore", "unignore":
 		if fs.NArg() != 1 {
 			fmt.Fprintf(stderr, "origin %s: exactly one <key> is required\n", verb)
@@ -231,7 +225,7 @@ func (w wiring) runOriginTo(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "%s: %s\n", verb, key)
 		return participant.ExitOK
 	default:
-		fmt.Fprintf(stderr, "origin: unknown verb %q (want status|ignore|unignore)\n", verb)
+		fmt.Fprintf(stderr, "origin: unknown verb %q (want status|ignore|unignore|clear-hold)\n", verb)
 		return participant.ExitUsage
 	}
 }
@@ -252,18 +246,23 @@ func watched(p *originprobe.Prober, key string) bool {
 
 const originHelp = `pg-router-handler-ccpool origin — per-origin availability probe (operator tool).
 
-usage: pg-router-handler-ccpool origin <status|ignore|unignore> [--config FILE] [--role FILE]... [key]
+usage: pg-router-handler-ccpool origin <status|ignore|unignore|clear-hold> [--config FILE] [--role FILE]... [key]
 
-  status         list watched origins with class, gated, ignored, since, failures,
-                 and a redacted last-error tail (reads state files; never probes),
-                 then each repo root pg-origin-guard is consulted for (the
-                 config repoRoot and each --role FILE's path) with its verdict
-  ignore <key>   write the kill-switch file: the probe becomes a no-op for that
-                 origin and never declines a dispatch
-  unignore <key> remove the kill-switch file
+  status           list watched origins with class, gated, ignored, since, failures,
+                   and a redacted last-error tail (reads state files; never probes),
+                   then each session-reported git-auth hold (level, until), then
+                   each repo root pg-origin-guard is consulted for (the
+                   config repoRoot and each --role FILE's path) with its verdict
+  ignore <key>     write the kill-switch file: the probe becomes a no-op for that
+                   origin and never declines a dispatch
+  unignore <key>   remove the kill-switch file
+  clear-hold <key> lift the session-reported git-auth hold and reset its backoff:
+                   a dispatched session's hand-back or death that named git-auth
+                   holds the origin for 30 minutes, doubling to 4 hours while it
+                   repeats; an ok probe does not lift it
 
-There is no "pause an origin" verb: the gate auto-clears on the first ok probe,
-so a hand-set pause would fight it. Use the global pg-router pause for that.
+There is no "pause an origin" verb: the probe gate auto-clears on the first ok
+probe, so a hand-set pause would fight it. Use the global pg-router pause for that.
 `
 
 // productionGuardCheck builds the production pg-origin-guard Check for cfg.

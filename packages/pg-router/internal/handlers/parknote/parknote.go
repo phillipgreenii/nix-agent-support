@@ -104,6 +104,9 @@ type Input struct {
 type Work struct {
 	Path   string // "" for a branch with no worktree
 	Branch string // "" for a detached worktree
+	// Dir is the checkout whose listing or lease reported this work; git
+	// commands about a branch with no worktree run there.
+	Dir string
 	// Ahead is the commit count ahead of the primary branch; AheadKnown is
 	// false when it could not be determined.
 	Ahead      int
@@ -315,7 +318,7 @@ func leasedWorktrees(ctx context.Context, run cmdrun.Runner, bead string) []stri
 }
 
 func measure(ctx context.Context, g Git, dir, primary, path, branch string) Work {
-	w := Work{Path: path, Branch: branch, Dirty: "unknown"}
+	w := Work{Path: path, Branch: branch, Dir: dir, Dirty: "unknown"}
 	if branch != "" && primary != "" {
 		out, err := gitOut(ctx, g, dir, "rev-list", "--count", primary+".."+branch)
 		if err == nil {

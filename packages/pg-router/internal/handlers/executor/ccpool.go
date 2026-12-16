@@ -77,6 +77,14 @@ type ccpoolRun struct {
 	waitErr      error
 	outcomeDone  bool
 
+	// How the wait's winning completion happened (settle in waitDone):
+	// completed is the kind (NotDone until a completion won), lastObs the bead
+	// read it was decided on, handback the hand-back record when the worker
+	// handed the bead back (handback.go, INV-CCH-43).
+	completed complete.Kind
+	lastObs   *complete.Observation
+	handback  *handbackRecord
+
 	// The lease ownership of this dispatch (lease.go): ownerID is its dispatch id,
 	// generation the generation it owns (0 until launch or takeover wrote it,
 	// read by the refresh goroutine), supervisors what the takeover reported.
@@ -104,6 +112,11 @@ func (r *ccpoolRun) recordOutcome(d DispatchContext, runErr error) {
 	cause := runErr
 	if r.finished {
 		cause = r.waitErr
+	}
+	if cause == nil && r.handback != nil {
+		// A hand-back is not a completion: its record names why (INV-CCH-43).
+		emitDispatchEndWith(r.deps.Log, d, r.startSession, OutcomeHandedBack, handbackFields(r.handback))
+		return
 	}
 	if outcome, ok := dispatchEndOutcome(cause); ok {
 		emitDispatchEnd(r.deps.Log, d, r.startSession, outcome)
@@ -716,7 +729,7 @@ func (r *ccpoolRun) waitFailureResult(cc *roles.CCPoolConfig, beadID string, err
 			return participant.Report{}
 		}
 		res := failureAction(participant.Unclaimed, beadID)
-		if (cc.OnFailure == roles.AddHuman || cc.OnFailure == roles.Escalate) && (sd == nil || !sd.exempt) {
+		if (cc.OnFailure == roles.AddHuman || cc.OnFailure == roles.Escalate) && (sd == nil || (!sd.exempt && !sd.noStrike)) {
 			res.Actions = append([]participant.Action{{Verb: participant.Escalated, Refs: res.Actions[0].Refs}}, res.Actions...)
 		}
 		return res
@@ -780,6 +793,7 @@ func (r *ccpoolRun) finishWait(ctx context.Context, cc *roles.CCPoolConfig, d Di
 	}
 	r.finished, r.waitErr = true, werr
 	r.recordDispatchFailure(d, name, werr)
+	r.reportOrigin(d, werr) // INV-CCH-10: a git-auth end holds the origin, a clean one resets it
 	// The settled session is closed BEFORE the worktree is removed, so its own idle
 	// process is gone when the process-working-directory guard looks (INV-CCH-15,
 	// INV-CCH-17); the quiet verdict computed by the first step is passed on.
@@ -817,14 +831,24 @@ func (r *ccpoolRun) finishWait(ctx context.Context, cc *roles.CCPoolConfig, d Di
 		}
 		// A successful completion resets the eviction strike counter so
 		// escalateEviction's two-strike count stays CONSECUTIVE, not lifetime
-		// (as the other consecutive-strike labels reset on success).
+		// (as the other consecutive-strike labels reset on success). A hand-back
+		// is not a success: it leaves the strike in place (INV-CCH-43).
 		// Best-effort.
-		_ = beads.RemoveLabel(ctx, r.deps.BD, d.Item.ID, "pool-evicted")
+		if r.completed != complete.HandedBack {
+			_ = beads.RemoveLabel(ctx, r.deps.BD, d.Item.ID, "pool-evicted")
+		}
+		// A close clears the no-progress hand-back strikes; a hand-back keeps them.
+		if r.completed == complete.Closed {
+			r.resetHandbacksOnClose(ctx, d.Item.ID)
+		}
 		// The budget-stop record is cleared only once the bead is CLOSED; a
 		// reopened bead keeps its history (pg2-6akgz).
 		if cc.BudgetStopEscalateAfter > 0 {
 			_ = beads.ClearBudgetStops(ctx, r.deps.BD, d.Item.ID)
 		}
+	}
+	if werr == nil && r.handback != nil {
+		return handbackReport(r.handback, d.Item.ID), nil
 	}
 	return r.waitFailureResult(cc, d.Item.ID, werr), werr
 }
@@ -1699,6 +1723,10 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	// only the !active branch below passes true: INV-CCH-28). It also returns the
 	// observation and whether the read succeeded, for the latch and the
 	// end-of-session classification.
+	var (
+		kind    complete.Kind        // how the latest check found the bead completed
+		doneObs complete.Observation // the bead read of the latest check
+	)
 	check := func(ended bool) (bool, complete.Observation, bool) {
 		iss, err := beads.ShowObj(ctx, r.deps.BD, d.Item.ID)
 		obs := complete.Observation{Status: iss.Status, Labels: iss.Labels, Comments: iss.CommentCount, Assignee: iss.Assignee}
@@ -1706,7 +1734,26 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 			obs.FutureDefer = iss.DeferredUntilAfter(r.deps.clock())
 			obs.Blocked = iss.HasOpenBlocker()
 		}
-		return tr.Done(completion, obs, err == nil, ended), obs, err == nil
+		kind = tr.DoneKind(completion, obs, err == nil, ended)
+		doneObs = obs
+		return kind != complete.NotDone, obs, err == nil
+	}
+	// settle records this loop's winning completion: how the bead completed for
+	// finishWait (a close clears the hand-back strikes, a hand-back does not
+	// clear pool-evicted), and counts a hand-back (processHandback) BEFORE the
+	// wait returns, while the session and its work branch still exist. It is
+	// called only by the loop that owns the terminal outcome.
+	settle := func() {
+		k := kind
+		if k == complete.HandedBack && completion != roles.CloseOrHandback {
+			// Only a close-or-handback role's hand-back is counted (INV-CCH-43);
+			// a drain or triage release keeps its own semantics.
+			k = complete.Other
+		}
+		r.completed, r.lastObs = k, &doneObs
+		if k == complete.HandedBack {
+			r.processHandback(ctx, d, name)
+		}
 	}
 	// While the session row is active the bead is re-read at most every
 	// showWindow (30 s at the default poll; a completion may lag by that much); a
@@ -1756,6 +1803,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 		}
 		if done {
 			if won() {
+				settle()
 				return nil
 			}
 			return lose()
@@ -1787,6 +1835,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 			// re-check-after-death: the bead may have closed as the session ended.
 			if done, _, _ = check(true); done {
 				if won() {
+					settle()
 					return nil
 				}
 				return lose()
@@ -1809,6 +1858,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 			done, obs, ok := check(true)
 			if done {
 				if won() {
+					settle()
 					return nil
 				}
 				return lose()
@@ -1882,6 +1932,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 			// final status check after the deadline.
 			if done, _, _ = check(false); done {
 				if won() {
+					settle()
 					return nil
 				}
 				return lose()
@@ -1952,8 +2003,12 @@ func (r *ccpoolRun) fail(ctx context.Context, d DispatchContext, reason string) 
 func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reason string) error {
 	sig := r.captureSignature()
 	exempt := deathExempt(sig.Signature)
+	// A death that names git-auth counts no bead strike (the claim is released,
+	// no human or escalation is added) and holds the origin instead
+	// (INV-CCH-10); unlike a limit it keeps its own failure text and reason.
+	gitAuth := sig.Signature == failsig.GitAuth
 	action := d.Role.CCPool.OnFailure
-	if exempt {
+	if exempt || gitAuth {
 		action = roles.Unclaim
 	}
 	note := ""
@@ -1964,7 +2019,7 @@ func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reaso
 	if derr != nil {
 		r.deathReleaseFailed(d, name, derr)
 	}
-	return &sessionDied{beadID: d.Item.ID, reason: reason, releaseErr: derr, exempt: exempt, signature: sig.Signature, cause: r.exitCause(sig.Signature)}
+	return &sessionDied{beadID: d.Item.ID, reason: reason, releaseErr: derr, exempt: exempt, noStrike: gitAuth, signature: sig.Signature, cause: r.exitCause(sig.Signature)}
 }
 
 // exitCause renders the exit facts the handler observed as one short string for
@@ -2037,7 +2092,10 @@ type sessionDied struct {
 	// exempt is true when the death was caused by a usage or spend limit or an
 	// API outage (failDead): no human label was added whatever the role's
 	// on_failure, and the error text carries UsageLimitEndSentinel.
-	exempt    bool
+	exempt bool
+	// noStrike is true for a git-auth death: the claim was released with no human
+	// or escalation added, and the error text is unchanged.
+	noStrike  bool
 	signature failsig.Signature
 	// cause is the exit facts (exitCause), appended to the failure text of a
 	// non-exempt death; the text keeps its "<bead>: <reason>" prefix.

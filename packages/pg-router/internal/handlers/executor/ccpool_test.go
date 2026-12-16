@@ -621,8 +621,14 @@ func TestWaitDone_reopenRacesDeath_recognizedAsHandback(t *testing.T) {
 	if dtest.HasUpdate(bd, "update zr-rv --add-label human") {
 		t.Errorf("must NOT spuriously add-human on a legitimate reopen; updates=%v", bd.Updates)
 	}
-	if len(bd.Updates) != 0 {
-		t.Errorf("a recognized handback is not waitDone's mutation to make (the reopener already made it); updates=%v", bd.Updates)
+	// The reopener already made the release; the one write left is the handler's
+	// own first hand-back stamp (INV-CCH-43): metadata only, no label, no strike,
+	// no escalation, no release.
+	for _, u := range bd.Updates {
+		if !strings.Contains(u, "--set-metadata handback_head=") || strings.Contains(u, "--add-label") ||
+			strings.Contains(u, "--assignee") || strings.Contains(u, "--status") {
+			t.Errorf("a recognized handback writes only the first-hand-back stamp; updates=%v", bd.Updates)
+		}
 	}
 }
 

@@ -114,6 +114,15 @@ const (
 	SessionIdle    Signature = "session-idle"    // turn ended; bead not completed
 	SessionGone    Signature = "session-gone"    // pane dead or row absent
 
+	// The hand-back family: a worker's own stated reason for handing a bead
+	// back, read from the first line of its hand-back comment by
+	// [ClassifyHandback]. No row of the failure table yields them: the worker,
+	// not an error text, names the cause. A hand-back whose reason is git-auth
+	// is [GitAuth].
+	PermissionDenied Signature = "permission-denied" // the worker lacks a permission it needs
+	NeedsPerson      Signature = "needs-person"      // a person must decide or act
+	Transient        Signature = "transient"         // a passing fault; the next attempt may succeed
+
 	// LaunchFailed is the signature of a pre-ready launch failure (a pre-accept
 	// decline, reason launch-failed, kind fault). No text row yields it: the
 	// executor assigns it directly, because the failure happens before any
@@ -126,6 +135,7 @@ var signatures = []Signature{
 	GitAuth, GitNetwork, MountOrPath, Budget, IndexLock,
 	APITransient, APIRateLimit, APIAuth, ContextLimit,
 	SessionErrored, SessionIdle, SessionGone,
+	PermissionDenied, NeedsPerson, Transient,
 	LaunchFailed,
 	Unknown,
 }

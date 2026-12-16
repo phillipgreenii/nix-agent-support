@@ -81,6 +81,11 @@ var (
 		string(failsig.SessionErrored): "ccpool session exit",
 		string(failsig.SessionIdle):    "ccpool session exit",
 		string(failsig.SessionGone):    "ccpool session exit",
+		// A worker's own stated reason for handing a bead back (ClassifyHandback);
+		// a command role has no hand-back.
+		string(failsig.PermissionDenied): "ccpool worker hand-back",
+		string(failsig.NeedsPerson):      "ccpool worker hand-back",
+		string(failsig.Transient):        "ccpool worker hand-back",
 	}
 )
 

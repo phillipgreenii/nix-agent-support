@@ -6,11 +6,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
+	"github.com/phillipgreenii/pg-router/internal/handlers/originprobe"
+	"github.com/phillipgreenii/pg-router/internal/handlers/rolefile"
 
 	"github.com/phillipgreenii/pg-router/api/participant"
 	"github.com/phillipgreenii/pg-router/internal/handlers/config"
@@ -181,6 +184,71 @@ func TestOrigin_statusGoldenAndKillSwitch(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(stateDir, "origin-state", "git.example.test__o__a.disable")); err == nil {
 		t.Fatal("kill-switch file must be removed by unignore")
+	}
+}
+
+// A session-reported git-auth hold declines a dispatch with origin-unavailable
+// (so the existing alert covers it) even though the handler's own probe would
+// pass, and `origin clear-hold` lifts it (INV-CCH-10).
+func TestOrigin_sessionReportedHoldGatesAndClearHoldLiftsIt(t *testing.T) {
+	// A real repository so the probe would be ok: it has a remote of its own.
+	remote := t.TempDir()
+	repo := t.TempDir()
+	for _, args := range [][]string{{"init", "-q", "--bare", remote}, {"init", "-q", "-b", "main", repo}, {"-C", repo, "remote", "add", "origin", remote}} {
+		if out, err := exec.CommandContext(context.Background(), "git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	cfgPath, stateDir, calls := originFixture(t, repo)
+
+	r := workerWithIsolation(t, `{}`)
+	if _, out := dispatchWith(t, r.name, r.cfg, cfgPath, dtest.DefaultEvent); strings.Contains(out, "origin-unavailable") {
+		t.Fatalf("no hold and an ok probe: must not decline: %s", out)
+	}
+
+	cfg, err := rolefile.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	originprobe.New(cfg.OriginProbe).ReportGitAuth(repo, "HANDBACK reason=git-auth: push failed")
+	if _, err := os.Stat(filepath.Join(stateDir, "origin-state", "git.example.test__o__a.hold.json")); err != nil {
+		t.Fatalf("hold file not written: %v", err)
+	}
+
+	before := len(calls.Calls())
+	code, out := dispatchWith(t, r.name, r.cfg, cfgPath, dtest.DefaultEvent)
+	if code != participant.ExitBusy || decodeReply(t, out)["reason"] != "origin-unavailable" {
+		t.Fatalf("a held origin must decline origin-unavailable; exit=%d out=%q", code, out)
+	}
+	if after := len(calls.Calls()); after != before {
+		t.Errorf("a decline must make no bd/ccpool call; %d new", after-before)
+	}
+
+	var sout, serr bytes.Buffer
+	if code := testWiring().runOriginTo([]string{"status", "--config", cfgPath}, &sout, &serr); code != participant.ExitOK {
+		t.Fatalf("status exit = %d stderr=%s", code, serr.String())
+	}
+	if !strings.Contains(sout.String(), "HOLD git.example.test/o/a level=1 active=true") {
+		t.Fatalf("status must list the hold:\n%s", sout.String())
+	}
+
+	sout.Reset()
+	if code := testWiring().runOriginTo([]string{"clear-hold", "--config", cfgPath, "git.example.test/o/a"}, &sout, &serr); code != participant.ExitOK {
+		t.Fatalf("clear-hold exit = %d stderr=%s", code, serr.String())
+	}
+	if _, err := os.Stat(filepath.Join(stateDir, "origin-state", "git.example.test__o__a.hold.json")); err == nil {
+		t.Fatal("clear-hold must remove the hold file")
+	}
+	if _, out := dispatchWith(t, r.name, r.cfg, cfgPath, dtest.DefaultEvent); strings.Contains(out, "origin-unavailable") {
+		t.Fatalf("cleared by hand: must not decline: %s", out)
+	}
+	for name, args := range map[string][]string{
+		"no key":    {"clear-hold", "--config", cfgPath},
+		"unwatched": {"clear-hold", "--config", cfgPath, "git.example.test/o/nope"},
+	} {
+		if code := testWiring().runOriginTo(args, &sout, &serr); code != participant.ExitUsage {
+			t.Errorf("clear-hold %s: exit = %d, want ExitUsage", name, code)
+		}
 	}
 }
 
