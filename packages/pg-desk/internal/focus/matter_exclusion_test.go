@@ -11,8 +11,12 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
 
+// meMatter is the key of the fixture's matter.
+var meMatter = Key{store.EntityTypeMatter, "1"}
+
 // meFixture is a focus fixture with a PR, a planable bead working it, and,
-// when withMatter, open matter 1 including both.
+// when withMatter, open matter 1 including both and the bead's derived source
+// link to the matter (so the load's link read is exercised too).
 func meFixture(t *testing.T, withMatter bool) (*fixture, Key, Key) {
 	t.Helper()
 	f := newFixture(t)
@@ -29,6 +33,7 @@ func meFixture(t *testing.T, withMatter bool) (*fixture, Key, Key) {
 			t.Fatal(err)
 		}
 		f.st.SeedMatterForTest(t, testRepo, 1, b, true, fixtureAt, matter.LinkRows(m)...)
+		f.link(bead, meMatter, "source")
 	}
 	return f, pr, bead
 }
@@ -36,6 +41,10 @@ func meFixture(t *testing.T, withMatter bool) (*fixture, Key, Key) {
 // INV-MATTER-22: the focus rank's load (entities, interpretations,
 // annotations and links) and `select --repair`'s candidate list are the same
 // with a matter in the store as without one.
+//
+// All three rows are negative controls: Load and LoadForHealth fail without
+// the entity listing default or the link listing default, and Repair fails
+// without ListEntityFlow's default (it takes every annotated row of any type).
 func TestWalksSkipMatter(t *testing.T) {
 	walks := []struct {
 		name string
@@ -58,6 +67,11 @@ func TestWalksSkipMatter(t *testing.T) {
 		{"Repair (focus select --repair)", func(t *testing.T, withMatter bool) string {
 			f, pr, _ := meFixture(t, withMatter)
 			lockRows(t, f, "2026-10-09", pr)
+			if withMatter {
+				// A focus_selected annotation would make the matter a
+				// candidate, were the listing to return it.
+				setFocusAnnotation(t, f, meMatter, "2026-10-09")
+			}
 			res, err := Repair(context.Background(), lockDeps(t, f), true)
 			return fmt.Sprintf("%+v %v", res, err)
 		}},

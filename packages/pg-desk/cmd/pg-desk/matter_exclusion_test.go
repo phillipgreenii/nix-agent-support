@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/matter"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
@@ -54,6 +53,10 @@ var meMembers = []matter.Target{{Type: "issue", ID: "bd-1"}, {Type: "issue", ID:
 // INV-MATTER-22: each walk of the command layer that reads the entity table
 // gives the same output and effects with a matter in the store as without
 // one. A walk that takes an entity type is handed the type matter too.
+//
+// Negative controls: typedOpenList with type matter, focusProbeEntity. The
+// other rows are regression guards (each type-filters to issue or pr, or reads
+// interpretations only, before a matter could reach it).
 func TestWalksSkipMatter(t *testing.T) {
 	ctx := context.Background()
 	cfg := openTestConfig("o/r")
@@ -156,5 +159,3 @@ func TestShowRefreshSkipsMatter(t *testing.T) {
 		t.Errorf("matter after refresh = %+v found=%v err=%v; want version 1, never hydrated", m, found, err)
 	}
 }
-
-var _ = config.Config{}

@@ -55,6 +55,10 @@ func TestAttentionSkipsMatter(t *testing.T) {
 // and joins no group through a link with a matter end: two PRs included by
 // one matter, with their own Jira and work links, group exactly as with no
 // matter in the store.
+//
+// Negative control through the projection (without the listing default the
+// matter gets a trace); the grouping half is a regression guard, since a group
+// key reads only jira and work links to an issue.
 func TestWalksSkipMatter(t *testing.T) {
 	run := func(withMatter bool) Result {
 		st := store.OpenNewSchemaForTest(t)

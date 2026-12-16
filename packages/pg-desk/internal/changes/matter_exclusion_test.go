@@ -79,6 +79,11 @@ type meWalk struct {
 // the same output and effects with a matter in the store as without one.
 // Where a walk takes an entity type, it is handed the type matter itself, the
 // strongest case: even a walk asked for that type finds no matter row.
+//
+// Negative controls (fail without the listing default): diffListed, sweep,
+// reconcileLocal, resetReplay. Regression guards (the walk type-filters to
+// issue or skips a NULL backend before a matter could count): unflaggedInstance,
+// recordListedUnflagged, OwningEntityIDs, OrphanEntities.
 func TestWalksSkipMatter(t *testing.T) {
 	walks := []meWalk{
 		{"diffListed (the issue poll's listing diff)", func(t *testing.T, withMatter bool) string {

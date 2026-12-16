@@ -27,6 +27,9 @@ func meSeedMatter(t *testing.T, st *store.Store, members ...matter.Target) {
 
 // INV-MATTER-22: the pull-request dependency index and the issue dependents
 // index are the same with a matter in the store as without one.
+//
+// Both rows are regression guards: each index type-filters (pr, issue) before
+// a matter could reach it.
 func TestWalksSkipMatter(t *testing.T) {
 	walks := []struct {
 		name string
