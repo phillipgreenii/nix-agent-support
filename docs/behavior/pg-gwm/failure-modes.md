@@ -121,7 +121,10 @@ Extensions:
   `create-timeout`, default 30 minutes, which bounds a clean or a removal and holds the creation slot, which on a large tree outlast `git-timeout` and, killed, leave a
   half-deleted tree), in an environment that ignores any inherited variable redirecting git to
   another repository, and MUST be cancelled with SIGTERM, then SIGKILL only if git has not exited after
-  a 30-second grace, because a killed git leaves a lock behind and a git that had to be killed leaves
+  a 30-second grace, because a killed git leaves a lock behind: after a SIGKILL the manager MUST remove the
+  index and HEAD lock files of the worktree it holds that did not exist when that git started, MUST NOT
+  remove any lock in the main checkout's git directory, and MUST count every git timeout and every
+  SIGKILL per repository and record each SIGKILL as an event; a git that had to be killed leaves
   its worktree broken. A zero-byte git index lock older than `index-lock-stale-after` (default 10 minutes)
   MUST be removed before any check of that worktree for unsaved work that can change it (a dry run
   changes nothing and removes no lock), and only while the manager holds that worktree; a younger or
@@ -161,7 +164,8 @@ Extensions:
   started. _(Operator ruling, Phillip, 2026-11-14: "yes".)_
 - **`INV-GWM-33`** <!-- uuid: 9d1cadda-27a6-4acc-9c9e-76a1d62a15c9 --> — The manager MUST emit, per
   repository: managed worktrees by status; the age of the oldest `lease-expired` lease; the age of the
-  oldest lease with no expiry; worktrees removed and kept by reap; preserved branches; `broken`
+  oldest lease with no expiry; worktrees removed and kept by reap; git calls ended by a timeout or by the caller's context, and git
+  calls that had to be killed; preserved branches; `broken`
   worktrees; refusals by error name; the time a lease takes (split into wait, creation and switch); and
   the age of the last reaper run. It MUST have alerts for `broken` worktrees persisting, a reaper run
   older than three reaper intervals, and `max-reached` refusals above a configured rate. The rate is a

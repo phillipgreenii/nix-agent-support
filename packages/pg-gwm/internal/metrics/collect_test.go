@@ -239,3 +239,18 @@ func TestFloorSeries(t *testing.T) {
 	}
 	want(t, f.scrape(), fmt.Sprintf("pg_gwm_free_space_floor_bytes{repo=%q} 12345", f.rp.Label))
 }
+
+func TestCollectGitKills(t *testing.T) {
+	f := newFixture(t)
+	c := state.Counters{Path: f.c.CountersPath}
+	c.GitCancel(t.Context(), f.rp.Label)
+	c.GitCancel(t.Context(), f.rp.Label)
+	c.GitKill(t.Context(), f.rp.Label)
+	out := f.scrape()
+	l := fmt.Sprintf("repo=%q", f.rp.Label)
+	want(
+		t, out,
+		fmt.Sprintf("pg_gwm_git_cancels_total{%s} 2", l),
+		fmt.Sprintf("pg_gwm_git_kills_total{%s} 1", l),
+	)
+}

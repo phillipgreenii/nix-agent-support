@@ -438,6 +438,38 @@ func (w *Worktree) RemoveStaleIndexLock(dir string, olderThan time.Duration) (bo
 	return true, nil
 }
 
+// KillLockPaths returns the per-worktree lock files (index.lock and HEAD.lock
+// in dir's own git directory) a git run as git -C dir args may leave behind
+// when killed, or nil when args is not a command that takes such a lock. The
+// command is the first argument after the leading global options (each -c
+// <k=v> pair and any other --prefixed option).
+func KillLockPaths(dir string, args []string) []string {
+	cmd := ""
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "-c":
+			i++
+		case strings.HasPrefix(a, "--"):
+		default:
+			cmd = a
+		}
+		if cmd != "" {
+			break
+		}
+	}
+	switch cmd {
+	case "add", "commit", "switch", "checkout", "reset", "stash", "update-ref":
+	default:
+		return nil
+	}
+	gd, err := worktreeGitDir(dir)
+	if err != nil {
+		return nil
+	}
+	return []string{filepath.Join(gd, "index.lock"), filepath.Join(gd, "HEAD.lock")}
+}
+
 // RemovePrivateHooks deletes dir's private pg-hooks bundle, the pg-hooks
 // directory inside its own git directory, and reports whether one existed.
 func (w *Worktree) RemovePrivateHooks(dir string) (bool, error) {

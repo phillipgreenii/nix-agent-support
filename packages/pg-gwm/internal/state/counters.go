@@ -29,6 +29,10 @@ type RepoCounters struct {
 	ReapRemoved int64                 `json:"reap_removed"`
 	ReapKept    int64                 `json:"reap_kept"`
 	LeasePhases map[string]*Histogram `json:"lease_phases"` // wait, create, switch
+	// GitCancels counts git calls ended by their own timeout or by the
+	// caller's context; GitKills counts those pg-gwm had to SIGKILL.
+	GitCancels int64 `json:"git_cancels"`
+	GitKills   int64 `json:"git_kills"`
 }
 
 // Snapshot is the content of counters.json, keyed by repo label.
@@ -107,6 +111,16 @@ func (c Counters) Reaped(ctx context.Context, label string, removed, kept int) {
 		rc.ReapRemoved += int64(removed)
 		rc.ReapKept += int64(kept)
 	})
+}
+
+// GitCancel counts one git call ended by its timeout or the caller's context.
+func (c Counters) GitCancel(ctx context.Context, label string) {
+	c.update(ctx, label, func(rc *RepoCounters) { rc.GitCancels++ })
+}
+
+// GitKill counts one git call that had to be SIGKILLed.
+func (c Counters) GitKill(ctx context.Context, label string) {
+	c.update(ctx, label, func(rc *RepoCounters) { rc.GitKills++ })
 }
 
 // LeasePhase records one observation of phase ("wait", "create" or "switch").

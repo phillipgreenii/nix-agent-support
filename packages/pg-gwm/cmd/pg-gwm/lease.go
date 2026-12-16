@@ -48,15 +48,18 @@ func (a *app) buildManager(r repo.Repo, file config.File) *manager.Manager {
 	cfg := file.For(r)
 	store := state.Open(r.CommonDir)
 	store.Retention = cfg.TombstoneRetention
-	return &manager.Manager{
+	m := &manager.Manager{
 		Repo:     r,
 		Cfg:      cfg,
 		Store:    store,
-		Prov:     provision.NewWorktree(r.Main, a.git, cfg.GitTimeout.D, cfg.CreateTimeout.D).WithCreateGitTimeout(cfg.CreateGitTimeout.D),
-		Git:      a.git,
 		Registry: state.Registry{Path: state.RegistryPath()},
 		Counters: state.Counters{Path: state.CountersPath()},
 	}
+	// One hooked copy of the git client serves the manager and its
+	// provisioner, so a SIGKILLed git is cleaned up and counted wherever it ran.
+	m.Git = m.WithGitHooks(a.git)
+	m.Prov = provision.NewWorktree(r.Main, m.Git, cfg.GitTimeout.D, cfg.CreateTimeout.D).WithCreateGitTimeout(cfg.CreateGitTimeout.D)
+	return m
 }
 
 // cmdContext is cancelled by SIGINT and SIGTERM.

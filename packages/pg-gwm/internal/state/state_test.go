@@ -500,3 +500,17 @@ func TestUpdateRepoReapLeavesRunFields(t *testing.T) {
 		t.Errorf("repos = %+v", got.Repos)
 	}
 }
+
+func TestCountersGitCancelsAndKills(t *testing.T) {
+	c := Counters{Path: filepath.Join(t.TempDir(), "counters.json")}
+	c.GitCancel(t.Context(), "app-abc123")
+	c.GitCancel(t.Context(), "app-abc123")
+	c.GitKill(t.Context(), "app-abc123")
+	snap, err := c.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := snap.Repos["app-abc123"]; a.GitCancels != 2 || a.GitKills != 1 {
+		t.Fatalf("counters = %+v", a)
+	}
+}

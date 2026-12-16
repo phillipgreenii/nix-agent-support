@@ -93,3 +93,85 @@ func TestExecFailureShapes(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// killedGit is a Git whose fake run creates <dir>/index.lock (when create is
+// set) and answers res, with KillLocks naming index.lock and HEAD.lock.
+func killedGit(t *testing.T, create bool, res cmdrun.Result) (g gitrun.Git, dir string, removed *[][]string, timeouts *int) {
+	t.Helper()
+	dir = t.TempDir()
+	fake := cmdruntest.New(t)
+	fake.On(cmdruntest.Any).Respond(func(cmdrun.Call) cmdrun.Result {
+		if create {
+			if err := os.WriteFile(dir+"/index.lock", nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return res
+	})
+	removed, timeouts = new([][]string), new(int)
+	g = gitrun.Git{
+		Run:       fake.Runner(),
+		KillLocks: func(string, []string) []string { return []string{dir + "/index.lock", dir + "/HEAD.lock"} },
+		OnKill:    func(_ string, _ []string, r []string) { *removed = append(*removed, r) },
+		OnTimeout: func(string, []string) { *timeouts++ },
+	}
+	return g, dir, removed, timeouts
+}
+
+func exists(p string) bool { _, err := os.Lstat(p); return err == nil }
+
+func TestExecKilledRemovesNewLocks(t *testing.T) {
+	g, dir, removed, _ := killedGit(t, true, cmdrun.Result{Code: -1, Signal: "killed", TimedOut: true, CtxErr: context.DeadlineExceeded})
+	_, err := g.Exec(context.Background(), dir, time.Second, "add", "-A")
+	if !errors.Is(err, gitrun.ErrTimedOut) || !errors.Is(err, gitrun.ErrKilled) {
+		t.Fatalf("err = %v", err)
+	}
+	if exists(dir + "/index.lock") {
+		t.Fatal("index.lock survived the kill")
+	}
+	if len(*removed) != 1 || !slices.Equal((*removed)[0], []string{dir + "/index.lock"}) {
+		t.Fatalf("removed = %v", *removed)
+	}
+}
+
+func TestExecKilledKeepsPreexistingLock(t *testing.T) {
+	g, dir, removed, _ := killedGit(t, false, cmdrun.Result{Code: -1, Signal: "killed", TimedOut: true})
+	if err := os.WriteFile(dir+"/index.lock", nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := g.Exec(context.Background(), dir, time.Second, "add", "-A")
+	if !errors.Is(err, gitrun.ErrKilled) {
+		t.Fatalf("err = %v", err)
+	}
+	if !exists(dir + "/index.lock") {
+		t.Fatal("a lock that predates the call was removed")
+	}
+	if len(*removed) != 1 || len((*removed)[0]) != 0 {
+		t.Fatalf("removed = %v", *removed)
+	}
+}
+
+func TestExecTerminatedRemovesNothing(t *testing.T) {
+	g, dir, removed, timeouts := killedGit(t, true, cmdrun.Result{Code: -1, Signal: "terminated", TimedOut: true})
+	_, err := g.Exec(context.Background(), dir, time.Second, "add", "-A")
+	if !errors.Is(err, gitrun.ErrTimedOut) || errors.Is(err, gitrun.ErrKilled) {
+		t.Fatalf("err = %v", err)
+	}
+	if !exists(dir + "/index.lock") {
+		t.Fatal("a lock was removed after SIGTERM")
+	}
+	if len(*removed) != 0 || *timeouts != 1 {
+		t.Fatalf("OnKill calls = %d, OnTimeout calls = %d", len(*removed), *timeouts)
+	}
+}
+
+func TestExecKilledAfterCallerCancelKeepsCtxError(t *testing.T) {
+	g, dir, _, timeouts := killedGit(t, true, cmdrun.Result{Code: -1, Signal: "killed", CtxErr: context.DeadlineExceeded})
+	_, err := g.Exec(context.Background(), dir, time.Hour, "add", "-A")
+	if !errors.Is(err, gitrun.ErrKilled) || !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, gitrun.ErrTimedOut) {
+		t.Fatalf("err = %v", err)
+	}
+	if exists(dir+"/index.lock") || *timeouts != 1 {
+		t.Fatalf("lock exists = %v, OnTimeout calls = %d", exists(dir+"/index.lock"), *timeouts)
+	}
+}

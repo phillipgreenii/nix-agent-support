@@ -194,6 +194,8 @@ func Render(s Snapshot) string {
 	}
 	counter("reap_removed_total", "Worktrees removed by reap.", func(c *state.RepoCounters) int64 { return c.ReapRemoved })
 	counter("reap_kept_total", "Worktrees reap kept.", func(c *state.RepoCounters) int64 { return c.ReapKept })
+	counter("git_cancels_total", "Git calls ended by their own timeout or by the caller's context, such as a reap deadline.", func(c *state.RepoCounters) int64 { return c.GitCancels })
+	counter("git_kills_total", "Git calls pg-gwm had to SIGKILL after the SIGTERM grace.", func(c *state.RepoCounters) int64 { return c.GitKills })
 
 	for _, r := range repos {
 		if r.Unreachable {
