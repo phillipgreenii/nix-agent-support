@@ -104,10 +104,67 @@ Checks: `test-hermes-matrix` (managed `.env` over a conflicting user `.env`, the
 and the Matrix cases of `test-hermes-hm-launchd`, `test-hermes-activation`, `test-hermes-policy-eval`
 and `test-hermes-enforce-policy`.
 
+### The apply-triggered init (`matrix.autoInit.enable`)
+
+With `matrix.enable` the init runs by itself after `pn workspace apply`, only when something changed;
+nothing runs on a timer. `matrix.autoInit.enable` (default: on with `matrix.enable`) gates it; off
+renders neither piece below.
+
+1. Home-manager activation renders `hermes-matrix-init-inputs.json` (homeserver URL, server name, user
+   names, room alias, label prefix, `dashboard.enable` and the store paths of the init scripts; no
+   secret) and hashes it. When the hash equals the one stored by the last successful run, and that run
+   was OK, it does nothing. Otherwise it kicks the one-shot launchd agent `hermes-matrix-init-apply`
+   with `launchctl kickstart` and returns. Every error in this step is ignored: the apply never waits
+   for the init and never fails because of it.
+2. The agent runs `hermes-matrix-apply-init` once (at login it exits silently when nothing changed).
+   It waits up to 120 seconds for Conduit, runs `hermes-matrix-init --check`, and on an incomplete
+   result repairs with `hermes-matrix-init --unattended` (and, for a non-admin account whose password
+   file is missing, `matrix-conduit-init --reset <name>`). With `dashboard.enable` it also runs
+   `hermes-dashboard-init-auth --check` and, when a credential file is missing, `--unattended`.
+3. It records the outcome in `~/.local/state/hermes-matrix-init/state.json` (0600; no secret: `status`,
+   `reasons`, the hash of the last successful run, `operator_login_pending`, the dashboard password
+   file's path) and logs one line to `~/.local/state/hermes-launchd/matrix-init-apply.log`:
+   `hermes-matrix-apply-init: RESULT incomplete=<0|1> reasons=... inputs_hash=... at=...`. A failed
+   run does not advance the stored hash, so the next apply retries it.
+4. It posts a macOS notification (fixed text, no secret, replaced by key) when the run is incomplete,
+   when it registered the admin (the operator login is pending) or when it generated the dashboard
+   password. The Grafana alert `hermes-matrix-init-incomplete` fires while the most recent RESULT line
+   says `incomplete=1`, however old, and clears when a later run logs `incomplete=0`.
+
+The unattended run registers the admin with a password it discards: nobody knows it until you run
+`matrix-conduit-init --reset <operator>` (below). The dashboard password is the opposite: a random
+password is written in plaintext to `dashboard-password` (mode 0600) next to the hash file, by default
+`~/.config/hermes-dashboard/dashboard-password`, and only that path is ever printed or logged. Any
+process of the same user, Hermes included, can read it; that is the accepted exposure. Hermes cannot
+run the init commands (deny list).
+
+### When Matrix or Hermes breaks
+
+Nothing re-checks on a timer, so recovery from drift that no apply caused (a wiped Conduit database
+without a config change, a revoked token) is these commands, in this order, prompted by the
+`hermes-matrix-init-incomplete`, `hermes-matrix-sync-stopped` and `hermes-matrix-platform-down` alerts:
+
+1. `hermes-matrix-init --check`: read-only; shows why the init is incomplete (one `reason=` line per
+   cause). Exit 0 healthy, 3 incomplete, 4 the homeserver is not answering.
+2. `hermes-matrix-init`: repairs. Registers missing accounts, mints the bot token, creates the room
+   and restarts the gateway. It prints the admin password once if it had to register the admin.
+3. `matrix-conduit-init --reset <admin>`: gets or resets the operator's login password (printed once;
+   run it once after the first deploy, when everything works). It needs a terminal, or
+   `--allow-non-tty`.
+4. Delete the access-token file (`accessTokenFile`), then run `hermes-matrix-init`: rotates the bot
+   token.
+5. `hermes-dashboard-init-auth --rotate`: resets the dashboard password (a new random password in
+   `dashboard-password`; the path is printed). It does not restart anything: run
+   `launchctl kickstart -k gui/$(id -u)/com.phillipg.hermes-dashboard` afterwards.
+
+Once the cause is fixed, run `pn workspace apply` so a later run logs `incomplete=0` and the alert
+clears.
+
 ### Bootstrap, token rotation and the operator's Element steps
 
-Run `hermes-matrix-init` after `pn workspace apply`; it runs `matrix-conduit-init` first (accounts) and
-continues only when that succeeds. Both are safe to re-run. It uses only the bot's credentials (and the
+`hermes-matrix-init` runs `matrix-conduit-init` first (accounts) and continues only when that succeeds.
+Both are safe to re-run. `pn workspace apply` runs the init for you (next section); run it by hand
+only to repair (see "When Matrix or Hermes breaks"). It uses only the bot's credentials (and the
 silent member's, once, to join): it keeps the access-token and device-id files while `whoami` accepts
 the token and reports the same device; otherwise it logs in as the bot, rewrites both files, then
 deletes the bot's other devices. It resolves `#hermes:<server name>`, creates the room when the alias is
@@ -141,8 +198,9 @@ gateway.
    client switch. Confirm the settings' current names in the installed Element version.
 4. Allow Element in macOS Notifications and turn on "Start automatically after system login".
 
-**New machine, fresh deploy or rebuilt database:** run `hermes-matrix-init`, then the Element steps.
-History is not kept (no backup yet).
+**New machine, fresh deploy or rebuilt database:** `pn workspace apply` runs the init (the inputs
+changed, or the last run did not succeed); then run `matrix-conduit-init --reset <operator>` once for
+the operator's login password and do the Element steps. History is not kept (no backup yet).
 
 The opt-in `integration-checks.matrix-conduit-bootstrap` runs the real script against a throwaway
 Conduit (two runs create one room, the invites and the join land, only the bot's device remains and the

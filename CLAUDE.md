@@ -414,7 +414,22 @@ when it is declared and enabled): the non-secret `MATRIX_*` settings go in the m
 `gateway-start.sh` (run whenever `dashboard.enable || matrix.enable`) exports the bot token, device id
 and room id from their 0600 files, logging one line and starting without Matrix when a file is missing.
 `policy.nix` pins `gateway.trust_env = false` and, with Matrix on, denies `matrix-conduit-init` and
-`hermes-matrix-init` as whole commands. Checks: `test-hermes-matrix`, `test-hermes-matrix-deny`.
+`hermes-matrix-init` and `hermes-matrix-apply-init` as whole commands. Checks: `test-hermes-matrix`,
+`test-hermes-matrix-deny`.
+
+The first-run init is apply-triggered, never periodic (`matrix.autoInit.enable`, default on with
+`matrix.enable`): an activation step compares the sha256 of the rendered, non-secret
+`hermes-matrix-init-inputs.json` with the last successful run's and, when it differs or the last run
+did not succeed, runs a non-blocking `launchctl kickstart` of the one-shot agent
+`hermes-matrix-init-apply` (errors ignored; the apply never waits or fails). The agent runs
+`hermes-matrix-apply-init` once: `hermes-matrix-init --check` (exit 0, 3 or 4), repair with
+`--unattended`, the dashboard step, a state file (`hermes-matrix-init/state.json`) and one `RESULT`
+line in `matrix-init-apply.log`, plus a `pg-osx-notify` post. `hermes-matrix-init --check` and
+`--unattended`, and `hermes-dashboard-init-auth --check`, `--unattended` (random password in the
+0600 `dashboard-password` file, path reported) and `--rotate`, are the flags it uses. The alert
+`hermes-matrix-init-incomplete` reads the last `RESULT` line over 7 days (last-result semantics). Its
+uid must be registered with `pg-router-probe` in the deployment repository. Recovery commands: the
+README section "When Matrix or Hermes breaks".
 
 Gateway cron jobs (`cron.jobs`, reconciled by name at activation through the real `hermes cron`
 CLI): the old monitoring loop (six wake-gated checks, the egress check, the weekly self-review and
@@ -450,7 +465,8 @@ Checks: `test-hermes-darwin-module`, `test-hermes-observability`, `test-hermes-a
 registration off, config a store file through `CONDUIT_CONFIG`. `serverName`, `users` (ordered, the
 first is the admin) and `wellKnownClient` have no site default. The start wrapper exports the
 registration token and the emergency password only while their 0600 files exist; `matrix-conduit-init`
-(accounts, `--reset <user>`) never puts a secret in argv. The first account registers WITHOUT
+(accounts, `--reset <user>`, `--check` read-only exit 0 or 3, `--unattended` discards the admin
+password, `--allow-non-tty` for an admin reset without a terminal) never puts a secret in argv. The first account registers WITHOUT
 `inhibit_login` (Conduit grants admin only on a logging-in registration) and its session is logged
 out at once. `darwin/modules/matrix-conduit` registers the raw log source (exact file) and the
 errors rule. Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
