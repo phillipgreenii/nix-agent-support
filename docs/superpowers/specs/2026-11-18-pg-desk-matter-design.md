@@ -1,6 +1,7 @@
 # pg-desk matter: the tracked thing that everything else links to
 
-Status: draft 3 (2026-12-15), awaiting operator approval. Draft 3 narrows draft 2 (2026-11-18) to
+Status: draft 3, approved by the operator 2026-12-16 with its author calls; decision recorded in
+ADR 0138. Draft 3 narrows draft 2 (2026-11-18) to
 the operator's 2026-12-15 rulings: a matter is a small record whose links live in the record
 itself; find-or-create and search are deferred. Its claims about `pg-desk` were re-checked against
 `main` on 2026-12-15. Package: `packages/pg-desk`. Public repo: no employer-specific names, hosts
@@ -318,8 +319,13 @@ store has no row) and `via`: empty for a direct member, else the one link that r
 direct first, then by type and id. The view also carries the facts (title, description, status,
 tags, external refs), counts, and the oldest member snapshot time as `as_of`.
 
+Members that are not stored are also listed as `not_stored[]` objects `{type, id, remedy}`, where
+`remedy` is the refresh command.
+
 The JSON form is a new contract, `pg-desk.matter/v1`, additive-only, with `contract` and `verb`.
-Every writing matter verb answers with the same document, so an agent needs no second call.
+Every writing matter verb answers with the same document plus `version` and `changes[]`, one
+`{ref, result}` per ref or field the call named, `result` being `added`, `already_present`,
+`removed` or `updated`, so an agent needs no second call to learn what happened.
 
 Human output, as a sketch:
 
@@ -344,15 +350,18 @@ not stored: issue ABC-77 (run pg-desk issue refresh ABC-77)
 `pg-desk matter list [--status open|closed|all] [--tag T ...] [--member <type>:<id>]
 [--parent <n>] [--json]` (`pg-desk.matter-list/v1`, default `--status open`) lists matters with
 id, title, status, tags, parent and member count. `--tag` given twice needs both. `--member`
-answers "which matters is this item in", counting direct and reached membership. `--parent`
-lists the children of a matter. `list` opens the store read-only. The typed `show` of a `pr`,
+answers "which matters is this item in", counting direct and reached membership; with `--member`
+the default status is `all`, because a closed matter that holds the item is the answer, not a
+reason to make a new one. `--parent` lists the children of a matter. `list` and `history` open
+the store read-only. The typed `show` of a `pr`,
 `issue` or `thread` lists, among its links, the matters it is a direct member of (an `includes`
 row or its own `source` link); `matter list --member` is the wider question.
 
 ### Changing a matter
 
-- `pg-desk matter create --title T [--description D] [--tag T ...] [--parent <n>]
-[--add <type>:<id> ...] [--ref <url>[=<label>] ...]`
+- `pg-desk matter create --title T [--description D] [--add-tag T ...] [--parent <n>]
+[--add <type>:<id> ...] [--add-ref <url>[=<label>] ...]` (the same flag names as `update`;
+  `--tag` and `--ref` are accepted as aliases)
 - `pg-desk matter update <n> [--title T] [--description D] [--add-tag T] [--remove-tag T]
 [--parent <n> | --no-parent] [--add-ref <url>[=<label>]] [--remove-ref <url>]`
 - `pg-desk matter add <n> <type>:<id> ...` and `pg-desk matter remove <n> <type>:<id> ...` (an
@@ -372,13 +381,16 @@ Rules:
   because the link is stored on one of them.
 - There is no delete. A matter created in error is closed with a reason.
 - A verb that takes several refs is all or nothing: one refused ref fails the whole call, names
-  every bad ref, and writes nothing (the id counter included).
+  every bad ref, and writes nothing (the id counter included). An already-present ref is not
+  refused: `add 17 <present> <new>` adds the new one, reports both in `changes[]` and exits 0;
+  `remove 17 <absent> <present>` exits 4 and removes nothing.
 - Every matter write (the verbs and `import`) holds one lock key shared by the whole `matter`
   group, `(primary repository, matter, *)`, for its whole transaction, because id allocation, the
   cycle check and the `related` rule read other matters, and an entity write's version
   compare-and-set covers only the row it writes. The lock uses the store's `Locker` in the
-  store's own directory, as `heartbeat_catchup.go` does, so two store handles share it. A lock
-  wait that times out exits 9 (busy) and writes nothing.
+  store's own directory, as `heartbeat_catchup.go` does, so two store handles share it. The wait
+  is the store's default lock timeout (5 s). A lock wait that times out exits 9 (busy) and writes
+  nothing; a caller MAY retry once.
 
 ### Export and import
 
@@ -386,7 +398,12 @@ Rules:
   header line (`contract` `pg-desk.matter-export/v1` and the counter; no timestamp) and one line
   per matter with its id, version and facts. Derived rows and history are not exported; the rows
   are rebuilt from the facts. The output is sorted by id with stable key order, so two exports of
-  the same store are byte-identical.
+  the same store are byte-identical. Export records, in `meta` (`matter.last_export_at`), the time
+  it took **before** reading the matters, so `status` can say how many matters changed since and a
+  write that lands during the export counts as changed. That one write makes export a writing
+  verb. If the file is complete but the stamp cannot be written (a damaged or read-only store
+  during a move-aside), export still exits 0, keeps the file, and prints one stderr line:
+  `export written; could not record its time: <error>`.
 - `pg-desk matter import FILE [--dry-run]` writes the matters into the store, keeping ids, in one
   transaction, after checking the whole file first:
   - A matter whose id is absent is inserted with its exported version and one change-log record of
@@ -407,11 +424,17 @@ Rules:
     writes nothing.
   - The counter (the last id issued) becomes the largest of its current value, the header's
     counter and the highest imported id.
-  - Derived rows are rewritten for every matter in the file, inserted or skipped, so an import also
-    repairs tampered rows. Links to items the store does not hold are kept (`known` false in the
-    read).
+  - Derived rows are rewritten for every matter in the file, inserted or skipped (a skipped matter
+    gets no version bump and no record), so an import also repairs tampered rows. Links to items
+    the store does not hold are kept (`known` false in the read).
+  - The answer is a new contract, `pg-desk.matter-import/v1`: `contract`, `verb`, `dry_run`,
+    `outcome` (`imported`, `nothing_to_do` or `failed`), `inserted[]` and `skipped[]` ids, and
+    `problems[]`, each `{line, id, field, code, msg}`. A conflict on an id names both versions
+    and the remedy `the store already holds a different matter <n>; import into an empty store`.
 - Import is the recovery step after a store move-aside: export before moving the store aside, then
-  import into the new one. The behavior doc's move-aside runbook gains that step.
+  import into the new one **before agents resume**, because a matter created in the empty store
+  first takes id 1 and makes the import conflict. The behavior doc's move-aside runbook gains
+  those steps, and `status` shows `matters: none, last id 0` on a store that has never held one.
 - Export is manual. If the store file is damaged so badly that it cannot be read, matters written
   since the last export are lost. A scheduled export is a deployment choice and outside this
   design.
@@ -450,13 +473,17 @@ annotations for matters.
 A skill loads only when invoked; beforehand an agent sees only its name and description. The
 operator will say "the retry thing" or a ticket key far more often than "matter". So:
 
-- **An always-on rule** (in `home/programs/agent-rules/pgii-agent-rules.md`) says: when the
-  operator refers to a piece of work (a matter, an idea, a problem, a PR, a ticket, an
-  agent-tracker issue, a thread) and `pg-desk` is available, invoke the matter skill before acting
-  on it.
+- **An always-on rule** (in `home/programs/agent-rules/pgii-agent-rules.md`) says: when
+  `pg-desk` is available and, in a session with the operator, the operator refers to a piece of
+  work (a matter, an idea, a problem, a PR, a ticket, an agent-tracker issue, a thread), or, in an
+  unattended run, the brief names a matter (`matter:<n>`), invoke the matter skill before acting
+  on it. If the skill finds no matter, the agent carries on without one; the check costs one
+  `matter list` call.
 - **The skill** has these rules:
-  1. Resolve what the operator named to a matter: by id; by item, with `matter list --member`; by
-     tag, with `matter list --tag`; or by title, reading `matter list`. If several fit, ask.
+  1. Resolve what the operator named to a matter: by id; by item, with `matter list --member`
+     (all statuses); by tag, with `matter list --tag`; or by title, reading
+     `matter list --status all`. If several fit, ask. A closed match is offered as "reopen this
+     one?" before a new matter is proposed.
   2. Read it with `matter show --json` and treat its members, refs and description as the scope
      of the conversation. Read a child or related matter only when the work touches it. Mention
      members that are not stored (offer `<type> refresh`).
@@ -464,7 +491,10 @@ operator will say "the retry thing" or a ticket key far more often than "matter"
      references, and create it once the operator agrees. Unattended: do not create a matter;
      report the gap.
   4. Add links as the work produces items: a new PR, issue or thread for the matter is added with
-     `matter add`; a bead filed for it carries `source_type` `matter` and the id. A link backed by
+     `matter add`; a bead filed for it carries the metadata `source_type=matter` and
+     `source_id=<n>` (`bd create --metadata` or `bd update --set-metadata`), and appears in the
+     matter after `pg-desk` next gathers it or after `pg-desk issue refresh <id>`, so the agent
+     does not also `matter add` it. A link backed by
      an explicit reference (the operator named it, or the item's own text names it) MAY be added
      without asking. A link found by similarity alone MUST NOT be added silently: attended, ask;
      unattended, list it in the report.
@@ -475,9 +505,20 @@ operator will say "the retry thing" or a ticket key far more often than "matter"
 
 ### Telemetry and logs
 
-The matter verbs emit nothing over OpenTelemetry or Prometheus and add no metric name. `status`
-counts matters in its entity total. `doctor` reports a matter whose derived rows disagree with its
-facts as a warning line naming the matter; the next write to it, or an import, rewrites them.
+The matter verbs emit nothing over OpenTelemetry or Prometheus and add no metric name, like every
+`pg-desk` CLI verb except `serve`; the set README's telemetry declaration says so. Their record is
+the change log.
+
+`status` and `doctor` share a `matter:` block:
+
+- `status` keeps matters in its `entities:` total and adds one line:
+  `matters: <open> open, <closed> closed, last id <n>, last import <time|never>, last export
+<time> (<k> changed since)` or `... last export never (<k> not exported)`, or
+  `matters: none, last id 0`.
+- `doctor` adds a `matter:` block in its gate and report model: a gate line for link-row
+  consistency (`ok (<n> matters)`, or `FAIL matter:<n> link rows disagree with its facts` with the
+  remedy `the next write to it, or an import, rewrites them`) and the `status` line as a report
+  line.
 
 ### Behavior docs and other files the change must touch
 
@@ -535,7 +576,7 @@ doc-conformance test checks its own.
 | Export and import        | each per-line problem (bad JSON, bad tag, unknown relation, two parents, a PR outside the primary repository) fails the whole import with 2; each cross-line problem (an id twice, `related` on the higher id or on both sides, a parent cycle) with 11; a missing matter target with 4; a file with several kinds exits with the first of 2, 4, 11; an import over a store with tampered rows rewrites them; export is sorted and byte-stable; export then import into an empty store reproduces matters, ids, versions, counter and derived rows, with one `matter_imported` record each; parent and related targets resolve in any file order; a re-import is a no-op; a conflict, a missing matter target or a parent cycle fails the whole import and writes nothing; `--dry-run` writes nothing |
 | History                  | matter records survive a prune that removes another type's old records                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Offline and read-only    | `show` and `list` run with a connector fake that fails the test if called, and leave the store file byte-identical                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| JSON contracts           | goldens for `pg-desk.matter/v1`, `pg-desk.matter-list/v1` and `pg-desk.matter-export/v1`, using allowlisted placeholder actors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| JSON contracts           | goldens for `pg-desk.matter/v1` (including `changes[]` and `not_stored[]`), `pg-desk.matter-list/v1`, `pg-desk.matter-export/v1` and `pg-desk.matter-import/v1`, and for `pg-desk.view/v1` with `known`, using allowlisted placeholder actors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 Negative controls, each a test that fails if the exclusion is dropped:
 
@@ -569,8 +610,9 @@ and invariant has a test that fails without it). Operator instruction, 2026-11-1
    creates, finds by exact title, or returns candidates without picking. Draft 2 of this file
    (in git history, commit "docs(specs): carry the recovered pg-desk matter design draft") holds a
    worked design. The skill's step 3 then runs search before proposing a new matter.
-2. **Plans select matters.** The day, week and sprint plans select matters under the 2026-10-20
-   rulings. It carries the ADR that supersedes the affected parts of ADR 0087 and the rewrite of
+2. **Plans select matters.** The day, week and sprint plans, the daily focus and tracking select
+   matters under the 2026-10-20 rulings (operator, 2026-12-16: "the dailying planning and focus
+   flow and tracking will use matters, but that is out of scope of this session"). It carries the ADR that supersedes the affected parts of ADR 0087 and the rewrite of
    the planning-horizons touch-point table.
 3. **More linkable kinds.** Notes (possibly a `pg-connector` backend), design docs, branches,
    sessions, and PRs in other repositories; each moves out of `external_refs` when it becomes an
