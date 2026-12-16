@@ -38,7 +38,8 @@ type Client struct {
 // "on" is load-bearing: HasSession is the one liveness signal most callers
 // trust, and "on" would make a cleanly exited session look live forever.
 //
-// The user's own tmux configuration is still read, as ccpool always has.
+// The user's tmux configuration and plugins are NOT read (-f /dev/null): a
+// plugin job running in the server would keep a sessionless server alive.
 func NewClient(socket string) *Client {
 	return newClient(socket, nil)
 }
@@ -48,7 +49,7 @@ func newClient(socket string, run cmdrun.Runner) *Client {
 	if err != nil {
 		bin = "tmux"
 	}
-	c := &Client{Socket: socket, x: xtmux.Client{Bin: bin, Socket: socket, UserConf: true, RemainOnExit: "failed"}}
+	c := &Client{Socket: socket, x: xtmux.Client{Bin: bin, Socket: socket, RemainOnExit: "failed"}}
 	if run != nil {
 		c.x.Run = run
 	}
@@ -72,6 +73,11 @@ func (c *Client) NewSession(name, cwd string, env map[string]string, argv []stri
 		kv = append(kv, k+"="+env[k])
 	}
 	return c.x.NewSession(context.Background(), name, cwd, kv, argv)
+}
+
+// PanePID returns the pid of the session's pane process.
+func (c *Client) PanePID(name string) (int, error) {
+	return c.x.PanePID(context.Background(), name)
 }
 
 // PaneStatus reports whether the session exists and, if so, how its pane's

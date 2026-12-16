@@ -21,6 +21,7 @@ var injectedMarkers = []string{
 	"CCPOOL_AUTONOMOUS",
 	"CCPOOL_EXTERNAL_ID",
 	"CCPOOL_POOL",
+	"GIT_OPTIONAL_LOCKS",
 }
 
 // launchAndWaitLiteralKeys returns the string-literal keys of every

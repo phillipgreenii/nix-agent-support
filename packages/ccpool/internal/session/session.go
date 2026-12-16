@@ -285,6 +285,12 @@ type Deps struct {
 	ClaudeBin string
 	NewUUID   func() string
 	Now       func() time.Time
+	// Signal delivers a signal to a process group (nil = the real kill(2)); Procs
+	// lists marked processes for the orphan sweep (nil = no sweep); KillGrace is
+	// the SIGTERM-to-SIGKILL wait at close (zero = 15 s).
+	Signal    Signaler
+	Procs     ProcLister
+	KillGrace time.Duration
 	Sleep     func(time.Duration) // injected delay for the cancel Escape burst (nil = no-op, for tests)
 	// PruneGrace guards the fresh-session race; zero falls back to defaultPruneGrace.
 	PruneGrace time.Duration
@@ -735,6 +741,9 @@ func (s *Service) launchAndWait(ctx context.Context, externalID, tmuxName, csid,
 	env := make(map[string]string, len(extraEnv)+len(claudeChildMarkers)+4)
 	maps.Copy(env, extraEnv)
 	env["CCPOOL_EXTERNAL_ID"] = externalID
+	// Read-only git calls from hooks and plugins inside a session must never
+	// take index.lock; set after the caller env so it cannot be overridden.
+	env["GIT_OPTIONAL_LOCKS"] = "0"
 	if s.d.PoolPath != "" {
 		env["CCPOOL_POOL"] = s.d.PoolPath
 	}

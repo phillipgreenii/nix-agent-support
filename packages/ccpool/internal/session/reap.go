@@ -241,6 +241,7 @@ func (s *Service) Reap(ctx context.Context, maxSessions int, idleTTL time.Durati
 	// Last step, after every row decision above: collect orphaned lock files.
 	// Best effort and never fatal (see gcLocks).
 	s.gcLocks(ctx)
+	s.sweepOrphans(ctx)
 	return errors.Join(rowErrs...)
 }
 

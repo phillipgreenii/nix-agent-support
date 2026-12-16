@@ -32,6 +32,12 @@ Rules this set's implementation MUST hold, following the behavior-docs method
   the row's last activity. Only a launch or resume after the close (a run that started after the
   close time) makes the row open again and exempt. A `needs_input` row (`INV-POOL-3`), and a
   starting, ready or working row, MUST NOT be closed by this rule.
+  A close MUST also end the session's whole process group: after the terminal session is torn
+  down, any process of the group still running MUST be sent SIGTERM, and SIGKILL if it outlives a
+  bounded grace, and the close MUST record which ended it (or that none was needed). A sweep MUST
+  likewise end the process group of a session ccpool closed (or whose record is gone) when its
+  terminal session is no longer live, so a session hung on background work never outlives its
+  close.
   A close MUST also end a session whose process has died but whose terminal session still
   exists (it can hold background children), not only a session that still runs.
 - **`INV-POOL-9`** <!-- uuid: 5c0e0d3a-8f4b-4f0e-9a52-3b7c1d6e2a91 --> — **A closed session record
@@ -125,12 +131,14 @@ reply`, `result` and `state` print it and exit 1 when the fact they need cannot 
   on each call, so a configuration change takes effect on the next launch or resume.
 - **`INV-POOL-7`** <!-- uuid: 7a1e4c52-9d3b-4f68-a2c7-5b0e8d194f36 --> — **The markers ccpool
   injects into a session's environment are a closed, listed set.** Every session a pool launches or
-  resumes MUST be started with exactly these three markers, set after, and so overriding, any
+  resumes MUST be started with exactly these four markers, set after, and so overriding, any
   caller-supplied environment, and no others: `CCPOOL_EXTERNAL_ID` (the session's identity, which
   correlates the session's own signals to its record, so a caller MUST NOT be able to change it);
   `CCPOOL_POOL` (the pool's directory; present
   only when the pool is addressed explicitly rather than by default); and `CCPOOL_AUTONOMOUS`
-  (`1`; present only for an autonomous session). Separately, ccpool MUST blank — set to empty, never
+  (`1`; present only for an autonomous session); and `GIT_OPTIONAL_LOCKS` (`0`, always, so a
+  read-only git call made by a hook or plugin inside the session cannot take the repository's
+  index lock). Separately, ccpool MUST blank — set to empty, never
   leave inherited — the five markers an agent uses to flag itself as a nested session
   (`CLAUDE_CODE_CHILD_SESSION`, `CLAUDECODE`, `CLAUDE_CODE_ENTRYPOINT`, `CLAUDE_CODE_SESSION_ID`,
   `CLAUDE_CODE_EXECPATH`), so that every session a pool starts is a top-level one whose

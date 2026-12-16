@@ -28,7 +28,7 @@ func TestNewSession_sortedEnvRemainOnExitAndUserConf(t *testing.T) {
 		t.Fatalf("calls = %d, want one tmux invocation", len(calls))
 	}
 	want := []string{
-		"-L", "ccpool-test", // no -f: the user's own tmux configuration is read
+		"-L", "ccpool-test", "-f", "/dev/null", // the users tmux config and plugins are not read
 		"new-session", "-d", "-s", "cc-a", "-c", "/example/cwd",
 		"-e", "A=2", "-e", "Z=1", "--", "claude", "--x",
 		";", "set-option", "-t", "=cc-a:", "remain-on-exit", "failed",

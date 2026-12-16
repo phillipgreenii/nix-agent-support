@@ -199,7 +199,12 @@ func (s *Service) closeLocked(ctx context.Context, externalID, reason string, pu
 	}
 	tmuxName := TmuxName(s.d.Prefix, externalID)
 	killed := false
+	// The pane pid must be read while the session exists; the group is ended
+	// after tmux teardown, which only HUPs it and so cannot end a claude that
+	// ignores /exit and SIGHUP.
+	pgid := 0
 	if s.d.Tmux.HasSession(tmuxName) {
+		pgid = s.panePGID(tmuxName)
 		// deliverCommand clears the input line itself, so no separate clear here.
 		// A session that stayed after /exit is not a failed close: the exit was
 		// delivered, so fall through to waitGone and the force kill.
@@ -221,6 +226,18 @@ func (s *Service) closeLocked(ctx context.Context, externalID, reason string, pu
 	if !killed {
 		if err := s.d.Tmux.KillSession(tmuxName); err != nil {
 			return fmt.Errorf("force kill: %w", err)
+		}
+	}
+	if pgid > 0 {
+		how, err := s.endGroup(pgid)
+		if err != nil {
+			return fmt.Errorf("end pane process group: %w", err)
+		}
+		slog.Info("ccpool: closed pane process group", "pgid", pgid, "end", how, "reason", reason)
+		if !purge {
+			if err := s.d.Store.SetMeta(ctx, externalID, MetaCloseEnd, how); err != nil {
+				return err
+			}
 		}
 	}
 	// Teardown succeeded: end the run (a no-op if the hook already won).

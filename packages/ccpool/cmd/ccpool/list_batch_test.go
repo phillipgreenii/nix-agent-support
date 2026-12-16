@@ -75,7 +75,12 @@ func resetLog(t *testing.T, log string) {
 func tmuxSubcommands(lines []string) []string {
 	var out []string
 	for _, l := range lines {
-		if f := strings.Fields(l); len(f) >= 3 {
+		f := strings.Fields(l)
+		// `-L socket [-f conf] subcommand ...`: the pool client passes -f /dev/null.
+		if len(f) >= 4 && f[2] == "-f" {
+			f = append(f[:2:2], f[4:]...)
+		}
+		if len(f) >= 3 {
 			out = append(out, f[2])
 		}
 	}

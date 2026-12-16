@@ -122,6 +122,7 @@ func newSessionDeps(cfg config.Config, st *store.Store, el *eventlog.Logger) ses
 		NewUUID:              func() string { return uuid.NewString() },
 		Now:                  time.Now,
 		Sleep:                time.Sleep,
+		Procs:                session.PSProcLister,
 	}
 }
 
