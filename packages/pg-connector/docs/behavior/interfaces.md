@@ -1191,6 +1191,15 @@ sequenceDiagram
   dependency write is a write verb for the umbrella cache (`INV-CACHE-5`): it drops cached entries
   of both endpoints. Adding the ops and the additive `edges` and create `deps` fields bumps
   `IssueSchemaVersion`.
+  **Telemetry.** The dependency ops carry the same per-op telemetry as every other issue op of a
+  backend that owns an event log (the beads backend's `events.jsonl`): `dep_add`, `dep_remove`,
+  `issue create` carrying `deps` and `deps` with its `type`, `direction` or `depth` filters each
+  write a start row and one final row naming the op, `ok` or the wire `error_code` (a refused
+  write, such as an undeclared type, is a `warn` row with `error_code: invalid_argument`), the
+  duration, the `caller` tag, and the `bd` runs the call made (`bd_calls`, `bd_slowest_ms`,
+  `bd_slowest_argv`, `bd_durations_ms`, budget and timeout fields). The ops add no new row fields,
+  metrics or traces, and a backend without an event log (including Jira, which refuses these ops)
+  emits nothing for them. Writing the log stays best effort and never changes an op's result.
 - **`issue children` (bead pg2-nd60k, daily-focus design item (t)).** A read-only, OPTIONAL
   issue op: `children {id}` answers `{children: []Issue}`, the NON-CLOSED direct children of
   the issue (the beads backend runs `bd list --parent=<id> --json --limit 0 --readonly`, which
