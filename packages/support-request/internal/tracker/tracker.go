@@ -342,6 +342,10 @@ type UpdateArgs struct {
 	BodyFile string
 	// Defer, when set, hides the bead until that RFC 3339 time (--defer).
 	Defer string
+	// Priority, when non-nil, sets the priority (--priority).
+	Priority *int
+	// Title, when set, replaces the title (--title).
+	Title string
 }
 
 // Update runs ONE bd update of id. A guard mismatch is ErrPrecondition.
@@ -371,6 +375,12 @@ func (c Client) Update(ctx context.Context, id string, a UpdateArgs) error {
 	if a.Defer != "" {
 		args = append(args, "--defer", a.Defer)
 	}
+	if a.Priority != nil {
+		args = append(args, "--priority", strconv.Itoa(*a.Priority))
+	}
+	if a.Title != "" {
+		args = append(args, "--title", a.Title)
+	}
 	args = append(args, "--actor", c.Actor, "--json")
 	_, err := c.exec(ctx, "bd update "+id, nil, args...)
 	return err
@@ -378,8 +388,25 @@ func (c Client) Update(ctx context.Context, id string, a UpdateArgs) error {
 
 // Close closes id; the reason travels on stdin, never on a flag.
 func (c Client) Close(ctx context.Context, id, reason string) error {
-	_, err := c.exec(ctx, "bd close "+id, []byte(reason),
-		"close", id, "--reason-file", "-", "--actor", c.Actor, "--json")
+	return c.CloseForce(ctx, id, reason, false)
+}
+
+// CloseForce closes id like Close and, when force is set, adds bd's --force
+// flag so the close goes through while a blocker is still open.
+func (c Client) CloseForce(ctx context.Context, id, reason string, force bool) error {
+	args := []string{"close", id, "--reason-file", "-"}
+	if force {
+		args = append(args, "--force")
+	}
+	args = append(args, "--actor", c.Actor, "--json")
+	_, err := c.exec(ctx, "bd close "+id, []byte(reason), args...)
+	return err
+}
+
+// AddDependency adds the blocks edge that makes issue depend on dependsOn.
+func (c Client) AddDependency(ctx context.Context, issue, dependsOn string) error {
+	_, err := c.exec(ctx, "bd dep add "+issue+" "+dependsOn, nil,
+		"dep", "add", issue, dependsOn, "--actor", c.Actor)
 	return err
 }
 

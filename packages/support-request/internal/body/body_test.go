@@ -142,3 +142,37 @@ func TestLastAppendedReadsTheLastSectionOnly(t *testing.T) {
 		t.Fatal("a body with no appended section reported one")
 	}
 }
+
+func TestAddReferenceInsertsAtTheEndOfTheReferenceSectionOnceAndBeforeAppendedSections(t *testing.T) {
+	desc := "## Ask\n\na\n\n## Reference\n\nBlocks x-1; this request stands alone.\n\n## Added 2026-12-01 by agent: findings\n\nf\n"
+	got := AddReference(desc, "x-2")
+	want := "## Ask\n\na\n\n## Reference\n\nBlocks x-1; this request stands alone.\nBlocks x-2; this request stands alone.\n\n## Added 2026-12-01 by agent: findings\n\nf\n"
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+	if AddReference(got, "x-2") != got {
+		t.Fatal("a second add changed the body")
+	}
+	if !HasReference(got, "x-1") || HasReference(got, "x-3") {
+		t.Fatal("HasReference wrong")
+	}
+}
+
+func TestAddReferenceCreatesTheSectionWhenAbsent(t *testing.T) {
+	got := AddReference("## Ask\n\na\n", "x-2")
+	if got != "## Ask\n\na\n\n## Reference\n\nBlocks x-2; this request stands alone.\n" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestReplaceKeepsReferenceLinesAndAppendedSections(t *testing.T) {
+	old := "## Ask\n\nold\n\n## Context\n\nc\n\n## Reference\n\nBlocks x-1; this request stands alone.\n\n## Added 2026-12-01 by agent: findings\n\nf\n"
+	got, err := Replace(old, Input{Kind: KindQuestion, Ask: "new", Context: "nc"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "## Ask\n\nnew\n\n## Context\n\nnc\n\n## Reference\n\nBlocks x-1; this request stands alone.\n\n## Added 2026-12-01 by agent: findings\n\nf\n"
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

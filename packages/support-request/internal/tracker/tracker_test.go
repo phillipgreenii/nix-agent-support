@@ -259,3 +259,25 @@ func TestUpdateCarriesLabelsBodyFileAndDeferAsFlags(t *testing.T) {
 		t.Fatalf("argv\n%v\nwant\n%v", got, want)
 	}
 }
+
+func TestAddDependencyPriorityTitleAndForceCloseAreFlags(t *testing.T) {
+	f := cmdruntest.New(t)
+	f.On(cmdruntest.Any).Return(cmdruntest.Out(`{}`))
+	c := Client{Run: f.Runner(), Actor: "me"}
+	ctx := context.Background()
+	p := 1
+	if err := c.AddDependency(ctx, "x-1", "r-1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Update(ctx, "r-1", UpdateArgs{Priority: &p, Title: "T"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CloseForce(ctx, "x-1", "why", true); err != nil {
+		t.Fatal(err)
+	}
+	calls := f.Calls()
+	if !hasArg(calls[0], "dep", "add", "x-1", "r-1") || !hasArg(calls[1], "--priority", "1") ||
+		!hasArg(calls[1], "--title", "T") || !hasArg(calls[2], "--force") || string(calls[2].Stdin) != "why" {
+		t.Fatalf("calls %+v", calls)
+	}
+}

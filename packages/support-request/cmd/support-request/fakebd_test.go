@@ -59,7 +59,10 @@ type fakeBD struct {
 	creates []createRecord
 	updates []string // "id: args" of each update
 	closes  []string
-	calls   []cmdrun.Call
+	// closeArgs is the argument list of each close, in order.
+	closeArgs  [][]string
+	failDepAdd bool
+	calls      []cmdrun.Call
 }
 
 type createRecord struct {
@@ -159,6 +162,7 @@ func (b *fakeBD) respond(c cmdrun.Call) cmdrun.Result {
 		}
 		i.Status, i.CloseReason = "closed", string(c.Stdin)
 		b.closes = append(b.closes, id)
+		b.closeArgs = append(b.closeArgs, slices.Clone(args))
 		return b.ok(map[string]string{"id": id})
 	}
 	return cmdruntest.Fail(2, "fake bd: unknown verb "+args[0])
@@ -186,6 +190,16 @@ func (b *fakeBD) dep(args []string) cmdrun.Result {
 			rows = append(rows, map[string]any{"id": d.ID, "issue_type": d.Type, "status": d.Status, "labels": d.Labels})
 		}
 		return b.ok(rows)
+	case "add":
+		if b.failDepAdd {
+			return cmdruntest.Fail(1, "dep add failed")
+		}
+		issue, dep := args[1], args[2]
+		if _, ok := b.issues[issue]; !ok {
+			return cmdruntest.Fail(1, "no issue found matching "+issue)
+		}
+		b.blockers[issue] = append(b.blockers[issue], dep)
+		return b.ok(map[string]string{})
 	case "remove":
 		issue, dep := args[1], args[2]
 		if !slices.Contains(b.blockers[issue], dep) {
@@ -249,6 +263,12 @@ func (b *fakeBD) update(args []string) cmdrun.Result {
 	}
 	if s, ok := flagVal(args, "--status"); ok {
 		i.Status = s
+	}
+	if p, ok := flagVal(args, "--priority"); ok {
+		_, _ = fmt.Sscan(p, &i.Priority)
+	}
+	if t, ok := flagVal(args, "--title"); ok {
+		i.Title = t
 	}
 	if a, ok := flagVal(args, "--assignee"); ok {
 		i.Assignee = a

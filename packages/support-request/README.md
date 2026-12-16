@@ -23,6 +23,11 @@ before a bead of its own can finish. A request is joined to each bead it blocks 
 | `hand-up`     | `--from agent`: one update adding `escalated`; `--from triager`: findings, `hand-to-human`, label read-back |
 | `send-back`   | Appends a note and removes `escalated`, `human` and `attention` in one update                               |
 | `not-now`     | Defers a request until a future RFC 3339 UTC time and reads `defer_until` back                              |
+| `amend`       | `--append` adds one dated section; `--replace` re-renders the body, keeping references and appended parts   |
+| `add-bead`    | Joins one more bead to an open request: edge, read-back, priority, Reference line, optional context         |
+| `rollback`    | The stop's best-effort undo as a verb: withdraws `--withdraw` ids, removes `--unlink` edges                 |
+| `withdraw`    | Retires a request nobody needs, context requests first; refuses one that still blocks an open bead          |
+| `cancel-work` | Closes a work bead with the requests only it needed; forces the close only when a shared request stays open |
 
 Each responder verb refuses a closed request (`reason=already-closed`) and writes nothing. `respond`
 and `decline` also refuse while a context request that blocks the request is open.
@@ -46,6 +51,8 @@ from stdin with `-`.
   to every list query, and removes `BEADS_DIR` from the child's environment when `--bd-dir` is set.
 - `internal/body/` owns the layout of a request's description.
 - `internal/filing/` holds `File`, `Release` and the rollback routine.
+- `internal/amend/` holds `Append`, `Replace` and `AddBead`; `internal/cancel/` holds the `Withdraw` and
+  `CancelWork` cascades.
 - `internal/respond/` holds the responder verbs' writes and their order.
 - `internal/fold/` decides which responses wait to be folded and reads `folded_requests` in both
   stored forms; `testdata/fold-cases.json` is the case table its tests iterate (at least twelve cases).

@@ -5,6 +5,7 @@ package body
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -32,6 +33,9 @@ type Input struct {
 	Context        string
 	// Blocks lists the beads blocked at filing time, one Reference line each.
 	Blocks []string
+	// ReferenceLines are Reference lines kept verbatim (a replace keeps the
+	// lines the old body held); they follow the Blocks lines.
+	ReferenceLines []string
 }
 
 type section struct {
@@ -132,11 +136,12 @@ func Render(in Input) (string, error) {
 		}
 		parts = append(parts, "## "+s.heading+"\n\n"+text)
 	}
-	if len(in.Blocks) > 0 {
-		lines := make([]string, 0, len(in.Blocks))
+	if len(in.Blocks)+len(in.ReferenceLines) > 0 {
+		lines := make([]string, 0, len(in.Blocks)+len(in.ReferenceLines))
 		for _, id := range in.Blocks {
-			lines = append(lines, "Blocks "+id+"; this request stands alone.")
+			lines = append(lines, referenceLine(id))
 		}
+		lines = append(lines, in.ReferenceLines...)
 		parts = append(parts, "## Reference\n\n"+strings.Join(lines, "\n"))
 	}
 	return strings.Join(parts, "\n\n") + "\n", nil
@@ -166,4 +171,86 @@ func LastAppended(desc string) (who, heading, text string, ok bool) {
 	}
 	l := locs[len(locs)-1]
 	return desc[l[2]:l[3]], desc[l[4]:l[5]], strings.TrimSpace(desc[l[1]:]), true
+}
+
+func referenceLine(id string) string { return "Blocks " + id + "; this request stands alone." }
+
+var (
+	referenceHeading = regexp.MustCompile(`(?m)^## Reference[ \t]*$`)
+	anyHeading       = regexp.MustCompile(`(?m)^## `)
+	addedHeading     = regexp.MustCompile(`(?m)^## Added \d{4}-\d{2}-\d{2} by [^\n]+: \S+$`)
+)
+
+// splitBody cuts desc into the text before the Reference section, the Reference
+// lines, and the appended sections (everything from the first appended heading
+// on, or empty). A body with no Reference section has no lines.
+func splitBody(desc string) (head string, refs []string, appended string) {
+	rest := desc
+	if loc := addedHeading.FindStringIndex(desc); loc != nil {
+		rest, appended = desc[:loc[0]], desc[loc[0]:]
+	}
+	loc := referenceHeading.FindStringIndex(rest)
+	if loc == nil {
+		return rest, nil, appended
+	}
+	head = rest[:loc[0]]
+	section := rest[loc[1]:]
+	if next := anyHeading.FindStringIndex(section); next != nil {
+		head += section[next[0]:]
+		section = section[:next[0]]
+	}
+	for _, l := range strings.Split(section, "\n") {
+		if t := strings.TrimSpace(l); t != "" {
+			refs = append(refs, t)
+		}
+	}
+	return head, refs, appended
+}
+
+// join lays the three parts of a split body back together.
+func join(head string, refs []string, appended string) string {
+	var parts []string
+	if h := strings.TrimSpace(head); h != "" {
+		parts = append(parts, h)
+	}
+	if len(refs) > 0 {
+		parts = append(parts, "## Reference\n\n"+strings.Join(refs, "\n"))
+	}
+	if a := strings.TrimSpace(appended); a != "" {
+		parts = append(parts, a)
+	}
+	return strings.Join(parts, "\n\n") + "\n"
+}
+
+// HasReference reports whether desc holds a Reference line for bead.
+func HasReference(desc, bead string) bool {
+	_, refs, _ := splitBody(desc)
+	return slices.Contains(refs, referenceLine(bead))
+}
+
+// AddReference adds the Reference line for bead at the end of the Reference
+// section (creating the section before the appended ones when absent). It
+// returns desc unchanged when the line is already there.
+func AddReference(desc, bead string) string {
+	if HasReference(desc, bead) {
+		return desc
+	}
+	head, refs, appended := splitBody(desc)
+	return join(head, append(refs, referenceLine(bead)), appended)
+}
+
+// Replace renders in as a new body and keeps what the old one held of its own
+// making: every Reference line and every appended section.
+func Replace(old string, in Input) (string, error) {
+	_, refs, appended := splitBody(old)
+	in.Blocks = nil
+	in.ReferenceLines = refs
+	out, err := Render(in)
+	if err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(appended) == "" {
+		return out, nil
+	}
+	return out + "\n" + strings.TrimSpace(appended) + "\n", nil
 }

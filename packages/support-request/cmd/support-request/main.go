@@ -167,6 +167,8 @@ func newRootCmd(ctx context.Context, a *app) *cobra.Command {
 		newOpenCmd(ctx, a, g), newFoldCmd(ctx, a, g),
 		newRespondCmd(ctx, a, g), newDeclineCmd(ctx, a, g), newAskContextCmd(ctx, a, g),
 		newHandUpCmd(ctx, a, g), newSendBackCmd(ctx, a, g), newNotNowCmd(ctx, a, g),
+		newAmendCmd(ctx, a, g), newAddBeadCmd(ctx, a, g), newRollbackCmd(ctx, a, g),
+		newWithdrawCmd(ctx, a, g), newCancelWorkCmd(ctx, a, g),
 	)
 	return root
 }
