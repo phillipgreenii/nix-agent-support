@@ -123,7 +123,9 @@ Extensions:
   another repository, and MUST be cancelled with SIGTERM, then SIGKILL only if git has not exited after
   a 30-second grace, because a killed git leaves a lock behind and a git that had to be killed leaves
   its worktree broken. A zero-byte git index lock older than `index-lock-stale-after` (default 10 minutes)
-  MAY be removed only while the manager holds that worktree. A record in a creation status or broken
+  MUST be removed before any check of that worktree for unsaved work that can change it (a dry run
+  changes nothing and removes no lock), and only while the manager holds that worktree; a younger or
+  non-empty lock MUST be left alone and the check retried later. A record in a creation status or broken
   that no command holds has a dead creator: it MUST NOT count toward `max`, and reap MUST stop any
   git still creating that worktree (a lease client killed with SIGKILL cannot) before removing the
   record. A lease MUST NOT start a creation while `max-concurrent-creates` (default 2: one running, one queued, since creations run one at a time) worktrees are already being prepared or created by a live command; it MUST fail with `busy` and record nothing, so a burst of requesters queues behind the pool instead of starting one checkout each. A retry of a name already being prepared is not a new creation. A removal in a reap is bounded by `reap-item-timeout` (default 5 minutes); one that

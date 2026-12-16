@@ -123,11 +123,6 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 
 	pb, gitErr := m.preserveIfNeeded(ctx, snap)
 	if gitErr == nil {
-		if _, err := m.Prov.RemoveStaleIndexLock(snap.Path, m.Cfg.IndexLockStaleAfter.D); err != nil {
-			gitErr = err
-		}
-	}
-	if gitErr == nil {
 		if keep {
 			// Before the switch, whose post-checkout hook would use it.
 			_, gitErr = m.Prov.RemovePrivateHooks(snap.Path)

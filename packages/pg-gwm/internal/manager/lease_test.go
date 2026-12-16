@@ -452,3 +452,21 @@ func TestCancelMidCreate(t *testing.T) {
 	e.m.Prov = bp.Provisioner
 	e.mustLease(LeaseRequest{Name: "doomed", Detach: true})
 }
+
+// The hand-out of a released worktree sweeps a stale index.lock before its
+// unsaved-work check.
+func TestLeaseHandOutStaleIndexLockIsSwept(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Reuse = true })
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+		t.Fatal(err)
+	}
+	e.fake.staleLock.Store(true)
+	got := e.mustLease(LeaseRequest{Name: "b", Detach: true})
+	if got.ID != rec.ID {
+		t.Errorf("worktree id = %s, want %s", got.ID, rec.ID)
+	}
+	if e.fake.staleLock.Load() {
+		t.Error("the stale lock was not swept")
+	}
+}

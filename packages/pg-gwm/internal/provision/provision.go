@@ -78,7 +78,8 @@ type Provisioner interface {
 	StopFSMonitor(ctx context.Context, dir string) error
 	// RemoveStaleIndexLock deletes a zero-byte index.lock older than
 	// olderThan and reports whether it did. The manager calls it before
-	// every Switch and Clean while it holds the operation hold.
+	// every check of a worktree for unsaved work, and so before every Switch
+	// and Clean, while it holds the operation hold.
 	RemoveStaleIndexLock(dir string, olderThan time.Duration) (bool, error)
 	// RemovePrivateHooks deletes the worktree's private pg-hooks bundle
 	// (<worktree git-dir>/pg-hooks) and reports whether one existed. A

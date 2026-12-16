@@ -544,3 +544,20 @@ func TestLeaseRefusesMissingSlotDir(t *testing.T) {
 		}
 	})
 }
+
+// Release sweeps a stale index.lock before its dirty check.
+func TestReleaseStaleIndexLockIsSwept(t *testing.T) {
+	e := newFakeEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	e.fake.staleLock.Store(true)
+	got, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)})
+	if err != nil {
+		t.Fatalf("release: %v", err)
+	}
+	if got.Status != state.Released {
+		t.Errorf("status = %s, want released", got.Status)
+	}
+	if e.fake.staleLock.Load() {
+		t.Error("the stale lock was not swept")
+	}
+}

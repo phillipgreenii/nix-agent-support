@@ -109,6 +109,13 @@ func (m *Manager) halfRemoved(ctx context.Context, w state.Worktree) (bool, erro
 // submodule change returns provision.ErrPreserveBlocked and touches nothing;
 // the caller marks the worktree broken.
 func (m *Manager) preserveIfNeeded(ctx context.Context, w state.Worktree) (branch string, err error) {
+	// A stale index.lock makes the git add -A of Unsaved fail as retry-later,
+	// so it is swept before the first git call (INV-GWM-31). Every caller
+	// holds the worktree's operation hold; a young or non-empty lock is left
+	// alone and the check fails as before.
+	if _, err := m.Prov.RemoveStaleIndexLock(w.Path, m.Cfg.IndexLockStaleAfter.D); err != nil {
+		return "", untouched{err}
+	}
 	un, err := m.Prov.Unsaved(ctx, w.Path)
 	if err != nil {
 		return "", untouched{err}

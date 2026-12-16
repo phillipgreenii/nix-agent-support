@@ -493,9 +493,6 @@ func (m *Manager) provisionAndRecord(ctx context.Context, r LeaseRequest, p *pla
 			}
 			return m.fail(ctx, p, err)
 		}
-		if _, err := m.Prov.RemoveStaleIndexLock(p.w.Path, m.Cfg.IndexLockStaleAfter.D); err != nil {
-			return m.fail(ctx, p, err)
-		}
 		// Backstop for a bundle built after the release, before the hook of
 		// the switch could use it.
 		if _, err := m.Prov.RemovePrivateHooks(p.w.Path); err != nil {

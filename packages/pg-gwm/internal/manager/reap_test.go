@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1131,5 +1132,69 @@ func TestReapRetryStepBoundsOneStuckRetry(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(res.Warnings, "\n"), "share of the reap deadline") {
 		t.Errorf("warnings = %v", res.Warnings)
+	}
+}
+
+// A stale index.lock is swept before the reclaim's unsaved-work check, so the
+// reap reclaims the worktree instead of retrying it for ever.
+func TestReapReclaimStaleIndexLockIsSweptBeforeUnsavedCheck(t *testing.T) {
+	for _, expired := range []bool{false, true} {
+		name := "released"
+		if expired {
+			name = "expired"
+		}
+		t.Run(name, func(t *testing.T) {
+			e := newFakeEnv(t, func(c *config.RepoConfig) { c.Reuse, c.Min = true, ptr(1) })
+			rec := e.mustLease(LeaseRequest{Name: "a", Owner: "o", Detach: true, TTL: ptr(dur(t, "1h"))})
+			w, _ := e.worktreeOf(rec.ID)
+			if expired {
+				e.write(w.Path, "work.txt", "mine\n")
+				e.now = e.now.Add(2 * time.Hour)
+			} else if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+				t.Fatal(err)
+			}
+			e.fake.staleLock.Store(true)
+			res := e.mustReap(ReapOptions{})
+			got, ok := e.worktreeOf(rec.ID)
+			if !ok || got.Status != state.Available {
+				t.Fatalf("worktree = ok=%v %+v, res=%+v", ok, got, res)
+			}
+			if !slices.Contains(res.Kept, rec.ID) {
+				t.Errorf("kept = %v, want %s", res.Kept, rec.ID)
+			}
+			if e.fake.staleLock.Load() {
+				t.Error("the stale lock was not swept")
+			}
+			if strings.Contains(e.events(), `"kind":"reclaim-retry"`) {
+				t.Errorf("reclaim was retried:\n%s", e.events())
+			}
+			if expired && len(e.fake.branchesWithPrefix("pg-gwm/dirty-reaped-")) == 0 {
+				t.Error("the work was not preserved")
+			}
+		})
+	}
+}
+
+// The reap's check of an available, once-leased worktree sweeps a stale lock
+// before looking for work written since the lease ended.
+func TestReapAvailableCheckStaleIndexLockIsSwept(t *testing.T) {
+	e := newFakeEnv(t, func(c *config.RepoConfig) { c.Reuse, c.Min = true, ptr(1) })
+	rec := e.mustLease(LeaseRequest{Name: "a", Detach: true})
+	if _, err := e.m.Release(t.Context(), LeaseKey{LeaseID: str(rec.LeaseID)}); err != nil {
+		t.Fatal(err)
+	}
+	e.mustReap(ReapOptions{})
+	w, _ := e.worktreeOf(rec.ID)
+	if w.Status != state.Available {
+		t.Fatalf("worktree = %+v, want available", w)
+	}
+	e.write(w.Path, "work.txt", "mine\n")
+	e.fake.staleLock.Store(true)
+	e.mustReap(ReapOptions{})
+	if len(e.fake.branchesWithPrefix("pg-gwm/dirty-reaped-")) == 0 {
+		t.Error("the work was not preserved")
+	}
+	if got, ok := e.worktreeOf(rec.ID); !ok || got.Status == state.Broken {
+		t.Errorf("worktree = ok=%v %+v", ok, got)
 	}
 }

@@ -222,6 +222,10 @@ func (m *Manager) ReleaseWith(ctx context.Context, k LeaseKey, o ReleaseOptions)
 		return Record{}, ErrBusy("")
 	}
 	defer rel()
+	// A stale index.lock would make the unsaved-work check fail (INV-GWM-31).
+	if _, err := m.Prov.RemoveStaleIndexLock(path, m.Cfg.IndexLockStaleAfter.D); err != nil {
+		return Record{}, ErrInternal(err)
+	}
 	un, err := m.Prov.Unsaved(ctx, path)
 	if err != nil {
 		return Record{}, ErrInternal(err)
