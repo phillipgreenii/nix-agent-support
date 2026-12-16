@@ -815,9 +815,10 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
   ops (`list`, `list_events`), which report the calendar, not what needs attention.
 - **`INV-CAL-7`** <!-- uuid: 4ca2fd95-2112-45d9-b7be-1e9ba7d59e0a --> — A `calendar` backend's `list_attention` item MUST carry
   the event's meeting join link (its `conferenceUrl`) as the item's `url` when the event has one,
-  per `INV-ATTN-URL-1`, and MUST omit `url` when the event has none. A link containing `|` or
-  whitespace MUST also be omitted, because a consumer's one-line `text | href=url` menu entry
-  cannot carry it.
+  per `INV-ATTN-URL-1`, and MUST omit `url` when the event has none. A link MUST also be
+  omitted unless it is an absolute `http` or `https` URL with a host and only printable ASCII
+  (no whitespace, no `|`, no control character): a consumer's one-line `text | href=url` menu
+  entry cannot carry the others, and a non-web scheme is never a join link.
 
 ## Mail capability
 

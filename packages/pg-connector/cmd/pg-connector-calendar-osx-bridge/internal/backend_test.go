@@ -781,6 +781,12 @@ func TestBackend_ListAttention_JoinURL(t *testing.T) {
 		{"no link omits url", "", ""},
 		{"link with pipe omitted", "https://x.example/a|b", ""},
 		{"link with space omitted", "https://x.example/a b", ""},
+		{"file scheme omitted", "file:///etc/passwd", ""},
+		{"javascript scheme omitted", "javascript:alert(1)", ""},
+		{"scheme-less omitted", "meet.google.com/abc", ""},
+		{"empty host omitted", "https:///path", ""},
+		{"control char omitted", "https://zoom.us/j/1\x01", ""},
+		{"non-ASCII omitted", "https://zoom.us/j/\u00e9", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

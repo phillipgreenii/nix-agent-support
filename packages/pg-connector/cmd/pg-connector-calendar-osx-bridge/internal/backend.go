@@ -122,6 +122,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -639,13 +640,27 @@ func (b *Backend) ListAttention(ctx context.Context) ([]schema.AttentionItem, er
 }
 
 // attentionJoinURL returns the event's meeting join link for an attention
-// item's url (INV-ATTN-URL-1), or "" (so the key is omitted) when the event
-// has none or the link contains a pipe or whitespace, which a consumer's
-// "text | href=url" menu line cannot carry. The link is passed through
-// unmodified: it MAY carry a join secret (a Zoom ?pwd=), so it is never
-// stripped and never logged.
+// item's url (INV-ATTN-URL-1), or "" (so the key is omitted) unless it is an
+// absolute http or https URL with a host and only printable ASCII, no
+// whitespace and no pipe (which a consumer's "text | href=url" menu line
+// cannot carry). Anything else, including file:, javascript: and scheme-less
+// values, is dropped. The accepted link is passed through unmodified: it MAY
+// carry a join secret (a Zoom ?pwd=), so it is never stripped and never
+// logged.
 func attentionJoinURL(conferenceURL string) string {
-	if conferenceURL == "" || strings.ContainsAny(conferenceURL, "| \t\r\n") {
+	if conferenceURL == "" {
+		return ""
+	}
+	for _, r := range conferenceURL {
+		if r <= ' ' || r >= 0x7f || r == '|' {
+			return ""
+		}
+	}
+	u, err := url.Parse(conferenceURL)
+	if err != nil || u.Host == "" || u.Hostname() == "" {
+		return ""
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
 		return ""
 	}
 	return conferenceURL
