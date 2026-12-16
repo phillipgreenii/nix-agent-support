@@ -272,11 +272,17 @@ func (c Client) TypeRegistered(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	var groups map[string][]json.RawMessage
+	var groups map[string]json.RawMessage
 	if err := json.Unmarshal(Unwrap([]byte(out)), &groups); err != nil {
 		return false, fmt.Errorf("decode bd types json: %w", err)
 	}
-	for _, entries := range groups {
+	for _, group := range groups {
+		// The real bd also reports "schema_version": 1 beside the type lists;
+		// only an array is a list of types.
+		var entries []json.RawMessage
+		if json.Unmarshal(group, &entries) != nil {
+			continue
+		}
 		for _, raw := range entries {
 			var s string
 			if json.Unmarshal(raw, &s) == nil && s == name {

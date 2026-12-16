@@ -102,7 +102,7 @@ func TestBlockerWithoutATypeIsReadWithOneShow(t *testing.T) {
 }
 
 func TestTypeRegisteredReadsBdTypesJSON(t *testing.T) {
-	types := `{"core_types":[{"name":"task"}],"custom_types":["handoff","support-request"],"system_types":[{"name":"gate"}]}`
+	types := `{"core_types":[{"name":"task"}],"custom_types":["handoff","support-request"],"system_types":[{"name":"gate"}],"schema_version":1}`
 	for name, out := range map[string]string{"bare": types, "data": `{"data":` + types + `}`} {
 		t.Run(name, func(t *testing.T) {
 			f := cmdruntest.New(t)

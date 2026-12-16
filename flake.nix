@@ -1734,6 +1734,9 @@
                 "pg-assistants"
                 # internal/contract is `contract`-tagged.
                 "beads-exporter"
+                # support-request: internal/realbd is `integration`-tagged (the
+                # helper against a real bd); decision: companion check, like the others.
+                "support-request"
               ];
 
               # Pattern B (local `replace => ../sibling`): root the fileset at
@@ -23332,6 +23335,55 @@
                       exit 1
                     fi
                     echo "pb-contract-tests: $(grep -c -- '^--- PASS: TestContract_' "$log") contract tests passed, none skipped"
+                    runHook postBuild
+                  '';
+                });
+
+            # support-request's real-bd suite (//go:build integration): the built helper
+            # and the real bd, hand-to-human and bd-reconcile-types over a throwaway
+            # embedded tracker (isolated HOME). ON DEMAND ONLY (V-4): build it by hand
+            # when a change to the helper or to a bd fact it relies on warrants it
+            # (`nix build --no-link .#integration-checks.support-request-integration-tests`);
+            # it MUST NOT be wired into any hook, run-unit-tests, pre-land or land gate
+            # and MUST NOT move under `checks`. SUPPORT_REQUEST_REQUIRE_REAL_TOOLS=1 turns
+            # a missing tool into a failure, and the buildPhase also fails when no
+            # TestRealBD_ test passed or one skipped, so a suite that ran nothing
+            # cannot pass.
+            support-request-integration-tests =
+              (pkgs._agentSupportGoBuilders.mkGoTest {
+                pname = "support-request-integration-tests";
+                src = lib.cleanSource ./packages/support-request; # matches default.nix
+                gomod2nixToml = ./packages/support-request/gomod2nix.toml;
+                testDeps = [
+                  pkgs.git # bd init sets up a git repository in the fixture
+                  pkgs.support-request
+                  pkgs.hand-to-human
+                  pkgs.bd-reconcile-types
+                  (pkgs.llm-agentsPkgs.beads or llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.beads)
+                ];
+              }).overrideAttrs
+                (_: {
+                  SUPPORT_REQUEST_REQUIRE_REAL_TOOLS = "1";
+                  buildPhase = ''
+                    runHook preBuild
+                    export HOME="$TMPDIR" GOCACHE="$TMPDIR/go-build"
+                    export GOFLAGS=''${GOFLAGS//-trimpath/}
+                    log="$TMPDIR/support-request-realbd.log"
+                    if ! go test -tags integration -count=1 -p 1 -timeout 60m -v ./internal/realbd/... > "$log" 2>&1; then
+                      cat "$log"
+                      echo "support-request-integration-tests: the suite FAILED" >&2
+                      exit 1
+                    fi
+                    cat "$log"
+                    if ! grep -q -- '^--- PASS: TestRealBD_' "$log"; then
+                      echo "support-request-integration-tests: no TestRealBD_ test reported PASS (nothing ran)" >&2
+                      exit 1
+                    fi
+                    if grep -- '^--- SKIP: TestRealBD_' "$log"; then
+                      echo "support-request-integration-tests: a test was SKIPPED" >&2
+                      exit 1
+                    fi
+                    echo "support-request-integration-tests: $(grep -c -- '^--- PASS: TestRealBD_' "$log") tests passed, none skipped"
                     runHook postBuild
                   '';
                 });
