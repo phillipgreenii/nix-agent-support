@@ -43,6 +43,9 @@ const (
 	OutcomePeerHeld = "peer-held"
 	// OutcomeNeedsInputStalled: the needs_input stall bound closed the session (INV-CCH-29).
 	OutcomeNeedsInputStalled = "needs-input-stalled"
+	// OutcomeTriageWaited: a close-or-triage end the handler settled by deferring
+	// the bead or handing it to the operator (INV-CCH-45).
+	OutcomeTriageWaited = "triage-waited"
 	// OutcomeInterrupted: the dispatch's context ended (shutdown or a cancelled
 	// payload) before an outcome was known; not a session failure.
 	OutcomeInterrupted = "interrupted"
@@ -64,6 +67,8 @@ func dispatchEndOutcome(cause error) (outcome string, ok bool) {
 		return OutcomeUnclaimedEnd, true
 	case errors.Is(cause, ErrNeedsInputStalled):
 		return OutcomeNeedsInputStalled, true
+	case errors.Is(cause, ErrTriageNotSettled):
+		return OutcomeTriageWaited, true
 	case errors.Is(cause, ErrSuperseded):
 		return OutcomeSuperseded, true
 	case errors.Is(cause, context.Canceled), errors.Is(cause, context.DeadlineExceeded):

@@ -203,16 +203,24 @@ func TestTracker_closeOrTriage(t *testing.T) {
 	t.Run("untouched is not done (still fails)", func(t *testing.T) {
 		var tr Tracker
 		for i := 0; i < 3; i++ {
-			if tr.Done(c, Observation{Status: "open", Labels: esc, Comments: 2}, true, false) {
+			if tr.Done(c, Observation{Status: "open", Labels: esc}, true, false) {
 				t.Fatal("unchanged bead must not be done")
 			}
 		}
 	})
-	t.Run("triage comment appended", func(t *testing.T) {
+	t.Run("comment-only triage is not done", func(t *testing.T) {
+		// A comment leaves the bead ready and escalated: nothing re-dispatches it, so
+		// it is not a finished triage. The observation carries no comment signal at all.
 		var tr Tracker
-		tr.Done(c, Observation{Status: "open", Labels: esc, Comments: 2}, true, false)
-		if !tr.Done(c, Observation{Status: "open", Labels: esc, Comments: 3}, true, false) {
-			t.Error("a new comment (Triage) must be done")
+		tr.Done(c, Observation{Status: "open", Labels: esc}, true, false)
+		if tr.Done(c, Observation{Status: "open", Labels: esc}, true, false) {
+			t.Error("a new comment alone must not be done")
+		}
+	})
+	t.Run("hand-back after claim is done", func(t *testing.T) {
+		tr := Tracker{SeenClaimed: true}
+		if !tr.Done(c, Observation{Status: "open", Labels: esc}, true, false) {
+			t.Error("an open bead after the claim latch is a hand-back")
 		}
 	})
 	t.Run("escalated removed", func(t *testing.T) {
@@ -234,10 +242,10 @@ func TestTracker_closeOrTriage(t *testing.T) {
 			t.Error("a future deferral (the triager answered not now) must be done")
 		}
 	})
-	t.Run("deferred to a past time, escalated kept, no new comment: not done", func(t *testing.T) {
+	t.Run("deferred to a past time, escalated kept: not done", func(t *testing.T) {
 		var tr Tracker
 		// A past deferral reads as FutureDefer=false; nothing else changed.
-		if tr.Done(c, Observation{Status: "open", Labels: esc, Comments: 2, FutureDefer: false}, true, false) {
+		if tr.Done(c, Observation{Status: "open", Labels: esc, FutureDefer: false}, true, false) {
 			t.Error("a lapsed deferral with nothing else changed must not be done")
 		}
 	})
@@ -245,13 +253,6 @@ func TestTracker_closeOrTriage(t *testing.T) {
 		var tr Tracker
 		if tr.Done(c, Observation{}, false, false) {
 			t.Error("a failed read must not be done")
-		}
-	})
-	t.Run("comments do not complete close-or-handback", func(t *testing.T) {
-		var tr Tracker
-		tr.Done(roles.CloseOrHandback, Observation{Status: "open", Comments: 1}, true, false)
-		if tr.Done(roles.CloseOrHandback, Observation{Status: "open", Comments: 5}, true, false) {
-			t.Error("comment growth is only a close-or-triage signal")
 		}
 	})
 }
@@ -288,11 +289,8 @@ func TestTracker_closeOrSplitTriage(t *testing.T) {
 	c := roles.CloseOrSplitTriage
 	parked := []string{"needs-split-review", "agent-support"}
 	var tr Tracker
-	if tr.Done(c, Observation{Status: "open", Labels: parked, Comments: 1}, true, false) {
+	if tr.Done(c, Observation{Status: "open", Labels: parked}, true, false) {
 		t.Error("still parked must not be done")
-	}
-	if tr.Done(c, Observation{Status: "open", Labels: parked, Comments: 9}, true, false) {
-		t.Error("comment growth must not complete split triage")
 	}
 	tr.Observe(c, Observation{Status: "in_progress"}, "")
 	if tr.Done(c, Observation{Status: "open", Labels: parked}, true, false) {

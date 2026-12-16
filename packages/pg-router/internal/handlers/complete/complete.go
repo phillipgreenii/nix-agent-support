@@ -71,9 +71,8 @@ const EscalatedLabel = "escalated"
 
 // Observation is one read of the dispatched bead.
 type Observation struct {
-	Status   string
-	Labels   []string
-	Comments int
+	Status string
+	Labels []string
 	// Assignee is the bead's assignee ("" when unassigned). close-or-release
 	// reads it (claim latch, hand-back test); the other modes ignore it.
 	Assignee string
@@ -85,23 +84,23 @@ type Observation struct {
 	Blocked bool
 }
 
-// Tracker accumulates what close-or-triage needs across polls: the startup-race
-// seenClaimed latch and the comment-count baseline (first successful read).
+// Tracker accumulates what the completion modes need across polls: the
+// startup-race seenClaimed latch.
 type Tracker struct {
 	SeenClaimed bool
-	haveBase    bool
-	baseComment int
 }
 
 // Done reports whether the bead has completed under mode c, given the latest
 // observation. ok=false means the read failed (transient bd hiccup): never done.
 // For close-only / close-or-handback this is exactly DoneSignal. For
-// close-or-triage (pg2-2grpj) the triager never claims its bead, so besides
+// close-or-triage the triager never claims its bead, so besides
 // closed / hand-back it is also done when the `escalated` label is gone
-// (Escalate: human added, escalated removed) or the comment count grew since the
-// first read (Triage: comment appended, bead left escalated), or when the bead
-// is still open with an open blocker (the triager asked for context) or is
-// deferred to a future time (the triager answered "not now"). For
+// (de-escalated, or handed to the operator with human added and escalated
+// removed), or when the bead is still open with an open blocker (the triager
+// asked for context) or is deferred to a future time (the triager answered "not
+// now"). A new comment alone is NOT done: a comment-only triage leaves the bead
+// ready and escalated, and the dispatch feed only re-emits a bead that leaves and
+// re-enters the ready set, so such a bead would wait for an outside edit. For
 // close-or-split-triage (pg2-47rsh) the bead is done on close or once
 // needs-split-review is gone (split or not-splittable both remove it); a
 // hand-back is not an outcome there. sessionEnded is read by close-or-release
@@ -137,11 +136,7 @@ func (t *Tracker) DoneKind(c roles.Completion, obs Observation, ok bool, session
 	if c != roles.CloseOrTriage {
 		return NotDone
 	}
-	if !t.haveBase {
-		t.haveBase, t.baseComment = true, obs.Comments
-	}
-	if !slices.Contains(obs.Labels, EscalatedLabel) || obs.Comments > t.baseComment ||
-		obs.Blocked || obs.FutureDefer {
+	if !slices.Contains(obs.Labels, EscalatedLabel) || obs.Blocked || obs.FutureDefer {
 		return Other
 	}
 	return NotDone

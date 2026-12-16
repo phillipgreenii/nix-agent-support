@@ -208,6 +208,11 @@ func (r *ccpoolRun) recordDispatchFailure(d DispatchContext, name string, werr e
 	if errors.Is(werr, ErrUnclaimedEnd) || errors.Is(werr, ErrPeerHeld) {
 		return
 	}
+	// A close-or-triage end settled by the wait fallback is handled, not a session
+	// failure; its triage_wait record carries the signature (INV-CCH-45).
+	if errors.Is(werr, ErrTriageNotSettled) {
+		return
+	}
 	// A superseded dispatch stopped on purpose; the newer dispatch owns the outcome.
 	if errors.Is(werr, ErrSuperseded) {
 		return

@@ -28,18 +28,14 @@ func IsID(id string) bool { return idPattern.MatchString(id) }
 // Issue is the subset of a bd issue pg-router reads. Metadata is left as a generic
 // map (bd serializes merge-request fields like author/repo/pr_number into it).
 type Issue struct {
-	ID     string   `json:"id"`
-	Title  string   `json:"title"`
-	Status string   `json:"status"`
-	Type   string   `json:"issue_type"`
-	Parent string   `json:"parent"`
-	Labels []string `json:"labels"`
-	// CommentCount is bd's own comment_count on `bd show --json`; the
-	// close-or-triage completion (internal/complete) reads it to see a triage
-	// comment appear. 0 when absent.
-	CommentCount int            `json:"comment_count"`
-	Metadata     map[string]any `json:"metadata"`
-	CreatedBy    string         `json:"created_by"` // bd attributes creation to BEADS_ACTOR; lets a dispatch claim only its own new beads
+	ID        string         `json:"id"`
+	Title     string         `json:"title"`
+	Status    string         `json:"status"`
+	Type      string         `json:"issue_type"`
+	Parent    string         `json:"parent"`
+	Labels    []string       `json:"labels"`
+	Metadata  map[string]any `json:"metadata"`
+	CreatedBy string         `json:"created_by"` // bd attributes creation to BEADS_ACTOR; lets a dispatch claim only its own new beads
 	// Assignee is the bd assignee (the claiming actor) on `bd show --json`; ""
 	// when unassigned. The orphan reconcile unclaims only a bead still assigned to
 	// the role's own actor (INV-CCH-18).

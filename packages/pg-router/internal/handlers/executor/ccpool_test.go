@@ -2383,17 +2383,20 @@ func TestWaitDone_triager_closeIsSuccess(t *testing.T) {
 	}
 }
 
-func TestWaitDone_triager_triageCommentIsSuccessAndNotHumanLabeled(t *testing.T) {
+// A comment-only triage leaves the bead ready and escalated, so it is NOT done:
+// waitDone ends it as not settled (the end fallback then defers the bead), and
+// never runs the role's on_failure.
+func TestWaitDone_triager_commentOnlyIsNotSettled(t *testing.T) {
 	bd := &dtest.ScriptBD{
-		StatusSeq:  map[string][]string{"pg2-x": {"open", "open", "open"}},
-		CommentSeq: map[string][]int{"pg2-x": {4, 4, 5}},
-		Labels:     map[string][]string{"pg2-x": {"escalated"}},
+		StatusSeq: map[string][]string{"pg2-x": {"open"}},
+		Labels:    map[string][]string{"pg2-x": {"escalated"}},
 	}
-	if err := triagerRun(t, bd, true); err != nil {
-		t.Fatalf("Triage (comment, stays escalated) must succeed: %v", err)
+	err := triagerRun(t, bd, false)
+	if !errors.Is(err, ErrTriageNotSettled) {
+		t.Fatalf("a comment-only triage must end not-settled, got %v", err)
 	}
-	if dtest.HasUpdate(bd, "add-label human") {
-		t.Errorf("Triage must not be human-labeled; updates=%v", bd.Updates)
+	if dtest.HasUpdate(bd, "add-label human") || len(bd.Updates) != 0 {
+		t.Errorf("waitDone itself writes nothing; updates=%v", bd.Updates)
 	}
 }
 
@@ -2432,13 +2435,13 @@ func TestWaitDone_triager_futureDeferralIsSuccessAndNotHumanLabeled(t *testing.T
 	}
 }
 
-func TestWaitDone_triager_exitWithoutChangeStillFails(t *testing.T) {
+func TestWaitDone_triager_exitWithoutChangeIsNotSettledAndSkipsOnFailure(t *testing.T) {
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{"pg2-x": {"open"}}, Labels: map[string][]string{"pg2-x": {"escalated"}}}
-	if err := triagerRun(t, bd, false); err == nil {
-		t.Fatal("a session that exits without changing its bead must still fail")
+	if err := triagerRun(t, bd, false); !errors.Is(err, ErrTriageNotSettled) {
+		t.Fatalf("a session that exits without changing its bead must end not-settled, got %v", err)
 	}
-	if !dtest.HasUpdate(bd, "update pg2-x --add-label human --remove-label escalated --status=open --assignee=") {
-		t.Errorf("on_failure=add-human must apply; updates=%v", bd.Updates)
+	if len(bd.Updates) != 0 {
+		t.Errorf("on_failure/on_death must NOT run for a triager; updates=%v", bd.Updates)
 	}
 }
 

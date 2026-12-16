@@ -122,6 +122,47 @@ type CCPoolConfig struct {
 	// precheck; the zero value leaves the historical behavior (the role named
 	// "review" runs the review precheck, every other role none).
 	Precheck Precheck
+	// WaitFallback, MinWait and MaxWaits tune a close-or-triage role's end
+	// fallback (INV-CCH-45). WaitFallback is how long the handler defers a bead
+	// whose triage ended without a guaranteed-return state; MinWait is the shortest
+	// deferral it accepts from a triager (a shorter one is extended); MaxWaits is
+	// how many counted waits a bead may have before the next one hands it to the
+	// operator. 0 (an absent key) means the default (see WaitFallbackOr, MinWaitOr,
+	// MaxWaitsOr). Other completions ignore them.
+	WaitFallback time.Duration
+	MinWait      time.Duration
+	MaxWaits     int
+}
+
+// Defaults of the close-or-triage end fallback.
+const (
+	DefaultWaitFallback = 6 * time.Hour
+	DefaultMinWait      = 10 * time.Minute
+	DefaultMaxWaits     = 3
+)
+
+// WaitFallbackOr is WaitFallback, or DefaultWaitFallback when unset.
+func (c *CCPoolConfig) WaitFallbackOr() time.Duration {
+	if c.WaitFallback > 0 {
+		return c.WaitFallback
+	}
+	return DefaultWaitFallback
+}
+
+// MinWaitOr is MinWait, or DefaultMinWait when unset.
+func (c *CCPoolConfig) MinWaitOr() time.Duration {
+	if c.MinWait > 0 {
+		return c.MinWait
+	}
+	return DefaultMinWait
+}
+
+// MaxWaitsOr is MaxWaits, or DefaultMaxWaits when unset.
+func (c *CCPoolConfig) MaxWaitsOr() int {
+	if c.MaxWaits > 0 {
+		return c.MaxWaits
+	}
+	return DefaultMaxWaits
 }
 
 // IsolationConfig selects how a ccpool role's WORKSPACE_ROOT is prepared before

@@ -1577,17 +1577,18 @@ changes a core gate or `INV-LIFE-2`.
   not claim) is FINISHED when the bead, as re-read, meets ANY of these conditions, and in no other case:
   - **Closed.** The bead is `closed`.
   - **De-escalated.** The bead no longer carries `escalated` (the triager removed it, as a hand-to-human does).
-  - **A new comment.** The bead has more comments than it had at the first read of the dispatch (the triager answered and left the
-    bead escalated).
   - **An open blocker.** The bead is still open and has an open `blocks` dependency (the triager asked for context by filing a
     request that blocks the bead). The dependency is read from the single-bead read, as for the release completion of
     `INV-CCH-28`.
   - **A future deferral.** The bead has a `defer_until` later than now (the triager answered "not now").
     A bead left open that is blocked or deferred to a future time MUST NOT be treated as a failed dispatch: the role's failure
-    action (the `human` label) MUST NOT run for it. A bead deferred to a past time, still escalated, with no new comment is NOT
-    finished. A hand-back of an open bead the dispatch had seen claimed also finishes it, as for `close-or-handback`. The
-    completions `close-or-split-triage` and `close-or-release`, and the dispatch precheck of the `triage` kind, are unchanged by this
-    invariant (the precheck already declines a blocked or deferred bead and writes nothing).
+    action (the `human` label) MUST NOT run for it. A new comment alone is NOT a finished condition: a comment-only triage
+    leaves the bead ready and escalated, and the dispatch feed only re-emits a bead that leaves and re-enters the ready set, so
+    such a bead would wait for an outside edit. A bead deferred to a past time and still escalated is NOT finished either. A
+    hand-back of an open bead the dispatch had seen claimed also finishes it, as for `close-or-handback`. A dispatch that ends
+    without a finished condition is settled by `INV-CCH-45`. The completions `close-or-split-triage` and `close-or-release`, and
+    the dispatch precheck of the `triage` kind, are unchanged by this invariant (the precheck already declines a blocked or
+    deferred bead and writes nothing).
 - **`INV-CCH-43`** <!-- uuid: 5d0c3a3e-7a4e-4b8e-9d57-2f6c1e0b7a91 --> — a dispatch for a `close-or-handback` role MUST tell a close from a hand-back,
   and MUST count the hand-backs of one bead so that a bead nobody can finish stops being offered.
   A hand-back is the bead read `open` after the worker was seen to claim it (the completion of
@@ -1657,3 +1658,31 @@ permission-denied|needs-person|transient|other>: <one sentence>` states the reas
   - **Metric.** The router counts each reported action per role on
     `pg_router_role_dispatch_actions_total{role,verb}` (a verb that is not a short lower-case tag reports as
     `other`), so a per-role outcome rate is a query, not a log read.
+- **`INV-CCH-45`** <!-- uuid: 389c2e75-decd-47d5-aebc-521793955bac --> — every `close-or-triage` dispatch, on EVERY end (the session
+  ended not-done, the wait ran out, the session died of any cause, a ccpool eviction of the session, a handler loss or orphan, a
+  failed nudge send, a retryable precheck decline), MUST leave the bead in a state that guarantees it comes back: closed,
+  de-escalated, blocked by an open blocker, deferred to a future time, or handed to the operator. The role's `on_failure` and
+  `on_death` MUST NOT run for such a dispatch (a triager is never parked as `human` by the failure path).
+  - **Blocks and waits.** A block returns when its blocker closes, so a triager MUST block only on a bead some queue will work
+    (not `human`, not deferred far out, not itself escalated). A wait is a dispatch that ends with the bead deferred to a future
+    time, by the triager or by the fallback below; a block is not a wait. A wait MUST outlast at least one poll of the dispatch
+    feed, which re-emits a bead only when it leaves and re-enters the ready set.
+  - **End fallback.** When the dispatch ends with none of those states, the handler MUST defer the bead by the role's
+    `waitFallback` (default 6 hours) and then comment, in ONE shared write sequence, run once, after the session has been settled and
+    closed: (a) read the bead and proceed only if it is open, or deferred to a past time, unassigned, labelled `escalated` and
+    without any human-family label; (b) ONE update that sets the deferral, the wait counter and the clock stamp, guarded on the
+    status it read and on no assignee; (c) only if (b) succeeded, a comment naming the end, the deferral and the wait number. A
+    guard that no longer holds, or a dispatch whose session a newer dispatch took over, writes neither the update nor the
+    comment. A death on a usage limit or an API outage defers the same way but is not counted as a wait.
+  - **Wait counter.** The bead metadata `pg_router_triage_waits` (an integer, written only by the handler) counts waits: the
+    fallback's counted deferrals and a triager's own deferral, which the handler detects after the dispatch and counts in the same
+    update that lengthens a deferral shorter than the role's `minWait` (default 10 minutes) to that minimum. It resets to 0 when the
+    dispatch ends with the bead closed or de-escalated. Up to `maxWaits` (default 3) counted waits are allowed; the dispatch that
+    would be the next hands the bead to the operator instead: it adds `human` and `attention`, removes `escalated`, clears the
+    deferral (setting the status to open when the bead was deferred), resets the counter and comments the waits.
+  - **Clock stamp.** The handler writes `pg_router_triage_last_at` (the time, RFC 3339) when the dispatch launches its session and in
+    every counted settle write, so a watchdog can see that the bead is being worked. The launch write queues one redundant event for
+    the bead; the router declines that event while the session is in flight, or as moot once the dispatch has settled.
+  - **Configuration.** The role's `waitFallback`, `minWait` and `maxWaits` are optional keys of its configuration with these
+    defaults; a role of this completion MUST NOT set a finite tokens, cost or time budget, so the budget watchdog cannot stop a
+    triager outside this path (the pool-wide thresholds every ccpool role carries are not a budget).

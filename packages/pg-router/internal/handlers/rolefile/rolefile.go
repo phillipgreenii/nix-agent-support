@@ -123,6 +123,13 @@ type RoleFile struct {
 		// precheck, "review", "ready", "triage" or "split-triage"; see roles.CCPoolConfig.Precheck. Absent
 		// or "" => the historical behavior.
 		Precheck roles.Precheck `json:"precheck"`
+		// WaitFallback, MinWait and MaxWaits (INV-CCH-45) tune a close-or-triage
+		// role's end fallback; see roles.CCPoolConfig.WaitFallback. The durations
+		// are time.ParseDuration strings. Absent => the handler-side default
+		// (6h, 10m, 3); an explicit zero or negative value is rejected.
+		WaitFallback string `json:"waitFallback"`
+		MinWait      string `json:"minWait"`
+		MaxWaits     *int   `json:"maxWaits"`
 	} `json:"ccpool,omitempty"`
 }
 
@@ -199,6 +206,29 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 		}
 		if needsInputStall <= 0 {
 			return roles.Role{}, fmt.Errorf("role config %s: needsInputStall %q must be > 0 (omit it to use the handler default)", path, rf.CCPool.NeedsInputStall)
+		}
+	}
+	waitFallback, err := parsePositiveDuration(path, "waitFallback", rf.CCPool.WaitFallback)
+	if err != nil {
+		return roles.Role{}, err
+	}
+	minWait, err := parsePositiveDuration(path, "minWait", rf.CCPool.MinWait)
+	if err != nil {
+		return roles.Role{}, err
+	}
+	maxWaits := 0
+	if rf.CCPool.MaxWaits != nil {
+		if *rf.CCPool.MaxWaits <= 0 {
+			return roles.Role{}, fmt.Errorf("role config %s: maxWaits %d must be > 0 (omit it to use the default)", path, *rf.CCPool.MaxWaits)
+		}
+		maxWaits = *rf.CCPool.MaxWaits
+	}
+	// A triager must never be hard-stopped by the budget watchdog outside the end
+	// fallback, so a close-or-triage role carries no finite budget (INV-CCH-45).
+	// The pool-wide thresholds OverlayBudgetThresholds adds are not a limit.
+	if rf.CCPool.Completion == roles.CloseOrTriage {
+		if !budget.Limit(rf.CCPool.Budget.Tokens).Unlimited() || !budget.Limit(rf.CCPool.Budget.Cost).Unlimited() || budgetTime > 0 {
+			return roles.Role{}, fmt.Errorf("role config %s: a close-or-triage role must not set a finite budget (tokens, cost or time): the budget watchdog would end the dispatch outside the wait fallback", path)
 		}
 	}
 	for i, g := range rf.CCPool.ExtraAllowedTools {
@@ -278,8 +308,27 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 		Effort:                  rf.CCPool.Effort,
 		Model:                   rf.CCPool.Model,
 		Precheck:                rf.CCPool.Precheck,
+		WaitFallback:            waitFallback,
+		MinWait:                 minWait,
+		MaxWaits:                maxWaits,
 	}
 	return r, nil
+}
+
+// parsePositiveDuration parses an optional duration key: "" is absent (0), and a
+// value that does not parse or is not positive is an error.
+func parsePositiveDuration(path, key, v string) (time.Duration, error) {
+	if v == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return 0, fmt.Errorf("role config %s: parse %s %q: %w", path, key, v, err)
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("role config %s: %s %q must be > 0 (omit it to use the default)", path, key, v)
+	}
+	return d, nil
 }
 
 // SessionEnvReserved are the env names the ccpool adapter sets itself on every

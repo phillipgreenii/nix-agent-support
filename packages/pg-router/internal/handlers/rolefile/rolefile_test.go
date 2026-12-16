@@ -513,6 +513,81 @@ func TestDecodeRole_needsInputStall(t *testing.T) {
 	}
 }
 
+// TestDecodeRole_triageWaitKeys: waitFallback, minWait and maxWaits decode; absent
+// keys leave the zero value, which the handler reads as 6h, 10m and 3; a bad or
+// non-positive value is rejected naming the key (INV-CCH-45).
+func TestDecodeRole_triageWaitKeys(t *testing.T) {
+	mk := func(extra string) string {
+		return `{"name":"triager","ccpool":{"actor":"a","completion":"close-or-triage","onFailure":"escalate","onDispatchFail":"leave","promptBody":"p"` + extra + `}}`
+	}
+	role, err := loadRoleFile(mustWriteRoleFile(t, mk("")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cc := role.CCPool
+	if cc.WaitFallback != 0 || cc.MinWait != 0 || cc.MaxWaits != 0 {
+		t.Errorf("absent keys must stay unset, got %v %v %v", cc.WaitFallback, cc.MinWait, cc.MaxWaits)
+	}
+	if cc.WaitFallbackOr() != 6*time.Hour || cc.MinWaitOr() != 10*time.Minute || cc.MaxWaitsOr() != 3 {
+		t.Errorf("handler-side defaults: %v %v %v", cc.WaitFallbackOr(), cc.MinWaitOr(), cc.MaxWaitsOr())
+	}
+	role, err = loadRoleFile(mustWriteRoleFile(t, mk(`,"waitFallback":"2h","minWait":"15m","maxWaits":5`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cc = role.CCPool
+	if cc.WaitFallback != 2*time.Hour || cc.MinWait != 15*time.Minute || cc.MaxWaits != 5 {
+		t.Errorf("decoded %v %v %v", cc.WaitFallback, cc.MinWait, cc.MaxWaits)
+	}
+	for _, tc := range []struct{ extra, key string }{
+		{`,"waitFallback":"soon"`, "waitFallback"},
+		{`,"waitFallback":"0s"`, "waitFallback"},
+		{`,"minWait":"-1m"`, "minWait"},
+		{`,"minWait":"x"`, "minWait"},
+		{`,"maxWaits":0`, "maxWaits"},
+		{`,"maxWaits":-2`, "maxWaits"},
+	} {
+		if _, err := loadRoleFile(mustWriteRoleFile(t, mk(tc.extra))); err == nil || !strings.Contains(err.Error(), tc.key) {
+			t.Errorf("%s: err = %v, want a %s error", tc.extra, err, tc.key)
+		}
+	}
+}
+
+// TestDecodeRole_closeOrTriageRejectsFiniteBudget: a triager must not carry a
+// finite tokens, cost or time budget (the budget watchdog would end its dispatch
+// outside the wait fallback), while the pool-wide thresholds the overlay adds to
+// every ccpool role are not a budget and are accepted (INV-CCH-45).
+func TestDecodeRole_closeOrTriageRejectsFiniteBudget(t *testing.T) {
+	mk := func(completion, budget string) string {
+		return `{"name":"triager","ccpool":{"actor":"a","completion":"` + completion + `","onFailure":"escalate","onDispatchFail":"leave","promptBody":"p"` + budget + `}}`
+	}
+	for _, b := range []string{`,"budget":{"tokens":5000}`, `,"budget":{"cost":10}`, `,"budget":{"time":"25m"}`} {
+		if _, err := loadRoleFile(mustWriteRoleFile(t, mk("close-or-triage", b))); err == nil || !strings.Contains(err.Error(), "finite budget") {
+			t.Errorf("%s: err = %v, want a finite-budget rejection", b, err)
+		}
+	}
+	// An explicit zero budget is unlimited, and other completions keep their budgets.
+	if _, err := loadRoleFile(mustWriteRoleFile(t, mk("close-or-triage", `,"budget":{"tokens":0,"cost":0,"time":"0s"}`))); err != nil {
+		t.Errorf("an explicitly unlimited budget is accepted: %v", err)
+	}
+	if _, err := loadRoleFile(mustWriteRoleFile(t, mk("close-or-handback", `,"budget":{"tokens":5000}`))); err != nil {
+		t.Errorf("a finite budget stays valid for another completion: %v", err)
+	}
+	role, err := loadRoleFile(mustWriteRoleFile(t, mk("close-or-triage", "")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	OverlayBudgetThresholds(role, cfg)
+	if role.CCPool.Budget.Thresholds != cfg.WorkerBudget().Thresholds || !budgetUnlimited(role.CCPool.Budget) {
+		t.Errorf("the overlay thresholds are accepted and add no limit: %+v", role.CCPool.Budget)
+	}
+}
+
+func budgetUnlimited(b budget.Budget) bool {
+	return b.Tokens.Unlimited() && b.Cost.Unlimited() && b.Time <= 0
+}
+
 // TestLoadConfig_needsInputStall: the handler-wide bound is a nanosecond integer
 // like every other Config duration; absent keeps the 15m default, 0 disables, and
 // a value under the polling floor is rejected at load.

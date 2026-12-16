@@ -522,6 +522,7 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 	}
 	// The dispatch is accepted once ccpool new returned ready (INV-CCH-35).
 	r.emitCCPoolStart(d, RouteLaunched, r.deps.ExternalID)
+	r.stampTriageLaunch(ctx, cc, d.Item.ID)
 	// From here until Dispatch returns (Send, the wait, the watchdog, the
 	// worktree cleanup's quiet wait and the settled-session close) a background
 	// ticker keeps the supervision lease fresh, so a later dispatch can tell this
@@ -839,7 +840,17 @@ func (r *ccpoolRun) finishWait(ctx context.Context, cc *roles.CCPoolConfig, d Di
 		// this session, so it reports success with no verb.
 		return r.waitFailureResult(cc, d.Item.ID, werr), nil
 	}
+	var notSettled *triageNotSettled
+	if errors.As(werr, &notSettled) {
+		// A close-or-triage end that left no guaranteed-return state: the one
+		// fallback runs here, after the superseded check and the settled-session
+		// close above, and never on_failure or on_death (INV-CCH-45).
+		return r.triageFallback(ctx, cc, d, notSettled)
+	}
 	if werr == nil {
+		if cc.Completion == roles.CloseOrTriage {
+			r.triageSettled(ctx, cc, d)
+		}
 		if cc.Completion == roles.CloseOrRelease {
 			// A completed close-or-release dispatch (closed, or handed back after the
 			// worker claimed) resets the unclaimed-end strike count, which like
@@ -1754,7 +1765,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	)
 	check := func(ended bool) (bool, complete.Observation, bool) {
 		iss, err := beads.ShowObj(ctx, r.deps.BD, d.Item.ID)
-		obs := complete.Observation{Status: iss.Status, Labels: iss.Labels, Comments: iss.CommentCount, Assignee: iss.Assignee}
+		obs := complete.Observation{Status: iss.Status, Labels: iss.Labels, Assignee: iss.Assignee}
 		if err == nil && !r.haveStart {
 			r.haveStart, r.startLabels = true, slices.Clone(iss.Labels)
 		}
@@ -1904,6 +1915,12 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 					return fmt.Errorf("%s: %w", d.Item.ID, ErrPeerHeld)
 				}
 				r.captureSignature() // before any teardown (INV-CCH-9)
+				// A triager's end is settled by the handler's wait fallback in
+				// finishWait (INV-CCH-45), never by on_failure, on_death or the
+				// eviction strike: it leaves the bead in a state that returns.
+				if completion == roles.CloseOrTriage {
+					return r.triageEnd(ctx, d, name)
+				}
 				// INV-CCH-7: distinguish an EXTERNAL close (ccpool itself ended the
 				// session — idle_ttl, cap_eviction, operator) from a genuine worker
 				// failure. On external close, release the bead regardless of the
@@ -1968,6 +1985,9 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 			}
 			if won() {
 				r.captureSignature() // INV-CCH-9
+				if completion == roles.CloseOrTriage {
+					return r.triageDeadline(d, maxWait.String())
+				}
 				return r.fail(ctx, d, fmt.Sprintf("not complete within %s", maxWait))
 			}
 			return lose()

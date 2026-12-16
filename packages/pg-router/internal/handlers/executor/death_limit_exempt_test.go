@@ -97,28 +97,26 @@ func TestDeathOnLimit_triagerIsNotParkedHuman(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := runTriagerDeath(t, ccpool.StateErrored, true, assistantText(t, tc.text))
-			if !errors.Is(out.err, ErrSessionDied) {
-				t.Fatalf("got %v, want a session death", out.err)
-			}
-			if !strings.Contains(out.err.Error(), UsageLimitEndSentinel) {
-				t.Errorf("error %q lacks the documented substring %q", out.err, UsageLimitEndSentinel)
+			if out.err != nil {
+				t.Fatalf("the end fallback settles a triager's death, got %v", out.err)
 			}
 			if hasUpdateContaining(out.bd, "human") {
 				t.Errorf("a limit death must not park the bead human; updates=%v", out.bd.Updates)
 			}
-			if !dtest.HasUpdate(out.bd, "update "+triBead+" --status=open --assignee=") {
-				t.Errorf("the death's guarded release must still be made; updates=%v", out.bd.Updates)
+			// ONE guarded deferral, and it does not count as a wait.
+			if len(out.bd.Updates) != 1 || !strings.Contains(out.bd.Updates[0], "--defer=1970-01-01T06:00:00Z") ||
+				!strings.Contains(out.bd.Updates[0], "--if-status open --if-assignee ") ||
+				strings.Contains(out.bd.Updates[0], "pg_router_triage_waits") {
+				t.Errorf("want one uncounted guarded 6h deferral; updates=%v", out.bd.Updates)
 			}
-			if len(out.bd.Comments) != 0 {
-				t.Errorf("a limit death must not leave a park note; comments=%v", out.bd.Comments)
+			if len(out.bd.Comments) != 1 || !strings.Contains(out.bd.Comments[0], "not counted") {
+				t.Errorf("want one comment saying the wait is not counted; comments=%v", out.bd.Comments)
 			}
-			for _, a := range out.result.Actions {
-				if a.Verb == participant.Escalated {
-					t.Errorf("a limit death must not report an escalation; actions=%v", verbsOf(out.result))
-				}
+			if len(out.result.Actions) != 0 {
+				t.Errorf("no verb is reported for a deferral; actions=%v", verbsOf(out.result))
 			}
-			if rec := findKind(t, out.raw, dispatchResultKind); rec["failure_signature"] != tc.want {
-				t.Errorf("dispatch_result failure_signature = %v, want %s; rec=%v", rec["failure_signature"], tc.want, rec)
+			if rec := findKind(t, out.raw, TriageWaitKind); rec["failure_signature"] != tc.want {
+				t.Errorf("triage_wait failure_signature = %v, want %s; rec=%v", rec["failure_signature"], tc.want, rec)
 			}
 		})
 	}
@@ -142,18 +140,25 @@ func TestDeathOnOtherCause_triagerIsStillParkedHuman(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := runTriagerDeath(t, tc.state, tc.live, tc.lines...)
-			if out.err == nil || !strings.HasPrefix(out.err.Error(), triBead+": session exited before completing (signature=") {
-				t.Fatalf("the failure text must keep its prefix and name the exit cause; err=%v", out.err)
+			if out.err != nil {
+				t.Fatalf("the end fallback settles a triager's death, got %v", out.err)
 			}
-			if !dtest.HasUpdate(out.bd, "update "+triBead+" --add-label human --remove-label escalated --status=open --assignee=") {
-				t.Errorf("on_failure=add-human must apply in one update; updates=%v", out.bd.Updates)
+			// on_failure=add-human and on_death never run for a triager: one guarded
+			// deferral that counts the wait, then one comment.
+			if hasUpdateContaining(out.bd, "human") {
+				t.Errorf("a triager's death must never park the bead human; updates=%v", out.bd.Updates)
 			}
-			if len(out.bd.Comments) == 0 {
-				t.Errorf("the park note must be written; comments=%v", out.bd.Comments)
+			if len(out.bd.Updates) != 1 || !strings.Contains(out.bd.Updates[0], "--defer=1970-01-01T06:00:00Z") ||
+				!strings.Contains(out.bd.Updates[0], "--set-metadata pg_router_triage_waits=1") ||
+				!strings.Contains(out.bd.Updates[0], "--set-metadata pg_router_triage_last_at=") ||
+				!strings.HasSuffix(out.bd.Updates[0], "--if-status open --if-assignee ") {
+				t.Errorf("want one counted guarded 6h deferral; updates=%v", out.bd.Updates)
 			}
-			got := verbsOf(out.result)
-			if len(got) != 2 || got[0] != participant.Escalated || got[1] != participant.Unclaimed {
-				t.Errorf("result actions = %v, want [escalated unclaimed]", got)
+			if len(out.bd.Comments) != 1 || !strings.Contains(out.bd.Comments[0], "wait 1 of 3") {
+				t.Errorf("want one comment naming the wait; comments=%v", out.bd.Comments)
+			}
+			if len(out.result.Actions) != 0 {
+				t.Errorf("no verb is reported for a deferral; actions=%v", verbsOf(out.result))
 			}
 		})
 	}

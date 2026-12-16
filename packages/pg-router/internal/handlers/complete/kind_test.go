@@ -53,9 +53,11 @@ func TestTrackerDoneKind(t *testing.T) {
 	}
 	// A triage outcome that is neither a close nor a hand-back.
 	var tt Tracker
-	tt.DoneKind(roles.CloseOrTriage, Observation{Status: "in_progress", Labels: []string{EscalatedLabel}, Comments: 1}, true, false)
-	if k := tt.DoneKind(roles.CloseOrTriage, Observation{Status: "in_progress", Labels: []string{EscalatedLabel}, Comments: 2}, true, false); k != Other {
-		t.Errorf("triage comment appended: %v, want Other", k)
+	if k := tt.DoneKind(roles.CloseOrTriage, Observation{Status: "in_progress", Labels: []string{EscalatedLabel}}, true, false); k != NotDone {
+		t.Errorf("triage still escalated: %v, want NotDone", k)
+	}
+	if k := tt.DoneKind(roles.CloseOrTriage, Observation{Status: "open", Labels: []string{EscalatedLabel}, Blocked: true}, true, false); k != Other {
+		t.Errorf("triage blocked: %v, want Other", k)
 	}
 	// A failed read of a bead never completed.
 	if k := (&Tracker{}).DoneKind(roles.CloseOrHandback, Observation{}, false, false); k != NotDone {

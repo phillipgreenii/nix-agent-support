@@ -268,9 +268,13 @@ type ScriptBD struct {
 	Ready       map[string]string // keyed by "feedback"/"worker"
 	ReadyErr    error             // if set, every `bd ready` returns this error
 	Show        map[string]string
-	ShowErrOnce map[string]error    // returns error once per id, then clears
-	CommentSeq  map[string][]int    // per-id comment_count sequence, indexed like StatusSeq (holds the last value); absent => 0
-	Labels      map[string][]string // keyed by bead id; wired into the synthesized "show" JSON's "labels" key below so beads.HasLabel can read a seeded label without a full Show[id] JSON literal.
+	ShowErrOnce map[string]error // returns error once per id, then clears
+	// UpdateErr, when set, is returned by every `update` after it is recorded
+	// (for example an error whose ExitCode is bd's stale-guard exit 13).
+	UpdateErr error
+	// Metadata is a per-id metadata object wired into the synthesized show; absent => none.
+	Metadata map[string]map[string]any
+	Labels   map[string][]string // keyed by bead id; wired into the synthesized "show" JSON's "labels" key below so beads.HasLabel can read a seeded label without a full Show[id] JSON literal.
 	// AssigneeSeq is the per-id assignee sequence, indexed like StatusSeq (it holds
 	// its last value); absent => the synthesized show carries no assignee.
 	AssigneeSeq map[string][]string
@@ -323,11 +327,11 @@ func (s *ScriptBD) Run(_ context.Context, args ...string) (string, error) {
 		}
 		s.Idx[id]++
 		labels, _ := json.Marshal(s.Labels[id]) // nil Labels[id] marshals to "null", decoding to an empty/nil slice — same as omitted
-		comments := 0
-		if cs := s.CommentSeq[id]; len(cs) > 0 {
-			comments = cs[min(i, len(cs)-1)]
-		}
 		extra := ""
+		if md, ok := s.Metadata[id]; ok {
+			mdJSON, _ := json.Marshal(md)
+			extra += `,"metadata":` + string(mdJSON)
+		}
 		if as := s.AssigneeSeq[id]; len(as) > 0 {
 			extra += `,"assignee":"` + as[min(i, len(as)-1)] + `"`
 		}
@@ -337,9 +341,12 @@ func (s *ScriptBD) Run(_ context.Context, args ...string) (string, error) {
 		if bs, ok := s.BlockerStatus[id]; ok {
 			extra += `,"dependencies":[{"id":"` + id + `-blocker","status":"` + bs + `","dependency_type":"blocks"}]`
 		}
-		return `{"id":"` + id + `","status":"` + seq[i] + `","labels":` + string(labels) + `,"comment_count":` + strconv.Itoa(comments) + extra + `}`, nil
+		return `{"id":"` + id + `","status":"` + seq[i] + `","labels":` + string(labels) + extra + `}`, nil
 	case "update":
 		s.Updates = append(s.Updates, join(args))
+		if s.UpdateErr != nil {
+			return "", s.UpdateErr
+		}
 	case "comment":
 		s.Comments = append(s.Comments, join(args))
 	}

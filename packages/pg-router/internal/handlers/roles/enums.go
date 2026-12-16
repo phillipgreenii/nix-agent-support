@@ -11,8 +11,9 @@ const (
 	CloseOrHandback Completion = "close-or-handback"
 	// CloseOrTriage is for a role that works a bead it does NOT claim (the
 	// escalation triager, pg2-2grpj): done on close, on a hand-back, on
-	// de-escalation (the `escalated` label removed), or on a new comment
-	// since dispatch (a Triage outcome that leaves the bead escalated).
+	// de-escalation (the `escalated` label removed), with an open blocker, or
+	// deferred to a future time. A new comment alone is not done; a triage that
+	// ends without one of those states is settled by the handler's end fallback.
 	CloseOrTriage Completion = "close-or-triage"
 	// CloseOrSplitTriage is for the split-triage role (pg2-47rsh): it works a
 	// needs-split-review bead it does NOT claim. Done on close, or when the
