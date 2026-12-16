@@ -125,3 +125,11 @@ mk_tree() { # a minimal marketplace of the shape the script needs (10 files)
   DP_ROOT="$BATS_TEST_TMPDIR/empty" run bash "$SCRIPT"
   [ "$status" -eq 2 ]
 }
+
+@test "control: a rule id matches only on id boundaries (B-1 defined does not define B-10 or XB-1)" {
+  mk_tree
+  printf 'Per B-1, B-10 and XB-1.\n' >"$M/pb/skills/drain-one/SKILL.md"
+  DP_ROOT="$T" run bash "$SCRIPT"
+  [[ "$output" == *"|rule|B-10"* ]]
+  [[ "$output" != *"|rule|B-1"$'\n'* && "$output" != *"|rule|B-1" ]]
+}

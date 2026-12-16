@@ -97,8 +97,16 @@ for f in "${files[@]}"; do
       [ -n "${id:-}" ] || continue
       [ -z "${seen_rule[$id]:-}" ] || continue
       seen_rule[$id]=1
-      if ! printf '%s\n' "$lifecycle_bold" | grep -Eq "(^|[^A-Z0-9-])${id}([^0-9]|$)"; then
+      # In-shell match: no printf|grep pipeline, so no pipeline exit status can flip it.
+      # The haystack is newline-wrapped so a line start/end counts as a boundary.
+      if ! [[ $'\n'"$lifecycle_bold"$'\n' =~ [^A-Z0-9-]${id}[^0-9] ]]; then
         echo "$rel|rule|$id"
+        # fd 3 is open under bats only: record the facts a future failure needs.
+        if { true >&3; } 2>/dev/null; then
+          printf 'check-drain-pointers: rule %s flagged in %s: bold_len=%d, regrep_matches=%s\n' \
+            "$id" "$rel" "${#lifecycle_bold}" \
+            "$(printf '%s\n' "$lifecycle_bold" | grep -Ec "(^|[^A-Z0-9-])${id}([^0-9]|$)" || true)" >&3
+        fi
       fi
     done < <(grep -n -o -E '\b(AW|LV|CR|BF|[BDFPWJ])-[0-9]+\b' "$f" || true)
   fi
