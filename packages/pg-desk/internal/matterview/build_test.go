@@ -195,7 +195,7 @@ func TestBuildDirect(t *testing.T) {
 	e := f.matter(17, "Retry flaky client calls", "includes pr:"+pr, "includes issue:ABC-9", "includes thread:C1/1.5", "includes issue:ABC-77")
 
 	v := f.build(e, 1)
-	wantRefs(t, "members", v.Members, "pr:"+pr, "issue:ABC-77", "issue:ABC-9", "issue:bd-1", "thread:C1/1.5")
+	wantRefs(t, "members", v.Members, "pr:"+pr, "issue:ABC-9", "issue:ABC-77", "issue:bd-1", "thread:C1/1.5")
 	if v.Counts != (deskapi.Counts{Direct: 5, Reached: 0, Related: 0, NotStored: 1}) {
 		t.Errorf("counts = %+v", v.Counts)
 	}
@@ -206,7 +206,7 @@ func TestBuildDirect(t *testing.T) {
 	if th := v.Members[4]; th.Title != "503s from api" || th.URL != "https://example.com/chat/C1/1.5" || th.State != "" {
 		t.Errorf("thread member = %+v", th)
 	}
-	if unk := v.Members[1]; unk.Known || unk.Title != "" || unk.SnapshotAt != "" {
+	if unk := v.Members[2]; unk.Known || unk.Title != "" || unk.SnapshotAt != "" {
 		t.Errorf("unknown member = %+v, want known false and no snapshot", unk)
 	}
 	if want := []deskapi.NotStored{{Type: "issue", ID: "ABC-77", Remedy: "pg-desk issue refresh ABC-77"}}; !reflect.DeepEqual(v.NotStored, want) {
@@ -544,7 +544,7 @@ func TestBuildReadsFacts(t *testing.T) {
 	f.issue("ABC-9", "Client retry policy", "open")
 	e := f.matter(17, "m", "includes issue:ABC-9", "includes issue:ABC-10")
 	f.st.ExecForTest(t, `DELETE FROM xref WHERE origin = 'derived:matter'`)
-	wantRefs(t, "members", f.build(e, 1).Members, "issue:ABC-10", "issue:ABC-9")
+	wantRefs(t, "members", f.build(e, 1).Members, "issue:ABC-9", "issue:ABC-10")
 }
 
 // TestBuildReadOnly: the read runs on a store opened read-only, so it writes
@@ -599,4 +599,66 @@ func TestBuildRefusesNonMatter(t *testing.T) {
 	if _, err := Build(context.Background(), f.st, f.cfg, primary, e, 1); err == nil {
 		t.Error("Build accepted an issue row")
 	}
+}
+
+// TestBuildNaturalIDOrder: members and the via tie-break compare ids in
+// natural order, digit runs as numbers: acme/api#9 before acme/api#10 and
+// ABC-9 before ABC-77. INV-MATTER-33.
+func TestBuildNaturalIDOrder(t *testing.T) {
+	f := newFixture(t)
+	p10 := f.pr(primary, 10, "ten", "open", "t", "main")
+	p9 := f.pr(primary, 9, "nine", "open", "n", "main")
+	f.issue("ABC-77", "seventy-seven", "open")
+	f.issue("ABC-9", "nine", "open")
+	// X is reached by jira from both issues: the lower id in natural order
+	// (ABC-9) names the via.
+	x := f.pr(primary, 100, "x", "open", "x", "main")
+	f.link(primary, "pr", x, "issue", "ABC-77", "jira")
+	f.link(primary, "pr", x, "issue", "ABC-9", "jira")
+	e := f.matter(17, "m", "includes issue:ABC-77", "includes pr:"+p10, "includes issue:ABC-9", "includes pr:"+p9)
+	wantRefs(
+		t, "members", f.build(e, 1).Members,
+		"pr:"+p9, "pr:"+p10, "issue:ABC-9", "issue:ABC-77",
+		"pr:"+x+" <- issue:ABC-9 jira in",
+	)
+}
+
+func TestNaturalLess(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		less bool
+	}{
+		{"acme/api#9", "acme/api#10", true},
+		{"acme/api#10", "acme/api#9", false},
+		{"ABC-9", "ABC-77", true},
+		{"ABC-77", "ABC-9", false},
+		{"ABC-9", "ABC-9", false},
+		{"ABC-09", "ABC-9", false},
+		{"ABC-9", "ABC-09", true},
+		{"ABC-9", "bd-1", true},
+		{"a", "ab", true},
+		{"a2b", "a10a", true},
+		{"C1/1.5", "C1/1.10", true},
+		{"x99999999999999999999", "x100000000000000000000", true},
+	} {
+		if got := naturalLess(c.a, c.b); got != c.less {
+			t.Errorf("naturalLess(%q, %q) = %v, want %v", c.a, c.b, got, c.less)
+		}
+	}
+}
+
+// TestMembersOfDoesNotAlias: the direct list does not share its backing
+// array with the reached list, so appending to it leaves reached intact.
+func TestMembersOfDoesNotAlias(t *testing.T) {
+	f := newFixture(t)
+	f.issue("ABC-9", "Client retry policy", "open")
+	other := f.pr(primary, 2, "Other", "open", "b", "main")
+	f.link(primary, "pr", other, "issue", "ABC-9", "jira")
+	e := f.matter(17, "m", "includes issue:ABC-9")
+	direct, reached, err := MembersOf(context.Background(), f.st, f.cfg, primary, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = append(direct, deskapi.Member{Type: "issue", ID: "appended"})
+	wantRefs(t, "reached", reached, "pr:"+other+" <- issue:ABC-9 jira in")
 }

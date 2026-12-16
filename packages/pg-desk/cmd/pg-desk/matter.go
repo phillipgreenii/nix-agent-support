@@ -276,17 +276,23 @@ const matterRemedyMatterN = "<n>"
 // without the pr: prefix), and stored as <primary>#123; one of any other
 // repository, configured or not, is refused with 2 and the remedy naming
 // --add-ref (INV-MATTER-18). The remedy says <n> for the matter; callers that
-// know it fill it with withMatterN.
+// know it fill it with withMatterN. With a nil cfg (a configuration that
+// cannot be loaded) only the spelling is checked, so a usage problem is still
+// reported before the configuration failure.
 func parseMatterTarget(cfg *config.Config, s string) (matter.Target, error) {
 	in := strings.TrimSpace(s)
 	if prURLRE.MatchString(in) {
 		in = "pr:" + in
 	}
-	t, err := matter.ParseTarget(in, cfg.TicketPatterns)
+	var patterns []string
+	if cfg != nil {
+		patterns = cfg.TicketPatterns
+	}
+	t, err := matter.ParseTarget(in, patterns)
 	if err != nil {
 		return matter.Target{}, matterUsage(err.Error(), "")
 	}
-	if t.Type != "pr" {
+	if t.Type != "pr" || cfg == nil {
 		return t, nil
 	}
 	primary := cfg.PrimaryRepo()

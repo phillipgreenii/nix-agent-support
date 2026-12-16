@@ -91,7 +91,7 @@ func (v via) less(o via) bool {
 		return v.rank < o.rank
 	}
 	if v.from.id != o.from.id {
-		return v.from.id < o.from.id
+		return naturalLess(v.from.id, o.from.id)
 	}
 	if v.from.typ != o.from.typ {
 		return typeLess(v.from.typ, o.from.typ)
@@ -157,7 +157,7 @@ func Build(ctx context.Context, r Reader, cfg *config.Config, repo string, e sto
 
 // MembersOf returns matter e's direct and reached members (depth 1), each
 // list in the read's order: the membership "which matters hold this item"
-// answers counts both.
+// answers counts both. The two lists share no backing array.
 func MembersOf(ctx context.Context, r Reader, cfg *config.Config, repo string, e store.Entity) (direct, reached []deskapi.Member, err error) {
 	id, facts, err := decode(e)
 	if err != nil {
@@ -171,7 +171,8 @@ func MembersOf(ctx context.Context, r Reader, cfg *config.Config, repo string, e
 	if err != nil {
 		return nil, nil, err
 	}
-	return all[:len(b.direct)], all[len(b.direct):], nil
+	n := len(b.direct)
+	return all[:n:n], all[n:], nil
 }
 
 func decode(e store.Entity) (matter.ID, matter.Facts, error) {
@@ -642,9 +643,48 @@ func sortNodes(ns []node) {
 		if ns[i].typ != ns[j].typ {
 			return typeLess(ns[i].typ, ns[j].typ)
 		}
-		return ns[i].id < ns[j].id
+		return naturalLess(ns[i].id, ns[j].id)
 	})
 }
+
+// naturalLess orders ids in natural order: runs of digits compare as
+// numbers (acme/api#9 before acme/api#10, ABC-9 before ABC-77), anything
+// else byte by byte. Of two equal numbers the one with fewer leading zeros
+// comes first, so the order stays total.
+func naturalLess(a, b string) bool {
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		ca, cb := a[i], b[j]
+		if isDigit(ca) && isDigit(cb) {
+			si, sj := i, j
+			for i < len(a) && isDigit(a[i]) {
+				i++
+			}
+			for j < len(b) && isDigit(b[j]) {
+				j++
+			}
+			na, nb := strings.TrimLeft(a[si:i], "0"), strings.TrimLeft(b[sj:j], "0")
+			if len(na) != len(nb) {
+				return len(na) < len(nb)
+			}
+			if na != nb {
+				return na < nb
+			}
+			if i-si != j-sj {
+				return i-si < j-sj
+			}
+			continue
+		}
+		if ca != cb {
+			return ca < cb
+		}
+		i++
+		j++
+	}
+	return len(a)-i < len(b)-j
+}
+
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
 
 func typeLess(a, b string) bool {
 	ra, oka := typeOrder[a]

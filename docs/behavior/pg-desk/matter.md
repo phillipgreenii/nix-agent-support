@@ -667,7 +667,10 @@ Rules:
 - A closed matter is read-only: every write but `reopen` is refused with exit `11`, `close`
   included. The closed check comes before the duplicate rule, so the write is refused even when every
   value it names is already present (`add 17 <present>` on a closed matter 17 exits `11`, not `0`).
-  Closing keeps the links.
+  On a closed matter the argument problems are checked first (a usage problem, `2`; a named matter
+  or a `matter` target that does not exist, `4`), and the state checks of the links and values
+  (already present, absent) are not evaluated, so such a call answers `11`: `remove 17 <absent>` on
+  a closed matter 17 exits `11`, not `4`. Closing keeps the links.
 - Closing a parent leaves its children as they are; the read and `list` show each child's own
   status.
   Giving a matter a closed parent is refused with exit `11`; an open child MAY leave a closed parent

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -385,13 +386,15 @@ func newMatterCreateCmd() *cobra.Command {
 				parentID = p
 			}
 			extRefs := parseRefs(append(append([]string{}, addRefs...), refs...), &probs)
-			cfg, err := loadMatterConfig(cmd.Context())
-			if err != nil {
-				return err
-			}
+			// A usage problem (2) comes before a configuration that cannot be
+			// loaded (7): the items are still checked for spelling without it.
+			cfg, cfgErr := loadMatterConfig(cmd.Context())
 			targets := parseIncludes(cfg, adds, 0, &probs)
 			if err := probs.err(); err != nil {
 				return err
+			}
+			if cfgErr != nil {
+				return cfgErr
 			}
 			who, err := requireMatterActor(cfg, actor)
 			if err != nil {
@@ -472,7 +475,7 @@ func newMatterUpdateCmd() *cobra.Command {
 			`be open and not be the matter or one of its descendants. A closed matter`,
 			`refuses every update (reopen it first).`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter update 17 --title "Retry flaky client calls" --add-tag client
   pg-desk matter update 21 --no-parent
@@ -611,7 +614,7 @@ func newMatterAddCmd() *cobra.Command {
 			`included, or an issue that joined through its source metadata, reports`,
 			`already_present.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter add 17 pr:123 issue:abc-9
   pg-desk matter add 17 thread:C1/1.5`,
@@ -633,7 +636,7 @@ func newMatterRemoveCmd() *cobra.Command {
 			`member only through its own source metadata is refused with 11: change the`,
 			`issue's source_type or source_id instead.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter remove 17 pr:123`,
 		Args:    cobra.MinimumNArgs(2),
@@ -655,13 +658,15 @@ func runMatterIncludes(cmd *cobra.Command, args []string, adding bool) error {
 	if err != nil {
 		probs.addErr(err)
 	}
-	cfg, err := loadMatterConfig(cmd.Context())
-	if err != nil {
-		return err
-	}
+	// A usage problem (2) comes before a configuration that cannot be loaded
+	// (7): the items are still checked for spelling without it.
+	cfg, cfgErr := loadMatterConfig(cmd.Context())
 	targets := parseIncludes(cfg, args[1:], id, &probs)
 	if err := probs.err(); err != nil {
 		return err
+	}
+	if cfgErr != nil {
+		return cfgErr
 	}
 	return matterVerbRun(cmd, verb, cfg, id, matterKindUpdated, matterIncludesMutation(cfg, id, targets, adding))
 }
@@ -715,7 +720,7 @@ func newMatterRelateCmd() *cobra.Command {
 			`matters must exist and be open; a matter cannot be related to itself. A pair`,
 			`already related reports already_present.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter relate 9 4`,
 		Args:    cobra.MinimumNArgs(2),
@@ -734,7 +739,7 @@ func newMatterUnrelateCmd() *cobra.Command {
 			`Remove the related link between matter <n> and each matter <m>, from whichever`,
 			`side holds it. Both matters must be open; a pair that is not related exits 4.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter unrelate 9 4`,
 		Args:    cobra.MinimumNArgs(2),
@@ -766,6 +771,9 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 		if id != 0 && m == id {
 			probs.add(matterUsage(fmt.Sprintf("%s cannot be related to itself", id.Ref()), ""))
 			continue
+		}
+		if slices.Contains(others, m) {
+			continue // a repeated ref is one ref
 		}
 		others = append(others, m)
 	}
@@ -905,7 +913,7 @@ func newMatterReopenCmd() *cobra.Command {
 			`Reopen matter <n>: it is open again and loses its closed fields (when, by whom,`,
 			`why). Reopening an open matter reports already_present and writes nothing.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Busy),
+			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy),
 		),
 		Example: `  pg-desk matter reopen 17`,
 		Args:    cobra.ExactArgs(1),

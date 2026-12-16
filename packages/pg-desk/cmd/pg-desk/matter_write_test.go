@@ -887,3 +887,60 @@ func TestMatterAnswerIsStrictJSON(t *testing.T) {
 		}
 	}
 }
+
+// INV-MATTER-52: a usage problem (2) is reported before a configuration that
+// cannot be loaded (7), in every matter verb; with well-formed arguments the
+// unloadable configuration is 7.
+func TestMatterUsageBeforeConfig(t *testing.T) {
+	f := newMatterFixture(t)
+	matterConfigLoad = func(context.Context) (*config.Config, error) {
+		return nil, fmt.Errorf("example config error")
+	}
+	for _, args := range [][]string{
+		{"create", "--title", "a\nb"},
+		{"create", "--title", "t", "--add", "widget:1"},
+		{"create", "--title", "t", "--add", "matter:1"},
+		{"add", "01", "pr:1"},
+		{"add", "1", "widget:1"},
+		{"add", "1", "matter:2"},
+		{"remove", "x", "pr:1"},
+		{"remove", "1", "bogus"},
+		{"update", "01", "--title", "t"},
+		{"relate", "1", "x"},
+		{"unrelate", "1", "1"},
+		{"close", "#1"},
+		{"reopen", "0"},
+	} {
+		f.fails(2, args...)
+	}
+	for _, args := range [][]string{
+		{"create", "--title", "t", "--add", "pr:1", "--add", "issue:abc-9"},
+		{"add", "1", "pr:1"},
+		{"remove", "1", "issue:ABC-9"},
+		{"update", "1", "--title", "t"},
+		{"relate", "1", "2"},
+		{"unrelate", "1", "2"},
+		{"close", "1"},
+		{"reopen", "1"},
+	} {
+		if s := f.fails(7, args...); !strings.Contains(s, "example config error") {
+			t.Errorf("%v: %q", args, s)
+		}
+	}
+}
+
+// INV-MATTER-14: a repeated ref is one ref, in unrelate as in relate.
+func TestMatterRelateRepeatedRef(t *testing.T) {
+	f := newMatterFixture(t)
+	f.ok("create", "--title", "one")
+	f.ok("create", "--title", "two")
+	if v := f.ok("relate", "1", "2", "matter:2"); len(v.Changes) != 1 || results(v)["matter:2"] != "added" {
+		t.Errorf("relate 1 2 2: changes %+v", v.Changes)
+	}
+	if v := f.ok("unrelate", "1", "2", "2"); len(v.Changes) != 1 || results(v)["matter:2"] != "removed" {
+		t.Errorf("unrelate 1 2 2: changes %+v", v.Changes)
+	}
+	if got := linkStrings(f.facts(1)); len(got) != 0 {
+		t.Errorf("links after unrelate: %v", got)
+	}
+}

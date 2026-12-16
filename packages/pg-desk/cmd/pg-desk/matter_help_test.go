@@ -33,13 +33,13 @@ func TestMatterHelpDocumentsExitCodes(t *testing.T) {
 	cases := map[string][]int{
 		"":         {0, 1, 2, 3, 4, 7, 9, 11},
 		"create":   {0, 1, 2, 3, 4, 7, 9, 11},
-		"update":   {0, 1, 2, 3, 4, 9, 11},
-		"add":      {0, 1, 2, 3, 4, 9, 11},
-		"remove":   {0, 1, 2, 3, 4, 9, 11},
-		"relate":   {0, 1, 2, 3, 4, 9, 11},
-		"unrelate": {0, 1, 2, 3, 4, 9, 11},
+		"update":   {0, 1, 2, 3, 4, 7, 9, 11},
+		"add":      {0, 1, 2, 3, 4, 7, 9, 11},
+		"remove":   {0, 1, 2, 3, 4, 7, 9, 11},
+		"relate":   {0, 1, 2, 3, 4, 7, 9, 11},
+		"unrelate": {0, 1, 2, 3, 4, 7, 9, 11},
 		"close":    {0, 1, 2, 3, 4, 7, 9, 11},
-		"reopen":   {0, 1, 2, 3, 4, 9},
+		"reopen":   {0, 1, 2, 3, 4, 7, 9},
 	}
 	for verb, want := range cases {
 		var args []string
