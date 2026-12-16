@@ -19,7 +19,9 @@ command-backed role writes the same `dispatch_result` with an empty `pool` and `
 
 `failure_signature` is one of `git-auth`, `git-network`, `mount-or-path`, `budget`, `index-lock`,
 `api-transient`, `api-rate-limit`, `api-auth`, `context-limit`, `session-errored`, `session-idle`,
-`session-gone`, or `unknown`. `signature_evidence` is redacted and at most 300 characters. There is
+`session-gone`, `permission-denied`, `needs-person`, `transient` (these three only on a hand-back, from the
+worker's own `HANDBACK reason=` line), `launch-failed`, or `unknown`. A worker that hands its bead back writes a
+`dispatch_end` with outcome `handed-back` and the same `failure_signature` and `signature_evidence` fields. `signature_evidence` is redacted and at most 300 characters. There is
 no metric and no separate store: the event log is the record.
 
 ```mermaid

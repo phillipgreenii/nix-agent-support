@@ -222,6 +222,17 @@ depends on the shared Dolt server being up on `127.0.0.1:25252` (zr + pg2) — b
 - **`human`-label auto-recovery / retry policy** beyond a human clearing the label.
 - **Re-dispatch-loop guard** for repeated no-progress hand-backs (permissive for
   now; `bd ready` sorts by priority, so revisit if a livelock is observed).
+  **RESOLVED 2026-12-16.** The livelock was observed (a fix committed 2026-12-03
+  06:28 and five worker sessions that each failed to push and handed back; 35 of
+  41 worker sessions on two pull requests left nothing). Operator ruling (Phillip,
+  2026-12-16, interactive session abdcfbff-0eab-4a79-b7ea-d44e1b9cc585), verbatim:
+  "do the recommendations". Applied as: (1) escalate after 2 consecutive
+  hand-backs with no progress (no new commit on the bead's branch), labelled
+  `escalated`; (2) a git-auth hand-back holds the origin 30 minutes, doubling to a
+  4-hour cap; (3) the worker prompt escalates for needs-person and
+  permission-denied, plain hand-back for transient and git-auth, with the handler
+  counter as the backstop. The guard is `INV-CCH-43` and the hold is `INV-CCH-10`
+  in `packages/pg-router-handlers/docs/behavior/invariants.md`.
 - **A structured per-bead push directive** (metadata key / label) — for now the
   push instruction lives in the bead's work text.
 - **Worker push of non-`phillipg.` branches**, PR merging, and N>1 per-role cap

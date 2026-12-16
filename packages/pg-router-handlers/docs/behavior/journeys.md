@@ -28,7 +28,7 @@ Realization gaps; these are the stories Task 5.2 onward realizes.
 **Level:** user-goal.
 **Preconditions:** this module is registered with a reachable core (`phillipgreenii-nix-agent-support`
 ADR 0036 — this module never starts a core).
-_Requires:_ `INTF-HANDLER`, `INV-CCH-2`, `INV-CCH-3`, `INV-CCH-6`, `INV-CCH-8`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-14`, `INV-CCH-15`, `INV-CCH-16`, `INV-CCH-17`, `INV-CCH-18`, `INV-CCH-20`, `INV-CCH-21`, `INV-CCH-22`, `INV-CCH-23`, `INV-CCH-24`, `INV-CCH-25`, `INV-CCH-26`, `INV-CCH-27`, `INV-CCH-28`, `INV-CCH-29`, `INV-CCH-30`, `INV-CCH-31`, `INV-CCH-32`, `INV-CCH-33`, `INV-CCH-34`, `INV-CCH-35`, `INV-CCH-36`, `INV-CCH-37`, `INV-CCH-38`, `INV-CCH-39`, `INV-CCH-40`, `INV-CCH-41`, `INV-CCH-42`.
+_Requires:_ `INTF-HANDLER`, `INV-CCH-2`, `INV-CCH-3`, `INV-CCH-6`, `INV-CCH-8`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-14`, `INV-CCH-15`, `INV-CCH-16`, `INV-CCH-17`, `INV-CCH-18`, `INV-CCH-20`, `INV-CCH-21`, `INV-CCH-22`, `INV-CCH-23`, `INV-CCH-24`, `INV-CCH-25`, `INV-CCH-26`, `INV-CCH-27`, `INV-CCH-28`, `INV-CCH-29`, `INV-CCH-30`, `INV-CCH-31`, `INV-CCH-32`, `INV-CCH-33`, `INV-CCH-34`, `INV-CCH-35`, `INV-CCH-36`, `INV-CCH-37`, `INV-CCH-38`, `INV-CCH-39`, `INV-CCH-40`, `INV-CCH-41`, `INV-CCH-42`, `INV-CCH-43`.
 _Includes:_ `INTF-CCH-CCPOOL` or a configured command, per the role's own backing kind; `USECASE-CCH-RELEASE-END` for a role whose completion is `close-or-release`; `USECASE-CCH-SPLIT-TRIAGE` for a role whose completion is `close-or-split-triage`; `USECASE-CCH-LAUNCH-DECLINED` for a dispatch whose session failed before it was ready.
 
 1. The core dispatches one event under one tracking id to a bound role.
@@ -65,7 +65,8 @@ Extensions:
   core re-offers per `INTF-HANDLER`'s pre-accept decline rule.
 - 2b. The git origin the dispatch runs against is unavailable (`INV-CCH-10`): this module declines
   `busy` with reason `origin-unavailable` before touching any bead; dispatches into other origins
-  are unaffected, and dispatch resumes on the first successful probe.
+  are unaffected, and dispatch resumes on the first successful probe, or, for an origin held because a session reported git-auth,
+  when the hold expires or an operator runs `origin clear-hold`.
 - 2w. The session fails before it is ready (`INV-CCH-34`): this module declines `busy` with reason
   `launch-failed` and kind `fault`, purges the abandoned session and reclaims its worktree, and
   writes nothing to any bead (no stamp, no `human`); the core re-offers the event while it is
@@ -189,6 +190,12 @@ Extensions:
   dispatch is finished when the bead is closed, no longer escalated, has a new comment, is still open with an open blocker (the
   triager asked for context) or is deferred to a future time (the triager answered "not now"). A blocked or future-deferred bead
   is not a failure, so the role's failure action does not run for it.
+- 3h. The role's completion is `close-or-handback` and its worker handed the bead back instead of closing it
+  (`INV-CCH-43`): this module classifies why from the worker's own comment, records the hand-back as a `dispatch_end` with
+  outcome `handed-back` and the signature, and counts it against the bead. The second consecutive hand-back with no new commit on the
+  bead's work branch beyond the first escalates the bead (`escalated`, never `human`) and releases it. A hand-back whose reason is
+  git-auth counts no strike and instead holds the origin, so dispatches into it decline `origin-unavailable` until the hold
+  expires or an operator clears it (`INV-CCH-10`).
 - 3e. The role's completion is `close-or-split-triage` (`INV-CCH-13`): its session works a bead
   parked for split review, and this module settles the dispatch as described in
   `USECASE-CCH-SPLIT-TRIAGE`.

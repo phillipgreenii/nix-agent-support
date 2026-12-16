@@ -100,7 +100,9 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   it runs before launching one failed, it MUST name the cause as exactly one failure signature
   from a closed set: `git-auth`, `git-network`, `mount-or-path`, `budget`, `index-lock`,
   `api-transient`, `api-rate-limit`, `api-auth`, `context-limit`, `session-errored`,
-  `session-idle`, `session-gone`, `launch-failed`, or `unknown`. It MUST NOT use a free-form or empty label. The
+  `session-idle`, `session-gone`, `permission-denied`, `needs-person`, `transient`, `launch-failed`, or `unknown`.
+  `permission-denied`, `needs-person` and `transient` are a worker's own stated reason for a hand-back, never the product
+  of an error-text rule (`INV-CCH-43`). It MUST NOT use a free-form or empty label. The
   signature MUST come from one classification that every caller in this module shares, applied in a fixed precedence order,
   so two callers never label the same failure text differently. Text that matches no rule is
   `unknown`. That includes text that shows success even though the process exited non-zero, and
@@ -182,8 +184,25 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
     `ok`, `timeout`, and a missing repo root from the shared failure-signature classification of
     `INV-CCH-9` rather than any table of its own. Anything it records or logs about a failure MUST
     be that classifier's redacted output; raw probe output MUST NOT be logged or persisted.
+  - **Session-reported hold.** The handler's probe runs in the handler's own environment and a
+    dispatched session in another (its tmux server's), so an ok probe proves nothing about whether a
+    session can authenticate. A dispatch of a `ccpool` role whose hand-back or session death carries the
+    `git-auth` signature (`INV-CCH-9`, `INV-CCH-43`) is therefore itself an authoritative report, and the
+    handler MUST gate the origin that dispatch ran against by that report alone: it MUST record a hold of
+    30 minutes, and each further `git-auth` report MUST double the next hold up to a cap of 4 hours (the
+    level survives a hold's expiry, so a `git-auth` report after expiry doubles). While a hold is in
+    force the gate MUST decline with the same `origin-unavailable` reason and MUST NOT run, or be lifted
+    by, the handler's own probe: the first ok probe MUST NOT clear a hold. A dispatch that ends
+    without a `git-auth` signature (a close, or a hand-back or death with any other signature) MUST clear
+    the hold and reset its level; a dispatch that was interrupted, superseded or left to a peer MUST NOT. An operator MUST
+    be able to lift a hold by hand (`origin clear-hold <key>`), and `origin status` MUST list each hold
+    with its level, expiry and redacted evidence. The per-origin kill switch below outranks a hold. A
+    claimed worker that dies on `git-auth` MUST be released with no `human` and no `escalated`, like the
+    hand-back of `INV-CCH-43`. The existing `pg-router-origin-unavailable` alert covers a hold because it
+    keys on the decline reason.
   - An origin MUST be gated only after K consecutive failed probes (default 2), so one transient
-    failure does not gate; the first ok probe MUST clear it. A result MAY be reused for a TTL
+    failure does not gate; the first ok probe MUST clear a probe-gated origin (a session-reported hold above
+    is not probe-gated and is not cleared by it). A result MAY be reused for a TTL
     (default 60 seconds), except that a result showing fewer than K consecutive failures MUST NOT
     be reused, so a confirming probe is not delayed. While gated, each dispatch attempt MUST
     re-probe subject to the TTL, so recovery is noticed without a timer.
@@ -191,14 +210,22 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
     to switch a single origin's probe off (a kill switch under which the probe is a no-op and the
     origin never declines). An operator MUST NOT be offered a hand-set "pause this origin": the
     automatic clear would fight it, and the existing global pg-router pause is the tool for that.
+    (`origin clear-hold` lifts a session-reported hold; it does not pause an origin, it undoes a hold the handler set.)
   - **Trade-off.** A declined event is re-offered only until it expires (`INV-EVT-4`). An outage
     longer than the event lifetime therefore lets events expire. That is accepted: events
     re-derive from their source on discovery once the origin returns.
   - **Telemetry.** The handler has no metrics emitter. The decline reaches
     `pg_router_failures{class=declined,reason=origin-unavailable}` through the core's existing
     handling of a busy decline's reason. Gated and cleared transitions are structured log and
-    event-log records carrying the origin key, class, duration, and redacted stderr tail. An alert
-    on them is separate work.
+    event-log records carrying the origin key, class, duration, and redacted stderr tail; a hold and
+    its reset are the `origin_held` and `origin_hold_reset` records of the same origin event log
+    (`origin-events.jsonl`). An alert on them is separate work.
+  - **Ruling (Phillip, 2026-11-09, verbatim).** "if pg-router sessions are not able to authenticate, they
+    should report back that they are not available. ie, this should be considered a resource not
+    available situation ... to keep trying causes other problems. when i returned to the computer, i had
+    hundreds of tabs open trying to authenticate. that should not happen." The session-reported hold is
+    that ruling's realization; its timing (30 minutes doubling to a 4-hour cap, `clear-hold` as the manual
+    override) is the operator's answer of 2026-12-16 below.
 - **`INV-CCH-11`** — when the budget watchdog hard-stops a session it owns the terminal outcome
   of (it won the single-terminal claim against the bead-poll), the handler MUST record that stop
   on the bead BEFORE returning it to the pool, and MUST NOT change any budget. The record is one
@@ -1561,3 +1588,51 @@ changes a core gate or `INV-LIFE-2`.
     finished. A hand-back of an open bead the dispatch had seen claimed also finishes it, as for `close-or-handback`. The
     completions `close-or-split-triage` and `close-or-release`, and the dispatch precheck of the `triage` kind, are unchanged by this
     invariant (the precheck already declines a blocked or deferred bead and writes nothing).
+- **`INV-CCH-43`** <!-- uuid: 5d0c3a3e-7a4e-4b8e-9d57-2f6c1e0b7a91 --> — a dispatch for a `close-or-handback` role MUST tell a close from a hand-back,
+  and MUST count the hand-backs of one bead so that a bead nobody can finish stops being offered.
+  A hand-back is the bead read `open` after the worker was seen to claim it (the completion of
+  `INV-CCH-28`'s sibling mode); the completion check MUST name the kind of completion (closed,
+  handed back, or another done-outcome of a triage mode), not only whether the bead is done.
+  - **Record.** For each hand-back the handler MUST classify why, once, with `INV-CCH-9`'s one
+    classification: the bead's latest comment first (a first line `HANDBACK reason=<git-auth|
+permission-denied|needs-person|transient|other>: <one sentence>` states the reason and is read
+    before any error text; `other`, an unknown reason, or a comment without that line is classified as
+    raw text), and, when that comment yields `unknown`, the signature captured from the session's
+    transcript and exit facts before any teardown. It MUST write one `dispatch_end` record (`INV-CCH-35`)
+    with outcome `handed-back`, the `failure_signature` and redacted `signature_evidence`, whether the hand-back was
+    counted, whether the branch moved, the strike count and whether the bead was escalated, and the
+    dispatch's report MUST carry the `handed-back` verb (plus `escalated` when it escalated). The
+    handler has no metrics emitter (`INV-CCH-10`'s telemetry note): the per-signature count is the
+    `dispatch_end` records, not a counter.
+  - **Strike.** The handler keeps no database; the record is bead state. On a hand-back whose signature is
+    not `git-auth` the handler MUST read the head of the bead's work branch and compare it with the
+    `handback_head` metadata stamped at the previous hand-back. The first hand-back of a bead MUST
+    only stamp. A hand-back at the SAME head is a no-progress strike: one `handback:<session>` label per
+    session, so a repeat is idempotent and two racing writers cannot lose a count. A hand-back at a
+    DIFFERENT head advanced the branch: it MUST remove every `handback:` label and re-stamp, and MUST
+    NOT count a strike. A bead with no work branch to find has head `none`, which equals itself. A
+    close MUST remove every `handback:` label.
+  - **Escalation.** At 2 strikes (2 consecutive hand-backs with no progress) the handler MUST write one
+    findings comment (the signatures of the hand-backs and each unpushed commit named by
+    `git patch-id --stable`, never by commit id) and then, in ONE update, add `escalated` and release the claim. It MUST NOT add `human`
+    (only the escalation-triager hands a bead to a person). The escalation is the one path of
+    `INV-CCH-7`'s death escalation (`EscalateAndUnclaimHeld`); there is no second.
+  - **Exemptions.** A hand-back whose signature is `git-auth` MUST count no strike and MUST NOT change the
+    stamp: the cause is the origin's login, handled by the hold of `INV-CCH-10`. A claimed session's death on
+    `git-auth` MUST likewise add no `human` or `escalated`.
+  - **Pool-evicted.** A hand-back MUST NOT clear the `pool-evicted` strike (`INV-CCH-7`); only a close does. A
+    hand-back is not a success.
+  - **Worker prompt.** The worker prompt states the first line above and, for `needs-person` and
+    `permission-denied`, has the worker escalate (one update: `escalated`, open, unassigned, after its comment)
+    instead of releasing; `transient` and `git-auth` stay a plain release. The handler count is the backstop.
+  - **Ruling (Phillip, 2026-12-16, interactive session abdcfbff-0eab-4a79-b7ea-d44e1b9cc585, answering the three
+    questions of the decision bead), verbatim: "do the recommendations".** Applied as: (1) Threshold:
+    escalate after 2 consecutive hand-backs with no progress (no new commit on the bead's branch), labelled
+    `escalated` so the escalation-triager takes it. (2) git-auth hold: 30 minutes, doubling to a 4-hour cap
+    while git-auth repeats; the existing origin-unavailable alert fires. (3) Worker prompt: escalate for
+    needs-person and permission-denied reasons, plain hand-back for transient and git-auth; the handler counter
+    stays as the backstop.
+  - **Resolves a deferral.** `docs/superpowers/specs/2026-06-11-pr-pool-worker-contract-design.md` deferred a
+    "Re-dispatch-loop guard for repeated no-progress hand-backs (permissive for
+    now; `bd ready` sorts by priority, so revisit if a livelock is observed)". The livelock was observed (a fix committed 2026-12-03 06:28 and five worker sessions that each
+    failed to push and handed back); this invariant is that guard.
