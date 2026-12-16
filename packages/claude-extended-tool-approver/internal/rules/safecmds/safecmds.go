@@ -420,6 +420,14 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 			}
 			continue
 		}
+		// behavior-docs-conformance skill-local check scripts by verified
+		// absolute marketplace path (see marketplace_packet_scripts.go).
+		if spec, ok := marketplaceSetScript(pc.Executable); ok {
+			if issue, cat := marketplaceSetScriptIssue(spec, pc.Args, pe, vars); issue != "" {
+				return r.refuseCategorized(cat, "safe-commands: "+basename+" "+issue+" (deferred to claude-code)")
+			}
+			continue
+		}
 		// Read-only recorder and pa-monitor queries (see readonly_queries.go).
 		if issue, isQuery := readOnlyQueryIssue(basename, pc.Args, pc.ArgLiveExpansion); isQuery {
 			if issue != "" {

@@ -204,3 +204,28 @@ func TestResolveTrustedExecutable_MarketplaceHomeFromUserHomeDirOnly(t *testing.
 		t.Errorf("ResolveTrustedExecutable(%s) trusted under a different HOME, want untrusted", f.script)
 	}
 }
+
+func TestResolveTrustedExecutable_MarketplaceSkillLocalScript(t *testing.T) {
+	f := newMarketplaceFixture(t)
+	mustWrite(t, filepath.Join(f.storeDir, "plug", "skills", "sk", "scripts", "run.sh"), "#!/bin/sh\n")
+	good := filepath.Join(f.installed, "plug", "skills", "sk", "scripts", "run.sh")
+	if _, ok := isMarketplacePluginScript(good); !ok {
+		t.Errorf("skill-local script %s not trusted", good)
+	}
+	// Negative controls: wrong depth, wrong dir name, nonexistent.
+	for _, bad := range []string{
+		filepath.Join(f.installed, "plug", "skills", "scripts", "run.sh"),
+		filepath.Join(f.installed, "plug", "skills", "sk", "bin", "run.sh"),
+		filepath.Join(f.installed, "plug", "skills", "sk", "scripts", "missing.sh"),
+	} {
+		if _, ok := isMarketplacePluginScript(bad); ok {
+			t.Errorf("%s must not be trusted", bad)
+		}
+	}
+	// A real directory under HOME with the same layout does not resolve into the store.
+	planted := filepath.Join(f.home, marketplaceInstallRel, "planted-local", "plug", "skills", "sk", "scripts", "run.sh")
+	mustWrite(t, planted, "#!/bin/sh\n")
+	if _, ok := isMarketplacePluginScript(planted); ok {
+		t.Errorf("planted lookalike %s must not be trusted", planted)
+	}
+}

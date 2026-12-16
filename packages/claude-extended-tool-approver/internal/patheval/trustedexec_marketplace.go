@@ -23,7 +23,9 @@ import (
 //
 //  1. argv0 is already in canonical form (filepath.Clean(argv0) == argv0, so
 //     no "..", ".", "//" or trailing slash) and is spelled
-//     <HOME>/.local/share/pgii-marketplaces/<marketplace>/<plugin>/scripts/<file>.
+//     <HOME>/.local/share/pgii-marketplaces/<marketplace>/<plugin>/scripts/<file>
+//     or, for a skill-local script,
+//     <HOME>/.local/share/pgii-marketplaces/<marketplace>/<plugin>/skills/<skill>/scripts/<file>.
 //     HOME comes from os.UserHomeDir only (P7: never an inherited variable an
 //     agent-controlled shell could export).
 //  2. The marketplace entry <HOME>/.local/share/pgii-marketplaces/<marketplace>
@@ -89,9 +91,12 @@ func isMarketplacePluginScript(argv0 string) (realpath string, ok bool) {
 	if !found {
 		return "", false
 	}
-	// <marketplace>/<plugin>/scripts/<file...>
+	// <marketplace>/<plugin>/scripts/<file...>, or the skill-local form
+	// <marketplace>/<plugin>/skills/<skill>/scripts/<file...>.
 	parts := strings.Split(rel, "/")
-	if len(parts) < 4 || parts[2] != "scripts" {
+	pluginScript := len(parts) >= 4 && parts[2] == "scripts"
+	skillScript := len(parts) >= 6 && parts[2] == "skills" && parts[4] == "scripts"
+	if !pluginScript && !skillScript {
 		return "", false
 	}
 	for _, p := range parts {

@@ -128,3 +128,71 @@ func marketplacePacketScriptIssue(spec packetScriptSpec, args []string, live []b
 	}
 	return "", hookio.RefusalCategoryUnspecified
 }
+
+// behavior-docs-conformance's skill-local check scripts, invoked by ABSOLUTE
+// marketplace path (docs/adr/0099-ceta-marketplace-plugin-scripts-are-a-trusted-executable-identity.md,
+// the skill-local amendment).
+//
+// Each script only READS the behavior-docs set directories it is given and
+// prints findings, so every positional is held to the read-zone check. The
+// argument surface is each SKILL.md's instruction: self-checks.sh and
+// relocation-check.sh take one set directory; trace-extract.sh takes
+// [--strict] one set directory; impl-traces.sh, reconcile-imports.sh and
+// resolve-imports.sh take two (resolve-imports.sh no flags); name-collisions.sh
+// takes [--strict] and two or more set directories.
+//
+// Left out on purpose: resolve-links.sh (fetches remote URLs with curl or wget,
+// so it is a network call, not a read) and capture-prefix-snapshots.sh (writes
+// an output tree and reads git history of other repositories).
+type setScriptSpec struct {
+	skill  string
+	bools  map[string]bool
+	minPos int
+	maxPos int // -1: unbounded
+}
+
+var strictFlag = map[string]bool{"--strict": true, "-h": true, "--help": true}
+
+var setScripts = map[string]setScriptSpec{
+	"self-checks.sh":       {skill: "behavior-docs-intra-conformance", minPos: 1, maxPos: 1},
+	"relocation-check.sh":  {skill: "behavior-docs-intra-conformance", minPos: 1, maxPos: 1},
+	"trace-extract.sh":     {skill: "behavior-docs-intra-conformance", bools: strictFlag, minPos: 1, maxPos: 1},
+	"impl-traces.sh":       {skill: "behavior-docs-impl-conformance", bools: strictFlag, minPos: 2, maxPos: 2},
+	"reconcile-imports.sh": {skill: "behavior-docs-inter-conformance", bools: strictFlag, minPos: 2, maxPos: 2},
+	"resolve-imports.sh":   {skill: "behavior-docs-inter-conformance", minPos: 2, maxPos: 2},
+	"name-collisions.sh":   {skill: "behavior-docs-inter-conformance", bools: strictFlag, minPos: 2, maxPos: -1},
+}
+
+// marketplaceSetScript returns the spec when executable is one of the set
+// scripts at its own skill's scripts/ directory AND a verified marketplace
+// plugin script.
+func marketplaceSetScript(executable string) (setScriptSpec, bool) {
+	if !strings.HasPrefix(executable, "/") {
+		return setScriptSpec{}, false
+	}
+	base := executable[strings.LastIndex(executable, "/")+1:]
+	spec, ok := setScripts[base]
+	if !ok || !strings.HasSuffix(executable, "/behavior-docs-conformance/skills/"+spec.skill+"/scripts/"+base) ||
+		!patheval.IsMarketplacePluginScript(executable) {
+		return setScriptSpec{}, false
+	}
+	return spec, true
+}
+
+// marketplaceSetScriptIssue judges one invocation; "" means approvable.
+func marketplaceSetScriptIssue(spec setScriptSpec, args []string, pe *patheval.PathEvaluator, vars map[string][]string) (string, hookio.RefusalCategory) {
+	var pos []string
+	for _, a := range args {
+		switch {
+		case spec.bools[a]:
+		case strings.HasPrefix(a, "-"):
+			return "has an argument outside its closed flag surface: " + a, hookio.RefusalCategoryUnspecified
+		default:
+			pos = append(pos, a)
+		}
+	}
+	if len(pos) < spec.minPos || (spec.maxPos >= 0 && len(pos) > spec.maxPos) {
+		return "has the wrong number of directory arguments", hookio.RefusalCategoryUnspecified
+	}
+	return readPathIssue(pos, pe, "", true, vars)
+}

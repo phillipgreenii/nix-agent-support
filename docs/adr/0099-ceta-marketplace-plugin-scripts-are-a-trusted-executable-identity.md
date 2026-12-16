@@ -73,3 +73,27 @@ was never the cause.
   rule stays the design of record and the branch goes away with the old engine at cutover.
 - Regression guard: `TestLiveHook_MarketplacePlanDecomposeScripts` in `internal/setup`, which drives
   the factory-built engine over a hermetic copy of the install layout.
+
+## Amendment (2026-12-16): skill-local scripts
+
+A skill may bundle its own scripts, so a plugin script can live at
+`<marketplace>/<plugin>/skills/<skill>/scripts/<file>` and not only at `<plugin>/scripts/<file>`.
+The three behavior-docs-conformance skills instruct their agent to run such scripts, and in a
+`dontAsk` session the abstain became a denial. This honours the operator ruling (Phillip,
+2026-10-04) that every command form a plugin skill instructs MUST get a deterministic approve.
+
+- `patheval`'s identity accepts the skill-local spelling in addition to `<plugin>/scripts/<file>`,
+  under the same three conditions (canonical HOME-spelled path, marketplace entry resolving to a
+  direct `/nix/store` child named `-claude-marketplace-`, realpath staying inside that derivation).
+  A look-alike real directory under HOME that does not resolve into the store is not trusted.
+- The live rule chain approves seven of those scripts, each only at its own skill's `scripts/`
+  directory of the `behavior-docs-conformance` plugin and on the argument surface its `SKILL.md`
+  gives: `self-checks.sh` and `relocation-check.sh` take one set directory; `trace-extract.sh`
+  takes `[--strict]` and one; `impl-traces.sh` and `reconcile-imports.sh` take `[--strict]` and two;
+  `resolve-imports.sh` takes two; `name-collisions.sh` takes `[--strict]` and two or more. Every
+  directory argument is held to the read-zone check; an unknown flag, a wrong count or a live
+  expansion is refused.
+- Left out: `resolve-links.sh` (it fetches remote URLs, so it is network access, not a read) and
+  `capture-prefix-snapshots.sh` (it writes an output tree and reads other repositories' git history).
+- Regression guards: `TestResolveTrustedExecutable_MarketplaceSkillLocalScript` in `patheval` and
+  `TestLiveHook_MarketplaceBehaviorDocsScripts` in `internal/setup`.
