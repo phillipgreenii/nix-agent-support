@@ -222,11 +222,15 @@ an escalation or attention label, and it is in neither `ESCALATED_LABELS` nor `H
   hands the bead to the operator (`hand-to-human <id> --also-add stale-escalation --note ...`): the
   bead ends with `human`, `attention` and `stale-escalation`, `escalated` removed, and a note that
   names how long it was escalated, which clock was used and the last comment on the bead.
-- The watchdog picks a bead that has carried `escalated` for longer than a configured threshold (the
-  clock is the latest "Added label: escalated" event in `bd history --events`, so a re-escalation
-  restarts it), that is ready, unassigned and open, and that carries none of `attention`,
-  `human-focus`, `human-focus-required` or `human`. A bead is therefore handed off once per
-  escalation.
+- Stale-escalation means "ready, escalated and untriaged for the stale window". The watchdog picks a
+  bead that is ready, unassigned and open (or deferred with a `defer_until` already past), and that
+  carries none of `attention`, `human-focus`, `human-focus-required` or `human`, once the window has
+  passed since the LATEST of: the "Added label: escalated" event in `bd history --events` (so a
+  re-escalation restarts it), the router's `pg_router_triage_last_at` metadata stamp, a `defer_until`
+  in the past, and the latest `closed_at` of the bead's blockers. A bead that was just triaged or just
+  returned from a deferral or a closed blocker therefore gets a fresh window. The hand-off also clears
+  the `pg_router_triage_waits` and `pg_router_triage_retries` metadata counters. A bead is handed off
+  once per escalation.
 - The escalation-triager's own `hand-to-human` call SHOULD pass `--also-remove stale-escalation`, so a
   marker left by an earlier cycle does not follow a later genuine escalation. The same goes for a
   release: it removes the marker together with `human` and `attention`.

@@ -97,6 +97,53 @@ ew_clock() {
   return 1
 }
 
+# ew_any_to_epoch VALUE: epoch seconds from either an integer of epoch seconds or
+# an RFC 3339 timestamp; 1 when neither.
+ew_any_to_epoch() {
+  if [[ ${1:-} =~ ^[0-9]+$ ]]; then
+    printf '%s\n' "$1"
+  else
+    ew_to_epoch "${1:-}"
+  fi
+}
+
+# ew_triage_clock METADATA_JSON: print the epoch of metadata
+# pg_router_triage_last_at (the router stamps it at dispatch launch and settle);
+# 1 when missing or unparsable.
+ew_triage_clock() {
+  local v e
+  v="$(jq -r '(. // {}) | .pg_router_triage_last_at // ""' <<<"${1:-null}" 2>/dev/null)" || return 1
+  [[ -n $v ]] || return 1
+  e="$(ew_any_to_epoch "$v")" && [[ -n $e ]] || return 1
+  printf '%s\n' "$e"
+}
+
+# ew_defer_clock DEFER_UNTIL NOW_EPOCH: print the epoch of defer_until when it is
+# in the past (a bead returning from a deferral gets a fresh window); 1 when
+# missing, unparsable or still in the future.
+ew_defer_clock() {
+  local e
+  [[ -n ${1:-} ]] || return 1
+  e="$(ew_to_epoch "$1")" && [[ -n $e ]] || return 1
+  [[ $e -le $2 ]] || return 1
+  printf '%s\n' "$e"
+}
+
+# ew_blockers_clock SHOW_JSON: print the latest closed_at among the bead's
+# dependencies (its blockers) from one `bd show --json`; 1 when none is closed.
+ew_blockers_clock() {
+  local e
+  e="$(jq -r "$EW_JQ_EPOCH"'
+      (if type=="object" and has("data") then .data else . end)
+      | ((if type=="array" then .[0] else . end) // {})
+      | [(.dependencies // [])[] | select((.closed_at // "") != "") | .closed_at | ep]
+      | if length == 0 then empty else max end' <<<"${1:-null}" 2>/dev/null)" && [[ -n $e ]] || return 1
+  printf '%s\n' "$e"
+}
+
+# Counters the router keeps while a triager waits or retries; cleared on hand-off.
+EW_TRIAGE_COUNTERS=(pg_router_triage_waits pg_router_triage_retries)
+
 # The quiet window of a probe bead's resolved marker: 7 days.
 EW_QUIET_WINDOW_S=604800
 
@@ -150,6 +197,9 @@ ew_build_note() {
   local age="$1" source="$2" clock="$3" last="$4" how
   case "$source" in
   label_added) how="the latest 'Added label: escalated' event" ;;
+  triage_stamp) how="the latest triage stamp (pg_router_triage_last_at)" ;;
+  defer_until) how="the end of the bead's deferral (defer_until)" ;;
+  blocker_closed) how="the latest close of one of the bead's blockers" ;;
   *) how="the bead's updated_at (no 'Added label: escalated' event was found)" ;;
   esac
   printf '%s\n' "Automation timed out on this bead. The cause may be infrastructure (disk, usage limit, auth), not a decision only you can make. Check the cause first."

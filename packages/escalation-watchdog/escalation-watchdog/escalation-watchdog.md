@@ -1,6 +1,7 @@
 # escalation-watchdog
 
 > Hand beads that stayed `escalated` too long to the operator, marked `stale-escalation`.
+> A bead is stale when it is ready, escalated and untriaged for the stale window: the clock starts at the latest escalated-label event, router triage stamp, past `defer_until` or closed blocker.
 > More information: <https://github.com/phillipgreenii/phillipgreenii-nix-agent-support>.
 
 - Hand off every bead escalated for more than 12 hours (at most 3 per run):

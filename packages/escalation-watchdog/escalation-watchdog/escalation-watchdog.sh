@@ -30,19 +30,26 @@ escalated, plus an explanatory note, in ONE guarded update). Use it from a timer
 it is safe to run repeatedly.
 
 Selection: `bd ready --label escalated --unassigned` (so a bead waiting on an open
-blocker, a deferred, in-progress or claimed bead is never touched), minus every
-bead that already carries one of attention, human-focus, human-focus-required or
-human. The clock is the time of the LATEST "Added label: escalated" event in
-`bd history --events` (a re-escalation restarts it), falling back to the bead's
-updated_at only when no such event exists. A probe bead whose
+blocker, a still-deferred, in-progress or claimed bead is never touched), keeping
+only a waitable status (open, or deferred with a defer_until already past), minus
+every bead that already carries one of attention, human-focus, human-focus-required
+or human. A bead is stale when it is ready, escalated and untriaged for the stale
+window. The clock starts at the LATEST of: the "Added label: escalated" event in
+`bd history --events` (a re-escalation restarts it; the bead's updated_at only when
+no such event exists), the metadata pg_router_triage_last_at stamp the router
+writes when it launches or settles a triage dispatch, a defer_until already in the
+past, and (read with one `bd show`, only when the clock would otherwise fire) the
+latest closed_at of the bead's blockers. A probe bead whose
 pg_router_escalation_resolved_at is later than its pg_router_escalation_last_firing_at
 and younger than 7 days is skipped (it is waiting out the quiet window). A bead whose updated_at is younger than
 --quiet-for is skipped (a triager may be working it). Oldest escalations go first,
 at most --max-per-tick per run.
 
 The hand-off is guarded against a concurrent claim (--if-assignee "" --if-status
-open). If the guard does not match, someone else got there first: the bead is
-skipped, which is not an error.
+<observed status>, open or deferred). If the guard does not match, someone else got
+there first: the bead is skipped, which is not an error. After a successful
+hand-off the metadata counters pg_router_triage_waits and pg_router_triage_retries
+are cleared.
 
 Options:
   --bd-dir DIR        Tracker root to run bd against (bd -C DIR). Required.
@@ -141,13 +148,15 @@ if ! READY_RAW="$(bd -C "$BD_DIR" ready --label "$EW_ESCALATED_LABEL" --unassign
   exit 4
 fi
 rm -f "$READY_ERR_FILE"
-if ! CANDIDATES="$(jq -c --argjson human "$HUMAN_JSON" "$ENVELOPE"'
+if ! CANDIDATES="$(jq -c --argjson human "$HUMAN_JSON" --argjson now "$NOW" "$EW_JQ_EPOCH $ENVELOPE"'
     | map(select(
-        (.status == "open")
+        ((.status == "open")
+          or (.status == "deferred" and ((.defer_until // "") != "")
+              and (((.defer_until | ep?) // 9999999999) <= $now)))
         and ((.assignee // "") == "")
         and (((.labels // []) | any(. as $l | $human | index($l) != null)) | not)
       ))
-    | .[] | {id, updated_at, metadata}' <<<"$READY_RAW" 2>&1)"; then
+    | .[] | {id, updated_at, metadata, status, defer_until}' <<<"$READY_RAW" 2>&1)"; then
   echo "escalation-watchdog: could not parse bd ready output: $CANDIDATES" >&2
   exit 4
 fi
@@ -177,16 +186,38 @@ while IFS= read -r cand; do
   fi
   clock="${clock_line%% *}"
   source="${clock_line#* }"
+  status="$(jq -r '.status // "open"' <<<"$cand")"
+  # The clock starts at the latest of: the escalated-label event, the router's
+  # triage stamp and a defer_until already in the past.
+  if extra="$(ew_triage_clock "$(jq -c '.metadata // null' <<<"$cand")")" && [[ $extra -gt $clock ]]; then
+    clock="$extra"
+    source=triage_stamp
+  fi
+  if extra="$(ew_defer_clock "$(jq -r '.defer_until // ""' <<<"$cand")" "$NOW")" && [[ $extra -gt $clock ]]; then
+    clock="$extra"
+    source=defer_until
+  fi
   age=$((NOW - clock))
   if [[ $age -le $STALE_AFTER_S ]]; then
     fresh=$((fresh + 1))
     continue
   fi
+  # Only now (the clock would fire) read the blockers, with ONE bd show: a bead
+  # returning because a blocker closed gets a fresh window.
+  if shown="$(bd -C "$BD_DIR" show "$id" --json 2>/dev/null)" && extra="$(ew_blockers_clock "$shown")" && [[ $extra -gt $clock ]]; then
+    clock="$extra"
+    source=blocker_closed
+    age=$((NOW - clock))
+    if [[ $age -le $STALE_AFTER_S ]]; then
+      fresh=$((fresh + 1))
+      continue
+    fi
+  fi
   if upd="$(ew_to_epoch "$updated_at")" && [[ -n $upd && $((NOW - upd)) -lt $QUIET_FOR_S ]]; then
     quiet=$((quiet + 1))
     continue
   fi
-  STALE_LINES+=("$age $id $source $clock")
+  STALE_LINES+=("$age $id $source $clock $status")
 done <<<"$CANDIDATES"
 
 # Oldest escalation first, so the per-tick cap drains the worst backlog first.
@@ -201,7 +232,7 @@ claimed=0
 failed=0
 deferred_by_cap=0
 for line in ${ORDERED[@]+"${ORDERED[@]}"}; do
-  read -r age id source clock <<<"$line"
+  read -r age id source clock status <<<"$line"
   if [[ $handed -ge $MAX_PER_TICK ]]; then
     deferred_by_cap=$((deferred_by_cap + 1))
     continue
@@ -215,7 +246,7 @@ for line in ${ORDERED[@]+"${ORDERED[@]}"}; do
     handed=$((handed + 1))
     continue
   fi
-  if hand-to-human "$id" --bd-dir "$BD_DIR" --also-add "$EW_MARKER_LABEL" --note "$note" --if-assignee "" --if-status open >/dev/null 2>&1; then
+  if hand-to-human "$id" --bd-dir "$BD_DIR" --also-add "$EW_MARKER_LABEL" --note "$note" --if-assignee "" --if-status "$status" >/dev/null 2>&1; then
     rc=0
   else
     rc=$?
@@ -223,6 +254,11 @@ for line in ${ORDERED[@]+"${ORDERED[@]}"}; do
   case "$rc" in
   0)
     printf 'handed-off %s age=%s clock=%s\n' "$id" "$(ew_format_age "$age")" "$source"
+    # The triage counters belong to the finished escalation cycle; clear them.
+    unset_args=()
+    for k in "${EW_TRIAGE_COUNTERS[@]}"; do unset_args+=(--unset-metadata "$k"); done
+    bd -C "$BD_DIR" update "$id" "${unset_args[@]}" >/dev/null 2>&1 ||
+      echo "escalation-watchdog: could not clear the triage counters on $id" >&2
     handed=$((handed + 1))
     ;;
   5)
