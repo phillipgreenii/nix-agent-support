@@ -118,6 +118,11 @@
       "name": "mod-findings",
       "source": "./mod-findings",
       "description": "Claude skill: findings guide for writing Claude Code mods (status line, band, panes, env, session data)."
+    },
+    {
+      "name": "pg-desk",
+      "source": "./pg-desk",
+      "description": "Claude skill: find, read and link the pg-desk matter that holds a piece of work (its PRs, tickets, beads and threads)"
     }
   ]
 }

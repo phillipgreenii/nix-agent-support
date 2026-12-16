@@ -68,6 +68,10 @@ The section `## Rules for Interactive Sessions Only` applies only when working w
 
 - Before any state-mutating `bd` command (create, update, close, reopen, label, comment, defer, add or remove a dependency); before claiming, releasing, parking, re-parking or escalating a bead, or accepting a bead or work whose premise was recorded before now; before ending your work while you still hold a claim; before reading, claiming, working or creating a bead of type `handoff` (the skill routes to `beads-lifecycle:handoff-bead`); before writing a bead, comment or gate whose text cites a commit or change; before applying, checking or removing the `worktree-review` or `human` labels; and before briefing a subagent to create, restore or commit a missing artifact, MUST invoke the `beads-lifecycle` skill if its text is not in your context, and MUST Read each reference, and invoke each skill, it directs you to. Claim and release hygiene, the claim `--actor`, blocker modelling, premise freshness, escalation and handoff beads live there.
 
+### Matters (see `pg-desk:matter` skill)
+
+- **MT-1** When `pg-desk` is available and, in a session with the operator, the operator refers to a piece of work (a matter, an idea, a problem, a PR, a ticket, an agent-tracker issue, a thread), or, in an unattended run, the brief names a matter (`matter:<n>`), the agent MUST invoke the `pg-desk:matter` skill before acting on it. In an unattended run whose brief names no matter, MT-1 does not apply. If the skill finds no matter, the agent carries on without one; the check costs one `pg-desk matter list` call.
+
 ### Beads Is The Issue Tracker For The Skills That Ask For One
 
 - **T-1** When a skill asks for this repo's "issue tracker", the answer is beads; the binding is the `wayfinder-beads` skill (invoke it). MUST NOT fall back to local markdown, `.scratch/`, or GitHub Issues in a beads repo.

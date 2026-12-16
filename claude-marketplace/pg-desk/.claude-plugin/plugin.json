@@ -1,0 +1,8 @@
+{
+  "name": "pg-desk",
+  "description": "Find, read and link the pg-desk matter that holds a piece of work, so an agent sees every PR, ticket, bead and thread of it without being told which to check",
+  "version": "0.1.0",
+  "defaultEnabled": true,
+  "requires": ["pg-desk"],
+  "uses": ["beads"]
+}

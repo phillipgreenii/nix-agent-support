@@ -6463,6 +6463,7 @@
                     pg-repo-runner -
                     pg-go-mutate -
                     pg-gwm pg-gwm
+                    pg-desk pg-desk
                     bash-language-server -
                     wtdone wtdone hard
                     wtaudit wtaudit hard
