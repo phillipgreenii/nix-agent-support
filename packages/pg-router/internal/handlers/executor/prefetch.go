@@ -299,6 +299,7 @@ func (r *ccpoolRun) prefetch(ctx context.Context, pf roles.PrefetchConfig, d Dis
 	}
 
 	if base != "" {
+		r.fetchDiffBase(ctx, git, wt, d, remote, base)
 		if !have(base) {
 			// Not fatal: the checkout is pinned, only the diff files are missing.
 			slog.Warn("dispatch: worktree pre-fetch: diff base does not resolve; no diff files written",
@@ -317,6 +318,7 @@ func (r *ccpoolRun) prefetch(ctx context.Context, pf roles.PrefetchConfig, d Dis
 			} else {
 				info.DiffFile = diff
 			}
+			r.recordPatchID(ctx, git, wt, d, &info, remote, refspec, base, rev)
 		}
 	}
 	r.writePrefetchManifest(ctx, wt, info)

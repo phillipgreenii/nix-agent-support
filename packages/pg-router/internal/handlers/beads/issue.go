@@ -48,6 +48,11 @@ type Issue struct {
 	// deferred until a date, "" when absent or null. Read it with
 	// DeferredUntilAfter, which fails open on a value that does not parse.
 	DeferUntil string `json:"defer_until"`
+	// ClosedAt is bd's closed_at (RFC3339) and CloseReason its close_reason; both
+	// "" on an open issue. The review pre-fetch reads them to find the most
+	// recent review item that actually reviewed a head.
+	ClosedAt    string `json:"closed_at"`
+	CloseReason string `json:"close_reason"`
 	// Dependencies is bd's dependencies array AS `bd show --json` shapes it
 	// (full issues, each with its dependency_type). It is meaningful ONLY on an
 	// Issue read through ShowObj: `bd ready`/`bd list` shape the same key as

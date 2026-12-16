@@ -542,6 +542,18 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   daemon's own credentials and so fails wherever the daemon cannot fetch; a commit already local
   is trusted as is. Bead `pg2-hh32y`.
 
+  Rebase-only detection (operator ruling, 2026-12-16): when a diff base is configured, the
+  pre-fetch ALSO refreshes the base branch (best effort, a base of the form `<remote>/<branch>`),
+  computes the whole-diff `git patch-id --stable` of the commit against its merge base with the
+  base (`git diff --no-ext-diff <merge-base>..<commit>`; whole-diff because the PRs squash-merge)
+  and records it in the outcome as `diff_patch_id` on every pre-fetch. It then looks up the most
+  recent CLOSED review item of the same PR that reviewed a head (it carries a `head_sha` and was
+  not closed as superseded) and compares: that item's recorded `diff_patch_id` when it has one,
+  else the patch-id recomputed from its head when the head is local or fetchable. Only an exact
+  match records `rebase_only_of_item=<that item's id>` in the outcome; any failure or doubt
+  records nothing, so a changed or unknowable diff always gets a full review. The pre-fetch itself
+  never skips or closes anything: the review prompt acts on the field and writes nothing to the PR.
+
   Recovery of a worktree left by a killed pre-fetch checkout (decision, 2026-11-04): the
   handler-owned scratch worktree is repaired, not left to the session. A stale `index.lock` or an
   unfinished-checkout marker (and no live session sharing the worktree) makes the next checkout

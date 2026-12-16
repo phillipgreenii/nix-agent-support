@@ -121,6 +121,9 @@ type Deps struct {
 	// GitRun runs git for the handler-side worktree pre-fetch (bead pg2-hh32y);
 	// nil => osGitRun (gitenv-hermetic). Tests substitute a script.
 	GitRun GitRun
+	// PatchID computes `git patch-id --stable` of a diff passed on stdin (the
+	// review pre-fetch's rebase-only test); nil => the gitenv-hermetic git.
+	PatchID PatchIDFunc
 	// StatDir reports whether a leased worktree directory exists; nil => os.Stat.
 	// Tests substitute a fake for the placeholder paths their pg-gwm fakes return.
 	StatDir func(path string) error

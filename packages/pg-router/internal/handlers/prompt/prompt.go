@@ -39,6 +39,13 @@ type PrefetchInfo struct {
 	// pg-origin-guard reported the origin unavailable (OK is then false and the
 	// session does the steps itself); empty otherwise.
 	Skipped string `json:"skipped,omitempty"`
+	// DiffPatchID is the whole-diff `git patch-id --stable` of Rev against its
+	// merge base with the PR's base branch; empty when it could not be computed.
+	DiffPatchID string `json:"diff_patch_id,omitempty"`
+	// RebaseOnlyOfItem is the id of the earlier closed review item of the same
+	// PR whose reviewed change has the same whole-diff patch-id as Rev: Rev only
+	// rebased that change. Empty whenever there is any doubt.
+	RebaseOnlyOfItem string `json:"rebase_only_of_item,omitempty"`
 }
 
 // BeadID is a convenience alias for {{.BeadID}} == {{.Item.ID}}.

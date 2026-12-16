@@ -99,8 +99,11 @@ func TestPrefetch_localRevSkipsFetchChecksOutAndWritesDiff(t *testing.T) {
 	if !info.OK || info.Rev != goodSHA {
 		t.Fatalf("info = %+v, want OK at %s", info, goodSHA)
 	}
-	if g.has("fetch") {
+	if g.has("fetch --no-tags origin pull/") {
 		t.Errorf("a locally present commit must not be fetched; calls=%v", g.calls)
+	}
+	if !g.has("fetch --no-tags origin main") {
+		t.Errorf("the base branch must be refreshed; calls=%v", g.calls)
 	}
 	if !g.has("checkout --detach --quiet " + goodSHA) {
 		t.Errorf("worktree must be checked out detached at the rev; calls=%v", g.calls)
