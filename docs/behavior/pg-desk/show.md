@@ -1,6 +1,7 @@
 # pg-desk — typed show
 
-`pg-desk <type> show <id> [--json] [--refresh]` (`type` is `pr`, `issue` or `thread`) prints the
+`pg-desk <type> show <id> [--json] [--refresh]` (`type` is `pr`, `issue` or `thread`; a matter has its
+own `pg-desk matter show`, see [`matter.md`](matter.md)) prints the
 composite view of one stored entity: its snapshot, decorations, annotations and the entities it is
 linked to (entity-change-flow design 6.7, 6.9, 9.5). It sits beside the top-level `pg-desk show
 <pr>`.
@@ -74,7 +75,16 @@ recorded from, so a link added on one entity appears in both entities' views. Ea
   nudge) reads it here and treats an absent member as "unknown". It is additive to
   `pg-desk.view/v1`;
 - `origins[]`: one `derived:<extractor>` entry per extractor that finds the link and one
-  `external:<actor>` entry, with `at` and an optional `reason`, per actor that added it.
+  `external:<actor>` entry, with `at` and an optional `reason`, per actor that added it;
+- `known`: `true` when the linked entity has a stored row, `false` when it has none (an issue key
+  never hydrated, a bead's `source` naming a matter that does not exist). It is always present and is
+  additive to `pg-desk.view/v1`.
+
+**Matters among the links.** The view lists each matter the entity is a direct member of (see
+[`matter.md`](matter.md)): through the matter's `includes` link (relation `includes`, origin
+`derived:matter`) or through the entity's own `source` link (relation `source`). The entry's `type`
+is `matter`, its `id` the matter's number and its `title` the matter's title. A matter that only
+reaches the entity one link further is not listed here; `pg-desk matter list --member` answers that.
 
 No link carries who closed a work item and no rule may depend on it: `closed_by` does not exist in
 the contract.
@@ -208,7 +218,8 @@ Commits are abbreviated to seven characters; `last_append` reads age then `(+N)`
 
 `--refresh` hydrates the entity first, then each directly linked entity (one hop) that has a stored
 row, each through the same hydration path as `refresh`. A linked entity that fails to hydrate is
-reported on stderr and does not fail the command.
+reported on stderr and does not fail the command. A linked matter is skipped: nothing can hydrate a
+matter, so it gets no connector call and no hydration is recorded for it.
 
 If the entity's own hydration fails or degrades, the stored view is still printed, marked
 `stale: true`, and the command then exits with `refresh`'s codes:

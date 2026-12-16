@@ -43,7 +43,10 @@ flowchart LR
 | `issue`  | itself (`self`); the PR it tracks (`work`) or that names it (`jira`); its `parent`                                                                                                                    |
 | `thread` | itself (`self`); the PRs it mentions (`mentions`)                                                                                                                                                     |
 
-A ref of any other type — an alert, an agent session — is simply unknown.
+A ref of any other type — an alert, an agent session, a matter — is simply unknown. The verb never
+lists a link to a matter: the matter relations (`includes`, `parent`, `related`) are not among the
+relations it answers; a matter's links are read with `pg-desk matter show` (see
+[`matter.md`](matter.md)).
 
 A `build` link is read from the CI facts stored with the PR; the verb never asks the network for
 them. A failing run is one the dashboard's CI rollup counts as failed: a run on the PR's current
@@ -92,8 +95,15 @@ Besides the relations the verb answers above, `pg-desk` derives one more cross-r
 when it hydrates a bead (an `issue` entity): **`source`**. A bead whose own metadata carries a
 non-empty `source_type` and `source_id` gets exactly one derived link from the bead to the entity
 those two fields name, relation `source`, origin `derived:source-entity`. `source_type` MUST be one
-of the registered entity types (`pr`, `issue`, `thread`); any other value, or a missing
+of the registered entity types (`pr`, `issue`, `thread`, `matter`); any other value, or a missing
 `source_type` or `source_id`, derives nothing and is not an error.
+
+- For `source_type` `matter`, `source_id` is read as a matter verb reads a matter ref (`17`,
+  `matter:17`) and the link's target id is the bare number. A `source_id` that is not such a spelling
+  (`017`, `x`) derives nothing, as an unknown type does. A `source_id` naming a closed or missing
+  matter still derives the link. This is how a bead joins a matter by itself: it is a direct member of
+  that matter (see [`matter.md`](matter.md), "Links"), and the link is not copied into the matter's
+  own record. The bead gaining or losing the link appends no change record on the matter.
 
 - The link is rebuilt on every re-hydrate of the bead and drops when the metadata is removed or the
   bead is removed.
@@ -150,6 +160,11 @@ Every link records whether it is internal (derived) or external: the stored orig
 entity`; when nothing of the actor's exists (and nothing is derived) it fails saying so.
 - **External never overrides internal.** An external claim is its own row next to any derived
   one; it never replaces or removes a derived link. Suppressing a derived link is not offered.
+- **Matters are refused.** Both verbs refuse a `matter:` end, on either side, with exit `2` and the
+  remedy `a matter's links live in the matter; use pg-desk matter add, remove, relate or update
+--parent`, and change no row. A matter's links are its own facts, projected into rows of origin
+  `derived:matter`, and a bead joins a matter through its `source` metadata, so every link that
+  involves a matter has one record (see [`matter.md`](matter.md), "Links").
 - **Change records.** Every add or remove that changes the set of claims appends a change record,
   origin `pg-desk`, for both entities: `link_changed`, except that a `pr` whose other end is one of
   its own work items (recognized from work-item metadata and parent links only) gets `work_changed`.

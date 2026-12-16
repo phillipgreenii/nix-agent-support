@@ -46,8 +46,9 @@ single creation script and the two steps it replaced describe the same schema.
 
 ## Tables (schema version 2)
 
-- **`entity`** — the last-gathered facts per `(type, id)`, as of the time `pg-connector` reported
-  them, with a staleness flag, a content hash (`head_sha` too, for files/commits), and the
+- **`entity`** — one row per `(type, id)`: for `pr`, `issue` and `thread` the last-gathered facts,
+  for `matter` the matter record `pg-desk` itself owns (see "Matters (schema version 2)" below). For
+  the gathered types it holds the facts as of the time `pg-connector` reported them, with a staleness flag, a content hash (`head_sha` too, for files/commits), and the
   change-flow bookkeeping columns: `version` (integer, not null, default 0), `hydrated_at`
   (nullable text), `active` (integer, not null, default 1) and `list_fp` (nullable text). `list_fp`
   is the list fingerprint the caller observed at the entity's last SUCCESSFUL hydration, the baseline
@@ -84,7 +85,8 @@ single creation script and the two steps it replaced describe the same schema.
   suppression state is stored. The original cross-reference accessors (written by gather's own
   ticket-key scan, read back by `run issue <jira-ticket-key>`'s reverse lookup and the Slack half;
   see [`gather.md`](gather.md) and [`run-issue.md`](run-issue.md)) read and write exactly the rows
-  marked `origin` `derived:legacy`, `relation` `references` (the legacy marker).
+  marked `origin` `derived:legacy`, `relation` `references` (the legacy marker). A matter's links are
+  derived rows too, of origin `derived:matter` (see "Matters (schema version 2)" below).
 - **`annotation`** — key/value: `repo`, `entity_type`, `entity_id`, `key`, `value`, `origin`,
   `set_by`, `set_at`, keyed by `(repo, entity_type, entity_id, key)`. Hidden state and reason, WIP
   state and per-`(PR, comment)` disposition overrides are reserved keys, each with its own value
@@ -318,6 +320,37 @@ A consumer is a named reader of `change_log` for one entity type. Its `consumer`
   every row older than retention is prunable. A consumer is stale when its `seen_at` is NULL or older
   than the stale-after parameter (default 7 days) and is excluded from the horizon. Retention and
   stale-after are parameters; wiring them to configuration belongs to the `changes` phase.
+- Pruning never deletes a row of entity type `matter`, whatever its age: a matter's change records
+  are its history, and nothing outside the store can rebuild them (see [`matter.md`](matter.md)).
+
+## Matters (schema version 2)
+
+A matter (see [`matter.md`](matter.md)) is a fourth entity type, `matter`, stored in the `entity`
+table. It adds no table, no column and no schema version: `user_version` and `meta.schema_version`
+do not change.
+
+- **The row.** `repo` is the primary repository, `entity_id` the decimal matter id, and every other
+  column is set as [`matter.md`](matter.md), "The record", lists (no hydration column is ever set).
+- **The facts paths.** The facts document has one section, `matter`, holding `title`, `description`,
+  `status`, `tags`, `external_refs`, `links` (each `{relation, target: {type, id}}`), `created_at`,
+  `created_by` and, while closed, `closed_at`, `closed_by` and `close_reason`.
+- **The `derived:matter` origin.** A matter's links are projected into `xref` rows of origin
+  `derived:matter`, one per entry of `links[]`, from the matter to its target, replaced as a set by
+  every matter write inside the same transaction. They exist only for reverse lookups. Like every
+  derived set they are never touched by an external claim; unlike the others, no hydration replaces
+  them, because nothing hydrates a matter.
+- **The write path.** A matter write is one transaction that allocates the id (on create), writes
+  the row at the next version or, for an import, at the exported version and `first_seen_at`,
+  replaces the `derived:matter` rows and appends the change-log record. It runs under the one matter
+  lock.
+- **`meta` keys.** `matter.last_id` holds the last matter id issued (absent means 0), advanced in the
+  insert's transaction; `matter.last_export_at` holds the time of the last complete export.
+- **Pruning.** Rows of type `matter` are exempt from change-log pruning (above).
+- **The listing exclusion.** The store's listing of entity rows (every row, the change-flow keys, the
+  narrow focus projection) leaves `matter` rows out by default, and a caller that needs matters reads
+  them through the matter listing. The count of entity rows still includes them. The walks this
+  exclusion covers, and the few that see matters, are listed in [`matter.md`](matter.md), "Kept out
+  of the pipeline".
 
 ## Watched-entity columns, the failed-ingest table and the feed markers (schema version 2)
 

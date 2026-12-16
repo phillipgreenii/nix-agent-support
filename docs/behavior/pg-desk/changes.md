@@ -272,7 +272,8 @@ that does not own its changes, it says so.
   retired heartbeat.
 - **Pruning.** After a real call pg-desk prunes the change log with `change_log_retention` and
   `consumer_stale_after` (store defaults when unset): rows older than the retention that every
-  non-stale consumer has passed are deleted, and a stale consumer no longer holds them back.
+  non-stale consumer has passed are deleted, and a stale consumer no longer holds them back. Rows of
+  type `matter` are never pruned (see "Matters are outside the change flow").
 - **`sources`.** The envelope has one row per consulted watched query: `ok`; `degraded` when a
   pg-connector backend row of that query was neither `succeeded` nor `disabled` (disabled counts as
   healthy), when the listing was truncated (reason `list_truncated`), when a hydration of an entity
@@ -438,6 +439,28 @@ that append a row for an issue entity are these, and the gate applies to all of 
 - **Rows already in the change log** when the gate takes effect are not rewritten; they are consumed
   once through the cursors.
 - **The gate applies to every issue entity.** Not only to those of an owning backend.
+
+## Matters are outside the change flow
+
+A matter (see [`matter.md`](matter.md)) is a record `pg-desk` owns; nothing gathers or hydrates
+one, so it takes no part in the change flow:
+
+- **No observation.** The change-flow observation behind `status`'s `change_flow` section and the
+  `/metrics` change-flow families skips matter rows: an open matter is never counted active or due
+  (a never-hydrated row would otherwise sit in the due backlog forever), and no series carries the
+  type `matter`. The listing diff, the age sweep, the local reconcile tier, the `--reset` replay, the
+  orphan reads, the watch sets and the unflagged-member count skip matter rows too (the full list is
+  in [`matter.md`](matter.md), "Kept out of the pipeline").
+- **No propagation onto a matter.** Link and work propagation from a changed entity appends no
+  record on a `matter` end, and neither do the link-set records of a changed derived link set: a bead
+  that gains or loses its `source` link to a matter, through a hydration or a feed row, appends
+  nothing on the matter.
+- **No propagation from a matter.** A matter write appends no record on any pull request, issue or
+  thread it links to, so the delivery gate never sees one.
+- **Its own records.** The only records of type `matter` are the ones the matter verbs and `import`
+  append (`matter_created`, `matter_updated`, `matter_closed`, `matter_reopened`, `matter_imported`).
+  There is no `matter changes` verb and no consumer of the type, and pruning never deletes those
+  records: they are the matter's history.
 
 ## Active entities, membership and orphan reads
 

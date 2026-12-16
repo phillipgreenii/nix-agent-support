@@ -89,6 +89,18 @@ limit. On a store whose `interpretation` table does not yet have the stamp colum
 `interpretations behind: unknown (column not yet added)`, never `0`. It reads the stored state only
 and makes no connector call.
 
+`status` counts matters (see [`matter.md`](matter.md)) in its entity total, and prints one more line,
+read from the store only:
+
+```text
+matters: 5 open, 2 closed, last id 7, last import never, last export 2026-12-16T09:00:00Z (1 changed since)
+```
+
+`last import` is the time of the newest `matter_imported` record or `never`; the export part reads
+`last export never (<k> not exported)` when no export time is recorded, and `<k> changed since`
+counts the matters whose last write is at or after the recorded export time. A store that has never
+held a matter prints `matters: none, last id 0`.
+
 Exit codes: `0` on success; `1` when the store cannot be opened. A config-load failure (needed
 only to read the sweep bound's inputs) degrades to omitting that section rather than failing
 `status` outright — status's own exit-code floor stays "1 only when the store cannot be opened."
@@ -232,6 +244,26 @@ The same runbook recovers a pg-desk store move-aside, which loses the failed-ing
 were already acknowledged, so those entities are never hydrated from the feed again. The operator who
 moves a store aside MUST run it for every backend whose feed pg-desk consumes.
 
+## Store move-aside runbook
+
+Every gathered entity can be rebuilt from the systems it came from, but a matter (see
+[`matter.md`](matter.md)) lives only in the store. Moving a pg-desk store aside therefore takes these
+steps, in this order:
+
+1. **Export the matters** from the old store: `pg-desk matter export --output <file>`. Export does not
+   need to write the store, so it works on a damaged or read-only one; if it cannot record its export
+   time it says so on one stderr line and still exits `0` with the file complete.
+2. **Move the store aside** and let `pg-desk` create the new one.
+3. **Import the matters into the new store before agents resume**: `pg-desk matter import <file>`
+   (first with `--dry-run` to see the answer). An agent that creates a matter in the empty store first
+   takes id 1, and the import then fails with a conflict and writes nothing.
+4. **Check `status`**: its `matters:` line shows the imported counts, the last id and the import time.
+5. Run the dropped-key runbook above for every backend whose feed pg-desk consumes, and repeat any
+   one-off watch (see "issue refresh --watch").
+
+If the old store cannot be read at all, the matters written since the last export are lost; the
+import of the last export file still restores the rest.
+
 ## doctor
 
 `pg-desk doctor` checks: the config resolves; `pg-connector` is on `PATH` and its `config
@@ -331,6 +363,14 @@ lack a status category`, counting the active `issue` entities whose id is shaped
   focus role: one line per focus change name, `focus role: <role> binds <name>` or `focus role:
 nothing binds <name>` (a disabled role is listed with `(disabled)`). A report, not a gate.
 - **The `focus:` block** (described in its own subsection below).
+- **The `matter:` block**, in the same gate and report model: one gate, the link-row consistency of
+  every matter (`[gate] link rows: ok (<n> matters)`, or one
+  `[gate] link rows: FAIL matter:<n> link rows disagree with its facts; remedy: the next write to it,
+or an import, rewrites them` line per matter whose `derived:matter` rows differ from its
+  `links[]`), which fails `doctor` when it trips, and one report, the `matters:` line of `status`,
+  which never does. On a store with no schema yet the block is the single line
+  `matter: no data (the store has no schema yet)`. See [`matter.md`](matter.md), "`status` and
+  `doctor`".
 
 ### The `focus:` block
 
@@ -463,7 +503,10 @@ entity or no reachable connector). The unsafe verbs today are the legacy top-lev
 `pr show`) and
 the `open` verbs (they exec the configured browser opener). The
 top-level `hide`, `unhide`, `wip` and `feedback list|set` are safe: they are the `pr` forms of the typed verbs. `run` (issue and thread only) is safe: it reads no ledger. `pr reinterpret` is safe: it needs only
-the version-2 tables and refuses a version-1 store before writing.
+the version-2 tables and refuses a version-1 store before writing. The thirteen `matter` verbs
+(`show`, `list`, `history`, `create`, `update`, `add`, `remove`, `relate`, `unrelate`, `close`,
+`reopen`, `export` and `import`; see [`matter.md`](matter.md)) are safe: they need only the version-2
+tables, and the three reading verbs open the store read-only.
 
 The list of safe verbs is written into the package output as `share/pg-desk/safe-verbs.txt`, one verb
 path per line (for example `pr refresh`), blank lines and `#` comments allowed. The same test verifies

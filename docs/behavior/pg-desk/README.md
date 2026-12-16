@@ -31,8 +31,10 @@ packet P9a-2), `serve` (behind the soak option only), `open`, `hide`/`unhide`/`w
 `feedback list`/`feedback set`, `show`, `links` (a read-only batch lookup of cross-reference
 links, see [`links.md`](links.md), which also holds the `<type> link add|remove` external-link
 verbs), `<type> consumer list|forget` (see [`consumer.md`](consumer.md)), `issue changes` and `thread changes` (see [`changes.md`](changes.md); there is no `pr changes`, the daemon is the PR feed), `<type> annotation-items` (the feed of a type's local annotation changes, see [`annotation-items.md`](annotation-items.md)), the focus configuration keys (`focus.*`, `bead_id_pattern`, see [`config.md`](config.md)), `<type> refresh` (see [`refresh.md`](refresh.md)), `attention list`/`attention explain` and the `pg-desk-attention` plugin (see [`attention.md`](attention.md)), `freshness` (the per-source data age, see [`freshness.md`](freshness.md)), the typed `<type> show` composite view (see [`show.md`](show.md)), `status`, `doctor`, `heartbeat`/`heartbeat-item`, `pr reinterpret` and the heartbeat's interpretation catch-up (the stamp and the single interpretation path, see [`reinterpret.md`](reinterpret.md)), and the annotation verbs `<type> annotate|suppress|unsuppress`,
-`pr force-review`, `pr head-check`, `pr lane-record`, `pr mark-inactive` (see [`operator-commands.md`](operator-commands.md)) and the typed `hide`/`unhide`/`wip`/`pr feedback` forms (see
-[`annotate.md`](annotate.md)).
+`pr force-review`, `pr head-check`, `pr lane-record`, `pr mark-inactive` (see [`operator-commands.md`](operator-commands.md)), the typed `hide`/`unhide`/`wip`/`pr feedback` forms (see
+[`annotate.md`](annotate.md)), and the `matter` entity with its `pg-desk matter` command group (see
+[`matter.md`](matter.md)): a `pg-desk`-owned record of one piece of work whose typed links live in its
+own facts, kept out of the gather pipeline and carried across a store move-aside by export and import.
 
 **Out of scope for the whole set, named once here so no individual doc needs to repeat it as a
 qualifier every time:**
@@ -84,6 +86,7 @@ back here — not the full list.
 | [`attention.md`](attention.md)                 | `pg-desk attention list`/`explain` and the `pg-desk-attention` plugin — the read-time attention evaluator, its rules, grouping          |
 | [`freshness.md`](freshness.md)                 | `pg-desk freshness`, the dashboard `sources[]` and `pg_desk_source_age_seconds` — per-source data age, the staleness threshold          |
 | [`focus.md`](focus.md)                         | `pg-desk focus` — the daily-focus command group: shared flags, exit codes, period addressing, `--json` contract, run record             |
+| [`matter.md`](matter.md)                       | `pg-desk matter` — the matter record, its typed links, the read, finding and changing, export and import, the pipeline exclusion        |
 | [`operator-commands.md`](operator-commands.md) | `show`, `status`, `doctor`, `heartbeat`, `heartbeat-item`                                                                               |
 
 ## Telemetry declaration (D24)
@@ -106,6 +109,9 @@ before Phase 12 deletes the Ops board. The short version, detailed per doc above
   series of its own; every non-dry-run `select`, `pull`, `close` and `select --repair` leaves one run
   record row in the store and prints the same record as one `pg-desk.focus-select/v1` JSON line on
   stderr — see [`focus.md`](focus.md)'s "Telemetry and logs".
+- **Matter verbs:** the `pg-desk matter` group emits nothing over OpenTelemetry or Prometheus and adds
+  no metric name; its record is the change log only (one record per write, carrying no actor), and it
+  logs only one-line error text — see [`matter.md`](matter.md)'s "Telemetry and logs".
 - **Re-interpretation:** `pr reinterpret` and the heartbeat's catch-up emit nothing over OpenTelemetry
   or Prometheus and log one structured debug line per re-interpreted PR (off by default); their
   counts persist in the store and `status` prints them (see [`reinterpret.md`](reinterpret.md),

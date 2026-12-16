@@ -74,9 +74,15 @@ Which parts are fresh at read time, so that no reader assumes more than is true:
   change to the CI check configuration reaches the attention feed when the interpretation is
   re-derived, the same moment it reaches the panels.
 
+**Matters are not evaluated.** A matter (see [`matter.md`](matter.md)) is a record `pg-desk` owns,
+not an entity anything gathers: the projection builds no view and no trace for a matter row, so no
+rule sees one and no item or group is ever a matter. Grouping reads the repository's link rows and
+never keys or joins a group through a link with a `matter` end (a matter's `includes`, `parent` and
+`related` rows, and a bead's `source` link to a matter).
+
 An entity with surviving candidates yields exactly one item. The most severe candidate is the
 item's primary reason, and the summary says how many others the entity raised. The item's `type`
-is the entity type (`pr`, `issue`, `thread`) and its `id` is the entity id, so the item's
+is the entity type (`pr`, `issue`, `thread`; never `matter`) and its `id` is the entity id, so the item's
 `{type, id}` is directly a valid ref for [`links.md`](links.md).
 
 ## The initial rule set

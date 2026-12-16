@@ -5,7 +5,8 @@ This page documents the `config.yaml` keys that the daily-focus rank and its ver
 `sweep.*`, `hydration.*`, `change_log_retention`, `consumer_stale_after`) are documented in
 [`changes.md`](changes.md); the rest are named in [`README.md`](README.md). The keys of the watched-only `issue` flow (the query
 `watched` flag, `watch.issue.queries` and `hydration.orphan_max_per_poll`) are documented in "Issue
-change-flow keys: watched queries and the orphan cap" below. This change defines,
+change-flow keys: watched queries and the orphan cap" below, and the matter read's
+`matter.reach_cap` in "The matter read's hub cap" below. This change defines,
 validates, renders and documents the keys; the rank, the verbs and `doctor` consume them in their
 own behavior docs.
 
@@ -52,6 +53,16 @@ naming the key.
 `hydration.readIssueDeps`, boolean, default `false`) is what makes the rank's unblocks key
 computable for issues; it is specified in [`changes.md`](changes.md), "Issue-dependency
 hydration". A non-boolean value is a load error naming the key.
+
+## The matter read's hub cap: `matter.reach_cap`
+
+`matter.reach_cap` (a positive integer, default `20`) is the number of entities a direct member of a
+matter may reach by one relation before `pg-desk matter show` treats it as a hub: a direct member
+that reaches more than the cap by one relation contributes none by that relation and is flagged
+`truncated` (see [`matter.md`](matter.md), "Reading a matter"). A missing key means the default; a
+zero, negative or non-integer value is a load error naming the key. The key has no home-module option
+in this change, so a deployment that renders its configuration through the home module runs with the
+default.
 
 ## The PR lane mode: `pr_lane.mode`
 
