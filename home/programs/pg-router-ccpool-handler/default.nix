@@ -55,7 +55,7 @@ let
   # it has a spec (`unmanagedPoolAssertions`, bead pg2-3qx9e).
   pgWrapExecBin = "${pkgs.pg-wrap}/bin/pg-wrap-exec";
 
-  # The ten variable names every rendered spec's `keep` carries: the participant
+  # The eleven variable names every rendered spec's `keep` carries: the participant
   # markers, the item context and ccpool's four injected markers. The
   # child-session markers ccpool blanks (`CLAUDE_CODE_CHILD_SESSION`,
   # `CLAUDECODE`, ...) are deliberately NOT here: they MUST NOT survive.
@@ -73,6 +73,11 @@ let
     # wrapper) finds the agent through it, and without it a strict-env worker
     # is refused (no-human) on every fetch and push.
     "SSH_AUTH_SOCK"
+    # The swept scratch root (claude-code-tmp). A pool session loads no shell rc
+    # file, so the daemon passes the value and every role keeps it: the variable
+    # has one meaning everywhere, hence this module-owned list and not per-role
+    # sessionEnv. Without it Claude scratch lands under /private/tmp/claude-<uid>.
+    "CLAUDE_CODE_TMPDIR"
   ];
 
   # claudeBaseline (design ruling 20, INTERIM until flox environments exist for
@@ -218,7 +223,7 @@ let
   # env is the only mode, so the spec ALWAYS carries `strict_env = true`: pg-wrap
   # defaults the key to false, so omitting it would run the chain on the
   # inherited env. `keep`
-  # is the caller's own extra names; the ten module-owned names are always
+  # is the caller's own extra names; the eleven module-owned names are always
   # added and the result is de-duplicated, so a caller (a `claudeBaseline`
   # helper, a command role) may list some of them again harmlessly. Exposed as
   # `lib.renderWrapSpec` so command-role specs reuse it.
@@ -2013,7 +2018,7 @@ in
         description = ''
           Read-only function `{ wrap, keep, exec } -> <spec file
           derivation>`: renders a pg-wrap spec (`schema_version = 1` plus the four
-          keys) as TOML. The ten module-owned `keep` names are always added and the
+          keys) as TOML. The eleven module-owned `keep` names are always added and the
           result is de-duplicated. Command-role specs reuse it.
         '';
       };

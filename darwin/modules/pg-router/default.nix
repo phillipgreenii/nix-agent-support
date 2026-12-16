@@ -69,6 +69,22 @@ let
 
   pkg = pkgs.pg-router;
 
+  # The swept scratch root for Claude Code's own temp tree. Pool sessions start
+  # through pg-wrap with a minimal environment and never load a shell rc file, so
+  # the daemon must hold CLAUDE_CODE_TMPDIR itself for the pg-wrap keep list
+  # (home/programs/pg-router-ccpool-handler, wrapSpecOwnedKeep) to pass it on.
+  # The value is the daemon user's own claude-code-tmp root, the same one the
+  # interactive shells export; null (the variable is left unset) when that module
+  # is absent or disabled.
+  claudeCodeTmp =
+    if daemonCfg == null then
+      null
+    else
+      let
+        t = (lib.head daemonUsers).phillipgreenii.programs.claude-code-tmp or null;
+      in
+      if t != null && (t.enable or false) then t.path else null;
+
   # The rendered daemon config must load under the very binary the LaunchAgent
   # execs, or the build fails (see the home module's checked-config.nix).
   checkedConfigFile =
@@ -181,6 +197,9 @@ assert lib.assertMsg (exitTimeOutSeconds <= 60)
                 trimpath = true;
               };
               GOTOOLCHAIN = "local";
+            }
+            // lib.optionalAttrs (claudeCodeTmp != null) {
+              CLAUDE_CODE_TMPDIR = claudeCodeTmp;
             }
             // lib.optionalAttrs daemonCfg.pprof.enable {
               PG_ROUTER_PPROF_ADDR = "${stateHome}/pg-router/pprof.sock";

@@ -11179,6 +11179,19 @@
                               home-manager.users = lib.mkOption {
                                 type = lib.types.attrsOf (
                                   lib.types.submodule {
+                                    # claude-code-tmp stub: the darwin module reads the daemon
+                                    # user's swept scratch root (enable, path) to export
+                                    # CLAUDE_CODE_TMPDIR to the daemon.
+                                    options.phillipgreenii.programs.claude-code-tmp = {
+                                      enable = lib.mkOption {
+                                        type = lib.types.bool;
+                                        default = true;
+                                      };
+                                      path = lib.mkOption {
+                                        type = lib.types.str;
+                                        default = "/stub/claude_code_tmp";
+                                      };
+                                    };
                                     options.phillipgreenii.programs.pg-router.daemon = {
                                       enable = lib.mkOption {
                                         type = lib.types.bool;
@@ -11516,6 +11529,12 @@
                 # handlerConfig/metricsAddr just above.
                 assert lib.hasInfix "export CCPOOL_POOL=/tmp/fake-ccpool-pool"
                   darwinWithDaemon.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.script;
+                # The daemon's launchd environment carries the swept scratch root
+                # (CLAUDE_CODE_TMPDIR) from the daemon user's claude-code-tmp
+                # path, so the pg-wrap keep list has a value to pass to pool sessions.
+                assert
+                  darwinWithDaemon.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.serviceConfig.EnvironmentVariables.CLAUDE_CODE_TMPDIR
+                  == "/stub/claude_code_tmp";
                 # pg2-e5u06: the plist MUST NOT let launchd group-kill a
                 # handler that outlives the daemon -- AbandonProcessGroup =
                 # true -- and ExitTimeOut MUST stay within launchd's 60s hard
@@ -11588,6 +11607,7 @@
                 assert
                   darwinPprofOff.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.serviceConfig.EnvironmentVariables
                   == {
+                    CLAUDE_CODE_TMPDIR = "/stub/claude_code_tmp";
                     GOFLAGS = "-p=3 -trimpath";
                     GOTOOLCHAIN = "local";
                   };
@@ -13430,9 +13450,9 @@
                         [ "$(jq -c .exec <<<"$cmd_spec_json")" = '[]' ]
                         [ "$(jq -r .strict_env <<<"$cmd_spec_json")" = true ]
                         [ "$(jq -c .wrap <<<"$cmd_spec_json")" = "[[\"$wrapFakePrefix\",\"CMD_VAR=cmd-value\"]]" ]
-                        jq -e '.keep | index("CMD_KEEP") != null and index("BEADS_ACTOR") != null and index("SSH_AUTH_SOCK") != null' <<<"$cmd_spec_json" >/dev/null
+                        jq -e '.keep | index("CMD_KEEP") != null and index("BEADS_ACTOR") != null and index("SSH_AUTH_SOCK") != null and index("CLAUDE_CODE_TMPDIR") != null' <<<"$cmd_spec_json" >/dev/null
                         # The rendered spec: version, strict_env, default exec = claude,
-                        # keep = the ten module-owned names + the role's own keep + its
+                        # keep = the eleven module-owned names + the role's own keep + its
                         # sessionEnv extra, de-duplicated, and no child-session marker.
                         spec_json="$(toml2json "$wrapOwnPoolSpec")"
                         [ "$(jq -r .schema_version <<<"$spec_json")" = 1 ]
@@ -13443,7 +13463,7 @@
                           (.keep | sort) == ([
                             "BEADS_ACTOR","BEADS_DIR","WORKSPACE_ROOT","PG_ROUTER_ROLE",
                             "PG_ROUTER_ITEM_ID","PG_ROUTER_ITEM_TYPE","CCPOOL_EXTERNAL_ID",
-                            "CCPOOL_POOL","CCPOOL_AUTONOMOUS","SSH_AUTH_SOCK",
+                            "CCPOOL_POOL","CCPOOL_AUTONOMOUS","SSH_AUTH_SOCK","CLAUDE_CODE_TMPDIR",
                             "MY_KEEP","EXTRA_VAR"] | sort)' <<<"$spec_json" >/dev/null
                         jq -e '.keep | index("CLAUDECODE") == null and index("CLAUDE_CODE_CHILD_SESSION") == null' \
                           <<<"$spec_json" >/dev/null
@@ -14209,6 +14229,28 @@
                     bats --tap ${./tests/tmp-root-activation.bats} >activation.tap || { cat activation.tap; exit 1; }
                     cat env.tap activation.tap
                     ! grep -q '# skip' env.tap activation.tap
+                    touch $out
+                  '';
+
+              # test-pg-wrap-claude-code-tmpdir: a strict_env pg-wrap run passes
+              # CLAUDE_CODE_TMPDIR to its child only when the spec's keep list names it
+              # (tests/pg-wrap-claude-code-tmpdir.bats, real pg-wrap binary). Pool sessions
+              # rely on this to receive the swept scratch root.
+              test-pg-wrap-claude-code-tmpdir =
+                pkgs.runCommand "test-pg-wrap-claude-code-tmpdir"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.bash
+                      pkgs.coreutils
+                    ];
+                    PG_WRAP_BIN = "${pkgs.pg-wrap}/bin/pg-wrap";
+                    ENV_BIN = "${pkgs.coreutils}/bin/env";
+                  }
+                  ''
+                    bats --tap ${./tests/pg-wrap-claude-code-tmpdir.bats} >out.tap || { cat out.tap; exit 1; }
+                    cat out.tap
+                    ! grep -q '# skip' out.tap
                     touch $out
                   '';
 
