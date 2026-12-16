@@ -2,7 +2,7 @@
 # test-pg-connector-issue-jira-alert-rules, which generates rules.yml next to this file: the Grafana
 # rule's refId A wrapped as `alert: <uid>` with
 # `expr: (<the refId A expression>) > 900`, where refId A gates the age on a dense Prometheus self-scrape
-# (`up{job="prometheus"}` summed over 5m >= 8) and on no pg_router_producer_load_backoff in the last 10m,
+# (`up{job="prometheus"}` summed over 5m >= 8) and on no issue-decider requirement-blocked accrual in the last 30m,
 # the rule's `for: 5m` and labels, plus a recording rule `wrapped:<uid with _>`.
 #
 # Time model: one gauge sample per 30s scrape (the self-scrape gate needs 8 samples in 5m), labels consumer and query plus service_name and job.
@@ -112,9 +112,10 @@ tests:
 
   # Gates: the rule also needs Prometheus's own self-scrape dense
   # (sum_over_time(up{job="prometheus"}[5m]) >= 8, so a host asleep for most of the
-  # window reads as no signal) and no pg_router_producer_load_backoff in the last 10m
-  # (a backoff skips the producer ticks that poll and acknowledge the consumer).
-  - name: a stuck age with a dense self-scrape and no backoff gauge at all fires by 10m with consumer, query and severity
+  # window reads as no signal) and no pg_router_requirement_blocked_seconds_total{role="issue-decider"}
+  # increase in the last 30m (a held issue-decider holds the desk-issue-changes poll that reads and
+  # acknowledges the consumer).
+  - name: a stuck age with a dense self-scrape and no accrual series at all fires by 10m with consumer, query and severity
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
@@ -133,14 +134,14 @@ tests:
               query: team
               severity: warning
 
-  - name: a stuck age with the backoff gauge held at 0 fires by 10m
+  - name: a stuck age with a flat issue-decider accrual counter (no hold) fires by 10m
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
         values: "2000x240"
-      - series: pg_router_producer_load_backoff
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1"}
         values: "0x240"
     alert_rule_test:
       - eval_time: 4m
@@ -172,15 +173,15 @@ tests:
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
-  - name: a backoff held for 30m keeps a stuck age silent, then it fires 15m after the backoff clears (10m window plus the 5m for)
+  - name: an issue-decider hold accruing for 30m keeps a stuck age silent, then it fires once the 30m window and the 5m for have passed
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
         values: "2000x240"
-      - series: pg_router_producer_load_backoff
-        values: "1x60 0x180"
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1"}
+        values: "0+30x60 1800x180"
     alert_rule_test:
       - eval_time: 20m
         alertname: pg-conn-jira-consumer-stuck
@@ -188,10 +189,10 @@ tests:
       - eval_time: 30m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 44m
+      - eval_time: 55m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 46m
+      - eval_time: 70m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_labels:
@@ -199,15 +200,15 @@ tests:
               query: team
               severity: warning
 
-  - name: an age that grew only during a backoff and was acknowledged when polling resumed never fires
+  - name: an age that grew only during an issue-decider hold and was acknowledged when polling resumed never fires
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
         values: "2000x60 0x180"
-      - series: pg_router_producer_load_backoff
-        values: "1x60 0x180"
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1"}
+        values: "0+30x60 1800x180"
     alert_rule_test:
       - eval_time: 20m
         alertname: pg-conn-jira-consumer-stuck

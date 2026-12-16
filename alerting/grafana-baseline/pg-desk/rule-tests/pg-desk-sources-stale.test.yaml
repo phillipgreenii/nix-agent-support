@@ -1,10 +1,10 @@
-# promtool unit tests for the pg-desk-sources-stale alert, covering its pg-router host-load backoff
-# exemption and the existing router pause guard. Run by the flake check test-pg-desk-alert-rules
+# promtool unit tests for the pg-desk-sources-stale alert, covering its issue-decider
+# requirement-blocked accrual exemption and the existing router pause guard. Run by the flake check test-pg-desk-alert-rules
 # through grafana/check-alert-rules.sh, which generates rules.yml next to this file: the Grafana
 # rule's refId A wrapped as `alert: <uid>` with `expr: (<A>) >= 1`, the rule's `for: 10m` and labels.
 #
-# Time model: 1m series. pg_desk_sources_stale at 1 for 10m fires; a router pause or a backoff
-# set in the last 10m drops it (every source is refreshed by a producer poll).
+# Time model: 1m series. pg_desk_sources_stale at 1 for 10m fires; a router pause or issue-decider accrual
+# in the last 30m drops it (every source is refreshed by a producer poll).
 rule_files:
   - rules.yml
 
@@ -43,18 +43,18 @@ tests:
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
-  # The count reaches 1 at minute 8 because no source was polled
-  # (backoff gauge 1 from minute 4 to 39). Without the exemption it fires at minute 18; with it the
-  # rule is quiet through minute 49.
-  - name: a source stale only under a router backoff does not fire
+  # The count reaches 1 at minute 12.5 because no source was polled (issue-decider
+  # requirement-blocked accrual from minute 9.5 to 45.5). Without the exemption it fires at minute
+  # 22.5; with it the rule is quiet through minute 60.
+  - name: a source stale only while issue-decider is held does not fire
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x135"
       - series: pg_desk_sources_stale{job="pg-desk"}
         values: "_x10 0x15 1x107"
-      - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "_x10 0x9 1x73 0x41"
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
+        values: "_x10 0x9 0+30x72 2160x41"
     alert_rule_test:
       - eval_time: 35m
         alertname: pg-desk-sources-stale
@@ -63,20 +63,20 @@ tests:
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
-  - name: a source still stale once the backoff window has passed fires
+  - name: a source still stale once the accrual window has passed fires
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
         values: "1x133"
       - series: pg_desk_sources_stale{job="pg-desk"}
         values: "_x10 1x121"
-      - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "_x10 1x11 0x111"
+      - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
+        values: "_x10 0+30x11 330x111"
     alert_rule_test:
       - eval_time: 15m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 60m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_labels:
