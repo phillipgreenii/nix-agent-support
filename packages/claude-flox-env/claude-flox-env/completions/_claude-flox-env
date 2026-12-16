@@ -1,0 +1,6 @@
+#compdef claude-flox-env
+
+_arguments \
+  '(-h --help)'{-h,--help}'[Show help message]' \
+  '(-v --version)'{-v,--version}'[Show version information]' \
+  '1:checkout directory:_files -/'

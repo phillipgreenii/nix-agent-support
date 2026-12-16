@@ -657,6 +657,20 @@
               inherit bashBuilders;
               inherit (final) integrate-branch-support pg-gwm pb;
             }).wtnew.script;
+          # claude-flox-env: the helper that prints a checkout's flox environment as
+          # export lines (cached per checkout and manifest.lock), and the
+          # SessionStart hook command that installs its prelude into the
+          # session's CLAUDE_ENV_FILE. Consumed by home/programs/claude-flox-env.
+          claude-flox-env =
+            (import ./packages/claude-flox-env {
+              pkgs = final;
+              inherit bashBuilders;
+            }).claude-flox-env.script;
+          claude-flox-env-session-start =
+            (import ./packages/claude-flox-env {
+              pkgs = final;
+              inherit bashBuilders;
+            }).sessionStartHook;
           # wtdone (bead pg2-hpurf): guarded worktree teardown, the paired
           # counterpart to wtnew above -- lsof liveness guard, fsmonitor
           # stop, worktree remove, plain branch -d, prune. Single
@@ -21904,6 +21918,11 @@
               bashBuilders = pkgs._agentSupportBashBuilders;
               inherit (pkgs) integrate-branch-support pg-gwm pb;
             }).checks
+            # test-claude-flox-env: the helper and prelude bats suite (fake flox).
+            // (import ./packages/claude-flox-env {
+              inherit pkgs;
+              bashBuilders = pkgs._agentSupportBashBuilders;
+            }).checks
             # test-wtdone (bead pg2-hpurf). Same one-line idiom as wtnew
             # above: without this the suite (incl. the refuse-when-anchored
             # and refuse-unmerged bats tests) would run in no gate at all.
@@ -23792,6 +23811,7 @@
             # the same reason, so `nix build .#wtnew` resolves via
             # flake.packages.<system>.
             inherit (pkgs) wtnew;
+            inherit (pkgs) claude-flox-env claude-flox-env-session-start;
             # wtdone is likewise an overlay-only attr (single mkBashScript
             # tool holding just the script derivation) -- re-exported for
             # the same reason, so `nix build .#wtdone` resolves via
