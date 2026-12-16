@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -46,6 +47,7 @@ type fakeBD struct {
 	skipEdge      bool   // create does not write the blocks edge
 	failUpdate    bool
 	guardMismatch bool
+	clobberFold   int // the next n writes of folded_requests are replaced by another writer's value
 
 	creates []createRecord
 	updates []string // "id: args" of each update
@@ -128,6 +130,8 @@ func (b *fakeBD) respond(c cmdrun.Call) cmdrun.Result {
 			out = append(out, i)
 		}
 		return b.ok(out)
+	case "list", "ready":
+		return b.query(args)
 	case "dep":
 		return b.dep(args[1:])
 	case "create":
@@ -158,6 +162,15 @@ func (b *fakeBD) dep(args []string) cmdrun.Result {
 			return cmdruntest.Fail(1, "no issue found matching "+id)
 		}
 		rows := []map[string]any{}
+		if slices.Contains(args, "--direction=up") {
+			for _, dep := range slices.Sorted(maps.Keys(b.issues)) {
+				if slices.Contains(b.blockers[dep], id) {
+					d := b.issues[dep]
+					rows = append(rows, map[string]any{"id": d.ID, "issue_type": d.Type, "status": d.Status})
+				}
+			}
+			return b.ok(rows)
+		}
 		for _, dep := range b.blockers[id] {
 			d := b.issues[dep]
 			rows = append(rows, map[string]any{"id": d.ID, "issue_type": d.Type, "status": d.Status, "labels": d.Labels})
@@ -234,6 +247,10 @@ func (b *fakeBD) update(args []string) cmdrun.Result {
 		if a == "--set-metadata" {
 			kv := strings.SplitN(args[k+1], "=", 2)
 			i.Metadata[kv[0]] = kv[1]
+			if kv[0] == "folded_requests" && b.clobberFold > 0 {
+				b.clobberFold--
+				i.Metadata[kv[0]] = `["other"]`
+			}
 		}
 	}
 	return b.ok(map[string]string{"id": id})
@@ -282,4 +299,39 @@ func writeTexts(t *testing.T, texts map[string]string) []string {
 		args = append(args, "--"+n, p)
 	}
 	return args
+}
+
+// query answers bd list and bd ready: it filters on --type, --status, --label
+// and --exclude-label (comma separated), and for ready hides a bead that has a
+// blocker that is not closed. Every call must carry --limit 0.
+func (b *fakeBD) query(args []string) cmdrun.Result {
+	if v, ok := flagVal(args, "--limit"); !ok || v != "0" {
+		b.t.Errorf("bd %s without --limit 0: %v", args[0], args)
+	}
+	typ, _ := flagVal(args, "--type")
+	status, _ := flagVal(args, "--status")
+	label, _ := flagVal(args, "--label")
+	excl, _ := flagVal(args, "--exclude-label")
+	rows := []*fakeIssue{}
+	for _, id := range slices.Sorted(maps.Keys(b.issues)) {
+		i := b.issues[id]
+		switch {
+		case typ != "" && i.Type != typ:
+			continue
+		case status != "" && i.Status != status:
+			continue
+		case label != "" && !slices.Contains(i.Labels, label):
+			continue
+		}
+		if excl != "" && slices.ContainsFunc(strings.Split(excl, ","), func(l string) bool { return slices.Contains(i.Labels, l) }) {
+			continue
+		}
+		if args[0] == "ready" {
+			if i.Status != "open" || slices.ContainsFunc(b.blockers[id], func(d string) bool { return b.issues[d].Status != "closed" }) {
+				continue
+			}
+		}
+		rows = append(rows, i)
+	}
+	return b.ok(rows)
 }

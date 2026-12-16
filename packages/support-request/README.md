@@ -12,8 +12,13 @@ before a bead of its own can finish. A request is joined to each bead it blocks 
 | --------- | ---------------------------------------------------------------------------------------------- |
 | `file`    | One `bd create` joined to the blocked bead, a read-back, and a rollback of the stop on failure |
 | `release` | One guarded `bd update` that hands a bead back once it has an open blocker                     |
+| `list`    | The support-request blockers of a bead, open and closed (`--status`, `--filed-by`)             |
+| `pending` | The closed, not-withdrawn responses of a bead that are not yet in its `folded_requests`        |
+| `blocks`  | The beads a request blocks                                                                     |
+| `open`    | Every open request, or those waiting on one rung (`--rung`)                                    |
+| `fold`    | Adds a request to the bead's `folded_requests` (that key only; read back, repeated once)       |
 
-Both check their arguments, then that the `support-request` type is registered in the tracker
+Every verb checks its arguments, then that the `support-request` type is registered in the tracker
 (`outcome=unregistered`, exit 6, with the runbook path), before any other `bd` call.
 
 ## Global flags
@@ -32,6 +37,8 @@ from stdin with `-`.
   to every list query, and removes `BEADS_DIR` from the child's environment when `--bd-dir` is set.
 - `internal/body/` owns the layout of a request's description.
 - `internal/filing/` holds `File`, `Release` and the rollback routine.
+- `internal/fold/` decides which responses wait to be folded and reads `folded_requests` in both
+  stored forms; `testdata/fold-cases.json` is the case table its tests iterate (at least twelve cases).
 - `internal/line/` builds the first line and the JSON object.
 
 ## Tests

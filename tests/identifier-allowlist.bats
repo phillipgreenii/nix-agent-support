@@ -120,6 +120,10 @@ build_fixture() {
   printf 'package main\n' >"$ROOT/packages/pg-claude-code-recorder/cmd/pg-claude-code-recorder/unit_tier_guard_test.go"
   printf 'package platform\n' >"$ROOT/packages/pg-claude-code-recorder/internal/platform/platform_darwin.go"
 
+  # support-request: its fold case table, the one testdata file its row requires.
+  mkdir -p "$ROOT/packages/support-request/testdata"
+  printf '[]\n' >"$ROOT/packages/support-request/testdata/fold-cases.json"
+
   # Out of scope on purpose.
   fill packages/other/testdata 3 f json
   printf 'package other\n' >"$ROOT/packages/other/o.go"

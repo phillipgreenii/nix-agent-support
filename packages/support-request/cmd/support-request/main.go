@@ -59,10 +59,13 @@ func (a *app) client(g *globals) tracker.Client {
 // outcome is what a verb reports: the first line's pairs, an exit code, the
 // items of a listing and a detail for stderr.
 type outcome struct {
-	pairs  []line.Pair
-	items  [][]line.Pair
-	exit   int
-	detail string
+	pairs []line.Pair
+	items [][]line.Pair
+	// jsonItems, when set, replaces items under --json (a listing's items carry
+	// keys the text lines do not).
+	jsonItems [][]line.Pair
+	exit      int
+	detail    string
 }
 
 func pair(k, v string) line.Pair { return line.Pair{k, v} }
@@ -87,7 +90,11 @@ func refusedOutcome(reason string) outcome {
 func (a *app) emit(o outcome, asJSON bool) {
 	_, _ = io.WriteString(a.Stdout, line.KV(o.pairs...)+"\n")
 	if asJSON {
-		if obj, err := line.Object(o.pairs, o.items); err == nil {
+		items := o.items
+		if o.jsonItems != nil {
+			items = o.jsonItems
+		}
+		if obj, err := line.Object(o.pairs, items); err == nil {
 			_, _ = io.WriteString(a.Stdout, "\n"+string(obj)+"\n")
 		}
 	} else {
@@ -150,11 +157,15 @@ func newRootCmd(ctx context.Context, a *app) *cobra.Command {
 	root.PersistentFlags().StringVar(&g.actor, "actor", "", "actor id (required on every verb that writes)")
 	root.PersistentFlags().BoolVar(&g.json, "json", false, "after the first line print one JSON object")
 	root.RunE = func(*cobra.Command, []string) error {
-		a.emit(usageOutcome("a verb is required: file or release"), false)
+		a.emit(usageOutcome("a verb is required"), false)
 		return &exitError{exitUsage}
 	}
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return &usageError{err} })
-	root.AddCommand(newFileCmd(ctx, a, g), newReleaseCmd(ctx, a, g))
+	root.AddCommand(
+		newFileCmd(ctx, a, g), newReleaseCmd(ctx, a, g),
+		newListCmd(ctx, a, g), newPendingCmd(ctx, a, g), newBlocksCmd(ctx, a, g),
+		newOpenCmd(ctx, a, g), newFoldCmd(ctx, a, g),
+	)
 	return root
 }
 
