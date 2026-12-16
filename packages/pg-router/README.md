@@ -38,6 +38,33 @@ and `cmd/pg-router-handler-command` with their sources under `internal/handlers/
 attribute and `pg-router-ccpool-handler-go-tests` check (which enforces a per-package statement-coverage
 gate) are separate; a role names one of the two binaries as its `handler`.
 
+## Health snapshot (`pg-router-health-snapshot`)
+
+`pg-router-health-snapshot` (member `snapshot`, sources in `cmd/pg-router-health-snapshot`) writes the
+raw state the weekly health review reads into ONE file and prints the file's path; the reviewer reads
+that file and judges, and does not re-gather. It reads raw sources directly, never `pg-router status`.
+It judges nothing, files no bead and grants nothing.
+
+The file has six sections, each ending `status: ok` or `status: denied: <reason>`, so an unreadable source
+is stated and never drops the others. Exit 0 on a partial snapshot; non-zero (1) only when the file cannot
+be written; 2 on a usage error.
+
+| Section     | Reads                                                                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `core`      | `launchctl list com.phillipg.pg-router-daemon`, `ps`, `lsof` for the listening ports `9820` (metrics) and `4317` (OTLP), mtime, size and newest timestamp of `events.jsonl`, `queue.jsonl` and `launchd-stderr.log` in the state directory, WARN and ERROR counts grouped by message |
+| `host`      | load1 against the producer backoff threshold (default 50, `DefaultLoadBackoffThreshold` in `internal/config/config.go`; the daemon skips ticks at `internal/daemon/daemon.go:1257`), disk free, count of `producer tick skipped` lines                                               |
+| `listeners` | `pg_router_listener_pending{role}` and `pg_router_listener_oldest_pending_age_seconds{role}`, now and as a 24h `max_over_time`, from Prometheus. It never reads `pg_router_queue_depth` (see "Reading backlog in a health review" below)                                             |
+| `ccpool`    | each registered pool's state directory, `ccpool list` and its `needs_input` sessions, the `ccpool_pool_capacity` gauge (the `pool-capacity.prom` writer is retired), counts of launch errors in the handler and router stderr logs                                                   |
+| `beads`     | open P0 and P1 beads, open `human` beads matching `pg-router`, `ccpool` or `escalat`, open `escalated` beads naming `pg-router-probe` (probe alerts) with a count                                                                                                                    |
+| `alerts`    | firing Grafana alerts, and the alert names Grafana reports compared with the `ALERTS` series in Prometheus (names in one and not the other)                                                                                                                                          |
+
+Endpoints and paths are flags with environment fallbacks: `--prometheus-url` (default `http://127.0.0.1:9090`,
+as `pg-router-heartbeat`), `--grafana-url` (default `http://127.0.0.1:3000`; the probe has no default, it takes
+`--grafana-url`; token from `PG_ROUTER_PROBE_GRAFANA_TOKEN`; path `/api/alertmanager/grafana/api/v2/alerts`
+as `cmd/pg-router-probe/grafana.go`), `--state-dir` (`PG_ROUTER_LOG_DIR`), `--handler-state-dir`,
+`--ccpool-registry-dir`, `--load-threshold`, `--ports`, `--out`. `bd` and `ccpool` must be on `PATH`.
+Tests run against a fixture state directory and fake Prometheus and Grafana servers.
+
 ## Subcommands
 
 | Command                                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |

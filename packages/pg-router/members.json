@@ -28,6 +28,11 @@
       "internal": ["probe"],
       "stdlibOnly": false
     },
+    "snapshot": {
+      "cmd": ["pg-router-health-snapshot"],
+      "internal": ["snapshot"],
+      "stdlibOnly": false
+    },
     "sensors": {
       "cmd": ["pg-router-sensors"],
       "internal": ["sensors"],

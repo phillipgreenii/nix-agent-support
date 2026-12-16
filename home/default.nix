@@ -50,6 +50,7 @@
     ./programs/pgd
     ./programs/pg-repo-runner
     ./programs/pg-probe
+    ./programs/pg-router-health-snapshot
     ./programs/pg-origin-guard
     ./programs/pg-ccaudit
     ./programs/integrate-branch-support

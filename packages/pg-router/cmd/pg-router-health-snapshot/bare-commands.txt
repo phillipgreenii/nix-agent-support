@@ -1,0 +1,6 @@
+launchctl system # macOS base tool: daemon state
+ps system # macOS base tool: process list
+lsof system # macOS base tool: listening ports
+sysctl system # macOS base tool: load average
+ccpool caller # pool session list; the deployment PATH must supply it
+bd caller # beads queries; the deployment PATH must supply it

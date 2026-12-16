@@ -434,6 +434,11 @@
           pg-router-heartbeat = final.callPackage ./packages/pg-router-heartbeat {
             inherit (goBuilders) mkGoApp;
           };
+          # pg-router-health-snapshot: Pattern B (ADR 0008), the one-file raw-state
+          # snapshot the weekly pg-router health review reads.
+          pg-router-health-snapshot = final.callPackage ./packages/pg-router-health-snapshot {
+            inherit (goBuilders) mkGoApp;
+          };
           # beads-exporter: Pattern A (ADR 0008), a self-contained module (no
           # local `replace`) that execs a pinned, read-only bd (by the absolute
           # path its config file names) and serves hand-rolled Prometheus text.
@@ -9079,6 +9084,10 @@
               # pg-router-heartbeat: unit suite over the pure sleep-aware decision, the
               # run loop with fake clock/probe/notifier, and the probe against httptest.
               pg-router-heartbeat-go-tests = memberGoTests "heartbeat" [ ] "";
+
+              # pg-router-health-snapshot: fixture state directory plus fake Prometheus
+              # and Grafana HTTP servers; no real tool is run.
+              pg-router-health-snapshot-go-tests = memberGoTests "snapshot" [ ] "";
 
               # beads-exporter - whole-module unit suite (adapter, categoriser, queues,
               # label cap, stale guard, collector, stranded-claim classifier, renderer
@@ -24001,6 +24010,7 @@
               pg-router-sensors
               pg-gwm
               pg-router-heartbeat
+              pg-router-health-snapshot
               beads-exporter
               beads-exporter-contract
               ccpool-probe
