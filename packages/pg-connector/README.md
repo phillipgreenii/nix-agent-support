@@ -669,9 +669,11 @@ binary) exits 3 (Unavailable); any other `--config` form is a usage error (exit 
 
 The client answers `capabilities` itself from compiled-in values plus the config, never from the daemon (the umbrella
 fails open when `capabilities` fails, so a forwarded call to a down daemon would silently re-enable its cache). The
-answer declares `owns_changes`, `cache_opt_out`, the state and priority vocabularies, `activity_kinds` and `queries`
-(an object from each configured query name to `{"watched": <bool>}`). The five writes (`create`, `comment`,
-`transition`, `update`, `close`) run in the calling process, under the caller's own environment, so a writer keeps
+answer declares `owns_changes`, `cache_opt_out`, the state and priority vocabularies, `activity_kinds`,
+`dependency_types` (`blocks`, which is Jira's `Blocks` link type, plus Jira's default link types `Cloners`, `Duplicate` and
+`Relates` under their own names; never `parent-child`) and `queries`
+(an object from each configured query name to `{"watched": <bool>}`). The seven writes (`create`, `comment`,
+`transition`, `update`, `close`, `dep_add`, `dep_remove`) run in the calling process, under the caller's own environment, so a writer keeps
 working while the daemon is down; around each one the client sends the daemon the two notices `write_begin` and
 `invalidate`, each bounded by `write_notice_timeout`, and a notice never fails a write. Every other op is forwarded over
 the socket. A forwarded op with the daemon down answers `unavailable` naming the socket, the supervisor and its restart
@@ -687,14 +689,24 @@ The daemon registers these ops under the router instance `issue`:
 | `show`                                | One issue from the store with read-through freshness. Args `{id, fresh?, watch?}`; `watch: true` watches the issue as a one-off. Annotated with `served_from`, `stale`, `age_seconds`, `groups[]` and `entity_meta`. |
 | `list`                                | A configured query's stored members (`{query, cursor?, ids_only?}`); the name must be one the daemon's own config defines, else `query_not_recognized`.                                                              |
 | `children`, `search`, `list_activity` | Live pass-through reads through the governor; nothing they return is stored.                                                                                                                                         |
-| `deps`                                | The old backend's existence check followed by an empty result. Registered although the behavior docs' op catalog does not list it, because pg-desk's hydration calls it.                                             |
+| `deps`                                | A live pass-through walk of the issue links (one origin read per issue reached) with the `type`, `direction` and `depth` filters and `edges`; an unknown or non-Jira id answers `not_found`.                         |
 | `auth_status`                         | The origin tool's authentication state.                                                                                                                                                                              |
 | `changes`, `changes_ack`              | The change feed (view `issue`): `{consumer, query?, next_seq}`; one cursor per consumer, delivery by the watched flag, `cursor_expired:` when a position is outside retention.                                       |
 | `write_begin`, `invalidate`           | The write notices (`{id}` or `{instance}`): a per-entity hold bounded by `write_lease`, so no refresh begun before or during a write can store older content.                                                        |
 | `explain`                             | Why one issue is stale or silent, from the store and scheduler alone (no origin call).                                                                                                                               |
 | `status`                              | The health report (the same document the status mode prints).                                                                                                                                                        |
 
-The five writes and `capabilities` are the client's own.
+The seven writes and `capabilities` are the client's own.
+
+Dependencies are Jira issue links, written and read through `pjira link-create`, `link-delete`, the `links` of `pjira
+issue` and `pjira create --link`. An edge `{from, to, type}` reads "from depends on to". `blocks` is stored as the `Blocks`
+link with `from` on its inward ("is blocked by") side; every other declared type is stored under its own link type name
+with `from` on the outward side (`from` clones, duplicates or relates to `to`). pjira cannot list a tenant's link types, so
+only the four declared types are accepted on a write; a link of another type still reads back, under its raw name, in
+`show`'s `deps`. `show` and the daemon's stored detail carry the edges the issue depends on, so a link change is a
+`deps_changed` row. A create with dependencies passes them as `--link`; when the issue exists but a link failed, the
+error names the created key and the edges not written and is never `not_found`. Both endpoints must be Jira keys
+(`invalid_argument` otherwise, `not_found` for an unknown one); the connector runs no cycle check.
 
 A change row has a `change` word (`added`, `removed` or `changed`), the delivered entity (the summary-level issue as
 stored now, with `version` set to the row's OWN version), a `seq`, the `kinds` and the `fields` changed. The kinds are

@@ -205,6 +205,9 @@ type pjiraIssue struct {
 	Reporter  *pjiraUser            `json:"reporter,omitempty"`
 	Changelog []pjiraChangelogEntry `json:"changelog,omitempty"`
 	Comments  []pjiraComment        `json:"comments,omitempty"`
+	// Links are the issue's links to other issues (pjira's `links`, one typed
+	// edge each, with Jira's raw link type names); see deps.go.
+	Links []pjiraLink `json:"links,omitempty"`
 }
 
 // pjiraUser is pjira's own nested user shape (model.go's User), used here
@@ -425,6 +428,7 @@ func (b *Backend) Show(ctx context.Context, id string) (*schema.Issue, error) {
 		return nil, scriptout.WrapError(scriptout.ErrUnavailable, "pjira: decode issue: "+decodeErr.Error())
 	}
 	out2 := toSchemaIssue(iss, time.Now().UTC())
+	out2.Deps = ownDependencies(iss)
 	b.enrichOperatorFacts(ctx, iss, out2)
 	return out2, nil
 }
@@ -483,10 +487,11 @@ func (b *Backend) Create(ctx context.Context, input issue.IssueInput) (*schema.I
 	if title == "" {
 		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: title required")
 	}
-	if len(input.Deps) > 0 {
-		// Jira declares no dependency_types until its dependency phase lands:
-		// refuse before any pjira call, so nothing is created.
-		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: this backend declares no dependency_types, so it cannot create an issue with dependencies; nothing was created")
+	// Dependencies are validated before any pjira call, so a refusal creates
+	// nothing; they ride on the create as --link arguments (deps.go).
+	linkArgs, linkErr := createLinkArgs(input.Deps)
+	if linkErr != nil {
+		return nil, linkErr
 	}
 	issueType := strings.TrimSpace(input.IssueType)
 	if issueType == "" {
@@ -501,8 +506,12 @@ func (b *Backend) Create(ctx context.Context, input issue.IssueInput) (*schema.I
 	if desc := strings.TrimSpace(input.Description); desc != "" {
 		args = append(args, "--description", desc)
 	}
+	args = append(args, linkArgs...)
 	out, runErr := b.runner.Run(ctx, args...)
 	if runErr != nil {
+		if len(linkArgs) > 0 {
+			return nil, createFailure(input.Deps, out, runErr)
+		}
 		return nil, classifyPJIRAErrorMessage(runErr.Error())
 	}
 	created, decodeErr := decodePJIRACreateResult(out)
@@ -914,45 +923,6 @@ func (b *Backend) Close(ctx context.Context, id, reason string) error {
 		}
 	}
 	return b.Transition(ctx, id, resolvingState)
-}
-
-// Deps implements issue.Provider.Deps. pjira exposes no dependency/
-// issue-link query op at all, so this backend has no dependency concept
-// of its own for an issue it DOES recognize — issue.Provider.Deps' own
-// doc comment: "a backend with no dependency concept ... answers an
-// empty result, never an error."
-//
-// Bug fix (pg2-ljk9k): the previous implementation returned that empty
-// result unconditionally, for ANY id, without ever checking whether the
-// id belongs to Jira at all. That broke DispatchTargeted's multi-instance
-// try-each resolution policy (design's section 4.13): a `not_found`
-// answer means "try the next backend," but this method never produced
-// one, so with issue-jira registered before issue-beads (the design's own
-// example `backends:` ordering), a beads-shaped id's `deps` call always
-// short-circuited on Jira's empty "success" before issue-beads was ever
-// tried — silently dropping the recursive result `--backend
-// pg-connector-issue-beads` returns correctly when pinned. Show already
-// avoids this by actually asking pjira and classifying a real 404 into
-// ErrNotFound (see classifyPJIRAErrorMessage); Deps now does the same
-// existence check via a follow-up Show call [mirrors Create's own
-// call-then-Show pattern above] before answering its own "no dependency
-// concept" empty result — so an id Jira does not recognize propagates
-// ErrNotFound and multi-instance resolution correctly falls through to
-// the next registered backend, exactly as it already does for Show.
-func (b *Backend) Deps(ctx context.Context, id string, _ issue.DepsQuery) (*schema.IssueDepsResult, error) {
-	id = strings.TrimSpace(id)
-	if id == "" {
-		return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: id required")
-	}
-	if !jiraKeyRE.MatchString(id) {
-		// Another backend's id (a bead id): answer not_found without the
-		// pjira round trip Show would spend (pg2-1sjuxf).
-		return nil, scriptout.WrapError(scriptout.ErrNotFound, "issue "+id+" not found: "+eventlog.NotJiraKeyText)
-	}
-	if _, err := b.Show(ctx, id); err != nil {
-		return nil, err
-	}
-	return &schema.IssueDepsResult{IDs: []string{}, Edges: []schema.IssueDepsEdge{}}, nil
 }
 
 // Compile-time check that Backend also implements the optional children

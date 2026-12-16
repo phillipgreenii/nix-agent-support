@@ -260,6 +260,10 @@ func capabilitiesBase() scriptout.CapabilitiesResponse {
 			// The activity kinds this backend emits; capabilities.ops stays
 			// derived from the table, never a hand-typed list.
 			"activity_kinds": internal.ActivityKinds,
+			// The dependency link types the dep_add / dep_remove ops accept
+			// (the ops themselves come from the dispatch table, since Backend
+			// implements issue.DependencyWriter).
+			"dependency_types": internal.DependencyTypeVocabulary,
 		}),
 		Version: Version,
 	}

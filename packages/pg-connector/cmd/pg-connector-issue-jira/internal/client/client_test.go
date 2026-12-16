@@ -207,7 +207,7 @@ func TestCapabilitiesAnsweredWithNoDaemon(t *testing.T) {
 	if len(queries) != 2 {
 		t.Errorf("queries %v must list exactly the configured queries", queries)
 	}
-	for _, key := range []string{"state", "priority", "activity_kinds"} {
+	for _, key := range []string{"state", "priority", "activity_kinds", "dependency_types"} {
 		if caps.Vocabulary[key] == nil {
 			t.Errorf("vocabulary lacks %s", key)
 		}
@@ -497,6 +497,8 @@ func TestAWriteSendsWriteBeginThenInvalidateAroundTheOriginCall(t *testing.T) {
 		{`{"op":"transition","args":{"id":"ABC-7","target_state":"Done"}}`, "transition"},
 		{`{"op":"update","args":{"id":"ABC-7","fields":{"title":"t"}}}`, "update"},
 		{`{"op":"close","args":{"id":"ABC-7","reason":"done"}}`, "close"},
+		{`{"op":"dep_add","args":{"id":"ABC-7","to":"ABC-8","type":"blocks"}}`, "dep_add"},
+		{`{"op":"dep_remove","args":{"id":"ABC-7","to":"ABC-8","type":"blocks"}}`, "dep_remove"},
 	} {
 		ev.list = nil
 		res := runClient(t, baseOptions(cfg, backend), tc.req)
@@ -612,7 +614,7 @@ func TestACreateCarryingADependencyIsRefusedBeforeAnyCreate(t *testing.T) {
 	noticeDaemon(t, cfg, ev)
 	backend := jira.New(&fakeRunner{ev: ev, created: "ABC-42"})
 	res := runClient(t, baseOptions(cfg, backend),
-		`{"op":"create","args":{"title":"t","issue_type":"Task","deps":[{"id":"ABC-1","type":"blocks"}]}}`)
+		`{"op":"create","args":{"title":"t","issue_type":"Task","deps":[{"id":"ABC-1","type":"tracks"}]}}`)
 	if res.code == 0 {
 		t.Fatalf("a create with a dependency must be refused: %s", res.out)
 	}

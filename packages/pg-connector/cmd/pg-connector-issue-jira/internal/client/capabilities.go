@@ -20,6 +20,7 @@ const (
 	VocabState       = "state"
 	VocabPriority    = "priority"
 	VocabActivity    = "activity_kinds"
+	VocabDepTypes    = "dependency_types"
 )
 
 // QueryInfo is one entry of the queries vocabulary object.
@@ -42,6 +43,7 @@ func Capabilities(cfg *config.Config, build string) scriptout.CapabilitiesRespon
 		VocabState:       jira.Vocabulary,
 		VocabPriority:    jira.PriorityVocabulary,
 		VocabActivity:    jira.ActivityKinds,
+		VocabDepTypes:    jira.DependencyTypeVocabulary,
 		VocabCacheOptOut: true,
 		VocabOwnsChanges: true,
 		VocabQueries:     queries,

@@ -154,6 +154,7 @@ func (f *Fetcher) Content(ctx context.Context, iss *internal.PjiraIssue) groups.
 	}
 	// The bodies are cut now, the facts are added after: NormaliseDetail zeroes
 	// the facts, which are stored but never compared.
+	d.Deps = internal.OwnDependencies(iss)
 	d = groups.NormaliseDetail(d, f.BodyCap)
 	if f.Facts != nil {
 		d.StatusChangedAt, d.OperatorUpdatedAt = f.Facts(ctx, iss)

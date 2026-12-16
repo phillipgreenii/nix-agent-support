@@ -16,9 +16,10 @@
 //     capabilities fails, so a forwarded call to a down daemon would silently
 //     re-enable the umbrella cache and hide the outage. The answer carries
 //     owns_changes, cache_opt_out, the state and priority vocabularies, the
-//     activity kinds and queries: an object from each configured query name to
-//     {"watched": <bool>}.
-//   - The five writes (create, comment, transition, update, close) run in THIS
+//     activity kinds, the dependency types and queries: an object from each
+//     configured query name to {"watched": <bool>}.
+//   - The seven writes (create, comment, transition, update, close, dep_add,
+//     dep_remove) run in THIS
 //     process, directly against the origin tool, under the caller's own
 //     environment: the acting identity is the caller's, and a writer must keep
 //     working while the daemon is down (INV-ICD-3). The client sends the daemon

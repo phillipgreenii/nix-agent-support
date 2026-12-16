@@ -1185,9 +1185,10 @@ sequenceDiagram
   `issue dep remove <id> --blocked-by <to> [--type T]` with `--type` defaulting to `blocks`, and
   `issue create --dep TYPE:ID` (repeatable); the wire args are the contract and the final flag
   spelling is the CLI's. `deps` gains `--type` (repeatable), `--direction` and `--depth`. The beads
-  backend is the first to declare `dependency_types` (bd's own writable vocabulary, read live, with
-  `parent-child` excluded); the Jira backend does not declare it until its origin tool is confirmed
-  to read and write issue links, so it refuses dependency writes with `unknown_op` until then. A
+  backend declares `dependency_types` as bd's own writable vocabulary, read live, with
+  `parent-child` excluded; the Jira backend declares `blocks` (its `Blocks` link type) plus its
+  default link types `Cloners`, `Duplicate` and `Relates` under their own names, stores an edge as
+  one issue link and reads its edges back from the issue's links. A
   dependency write is a write verb for the umbrella cache (`INV-CACHE-5`): it drops cached entries
   of both endpoints. Adding the ops and the additive `edges` and create `deps` fields bumps
   `IssueSchemaVersion`.

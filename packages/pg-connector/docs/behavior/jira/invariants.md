@@ -48,7 +48,7 @@ different meaning for a shared term it takes a different name (`INV-20`).
 ## Operations and writes
 
 - **`INV-JIRA-WRITE-1`** <!-- uuid: 9b3c7d5c-7683-49dc-bf6f-0345f516c5f4 --> — A write MUST NOT depend on the daemon. The writes
-  (`create`, `comment`, `transition`, `update`, `close`) MUST stay in client mode: the calling
+  (`create`, `comment`, `transition`, `update`, `close`, `dep_add`, `dep_remove`) MUST stay in client mode: the calling
   process executes them directly against the origin tool, because the acting identity comes from the
   caller's own environment, which the daemon never sees, and because the callers that write MUST NOT
   stop working when the daemon is down. A write MUST NOT be answered `unavailable` for want of the
@@ -84,9 +84,10 @@ different meaning for a shared term it takes a different name (`INV-20`).
   previous content in place and answers stale content inside expiry, `unavailable` otherwise.
   `children`, `search`, `list_activity` and `deps` MUST be **live pass-through reads** performed by
   the daemon under the governor, and nothing they return is stored. `deps` is the parent's
-  dependency op (`INTF-WIRE`'s per-capability catalog): this backend has no dependency concept of its own, so it checks
-  that the issue exists at the origin (an unknown or non-Jira-shaped id answers `not_found`, so the
-  umbrella's try-each resolution falls through to the next backend) and then answers an empty set. A read with `fresh: true` MUST
+  dependency op (`INTF-WIRE`'s per-capability catalog, `INV-DEP-4`): this backend reads the issue
+  from the origin (an unknown or non-Jira-shaped id answers `not_found`, so the umbrella's try-each
+  resolution falls through to the next backend) and walks the issue links it carries, one origin
+  read per issue reached, as described under "Issue dependencies" below. A read with `fresh: true` MUST
   force a fetch of every group it needs; the backend decides how current its answer is
   (`INV-CACHE-8`). A read carrying the watch option is forwarded to the daemon (`INV-JIRA-WATCH-1`).
   Every read answer MUST carry `served_from`, `stale`, `age_seconds` and `groups[]`, as the GitHub

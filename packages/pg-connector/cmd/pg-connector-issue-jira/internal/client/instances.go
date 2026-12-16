@@ -20,10 +20,12 @@ const (
 	OpTransition = "transition"
 	OpUpdate     = "update"
 	OpClose      = "close"
+	OpDepAdd     = "dep_add"
+	OpDepRemove  = "dep_remove"
 )
 
 // WriteOps are the ops the client performs directly against the origin tool.
-var WriteOps = []string{OpCreate, OpComment, OpTransition, OpUpdate, OpClose}
+var WriteOps = []string{OpCreate, OpComment, OpTransition, OpUpdate, OpClose, OpDepAdd, OpDepRemove}
 
 // ForwardedOps are the ops the daemon registers and the client LISTS in its
 // capabilities. Listing is not a gate: the client forwards every op that is

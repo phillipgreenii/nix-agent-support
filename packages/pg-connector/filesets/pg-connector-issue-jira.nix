@@ -24,6 +24,7 @@
   "cmd/pg-connector-issue-jira/internal/config/defaults.go"
   "cmd/pg-connector-issue-jira/internal/config/doc.go"
   "cmd/pg-connector-issue-jira/internal/config/shared.go"
+  "cmd/pg-connector-issue-jira/internal/deps.go"
   "cmd/pg-connector-issue-jira/internal/detail/doc.go"
   "cmd/pg-connector-issue-jira/internal/detail/errors.go"
   "cmd/pg-connector-issue-jira/internal/detail/fetcher.go"

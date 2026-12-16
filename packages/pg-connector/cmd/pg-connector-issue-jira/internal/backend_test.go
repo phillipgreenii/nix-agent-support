@@ -637,14 +637,10 @@ func TestBackend_Close_EmptyID(t *testing.T) {
 	}
 }
 
-// TestBackend_Deps_NoDependencyConcept_EmptyResult locks in Deps' own
-// binding decision: pjira has no dependency/link query op at all, so this
-// backend answers an empty result, never an error — for an id it
-// actually recognizes as its own. Fixed by pg2-ljk9k: Deps now verifies
-// existence via a follow-up Show call first [mirrors Create's own
-// call-then-Show pattern], so pjira IS invoked (unlike the pre-fix
-// version of this test).
-func TestBackend_Deps_NoDependencyConcept_EmptyResult(t *testing.T) {
+// TestBackend_Deps_NoLinks_EmptyResult: an issue Jira recognizes that has no
+// links answers an empty result, never an error; the issue is read first, so an
+// unknown id is not_found (see the test below).
+func TestBackend_Deps_NoLinks_EmptyResult(t *testing.T) {
 	fr := &fakeRunner{handle: func(args []string) (string, error) {
 		if args[0] != "issue" {
 			t.Fatalf("unexpected op: %v", args)
@@ -1595,13 +1591,14 @@ func TestBackend_Show_CreatedAt(t *testing.T) {
 }
 
 // TestBackend_Create_WithDependencyIsRefusedBeforeAnyCall proves a Jira create
-// that carries a dependency fails invalid_argument with no pjira invocation.
+// that carries a dependency it cannot write (an undeclared type) fails
+// invalid_argument with no pjira invocation.
 func TestBackend_Create_WithDependencyIsRefusedBeforeAnyCall(t *testing.T) {
 	fr := &fakeRunner{}
 	b := &Backend{runner: fr, getenv: fakeEnv(map[string]string{EnvProject: "PROJ"})}
 	_, err := b.Create(context.Background(), issue.IssueInput{
 		Title: "t", IssueType: "Task",
-		Deps: []schema.IssueDependency{{ID: "PROJ-1", Type: "blocks"}},
+		Deps: []schema.IssueDependency{{ID: "PROJ-1", Type: "tracks"}},
 	})
 	if len(fr.calls) != 0 {
 		t.Fatalf("expected no pjira invocation, got %v", fr.calls)

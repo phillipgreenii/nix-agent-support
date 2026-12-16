@@ -53,25 +53,27 @@ flowchart LR
 An op's **groups** are the field groups it needs; a read whose groups are all inside their freshness
 window is a local hit (`INV-JIRA-FRESH-2`).
 
-| Op              | Served from                                | Groups read     | Note                                                          |
-| --------------- | ------------------------------------------ | --------------- | ------------------------------------------------------------- |
-| `show`          | store, read-through                        | summary, detail | accepts the watch option (`INV-JIRA-WATCH-1`)                 |
-| `list`          | query cache and store                      | summary         | a configured query name is required (`INV-JIRA-ERR-1`)        |
-| `children`      | metered pass-through                       |                 | the children group is never held (`INV-JIRA-FRESH-2`)         |
-| `search`        | metered pass-through                       |                 | live, not stored                                              |
-| `list_activity` | metered pass-through                       |                 | live, not stored                                              |
-| `deps`          | metered pass-through                       |                 | an existence check, then an empty result (`INV-JIRA-FRESH-2`) |
-| `create`        | the origin, performed by the client        |                 | a write; never needs the daemon (`INV-JIRA-WRITE-1`)          |
-| `comment`       | the origin, performed by the client        |                 | a write                                                       |
-| `transition`    | the origin, performed by the client        |                 | a write                                                       |
-| `update`        | the origin, performed by the client        |                 | a write                                                       |
-| `close`         | the origin, performed by the client        |                 | a write                                                       |
-| `changes`       | change log                                 |                 | the feed (`INV-JIRA-CHG-6`)                                   |
-| `changes_ack`   | change log                                 |                 | moves a consumer's one position (`INV-JIRA-CHG-7`)            |
-| `explain`       | store                                      |                 | `INV-JIRA-DIAG-2`                                             |
-| `capabilities`  | the client, without the daemon             |                 | `INV-JIRA-PROC-2`                                             |
-| `auth_status`   | the daemon                                 |                 | reports the acting identity and any authentication failure    |
-| `status`        | the daemon; a local report when it is down |                 | `INTF-JIRA-STATUS`                                            |
+| Op              | Served from                                | Groups read     | Note                                                        |
+| --------------- | ------------------------------------------ | --------------- | ----------------------------------------------------------- |
+| `show`          | store, read-through                        | summary, detail | accepts the watch option (`INV-JIRA-WATCH-1`)               |
+| `list`          | query cache and store                      | summary         | a configured query name is required (`INV-JIRA-ERR-1`)      |
+| `children`      | metered pass-through                       |                 | the children group is never held (`INV-JIRA-FRESH-2`)       |
+| `search`        | metered pass-through                       |                 | live, not stored                                            |
+| `list_activity` | metered pass-through                       |                 | live, not stored                                            |
+| `deps`          | metered pass-through                       |                 | a walk of the issue links (`INV-DEP-4`, `INV-JIRA-FRESH-2`) |
+| `create`        | the origin, performed by the client        |                 | a write; never needs the daemon (`INV-JIRA-WRITE-1`)        |
+| `comment`       | the origin, performed by the client        |                 | a write                                                     |
+| `transition`    | the origin, performed by the client        |                 | a write                                                     |
+| `update`        | the origin, performed by the client        |                 | a write                                                     |
+| `close`         | the origin, performed by the client        |                 | a write                                                     |
+| `dep_add`       | the origin, performed by the client        |                 | a write; one issue link (`INV-DEP-2`)                       |
+| `dep_remove`    | the origin, performed by the client        |                 | a write; deletes that link (`INV-DEP-2`)                    |
+| `changes`       | change log                                 |                 | the feed (`INV-JIRA-CHG-6`)                                 |
+| `changes_ack`   | change log                                 |                 | moves a consumer's one position (`INV-JIRA-CHG-7`)          |
+| `explain`       | store                                      |                 | `INV-JIRA-DIAG-2`                                           |
+| `capabilities`  | the client, without the daemon             |                 | `INV-JIRA-PROC-2`                                           |
+| `auth_status`   | the daemon                                 |                 | reports the acting identity and any authentication failure  |
+| `status`        | the daemon; a local report when it is down |                 | `INTF-JIRA-STATUS`                                          |
 
 ### Write handling
 

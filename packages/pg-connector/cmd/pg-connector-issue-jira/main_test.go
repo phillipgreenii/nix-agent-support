@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -235,6 +236,26 @@ func TestNewDispatchTable_DeclaresActivityCapability(t *testing.T) {
 	raw, _ := json.Marshal(kinds)
 	if string(raw) != `["issue.created","issue.transitioned","issue.commented"]` {
 		t.Fatalf("vocabulary.activity_kinds = %s, want [\"issue.created\",\"issue.transitioned\",\"issue.commented\"]", raw)
+	}
+}
+
+// TestNewDispatchTable_DeclaresDependencyCapability pins that the stateless
+// backend registers dep_add and dep_remove and declares the dependency types
+// they accept (INV-DEP-1, INV-DEP-3: the ops exist exactly when the types are
+// declared).
+func TestNewDispatchTable_DeclaresDependencyCapability(t *testing.T) {
+	resp := capabilitiesResponse(t, newDispatchTable(newTestBackend()))
+	for _, want := range []string{"dep_add", "dep_remove"} {
+		if !slices.Contains(resp.Ops, want) {
+			t.Errorf("capabilities.ops = %v, want %q", resp.Ops, want)
+		}
+	}
+	types, ok := resp.Vocabulary.Map()["dependency_types"].([]string)
+	if !ok || !slices.Equal(types, []string{"blocks", "Cloners", "Duplicate", "Relates"}) {
+		t.Fatalf("vocabulary.dependency_types = %#v", resp.Vocabulary.Map()["dependency_types"])
+	}
+	if slices.Contains(types, "parent-child") {
+		t.Fatal("parent-child must never be a declared dependency type (INV-DEP-5)")
 	}
 }
 
