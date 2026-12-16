@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/phillipgreenii/pg-gwm/internal/state"
@@ -55,7 +56,7 @@ func (m *Manager) removeLandedBranch(ctx context.Context, lk *state.Locked, w *s
 	if !m.dropBranchAt(ctx, w.Path, b, tip) {
 		return false, keptTipMoved
 	}
-	w.Branch = ""
+	w.Branch, w.ReleasedHead = "", tip
 	// The branch is gone whether or not the record is saved; a failed save
 	// leaves the stale name, which the next lease of the worktree replaces.
 	_ = lk.Commit()
@@ -81,7 +82,7 @@ func (m *Manager) landed(ctx context.Context, b string) bool {
 // and attached again when the delete is refused. It reports whether b was
 // deleted.
 func (m *Manager) dropBranchAt(ctx context.Context, dir, b, tip string) bool {
-	if _, err := m.git(ctx, dir, "update-ref", "--no-deref", "HEAD", tip); err != nil {
+	if !m.detachAt(ctx, dir, tip) {
 		return false
 	}
 	if _, err := m.git(ctx, m.Repo.Main, "update-ref", "-d", "refs/heads/"+b, tip); err != nil {
@@ -90,3 +91,52 @@ func (m *Manager) dropBranchAt(ctx context.Context, dir, b, tip string) bool {
 	}
 	return true
 }
+
+// detachAt detaches the HEAD of the worktree at dir at commit: a
+// compare-and-swap that fails while HEAD resolves to anything else or its
+// lock is held, and changes nothing on failure. No file changes and no hook
+// runs.
+func (m *Manager) detachAt(ctx context.Context, dir, commit string) bool {
+	if commit == "" {
+		return false
+	}
+	_, err := m.git(ctx, dir, "update-ref", "--no-deref", "HEAD", commit, commit)
+	return err == nil
+}
+
+// reattachAt attaches the HEAD of the worktree at dir to refs/heads/branch,
+// but only while HEAD is detached at commit and the branch tip is commit. The
+// symbolic ref write skips git's guard against a branch checked out elsewhere,
+// so the worktrees are listed again afterwards; when another one holds the
+// branch HEAD is put back detached and the call reports false.
+func (m *Manager) reattachAt(ctx context.Context, dir, branch, commit string) bool {
+	if commit == "" || m.headOf(ctx, dir) != commit {
+		return false
+	}
+	if cur, ok := m.liveBranch(ctx, dir); !ok || cur != "" {
+		return false
+	}
+	tip, err := m.git(ctx, m.Repo.Main, "rev-parse", "--verify", "refs/heads/"+branch+"^{commit}")
+	if err != nil || strings.TrimSpace(tip) != commit {
+		return false
+	}
+	if _, err := m.git(ctx, dir, "symbolic-ref", "HEAD", "refs/heads/"+branch); err != nil {
+		return false
+	}
+	gws, err := m.gitWorktrees(ctx)
+	if err == nil {
+		for _, g := range gws {
+			if g.Branch == branch && realPath(g.Path) != realPath(dir) {
+				err = errBranchTaken
+				break
+			}
+		}
+	}
+	if err != nil {
+		m.detachAt(ctx, dir, commit)
+		return false
+	}
+	return true
+}
+
+var errBranchTaken = errors.New("branch checked out in another worktree")

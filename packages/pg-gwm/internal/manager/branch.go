@@ -99,11 +99,36 @@ func (e branchEnv) held(b string) (gw gitWT, mw *state.Worktree, ok bool) {
 	return gitWT{}, nil, false
 }
 
+// releasedLast finds the released worktree that last held branch b: detached
+// by its release, with its HEAD and the tip of b still the commit it was
+// released at. Once either moved, b is free like any other branch.
+func (e branchEnv) releasedLast(b string) (*state.Worktree, bool) {
+	tip, err := e.resolve("refs/heads/" + b)
+	if err != nil {
+		return nil, false
+	}
+	for i := range e.st.Worktrees {
+		w := &e.st.Worktrees[i]
+		if w.Status != state.Released || w.Lease != nil || w.LastBranch != b || w.ReleasedHead == "" || w.ReleasedHead != tip {
+			continue
+		}
+		for _, g := range e.gitWTs {
+			if realPath(g.Path) == realPath(w.Path) && g.Detached && g.Head == w.ReleasedHead {
+				return w, true
+			}
+		}
+	}
+	return nil, false
+}
+
 // existing is rows 1, 10, 11 and 12 for a branch that exists locally.
 func (e branchEnv) existing(b string) (provision.BranchSpec, *state.Worktree, error) {
 	g, mw, ok := e.held(b)
 	switch {
 	case !ok:
+		if rw, found := e.releasedLast(b); found {
+			return provision.BranchSpec{Branch: b}, rw, nil
+		}
 		return provision.BranchSpec{Branch: b}, nil, nil
 	case mw == nil:
 		return provision.BranchSpec{}, nil, ErrBranchInUse(b, g.Path, "", "")
@@ -147,6 +172,12 @@ func planBranch(e branchEnv) (provision.BranchSpec, *state.Worktree, error) {
 
 	case r.Reset: // row 6, with rows 10 to 12 for a branch some worktree holds
 		b := r.Branch
+		if rw, found := e.releasedLast(b); found {
+			if r.CommitIsh == "" {
+				return provision.BranchSpec{Branch: b}, rw, nil
+			}
+			return provision.BranchSpec{}, nil, ErrBranchInUse(b, rw.Path, "", "")
+		}
 		if g, mw, held := e.held(b); held {
 			// -B never resets a branch a worktree holds; a released holder
 			// is leased as it stands only when no other commit was asked for.

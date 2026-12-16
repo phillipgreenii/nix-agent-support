@@ -268,16 +268,39 @@ func (m *Manager) ReleaseWith(ctx context.Context, k LeaseKey, o ReleaseOptions)
 	if _, err := m.Prov.RemovePrivateHooks(w.Path); err != nil {
 		details = map[string]any{"private_hooks_error": err.Error()}
 	}
+	// The record names the branch the lease held, even when it is removed.
+	heldBranch := w.Branch
+	removed, reason := m.removeLandedBranch(ctx, lk, w, o)
+	var freed *bool
+	switch {
+	case removed:
+		freed = &removed
+	case w.Branch != "":
+		// A kept branch is freed: the worktree is detached where it stands
+		// (INV-GWM-9), and remembers the branch for the next lease of it.
+		ok := false
+		if tip := m.headOf(ctx, w.Path); m.detachAt(ctx, w.Path, tip) {
+			w.LastBranch, w.ReleasedHead, w.Branch = w.Branch, tip, ""
+			_ = lk.Commit()
+			ok = true
+		} else {
+			if details == nil {
+				details = map[string]any{}
+			}
+			details["branch_free_error"] = "could not detach " + w.Path + " at its current commit; a reap frees the branch"
+		}
+		freed = &ok
+	}
 	m.event(state.Event{
 		Kind: "release", WorktreeID: w.ID, LeaseID: le.ID, Name: le.Name, Owner: le.Owner, Outcome: "ok",
 		Details: details,
 	})
-	// The record names the branch the lease held, even when it is removed.
-	heldBranch := w.Branch
-	removed, reason := m.removeLandedBranch(ctx, lk, w, o)
 	rec := m.record(*w, m.headOf(ctx, w.Path))
 	rec.Branch = strPtr(heldBranch)
 	rec.BranchRemoved, rec.BranchKeptReason = &removed, reason
+	if heldBranch != "" {
+		rec.BranchFreed = freed
+	}
 	// The record of a released worktree no longer carries the lease; the
 	// output still names who held it.
 	rec.Owner, rec.LeaseID, rec.Name = strPtr(le.Owner), strPtr(le.ID), strPtr(le.Name)

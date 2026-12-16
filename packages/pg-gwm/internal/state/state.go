@@ -111,6 +111,13 @@ type Worktree struct {
 	// so the retry step goes to the least recently tried one first and one
 	// slow removal cannot starve the others.
 	RetriedAt time.Time `json:"retried_at,omitzero"`
+	// LastBranch and ReleasedHead are set by a release that detached the
+	// worktree to free its branch: the branch it held and the commit it was
+	// detached at. A lease of that branch re-attaches the worktree while its
+	// HEAD and the branch tip are still ReleasedHead. Both are cleared when the
+	// worktree is leased, reclaimed or marked broken.
+	LastBranch   string `json:"last_branch,omitempty"`
+	ReleasedHead string `json:"released_head,omitempty"`
 }
 
 // Effective is the status a reader reports: a Leased worktree whose expiry has

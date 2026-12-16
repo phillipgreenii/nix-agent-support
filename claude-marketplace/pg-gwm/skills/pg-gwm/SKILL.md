@@ -63,6 +63,11 @@ it) and still at the commit pg-gwm checked. Otherwise it is kept and release sti
 reports `branch_removed` and, when false, `branch_kept_reason`: `flag-not-given`, `not-landed`,
 `checked-out-elsewhere`, `tip-moved` or `no-branch`.
 
+Release also frees a branch it keeps: the worktree is detached at its current commit (no file changes,
+no hook), so the branch can be checked out anywhere else. The output reports `branch_freed`; when it is
+`false` the detach failed, the lease still ended, and the next reap frees the branch. Leasing the same
+branch again takes the same worktree back and attaches the branch to it.
+
 ## Refusals
 
 - `max-reached`: every worktree is in use. Retry once with `--wait 10m` added to the lease command; if

@@ -198,6 +198,7 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 	if gitErr != nil {
 		reason := gitErr.Error()
 		cur.Status, cur.Reason, cur.Lease, cur.StatusSince = state.Broken, reason, nil, m.now()
+		cur.LastBranch, cur.ReleasedHead = "", ""
 		cur.RemovalStarted = cur.RemovalStarted || removalStarted(gitErr)
 		_ = lk.Commit()
 		m.event(state.Event{
@@ -209,6 +210,10 @@ func (m *Manager) reclaimWorktree(ctx context.Context, l *state.Locked, id strin
 	action := "removed"
 	if keep {
 		cur.Status, cur.Lease, cur.Branch, cur.Reason, cur.StatusSince = state.Available, nil, "", "", m.now()
+		// ReleasedHead stays: while HEAD is still that commit and the tree is
+		// clean, the reap's own check of this worktree must not preserve it
+		// (INV-GWM-24). The next lease clears it.
+		cur.LastBranch = ""
 		action = "kept"
 	}
 	out := *cur

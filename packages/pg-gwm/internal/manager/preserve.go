@@ -120,6 +120,11 @@ func (m *Manager) preserveIfNeeded(ctx context.Context, w state.Worktree) (branc
 	if err != nil {
 		return "", untouched{err}
 	}
+	if len(un.Files) == 0 && un.Blocker == "" && w.ReleasedHead != "" && m.headOf(ctx, w.Path) == w.ReleasedHead {
+		// The release already proved this tree clean; only the freed branch
+		// moved, which makes the commit unreachable (INV-GWM-24).
+		return "", nil
+	}
 	if !un.Any() {
 		return "", nil
 	}

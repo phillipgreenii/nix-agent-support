@@ -358,6 +358,7 @@ func (r *reaper) markBroken() error {
 			ev.LeaseID, ev.Name, ev.Owner = w.Lease.ID, w.Lease.Name, w.Lease.Owner
 		}
 		w.Status, w.Reason, w.Lease, w.StatusSince = state.Broken, reason, nil, m.now()
+		w.LastBranch, w.ReleasedHead = "", ""
 		changed = true
 		m.event(ev)
 	}
@@ -892,6 +893,7 @@ func (r *reaper) checkOne(id string) {
 		for i := range lk.State().Worktrees {
 			if c := &lk.State().Worktrees[i]; c.ID == id {
 				c.Status, c.Reason, c.StatusSince = state.Broken, gitErr.Error(), m.now()
+				c.LastBranch, c.ReleasedHead = "", ""
 			}
 		}
 		_ = lk.Commit()
@@ -1059,6 +1061,7 @@ func (r *reaper) createStandby(id, path string) bool {
 		w.StatusSince = m.now()
 		if err != nil {
 			w.Status, w.Reason = state.Broken, err.Error()
+			w.LastBranch, w.ReleasedHead = "", ""
 		} else {
 			w.Status, w.Reason = state.Available, ""
 		}

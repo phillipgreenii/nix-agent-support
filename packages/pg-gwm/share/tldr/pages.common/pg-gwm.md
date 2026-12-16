@@ -19,7 +19,7 @@
 
 `pg-gwm lease --name {{x}} --or-renew`
 
-- Give a worktree back, or mark its lease expired so the reaper reclaims it:
+- Give a worktree back (its branch is kept and freed: the worktree is detached at its commit, JSON `branch_freed` is true), or mark its lease expired so the reaper reclaims it:
 
 `pg-gwm release --name {{x}}`
 

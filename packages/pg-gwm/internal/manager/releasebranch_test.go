@@ -1,8 +1,13 @@
 package manager
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/pg-gwm/internal/config"
+	"github.com/phillipgreenii/x/gittest"
 )
 
 // releaseWith releases the lease named name, asking to remove a landed branch
@@ -89,8 +94,9 @@ func TestReleaseKeepsUnlandedBranch(t *testing.T) {
 
 	got := e.releaseWith("unl", true)
 	wantKept(t, e, got, "feature/unl", "not-landed")
-	if w, _ := e.worktreeOf(got.ID); w.Branch != "feature/unl" {
-		t.Errorf("state branch = %q", w.Branch)
+	// The kept branch is freed: the worktree is detached and remembers it.
+	if w, _ := e.worktreeOf(got.ID); w.Branch != "" || w.LastBranch != "feature/unl" {
+		t.Errorf("state branch = %q, last branch %q", w.Branch, w.LastBranch)
 	}
 }
 
@@ -181,4 +187,93 @@ func TestReleaseActsOnBranchSwitchedInsideLease(t *testing.T) {
 	if !e.hasBranch("feature/a") {
 		t.Error("the branch the lease was given was deleted")
 	}
+}
+
+// commitIn commits a file named rel in the worktree at dir.
+func (e *env) commitIn(dir, rel string) {
+	e.t.Helper()
+	e.write(dir, rel, rel+"\n")
+	e.git(dir, "add", rel)
+	e.git(dir, "commit", "-m", "add "+rel)
+}
+
+// headRef is what HEAD names in dir, or "" when it is detached.
+func (e *env) headRef(dir string) string {
+	e.t.Helper()
+	c := e.repo.Client
+	if dir != e.repo.Dir {
+		c = gittest.ClientAt(e.t, e.repo, dir)
+	}
+	out, err := c.Run(e.t.Context(), "symbolic-ref", "-q", "HEAD")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func TestReleaseFreesBranch(t *testing.T) {
+	e := newEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "f", Branch: "feature/f", Create: true})
+	e.commitIn(rec.WorktreePath, "f.txt")
+
+	got := e.releaseWith("f", false)
+	if got.BranchFreed == nil || !*got.BranchFreed {
+		t.Fatalf("branch_freed = %v", got.BranchFreed)
+	}
+	if got.Branch == nil || *got.Branch != "feature/f" {
+		t.Errorf("branch = %v", got.Branch)
+	}
+	if !e.hasBranch("feature/f") {
+		t.Fatal("the branch was deleted")
+	}
+	if ref := e.headRef(rec.WorktreePath); ref != "" {
+		t.Errorf("HEAD is still attached to %s", ref)
+	}
+	if h, b := e.git(rec.WorktreePath, "rev-parse", "HEAD"), e.git(e.repo.Dir, "rev-parse", "feature/f"); h != b {
+		t.Errorf("HEAD %s is not the branch tip %s", h, b)
+	}
+	// The branch is free for the main checkout.
+	e.git(e.repo.Dir, "switch", "feature/f")
+	e.git(e.repo.Dir, "switch", "-")
+}
+
+func TestDetachAtRefusesMovedHead(t *testing.T) {
+	e := newEnv(t)
+	rec := e.mustLease(LeaseRequest{Name: "m", Branch: "feature/m", Create: true})
+	tip := e.git(rec.WorktreePath, "rev-parse", "HEAD")
+	e.commitIn(rec.WorktreePath, "m.txt")
+
+	if e.m.detachAt(t.Context(), rec.WorktreePath, tip) {
+		t.Fatal("detached a HEAD that is not at the commit")
+	}
+	if ref := e.headRef(rec.WorktreePath); ref != "refs/heads/feature/m" {
+		t.Errorf("HEAD = %q", ref)
+	}
+}
+
+func TestReleaseDetachFailureStillReleases(t *testing.T) {
+	e := newEnv(t, func(c *config.RepoConfig) { c.Reuse, c.Clean = true, true })
+	rec := e.mustLease(LeaseRequest{Name: "lk", Branch: "feature/lk", Create: true})
+	gitDir := e.git(rec.WorktreePath, "rev-parse", "--absolute-git-dir")
+	lock := filepath.Join(gitDir, "HEAD.lock")
+	if err := os.WriteFile(lock, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got := e.releaseWith("lk", false)
+	if got.Status != "released" || got.BranchFreed == nil || *got.BranchFreed {
+		t.Fatalf("status %s, branch_freed %v", got.Status, got.BranchFreed)
+	}
+	if ref := e.headRef(rec.WorktreePath); ref != "refs/heads/feature/lk" {
+		t.Errorf("HEAD = %q, want the branch still checked out", ref)
+	}
+	if !strings.Contains(e.events(), "branch_free_error") {
+		t.Errorf("the release event lacks branch_free_error: %s", e.events())
+	}
+
+	if err := os.Remove(lock); err != nil {
+		t.Fatal(err)
+	}
+	e.mustReap(ReapOptions{})
+	e.git(e.repo.Dir, "switch", "feature/lk") // the reap freed the branch
 }

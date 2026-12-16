@@ -48,8 +48,9 @@ names work, and the error catalog. How a worktree is created, reused and reaped 
 4. The requester works in the path and, if its lease has an expiry, renews it before then
    (`INV-GWM-6`).
 5. The requester commits or discards its changes and runs `pg-gwm release`. The worktree becomes
-   `released`, the name is free, and the lease cannot be renewed (`INV-GWM-9`). Each step is recorded in
-   the event log (`INV-GWM-34`).
+   `released`, the name is free, and the lease cannot be renewed. The worktree is detached at its current
+   commit and the branch it held is free for anyone to check out; a later lease of the same branch
+   attaches it again (`INV-GWM-9`, `INV-GWM-20`). Each step is recorded in the event log (`INV-GWM-34`).
 
 Extensions:
 
@@ -117,16 +118,16 @@ Extensions:
 
 ## Statuses
 
-| Status          | Meaning                                                                              | Holds its name? | A new lease may take it?                                                  | Example                                                    |
-| --------------- | ------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `preparing`     | A lease is recorded and its worktree is being created or switched for it             | yes             | no                                                                        | the first lease of a large repository, minutes             |
-| `leased`        | A lease whose expiry has not passed, or that has none                                | yes             | no                                                                        | an agent session working on `worker/bd-123`                |
-| `lease-expired` | The expiry passed and reclaiming has not begun; renewal is possible, not promised    | yes             | only by reclaiming it first (`INV-GWM-19`, `INV-GWM-21`)                  | a dispatcher died two hours ago and stopped renewing       |
-| `released`      | The owner said it is done; not yet reclaimed                                         | no              | yes when it holds the requested branch, else with reuse on (`INV-GWM-20`) | a review session finished                                  |
-| `available`     | A standby worktree: no lease, ready                                                  | no              | yes (`INV-GWM-20`)                                                        | one of `min = max = 4`, waiting; a fresh standby from reap |
-| `creating`      | A standby worktree is being created by reap, with no lease                           | no              | no                                                                        | reap topping up to `min`                                   |
-| `reclaiming`    | Reap or a lease is preserving, cleaning or removing it; any lease it had is over     | no              | no                                                                        | reap committing a dirty expired worktree to its branch     |
-| `broken`        | An operation stopped part-way, or its directory is gone while git still registers it | no              | no; reap retries it, then removes it (`INV-GWM-30`)                       | someone deleted the directory; a checkout was killed       |
+| Status          | Meaning                                                                              | Holds its name? | A new lease may take it?                                                               | Example                                                    |
+| --------------- | ------------------------------------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `preparing`     | A lease is recorded and its worktree is being created or switched for it             | yes             | no                                                                                     | the first lease of a large repository, minutes             |
+| `leased`        | A lease whose expiry has not passed, or that has none                                | yes             | no                                                                                     | an agent session working on `worker/bd-123`                |
+| `lease-expired` | The expiry passed and reclaiming has not begun; renewal is possible, not promised    | yes             | only by reclaiming it first (`INV-GWM-19`, `INV-GWM-21`)                               | a dispatcher died two hours ago and stopped renewing       |
+| `released`      | The owner said it is done; not yet reclaimed                                         | no              | yes when it holds or last held the requested branch, else with reuse on (`INV-GWM-20`) | a review session finished                                  |
+| `available`     | A standby worktree: no lease, ready                                                  | no              | yes (`INV-GWM-20`)                                                                     | one of `min = max = 4`, waiting; a fresh standby from reap |
+| `creating`      | A standby worktree is being created by reap, with no lease                           | no              | no                                                                                     | reap topping up to `min`                                   |
+| `reclaiming`    | Reap or a lease is preserving, cleaning or removing it; any lease it had is over     | no              | no                                                                                     | reap committing a dirty expired worktree to its branch     |
+| `broken`        | An operation stopped part-way, or its directory is gone while git still registers it | no              | no; reap retries it, then removes it (`INV-GWM-30`)                                    | someone deleted the directory; a checkout was killed       |
 
 A removed worktree leaves `list`; its history is in the event log (`INV-GWM-34`). `info` on a path the
 manager does not manage reports the pseudo-status `unmanaged`.
@@ -207,7 +208,13 @@ manager does not manage reports the pseudo-status `unmanaged`.
   lease MUST fail with `lease-released`; a `release` of a reclaimed lease MUST fail with `lease-lost`.
   Release MUST accept a lease id or a name, and its output MUST name the owner of the lease it ended.
   Release MUST keep the leased branch unless given `--remove-landed-branch`; `--keep-landed-branch`
-  states the default, and giving both MUST fail as a usage error. With `--remove-landed-branch` the
+  states the default, and giving both MUST fail as a usage error. A kept branch MUST be freed: release
+  MUST detach the worktree at its current commit, changing no file and running no hook, and MUST report
+  `branch_freed`. If the detach fails, release MUST still end the lease, report `branch_freed: false`,
+  and leave the branch for reap to free (`INV-GWM-23`). _(Operator ruling, Phillip, 2026-12-15: "if a
+  lease is explicitly closed, the branch associated with it should come one of the temp branches so that
+  real branches are available." A detached HEAD is the temporary state meant, the one standby and kept
+  worktrees already use; the `pg-gwm/` namespace stays reserved for preserved work.)_ With `--remove-landed-branch` the
   release MUST delete the branch only when it is landed (an ancestor of the primary branch, or
   patch-equivalent to it), only as a compare-and-swap on the tip it checked, and never while another
   worktree has it checked out; otherwise it MUST keep the branch and still succeed. The output MUST

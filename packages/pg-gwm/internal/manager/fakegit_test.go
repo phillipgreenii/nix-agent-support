@@ -67,6 +67,8 @@ type fakeWT struct {
 	path, branch, head string
 	locked             bool
 	reason             string
+	// headLocked models a held HEAD.lock: update-ref on HEAD fails.
+	headLocked bool
 }
 
 const fakeMainBranch = "main"
@@ -123,6 +125,26 @@ func (f *fakeGit) run(_ context.Context, c cmdrun.Call) cmdrun.Result {
 		return gitFail(1, "")
 	case "for-each-ref":
 		return f.forEachRef(args[1:])
+	case "update-ref":
+		// update-ref --no-deref HEAD <new> <old>: detaches the worktree, and
+		// fails unless its head is <old>, as git's compare-and-swap does.
+		if len(args) == 5 && args[1] == "--no-deref" && args[2] == "HEAD" {
+			w := f.wt(dir)
+			if w == nil || w.head != args[4] || w.headLocked {
+				return gitFail(128, "fatal: cannot lock ref 'HEAD'")
+			}
+			w.head, w.branch = args[3], ""
+			return okOut("")
+		}
+	case "symbolic-ref":
+		if len(args) == 3 && args[1] == "HEAD" && strings.HasPrefix(args[2], "refs/heads/") {
+			w := f.wt(dir)
+			if w == nil {
+				return gitFail(128, "fatal: not a worktree")
+			}
+			w.branch = strings.TrimPrefix(args[2], "refs/heads/")
+			return okOut("")
+		}
 	case "branch":
 		if len(args) == 3 && args[1] == "-D" {
 			if _, ok := f.heads[args[2]]; !ok {
@@ -145,7 +167,7 @@ func (f *fakeGit) revParse(dir string, args []string) cmdrun.Result {
 		}
 		return okOut(f.heads[fakeMainBranch] + "\n")
 	case len(args) == 2 && args[0] == "--verify":
-		ref := strings.TrimSuffix(args[1], "^{commit}")
+		ref := strings.TrimPrefix(strings.TrimSuffix(args[1], "^{commit}"), "refs/heads/")
 		if ref == "HEAD" {
 			return okOut(f.heads[fakeMainBranch] + "\n")
 		}

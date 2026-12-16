@@ -30,6 +30,10 @@ type Record struct {
 	// flag-not-given, checked-out-elsewhere, tip-moved, no-branch).
 	BranchRemoved    *bool  `json:"branch_removed,omitempty"`
 	BranchKeptReason string `json:"branch_kept_reason,omitempty"`
+	// BranchFreed is set only by release, when the lease held a branch: true
+	// when the branch was detached from or removed, false when the detach
+	// failed and the branch stays checked out until a reap frees it.
+	BranchFreed *bool `json:"branch_freed,omitempty"`
 	// Restored is set by a lease that put saved work from an earlier reap of
 	// the branch back into the worktree as staged changes.
 	Restored *Restored `json:"restored,omitempty"`

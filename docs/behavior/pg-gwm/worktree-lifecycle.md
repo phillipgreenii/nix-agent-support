@@ -70,8 +70,9 @@ Extensions:
 
 Extensions:
 
-- 2a. A `released` worktree already has the requested branch checked out. It is taken before every
-  other candidate, with reuse on or off (`INV-GWM-20`, row 12).
+- 2a. A `released` worktree held the requested branch last: it was detached at release and the branch is
+  still at that commit. It is taken before every other candidate, with reuse on or off, and the branch is
+  attached to it again with no clean and no hook (`INV-GWM-20`, row 12).
 
 ### `JOURNEY-GWM-DIRTY-EXPIRED` — an expired lease left changes <!-- uuid: d96792b8-be6a-4461-a9fe-d5e9865bbd9a -->
 
@@ -96,21 +97,21 @@ uses the last component of the path: `pg-gwm lease [--name N] [-b B | -B B | --d
 `git worktree add` does not: everything resolves against local refs, remote-tracking ones included, so a
 requester that needs a fresher base fetches first (ruled 2026-11-14).
 
-| #   | Input                                                                                      | Behavior (as `git worktree add`, unless noted)                                              |
-| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| 1   | `<branch>`, a local branch not checked out anywhere                                        | that branch checked out                                                                     |
-| 2   | `<branch>` with no local branch but exactly one remote-tracking `<remote>/<branch>`        | a local branch created tracking it                                                          |
-| 3   | `<commit-ish>` that is not a branch name (a tag, a commit, `origin/main`)                  | detached at it                                                                              |
-| 4   | `-b B [<commit-ish>]`, B does not exist                                                    | B created at the commit-ish                                                                 |
-| 5   | `-b B ...`, B exists                                                                       | `usage` (B already exists; ruled 2026-11-14)                                                |
-| 6   | `-B B [<commit-ish>]`                                                                      | B created, or reset to the commit-ish if it exists and no worktree holds it (git's `-B`)    |
-| 7   | `--detach [<commit-ish>]`                                                                  | detached at the commit-ish                                                                  |
-| 8   | nothing but `--name N`                                                                     | a branch named N: checked out if it exists and no worktree holds it, else created at `HEAD` |
-| 9   | nothing, and no name                                                                       | `usage`, with a hint to pass `--name`, `-b` or `--detach` (ruled 2026-11-14)                |
-| 10  | the branch is checked out in an unmanaged worktree or the main checkout                    | `branch-in-use`                                                                             |
-| 11  | the branch is checked out in a managed worktree whose lease is preparing, valid or expired | `branch-in-use`, naming that lease; never taken over (ruled 2026-11-14)                     |
-| 12  | the branch is checked out in a `released` worktree not yet reclaimed                       | that worktree is leased (same branch, warm files), with reuse on or off (pg-gwm only)       |
-| 13  | a new branch (rows 4, 6, 8) under `pg-gwm/`                                                | `usage`; the namespace holds only preserved-work branches (pg-gwm only)                     |
+| #   | Input                                                                                                                                                                                                      | Behavior (as `git worktree add`, unless noted)                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `<branch>`, a local branch not checked out anywhere                                                                                                                                                        | that branch checked out                                                                                                                          |
+| 2   | `<branch>` with no local branch but exactly one remote-tracking `<remote>/<branch>`                                                                                                                        | a local branch created tracking it                                                                                                               |
+| 3   | `<commit-ish>` that is not a branch name (a tag, a commit, `origin/main`)                                                                                                                                  | detached at it                                                                                                                                   |
+| 4   | `-b B [<commit-ish>]`, B does not exist                                                                                                                                                                    | B created at the commit-ish                                                                                                                      |
+| 5   | `-b B ...`, B exists                                                                                                                                                                                       | `usage` (B already exists; ruled 2026-11-14)                                                                                                     |
+| 6   | `-B B [<commit-ish>]`                                                                                                                                                                                      | B created, or reset to the commit-ish if it exists and no worktree holds it (git's `-B`)                                                         |
+| 7   | `--detach [<commit-ish>]`                                                                                                                                                                                  | detached at the commit-ish                                                                                                                       |
+| 8   | nothing but `--name N`                                                                                                                                                                                     | a branch named N: checked out if it exists and no worktree holds it, else created at `HEAD`                                                      |
+| 9   | nothing, and no name                                                                                                                                                                                       | `usage`, with a hint to pass `--name`, `-b` or `--detach` (ruled 2026-11-14)                                                                     |
+| 10  | the branch is checked out in an unmanaged worktree or the main checkout                                                                                                                                    | `branch-in-use`                                                                                                                                  |
+| 11  | the branch is checked out in a managed worktree whose lease is preparing, valid or expired                                                                                                                 | `branch-in-use`, naming that lease; never taken over (ruled 2026-11-14)                                                                          |
+| 12  | the branch was last held by a `released` worktree not yet reclaimed, whose HEAD and the branch tip are still the commit it was released at (or the branch is still checked out in one whose detach failed) | that worktree is leased with the branch re-attached and nothing else changed (same files, no clean, no hook), with reuse on or off (pg-gwm only) |
+| 13  | a new branch (rows 4, 6, 8) under `pg-gwm/`                                                                                                                                                                | `usage`; the namespace holds only preserved-work branches (pg-gwm only)                                                                          |
 
 ## Invariants
 
@@ -126,7 +127,8 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   `git worktree add` and behaving as it does for each, and MUST refuse rows 5, 10, 11 and 13 with the
   error named there, and row 9 with `usage`. Row 8 MUST fail with `usage` when the name is not a valid branch name. A lease
   MUST NOT move or take over a branch held by another worktree, whether that worktree's lease is
-  preparing, valid or expired; `-B` MUST NOT reset a branch any worktree holds.
+  preparing, valid or expired; `-B` MUST NOT reset a branch any worktree holds or that a `released`
+  worktree last held at its current tip.
 - **`INV-GWM-17`** <!-- uuid: c136f8b1-8005-498d-b3d1-9518953398c6 --> — A lease MUST NOT fetch. It
   MUST resolve its commit-ish against local refs, remote-tracking ones included, as `git worktree add`
   does, and MUST resolve it to a full commit under the repository's lock before any worktree is touched;
@@ -137,7 +139,8 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   file, no untracked file, and no ignored file outside the repository's keep list. A worktree that is
   never reused is therefore never cleaned. With it off, a reused worktree keeps its ignored files and
   only switches branch and commit, and `config check` MUST warn that ignored files carry over to the
-  next requester. A fresh worktree is not cleaned. _(Operator ruling, Phillip, 2026-11-14: "hand-out;
+  next requester. A fresh worktree is not cleaned, and neither is a `released` worktree leased again
+  for the branch it last held (row 12). _(Operator ruling, Phillip, 2026-11-14: "hand-out;
   not need to run it if never needed.")_
 - **`INV-GWM-19`** <!-- uuid: fc273c9e-274c-4134-971e-18248a89d071 --> — A lease MUST NOT run a full
   reap. When it needs a worktree that only a reclaim can give (at `max`, or reuse on with nothing
@@ -146,7 +149,7 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   (`INV-GWM-24`), and MUST NOT top up standby worktrees. _(Operator ruling, Phillip, 2026-11-14: "the
   reap inside lease, it isn't doing a full reap.")_
 - **`INV-GWM-20`** <!-- uuid: d5b6e2f2-903d-4616-8062-5940337e41a3 --> — A lease MUST take, in order: a
-  `released` worktree that holds the requested branch (row 12); an `available` worktree; then, only
+  `released` worktree that holds or last held the requested branch (row 12); an `available` worktree; then, only
   with `reuse-reclaimed-worktrees` on, a `released` worktree, then a `lease-expired` one reclaimed per
   `INV-GWM-19`; and only then create a new one. Before handing out a `released` or `available`
   worktree it MUST check it for unsaved work and preserve any (`INV-GWM-24`). `min` MUST count
@@ -200,7 +203,10 @@ requester that needs a fresher base fetches first (ruled 2026-11-14).
   changes inside a submodule), the worktree MUST be marked `broken` and nothing about it removed,
   switched or handed out. A worktree reap created to meet `min` that no lease has taken yet MUST NOT be
   preserved: nothing was written into it on anyone's behalf, and a tree left half-deleted by an
-  interrupted removal would otherwise be saved as a branch of deletions. Reap MUST therefore skip the
+  interrupted removal would otherwise be saved as a branch of deletions. A `released` worktree whose tree
+  is clean and whose HEAD is still the commit it was released at MUST NOT be preserved, even when that
+  commit is no longer reachable from a branch or tag (the release freed its branch, and the branch has
+  since been rebased, reset or deleted). Reap MUST therefore skip the
   unsaved-work check of such an `available` worktree. A record written before the manager kept that
   mark counts as never leased when the event log reaches back to the worktree's creation and holds no
   `lease` event for it; with no such proof (a log that starts later, or none) it counts as possibly

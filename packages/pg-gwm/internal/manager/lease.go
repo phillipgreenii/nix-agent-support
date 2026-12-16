@@ -219,13 +219,33 @@ func (m *Manager) reserve(ctx context.Context, r LeaseRequest, mayReclaim bool) 
 		Metadata: copyMeta(r.Metadata), Acquired: now,
 	}
 
+	var hold func()
 	if target != nil { // row 12: the released worktree that holds the branch
 		if err := m.refuseMissingDir(lk, target, now); err != nil {
 			return nil, err
 		}
+		if target.Branch == "" {
+			// A released worktree that was detached to free the branch: take
+			// its operation hold, then attach the branch again (INV-GWM-20).
+			h, err := m.Store.HoldOp(ctx, target.ID)
+			if err == nil && m.reattachAt(ctx, target.Path, spec.Branch, target.ReleasedHead) {
+				hold, target.Branch = h, spec.Branch
+			} else {
+				if err == nil {
+					h()
+				}
+				target = nil
+			}
+		}
+	}
+	if target != nil { // row 12
 		target.Lease = lease
 		m.markLeased(target, lease, now)
-		if err := lk.Commit(); err != nil {
+		err := lk.Commit()
+		if hold != nil {
+			hold()
+		}
+		if err != nil {
 			return nil, err
 		}
 		m.event(state.Event{
@@ -335,6 +355,7 @@ func (m *Manager) retireAbandoned(lk *state.Locked, w *state.Worktree, reason st
 		ev.LeaseID, ev.Name, ev.Owner = w.Lease.ID, w.Lease.Name, w.Lease.Owner
 	}
 	w.Status, w.Reason, w.Lease, w.StatusSince = state.Broken, reason, nil, now
+	w.LastBranch, w.ReleasedHead = "", ""
 	if err := lk.Commit(); err != nil {
 		return err
 	}
@@ -360,6 +381,7 @@ func (m *Manager) refuseMissingDir(lk *state.Locked, w *state.Worktree, now time
 		ev.LeaseID, ev.Name, ev.Owner = w.Lease.ID, w.Lease.Name, w.Lease.Owner
 	}
 	w.Status, w.Reason, w.Lease, w.StatusSince = state.Broken, reason, nil, now
+	w.LastBranch, w.ReleasedHead = "", ""
 	if err := lk.Commit(); err != nil {
 		return err
 	}
@@ -468,6 +490,7 @@ func (m *Manager) newWorktree(ctx context.Context, st *state.State, lease *state
 func (m *Manager) markLeased(w *state.Worktree, lease *state.Lease, now time.Time) {
 	w.Lease, w.Status, w.StatusSince, w.Reason = lease, state.Leased, now, ""
 	w.NeverLeased = false
+	w.LastBranch, w.ReleasedHead = "", ""
 	lease.Expiry = nil
 	if !lease.TTL.None && lease.TTL.D > 0 {
 		exp := now.Add(lease.TTL.D)
@@ -659,6 +682,7 @@ func (m *Manager) fail(ctx context.Context, p *plan, cause error) (Record, error
 			w := &lk.State().Worktrees[i]
 			if w.ID == p.w.ID {
 				w.Status, w.Reason, w.Lease, w.StatusSince = state.Broken, reason, nil, m.now()
+				w.LastBranch, w.ReleasedHead = "", ""
 			}
 		}
 		_ = lk.Commit()
