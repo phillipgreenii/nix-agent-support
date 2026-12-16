@@ -649,7 +649,15 @@ in
       # (possibly rtk/inputProcessor-wrapped) binary on PATH so that bare command
       # resolves to THIS binary. A session with a PATH of its own (a pool session)
       # gets the same binary through `finalPackage` (bead pg2-1peo5k).
-      packages = [ cfg.finalPackage ];
+      #
+      # sqlite3 and jq are what the plugin's identify-hook-misses skill shells out
+      # to (reading the tracker's event_span view, slicing the evaluate export), so
+      # they ship with the plugin instead of depending on the machine having them.
+      packages = [
+        cfg.finalPackage
+        pkgs.sqlite
+        pkgs.jq
+      ];
     };
   };
 }

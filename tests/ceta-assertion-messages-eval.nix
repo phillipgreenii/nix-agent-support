@@ -63,6 +63,11 @@ let
   hasPrefixed =
     p: lib.any (a: lib.hasInfix "claude-extended-tool-approver.${p}:" a.message) cetaAssertions;
 
+  skillTools = [
+    "sqlite"
+    "jq"
+  ];
+
   # Source guard: an interpolated "...Problem <arg>" not wrapped in toString.
   src = builtins.readFile modulePath;
   bare = lib.filter (l: builtins.match ".*[$][{][a-zA-Z]+Problem [a-z]+[}].*" l != null) (
@@ -82,7 +87,16 @@ in
     ++ lib.optional (
       bare != [ ]
     ) "an assertion message interpolates a validator result without toString"
-    ++ lib.optional (strippedBare == [ ]) "negative control: stripping toString was not detected";
+    ++ lib.optional (strippedBare == [ ]) "negative control: stripping toString was not detected"
+    # The plugin's identify-hook-misses skill shells out to sqlite3 and jq, so the
+    # module that ships the plugin must install them. The stubbed ceta package is
+    # pkgs.hello, so neither name can come from anywhere but the module's own list.
+    ++ lib.concatMap (
+      n:
+      lib.optional (
+        !(lib.any (p: (p.pname or p.name or "") == n) cfg.home.packages)
+      ) "home.packages lacks ${n}"
+    ) skillTools;
   # Forcing every message is the check itself: a null interpolation throws here.
   forced = builtins.deepSeq (map (a: a.message) cetaAssertions) true;
 }
