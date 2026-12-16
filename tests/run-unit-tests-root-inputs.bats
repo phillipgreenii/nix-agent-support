@@ -81,3 +81,29 @@ run_wrapper() {
   run_wrapper home/programs/x/default.nix
   [ "$status" -eq 0 ]
 }
+
+# A non-root bats project (packages/sub, with its own tests/*.bats) keeps its
+# own unit command: the root-bats narrowing applies to the repo-root project
+# only, so the sub project is never handed root-selected files (which do not
+# exist under it) and is never turned into a no-op by an empty root selection.
+add_sub_project() {
+  mkdir -p "$repo/packages/sub/tests"
+  printf '#!/usr/bin/env bats\n@test "sub suite ran" { touch "$BATS_TEST_DIRNAME/../sub-ran"; }\n' >"$repo/packages/sub/tests/sub.bats"
+  printf 'echo sub\n' >"$repo/packages/sub/x.sh"
+}
+
+@test "a non-root bats project runs its own tests when the change selects a root bats file" {
+  add_sub_project
+  run_wrapper scripts/s.sh packages/sub/x.sh
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"does not exist"* ]]
+  [[ "$output" == *"[PASS] "*"packages/sub"* ]]
+  [ -f "$repo/packages/sub/sub-ran" ]
+}
+
+@test "an empty root selection does not turn a non-root bats project into a no-op" {
+  add_sub_project
+  run_wrapper packages/sub/x.sh
+  [ "$status" -eq 0 ]
+  [ -f "$repo/packages/sub/sub-ran" ]
+}

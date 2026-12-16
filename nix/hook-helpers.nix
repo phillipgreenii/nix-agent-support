@@ -120,17 +120,23 @@ in
         #
         # The root bats tier is also narrowed to the bats files the change
         # affects (scripts/select-root-bats.sh), because the whole tier
-        # overran the 300s cap at ordinary host load. Its unit command ends
-        # in the `tests/` directory; that last argument is replaced by the
-        # selected files, or the command becomes a no-op when none is affected.
+        # overran the 300s cap at ordinary host load. pg-test-runner has one
+        # unit command per LANGUAGE (no per-project override), and nested bats
+        # projects (packages/<name>/tests) share it, so the command itself is
+        # left alone and prefixed with scripts/root-bats-unit.sh: in the repo
+        # root it replaces the command's last argument (the `tests/`
+        # directory) with the selected files, or runs nothing when none is
+        # affected; in every other bats project it runs the command unchanged,
+        # whatever the root selection is.
         # Regression guard: tests/select-root-bats.bats and
         # tests/run-unit-tests-root-inputs.bats.
         top="$(git rev-parse --show-toplevel)"
         selected="$(bash ${../scripts/select-root-bats.sh} "$top" ${rootSuiteInputsCsv} "$@")"
-        jq --arg root "$root_name" --arg selected "$selected" \
+        jq --arg root "$root_name" --arg selected "$selected" --arg top "$top" \
+          --arg bash "${pkgs.bash}/bin/bash" --arg dispatch "${../scripts/root-bats-unit.sh}" \
           '.projectInputs |= with_entries(.key = $root)
            | (.languages[] | select(.name == "bats") | .run.unit) |=
-             (if $selected == "" then ["true"] else .[:-1] + ($selected | split("\n")) end)' \
+             [$bash, $dispatch, $top, $selected, "--"] + .' \
           ${pgTestRunnerRepoConfig pkgs} >"$runner_config"
         bash ${../scripts/run-unit-tests-guard.sh} pg-test-runner --config "$runner_config" --labels unit --files "$@"
       '';

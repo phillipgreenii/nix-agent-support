@@ -2391,7 +2391,9 @@
                   '';
 
               # bats test of scripts/select-root-bats.sh, the root-bats selection of
-              # the run-unit-tests hook (real script, throwaway fixture tree).
+              # the run-unit-tests hook, and of scripts/root-bats-unit.sh, which
+              # applies it to the repo-root bats project only (real scripts,
+              # throwaway fixture tree).
               select-root-bats =
                 pkgs.runCommand "check-select-root-bats"
                   {
@@ -2402,6 +2404,7 @@
                     mkdir -p tests scripts
                     cp ${./tests/select-root-bats.bats} tests/select-root-bats.bats
                     cp ${./scripts/select-root-bats.sh} scripts/select-root-bats.sh
+                    cp ${./scripts/root-bats-unit.sh} scripts/root-bats-unit.sh
                     bats tests/select-root-bats.bats
                     touch $out
                   '';

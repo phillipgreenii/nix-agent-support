@@ -70,3 +70,44 @@ sel() { run bash "$script" "$repo" "$inputs" "$@"; }
   run bash "$script" "$repo"
   [ "$status" -eq 2 ]
 }
+
+# scripts/root-bats-unit.sh applies that selection to the repo-root bats
+# project only: pg-test-runner runs it from each bats project's directory with
+# the language's unchanged unit command after `--` (here `echo`, so the argv it
+# would run is printed).
+unit() { run bash "${BATS_TEST_DIRNAME}/../scripts/root-bats-unit.sh" "$@"; }
+
+@test "root-bats-unit: in the repo root the last argument becomes the selected files" {
+  cd "$repo" || return 1
+  unit "$repo" $'tests/a.bats\ntests/b.bats' -- echo bats --jobs 4 tests/
+  [ "$status" -eq 0 ]
+  [ "$output" = "bats --jobs 4 tests/a.bats tests/b.bats" ]
+}
+
+@test "root-bats-unit: in the repo root an empty selection runs nothing and passes" {
+  cd "$repo" || return 1
+  unit "$repo" "" -- false
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no repo-root bats file is affected"* ]]
+}
+
+@test "root-bats-unit: in a nested bats project the command runs unchanged" {
+  mkdir -p "$repo/packages/sub/tests"
+  cd "$repo/packages/sub" || return 1
+  unit "$repo" $'tests/a.bats' -- echo bats --jobs 4 tests/
+  [ "$status" -eq 0 ]
+  [ "$output" = "bats --jobs 4 tests/" ]
+}
+
+@test "root-bats-unit: an empty selection does not turn a nested project into a no-op" {
+  mkdir -p "$repo/packages/sub/tests"
+  cd "$repo/packages/sub" || return 1
+  unit "$repo" "" -- echo bats tests/
+  [ "$status" -eq 0 ]
+  [ "$output" = "bats tests/" ]
+}
+
+@test "root-bats-unit: a missing -- separator is a usage error" {
+  unit "$repo" "" echo x
+  [ "$status" -eq 2 ]
+}
