@@ -514,3 +514,130 @@ func TestCountersGitCancelsAndKills(t *testing.T) {
 		t.Fatalf("counters = %+v", a)
 	}
 }
+
+func reapEntry(label, outcome string, started time.Time) RepoReap {
+	return RepoReap{Label: label, At: started, Outcome: outcome, Started: started}
+}
+
+func incompleteRuns(t *testing.T, path, label string) int {
+	t.Helper()
+	rec, err := ReadReaperRecord(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, ok := rec.Repos[label]
+	if !ok {
+		t.Fatalf("no entry for %s in %+v", label, rec.Repos)
+	}
+	return e.IncompleteRuns
+}
+
+func TestReaperRecordCountsIncompleteRuns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reaper.json")
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	write := func(label, outcome string, n int) {
+		t.Helper()
+		started := t0.Add(time.Duration(n) * 10 * time.Minute)
+		rec := ReaperRecord{
+			Started: started, Ended: started, Outcome: outcome,
+			Repos: map[string]RepoReap{label: reapEntry(label, outcome, started)},
+		}
+		if err := WriteReaperRecord(t.Context(), path, rec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("other-1", "deadline", 0)
+	write("a-1", "completed", 1)
+	write("a-1", "deadline", 2)
+	write("a-1", "deadline", 3)
+	if got := incompleteRuns(t, path, "a-1"); got != 2 {
+		t.Errorf("after completed, deadline, deadline: %d, want 2", got)
+	}
+	write("a-1", "completed", 4)
+	if got := incompleteRuns(t, path, "a-1"); got != 0 {
+		t.Errorf("after completed: %d, want 0", got)
+	}
+	if got := incompleteRuns(t, path, "other-1"); got != 1 {
+		t.Errorf("another repository's count = %d, want 1 (untouched)", got)
+	}
+}
+
+func TestReaperRecordSameRunWrittenTwiceCountsOnce(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reaper.json")
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	e := reapEntry("a-1", "deadline", t0)
+	if err := UpdateRepoReap(t.Context(), path, e); err != nil {
+		t.Fatal(err)
+	}
+	e.At = t0.Add(time.Second) // the second write of the run carries a later At
+	if err := WriteReaperRecord(t.Context(), path, ReaperRecord{
+		Started: t0, Ended: t0, Outcome: "deadline",
+		Repos: map[string]RepoReap{"a-1": e},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 1 {
+		t.Fatalf("one run written twice: %d, want 1", got)
+	}
+	t1 := t0.Add(10 * time.Minute)
+	if err := UpdateRepoReap(t.Context(), path, reapEntry("a-1", "unreachable", t1)); err != nil {
+		t.Fatal(err)
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 2 {
+		t.Errorf("unreachable with a new Started: %d, want 2", got)
+	}
+	t2 := t1.Add(10 * time.Minute)
+	if err := UpdateRepoReap(t.Context(), path, reapEntry("a-1", "skipped", t2)); err != nil {
+		t.Fatal(err)
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 2 {
+		t.Errorf("skipped with a new Started: %d, want the stored 2", got)
+	}
+}
+
+func TestReaperRecordWithoutIncompleteRunsLoads(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reaper.json")
+	old := `{"started":"2026-12-01T10:00:00Z","ended":"2026-12-01T10:01:00Z","outcome":"deadline","last_success":null,
+"repos":{"a-1":{"label":"a-1","at":"2026-12-01T10:01:00Z","outcome":"deadline","removed":0,"kept":0,"preserved":0,"broken":0,"created":0}}}`
+	if err := os.WriteFile(path, []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 0 {
+		t.Fatalf("entry without the field reads %d, want 0", got)
+	}
+	t0 := time.Date(2026, 12, 1, 10, 10, 0, 0, time.UTC)
+	if err := WriteReaperRecord(t.Context(), path, ReaperRecord{
+		Started: t0, Ended: t0, Outcome: "deadline",
+		Repos: map[string]RepoReap{"a-1": reapEntry("a-1", "deadline", t0)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 1 {
+		t.Errorf("deadline write over an entry without the field: %d, want 1", got)
+	}
+}
+
+func TestUpdateRepoReapCountsIncompleteRuns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reaper.json")
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	for i, outcome := range []string{"deadline", "error", "completed", "deadline"} {
+		if err := UpdateRepoReap(t.Context(), path, reapEntry("a-1", outcome, t0.Add(time.Duration(i)*time.Minute))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 1 {
+		t.Errorf("deadline, error, completed, deadline: %d, want 1", got)
+	}
+}
+
+func TestReaperRecordZeroStartedNeverMatchesStored(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reaper.json")
+	for i := 0; i < 2; i++ {
+		if err := UpdateRepoReap(t.Context(), path, RepoReap{Label: "a-1", Outcome: "error"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := incompleteRuns(t, path, "a-1"); got != 2 {
+		t.Errorf("two entries without Started: %d, want 2", got)
+	}
+}

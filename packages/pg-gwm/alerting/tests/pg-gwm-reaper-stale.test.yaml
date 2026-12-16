@@ -31,7 +31,7 @@ tests:
               rule_uid: pg-gwm-reaper-stale
             exp_annotations:
               title: pg-gwm reaper is stale
-              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              summary: "The pg-gwm reaper has not run to the end without an error for over 30 minutes"
               description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
               runbook_id: pg-gwm/reaper-stale
               sleep_class: staleness
@@ -54,7 +54,7 @@ tests:
               rule_uid: pg-gwm-reaper-stale
             exp_annotations:
               title: pg-gwm reaper is stale
-              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              summary: "The pg-gwm reaper has not run to the end without an error for over 30 minutes"
               description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
               runbook_id: pg-gwm/reaper-stale
               sleep_class: staleness
@@ -109,7 +109,7 @@ tests:
               rule_uid: pg-gwm-reaper-stale
             exp_annotations:
               title: pg-gwm reaper is stale
-              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              summary: "The pg-gwm reaper has not run to the end without an error for over 30 minutes"
               description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
               runbook_id: pg-gwm/reaper-stale
               sleep_class: staleness
@@ -133,7 +133,7 @@ tests:
               rule_uid: pg-gwm-reaper-stale
             exp_annotations:
               title: pg-gwm reaper is stale
-              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              summary: "The pg-gwm reaper has not run to the end without an error for over 30 minutes"
               description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
               runbook_id: pg-gwm/reaper-stale
               sleep_class: staleness
@@ -215,7 +215,7 @@ tests:
               rule_uid: pg-gwm-reaper-stale
             exp_annotations:
               title: pg-gwm reaper is stale
-              summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+              summary: "The pg-gwm reaper has not run to the end without an error for over 30 minutes"
               description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
               runbook_id: pg-gwm/reaper-stale
               sleep_class: staleness

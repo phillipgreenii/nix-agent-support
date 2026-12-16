@@ -54,6 +54,9 @@ type Repo struct {
 	Preserved      *int
 	Broken         int
 	LastReapAge    *float64
+	// IncompleteRuns is the repository's count of consecutive reaps that did not
+	// complete; nil when it has no reaper entry.
+	IncompleteRuns *int
 	Counters       *state.RepoCounters
 	// Entries are the worktree records of state.json as read (only when
 	// HaveState), kept for the exporter's /leases route; Render ignores them.
@@ -171,6 +174,12 @@ func Render(s Snapshot) string {
 			return "", false
 		}
 		return num(*r.LastReapAge), true
+	})
+	gaugeRepo("reap_incomplete_runs", "Consecutive reaps of the repository that ended without the outcome completed.", func(r Repo) (string, bool) {
+		if r.IncompleteRuns == nil {
+			return "", false
+		}
+		return strconv.Itoa(*r.IncompleteRuns), true
 	})
 	gaugeRepo("repo_unreachable", "1 when the repository cannot be opened, else 0.", func(r Repo) (string, bool) {
 		if r.Unreachable {

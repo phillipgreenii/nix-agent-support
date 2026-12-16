@@ -1198,3 +1198,84 @@ func TestReapAvailableCheckStaleIndexLockIsSwept(t *testing.T) {
 		t.Errorf("worktree = ok=%v %+v", ok, got)
 	}
 }
+
+func incompleteRunsOf(t *testing.T, label string) int {
+	t.Helper()
+	rec, err := state.ReadReaperRecord(state.ReaperPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, ok := rec.Repos[label]
+	if !ok {
+		t.Fatalf("no entry for %s in %+v", label, rec.Repos)
+	}
+	return e.IncompleteRuns
+}
+
+// One scheduled run writes a repository's entry twice (the repository's own
+// reap and the run record); two deadline runs are two incomplete runs, not four.
+func TestReapAllCountsOneIncompleteRunPerRun(t *testing.T) {
+	e, _, f, mk := reapAllEnv(t)
+	slow := mk
+	mk = func(rp repo.Repo) (*Manager, error) {
+		m, err := slow(rp)
+		if err == nil && rp.Main == realPath(e.mainDir) {
+			m.Cfg.Min = ptr(1)
+			m.Prov = newBlocking(m.Prov)
+		}
+		return m, err
+	}
+	reg := state.Registry{Path: state.RegistryPath()}
+	clock := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	reapAllNow = func() time.Time { return clock }
+	t.Cleanup(func() { reapAllNow = time.Now })
+
+	for run := 1; run <= 2; run++ {
+		results := ReapAll(t.Context(), f, reg, mk, ReapOptions{Deadline: e.now.Add(100 * time.Millisecond)})
+		found := false
+		for _, r := range results {
+			if r.Repo == realPath(e.mainDir) {
+				found = true
+				if r.Outcome != ReapDeadline {
+					t.Fatalf("run %d outcome = %s, want deadline", run, r.Outcome)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("run %d: repository missing from %+v", run, results)
+		}
+		if got := incompleteRunsOf(t, e.m.Repo.Label); got != run {
+			t.Fatalf("after %d deadline runs IncompleteRuns = %d, want %d", run, got, run)
+		}
+		e.now = e.now.Add(10 * time.Minute)
+		clock = clock.Add(10 * time.Minute)
+	}
+}
+
+// A repository newManager cannot open is written through pathEntry, which has
+// no Manager; each run still counts once, and an entry written before the
+// count existed (no Started) starts from its stored count.
+func TestReapAllCountsConsecutiveManagerErrors(t *testing.T) {
+	e := newFakeEnv(t)
+	f := config.File{Repos: map[string]config.RepoConfig{e.mainDir: {}}}
+	mk := func(repo.Repo) (*Manager, error) { return nil, errors.New("no manager") }
+	reg := state.Registry{Path: state.RegistryPath()}
+	label := repo.PathLabel(realPath(e.mainDir))
+	clock := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	reapAllNow = func() time.Time { return clock }
+	t.Cleanup(func() { reapAllNow = time.Now })
+
+	// An entry from before this change: no Started, no count.
+	if err := state.UpdateRepoReap(t.Context(), state.ReaperPath(), state.RepoReap{Label: label, At: clock, Outcome: ReapCompleted}); err != nil {
+		t.Fatal(err)
+	}
+	ReapAll(t.Context(), f, reg, mk, ReapOptions{})
+	if got := incompleteRunsOf(t, label); got != 1 {
+		t.Fatalf("after one error over an entry with a zero Started: %d, want 1", got)
+	}
+	clock = clock.Add(10 * time.Minute)
+	ReapAll(t.Context(), f, reg, mk, ReapOptions{})
+	if got := incompleteRunsOf(t, label); got != 2 {
+		t.Fatalf("after two error runs: %d, want 2", got)
+	}
+}

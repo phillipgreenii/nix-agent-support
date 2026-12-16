@@ -154,3 +154,25 @@ tests:
               description: "pg_gwm_unmanaged_worktrees is above 0: the last weekly wtaudit unmanaged run found worktrees of a configured repository that are not locked by pg-gwm and not covered by a standing exception. Run: wtaudit unmanaged --repo <repo> to list them, then move each into pg-gwm or add an entry to the repository's exceptions in the pg-gwm config (pg-gwm list --exceptions shows the current list). The audit log is under ~/.local/state/pg-gwm-unmanaged-audit/."
               runbook_id: pg-gwm/unmanaged-worktrees
               sleep_class: persistent
+  - name: a reap count that spans a sleep fires only once the count reaches twelve
+    interval: 1m
+    input_series:
+      - series: 'pg_gwm_reap_incomplete_runs{repo="r-aaaaaa"}'
+        values: "11x30 _x120 12x30"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+      - eval_time: 155m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: r-aaaaaa
+              rule_uid: pg-gwm-reap-not-completing
+            exp_annotations:
+              title: pg-gwm reaps of a repository keep ending without completing
+              summary: "The last 12 pg-gwm reaps of a repository ended without completing"
+              description: "pg_gwm_reap_incomplete_runs is 12 or more: the last 12 or more consecutive reaps of this repository (the repo label) ended deadline, error or unreachable, so pg-gwm-reaper-stale cannot see it while other repositories still reap. Read the warnings in ~/.local/state/pg-gwm-reaper/reap.jsonl for the repository, then run pg-gwm reap --dry-run and pg-gwm list in it."
+              runbook_id: pg-gwm/reap-not-completing
+              sleep_class: persistent

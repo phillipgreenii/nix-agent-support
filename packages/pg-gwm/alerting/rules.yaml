@@ -7,7 +7,8 @@
 #                              here (the rule file is the configuration; changing it is a one-line edit)
 #   pg-gwm-unmanaged-worktrees the weekly audit found worktrees that are neither managed nor excepted
 #   pg-gwm-collector-stale     the background collector has not published a snapshot for over 10 minutes
-#   pg-gwm-reaper-stale        the reaper has not completed a reap for over 30 minutes, or never ran
+#   pg-gwm-reaper-stale        the reaper has not run to the end without an error for over 30 minutes, or never ran
+#   pg-gwm-reap-not-completing a repository's last 12 reaps all ended without completing
 #
 # Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-gwm/, with the same
 # rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks C2 and C7
@@ -79,6 +80,16 @@
 # rule. A sleep, a dark wake or a Prometheus restart leaves too few samples and closes the gate, while an
 # exporter that is down or a reaper that never ran, with the host awake and Prometheus scraping, still
 # fires. Cases: tests/pg-gwm-reaper-stale.test.yaml.
+#
+# pg-gwm-reap-not-completing: pg-gwm-reaper-stale keeps its meaning (any run with no error, so a run that
+# ended at its deadline still counts as progress) and cannot see one repository whose reaps all end at
+# the deadline while the others finish. The exporter counts consecutive reaps of each repository that
+# ended without completing (pg_gwm_reap_incomplete_runs, kept in reaper.json) and republishes the stored
+# count on every collection, so the rule needs no wall-clock age and a sleeping host cannot raise it: the
+# count grows only when a run happens. The series is read through last_over_time over 30 minutes, the
+# bridge the persistent sleep class requires; the rule has no reference to up{job="prometheus"}. The
+# threshold and its replay over the recorded runs: runbooks/reap-not-completing.md. Cases:
+# tests/pg-gwm-reap-not-completing.test.yaml.
 #
 # Runbooks: runbooks/.
 groups:
@@ -158,7 +169,19 @@ groups:
           severity: warning
         annotations:
           title: pg-gwm reaper is stale
-          summary: "The pg-gwm reaper has not completed a reap for over 30 minutes"
+          summary: "The pg-gwm reaper has not run to the end without an error for over 30 minutes"
           description: "pg_gwm_reaper_last_success_age_seconds or pg_gwm_last_reap_age_seconds is above 1800 seconds (three reaper intervals), or the reaper has never run. Check the reaper launchd agent and its log, then run pg-gwm reap --all-repos by hand and read its warnings."
           runbook_id: pg-gwm/reaper-stale
           sleep_class: staleness
+      - alert: pg-gwm-reap-not-completing
+        expr: "max by (repo) (last_over_time(pg_gwm_reap_incomplete_runs[30m])) >= 12"
+        for: 0m
+        labels:
+          rule_uid: pg-gwm-reap-not-completing
+          severity: warning
+        annotations:
+          title: pg-gwm reaps of a repository keep ending without completing
+          summary: "The last 12 pg-gwm reaps of a repository ended without completing"
+          description: "pg_gwm_reap_incomplete_runs is 12 or more: the last 12 or more consecutive reaps of this repository (the repo label) ended deadline, error or unreachable, so pg-gwm-reaper-stale cannot see it while other repositories still reap. Read the warnings in ~/.local/state/pg-gwm-reaper/reap.jsonl for the repository, then run pg-gwm reap --dry-run and pg-gwm list in it."
+          runbook_id: pg-gwm/reap-not-completing
+          sleep_class: persistent

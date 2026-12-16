@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -253,4 +254,42 @@ func TestCollectGitKills(t *testing.T) {
 		fmt.Sprintf("pg_gwm_git_cancels_total{%s} 2", l),
 		fmt.Sprintf("pg_gwm_git_kills_total{%s} 1", l),
 	)
+}
+
+// writeReaperFile writes reaper.json as the reaper leaves it, with the stored
+// count, because WriteReaperRecord computes the count itself.
+func writeReaperFile(t *testing.T, path, label, outcome string, at time.Time, n int) {
+	t.Helper()
+	b, err := json.Marshal(state.ReaperRecord{
+		Started: at, Ended: at, Outcome: outcome,
+		Repos: map[string]state.RepoReap{label: {Label: label, At: at, Outcome: outcome, Started: at, IncompleteRuns: n}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCollectReapIncompleteRuns(t *testing.T) {
+	f := newFixture(t)
+	if out := f.scrape(); strings.Contains(out, "reap_incomplete_runs") {
+		t.Fatalf("series without a reaper entry:\n%s", out)
+	}
+	writeReaperFile(t, f.c.ReaperPath, f.rp.Label, "deadline", t0.Add(-5*time.Minute), 13)
+	want(t, f.scrape(), fmt.Sprintf("pg_gwm_reap_incomplete_runs{repo=%q} 13", f.rp.Label))
+}
+
+func TestCollectReapIncompleteRunsUnreachable(t *testing.T) {
+	f := newFixture(t)
+	// A registered repository whose main checkout is gone.
+	gone := filepath.Join(t.TempDir(), "unmounted")
+	if err := (state.Registry{Path: f.c.RegistryPath}).Add(t.Context(), gone); err != nil {
+		t.Fatal(err)
+	}
+	label := repo.PathLabel(gone)
+	writeReaperFile(t, f.c.ReaperPath, label, "unreachable", t0.Add(-5*time.Minute), 12)
+	want(t, f.scrape(), fmt.Sprintf("pg_gwm_repo_unreachable{repo=%q} 1", label),
+		fmt.Sprintf("pg_gwm_reap_incomplete_runs{repo=%q} 12", label))
 }

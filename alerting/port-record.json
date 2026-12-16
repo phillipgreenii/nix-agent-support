@@ -158,7 +158,11 @@
     "pg-router-role-side-effect-failing",
     "pg-router-claude-login-expired"
   ],
-  "new-rules": ["pg-conn-beads-bd-timeouts", "pg-conn-beads-write-timeout"],
+  "new-rules": [
+    "pg-conn-beads-bd-timeouts",
+    "pg-conn-beads-write-timeout",
+    "pg-gwm-reap-not-completing"
+  ],
   "retired": [
     {
       "uid": "pg-conn-beads-bd-timeouts",

@@ -401,6 +401,7 @@ func TestRegisteredRuleUIDsTrackAlertRules(t *testing.T) {
 		"pg-gwm-unmanaged-worktrees",
 		"pg-gwm-collector-stale",
 		"pg-gwm-reaper-stale",
+		"pg-gwm-reap-not-completing",
 		"pa-monitor-scan-stale",
 	}
 	if strings.Join(registeredRuleUIDs, ",") != strings.Join(want, ",") {
@@ -1112,8 +1113,8 @@ func TestRegisteredRuleUIDsMatchGwmRuleFile(t *testing.T) {
 			registered = append(registered, uid)
 		}
 	}
-	if len(registered) != 6 {
-		t.Fatalf("registered pg-gwm uids = %d, want 6: %v", len(registered), registered)
+	if len(registered) != 7 {
+		t.Fatalf("registered pg-gwm uids = %d, want 7: %v", len(registered), registered)
 	}
 	for _, uid := range registered {
 		if len(uid) > 40 {

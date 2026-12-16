@@ -114,14 +114,26 @@ func (c Collector) Collect(ctx context.Context) Snapshot {
 		return &a
 	}
 
+	incomplete := func(label string) *int {
+		if rerr != nil {
+			return nil
+		}
+		e, ok := rec.Repos[label]
+		if !ok {
+			return nil
+		}
+		n := e.IncompleteRuns
+		return &n
+	}
+
 	for _, p := range order {
 		rp, err := repo.FromMain(p)
 		if err != nil {
 			label := repo.PathLabel(p)
-			snap.Repos = append(snap.Repos, Repo{Label: label, Unreachable: true, LastReapAge: reapAge(label)})
+			snap.Repos = append(snap.Repos, Repo{Label: label, Unreachable: true, LastReapAge: reapAge(label), IncompleteRuns: incomplete(label)})
 			continue
 		}
-		r := Repo{Label: rp.Label, LastReapAge: reapAge(rp.Label)}
+		r := Repo{Label: rp.Label, LastReapAge: reapAge(rp.Label), IncompleteRuns: incomplete(rp.Label)}
 		if cerr == nil {
 			r.Counters = counters.Repos[rp.Label]
 		}

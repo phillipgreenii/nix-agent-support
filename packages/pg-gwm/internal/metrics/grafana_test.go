@@ -23,7 +23,7 @@ func exportedNames() map[string]bool {
 		ReaperLastSuccessAge: &age, ConfigValid: true, Unmanaged: &preserved,
 		Repos: []Repo{{
 			Label: "r-abcdef", HaveState: true, FreeBytes: &free, FloorBytes: &floor, Preserved: &preserved,
-			LastReapAge: &age, Worktrees: map[string]int{}, Counters: &state.RepoCounters{},
+			LastReapAge: &age, IncompleteRuns: &preserved, Worktrees: map[string]int{}, Counters: &state.RepoCounters{},
 		}},
 	})
 	// The exporter also writes the collector's freshness series after Render.
@@ -50,8 +50,8 @@ func TestGrafanaFilesOnlyReadExportedSeries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rules) != 6 {
-		t.Fatalf("the rule file holds %d rules, want 6", len(rules))
+	if len(rules) != 7 {
+		t.Fatalf("the rule file holds %d rules, want 7", len(rules))
 	}
 	var ruleText strings.Builder
 	for _, r := range rules {

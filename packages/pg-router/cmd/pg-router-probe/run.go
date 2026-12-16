@@ -249,6 +249,7 @@ var registeredRuleUIDs = []string{
 	"pg-gwm-unmanaged-worktrees",
 	"pg-gwm-collector-stale",
 	"pg-gwm-reaper-stale",
+	"pg-gwm-reap-not-completing",
 	"pa-monitor-scan-stale",
 }
 

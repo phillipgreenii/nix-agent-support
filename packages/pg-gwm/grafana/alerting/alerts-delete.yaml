@@ -19,6 +19,8 @@ deleteRules:
   - orgId: 1
     uid: pg-gwm-max-reached-rate
   - orgId: 1
+    uid: pg-gwm-reap-not-completing
+  - orgId: 1
     uid: pg-gwm-reaper-stale
   - orgId: 1
     uid: pg-gwm-unmanaged-worktrees

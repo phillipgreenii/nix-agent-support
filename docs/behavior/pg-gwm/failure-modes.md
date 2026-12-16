@@ -166,12 +166,15 @@ Extensions:
   repository: managed worktrees by status; the age of the oldest `lease-expired` lease; the age of the
   oldest lease with no expiry; worktrees removed and kept by reap; git calls ended by a timeout or by the caller's context, and git
   calls that had to be killed; preserved branches; `broken`
-  worktrees; refusals by error name; the time a lease takes (split into wait, creation and switch); and
+  worktrees; refusals by error name; the time a lease takes (split into wait, creation and switch); the
+  number of consecutive reaps of the repository that ended without completing; and
   the age of the last reaper run. It MUST have alerts for `broken` worktrees persisting, a reaper run
-  older than three reaper intervals, and `max-reached` refusals above a configured rate. The rate is a
+  older than three reaper intervals, a repository whose last 12 reaps ended without completing, and `max-reached` refusals above a configured rate. The rate is a
   literal in the alert rule file (5 an hour); the rule file is the configuration, and changing the rate is
   a one-line edit of that file. _(Plan decision 12; the operator may overrule.)_ Each alert rule MUST be
-  registered with the deployment's probe, as the deployment's alert convention requires.
+  registered with the deployment's probe, as the deployment's alert convention requires. A reap that found the
+  repository unreachable counts as one that did not complete; a reap that skipped it neither counts nor
+  resets the count; one run counts once however many times its entry is written.
 - **`INV-GWM-34`** <!-- uuid: a867aa28-7d57-4838-a7a2-e840e583e823 --> — Every lease, renew, release,
   reclaim, preservation, creation, removal and `broken` transition MUST be recorded in an append-only
   event log under the repository's state, naming the worktree id, lease id, name, owner and outcome.

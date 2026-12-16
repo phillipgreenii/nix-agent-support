@@ -1,0 +1,91 @@
+# promtool unit tests for the pg-gwm-reap-not-completing alert. Run against the real rule file ../rules.yaml
+# by the contract check C8. promtool's clock starts at 0.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: twelve incomplete reaps fire for that repository only
+    interval: 1m
+    input_series:
+      - series: pg_gwm_reap_incomplete_runs{repo="r-aaaaaa"}
+        values: "12x120"
+      - series: pg_gwm_reap_incomplete_runs{repo="r-bbbbbb"}
+        values: "11x120"
+      - series: pg_gwm_reap_incomplete_runs{repo="r-cccccc"}
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: r-aaaaaa
+              rule_uid: pg-gwm-reap-not-completing
+            exp_annotations:
+              title: pg-gwm reaps of a repository keep ending without completing
+              summary: "The last 12 pg-gwm reaps of a repository ended without completing"
+              description: "pg_gwm_reap_incomplete_runs is 12 or more: the last 12 or more consecutive reaps of this repository (the repo label) ended deadline, error or unreachable, so pg-gwm-reaper-stale cannot see it while other repositories still reap. Read the warnings in ~/.local/state/pg-gwm-reaper/reap.jsonl for the repository, then run pg-gwm reap --dry-run and pg-gwm list in it."
+              runbook_id: pg-gwm/reap-not-completing
+              sleep_class: persistent
+  - name: eleven incomplete reaps stay quiet
+    interval: 1m
+    input_series:
+      - series: pg_gwm_reap_incomplete_runs{repo="r-aaaaaa"}
+        values: "11x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+  - name: the count rising to twelve fires on the run that reaches it and clears when a reap completes
+    interval: 1m
+    input_series:
+      - series: pg_gwm_reap_incomplete_runs{repo="r-aaaaaa"}
+        values: "10x10 11x10 12x20 0x60"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: r-aaaaaa
+              rule_uid: pg-gwm-reap-not-completing
+            exp_annotations:
+              title: pg-gwm reaps of a repository keep ending without completing
+              summary: "The last 12 pg-gwm reaps of a repository ended without completing"
+              description: "pg_gwm_reap_incomplete_runs is 12 or more: the last 12 or more consecutive reaps of this repository (the repo label) ended deadline, error or unreachable, so pg-gwm-reaper-stale cannot see it while other repositories still reap. Read the warnings in ~/.local/state/pg-gwm-reaper/reap.jsonl for the repository, then run pg-gwm reap --dry-run and pg-gwm list in it."
+              runbook_id: pg-gwm/reap-not-completing
+              sleep_class: persistent
+      - eval_time: 100m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+  - name: a count that reaches twelve across a two hour gap with no scrapes fires only once it is twelve
+    interval: 1m
+    input_series:
+      - series: pg_gwm_reap_incomplete_runs{repo="r-aaaaaa"}
+        values: "11x30 _x120 12x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+      - eval_time: 149m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts: []
+      - eval_time: 155m
+        alertname: pg-gwm-reap-not-completing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repo: r-aaaaaa
+              rule_uid: pg-gwm-reap-not-completing
+            exp_annotations:
+              title: pg-gwm reaps of a repository keep ending without completing
+              summary: "The last 12 pg-gwm reaps of a repository ended without completing"
+              description: "pg_gwm_reap_incomplete_runs is 12 or more: the last 12 or more consecutive reaps of this repository (the repo label) ended deadline, error or unreachable, so pg-gwm-reaper-stale cannot see it while other repositories still reap. Read the warnings in ~/.local/state/pg-gwm-reaper/reap.jsonl for the repository, then run pg-gwm reap --dry-run and pg-gwm list in it."
+              runbook_id: pg-gwm/reap-not-completing
+              sleep_class: persistent

@@ -314,6 +314,7 @@ func (m *Manager) reapEntry(res ReapResult) state.RepoReap {
 		Label: m.Repo.Label, At: m.now(), Outcome: res.Outcome,
 		Removed: len(res.Removed), Kept: len(res.Kept), Preserved: len(res.Preserved),
 		Broken: len(res.Broken), Created: len(res.Created),
+		Started: res.Started.UTC(),
 	}
 }
 
@@ -1253,7 +1254,7 @@ func ReapAll(ctx context.Context, f config.File, reg state.Registry, newManager 
 			}
 			res.normalize()
 			results = append(results, res)
-			entries[repo.PathLabel(p)] = pathEntry(res, reapAllNow())
+			entries[repo.PathLabel(p)] = pathEntry(res, reapAllNow(), started)
 			continue
 		}
 		if t.registered && !o.DryRun {
@@ -1265,7 +1266,7 @@ func ReapAll(ctx context.Context, f config.File, reg state.Registry, newManager 
 			res.Warnings = []string{err.Error()}
 			res.normalize()
 			results = append(results, res)
-			entries[repo.PathLabel(p)] = pathEntry(res, reapAllNow())
+			entries[repo.PathLabel(p)] = pathEntry(res, reapAllNow(), started)
 			continue
 		}
 		res, err = m.Reap(ctx, o)
@@ -1309,6 +1310,8 @@ func ReapAll(ctx context.Context, f config.File, reg state.Registry, newManager 
 	return results
 }
 
-func pathEntry(res ReapResult, at time.Time) state.RepoReap {
-	return state.RepoReap{Label: repo.PathLabel(res.Repo), At: at.UTC(), Outcome: res.Outcome}
+// pathEntry is the entry of a repository ReapAll could not open; started is the
+// ReapAll run's own start, which keys the incomplete-run count.
+func pathEntry(res ReapResult, at, started time.Time) state.RepoReap {
+	return state.RepoReap{Label: repo.PathLabel(res.Repo), At: at.UTC(), Outcome: res.Outcome, Started: started}
 }

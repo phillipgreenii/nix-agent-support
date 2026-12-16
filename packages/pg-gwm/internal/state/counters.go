@@ -154,6 +154,15 @@ type RepoReap struct {
 	Preserved int       `json:"preserved"`
 	Broken    int       `json:"broken"`
 	Created   int       `json:"created"`
+	// Started is the start of the run that wrote the entry. It keys the
+	// count: one scheduled run writes a repository's entry twice, and At differs
+	// between the two writes. A zero Started (an entry written before it
+	// existed) never equals a stored one.
+	Started time.Time `json:"started,omitempty"`
+	// IncompleteRuns is the number of consecutive runs of the repository that
+	// ended without the outcome completed. Both writers compute it under the
+	// record's file lock; a value the caller sets is replaced.
+	IncompleteRuns int `json:"incomplete_runs"`
 }
 
 // ReaperRecord is the one record of reap runs (reaper.json).
@@ -201,6 +210,7 @@ func WriteReaperRecord(ctx context.Context, path string, r ReaperRecord) error {
 		old = ReaperRecord{Repos: map[string]RepoReap{}}
 	}
 	for k, v := range r.Repos {
+		v.IncompleteRuns = nextIncompleteRuns(old.Repos, k, v)
 		old.Repos[k] = v
 	}
 	r.Repos = old.Repos
@@ -227,10 +237,30 @@ func UpdateRepoReap(ctx context.Context, path string, e RepoReap) error {
 	if err != nil {
 		rec = ReaperRecord{Repos: map[string]RepoReap{}}
 	}
+	e.IncompleteRuns = nextIncompleteRuns(rec.Repos, e.Label, e)
 	rec.Repos[e.Label] = e
 	b, err := json.MarshalIndent(&rec, "", "  ")
 	if err != nil {
 		return err
 	}
 	return writeAtomic(path, append(b, '\n'), nil)
+}
+
+// nextIncompleteRuns is the count the entry e of repository label carries once
+// written over the stored entries. The same run written again (equal, non-zero
+// Started) keeps the stored count; otherwise completed resets it, skipped keeps
+// it, and any other outcome (deadline, error, unreachable) adds one.
+func nextIncompleteRuns(stored map[string]RepoReap, label string, e RepoReap) int {
+	old := stored[label]
+	if !e.Started.IsZero() && old.Started.Equal(e.Started) {
+		return old.IncompleteRuns
+	}
+	switch e.Outcome {
+	case "completed":
+		return 0
+	case "skipped":
+		return old.IncompleteRuns
+	default:
+		return old.IncompleteRuns + 1
+	}
 }
