@@ -81,9 +81,10 @@ func meScrape(t *testing.T, st *store.Store) []string {
 	return out
 }
 
-// INV-MATTER-23 and INV-MATTER-22: with an open, never-hydrated matter in the
-// store, no change-flow, watched-entity or orphan series carries the type
-// matter, and every series reads as it did without the matter.
+// INV-MATTER-23, INV-MATTER-22 and INV-MATTER-57: with an open, never-hydrated
+// matter in the store, no change-flow, watched-entity or orphan series carries
+// the type matter, and every series (names included) reads as it did without
+// the matter, so matters add no metric name.
 func TestMetricsSkipMatter(t *testing.T) {
 	st := store.OpenNewSchemaForTest(t)
 	yes := true

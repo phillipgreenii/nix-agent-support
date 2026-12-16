@@ -29,11 +29,13 @@ import (
 var matterExportBeforeRead = func(context.Context) {}
 
 // matterExportStamp records the export time in matter.last_export_at. The
-// default opens the store for writing (export's read handle is read-only, and
-// on a read-only store the open or the write fails, which export reports
-// without failing). Tests replace it.
+// default opens the EXISTING store for writing without creating it
+// (deskStoreOpenExisting): export's read handle is read-only, a store moved
+// aside after the read must not be recreated empty, and on a read-only or
+// missing store the open or the write fails, which export reports without
+// failing. Tests replace it.
 var matterExportStamp = func(ctx context.Context, at string) error {
-	st, err := openDeskStore()
+	st, err := deskStoreOpenExisting()
 	if err != nil {
 		return err
 	}

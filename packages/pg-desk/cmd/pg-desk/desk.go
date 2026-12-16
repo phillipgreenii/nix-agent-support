@@ -55,6 +55,13 @@ var deskStoreOpenReadPool = func() (*store.Store, error) {
 // whose store.Open creates the file and runs the migration ladder.
 var deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(store.DefaultPath()) }
 
+// deskStoreOpenExisting is the store seam for a write that MUST NOT create the
+// store: it opens the existing store file for writing (store.OpenExisting)
+// and fails when the file is gone. The time stamp of `matter export` uses it,
+// so a store moved aside between the export's read and its stamp is not
+// recreated empty.
+var deskStoreOpenExisting = func() (*store.Store, error) { return store.OpenExisting(store.DefaultPath()) }
+
 // entityTypePR is the one entity type every command in this packet operates
 // on — Phase 9 supports PR entities only (docs/behavior/pg-desk/README.md's
 // "Scope" section); issue/thread commands are later phases.

@@ -48,12 +48,13 @@ func newMatterFixture(t *testing.T) *matterFixture {
 		Repos:          []config.RepoConfig{{Remote: mwRepo}, {Remote: mwOther}},
 		TicketPatterns: []string{`ABC-\d+`},
 	}}
-	origOpen, origRO, origLoad, origNow, origTimeout := deskStoreOpen, deskStoreOpenReadOnly, matterConfigLoad, matterNow, matterLockTimeout
+	origOpen, origRO, origExisting, origLoad, origNow, origTimeout := deskStoreOpen, deskStoreOpenReadOnly, deskStoreOpenExisting, matterConfigLoad, matterNow, matterLockTimeout
 	t.Cleanup(func() {
-		deskStoreOpen, deskStoreOpenReadOnly, matterConfigLoad, matterNow, matterLockTimeout = origOpen, origRO, origLoad, origNow, origTimeout
+		deskStoreOpen, deskStoreOpenReadOnly, deskStoreOpenExisting, matterConfigLoad, matterNow, matterLockTimeout = origOpen, origRO, origExisting, origLoad, origNow, origTimeout
 	})
 	deskStoreOpen = open
 	deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(seed.Path()) }
+	deskStoreOpenExisting = func() (*store.Store, error) { return store.OpenExisting(seed.Path()) }
 	matterConfigLoad = func(context.Context) (*config.Config, error) { return f.cfg, nil }
 	matterNow = func() string { return mwAt }
 	t.Setenv(outputEnvVar, "json")

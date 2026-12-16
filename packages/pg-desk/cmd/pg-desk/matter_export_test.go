@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -210,6 +211,44 @@ func TestExportStampPrecedesRead(t *testing.T) {
 	if !strings.Contains(string(data), "Written during the export") {
 		t.Errorf("the export does not hold the write made before its read:\n%s", data)
 	}
+	// The same effect through status: the write is counted as changed since.
+	if got := lineWithPrefix(t, f.status(), "matters:"); !strings.HasSuffix(got, "last export "+at+" (1 changed since)") {
+		t.Errorf("status: %q, want the write during the export counted `(1 changed since)` the export time %s", got, at)
+	}
+}
+
+// INV-MATTER-44, INV-MATTER-59: the export's time stamp opens the store
+// without creating it, so a store moved aside between the read and the stamp
+// is not recreated; the stamp failure is the one stderr line and exit 0.
+func TestExportStampDoesNotRecreateStore(t *testing.T) {
+	f := newMatterFixture(t)
+	f.ok("create", "--title", "One")
+	path := f.seed.Path()
+	orig := matterExportStamp
+	t.Cleanup(func() { matterExportStamp = orig })
+	matterExportStamp = func(ctx context.Context, at string) error {
+		// The operator moves the store aside after the read, before the stamp.
+		for _, suffix := range []string{"", "-wal", "-shm"} {
+			if err := os.Rename(path+suffix, path+suffix+".aside"); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				t.Fatal(err)
+			}
+		}
+		return orig(ctx, at)
+	}
+	out := filepath.Join(t.TempDir(), "m.jsonl")
+	stdout, errOut, code := f.run("matter", "export", "--output", out)
+	if code != 0 || stdout != "" {
+		t.Fatalf("exit %d, stdout %q, want 0 and nothing", code, stdout)
+	}
+	if !strings.HasPrefix(errOut, matterExportStampFailed) || strings.Count(errOut, "\n") != 1 {
+		t.Errorf("stderr = %q, want one line `%s<error>`", errOut, matterExportStampFailed)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the stamp recreated the store moved aside: %v", err)
+	}
+	if b, err := os.ReadFile(out); err != nil || !strings.Contains(string(b), `"One"`) {
+		t.Errorf("the export file is not complete: %q, %v", b, err)
+	}
 }
 
 // INV-MATTER-44: when the export time cannot be recorded, export exits 0,
@@ -228,7 +267,7 @@ func TestExportStampFailure(t *testing.T) {
 		},
 		"read-only store": func() {
 			matterExportStamp = orig
-			deskStoreOpen = func() (*store.Store, error) { return store.OpenReadOnly(f.seed.Path()) }
+			deskStoreOpenExisting = func() (*store.Store, error) { return store.OpenReadOnly(f.seed.Path()) }
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -415,6 +454,9 @@ func TestImportChecks(t *testing.T) {
 		{name: "pr outside the primary repository", lines: func(t *testing.T) []string {
 			return []string{header(1), mline(t, 1, 1, mfacts("x", includesLinks("pr:other/repo#5")...))}
 		}, code: 2, codes: []int{2}, has: []string{"matter links take PRs in acme/api only", "pg-desk matter update 1 --add-ref"}},
+		{name: "pr not in the stored form", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, 1, 1, mfacts("x", includesLinks("pr:123")...))}
+		}, code: 2, codes: []int{2}, has: []string{`pr target "123" is not in the stored form acme/api#123`}},
 		{name: "id twice", lines: func(t *testing.T) []string {
 			return []string{header(1), mline(t, 1, 1, mfacts("a")), mline(t, 1, 1, mfacts("a"))}
 		}, code: 11, codes: []int{11}, has: []string{"given twice"}},
@@ -519,8 +561,8 @@ func TestImportClosedParent(t *testing.T) {
 
 // INV-MATTER-48, INV-MATTER-59: --dry-run gives the same answer and exit
 // code with dry_run true and writes nothing, on success and on failure; on a
-// missing store it MAY create the empty schema but writes no matter, no
-// record and no meta key.
+// missing store a dry run or a failed import MAY create the empty schema but
+// writes no matter, no record and no matter meta key.
 func TestImportDryRun(t *testing.T) {
 	good := func(t *testing.T) string {
 		return jsonl(header(5), mline(t, 1, 2, mfacts("a")), mline(t, 2, 1, mfacts("b", parentLink("1"))))
@@ -558,32 +600,44 @@ func TestImportDryRun(t *testing.T) {
 			t.Errorf("dry run exit %d %+v, import exit %d %+v", dcode, dry, rcode, real)
 		}
 	})
-	t.Run("missing store", func(t *testing.T) {
-		f := newMatterFixture(t)
-		path := filepath.Join(t.TempDir(), "missing.db")
-		deskStoreOpen = func() (*store.Store, error) { return store.Open(path) }
-		if _, errOut, code := f.importText(good(t), "--dry-run"); code != 0 {
-			t.Fatalf("dry run: exit %d, stderr %q", code, errOut)
-		}
-		st, err := store.OpenReadOnly(path)
-		if err != nil {
-			return // the dry run created nothing at all
-		}
-		defer func() { _ = st.Close() }()
-		ctx := context.Background()
-		ms, err := st.ListMatters(ctx, mwRepo)
-		if err != nil || len(ms) != 0 {
-			t.Errorf("matters = %v, %v", ms, err)
-		}
-		for _, key := range []string{store.MetaKeyMatterLastID, store.MetaKeyMatterLastExportAt} {
-			if _, found, _ := st.GetMeta(ctx, key); found {
-				t.Errorf("meta key %s written", key)
+	// On a missing store a dry run and a failed import MAY create the empty
+	// schema, but write no matter, no record and no matter meta key.
+	for _, tc := range []struct {
+		name  string
+		file  func(t *testing.T) string
+		extra []string
+		code  int
+	}{
+		{name: "missing store", file: good, extra: []string{"--dry-run"}, code: 0},
+		{name: "failed import on a missing store", file: func(t *testing.T) string {
+			return jsonl(header(5), mline(t, 1, 2, mfacts("a", parentLink("9"))))
+		}, code: 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newMatterFixture(t)
+			path := filepath.Join(t.TempDir(), "missing.db")
+			deskStoreOpen = func() (*store.Store, error) { return store.Open(path) }
+			if _, errOut, code := f.importText(tc.file(t), tc.extra...); code != tc.code {
+				t.Fatalf("exit %d, want %d, stderr %q", code, tc.code, errOut)
 			}
-		}
-		if rs, _ := st.ListChangesAfter(ctx, store.EntityTypeMatter, 0, 10); len(rs) != 0 {
-			t.Errorf("records = %v", rs)
-		}
-	})
+			st, err := store.OpenReadOnly(path)
+			if err != nil {
+				return // the import created nothing at all
+			}
+			defer func() { _ = st.Close() }()
+			ctx := context.Background()
+			ms, err := st.ListMatters(ctx, mwRepo)
+			if err != nil || len(ms) != 0 {
+				t.Errorf("matters = %v, %v", ms, err)
+			}
+			if keys, err := st.ListMetaPrefix(ctx, "matter."); err != nil || len(keys) != 0 {
+				t.Errorf("matter meta keys written: %v, %v", keys, err)
+			}
+			if rs, _ := st.ListChangesAfter(ctx, store.EntityTypeMatter, 0, 10); len(rs) != 0 {
+				t.Errorf("records = %v", rs)
+			}
+		})
+	}
 }
 
 // INV-MATTER-45, INV-MATTER-58, Review Focus 3: CRLF line endings and a

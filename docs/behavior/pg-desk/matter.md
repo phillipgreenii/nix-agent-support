@@ -749,7 +749,9 @@ Rules:
     refused naming it) and a counter that is a whole number; every other line is valid JSON with
     only the fields `id`, `version` and `facts`, a canonical id, a positive version, and facts that
     pass the facts rules (no unknown field, named), valid tags, only the three relations, at most one
-    `parent`, no pull request outside the primary repository. Lines MAY end in CRLF, and the file MAY
+    `parent`, no pull request outside the primary repository, and every `pr` target in the stored form
+    `<owner>/<repo>#<n>` (the form export writes; any other spelling, such as a bare `123`, is a usage
+    problem). Lines MAY end in CRLF, and the file MAY
     end with a newline and blank lines; a blank line before the last matter line is a usage problem
     (`2`), listed in `problems[]` with its line number.
   - **Cross-line checks**, each a conflict (`11`): no id twice; each `related` pair stored once, on
@@ -762,8 +764,9 @@ Rules:
   - **All or nothing.** Any problem fails the whole import and writes nothing. The answer lists every
     problem found, each with its own code. The exit code is the most fundamental class present: `2` if
     any line is malformed, else `4` if any target is missing, else `11`. `--dry-run` gives the same
-    answer and exit code and writes nothing. On a missing store `--dry-run` MAY create the empty store
-    schema, as every writing open does, but it writes no matter, no change record and no `meta` key.
+    answer and exit code and writes nothing. On a missing store a failed or dry-run import MAY create
+    the empty store schema, as every writing open does (creating the schema writes only its own
+    schema version key), but it writes no matter, no change record and no matter `meta` key.
   - **What is written.** A matter whose id is absent is inserted at its exported version, with
     `first_seen_at` its `created_at` and `as_of` the import time, and one `matter_imported` record at
     that version. A matter whose stored facts are identical is skipped: no version bump, no record.
@@ -795,8 +798,8 @@ Rules:
   `export written; could not record its time: <error>`.
 - **INV-MATTER-45.** <!-- uuid: 4cee98fd-772c-4d78-931b-ad3d11ef9930 --> `matter import` MUST refuse with `2` a line that is not
   valid JSON, an unknown header contract or version, an unknown field (naming it), a non-canonical id,
-  an invalid tag, an unknown relation, two parents and a pull request outside the primary repository,
-  and MUST accept CRLF line endings and a trailing newline or blank lines.
+  an invalid tag, an unknown relation, two parents, a pull request outside the primary repository and a
+  `pr` target not in the stored form `<owner>/<repo>#<n>`, and MUST accept CRLF line endings and a trailing newline or blank lines.
 - **INV-MATTER-46.** <!-- uuid: 200aec9d-c13d-4f32-8bae-dc1570a4d074 --> `matter import` MUST refuse with `11` an id given twice,
   a `related` pair stored on the higher id or on both sides, a matter whose facts differ from the
   stored one (naming both versions and the remedy), and a parent cycle.

@@ -204,6 +204,32 @@ func OpenRaw(path string) (*Store, error) {
 	return s, nil
 }
 
+// OpenExisting opens an EXISTING store for writing: it never creates the file
+// or its directory (SQLite's mode=rw, so a file removed between the check and
+// the open fails the open instead of being recreated), runs no migration and
+// requires the current schema. It exists for a write that must not bring a
+// store back that was moved aside: the time stamp of `matter export`.
+func OpenExisting(path string) (*Store, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, fmt.Errorf("store: open existing %s: %w", path, err)
+	}
+	sqlDB, err := sql.Open("sqlite", sqliteopen.DSN(sqliteopen.Standard(path))+"&mode=rw")
+	if err != nil {
+		return nil, fmt.Errorf("store: open existing %s: %w", path, err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	if err := sqlDB.PingContext(context.Background()); err != nil {
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("store: open existing %s: %w", path, err)
+	}
+	s := &Store{sql: sqlDB, path: path}
+	if err := s.RequireNewSchema(context.Background()); err != nil {
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("store: open existing %s: %w", path, err)
+	}
+	return s, nil
+}
+
 // OpenReadOnly opens an EXISTING store for reading only: it never creates
 // the file or its directory, never runs a migration, never changes the
 // journal mode, and the handle rejects every write (SQLite's read-only open

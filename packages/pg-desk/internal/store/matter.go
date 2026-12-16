@@ -256,6 +256,47 @@ func (s *Store) ListMatters(ctx context.Context, repo string) ([]Entity, error) 
 	return scanEntities(rows, "list matters")
 }
 
+// ListAllMatters returns every matter the store holds, in every repository,
+// in numeric id order (the id counter is store-wide). It is the read of
+// `status` and `doctor`, which report on the store, not on one repository.
+func (s *Store) ListAllMatters(ctx context.Context) ([]Entity, error) {
+	if err := s.RequireNewSchema(ctx); err != nil {
+		return nil, err
+	}
+	feedCols, err := s.issueFeedSelect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.sql.QueryContext(ctx, entitySelect(feedCols)+` WHERE entity_type = ? ORDER BY CAST(entity_id AS INTEGER), entity_id, repo`, EntityTypeMatter)
+	if err != nil {
+		return nil, fmt.Errorf("store: list matters: %w", err)
+	}
+	return scanEntities(rows, "list matters")
+}
+
+// LastMatterChangeAt returns the time of the newest matter change record
+// carrying kind (the last import, for kind matter_imported), or found=false
+// when there is none. Matter records are never pruned, so the answer does not
+// age out.
+func (s *Store) LastMatterChangeAt(ctx context.Context, kind string) (at string, found bool, err error) {
+	if err := s.RequireNewSchema(ctx); err != nil {
+		return "", false, err
+	}
+	err = s.sql.QueryRowContext(
+		ctx,
+		`SELECT c.at FROM change_log c, json_each(c.kinds) j
+		 WHERE c.entity_type = ? AND j.value = ? ORDER BY c.seq DESC LIMIT 1`,
+		EntityTypeMatter, kind,
+	).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("store: last %s record: %w", kind, err)
+	}
+	return at, true, nil
+}
+
 func matterListQuery(feedCols string) string {
 	return entitySelect(feedCols) + ` WHERE repo = ? AND entity_type = ? ORDER BY CAST(entity_id AS INTEGER), entity_id`
 }

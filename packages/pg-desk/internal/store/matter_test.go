@@ -6,9 +6,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -660,5 +663,69 @@ func TestPruneKeepsMatterRecords(t *testing.T) {
 	}
 	if got := len(logSeqs(t, s, "pr")); got != 0 {
 		t.Fatalf("pr records = %d, want 0", got)
+	}
+}
+
+// INV-MATTER-55: the status line counts every matter the store holds, in
+// every repository, in numeric id order, and reads the time of the newest
+// record of one kind (the last import), not the newest of any kind.
+func TestMatterStatusReads(t *testing.T) {
+	ctx := context.Background()
+	s := OpenForTest(t)
+	if at, found, err := s.LastMatterChangeAt(ctx, "matter_imported"); err != nil || found || at != "" {
+		t.Fatalf("empty store: LastMatterChangeAt = %q, %v, %v; want none", at, found, err)
+	}
+	mtWrite(t, s, MatterWrite{ID: 2, Facts: mtFacts("two"), Kind: "matter_imported", Active: true, At: mtAt})
+	mtWrite(t, s, MatterWrite{ID: 10, Facts: mtFacts("ten"), Kind: "matter_imported", Active: true, At: mtAt2})
+	mtWrite(t, s, MatterWrite{ID: 2, Facts: mtFacts("two again"), ExpectedVersion: 1, Kind: "matter_updated", Active: true, At: "2026-12-16T12:00:00Z"})
+	if err := s.MatterTx(ctx, "other/repo", func(tx *MatterTxn) error {
+		_, _, err := tx.Write(MatterWrite{ID: 3, Facts: mtFacts("three"), Kind: "matter_created", At: mtAt})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	at, found, err := s.LastMatterChangeAt(ctx, "matter_imported")
+	if err != nil || !found || at != mtAt2 {
+		t.Errorf("LastMatterChangeAt = %q, %v, %v; want %s (the newest matter_imported, not the later update)", at, found, err, mtAt2)
+	}
+	ms, err := s.ListAllMatters(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, e := range ms {
+		ids = append(ids, e.Repo+":"+e.EntityID)
+	}
+	if got := strings.Join(ids, " "); got != "acme/api:2 other/repo:3 acme/api:10" {
+		t.Errorf("ListAllMatters = %s, want every repository in numeric id order", got)
+	}
+}
+
+// OpenExisting opens a store for writing but never creates one: a missing
+// file is an error and is not created, while an existing store takes a
+// write.
+func TestOpenExistingNeverCreates(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "gone", "store.db")
+	if st, err := OpenExisting(missing); err == nil {
+		_ = st.Close()
+		t.Fatal("OpenExisting opened a missing store")
+	}
+	if _, err := os.Stat(missing); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("OpenExisting created %s: %v", missing, err)
+	}
+	if _, err := os.Stat(filepath.Dir(missing)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("OpenExisting created the directory of %s: %v", missing, err)
+	}
+	s := OpenForTest(t)
+	st, err := OpenExisting(s.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	if err := st.SetMatterExportedAt(context.Background(), mtAt); err != nil {
+		t.Fatalf("write through OpenExisting: %v", err)
+	}
+	if at, _, _ := s.MatterExportedAt(context.Background()); at != mtAt {
+		t.Errorf("export time = %q, want %s", at, mtAt)
 	}
 }

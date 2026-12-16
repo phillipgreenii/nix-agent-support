@@ -94,6 +94,13 @@ func runStatus(cmd *cobra.Command) error {
 	fmt.Fprintf(w, "store: %s\n", store.DefaultPath())
 	fmt.Fprintf(w, "schema_version: %s\n", orDash(schemaVersion))
 	fmt.Fprintf(w, "entities: %d\n", entityCount)
+	// The matters line (docs/behavior/pg-desk/matter.md, "`status` and
+	// `doctor`"): matters stay in the entity total above.
+	mattersLine, err := matterStatusLine(ctx, st, version)
+	if err != nil {
+		return fmt.Errorf("status: %w", err)
+	}
+	fmt.Fprintln(w, mattersLine)
 	fmt.Fprintf(w, "interpretations: %d\n", len(interps))
 	fmt.Fprintf(w, "degraded: %d\n", degraded)
 	fmt.Fprintf(w, "last_heartbeat: %s\n", orDash(lastHeartbeat))
