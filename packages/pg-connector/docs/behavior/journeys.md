@@ -670,7 +670,7 @@ registered under `attention.sources`.
 **Intent:** see what is coming up on the calendar and what is happening now, at an attention level
 that depends only on where the current time falls relative to the event.
 _Requires:_ `INV-CAL-1`, `INV-CAL-2`, `INV-CAL-3`, `INV-CAL-4`, `INV-CAL-5`, `INV-CAL-6`,
-`INV-STATE-1`.
+`INV-CAL-7`, `INV-ATTN-URL-1`, `INV-STATE-1`.
 
 **Flow.** The backend considers every event that has not ended and starts before `now` plus the
 look-ahead window (`attention_window`, default 24 hours); an in-progress event is a candidate
@@ -681,7 +681,8 @@ duration and drops out once it ends. An all-day event is always `low` (`INV-CAL-
 The level depends on time only: the event's priority, a match against `important_people` and a
 tentative reply never change it, and the backend keeps no state between calls (`INV-CAL-4`,
 `INV-STATE-1`). A malformed duration, a negative lead time or a non-positive window is answered as
-`invalid_argument` (`INV-CAL-5`).
+`invalid_argument` (`INV-CAL-5`). An event with a meeting join link carries it as the item's
+`url`; one without omits `url` (`INV-CAL-7`, `INV-ATTN-URL-1`).
 
 ```mermaid
 flowchart TD

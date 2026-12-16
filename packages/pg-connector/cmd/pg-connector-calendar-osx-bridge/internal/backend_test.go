@@ -766,3 +766,44 @@ func TestDecodeBackendConfig_Empty_ZeroValue(t *testing.T) {
 		t.Fatalf("cfg = %+v, want zero value", cfg)
 	}
 }
+
+// TestBackend_ListAttention_JoinURL pins INV-ATTN-URL-1 for calendar items:
+// url is the event's conferenceUrl passed through unmodified (join secret
+// included), and the JSON key is absent when there is no usable link.
+func TestBackend_ListAttention_JoinURL(t *testing.T) {
+	cases := []struct {
+		name string
+		conf string
+		want string // "" == key absent
+	}{
+		{"zoom link with pwd passes through", "https://zoom.us/j/123?pwd=abc", "https://zoom.us/j/123?pwd=abc"},
+		{"meet link passes through", "https://meet.google.com/abc-defg-hij", "https://meet.google.com/abc-defg-hij"},
+		{"no link omits url", "", ""},
+		{"link with pipe omitted", "https://x.example/a|b", ""},
+		{"link with space omitted", "https://x.example/a b", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ev := attnEvent("e", rampNow.Add(time.Minute), rampNow.Add(time.Hour))
+			ev.ConferenceURL = tc.conf
+			b, _, ctx := attentionBackend(t, backendConfig{}, ev)
+			items, err := b.ListAttention(ctx)
+			if err != nil {
+				t.Fatalf("ListAttention: %v", err)
+			}
+			if len(items) != 1 {
+				t.Fatalf("items = %d, want 1", len(items))
+			}
+			if items[0].URL != tc.want {
+				t.Fatalf("URL = %q, want %q", items[0].URL, tc.want)
+			}
+			raw, err := json.Marshal(items[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if has := strings.Contains(string(raw), `"url"`); has != (tc.want != "") {
+				t.Fatalf("json %s: url key present = %v, want %v", raw, has, tc.want != "")
+			}
+		})
+	}
+}

@@ -632,9 +632,23 @@ func (b *Backend) ListAttention(ctx context.Context) ([]schema.AttentionItem, er
 			ID:       occ.event.ID,
 			Summary:  fmt.Sprintf("%s (%s)", occ.event.Title, occ.cal.Name),
 			Severity: severity,
+			URL:      attentionJoinURL(occ.event.ConferenceURL),
 		})
 	}
 	return items, nil
+}
+
+// attentionJoinURL returns the event's meeting join link for an attention
+// item's url (INV-ATTN-URL-1), or "" (so the key is omitted) when the event
+// has none or the link contains a pipe or whitespace, which a consumer's
+// "text | href=url" menu line cannot carry. The link is passed through
+// unmodified: it MAY carry a join secret (a Zoom ?pwd=), so it is never
+// stripped and never logged.
+func attentionJoinURL(conferenceURL string) string {
+	if conferenceURL == "" || strings.ContainsAny(conferenceURL, "| \t\r\n") {
+		return ""
+	}
+	return conferenceURL
 }
 
 // Search implements the search capability's search.Provider: fields is

@@ -1006,8 +1006,9 @@ compiled-in knowledge of it.
 - **`list_attention`** — aggregated by `attention list` via dedup-and-rank, never plain
   concatenation like `ci list`'s own fan-out (`INV-ATTN-1`); an optional `--cap N` truncates the
   already-merged list. Each item MAY carry a `url` — its own page, filled by a source that has one
-  (an alert backend from the alert's URL) and omitted by one that does not (the agent-session
-  backend); the umbrella passes it through unread and never defaults it (`INV-ATTN-URL-1`). Each item MAY also carry a `group` — `{key, label}`, its work-context group (attention schema version 3), filled only by a source that clusters its items and omitted by every other; the umbrella passes it through unread, never defaults it, and a dedup group keeps the winning contributor's own (`INV-ATTN-GROUP-1`); `attention list`'s human rendering ignores it. The attention capability's
+  (an alert backend from the alert's URL; a calendar backend from the event's meeting join link,
+  `INV-CAL-7`) and omitted by one that does not (the agent-session backend, or a calendar event
+  with no join link); the umbrella passes it through unread and never defaults it (`INV-ATTN-URL-1`). Each item MAY also carry a `group` — `{key, label}`, its work-context group (attention schema version 3), filled only by a source that clusters its items and omitted by every other; the umbrella passes it through unread, never defaults it, and a dedup group keeps the winning contributor's own (`INV-ATTN-GROUP-1`); `attention list`'s human rendering ignores it. The attention capability's
   schema version is 3 (additive over 2, which was additive over 1). A backend that does not answer
   the op — the PR and Jira entity backends, whose entity attention is evaluated by `pg-desk`
   instead — answers `unknown_op`, which the fan-out reports as "not applicable" for that source

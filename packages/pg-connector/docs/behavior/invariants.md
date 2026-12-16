@@ -599,9 +599,12 @@ status`/`config validate`.
   `truncated`/`total_before_cap` only when the cap actually cuts items.
 - **`INV-ATTN-URL-1`** <!-- uuid: 31ed884e-8c30-4792-9638-612b94096377 --> — An attention
   item's optional `url` (attention schema version 2) MUST name the item's OWN page — the alert in
-  its source system, the PR, the issue — and nothing else: never a related entity's page
-  (cross-entity links are not an attention concern). A source with no page for an item MUST omit
-  `url` entirely (never an empty string). `url` MUST NOT be defaulted or synthesized by any
+  its source system, the PR, the issue — or, for a calendar event, its meeting join link (the
+  event's `conferenceUrl`) when it has one, and nothing else: never a related entity's page
+  (cross-entity links are not an attention concern). A source with no page for an item, and a
+  calendar event with no join link, MUST omit `url` entirely (never an empty string). A join
+  link MAY carry a join secret (a Zoom `?pwd=`): it MUST be passed through unmodified and item
+  `url`s MUST NOT be logged. `url` MUST NOT be defaulted or synthesized by any
   caller, including `attention list`'s merge layer, which passes it through unread; a dedup
   group's `url` is the winning contributor's own (the same winner `INV-ATTN-1` selects for
   `summary`/`severity`). The `via`/`truncated`/`total_before_cap` aggregation fields remain the
@@ -810,6 +813,11 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
   NOT report an event the user has declined (self RSVP `declined`, compared case-insensitively) in
   its `list_attention` result, in any tier. Declined events remain visible to the non-attention
   ops (`list`, `list_events`), which report the calendar, not what needs attention.
+- **`INV-CAL-7`** <!-- uuid: 4ca2fd95-2112-45d9-b7be-1e9ba7d59e0a --> — A `calendar` backend's `list_attention` item MUST carry
+  the event's meeting join link (its `conferenceUrl`) as the item's `url` when the event has one,
+  per `INV-ATTN-URL-1`, and MUST omit `url` when the event has none. A link containing `|` or
+  whitespace MUST also be omitted, because a consumer's one-line `text | href=url` menu entry
+  cannot carry it.
 
 ## Mail capability
 

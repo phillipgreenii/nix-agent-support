@@ -59,13 +59,16 @@ type AttentionItem struct {
 	// caller of this package.
 	Severity Severity `json:"severity,omitempty"`
 
-	// URL is this item's own page (INV-ATTN-URL-1): the alert in its
-	// source system, the PR, the issue. A source with no page for the item
-	// omits the field entirely (omitempty). It names the item itself and
-	// nothing else — never a related entity (cross-entity links are not an
-	// attention concern) — and it MUST NOT be defaulted or synthesized by
-	// any caller of this package, including the umbrella's merge layer,
-	// which passes it through unread.
+	// URL names this item's own page (INV-ATTN-URL-1): the alert in its
+	// source system, the PR, the issue; for a calendar event, its meeting
+	// join link (the event's conferenceUrl) when it has one. A source with
+	// no such page or link omits the field entirely (omitempty, never an
+	// empty string). It names the item itself and nothing else — never a
+	// related entity (cross-entity links are not an attention concern) —
+	// and it MUST NOT be defaulted or synthesized by any caller of this
+	// package, including the umbrella's merge layer, which passes it
+	// through unread. A join link MAY carry a secret (a Zoom ?pwd=): it is
+	// passed through unmodified and MUST NOT be logged.
 	URL string `json:"url,omitempty"`
 
 	// Group is this item's work-context group (INV-ATTN-GROUP-1), added in
