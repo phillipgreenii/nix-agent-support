@@ -31,6 +31,7 @@
     ./programs/bg-tools
     ./programs/session-mode
     ./programs/handoff-create
+    ./programs/support-request
     ./programs/claude-flox-env
     ./programs/hand-to-human
     ./programs/escalation-watchdog

@@ -138,6 +138,7 @@ func TestBashErrorSitesReportGenuineFailure(t *testing.T) {
 		"pre-land-eval":              true,
 		"pg-review":                  true,
 		"pb":                         true,
+		"support-request":            true,
 		"pg-disk-reclaimer-readonly": true,
 		"ping":                       true,
 		"rc-preflight":               true,

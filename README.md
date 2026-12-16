@@ -20,7 +20,7 @@ configuration files, not hardcoded here.
 - **Monitoring and housekeeping daemons**: `pa-monitor`, `pg-keep-awake`, `pg-rescue`,
   `beads-exporter`, `tmp-sweep`.
 - **Small CLI tools** (`packages/`): `wtnew`, `wtdone`, `wtaudit`, `bg-tools`, `handoff-create`,
-  `work-report`, and others. `ls packages` is the authoritative list.
+  `support-request` (files, lists and answers support-request beads), `work-report`, and others. `ls packages` is the authoritative list.
 
 ## Flake outputs
 

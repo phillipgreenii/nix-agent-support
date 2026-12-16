@@ -6391,6 +6391,7 @@
                     session-mode session-mode
                     pg-ccaudit pg-ccaudit
                     handoff-create handoff-create
+                    support-request support-request
                     integrate-branch-support integrate-branch-support
                     claude-extended-tool-approver claude-extended-tool-approver
                     claude-tool-tracker claude-tool-tracker
@@ -7844,6 +7845,7 @@
                       pkgs.integrate-branch-support
                       pkgs.wtdone
                       pkgs.handoff-create
+                      pkgs.support-request
                       pkgs.session-mode
                       # pg2-niyyq: the plugin support tools specced in
                       # cmddesc/registry_plugin_support_tools.go.
@@ -20557,6 +20559,20 @@
                 pkgs.runCommand "test-beads-custom-types-hm" { } ''
                   ${lib.optionalString (r.failures != [ ]) ''
                     echo "beads custom types eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch $out
+                '';
+
+              # support-request home module: package, bead type and tldr page follow its enable
+              # flag (eval cases in tests/support-request-hm.nix).
+              test-support-request-hm =
+                let
+                  r = import ./tests/support-request-hm.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-support-request-hm" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "support-request home module eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
                     exit 1
                   ''}
                   touch $out

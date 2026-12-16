@@ -4,5 +4,5 @@
   "version": "1.0.0",
   "defaultEnabled": true,
   "requires": ["beads"],
-  "uses": ["pb", "handoff-create"]
+  "uses": ["pb", "handoff-create", "support-request"]
 }

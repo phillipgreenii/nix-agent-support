@@ -49,6 +49,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/secrets"
 	sqlite3rule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/sqlite3"
 	sshrule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/ssh"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/supportrequest"
 	vaultrule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/vault"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/webfetch"
 )
@@ -398,6 +399,10 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// abstained live and a dontAsk drain session could not isolate a bead.
 		// Unmodeled forms (gate check --stale-handler, completion, help) abstain.
 		pb.New(),
+		// support-request approves the helper's verbs and flags for every session and
+		// abstains on decline (operator ruling 2026-12-10: approve everywhere except when
+		// declining), mirroring the cmddesc schema, which alone drives only evaluate/replay.
+		supportrequest.New(),
 		// pg-disk-reclaimer approves its read-only forms (list, --help, and reclaim
 		// as a dry run with explicit item ids), per global agent rule C-3; --apply,
 		// auto, go-cache-* and a bare reclaim abstain.
