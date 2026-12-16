@@ -485,7 +485,7 @@ never escalates to a bead.
 
 ### pg-router alerts
 
-The router's forty Prometheus rules (`packages/pg-router/alerting/rules.yaml`) and its one Loki rule, the Claude Code login
+The router's forty-one Prometheus rules (`packages/pg-router/alerting/rules.yaml`) and its one Loki rule, the Claude Code login
 rule (`alerting/loki-rules.yaml`), are native rules with a runbook each (`alerting/runbooks`, key `pg-router`) and promtool
 cases and Loki fixtures in `alerting/tests`. `darwin/modules/pg-router` registers the Prometheus rules, the runbooks and the Grafana
 delete file `grafana/alerting/alerts-delete.yaml` on `observability.enable`; `darwin/modules/pg-router-ccpool-handler` registers the
@@ -493,7 +493,7 @@ Loki rule, the same runbook directory and `grafana/alerting/claude-login-alerts-
 tests are in `alerting/grafana-baseline/pg-router/`. The two data files the tests and the deployment read,
 `queue-stalled-exempt-roles.json` and `listener-oldest-pending-overrides.json`, sit in `packages/pg-router/alerting/`. The Go tests in
 `internal/alertrules` read the rule file through `packages/alert-rules`. Checks: `alert-contract-c1` to `-c8`, `alert-host-sleep` and
-`pg-router-go-tests`. Each uid MUST also be registered with `pg-router-probe` in the deployment repo.
+`pg-router-go-tests`. Each uid MUST also be registered with `pg-router-probe` in the deployment repo. `pg-router-source-frontier-age` watches a cursor-feed lane held by deferred acknowledgement (bar 43200 s, half the default `ack_hold_limit`); the two `consumer-stuck` rules of pg-connector exclude consumers named `pg-router-settle-*` (the same way as `pg-desk-freshness-*`), so a deployment MUST give the settle consumers of such queries that name prefix.
 
 ### work-report (`phillipgreenii.programs.work-report`)
 

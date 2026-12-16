@@ -28,7 +28,7 @@ tests:
           - exp_annotations:
               title: "pg-connector-issue-jira consumer is stuck"
               summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
               runbook_id: "pg-connector/jira-consumer-stuck"
               sleep_class: "staleness"
             exp_labels:
@@ -51,7 +51,7 @@ tests:
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
         values: "899x120"
     promql_expr_test:
-      - expr: count((max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 900)
+      - expr: count((max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer!~"pg-router-settle-.+"}) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 900)
         eval_time: 30m
         exp_samples: []
     alert_rule_test:
@@ -73,7 +73,7 @@ tests:
           - exp_annotations:
               title: "pg-connector-issue-jira consumer is stuck"
               summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
               runbook_id: "pg-connector/jira-consumer-stuck"
               sleep_class: "staleness"
             exp_labels:
@@ -119,7 +119,7 @@ tests:
           - exp_annotations:
               title: "pg-connector-issue-jira consumer is stuck"
               summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
               runbook_id: "pg-connector/jira-consumer-stuck"
               sleep_class: "staleness"
             exp_labels:
@@ -150,7 +150,7 @@ tests:
           - exp_annotations:
               title: "pg-connector-issue-jira consumer is stuck"
               summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
               runbook_id: "pg-connector/jira-consumer-stuck"
               sleep_class: "staleness"
             exp_labels:
@@ -178,7 +178,7 @@ tests:
           - exp_annotations:
               title: "pg-connector-issue-jira consumer is stuck"
               summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
               runbook_id: "pg-connector/jira-consumer-stuck"
               sleep_class: "staleness"
             exp_labels:
@@ -230,7 +230,7 @@ tests:
           - exp_annotations:
               title: "pg-connector-issue-jira consumer is stuck"
               summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
-              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force."
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
               runbook_id: "pg-connector/jira-consumer-stuck"
               sleep_class: "staleness"
             exp_labels:
@@ -273,3 +273,31 @@ tests:
       - eval_time: 30m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
+
+  # The settle consumers of a cursor-feed source (named pg-router-settle-*) hold their cursor on
+  # purpose while a handler declines, so their unacked age grows by design and pg-router-source-frontier-age
+  # watches it instead; the rule excludes them. A stuck consumer beside them still fires.
+  - name: a settle consumer with an old unacked row never fires, a stuck non-settle consumer still does
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="pg-router-settle-team",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "90000x120"
+      - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
+        values: "3000x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-issue-jira consumer is stuck"
+              summary: "pg-connector-issue-jira: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_issue_jira_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while the pg-router role issue-decider was held by an unmet level requirement in the last 30 minutes (pg_router_requirement_blocked_seconds_total), because the held desk-issue-changes poll neither reads nor acknowledges; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
+              runbook_id: "pg-connector/jira-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-jira-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning

@@ -514,3 +514,15 @@ groups:
           description: "pg_router_role_side_effect_calls_total shows three or more calls with a reason other than ok in the last hour, and none with reason ok, for the role, site and callee named by this alert's labels, for 30 minutes. The role's payload reported them in its calls trailer: look at the reason label to see why the call failed (not_found means the callee binary could not be found on the payload's PATH), then at the role's recent dispatch rows in the router's events.jsonl. The alert does not fire while the router is paused."
           runbook_id: pg-router/role-side-effect-failing
           sleep_class: rate
+      - alert: pg-router-source-frontier-age
+        expr: (max by (query, lane) (pg_router_source_frontier_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 43200
+        for: 15m
+        labels:
+          rule_uid: pg-router-source-frontier-age
+          severity: warning
+        annotations:
+          title: pg-router cursor-feed lane is held behind an unsettled event (by query and lane)
+          summary: the oldest unsettled event of a cursor-feed lane is over 12 hours old, half of the default 24 hour ack_hold_limit
+          description: "pg_router_source_frontier_age_seconds, the age of the oldest unsettled event of the lane named by this alert's query and lane labels, stayed above 12 hours (43200 s) for 15 minutes. The bar is one half of the default ack_hold_limit of 24 hours, chosen so a deliberately held cursor (a handler that is declining or down) pages with half the hold window still left to fix it before the hold limit abandons the event and loses it; it is a fixed value, so a query that sets a different ack_hold_limit needs its own bar. Find the unsettled event with `pg-router status` and the query's queue, fix the handler that has not accepted it, and watch pg_router_source_settle_failures_total for failing settle reports. The alert does not fire while Prometheus's own self-scrape is sparse (the host is asleep and the age is wall-clock)."
+          runbook_id: pg-router/source-frontier-age
+          sleep_class: staleness

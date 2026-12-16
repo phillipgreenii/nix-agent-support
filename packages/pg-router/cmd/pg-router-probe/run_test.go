@@ -403,6 +403,7 @@ func TestRegisteredRuleUIDsTrackAlertRules(t *testing.T) {
 		"pg-gwm-reaper-stale",
 		"pg-gwm-reap-not-completing",
 		"pa-monitor-scan-stale",
+		"pg-router-source-frontier-age",
 	}
 	if strings.Join(registeredRuleUIDs, ",") != strings.Join(want, ",") {
 		t.Fatalf("registeredRuleUIDs = %v, want %v", registeredRuleUIDs, want)

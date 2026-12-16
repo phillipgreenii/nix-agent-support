@@ -161,7 +161,8 @@
   "new-rules": [
     "pg-conn-beads-bd-timeouts",
     "pg-conn-beads-write-timeout",
-    "pg-gwm-reap-not-completing"
+    "pg-gwm-reap-not-completing",
+    "pg-router-source-frontier-age"
   ],
   "retired": [
     {

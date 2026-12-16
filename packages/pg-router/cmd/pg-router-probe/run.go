@@ -183,6 +183,11 @@ import (
 // (packages/pa-monitor/alerting/rules.yaml): a failing scan keeps the last good
 // session gauges, so only the age shows it. Registered the same way, with no escalation label.
 //
+// pg-router-source-frontier-age is the router-side watch on a cursor-feed lane held behind an
+// unsettled event (pg_router_source_frontier_age_seconds above half of the default 24 hour
+// ack_hold_limit); the consumer-stuck rules exclude the settle consumers it watches in their place.
+// Registered the same way, with no escalation label.
+//
 // pg-router-pr-dispatch-failed (pg2-87pjb1: three or more pr.changed dispatches
 // ended failed in an hour) is likewise NOT registered at first; add it here and to
 // TestRegisteredRuleUIDsTrackAlertRules once it has proven quiet.
@@ -251,6 +256,7 @@ var registeredRuleUIDs = []string{
 	"pg-gwm-reaper-stale",
 	"pg-gwm-reap-not-completing",
 	"pa-monitor-scan-stale",
+	"pg-router-source-frontier-age",
 }
 
 // defaultGroupRuleUIDs are the rules that fire once per label value (repo,
