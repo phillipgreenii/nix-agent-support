@@ -47,6 +47,13 @@ query($ids: [ID!]!) {
           }
         }
       }
+      timelineItems(last: 100, itemTypes: [REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT]) {
+        nodes {
+          __typename
+          ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } } }
+          ... on ReviewRequestRemovedEvent { createdAt requestedReviewer { ... on User { login } } }
+        }
+      }
     }
   }
 }
@@ -200,6 +207,16 @@ type wireNode struct {
 			} `json:"requestedReviewer"`
 		} `json:"nodes"`
 	} `json:"reviewRequests"`
+	// TimelineItems is null or absent when the timeline could not be read.
+	TimelineItems *struct {
+		Nodes []struct {
+			Typename          string `json:"__typename"`
+			CreatedAt         string `json:"createdAt"`
+			RequestedReviewer *struct {
+				Login string `json:"login"`
+			} `json:"requestedReviewer"`
+		} `json:"nodes"`
+	} `json:"timelineItems"`
 }
 
 type wireResponse struct {
@@ -246,7 +263,44 @@ func (n *wireNode) detail() (d Detail, ok bool) {
 			d.ReviewRequests = append(d.ReviewRequests, r.Slug)
 		}
 	}
+	d.ReviewRequestedAt = n.requestedAt(d.ReviewRequests)
 	return d, true
+}
+
+// requestedAt replays the review-request timeline (oldest first; the query
+// keeps the newest hundred events): a request sets the login's time (a
+// re-request restarts the wait), a removal clears it. Only logins still in
+// requested are kept. It returns nil when no login has a time, including when
+// the timeline is absent.
+func (n *wireNode) requestedAt(requested []string) map[string]string {
+	if n.TimelineItems == nil {
+		return nil
+	}
+	at := map[string]string{}
+	for _, ev := range n.TimelineItems.Nodes {
+		if ev.RequestedReviewer == nil || ev.RequestedReviewer.Login == "" {
+			continue
+		}
+		login := ev.RequestedReviewer.Login
+		switch ev.Typename {
+		case "ReviewRequestedEvent":
+			if ev.CreatedAt != "" {
+				at[login] = ev.CreatedAt
+			}
+		case "ReviewRequestRemovedEvent":
+			delete(at, login)
+		}
+	}
+	out := map[string]string{}
+	for _, login := range requested {
+		if t, ok := at[login]; ok {
+			out[login] = t
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // errBadAnswer marks an answer gh printed that is not what was asked for; it is

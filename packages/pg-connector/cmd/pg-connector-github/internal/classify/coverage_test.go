@@ -45,9 +45,9 @@ var (
 		"ReviewThreadCount": recorded, "HeadRefName": recorded,
 	}
 	detailPolicy = policy{
-		"MergeStateStatus": excluded,
-		"Merged":           derived,
-		"ReviewRequests":   recorded, "Additions": recorded, "Deletions": recorded, "ChangedFiles": recorded,
+		"MergeStateStatus": excluded, "ReviewRequestedAt": excluded,
+		"Merged":         derived,
+		"ReviewRequests": recorded, "Additions": recorded, "Deletions": recorded, "ChangedFiles": recorded,
 	}
 	conversationPolicy = policy{"Comments": derived, "Reviews": derived, "Connections": excluded}
 	commentPolicy      = policy{
@@ -105,6 +105,14 @@ func mutate(v reflect.Value) {
 		e := reflect.New(v.Type().Elem()).Elem()
 		mutate(e)
 		v.Set(reflect.Append(v, e))
+	case reflect.Map:
+		if v.IsNil() {
+			v.Set(reflect.MakeMap(v.Type()))
+		}
+		k, e := reflect.New(v.Type().Key()).Elem(), reflect.New(v.Type().Elem()).Elem()
+		mutate(k)
+		mutate(e)
+		v.SetMapIndex(k, e)
 	case reflect.Struct:
 		for i := range v.NumField() {
 			if v.Type().Field(i).IsExported() {

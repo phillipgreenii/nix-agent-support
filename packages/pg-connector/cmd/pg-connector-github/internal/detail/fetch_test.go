@@ -504,7 +504,10 @@ func TestFetch_RefusalPartWayThroughTheFallbackKeepsEarlierResults(t *testing.T)
 func TestDocument_Pinned(t *testing.T) {
 	const want = "query($ids: [ID!]!) { rateLimit { cost remaining resetAt } nodes(ids: $ids) { ... on PullRequest { " +
 		"id mergeStateStatus merged additions deletions changedFiles reviewRequests(first: 100) { nodes { requestedReviewer { " +
-		"... on User { login } ... on Bot { login } ... on Mannequin { login } ... on Team { slug } } } } } } }"
+		"... on User { login } ... on Bot { login } ... on Mannequin { login } ... on Team { slug } } } } " +
+		"timelineItems(last: 100, itemTypes: [REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT]) { nodes { __typename " +
+		"... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } } } " +
+		"... on ReviewRequestRemovedEvent { createdAt requestedReviewer { ... on User { login } } } } } } } }"
 	if got := strings.Join(strings.Fields(document), " "); got != want {
 		t.Fatalf("document changed. The 1-point cost and the batch ceiling were measured for the pinned document only; "+
 			"re-measure (rateLimit(dryRun: true) and a batch at MaxBatch ids), then update MaxBatch and this pin together.\n got: %s\nwant: %s", got, want)

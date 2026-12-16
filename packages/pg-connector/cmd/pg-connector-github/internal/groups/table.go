@@ -43,6 +43,7 @@ var FieldTable = []FieldAssignment{
 	}},
 	{KindPR, Detail, []string{
 		"merged", "additions", "deletions", "changed_files", "merge_state_status", "review_requests",
+		"review_requested_at",
 	}},
 	{KindPR, Conversation, []string{"comments", "reviews", "connections"}},
 	// Derived at read time from the groups served; the last three are the

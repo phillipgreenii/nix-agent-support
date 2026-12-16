@@ -1,6 +1,7 @@
 package prread
 
 import (
+	"maps"
 	"strings"
 	"time"
 
@@ -76,6 +77,9 @@ func ToSchemaPR(id string, sum summary.Summary, d *detail.Detail, c *conversatio
 		out.MergeStateStatus = d.MergeStateStatus
 		if len(d.ReviewRequests) > 0 {
 			out.ReviewRequests = append([]string(nil), d.ReviewRequests...)
+		}
+		if len(d.ReviewRequestedAt) > 0 {
+			out.ReviewRequestedAt = maps.Clone(d.ReviewRequestedAt)
 		}
 	}
 

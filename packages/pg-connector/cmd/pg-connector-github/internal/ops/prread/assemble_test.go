@@ -201,3 +201,22 @@ func TestToSchemaPR_ReviewsCarryCommitOID(t *testing.T) {
 		t.Error("the assembled review aliases the stored commit_oid")
 	}
 }
+
+// TestToSchemaPR_CarriesReviewRequestedAt: the detail group's per-login request
+// times reach the show answer as review_requested_at, and are absent when the
+// detail has none.
+func TestToSchemaPR_CarriesReviewRequestedAt(t *testing.T) {
+	d := detail.Detail{ReviewRequests: []string{"alice"}, ReviewRequestedAt: map[string]string{"alice": "2026-10-01T10:00:00Z"}}
+	got := ToSchemaPR("octo/widgets#42", cannedSummary(), &d, nil, t0)
+	if !reflect.DeepEqual(got.ReviewRequestedAt, d.ReviewRequestedAt) {
+		t.Errorf("ReviewRequestedAt = %v", got.ReviewRequestedAt)
+	}
+	if !strings.Contains(string(mustJSON(t, got)), `"review_requested_at":{"alice":"2026-10-01T10:00:00Z"}`) {
+		t.Errorf("show JSON lacks review_requested_at: %s", mustJSON(t, got))
+	}
+	d.ReviewRequestedAt = nil
+	none := ToSchemaPR("octo/widgets#42", cannedSummary(), &d, nil, t0)
+	if none.ReviewRequestedAt != nil || strings.Contains(string(mustJSON(t, none)), "review_requested_at") {
+		t.Errorf("an empty map must be omitted: %s", mustJSON(t, none))
+	}
+}

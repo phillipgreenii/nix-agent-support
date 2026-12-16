@@ -59,7 +59,8 @@
 //	              title, body, author, label_count, labels (sorted set),
 //	              review_thread_count, head_ref (the head branch name)
 //	detail        merged, review_requests (sorted set), additions, deletions,
-//	              changed_files
+//	              changed_files (review_requested_at is not recorded: a
+//	              request time alone changes no row)
 //	conversation  comment:<id>  {"body": <text capped at bodyCap bytes>,
 //	                             "hash": <hex SHA-256 of the full text>}; a
 //	                             side where the comment does not exist is empty

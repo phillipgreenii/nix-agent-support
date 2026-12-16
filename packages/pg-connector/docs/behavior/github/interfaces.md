@@ -89,6 +89,15 @@ the daemon's metadata about the PR, not part of its content; it is absent, or pr
 `watched`, when the answer states nothing, and a reader MUST then take the flag as not stated, never
 as `false`.
 
+A `pr show` answer carries `review_requests` (the logins and team slugs now requested) from the
+detail group, and beside it an optional, additive `review_requested_at`: an object from a requested
+user login to the `createdAt` (RFC 3339, as GitHub spells it) of the latest `REVIEW_REQUESTED_EVENT`
+naming that login. A re-request carries the later time, and a request followed by a
+`REVIEW_REQUEST_REMOVED_EVENT` for the same login has no entry. Teams are never keyed, and a login
+whose event time is not known (for example one older than the newest hundred request events, which
+is all the detail fetch reads) has no entry. When the timeline is unavailable the field is omitted
+and the answer is otherwise unchanged; a reader MUST then take the time as not stated.
+
 ### Change feed fields
 
 - Each change carries `seq`, `kinds`, `fields` (each field with its before and after value) and the

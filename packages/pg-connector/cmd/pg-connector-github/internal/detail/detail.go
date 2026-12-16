@@ -32,9 +32,15 @@ type Detail struct {
 	// and the slugs of the requested teams, as schema.PR.ReviewRequests carries
 	// them. GitHub's order is kept; never nil in a stored row.
 	ReviewRequests []string `json:"reviewRequests"`
-	Additions      int      `json:"additions"`
-	Deletions      int      `json:"deletions"`
-	ChangedFiles   int      `json:"changedFiles"`
+	// ReviewRequestedAt maps a requested user login to the createdAt (RFC 3339,
+	// as GitHub spells it) of the latest review-request event naming that login
+	// that was not followed by a removal of the request. A login with no known
+	// event (the timeline was unavailable, or the event is older than the
+	// window read) has no entry; teams never do. Omitted when empty.
+	ReviewRequestedAt map[string]string `json:"reviewRequestedAt,omitempty"`
+	Additions         int               `json:"additions"`
+	Deletions         int               `json:"deletions"`
+	ChangedFiles      int               `json:"changedFiles"`
 }
 
 // Decode reads the content of a stored detail row.

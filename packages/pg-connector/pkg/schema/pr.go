@@ -285,6 +285,13 @@ type PR struct {
 	// slugs"), unlike PRComment/PRReview's Author, which is always an
 	// individual account.
 	ReviewRequests []string `json:"review_requests,omitempty"`
+	// ReviewRequestedAt maps a requested user login (an entry of ReviewRequests;
+	// teams are never keyed) to the createdAt, in RFC 3339 as GitHub spells it,
+	// of the latest review-request event naming that login. A removed request
+	// has no entry and a re-request carries the later time. Optional and
+	// additive: a login whose event time is unknown, or the whole map when the
+	// timeline is unavailable, is omitted. Carried on the show path only.
+	ReviewRequestedAt map[string]string `json:"review_requested_at,omitempty"`
 	// ChecksRollup folds the PR's head-commit check-run/status data into
 	// one of "success", "failure", "pending", "none" — carried here so the
 	// dashboard does not fan out to the `ci` capability per PR per tick.
