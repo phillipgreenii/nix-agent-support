@@ -211,12 +211,17 @@ func (s *Store) ListXrefLinksTo(ctx context.Context, repo, toType, toID string) 
 	return s.queryXrefLinks(ctx, `WHERE repo = ? AND to_type = ? AND to_id = ?`, repo, toType, toID)
 }
 
-// ListXrefLinksForRepo returns every link of repo, in the order
-// ListXrefLinksFrom and ListXrefLinksTo return them (so filtering the result
-// by one end gives exactly what those return). It is the batched form for a
-// caller that reads the links of many entities.
+// ListXrefLinksForRepo returns every link of repo but those with a matter end
+// (a matter's derived:matter rows and a bead's source link to a matter), in
+// the order ListXrefLinksFrom and ListXrefLinksTo return them (so filtering
+// the result by one end that is not a matter gives exactly what those return,
+// less the links to and from matters). It is the batched form for the
+// all-entity walks that read the links of many entities (attention grouping,
+// the focus load), and like the entity listings (notMatterRow) it keeps
+// matters out of them by default. The per-entity reads keep every link: the
+// typed show lists the matters an item belongs to.
 func (s *Store) ListXrefLinksForRepo(ctx context.Context, repo string) ([]XrefLink, error) {
-	return s.queryXrefLinks(ctx, `WHERE repo = ?`, repo)
+	return s.queryXrefLinks(ctx, `WHERE repo = ? AND from_type <> ? AND to_type <> ?`, repo, EntityTypeMatter, EntityTypeMatter)
 }
 
 func (s *Store) queryXrefLinks(ctx context.Context, where string, args ...any) ([]XrefLink, error) {

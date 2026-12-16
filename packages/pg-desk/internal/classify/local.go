@@ -190,7 +190,14 @@ type localTargetKey struct {
 	kind                 Kind
 }
 
+// add records one target. A matter end is never a target: a matter's
+// change records are appended only by the matter verbs and import, so a link
+// change touching a matter (a bead gaining or losing its source link to it)
+// and a change to one of its members leave it alone.
 func (ts *localTargets) add(entityType, entityID string, kind Kind) {
+	if entityType == store.EntityTypeMatter {
+		return
+	}
 	k := localTargetKey{entityType, entityID, kind}
 	if ts.seen == nil {
 		ts.seen = map[localTargetKey]bool{}
@@ -204,7 +211,7 @@ func (ts *localTargets) add(entityType, entityID string, kind Kind) {
 
 // LinkRecords returns the change records for a set of link changes: for each
 // change one record for the From entity and one for the To entity (both
-// entities of the link, derived or external, any entity type), de-duplicated
+// entities of the link, derived or external, any entity type but matter), de-duplicated
 // per (entity, kind). The kind for a pr end is work_changed when the other
 // end is one of its own work items (see localKindFor), else link_changed;
 // every non-pr end is link_changed. own may be nil (no further ownership
@@ -223,7 +230,7 @@ func LinkRecords(changes []LinkChange, own WorkLookup) []Targeted {
 // change record to every entity linked to it". links is every link touching
 // the changed entity (both directions); the result has one record per linked
 // entity (de-duplicated per entity and kind) with the same kind choice as
-// LinkRecords. The changed entity itself is never a target.
+// LinkRecords. The changed entity itself is never a target, nor is a matter.
 //
 // This is ONE HOP by construction: the function reads only the links it is
 // given and the records it returns are plain values that nothing here feeds

@@ -231,6 +231,8 @@ func upgradeEntityFocusShape(ctx context.Context, s *Store) error {
 // it), and on a store whose stored projection shape is older than
 // entityFocusShape or cannot be read: the read-only opens never run the ensure
 // step, so they can meet a store the shape upgrade has not reached yet.
+//
+// Like ListEntities, it skips the matter rows (notMatterRow), on both paths.
 func (s *Store) ListEntitiesForFocus(ctx context.Context) ([]Entity, error) {
 	have, err := s.tableColumns(ctx, "entity")
 	if err != nil {
@@ -250,11 +252,7 @@ func (s *Store) ListEntitiesForFocus(ctx context.Context) ([]Entity, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.sql.QueryContext(
-		ctx,
-		`SELECT repo, entity_type, entity_id, focus_facts, as_of, stale, content_hash, head_sha, version, hydrated_at, active, list_fp, first_seen_at, `+feedCols+`
-		 FROM entity INDEXED BY entity_focus ORDER BY repo, entity_type, entity_id`,
-	)
+	rows, err := s.sql.QueryContext(ctx, entityFocusQuery(feedCols))
 	if err != nil {
 		return nil, fmt.Errorf("store: list entities for focus: %w", err)
 	}
@@ -282,4 +280,11 @@ func (s *Store) ListEntitiesForFocus(ctx context.Context) ([]Entity, error) {
 		return nil, fmt.Errorf("store: list entities for focus: %w", err)
 	}
 	return out, nil
+}
+
+// entityFocusQuery is ListEntitiesForFocus's indexed statement for a feedCols
+// from issueFeedSelect.
+func entityFocusQuery(feedCols string) string {
+	return `SELECT repo, entity_type, entity_id, focus_facts, as_of, stale, content_hash, head_sha, version, hydrated_at, active, list_fp, first_seen_at, ` + feedCols + `
+		 FROM entity INDEXED BY entity_focus WHERE ` + notMatterRow + ` ORDER BY repo, entity_type, entity_id`
 }

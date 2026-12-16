@@ -40,7 +40,12 @@ func TestListEntityFlowMatchesListEntitiesFlowColumns(t *testing.T) {
 
 func TestListEntityFlowIsServedFromTheCoveringIndex(t *testing.T) {
 	st := OpenForTest(t)
-	rows, err := st.sql.QueryContext(context.Background(), `EXPLAIN QUERY PLAN SELECT repo, entity_type, entity_id, hydrated_at, active, first_seen_at, backend, watched, read_attempt_at, read_ok_at FROM entity ORDER BY entity_type, entity_id, repo`)
+	feedCols, err := st.issueFeedSelect(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The production statement itself, matter exclusion included.
+	rows, err := st.sql.QueryContext(context.Background(), `EXPLAIN QUERY PLAN `+entityFlowQuery(feedCols))
 	if err != nil {
 		t.Fatal(err)
 	}

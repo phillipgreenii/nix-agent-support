@@ -91,7 +91,12 @@ func TestListEntitiesForFocusIsServedFromTheCoveringIndexAndReadsNoFacts(t *test
 	base := OpenForTest(t)
 	base.SeedLiveSizeForTest(t, 200, 37000, 10)
 	st, cnt := base.WithCounterForTest(t)
-	rows, err := st.sql.QueryContext(context.Background(), `EXPLAIN QUERY PLAN SELECT repo, entity_type, entity_id, focus_facts, as_of, stale, content_hash, head_sha, version, hydrated_at, active, list_fp, first_seen_at, backend, watched, read_attempt_at, read_ok_at FROM entity INDEXED BY entity_focus ORDER BY repo, entity_type, entity_id`)
+	feedCols, err := st.issueFeedSelect(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The production statement itself, matter exclusion included.
+	rows, err := st.sql.QueryContext(context.Background(), `EXPLAIN QUERY PLAN `+entityFocusQuery(feedCols))
 	if err != nil {
 		t.Fatal(err)
 	}

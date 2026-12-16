@@ -175,7 +175,9 @@ type repoLinkLister interface {
 // linkReader returns the LinkedReader grouping reads through: the store
 // itself, or, when the store can list a repo's links in one query, a
 // per-evaluation snapshot of them. Evaluate reads, never writes, so the
-// snapshot answers exactly what the per-entity queries would.
+// snapshot answers what the per-entity queries would, less the links with a
+// matter end, which the batched read leaves out and which no group key reads
+// (a group is keyed by a jira or work link to an issue).
 func (in Inputs) linkReader() links.LinkedReader {
 	if in.snapshot != nil {
 		return in.snapshot

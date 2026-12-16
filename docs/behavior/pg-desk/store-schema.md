@@ -348,7 +348,9 @@ do not change.
 - **Pruning.** Rows of type `matter` are exempt from change-log pruning (above).
 - **The listing exclusion.** The store's listing of entity rows (every row, the change-flow keys, the
   narrow focus projection) leaves `matter` rows out by default, and a caller that needs matters reads
-  them through the matter listing. The count of entity rows still includes them. The walks this
+  them through the matter listing. The repository-wide listing of link rows likewise leaves out every
+  row with a `matter` end; the reads of one entity's links keep them. The count of entity rows still
+  includes matters. The walks this
   exclusion covers, and the few that see matters, are listed in [`matter.md`](matter.md), "Kept out
   of the pipeline".
 

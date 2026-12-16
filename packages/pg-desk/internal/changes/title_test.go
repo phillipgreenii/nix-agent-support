@@ -31,3 +31,19 @@ func TestTitleFromFacts(t *testing.T) {
 		})
 	}
 }
+
+// A matter's display title is matter.title, so a typed show's link to it and
+// its history name it (INV-MATTER-26).
+func TestTitleFromFactsMatter(t *testing.T) {
+	for _, tc := range []struct{ name, facts, want string }{
+		{"title", `{"matter":{"title":"Ship ABC-9","status":"open"}}`, "Ship ABC-9"},
+		{"missing title", `{"matter":{"status":"open"}}`, ""},
+		{"no matter section", `{"pr_show":{"title":"x"}}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := TitleFromFacts("matter", tc.facts); got != tc.want {
+				t.Errorf("TitleFromFacts(matter, %s) = %q, want %q", tc.facts, got, tc.want)
+			}
+		})
+	}
+}

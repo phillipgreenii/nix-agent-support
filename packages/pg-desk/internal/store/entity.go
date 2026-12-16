@@ -122,8 +122,17 @@ func scanEntity(row interface{ Scan(...any) error }, e *Entity) error {
 	return nil
 }
 
+// notMatterRow is the condition every listing of entity rows applies by
+// default: a matter row is pg-desk's own record, never gathered or hydrated,
+// so no all-entity walk (the change flow, attention, focus, the sweeps, the
+// doctor reports) may see it, and a walk added later inherits the skip by
+// reading these listings. The matter verbs read matters through MatterTxn and
+// ListMatters, and GetEntity still answers for one. CountEntities counts every
+// row, matters included.
+const notMatterRow = `entity_type <> '` + EntityTypeMatter + `'`
+
 // CountEntities returns the total number of rows in the entity table,
-// across every repo/type. Added for packet 8's `pg-desk status`
+// across every repo/type, matters included. Added for packet 8's `pg-desk status`
 // [docs/behavior/pg-desk/operator-commands.md: "entity and interpretation
 // counts"] — mirrors HasAnyInterpretation's own plain-COUNT pattern
 // (interpretation.go) rather than requiring a caller to page through
@@ -136,7 +145,7 @@ func (s *Store) CountEntities(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-// ListEntities returns every entity row, ordered by
+// ListEntities returns every entity row but the matters (notMatterRow), ordered by
 // (repo, entity_type, entity_id) for a deterministic result — mirrors
 // ListInterpretations' own identical ordering rationale (interpretation.go).
 // Added for `pg-desk sweep` (bead pg2-gznpe): the bulk-backfill command's
@@ -147,7 +156,7 @@ func (s *Store) ListEntities(ctx context.Context) ([]Entity, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.sql.QueryContext(ctx, entitySelect(feedCols)+` ORDER BY repo, entity_type, entity_id`)
+	rows, err := s.sql.QueryContext(ctx, entitySelect(feedCols)+` WHERE `+notMatterRow+` ORDER BY repo, entity_type, entity_id`)
 	if err != nil {
 		return nil, fmt.Errorf("store: list entities: %w", err)
 	}
@@ -172,7 +181,15 @@ func scanEntities(rows *sql.Rows, op string) ([]Entity, error) {
 	return out, nil
 }
 
-// ListEntityFlow returns the entity table's flow columns only: Repo,
+// entityFlowQuery is ListEntityFlow's statement for a feedCols from
+// issueFeedSelect.
+func entityFlowQuery(feedCols string) string {
+	return `SELECT repo, entity_type, entity_id, hydrated_at, active, first_seen_at, ` + feedCols + `
+		 FROM entity WHERE ` + notMatterRow + ` ORDER BY entity_type, entity_id, repo`
+}
+
+// ListEntityFlow returns, for every entity row but the matters (notMatterRow),
+// the entity table's flow columns only: Repo,
 // EntityType, EntityID, Inactive, Watched, Backend, HydratedAt, FirstSeenAt,
 // ReadAttemptAt and ReadOKAt. Every other field (Facts, AsOf, Stale,
 // ContentHash, HeadSHA, Version, ListFP) is left zero.
@@ -191,11 +208,7 @@ func (s *Store) ListEntityFlow(ctx context.Context) ([]Entity, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.sql.QueryContext(
-		ctx,
-		`SELECT repo, entity_type, entity_id, hydrated_at, active, first_seen_at, `+feedCols+`
-		 FROM entity ORDER BY entity_type, entity_id, repo`,
-	)
+	rows, err := s.sql.QueryContext(ctx, entityFlowQuery(feedCols))
 	if err != nil {
 		return nil, fmt.Errorf("store: list entity flow: %w", err)
 	}

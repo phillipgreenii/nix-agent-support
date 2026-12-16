@@ -11,8 +11,9 @@ const threadTitleMaxRunes = 80
 // TitleFromFacts returns the display title for an entity from its stored
 // Facts JSON object: pr_show.title for pr, issue_show.title for issue, and
 // for thread (which has no title field) the first non-empty line of
-// thread_show.text, trimmed and truncated to 80 runes. It returns "" when
-// the field is absent, the type is unknown, or factsJSON is malformed.
+// thread_show.text, trimmed and truncated to 80 runes, and matter.title for
+// matter. It returns "" when the field is absent, the type is unknown, or
+// factsJSON is malformed.
 func TitleFromFacts(entityType, factsJSON string) string {
 	var facts map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(factsJSON), &facts); err != nil {
@@ -25,6 +26,8 @@ func TitleFromFacts(entityType, factsJSON string) string {
 		return stringField(facts["issue_show"], "title")
 	case "thread":
 		return firstLine(stringField(facts["thread_show"], "text"))
+	case "matter":
+		return stringField(facts["matter"], "title")
 	}
 	return ""
 }

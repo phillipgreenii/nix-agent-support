@@ -372,7 +372,8 @@ func refreshForShow(cmd *cobra.Command, cfg *config.Config, st *store.Store, rep
 		return primary
 	}
 	for _, l := range det.Links {
-		if !l.Stored {
+		// A matter is pg-desk's own record: nothing gathers or hydrates it.
+		if !l.Stored || l.Type == store.EntityTypeMatter {
 			continue
 		}
 		if _, lerr := refreshEntity(cmd.Context(), cfg, st, l.Type, l.ID); lerr != nil {

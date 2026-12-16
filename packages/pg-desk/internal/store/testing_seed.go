@@ -150,3 +150,21 @@ func (s *Store) SeedLiveSizeForTest(t seedT, entities, factsBytes, changeRows in
 		SELECT 'o/r', CASE WHEN i % 4 = 0 THEN 'pr' ELSE 'issue' END, 'id-' || i, 'hidden', '{"value":true,"reason":"r"}', 'cli', 'me', '2026-11-01T00:00:00Z'
 		FROM n`, entities)
 }
+
+// SeedMatterForTest writes one matter through MatterTx, the only production
+// write path, and returns its id: an id of 0 allocates the next one, facts are
+// stored as given (a caller outside this package builds them with the matter
+// model), the record kind is matter_created and links are the matter's row
+// stubs ({ToType, ToID, Relation}). at is the write's time.
+func (s *Store) SeedMatterForTest(t seedT, repo string, id int64, facts []byte, active bool, at string, links ...XrefLink) int64 {
+	t.Helper()
+	var got int64
+	if err := s.MatterTx(context.Background(), repo, func(tx *MatterTxn) error {
+		var err error
+		got, _, err = tx.Write(MatterWrite{ID: id, Facts: facts, Kind: "matter_created", Active: active, Links: links, At: at})
+		return err
+	}); err != nil {
+		t.Fatalf("SeedMatterForTest: %v", err)
+	}
+	return got
+}
