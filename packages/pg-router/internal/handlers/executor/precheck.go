@@ -401,6 +401,9 @@ func PrecheckReady(d DispatchContext, deps Deps, iss *beads.Issue) (Skip, bool) 
 	case "closed":
 		return decline(SkipBeadClosed, "the bead is closed")
 	case "deferred":
+		if deferralLapsed(iss, deps.clock()) {
+			break
+		}
 		return decline(SkipBeadDeferred, "the bead's status is deferred")
 	case "blocked":
 		return decline(SkipBeadBlocked, "the bead's status is blocked")
@@ -425,6 +428,19 @@ func PrecheckReady(d DispatchContext, deps Deps, iss *beads.Issue) (Skip, bool) 
 		return decline(SkipBeadBlocked, "the bead has an open blocks dependency")
 	}
 	return Skip{}, false
+}
+
+// deferralLapsed reports whether a bead whose stored status still reads
+// deferred has a defer_until that is set, parses and is no later than now. `bd
+// ready` un-defers such a bead lazily, so it re-enters the dispatch feed while
+// its status is still deferred; the prechecks treat it as open. A deferred bead
+// with no defer_until, an unparseable one or a future one is not lapsed.
+func deferralLapsed(iss *beads.Issue, now time.Time) bool {
+	if iss.DeferUntil == "" {
+		return false
+	}
+	t, err := time.Parse(time.RFC3339, iss.DeferUntil)
+	return err == nil && !t.After(now)
 }
 
 // escalatedLabel is the label a triage role's discovery query selects on.
@@ -534,6 +550,9 @@ func precheckQueue(ctx context.Context, d DispatchContext, deps Deps, iss *beads
 	switch iss.Status {
 	case "open":
 	case "deferred":
+		if deferralLapsed(iss, deps.clock()) {
+			break
+		}
 		return decline(SkipBeadDeferredTriage, "the bead's status is deferred")
 	case "blocked":
 		return decline(SkipBeadBlockedTriage, "the bead's status is blocked")
