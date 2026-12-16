@@ -127,12 +127,12 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 145 |
+| default | 147 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 208 |
+| total | 210 |
 
 Real count (live, every test function): 146
 
@@ -499,3 +499,30 @@ transaction (wake and the counts already read per call), and an integration test
 transaction. It therefore reads Stages, AllSettled and CopyOffsets through a StageBook bound to that one read
 transaction (the transaction count stays 1, the statement count stays 3), so no per-call version was built, no
 band was measured, and no 17th StageBook method (SettledAndOffsets) was added.
+
+## Final results
+
+Measured after every phase and the remainder docket landed, from the committed tree, on a loaded host
+(1-minute load average about 36 to 38 at the start of each run; the figures are therefore pessimistic).
+
+| measure                                                                                   | before (phase 0 baseline)            | after      | change                                                                                            |
+| ----------------------------------------------------------------------------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------- |
+| settle tests that build a real store, copier or parser (live census, every test function) | 158 of 190                           | 146 of 210 | 158 - 146 = 12 fewer real; 210 - 190 = 20 more tests, of which 20 - 12 = 8 new tests are not real |
+| unit tier (default tag) tests                                                             | 127                                  | 147        | +20                                                                                               |
+| plain `go test`, settle package                                                           | 10.14 s (the earlier spike: 18.62 s) | 10.197 s   | no change shown                                                                                   |
+| `go test -race`, settle package                                                           | 58.25 s (the earlier spike: 64.74 s) | 40.283 s   | 40.283 / 58.25 = 0.69                                                                             |
+
+Commands: the count is `go run ./scripts/settlecensus` (real count line); the times are
+`nice -n 10 go test -p 4 -count=1 ./internal/settle/...` and the same with `-race`, one run at a time.
+
+The 12 fewer real tests are far from the plan's original target of a few real tests. The remaining 146
+are the categories justified in the plan (real OS semantics, archive content, durability and
+crash-reopen, tagged integration, crashsweep, lockorder and soak tests, and 34 `real:no-port-read`
+tests that read the store directly with no port to serve the read). Moving the `no-port-read` rows would
+need a `CopyReader` and further read ports, which the phase 6 decision declined; that is a separate
+follow-up the operator would commission.
+
+Characterization and crash injection: no crash or characterization test file was edited by this
+measurement. The unit tier passes plain and with `-race`, and the crash suite passes:
+`go test -tags crashsweep -run 'TestCrashSweep|TestModelSequence|TestExtractCrashPointsConverge|TestCrashAtEveryRemovalPointConverges' ./internal/settle/`
+printed `ok` (209.777 s).
