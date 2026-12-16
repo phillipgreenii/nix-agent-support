@@ -187,6 +187,42 @@ var ErrPoolUnreadable = errors.New("ccpool: the pool's sessions cannot be read")
 // case is NOT this error: it stays ErrPoolAtCapacity (busy).
 var ErrLaunchFailed = errors.New("ccpool: the session failed before it was ready")
 
+// FloxMarker is the stable substring the pg-wrap flox layer writes when its
+// `flox activate` fails (the wrap entry exits with a dedicated non-9 code and
+// prints a `pg-wrap[flox]:` line). A pre-ready launch failure whose captured
+// pane tail carries it is ErrFloxUnavailable, not ErrLaunchFailed. The same
+// string is the core's contract for a command role's handler error
+// (metrics.FloxUnavailableMarker); the wording is documented in the handler's
+// invariants (INV-CCH-34, INV-CMA-9).
+const FloxMarker = "pg-wrap[flox]"
+
+// ErrFloxUnavailable: a failure BEFORE ccpool new returned ready whose pane tail
+// carries FloxMarker, so the session's flox activation failed. It is a
+// pre-accept DECLINE like ErrLaunchFailed (same purge, same worktree reclaim, no
+// bead write), but with its own reason, flox-unavailable, kind fault: the
+// failure-rate alert excludes it because pg-router-flox-unavailable pages it,
+// critical, on its own, and the role progress rule still counts it as
+// unsuccessful. The flox resource keeps the role held until flox reads AVAILABLE.
+var ErrFloxUnavailable = errors.New("ccpool: the session's flox activation failed")
+
+// FloxUnavailableError is the error run returns for an ErrFloxUnavailable decline.
+type FloxUnavailableError struct {
+	// Tail is the ccpool new error text after failsig.Redact, bounded by the
+	// decline writer.
+	Tail string
+	// Err is the underlying launch error.
+	Err error
+}
+
+// Error reports the underlying launch error.
+func (e *FloxUnavailableError) Error() string { return "flox unavailable: " + e.Err.Error() }
+
+// Unwrap returns the underlying launch error.
+func (e *FloxUnavailableError) Unwrap() error { return e.Err }
+
+// Is reports whether target is ErrFloxUnavailable.
+func (e *FloxUnavailableError) Is(target error) bool { return target == ErrFloxUnavailable }
+
 // errSessionNotLive: the session was ready but is no longer live when the nudge
 // is about to be sent. It takes the same post-ready path as a dropped nudge.
 var errSessionNotLive = errors.New("ccpool: the session is not live")
@@ -446,6 +482,10 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 			return participant.Report{}, launchErr
 		}
 		slog.Warn("dispatch declined: the session failed before it was ready", "role", d.Role.Name, "bead", d.Item.ID, "err", err)
+		if strings.Contains(err.Error(), FloxMarker) {
+			slog.Error("dispatch declined: the session's flox activation failed", "role", d.Role.Name, "bead", d.Item.ID, "err", err)
+			return participant.Report{}, &FloxUnavailableError{Tail: failsig.Redact(err.Error()), Err: launchErr}
+		}
 		return participant.Report{}, &LaunchFailedError{Tail: failsig.Redact(err.Error()), Err: launchErr}
 	}
 	// The dispatch is accepted once ccpool new returned ready (INV-CCH-35).

@@ -62,6 +62,51 @@ func TestRun_launchFailed_declinesWithRedactedTail_purgesReclaimsMutatesNothing(
 	}
 }
 
+// A pre-ready failure whose captured pane tail carries the pg-wrap[flox] marker
+// is flox-unavailable, not launch-failed: the same purge and reclaim, no bead
+// write, and the error matches ErrFloxUnavailable only.
+func TestRun_floxMarkerInPaneTail_isFloxUnavailableNotLaunchFailed(t *testing.T) {
+	cc := &dtest.FakeCC{EnsureErr: fmt.Errorf("ccpool new: did not reach ready (state=starting): pane tail: pg-wrap[flox]: flox activate failed (exit 77) %s", fakeBearer)}
+	h := newAbandonedHarness(t, cc, workerRole)
+	bd := h.run.deps.BD.(*dtest.ScriptBD)
+
+	res, err := h.run.run(context.Background(), DispatchContext{Role: h.role, Item: item.Item{ID: "zr-w"}})
+
+	if !errors.Is(err, ErrFloxUnavailable) {
+		t.Fatalf("err = %v, want errors.Is(err, ErrFloxUnavailable)", err)
+	}
+	if errors.Is(err, ErrLaunchFailed) {
+		t.Fatalf("a flox failure must not read as launch-failed: %v", err)
+	}
+	var fe *FloxUnavailableError
+	if !errors.As(err, &fe) {
+		t.Fatalf("err = %T, want *FloxUnavailableError", err)
+	}
+	if !strings.Contains(fe.Tail, FloxMarker) || strings.Contains(fe.Tail, "abcdefghijklmnopqrstuvwxyz") {
+		t.Errorf("Tail = %q, want the marker and a redacted text", fe.Tail)
+	}
+	if len(res.Actions) != 0 || len(bd.Updates) != 0 || len(bd.Comments) != 0 {
+		t.Errorf("a decline mutates no bead; res=%+v updates=%v comments=%v", res, bd.Updates, bd.Comments)
+	}
+	if len(cc.Closed) != 1 || !cc.ClosedPurge[0] {
+		t.Errorf("the abandoned session must be purge-closed once; Closed=%v purge=%v", cc.Closed, cc.ClosedPurge)
+	}
+}
+
+func TestFloxUnavailableError_isUnwrapAndIs(t *testing.T) {
+	inner := errors.New("boom")
+	e := &FloxUnavailableError{Tail: "t", Err: inner}
+	if !errors.Is(e, ErrFloxUnavailable) || !errors.Is(e, inner) {
+		t.Fatalf("must match both ErrFloxUnavailable and the underlying error: %v", e)
+	}
+	if errors.Is(e, ErrLaunchFailed) || errors.Is(e, ErrBusy) {
+		t.Fatalf("must not match another decline sentinel: %v", e)
+	}
+	if !strings.Contains(e.Error(), "boom") {
+		t.Errorf("Error() = %q, want the underlying text", e.Error())
+	}
+}
+
 func TestLaunchFailedError_isUnwrapAndIs(t *testing.T) {
 	inner := errors.New("boom")
 	e := &LaunchFailedError{Tail: "t", Err: inner}

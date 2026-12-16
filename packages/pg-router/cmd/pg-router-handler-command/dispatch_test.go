@@ -263,6 +263,29 @@ func TestDispatch_OtherFailureIsAnErrorWithStderrTail(t *testing.T) {
 	}
 }
 
+// TestDispatch_FloxWrapFailureIsAnErrorCarryingTheMarker: the pg-wrap flox layer
+// exits with a dedicated non-9 code and names itself on stderr, so the failure is
+// an error reply (never a busy decline) whose text carries the marker the core
+// matches to count it under reason flox-unavailable.
+func TestDispatch_FloxWrapFailureIsAnErrorCarryingTheMarker(t *testing.T) {
+	cfg := cmdConfig("/bin/sh", "-c", `echo 'pg-wrap[flox]: flox activate -d /repo failed' >&2; exit 77`)
+	req := request(t, eventWith(map[string]any{"id": "b1"}), "cmdrole", cfg, true)
+	exit, reply := dispatch(context.Background(), t, req)
+	if exit != participant.ExitError {
+		t.Fatalf("exit = %d, want %d (a flox failure is never a busy decline); reply %s", exit, participant.ExitError, reply)
+	}
+	m := decodeReply(t, reply)
+	msg, _ := m["error"].(string)
+	// The literal is the contract (the core matches the same text, pinned by the ccpool
+	// handler's alert contract test).
+	if !strings.Contains(msg, "pg-wrap[flox]") || !strings.Contains(msg, "exit status 77") {
+		t.Fatalf("error reply lacks the flox marker or exit status: %q", msg)
+	}
+	if _, has := m["reason"]; has {
+		t.Fatalf("a failure must not carry a decline reason: %v", m)
+	}
+}
+
 // TestDispatch_SuccessReplyIsConformant: exit 0 from the argv is an inline
 // outcome reply that echoes the request id, with no role in the way.
 func TestDispatch_SuccessReplyIsConformant(t *testing.T) {

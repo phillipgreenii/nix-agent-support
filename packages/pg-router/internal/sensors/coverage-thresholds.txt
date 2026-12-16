@@ -23,3 +23,4 @@ internal/sensors/beads 90
 internal/sensors/failsig 90
 internal/sensors/originprobe 90
 internal/sensors/claude 90
+internal/sensors/flox 90

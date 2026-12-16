@@ -517,6 +517,26 @@ const ReasonUsageLimit = "usage-limit"
 // option c)
 const ReasonUpstreamUnavailable = "upstream-unavailable"
 
+// FloxUnavailableMarker is the documented, stable substring a handler's error
+// text carries when the pg-wrap flox layer failed (`pg-wrap[flox]:` followed by
+// the activation's own error; the wrap entry exits with a dedicated non-9 code,
+// so a prefix failure never reads as a busy decline). The core cannot errors.Is
+// across the process boundary, so it matches on this text, which makes the
+// wording a contract (the handler's invariants INV-CCH-34 and INV-CMA-9 state it;
+// the ccpool handler's own copy is executor.FloxMarker).
+const FloxUnavailableMarker = "pg-wrap[flox]"
+
+// ReasonFloxUnavailable is the "reason" label a FailureClassHandlerError series
+// carries when the handler error contains FloxUnavailableMarker, and the reason
+// of the ccpool handler's pre-ready decline for the same cause. Not having flox
+// is not an acceptable resting state (operator ruling, Phillip, 2026-12-15:
+// "if flox fails, then that should be a large and loud failure."), so it is
+// counted, never routine: pg-router-flox-unavailable pages it (critical), the
+// role progress rules still count it as unsuccessful, and pg-router-failure-rate
+// excludes it so it does not page twice. It takes precedence over every other
+// handler-error reason, a triager role's bulkhead included.
+const ReasonFloxUnavailable = "flox-unavailable"
+
 // TriagerRoleMarker is the substring that marks a role name as an
 // escalation-triage role. It deliberately mirrors the handler's own
 // convention (the ccpool adapter's humanOnlyReason treats a role as
@@ -1760,7 +1780,8 @@ func (e *Emitter) OnDispatchFailure(evtType, listenerID string) {
 // for a per-role handler-failure tally) is likewise not part of this
 // pool-wide metric's label set, so it is accepted and ignored here too.
 //
-// Reason (pg2-irowq, pg2-u2yub): a triage role's failures carry
+// Reason (pg2-irowq, pg2-u2yub): an error carrying FloxUnavailableMarker carries
+// reason=ReasonFloxUnavailable before anything else; else a triage role's failures carry
 // reason=ReasonTriagerFailure (bulkhead, wins over every other reason); else a
 // budget-stop sentinel carries reason=ReasonBudgetExceeded; else an error with
 // BOTH upstream-killed sentinels carries reason=ReasonUpstreamKilled (pg2-fy2pm);
@@ -1773,6 +1794,10 @@ func (e *Emitter) OnHandlerFailure(_, _, listenerID string, err error) {
 		attribute.String("role", listenerID),
 	}
 	switch {
+	case hasFloxMarker(err):
+		// A failed flox activation is never routine and never bulkheaded: it is
+		// the cause pg-router-flox-unavailable pages.
+		attrs = append(attrs, attribute.String("reason", ReasonFloxUnavailable))
 	case IsTriagerRole(listenerID):
 		// Bulkhead (pg2-u2yub): triager failures never share the worker/
 		// review failure-rate series, whatever their cause.
@@ -1787,6 +1812,10 @@ func (e *Emitter) OnHandlerFailure(_, _, listenerID string, err error) {
 		attrs = append(attrs, attribute.String("reason", ReasonUpstreamUnavailable))
 	}
 	e.failures.Add(context.Background(), 1, metric.WithAttributes(attrs...))
+}
+
+func hasFloxMarker(err error) bool {
+	return err != nil && strings.Contains(err.Error(), FloxUnavailableMarker)
 }
 
 func hasBudgetSentinel(err error) bool {

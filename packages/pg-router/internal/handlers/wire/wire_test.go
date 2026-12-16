@@ -32,6 +32,7 @@ func TestBusyDeclineFor_mapsEverySentinel(t *testing.T) {
 		{executor.ErrSessionInFlight, "session-in-flight", "busy"},
 		{executor.ErrPoolUnreadable, "pool-unreadable", "fault"},
 		{executor.ErrLaunchFailed, "launch-failed", "fault"},
+		{executor.ErrFloxUnavailable, "flox-unavailable", "fault"},
 	}
 	for _, tc := range cases {
 		d, ok := BusyDeclineFor(fmt.Errorf("wrapped: %w", tc.err))
@@ -58,6 +59,21 @@ func TestBusyDeclineFor_launchFailedCarriesTailDetail(t *testing.T) {
 	}
 	if len(d.Detail) != schemas.DeclineDetailMaxLen || !strings.HasSuffix(d.Detail, "DIAGNOSIS") {
 		t.Errorf("detail must keep the END of the text within the bound; got %d bytes %q", len(d.Detail), d.Detail)
+	}
+}
+
+func TestBusyDeclineFor_floxUnavailableCarriesTailDetailAndIsNotLaunchFailed(t *testing.T) {
+	tail := strings.Repeat("argv word ", schemas.DeclineDetailMaxLen/10+5) + "pg-wrap[flox]: DIAGNOSIS"
+	err := fmt.Errorf("w: %w", &executor.FloxUnavailableError{Tail: tail, Err: executor.ErrFloxUnavailable})
+	d, ok := BusyDeclineFor(err)
+	if !ok || d.Reason != BusyReasonFloxUnavailable || d.Kind != DeclineKindFault {
+		t.Fatalf("BusyDeclineFor = %+v, %v", d, ok)
+	}
+	if len(d.Detail) != schemas.DeclineDetailMaxLen || !strings.HasSuffix(d.Detail, "DIAGNOSIS") {
+		t.Errorf("detail must keep the END of the text within the bound; got %d bytes %q", len(d.Detail), d.Detail)
+	}
+	if d, ok := BusyDeclineFor(&executor.LaunchFailedError{Tail: tail, Err: executor.ErrLaunchFailed}); !ok || d.Reason != BusyReasonLaunchFailed {
+		t.Errorf("a launch failure without the marker must stay launch-failed: %+v, %v", d, ok)
 	}
 }
 

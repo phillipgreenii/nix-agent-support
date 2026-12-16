@@ -115,6 +115,9 @@ func TestAlertContract_EveryEmittableReasonIsKnownToTheFailureRateRule(t *testin
 		"pool-unreadable":   {wire.DeclineKindFault, counted},
 		"low-disk":          {wire.DeclineKindFault, counted},
 		"launch-failed":     {wire.DeclineKindFault, excluded},
+		// a failed flox activation is a fault decline that pg-router-flox-unavailable
+		// pages on its own (critical), so the residual rule excludes it.
+		"flox-unavailable": {wire.DeclineKindFault, excluded},
 		// the origin gate and the precheck are neutral declines; a retryable
 		// connector answer is busy but still counted, so a sustained outage pages.
 		"origin-unavailable":    {wire.DeclineKindNeutral, excluded},
@@ -150,6 +153,7 @@ func TestAlertContract_EveryEmittableReasonIsKnownToTheFailureRateRule(t *testin
 	for _, err := range []error{
 		executor.ErrPoolAtCapacity, executor.ErrSessionInFlight, executor.ErrPoolCapacityUnknown,
 		executor.ErrPoolUnreadable, executor.ErrLowDisk, &executor.LaunchFailedError{Err: errors.New("x")},
+		&executor.FloxUnavailableError{Err: errors.New("x")},
 	} {
 		d, ok := wire.BusyDeclineFor(fmt.Errorf("wrapped: %w", err))
 		if !ok {
@@ -218,6 +222,12 @@ func TestAlertContract_CoreSentinelsMatchTheAdapterErrors(t *testing.T) {
 	be := &watchdog.BudgetError{Role: "r"}
 	if got, want := be.Error(), coreSentinel(t, "BudgetExceededSentinel"); !strings.Contains(got, want) {
 		t.Errorf("a budget hard stop's text %q lacks the core's BudgetExceededSentinel %q", got, want)
+	}
+	if got, want := executor.FloxMarker, coreSentinel(t, "FloxUnavailableMarker"); got != want {
+		t.Errorf("executor.FloxMarker = %q, the core's FloxUnavailableMarker is %q", got, want)
+	}
+	if got := coreSentinel(t, "ReasonFloxUnavailable"); got != wire.BusyReasonFloxUnavailable {
+		t.Errorf("core ReasonFloxUnavailable = %q, the handler's decline reason is %q", got, wire.BusyReasonFloxUnavailable)
 	}
 	if got := coreSentinel(t, "ReasonUsageLimit"); got != "usage-limit" {
 		t.Errorf("core ReasonUsageLimit = %q", got)

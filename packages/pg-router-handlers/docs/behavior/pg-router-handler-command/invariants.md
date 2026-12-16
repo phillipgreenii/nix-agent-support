@@ -79,7 +79,12 @@ See the [glossary](glossary.md), [interfaces](interfaces.md), [actors](actors.md
   It counts as unsuccessful in the role's progress (`INV-OBS-3`). The outcome carries the redacted
   stderr tail (`INV-CMA-4`), where a `pg-wrap[<stage>]:` line, when the argv starts with `pg-wrap`,
   names the failing layer. The adapter neither knows nor checks a prefix tool: the argv's first
-  element is part of the command (`INV-ROLE-4`).
+  element is part of the command (`INV-ROLE-4`). The one layer name the core reads is `flox`: a
+  stderr tail containing the exact string `pg-wrap[flox]` (the wrap entry exits with a dedicated
+  code that is not `9`, so the failure stays a handler error and never reads as busy) makes the core
+  count the failure under reason `flox-unavailable`, which `pg-router-flox-unavailable` pages
+  (critical) and `pg-router-failure-rate` excludes. The same marker contract is stated for the ccpool
+  adapter in `INV-CCH-34`.
 - **`INV-CMA-10`** <!-- uuid: 56b4b7b4-89ba-4916-9195-d9f9484bdbfb --> — **Each accepted dispatch records what it ran and how it ended.**
   The adapter **MUST** write one `dispatch_start` event-log record per accepted dispatch carrying the
   role, the item's id and type, the rendered argv, and the **names** of

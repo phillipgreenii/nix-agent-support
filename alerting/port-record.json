@@ -162,6 +162,7 @@
     "pg-conn-beads-bd-timeouts",
     "pg-conn-beads-write-timeout",
     "pg-gwm-reap-not-completing",
+    "pg-router-flox-unavailable",
     "pg-router-source-frontier-age"
   ],
   "retired": [

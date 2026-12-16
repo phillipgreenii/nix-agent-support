@@ -1324,6 +1324,38 @@ func TestOnHandlerFailure_TriagerFailuresAreBulkheaded(t *testing.T) {
 	}
 }
 
+// A handler error whose text carries the pg-wrap[flox] marker is counted under
+// reason=flox-unavailable, ahead of every other reason (a triager role's bulkhead
+// included), and an error without the marker keeps its old reason.
+func TestOnHandlerFailure_FloxMarkerMapsToFloxUnavailable(t *testing.T) {
+	h := newHarness(t)
+	floxErr := errors.New(`wireclient: role "repo-verify" exited 1: pg-wrap[flox]: flox activate failed (exit 77)`)
+	h.emitter.OnHandlerFailure("d1", "tick", "repo-verify", floxErr)
+	h.emitter.OnHandlerFailure("d2", "escalated.alpha", "alpha-escalation-triager", floxErr)
+	h.emitter.OnHandlerFailure("d3", "tick", "repo-verify", errors.New(`wireclient: role "repo-verify" exited 1: pg-wrap[git-auth]: no certificate`))
+
+	m := findMetric(t, h.collect(t), MetricFailures)
+	got := map[string]int64{}
+	for _, dp := range m.Data.(metricdata.Sum[int64]).DataPoints {
+		role, _ := dp.Attributes.Value("role")
+		reason, _ := dp.Attributes.Value("reason")
+		got[role.AsString()+"|"+reason.AsString()] += dp.Value
+	}
+	want := map[string]int64{
+		"repo-verify|flox-unavailable":              1,
+		"alpha-escalation-triager|flox-unavailable": 1,
+		"repo-verify|": 1,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("series = %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("series %q = %d, want %d (all: %v)", k, got[k], v, got)
+		}
+	}
+}
+
 func TestIsTriagerRole(t *testing.T) {
 	for role, want := range map[string]bool{
 		"alpha-escalation-triager": true,

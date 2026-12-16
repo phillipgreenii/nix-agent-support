@@ -129,6 +129,12 @@ const (
 	// ready (executor.ErrLaunchFailed). A pre-accept decline of kind fault; it
 	// mutates no bead, and the failure-rate alert counts it.
 	BusyReasonLaunchFailed = "launch-failed"
+	// BusyReasonFloxUnavailable: a launch failure whose captured pane tail names
+	// the pg-wrap flox layer (executor.ErrFloxUnavailable). A pre-accept decline
+	// of kind fault like launch-failed, but counted under its own reason: the
+	// failure-rate alert excludes it because pg-router-flox-unavailable pages it,
+	// critical, and the role progress rule still counts it as unsuccessful.
+	BusyReasonFloxUnavailable = "flox-unavailable"
 )
 
 // The decline kinds of the wire's decline body (schemas' handler.dispatch-reply
@@ -198,12 +204,13 @@ func BoundedTailDetail(text string) string {
 //
 //	busy:    at-capacity (usage-limit refusals map here, so a usage window never
 //	         pages), session-in-flight, command-busy
-//	fault:   capacity-unknown, pool-unreadable, low-disk, launch-failed
+//	fault:   capacity-unknown, pool-unreadable, low-disk, launch-failed, flox-unavailable
 //	neutral: origin-unavailable and the non-moot skipped-* outcomes (NeutralDecline);
 //	         a MOOT skipped-* outcome is not a decline at all (SkippedReply)
 //
-// Only launch-failed carries a detail: the redacted ccpool new error text, its
-// last bytes up to the schema bound (the stderr diagnosis is at the end).
+// Only launch-failed and flox-unavailable carry a detail: the redacted ccpool new
+// error text, its last bytes up to the schema bound (the stderr diagnosis is at
+// the end).
 func BusyDeclineFor(err error) (BusyDecline, bool) {
 	switch {
 	case errors.Is(err, executor.ErrPoolCapacityUnknown):
@@ -223,6 +230,13 @@ func BusyDeclineFor(err error) (BusyDecline, bool) {
 		return BusyDecline{Reason: BusyReasonSessionInFlight, Kind: DeclineKindBusy}, true
 	case errors.Is(err, executor.ErrPoolUnreadable):
 		return BusyDecline{Reason: BusyReasonPoolUnreadable, Kind: DeclineKindFault}, true
+	case errors.Is(err, executor.ErrFloxUnavailable):
+		d := BusyDecline{Reason: BusyReasonFloxUnavailable, Kind: DeclineKindFault}
+		var fe *executor.FloxUnavailableError
+		if errors.As(err, &fe) {
+			d.Detail = BoundedTailDetail(fe.Tail)
+		}
+		return d, true
 	case errors.Is(err, executor.ErrLaunchFailed):
 		d := BusyDecline{Reason: BusyReasonLaunchFailed, Kind: DeclineKindFault}
 		var lf *executor.LaunchFailedError
@@ -276,6 +290,11 @@ func EmitDispatchDecline(log *eventlog.Writer, role roles.Role, itemID string, d
 	evidence, signature := "", ""
 	if d.Reason == BusyReasonLaunchFailed {
 		evidence, signature = d.Detail, string(failsig.LaunchFailed)
+	}
+	if d.Reason == BusyReasonFloxUnavailable {
+		// Evidence only: the failure signature set is closed (pg-failsig), and the
+		// reason itself already names the cause.
+		evidence = d.Detail
 	}
 	level := "info"
 	if d.Kind == DeclineKindFault {

@@ -1,0 +1,123 @@
+# promtool unit tests for the pg-router-flox-unavailable alert: it fires on either clause (a flox_* resource held
+# above level 0 for 5 minutes, or a rising flox-unavailable failure counter), is critical, and stays quiet when
+# flox is healthy, for a resource that is not a flox_* one, and for failures of another reason. Run against the
+# real rule file ../rules.yaml by the alert contract check C8. Every series has a 30s interval and the rules
+# evaluate every minute.
+rule_files:
+  - ../rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: a flox resource held UNAVAILABLE (level 1) fires after for
+    interval: 30s
+    input_series:
+      - series: pg_router_resource_level{resource="flox_zr",job="pg-router"}
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-router-flox-unavailable
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: pg-router-flox-unavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-router-flox-unavailable
+            exp_annotations:
+              title: pg-router flox environment is unavailable (flox roles blocked)
+              summary: flox cannot activate the monorepo environment, so every pg-router role that needs flox is held
+              description: 'Either pg_router_resource_level for a flox_* resource has stayed above 0 for over 5 minutes (the flox-sensor probe `flox -q activate -d <dir> -- /usr/bin/true` fails or times out, so the resource is UNAVAILABLE and every role that requires it is held), or pg_router_failures_total{reason="flox-unavailable"} rose in the last 10 minutes (a session or command whose wrap layer failed with the marker pg-wrap[flox]). Not having flox is not an acceptable resting state (operator ruling, 2026-12-15): this is critical. Run `flox activate -d <dir>` interactively in the directory the flox_* resource watches (see pg-router level list) and read the error; fix flox, then check pg-router level list reads AVAILABLE. This rule is the only page for the cause: pg-router-failure-rate excludes reason=flox-unavailable.'
+              runbook_id: pg-router/flox-unavailable
+              sleep_class: event
+  - name: a flox resource that recovers to AVAILABLE (level 0) stops firing
+    interval: 30s
+    input_series:
+      - series: pg_router_resource_level{resource="flox_zr",job="pg-router"}
+        values: "1x40 0x260"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: pg-router-flox-unavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-router-flox-unavailable
+            exp_annotations:
+              title: pg-router flox environment is unavailable (flox roles blocked)
+              summary: flox cannot activate the monorepo environment, so every pg-router role that needs flox is held
+              description: 'Either pg_router_resource_level for a flox_* resource has stayed above 0 for over 5 minutes (the flox-sensor probe `flox -q activate -d <dir> -- /usr/bin/true` fails or times out, so the resource is UNAVAILABLE and every role that requires it is held), or pg_router_failures_total{reason="flox-unavailable"} rose in the last 10 minutes (a session or command whose wrap layer failed with the marker pg-wrap[flox]). Not having flox is not an acceptable resting state (operator ruling, 2026-12-15): this is critical. Run `flox activate -d <dir>` interactively in the directory the flox_* resource watches (see pg-router level list) and read the error; fix flox, then check pg-router level list reads AVAILABLE. This rule is the only page for the cause: pg-router-failure-rate excludes reason=flox-unavailable.'
+              runbook_id: pg-router/flox-unavailable
+              sleep_class: event
+      - eval_time: 60m
+        alertname: pg-router-flox-unavailable
+        exp_alerts: []
+  - name: a rising flox-unavailable failure counter fires even when the resource reads AVAILABLE
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="flox-unavailable",role="worker",job="pg-router"}
+        values: "0+1x300"
+      - series: pg_router_resource_level{resource="flox_zr",job="pg-router"}
+        values: "0x300"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: pg-router-flox-unavailable
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: pg-router-flox-unavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-router-flox-unavailable
+            exp_annotations:
+              title: pg-router flox environment is unavailable (flox roles blocked)
+              summary: flox cannot activate the monorepo environment, so every pg-router role that needs flox is held
+              description: 'Either pg_router_resource_level for a flox_* resource has stayed above 0 for over 5 minutes (the flox-sensor probe `flox -q activate -d <dir> -- /usr/bin/true` fails or times out, so the resource is UNAVAILABLE and every role that requires it is held), or pg_router_failures_total{reason="flox-unavailable"} rose in the last 10 minutes (a session or command whose wrap layer failed with the marker pg-wrap[flox]). Not having flox is not an acceptable resting state (operator ruling, 2026-12-15): this is critical. Run `flox activate -d <dir>` interactively in the directory the flox_* resource watches (see pg-router level list) and read the error; fix flox, then check pg-router level list reads AVAILABLE. This rule is the only page for the cause: pg-router-failure-rate excludes reason=flox-unavailable.'
+              runbook_id: pg-router/flox-unavailable
+              sleep_class: event
+  - name: negative, a healthy flox resource and a flat counter stay quiet
+    interval: 30s
+    input_series:
+      - series: pg_router_resource_level{resource="flox_zr",job="pg-router"}
+        values: "0x300"
+      - series: pg_router_failures_total{class="declined",reason="flox-unavailable",role="worker",job="pg-router"}
+        values: "5x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-flox-unavailable
+        exp_alerts: []
+  - name: negative, another resource held and another failure reason do not fire it
+    interval: 30s
+    input_series:
+      - series: pg_router_resource_level{resource="network_zr",job="pg-router"}
+        values: "1x300"
+      - series: pg_router_failures_total{class="declined",reason="launch-failed",role="worker",job="pg-router"}
+        values: "0+1x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-flox-unavailable
+        exp_alerts: []
+  - name: a flox-unavailable failure is not paged by pg-router-failure-rate
+    interval: 30s
+    input_series:
+      - series: pg_router_failures_total{class="declined",reason="flox-unavailable",role="worker",job="pg-router"}
+        values: "0+1x300"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-failure-rate
+        exp_alerts: []
+  - name: an 8-minute sample gap (maintenance sleep) does not resolve a hold, which still fires after it
+    interval: 1m
+    input_series:
+      - series: pg_router_resource_level{resource="flox_zr",job="pg-router"}
+        values: "1x20 _x8 1x100"
+    alert_rule_test:
+      - eval_time: 32m
+        alertname: pg-router-flox-unavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              rule_uid: pg-router-flox-unavailable
+            exp_annotations:
+              title: pg-router flox environment is unavailable (flox roles blocked)
+              summary: flox cannot activate the monorepo environment, so every pg-router role that needs flox is held
+              description: 'Either pg_router_resource_level for a flox_* resource has stayed above 0 for over 5 minutes (the flox-sensor probe `flox -q activate -d <dir> -- /usr/bin/true` fails or times out, so the resource is UNAVAILABLE and every role that requires it is held), or pg_router_failures_total{reason="flox-unavailable"} rose in the last 10 minutes (a session or command whose wrap layer failed with the marker pg-wrap[flox]). Not having flox is not an acceptable resting state (operator ruling, 2026-12-15): this is critical. Run `flox activate -d <dir>` interactively in the directory the flox_* resource watches (see pg-router level list) and read the error; fix flox, then check pg-router level list reads AVAILABLE. This rule is the only page for the cause: pg-router-failure-rate excludes reason=flox-unavailable.'
+              runbook_id: pg-router/flox-unavailable
+              sleep_class: event

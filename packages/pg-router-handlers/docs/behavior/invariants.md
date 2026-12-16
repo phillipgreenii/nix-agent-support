@@ -1229,6 +1229,20 @@ changes a core gate or `INV-LIFE-2`.
     counted as a fault.
   - **Not covered.** A non-low-disk isolation failure happens before any session exists and is not
     this decline (`INV-CCH-8`).
+  - **A flox activation failure is its own reason.** When the failure text, the captured pane tail
+    included, contains the marker `pg-wrap[flox]`, the handler MUST reply with the same pre-accept
+    decline, kind `fault`, but with reason `flox-unavailable` instead of `launch-failed`, and the
+    same redacted evidence as `detail`; the purge, the worktree reclaim and the no-bead-write rules
+    above apply unchanged. The marker contract: the string is exactly `pg-wrap[flox]`; the wrap
+    entry's flox layer MUST print a line starting `pg-wrap[flox]:` to stderr and MUST exit with a
+    dedicated code that is not `9` (a prefix tool that exits `9` reads as busy, `INV-CMA-9`); the
+    core matches the same text in a handler error (`metrics.FloxUnavailableMarker`), and a test pins
+    the two copies together. The reason is counted, not routine: `pg-router-flox-unavailable` pages
+    it (critical), the role's progress counts it as unsuccessful, and `pg-router-failure-rate`
+    excludes it so it pages once. A role that declares the flox requirement is held, not re-offered
+    on every poll, while the `flox_*` resource reads `UNAVAILABLE`, and resumes when the resource
+    reads `AVAILABLE` (the resource is measured by the `flox-sensor` subcommand of
+    `pg-router-sensors`).
   - **No per-bead brake.** The handler MUST NOT stamp a bead `pool-launch-fail`, MUST NOT add `human`
     on a second failed launch, and MUST NOT remove a `pool-launch-fail` label after a good launch;
     that escalation is retired. A `pool-launch-fail` label an earlier handler left on a bead is
