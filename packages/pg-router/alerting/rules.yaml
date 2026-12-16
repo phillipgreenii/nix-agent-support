@@ -392,7 +392,7 @@ groups:
           runbook_id: pg-router/ccpool-no-launch-while-queued
           sleep_class: staleness
       - alert: pg-router-listener-oldest-pending
-        expr: (((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))) unless on(role) (sum by (role) (increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 0
+        expr: ((((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) unless on(role) (sum by (role) (increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 0
         for: 30m
         labels:
           rule_uid: pg-router-listener-oldest-pending

@@ -54,6 +54,7 @@ groups:
           severity: critical
         annotations:
           summary: "Hermes's Matrix adapter hit a permanent auth error and stopped syncing: the bot is deaf"
+          sleep_class: event
           description: 'Hermes logged "Matrix: permanent auth error, stopping sync" in its errors.log in the last hour. The adapter''s sync loop has ended, so Hermes reads no Matrix message until the gateway restarts, while the platform may still report up. The bot''s access token was rejected: run `hermes-matrix-init` as the operator to mint a fresh token, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway). Inspect with {service_name="hermes-errors"} |= "Matrix: permanent auth error".'
         data:
           - refId: A
@@ -94,6 +95,7 @@ groups:
           severity: warning
         annotations:
           summary: "The Hermes Matrix channel is down or missing for over 10 minutes while the gateway is up"
+          sleep_class: staleness
           description: 'hermes_platform_up{hermes_platform="matrix"} (OTLP gauge hermes.platform.up) has been 0, or has gone missing while the gateway reports up and the host is awake, for over 10 minutes: the Matrix adapter failed to connect at startup (an auth failure) or never started (a missing token file or room, so the gateway came up without Matrix). Run `hermes-matrix-init --status` as the operator to see which of the token, device and room is wrong, fix it with `hermes-matrix-init`, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway) and read errors.log and agent.log under HERMES_HOME/logs.'
         data:
           - refId: A
@@ -134,6 +136,7 @@ groups:
           severity: warning
         annotations:
           summary: "The last apply-triggered Matrix/Hermes init run finished incomplete"
+          sleep_class: persistent
           description: 'The most recent RESULT line of the apply-triggered init (matrix-init-apply.log, service hermes-matrix-init-apply) says incomplete=1, so a Matrix account, the bot token, the room or a membership is missing, or Conduit was not answering when the apply ran. The init runs only on an apply that changed its inputs, so there is no periodic line: this rule reads the LAST result over 7 days and keeps firing until a later run logs incomplete=0. Run `hermes-matrix-init --check` as the operator to see why (exit 3 lists each reason, exit 4 means the homeserver is not answering), repair with `hermes-matrix-init`, then run `pn workspace apply` so a later run logs incomplete=0. Runbook: "When Matrix or Hermes breaks" in the Hermes README.'
           runbook_id: hermes/matrix-init-incomplete
         data:

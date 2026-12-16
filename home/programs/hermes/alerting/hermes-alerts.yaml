@@ -44,6 +44,7 @@ groups:
           severity: critical
         annotations:
           summary: "The Hermes gateway reports itself down, or has stopped reporting, for over 5 minutes"
+          sleep_class: staleness
           description: "hermes_gateway_up (OTLP gauge hermes.gateway.up) has been 0, or has gone missing while the host is awake, for over 5 minutes: the gateway process is down, wedged or cannot reach the local collector. Check the com.phillipg.hermes-gateway launchd job (launchctl list) and the last lines of the launchd log directory under hermes-launchd in the state directory, and read agent.log and errors.log under HERMES_HOME/logs. The agent restarts it on exit; a loop here means a startup failure."
         data:
           - refId: A
@@ -84,6 +85,7 @@ groups:
           severity: critical
         annotations:
           summary: "The Hermes cron scheduler has not ticked for over 5 minutes"
+          sleep_class: staleness
           description: "hermes_cron_scheduler_heartbeat_age_seconds (OTLP gauge hermes.cron.scheduler.heartbeat_age_seconds) has been above 300 seconds for over 5 minutes while the gateway is reporting: the ticker thread is stuck or dead, so no scheduled job runs (the wake-gated checks included). The scheduler ticks about once a minute. Restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway, as the operator) and read errors.log under HERMES_HOME/logs."
         data:
           - refId: A
@@ -124,6 +126,7 @@ groups:
           severity: warning
         annotations:
           summary: "At least one Hermes cron job has been overdue for over 10 minutes"
+          sleep_class: staleness
           description: "hermes_cron_jobs_overdue (OTLP gauge hermes.cron.jobs.overdue) has been above 0 for over 10 minutes while the gateway is reporting: an enabled job is past its next run time plus its grace period, so a scheduled check did not run. Run `hermes cron list` as the user Hermes runs as to see which job, and read errors.log under HERMES_HOME/logs."
         data:
           - refId: A
@@ -171,6 +174,7 @@ groups:
           severity: critical
         annotations:
           summary: "Hermes cannot reach its model: the Claude login it runs under has lapsed"
+          sleep_class: event
           description: 'Hermes logged ClaudeCodeLoggedOut (the Claude Code login has no usable credentials) in its errors.log in the last 10 minutes, sustained for 2 minutes. Every Hermes turn fails while this lasts, so Hermes cannot tell the operator itself and no decision record is written. Run `claude auth login` as the user Hermes runs as (with the same CLAUDE_CONFIG_DIR the gateway agent is configured with), then confirm with a message to Hermes. Inspect with {service_name="hermes-errors"} |~ "ClaudeCodeLoggedOut".'
         data:
           - refId: A

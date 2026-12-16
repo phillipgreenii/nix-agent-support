@@ -59,9 +59,11 @@ func TestListenerOldestPendingOverridesPinned(t *testing.T) {
 	}
 	want := fmt.Sprintf(`max by (role) (pg_router_listener_oldest_pending_age_seconds{role!~%q}) > %d`, strings.Join(excluded, "|"), l.DefaultThresholdSeconds)
 	want = strings.Replace(want, `role!~"repo-verify"`, `role!="repo-verify"`, 1) + clauses
-	// Each `or` arm carries the 1h self-scrape gate (G60): a wall-clock age grows through a sleep.
+	// The `or` of the arms carries the 1h self-scrape gate (G60) once, on the left of the
+	// exemption's `unless`: a wall-clock age grows through a sleep.
 	const gate = ` and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)`
-	want = "(" + strings.Replace(want, " or ", gate+") or (", 1) + gate + ")"
+	want = "(" + strings.Replace(want, " or ", ") or (", 1) + ")"
+	want = "(" + want + ")" + gate
 	// A role held by an unmet level requirement keeps its pending event by design.
 	want = "(" + want + ") unless on(role) " + issueDeciderHoldExemption
 	if got := ruleExpr(t, ruleBlock(t, "pg-router-listener-oldest-pending")); got != want {
@@ -76,7 +78,7 @@ func TestListenerOldestPendingOverridesPinned(t *testing.T) {
 // fields promtool cannot run. The derivation of 14400 is in the alerts.yaml comment above
 // the rule. Raise it there and here together. The per-listener pending count gauge has no
 // alert by operator ruling (Phillip, 2026-11-02).
-const wantListenerOldestPendingExpr = `((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000 and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60))) unless on(role) ` + issueDeciderHoldExemption
+const wantListenerOldestPendingExpr = `(((max by (role) (pg_router_listener_oldest_pending_age_seconds{role!="repo-verify"}) > 14400) or (max by (role) (pg_router_listener_oldest_pending_age_seconds{role="repo-verify"}) > 36000)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) unless on(role) ` + issueDeciderHoldExemption
 
 // issueDeciderHoldExemption drops the issue-decider series while the role accrued
 // requirement-blocked seconds in the last 30 minutes: a held listener keeps its
