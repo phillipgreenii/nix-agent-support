@@ -240,3 +240,22 @@ func TestShowOfAMissingIdIsErrNotFound(t *testing.T) {
 		t.Fatalf("a bd failure reads as %v", err)
 	}
 }
+
+func TestUpdateCarriesLabelsBodyFileAndDeferAsFlags(t *testing.T) {
+	f := cmdruntest.New(t)
+	f.On(cmdruntest.MatchName("bd")).Return(cmdruntest.Out("{}"))
+	c := Client{Run: f.Runner(), Actor: "me"}
+	err := c.Update(context.Background(), "x-1", UpdateArgs{
+		AddLabels: []string{"a"}, RemoveLabels: []string{"b", "c"}, BodyFile: "/tmp/body", Defer: "2026-12-17T08:00:00Z",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"update", "x-1", "--add-label", "a", "--remove-label", "b", "--remove-label", "c",
+		"--body-file", "/tmp/body", "--defer", "2026-12-17T08:00:00Z", "--actor", "me", "--json",
+	}
+	if got := f.Calls()[0].Args; !slices.Equal(got, want) {
+		t.Fatalf("argv\n%v\nwant\n%v", got, want)
+	}
+}

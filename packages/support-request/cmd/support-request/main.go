@@ -165,6 +165,8 @@ func newRootCmd(ctx context.Context, a *app) *cobra.Command {
 		newFileCmd(ctx, a, g), newReleaseCmd(ctx, a, g),
 		newListCmd(ctx, a, g), newPendingCmd(ctx, a, g), newBlocksCmd(ctx, a, g),
 		newOpenCmd(ctx, a, g), newFoldCmd(ctx, a, g),
+		newRespondCmd(ctx, a, g), newDeclineCmd(ctx, a, g), newAskContextCmd(ctx, a, g),
+		newHandUpCmd(ctx, a, g), newSendBackCmd(ctx, a, g), newNotNowCmd(ctx, a, g),
 	)
 	return root
 }

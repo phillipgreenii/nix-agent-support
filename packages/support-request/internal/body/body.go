@@ -154,3 +154,16 @@ var sendBackLine = regexp.MustCompile(`(?m)^## Added \d{4}-\d{2}-\d{2} by [^\n]+
 // HasSendBack reports whether desc holds a section the send-back verb wrote: a
 // line of the appended-section form whose heading word is send-back.
 func HasSendBack(desc string) bool { return sendBackLine.MatchString(desc) }
+
+var appendedHeading = regexp.MustCompile(`(?m)^## Added \d{4}-\d{2}-\d{2} by ([^\n]+): (\S+)$`)
+
+// LastAppended reads the last appended section of desc: who wrote it, its
+// heading word and its text (trimmed). ok is false when desc holds none.
+func LastAppended(desc string) (who, heading, text string, ok bool) {
+	locs := appendedHeading.FindAllStringSubmatchIndex(desc, -1)
+	if len(locs) == 0 {
+		return "", "", "", false
+	}
+	l := locs[len(locs)-1]
+	return desc[l[2]:l[3]], desc[l[4]:l[5]], strings.TrimSpace(desc[l[1]:]), true
+}

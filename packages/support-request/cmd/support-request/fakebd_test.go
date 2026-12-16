@@ -28,6 +28,7 @@ type fakeIssue struct {
 	Labels      []string       `json:"labels"`
 	Metadata    map[string]any `json:"metadata"`
 	CloseReason string         `json:"close_reason"`
+	DeferUntil  string         `json:"defer_until,omitempty"`
 }
 
 // fakeBD stands in for the machine's bd: it keeps beads and blocks edges in
@@ -47,7 +48,13 @@ type fakeBD struct {
 	skipEdge      bool   // create does not write the blocks edge
 	failUpdate    bool
 	guardMismatch bool
-	clobberFold   int // the next n writes of folded_requests are replaced by another writer's value
+	dropDefer     bool
+	dropMeta      bool // update ignores --set-metadata (a read-back that disagrees)
+	h2hMissing    bool // hand-to-human is not on PATH
+	h2hNoHuman    bool // hand-to-human runs but does not leave the human label
+	h2h           []cmdrun.Call
+	bodies        []string // the --body-file text of each update, read when it ran
+	clobberFold   int      // the next n writes of folded_requests are replaced by another writer's value
 
 	creates []createRecord
 	updates []string // "id: args" of each update
@@ -101,6 +108,9 @@ func flagVal(args []string, name string) (string, bool) {
 
 func (b *fakeBD) respond(c cmdrun.Call) cmdrun.Result {
 	b.calls = append(b.calls, c)
+	if c.Name == "hand-to-human" {
+		return b.handToHuman(c)
+	}
 	args := c.Args
 	if len(args) >= 2 && args[0] == "-C" {
 		args = args[2:]
@@ -244,7 +254,24 @@ func (b *fakeBD) update(args []string) cmdrun.Result {
 		i.Assignee = a
 	}
 	for k, a := range args {
-		if a == "--set-metadata" {
+		switch a {
+		case "--add-label":
+			i.Labels = append(i.Labels, args[k+1])
+		case "--remove-label":
+			i.Labels = slices.DeleteFunc(i.Labels, func(l string) bool { return l == args[k+1] })
+		case "--body-file":
+			raw, err := os.ReadFile(args[k+1])
+			if err != nil {
+				b.t.Errorf("bd update was given a body file that cannot be read: %v", err)
+			}
+			i.Description = string(raw)
+			b.bodies = append(b.bodies, string(raw))
+		case "--defer":
+			if !b.dropDefer {
+				i.DeferUntil = args[k+1]
+			}
+		}
+		if a == "--set-metadata" && !b.dropMeta {
 			kv := strings.SplitN(args[k+1], "=", 2)
 			i.Metadata[kv[0]] = kv[1]
 			if kv[0] == "folded_requests" && b.clobberFold > 0 {
@@ -334,4 +361,25 @@ func (b *fakeBD) query(args []string) cmdrun.Result {
 		rows = append(rows, i)
 	}
 	return b.ok(rows)
+}
+
+// handToHuman stands in for the hand-to-human command: it adds human and
+// attention, removes escalated and each --also-remove, and records the call.
+func (b *fakeBD) handToHuman(c cmdrun.Call) cmdrun.Result {
+	b.h2h = append(b.h2h, c)
+	if b.h2hMissing {
+		return cmdrun.Result{Code: -1, StartErr: fmt.Errorf("exec: \"hand-to-human\": executable file not found in $PATH")}
+	}
+	i := b.issues[c.Args[0]]
+	remove := []string{"escalated"}
+	for k, a := range c.Args {
+		if a == "--also-remove" {
+			remove = append(remove, c.Args[k+1])
+		}
+	}
+	i.Labels = slices.DeleteFunc(i.Labels, func(l string) bool { return slices.Contains(remove, l) })
+	if !b.h2hNoHuman {
+		i.Labels = append(i.Labels, "human", "attention")
+	}
+	return cmdruntest.Out("")
 }

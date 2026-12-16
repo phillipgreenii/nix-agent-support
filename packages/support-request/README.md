@@ -8,15 +8,24 @@ before a bead of its own can finish. A request is joined to each bead it blocks 
 
 ## Verbs in this module
 
-| Verb      | What it does                                                                                   |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| `file`    | One `bd create` joined to the blocked bead, a read-back, and a rollback of the stop on failure |
-| `release` | One guarded `bd update` that hands a bead back once it has an open blocker                     |
-| `list`    | The support-request blockers of a bead, open and closed (`--status`, `--filed-by`)             |
-| `pending` | The closed, not-withdrawn responses of a bead that are not yet in its `folded_requests`        |
-| `blocks`  | The beads a request blocks                                                                     |
-| `open`    | Every open request, or those waiting on one rung (`--rung`)                                    |
-| `fold`    | Adds a request to the bead's `folded_requests` (that key only; read back, repeated once)       |
+| Verb          | What it does                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `file`        | One `bd create` joined to the blocked bead, a read-back, and a rollback of the stop on failure              |
+| `release`     | One guarded `bd update` that hands a bead back once it has an open blocker                                  |
+| `list`        | The support-request blockers of a bead, open and closed (`--status`, `--filed-by`)                          |
+| `pending`     | The closed, not-withdrawn responses of a bead that are not yet in its `folded_requests`                     |
+| `blocks`      | The beads a request blocks                                                                                  |
+| `open`        | Every open request, or those waiting on one rung (`--rung`)                                                 |
+| `fold`        | Adds a request to the bead's `folded_requests` (that key only; read back, repeated once)                    |
+| `respond`     | Writes `resolution` and `responder` in one update, reads them back, then closes with the response           |
+| `decline`     | Operator only: the same writes as `respond`, with resolution `declined`                                     |
+| `ask-context` | Files a question that blocks the request (one create, rung `none` by default)                               |
+| `hand-up`     | `--from agent`: one update adding `escalated`; `--from triager`: findings, `hand-to-human`, label read-back |
+| `send-back`   | Appends a note and removes `escalated`, `human` and `attention` in one update                               |
+| `not-now`     | Defers a request until a future RFC 3339 UTC time and reads `defer_until` back                              |
+
+Each responder verb refuses a closed request (`reason=already-closed`) and writes nothing. `respond`
+and `decline` also refuse while a context request that blocks the request is open.
 
 Every verb checks its arguments, then that the `support-request` type is registered in the tracker
 (`outcome=unregistered`, exit 6, with the runbook path), before any other `bd` call.
@@ -37,6 +46,7 @@ from stdin with `-`.
   to every list query, and removes `BEADS_DIR` from the child's environment when `--bd-dir` is set.
 - `internal/body/` owns the layout of a request's description.
 - `internal/filing/` holds `File`, `Release` and the rollback routine.
+- `internal/respond/` holds the responder verbs' writes and their order.
 - `internal/fold/` decides which responses wait to be folded and reads `folded_requests` in both
   stored forms; `testdata/fold-cases.json` is the case table its tests iterate (at least twelve cases).
 - `internal/line/` builds the first line and the JSON object.

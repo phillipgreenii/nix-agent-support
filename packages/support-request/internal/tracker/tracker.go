@@ -335,6 +335,13 @@ type UpdateArgs struct {
 	// unassigned bead).
 	IfAssignee  *string
 	SetMetadata [][2]string
+	// AddLabels and RemoveLabels add one --add-label or --remove-label each.
+	AddLabels    []string
+	RemoveLabels []string
+	// BodyFile, when set, replaces the description with the file's text.
+	BodyFile string
+	// Defer, when set, hides the bead until that RFC 3339 time (--defer).
+	Defer string
 }
 
 // Update runs ONE bd update of id. A guard mismatch is ErrPrecondition.
@@ -351,6 +358,18 @@ func (c Client) Update(ctx context.Context, id string, a UpdateArgs) error {
 	}
 	for _, kv := range a.SetMetadata {
 		args = append(args, "--set-metadata", kv[0]+"="+kv[1])
+	}
+	for _, l := range a.AddLabels {
+		args = append(args, "--add-label", l)
+	}
+	for _, l := range a.RemoveLabels {
+		args = append(args, "--remove-label", l)
+	}
+	if a.BodyFile != "" {
+		args = append(args, "--body-file", a.BodyFile)
+	}
+	if a.Defer != "" {
+		args = append(args, "--defer", a.Defer)
 	}
 	args = append(args, "--actor", c.Actor, "--json")
 	_, err := c.exec(ctx, "bd update "+id, nil, args...)

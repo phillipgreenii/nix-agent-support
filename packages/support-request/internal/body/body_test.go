@@ -129,3 +129,16 @@ func TestHasSendBackIgnoresTheWordInsideText(t *testing.T) {
 		t.Fatal("prose or another heading word counted as a send-back")
 	}
 }
+
+func TestLastAppendedReadsTheLastSectionOnly(t *testing.T) {
+	now := time.Date(2026, 12, 16, 1, 0, 0, 0, time.UTC)
+	d := Append("## Ask\n\nq\n", "triager", "findings", "first\n", now)
+	d = Append(d, "operator", "send-back", "second\nline\n", now)
+	who, heading, text, ok := LastAppended(d)
+	if !ok || who != "operator" || heading != "send-back" || text != "second\nline" {
+		t.Fatalf("got %q %q %q %v", who, heading, text, ok)
+	}
+	if _, _, _, ok := LastAppended("## Ask\n\nq\n"); ok {
+		t.Fatal("a body with no appended section reported one")
+	}
+}
