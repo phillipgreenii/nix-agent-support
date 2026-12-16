@@ -126,6 +126,11 @@ type Link struct {
 	// entity has no stored row or its snapshot carries no priority.
 	Priority string   `json:"priority,omitempty"`
 	Origins  []Origin `json:"origins"`
+	// Known is true when the linked entity has a stored row and false when it
+	// has none (an issue key never hydrated, a bead's source naming a matter
+	// that does not exist). It is always present: an additive extension of
+	// pg-desk.view/v1.
+	Known bool `json:"known"`
 }
 
 // Origin is one way a link was discovered.

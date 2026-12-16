@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"text/tabwriter"
 	"time"
+	"unicode/utf8"
 
 	"github.com/phillipgreenii/x/exitcode"
 	"github.com/spf13/cobra"
@@ -63,12 +63,16 @@ metadata and typed links to the pull requests, issues and threads of the work.
 pg-desk owns it: only these verbs and import change one.
 
 A matter is named as 17, matter:17 or MATTER:17. Every verb takes --json (or
-PG_DESK_OUTPUT=json) and answers with the matter's pg-desk.matter/v1 document;
-a writing verb adds changes[], one {ref, result} per ref or field it named.
-Adding what is already there reports already_present and exits 0; a closed
-matter refuses every write but reopen.
+PG_DESK_OUTPUT=json); show and every writing verb answer with the matter's
+pg-desk.matter/v1 document, and a writing verb adds changes[], one {ref,
+result} per ref or field it named. Adding what is already there reports
+already_present and exits 0; a closed matter refuses every write but reopen.
+show, list and history read the store offline and write nothing.
 
 Verbs:
+  show      read a matter: its members, related items and the matters around it
+  list      list matters, or find the matters an item is in
+  history   a matter's change records, newest first
   create    a new matter
   update    change the title, description, tags, parent or external refs
   add       include pull requests, issues or threads
@@ -81,6 +85,8 @@ Verbs:
 ` + matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		Example: `  pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123
   pg-desk matter add 17 thread:C1/1.5
+  pg-desk matter show 17
+  pg-desk matter list --member pr:123
   pg-desk matter relate 17 4
   pg-desk matter close 17 --reason shipped`,
 		Args:          matterUsageArgs(cobra.NoArgs),
@@ -89,6 +95,9 @@ Verbs:
 		RunE:          func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 	}
 	g.AddCommand(
+		newMatterShowCmd(),
+		newMatterListCmd(),
+		newMatterHistoryCmd(),
 		newMatterCreateCmd(),
 		newMatterUpdateCmd(),
 		newMatterAddCmd(),
@@ -441,7 +450,16 @@ func matterRefText(id int64, title string) string {
 	return fmt.Sprintf("%s %q", matter.ID(id).Ref(), title)
 }
 
-// renderMatterText writes the human form of a matter document.
+// matterClock is the clock the human form measures a member's age from;
+// tests replace it.
+var matterClock = time.Now
+
+// renderMatterText writes the human form of a matter document, as the sketch
+// in matter.md, "Reading a matter", lays it out: the matter's line, its
+// description, the matters around it, one row per member (type, id, title,
+// state, age of its snapshot, how it is a member) and per related item, the
+// external refs and the members not stored. A writing verb adds its
+// changes.
 func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 	var b strings.Builder
 	m := v.Matter
@@ -477,18 +495,23 @@ func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 		b.WriteString(strings.Join(around, "   ") + "\n")
 	}
 	fmt.Fprintf(&b, "members: %d direct, %d reached\n", v.Counts.Direct, v.Counts.Reached)
-	tw := tabwriter.NewWriter(&b, 0, 2, 2, ' ', 0)
+	now := matterClock()
+	var rows, related []matterRow
 	for _, mem := range v.Members {
-		fmt.Fprintf(tw, "  %s\t%s\t%s\t%s\t%s\n", mem.Type, mem.ID, mem.Title, orDash(mem.State), viaText(mem.Via, "direct"))
+		rows = append(rows, matterRow{mem.Type, mem.ID, orDash(mem.Title), orDash(mem.State), memberAge(mem.SnapshotAt, now), memberHow(mem)})
 	}
-	_ = tw.Flush()
-	if len(v.RelatedItems) > 0 {
+	for _, it := range v.RelatedItems {
+		related = append(related, matterRow{it.Type, it.ID, orDash(it.Title), orDash(it.State), "", relatedHow(it.Via)})
+	}
+	widths := matterRowWidths(append(append([]matterRow{}, rows...), related...))
+	for _, r := range rows {
+		b.WriteString(r.format(widths))
+	}
+	if len(related) > 0 {
 		b.WriteString("related (not members):\n")
-		tw = tabwriter.NewWriter(&b, 0, 2, 2, ' ', 0)
-		for _, it := range v.RelatedItems {
-			fmt.Fprintf(tw, "  %s\t%s\t%s\t%s\t%s\n", it.Type, it.ID, it.Title, orDash(it.State), viaText(it.Via, ""))
+		for _, r := range related {
+			b.WriteString(r.format(widths))
 		}
-		_ = tw.Flush()
 	}
 	for _, r := range m.ExternalRefs {
 		if r.Label != "" {
@@ -511,18 +534,80 @@ func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 	return err
 }
 
+// matterRow is one member or related-item row of the human form.
+type matterRow struct{ typ, id, title, state, age, how string }
+
+// matterRowWidths are the widths of the id, title, state and age columns,
+// shared by the member and related-item rows so the two tables align.
+func matterRowWidths(rows []matterRow) [4]int {
+	var w [4]int
+	for _, r := range rows {
+		for i, s := range []string{r.id, r.title, r.state, r.age} {
+			w[i] = max(w[i], utf8.RuneCountInString(s))
+		}
+	}
+	return w
+}
+
+// format lays a row out: the type in six columns and one space, then the id,
+// title, state and age columns padded to their widths and two spaces apart,
+// then how the entity is a member or related.
+func (r matterRow) format(w [4]int) string {
+	pad := func(s string, n int) string { return s + strings.Repeat(" ", n-utf8.RuneCountInString(s)) }
+	return fmt.Sprintf("  %-6s %s  %s  %s  %s  %s\n", r.typ, pad(r.id, w[0]), pad(r.title, w[1]), pad(r.state, w[2]), pad(r.age, w[3]), r.how)
+}
+
+// memberAge is the age of a member's snapshot at now: minutes under an hour,
+// hours under a day, else days; "-" when it is not stored.
+func memberAge(snapshotAt string, now time.Time) string {
+	t, err := time.Parse(time.RFC3339, snapshotAt)
+	if err != nil {
+		return "-"
+	}
+	d := max(now.Sub(t), 0)
+	switch {
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d/time.Minute))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh", int(d/time.Hour))
+	}
+	return fmt.Sprintf("%dd", int(d/(24*time.Hour)))
+}
+
+// memberHow is "direct" (", truncated" for a hub) or the link that reached
+// the member: via <type> <id> (<relation>).
+func memberHow(m deskapi.Member) string {
+	if m.Via == nil {
+		if m.Truncated {
+			return "direct, truncated"
+		}
+		return "direct"
+	}
+	typ, id, _ := strings.Cut(m.Via.From, ":")
+	return fmt.Sprintf("via %s %s (%s)", typ, id, m.Via.Relation)
+}
+
+// relatedHow says how an item relates to the direct member its via names.
+func relatedHow(v *deskapi.Via) string {
+	if v == nil {
+		return ""
+	}
+	_, id, _ := strings.Cut(v.From, ":")
+	switch v.Relation {
+	case "depends_on":
+		return id + " depends on it"
+	case "blocks":
+		return "it blocks " + id
+	case "parent":
+		return "parent of " + id
+	}
+	return fmt.Sprintf("%s (%s)", id, v.Relation)
+}
+
 func matterRefList(refs []deskapi.MatterRef) string {
 	out := make([]string, 0, len(refs))
 	for _, r := range refs {
 		out = append(out, matterRefText(r.ID, r.Title))
 	}
 	return strings.Join(out, ", ")
-}
-
-func viaText(v *deskapi.Via, direct string) string {
-	if v == nil {
-		return direct
-	}
-	typ, id, _ := strings.Cut(v.From, ":")
-	return fmt.Sprintf("via %s %s (%s)", typ, id, v.Relation)
 }

@@ -1,0 +1,152 @@
+{
+  "contract": "pg-desk.matter/v1",
+  "verb": "show",
+  "version": 1,
+  "matter": {
+    "id": 17,
+    "ref": "matter:17",
+    "title": "Retry flaky client calls",
+    "description": "Client retries on 503 are missing; see the incident thread.",
+    "status": "open",
+    "tags": ["client", "reliability"],
+    "external_refs": [
+      {
+        "url": "https://example.com/design/retries",
+        "label": "retry design"
+      }
+    ],
+    "created_at": "2026-12-01T10:00:00Z",
+    "created_by": "example-actor"
+  },
+  "parent": {
+    "id": 4,
+    "ref": "matter:4",
+    "title": "API reliability",
+    "status": "open",
+    "tags": []
+  },
+  "children": [
+    {
+      "id": 21,
+      "ref": "matter:21",
+      "title": "Retry config flag",
+      "status": "open",
+      "tags": ["client"]
+    }
+  ],
+  "related": [],
+  "members": [
+    {
+      "type": "pr",
+      "id": "acme/api#123",
+      "title": "Add retry to client",
+      "state": "open",
+      "url": "https://example.com/acme/api/pull/123",
+      "snapshot_at": "2026-12-16T08:00:00Z",
+      "stale": false,
+      "known": true,
+      "truncated": false,
+      "via": null
+    },
+    {
+      "type": "issue",
+      "id": "ABC-9",
+      "title": "Client retry policy",
+      "state": "open",
+      "url": "https://example.com/browse/ABC-9",
+      "snapshot_at": "2026-12-15T10:00:00Z",
+      "stale": false,
+      "known": true,
+      "truncated": true,
+      "via": null
+    },
+    {
+      "type": "issue",
+      "id": "ABC-77",
+      "title": "",
+      "state": "",
+      "url": "https://example.com/browse/ABC-77",
+      "snapshot_at": "",
+      "stale": false,
+      "known": false,
+      "truncated": false,
+      "via": null
+    },
+    {
+      "type": "thread",
+      "id": "C1/1.5",
+      "title": "503s from api",
+      "state": "",
+      "url": "https://example.com/chat/C1/1.5",
+      "snapshot_at": "2026-12-13T10:00:00Z",
+      "stale": false,
+      "known": true,
+      "truncated": false,
+      "via": null
+    },
+    {
+      "type": "pr",
+      "id": "acme/api#130",
+      "title": "Retry config flag",
+      "state": "merged",
+      "url": "https://example.com/acme/api/pull/130",
+      "snapshot_at": "2026-12-16T05:00:00Z",
+      "stale": false,
+      "known": true,
+      "truncated": false,
+      "via": {
+        "from": "issue:ABC-9",
+        "relation": "jira",
+        "direction": "in"
+      }
+    },
+    {
+      "type": "issue",
+      "id": "bd-x1y",
+      "title": "Review acme/api#123",
+      "state": "open",
+      "url": "https://example.com/issue/bd-x1y",
+      "snapshot_at": "2026-12-16T09:00:00Z",
+      "stale": false,
+      "known": true,
+      "truncated": false,
+      "via": {
+        "from": "pr:acme/api#123",
+        "relation": "source",
+        "direction": "in"
+      }
+    }
+  ],
+  "related_items": [
+    {
+      "type": "pr",
+      "id": "acme/api#101",
+      "title": "Base client refactor",
+      "state": "open",
+      "url": "https://example.com/acme/api/pull/101",
+      "snapshot_at": "2026-12-16T07:00:00Z",
+      "stale": true,
+      "known": true,
+      "truncated": false,
+      "via": {
+        "from": "pr:acme/api#123",
+        "relation": "depends_on",
+        "direction": "out"
+      }
+    }
+  ],
+  "not_stored": [
+    {
+      "type": "issue",
+      "id": "ABC-77",
+      "remedy": "pg-desk issue refresh ABC-77"
+    }
+  ],
+  "counts": {
+    "direct": 4,
+    "reached": 2,
+    "related": 1,
+    "not_stored": 1
+  },
+  "as_of": "2026-12-13T10:00:00Z"
+}

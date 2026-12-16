@@ -36,9 +36,12 @@ links
 matter add
 matter close
 matter create
+matter history
+matter list
 matter relate
 matter remove
 matter reopen
+matter show
 matter unrelate
 matter update
 pr annotate

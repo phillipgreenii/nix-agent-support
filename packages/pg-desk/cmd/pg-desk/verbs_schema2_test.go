@@ -176,6 +176,12 @@ func verbClasses() map[string]verbClass {
 	// does and writes in one matter transaction. On the fixture store, which
 	// holds no matter, create writes matter 1 and the others exit 4 for a
 	// missing matter, not with a schema error.
+	// The reading matter verbs open the store read-only and write nothing; on
+	// the fixture store show and history exit 4 for the missing matter 1 and
+	// list answers an empty list.
+	m["matter show"] = safe("1")
+	m["matter list"] = safe("--member", "issue:"+testIssue)
+	m["matter history"] = safe("1")
 	m["matter create"] = safe("--title", "verb test", "--add", "issue:"+testIssue)
 	m["matter update"] = safe("1", "--title", "verb test")
 	m["matter add"] = safe("1", "issue:other-1")

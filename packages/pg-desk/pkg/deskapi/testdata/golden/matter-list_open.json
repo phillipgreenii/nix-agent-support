@@ -18,7 +18,16 @@
       "status": "open",
       "tags": ["client", "reliability"],
       "parent": 4,
-      "members": 3
+      "members": 4
+    },
+    {
+      "id": 21,
+      "ref": "matter:21",
+      "title": "Retry config flag",
+      "status": "open",
+      "tags": ["client"],
+      "parent": 17,
+      "members": 0
     }
   ]
 }

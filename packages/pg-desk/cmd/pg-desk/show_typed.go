@@ -233,7 +233,7 @@ func buildView(ctx context.Context, cfg *config.Config, st *store.Store, repo, e
 	}
 	v.Links = []viewLink{}
 	for _, l := range det.Links {
-		vl := viewLink{Type: l.Type, ID: l.ID, Relation: l.Relation, Title: l.Title, URL: l.URL, State: l.State, Priority: l.Priority, Origins: []viewOrigin{}}
+		vl := viewLink{Type: l.Type, ID: l.ID, Relation: l.Relation, Title: l.Title, URL: l.URL, State: l.State, Priority: l.Priority, Origins: []viewOrigin{}, Known: l.Stored}
 		if l.Stored {
 			labels := l.Labels
 			if labels == nil {
@@ -456,7 +456,18 @@ func renderTypedShow(w io.Writer, vd viewData) error {
 		if l.State != "" {
 			detail += ", " + l.State
 		}
-		linkTexts = append(linkTexts, fmt.Sprintf("%s (%s)", l.ID, detail))
+		name := l.ID
+		if l.Type == store.EntityTypeMatter {
+			// A matter is written matter:<n> "<title>" (INV-MATTER-2); a
+			// bead's source may name one that does not exist.
+			name = "matter:" + l.ID
+			if l.Known {
+				name += fmt.Sprintf(" %q", l.Title)
+			} else {
+				detail += ", not stored"
+			}
+		}
+		linkTexts = append(linkTexts, fmt.Sprintf("%s (%s)", name, detail))
 	}
 	linksLine := "links: none"
 	if len(linkTexts) > 0 {

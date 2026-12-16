@@ -662,3 +662,23 @@ func TestMembersOfDoesNotAlias(t *testing.T) {
 	_ = append(direct, deskapi.Member{Type: "issue", ID: "appended"})
 	wantRefs(t, "reached", reached, "pr:"+other+" <- issue:ABC-9 jira in")
 }
+
+// TestDirectCount: the direct member count is the includes targets plus the
+// source members, each once, as Build counts them. INV-MATTER-28,
+// INV-MATTER-35.
+func TestDirectCount(t *testing.T) {
+	f := newFixture(t)
+	f.issue("ABC-9", "Client retry policy", "open")
+	other := f.pr(primary, 2, "Other", "open", "b", "main")
+	f.link(primary, "pr", other, "issue", "ABC-9", "jira")
+	f.source("bd-1", 17)
+	f.source("ABC-9", 17)
+	e := f.matter(17, "m", "includes issue:ABC-9", "includes pr:"+prNum(primary, 5))
+	n, err := DirectCount(context.Background(), f.st, f.cfg, primary, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := f.build(e, 1); n != 3 || v.Counts.Direct != n {
+		t.Errorf("DirectCount = %d, Build counts %+v; want 3", n, v.Counts)
+	}
+}

@@ -315,6 +315,42 @@ func TestSourceEntityExtractorRegisteredTypes(t *testing.T) {
 	}
 }
 
+// TestSourceTypeMatter: source_type matter with a source_id in exactly a
+// spelling a matter ref accepts derives one source link to the matter, its
+// id normalized to the bare number; any other spelling derives nothing; the
+// link drops when the metadata goes. INV-MATTER-19.
+func TestSourceTypeMatter(t *testing.T) {
+	for _, id := range []string{"17", "matter:17", "MATTER:17", "Matter:17", " 17 ", " matter:17 "} {
+		t.Run("accepted "+id, func(t *testing.T) {
+			p := linkPipeline(t, nil)
+			hydrate(t, p, "issue", "bd-1", beadWithMeta(t, "bd-1", "x", `{"source_type":"matter","source_id":"`+id+`"}`))
+			ls := linksFrom(t, p, "issue", "bd-1")
+			if len(ls) != 1 || ls[0].ToType != "matter" || ls[0].ToID != "17" || ls[0].Relation != "source" || ls[0].Origin != "derived:source-entity" {
+				t.Fatalf("links = %+v", ls)
+			}
+			hydrate(t, p, "issue", "bd-1", beadWithMeta(t, "bd-1", "x", `{}`))
+			if ls := linksFrom(t, p, "issue", "bd-1"); len(ls) != 0 {
+				t.Fatalf("after the metadata went: %+v", ls)
+			}
+		})
+	}
+	for _, id := range []string{"017", "x", "0", "-1", "#17", "matter:", "matter: 17", "17x"} {
+		t.Run("refused "+id, func(t *testing.T) {
+			ls, err := sourceEntityExtractor{}.Extract(context.Background(), "issue", "bd-1",
+				json.RawMessage(`{"issue_show":{"id":"bd-1","metadata":{"source_type":"matter","source_id":"`+id+`"}}}`))
+			if err != nil || len(ls) != 0 {
+				t.Fatalf("links = %+v, err = %v", ls, err)
+			}
+		})
+	}
+	for in, want := range map[string]string{"17": "17", "matter:17": "17", " MATTER:17 ": "17", "017": "", "x": ""} {
+		got, ok := normalizeMatterSourceID(in)
+		if got != want || ok != (want != "") {
+			t.Errorf("normalizeMatterSourceID(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+}
+
 func TestSourceEntityExtractorYieldsNothingOtherwise(t *testing.T) {
 	for name, meta := range map[string]string{
 		"unknown type":      `{"source_type":"commit","source_id":"abc"}`,

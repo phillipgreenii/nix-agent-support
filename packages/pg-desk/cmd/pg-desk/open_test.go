@@ -371,8 +371,8 @@ func openTestStore(t *testing.T) (seed *store.Store, openFresh func() (*store.St
 	return s, func() (*store.Store, error) { return store.Open(path) }
 }
 
-// withOpenSeams stubs deskConfigLoad/deskStoreOpen/deskStoreOpenReadPool for the
-// duration of one test, restoring all three on cleanup. openFresh is
+// withOpenSeams stubs deskConfigLoad/deskStoreOpen/deskStoreOpenReadPool/deskStoreOpenReadOnly for the
+// duration of one test, restoring all four on cleanup. openFresh is
 // normally openTestStore's second return value; both store seams are pointed
 // at it (the raw seam serves status, doctor and migrate, which must not open
 // through deskStoreOpen). A test that needs the two seams to differ
@@ -382,14 +382,29 @@ func withOpenSeams(t *testing.T, cfg *config.Config, openFresh func() (*store.St
 	origConfigLoad := deskConfigLoad
 	origStoreOpen := deskStoreOpen
 	origStoreOpenRaw := deskStoreOpenReadPool
+	origStoreOpenRO := deskStoreOpenReadOnly
 	t.Cleanup(func() {
 		deskConfigLoad = origConfigLoad
 		deskStoreOpen = origStoreOpen
 		deskStoreOpenReadPool = origStoreOpenRaw
+		deskStoreOpenReadOnly = origStoreOpenRO
 	})
 	deskConfigLoad = func(ctx context.Context) (*config.Config, error) { return cfg, nil }
 	deskStoreOpen = openFresh
 	deskStoreOpenReadPool = openFresh
+	// The read-only seam opens the same file read-only: openFresh names the
+	// path, and its handle is closed at once.
+	deskStoreOpenReadOnly = func() (*store.Store, error) {
+		st, err := openFresh()
+		if err != nil {
+			return nil, err
+		}
+		path := st.Path()
+		if err := st.Close(); err != nil {
+			return nil, err
+		}
+		return store.OpenReadOnly(path)
+	}
 }
 
 func runOpenCmd(t *testing.T, f openFlags) (stdout, stderr string, err error) {

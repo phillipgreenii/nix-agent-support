@@ -1,7 +1,7 @@
 {
   "contract": "pg-desk.matter/v1",
   "verb": "show",
-  "version": 3,
+  "version": 1,
   "matter": {
     "id": 17,
     "ref": "matter:17",
@@ -65,10 +65,22 @@
       "id": "ABC-77",
       "title": "",
       "state": "",
-      "url": "",
+      "url": "https://example.com/browse/ABC-77",
       "snapshot_at": "",
       "stale": false,
       "known": false,
+      "truncated": false,
+      "via": null
+    },
+    {
+      "type": "thread",
+      "id": "C1/1.5",
+      "title": "503s from api",
+      "state": "",
+      "url": "https://example.com/chat/C1/1.5",
+      "snapshot_at": "2026-12-13T10:00:00Z",
+      "stale": false,
+      "known": true,
       "truncated": false,
       "via": null
     },
@@ -85,6 +97,22 @@
       "via": {
         "from": "issue:ABC-9",
         "relation": "jira",
+        "direction": "in"
+      }
+    },
+    {
+      "type": "issue",
+      "id": "bd-x1y",
+      "title": "Review acme/api#123",
+      "state": "open",
+      "url": "https://example.com/issue/bd-x1y",
+      "snapshot_at": "2026-12-16T09:00:00Z",
+      "stale": false,
+      "known": true,
+      "truncated": false,
+      "via": {
+        "from": "pr:acme/api#123",
+        "relation": "source",
         "direction": "in"
       }
     }
@@ -115,10 +143,10 @@
     }
   ],
   "counts": {
-    "direct": 3,
-    "reached": 1,
+    "direct": 4,
+    "reached": 2,
     "related": 1,
     "not_stored": 1
   },
-  "as_of": "2026-12-15T10:00:00Z"
+  "as_of": "2026-12-13T10:00:00Z"
 }

@@ -175,6 +175,21 @@ func MembersOf(ctx context.Context, r Reader, cfg *config.Config, repo string, e
 	return all[:n:n], all[n:], nil
 }
 
+// DirectCount returns the number of matter e's direct members: its includes
+// targets plus the issues whose source link names it. It reads no member row
+// and reaches nothing, so a listing of many matters stays cheap.
+func DirectCount(ctx context.Context, r Reader, cfg *config.Config, repo string, e store.Entity) (int, error) {
+	id, facts, err := decode(e)
+	if err != nil {
+		return 0, err
+	}
+	b := &builder{r: r, cfg: cfg, repo: repo, matterID: id, facts: facts}
+	if err := b.members(ctx, 0); err != nil {
+		return 0, err
+	}
+	return len(b.direct), nil
+}
+
 func decode(e store.Entity) (matter.ID, matter.Facts, error) {
 	if e.EntityType != matter.EntityType {
 		return 0, matter.Facts{}, fmt.Errorf("matter read: %s %s is not a matter", e.EntityType, e.EntityID)

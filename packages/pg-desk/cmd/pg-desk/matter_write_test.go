@@ -48,11 +48,12 @@ func newMatterFixture(t *testing.T) *matterFixture {
 		Repos:          []config.RepoConfig{{Remote: mwRepo}, {Remote: mwOther}},
 		TicketPatterns: []string{`ABC-\d+`},
 	}}
-	origOpen, origLoad, origNow, origTimeout := deskStoreOpen, matterConfigLoad, matterNow, matterLockTimeout
+	origOpen, origRO, origLoad, origNow, origTimeout := deskStoreOpen, deskStoreOpenReadOnly, matterConfigLoad, matterNow, matterLockTimeout
 	t.Cleanup(func() {
-		deskStoreOpen, matterConfigLoad, matterNow, matterLockTimeout = origOpen, origLoad, origNow, origTimeout
+		deskStoreOpen, deskStoreOpenReadOnly, matterConfigLoad, matterNow, matterLockTimeout = origOpen, origRO, origLoad, origNow, origTimeout
 	})
 	deskStoreOpen = open
+	deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(seed.Path()) }
 	matterConfigLoad = func(context.Context) (*config.Config, error) { return f.cfg, nil }
 	matterNow = func() string { return mwAt }
 	t.Setenv(outputEnvVar, "json")
@@ -390,6 +391,22 @@ func TestMatterRefSpellingsEveryVerb(t *testing.T) {
 		{"close", func(r string) []string { return []string{"close", r} }},
 		{"reopen", func(r string) []string { return []string{"reopen", r} }},
 		{"create --parent", func(r string) []string { return []string{"create", "--title", "c", "--parent", r} }},
+		{"show", func(r string) []string { return []string{"show", r} }},
+	}
+	// history and list --parent answer other documents: each good spelling
+	// exits 0, each bad one 2.
+	for _, args := range []func(string) []string{
+		func(r string) []string { return []string{"matter", "history", r} },
+		func(r string) []string { return []string{"matter", "list", "--parent", r} },
+	} {
+		for _, ref := range good {
+			if _, errOut, code := f.run(args(ref)...); code != 0 {
+				t.Errorf("%v: exit %d, %s", args(ref), code, errOut)
+			}
+		}
+		for _, ref := range bad {
+			f.fails(2, args(ref)[1:]...)
+		}
 	}
 	for _, vb := range verbs {
 		for _, ref := range good {

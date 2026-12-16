@@ -575,20 +575,28 @@ writing matter verb answers with the same document, its `version` the version af
 Human output:
 
 ```text
-matter:17  "Retry flaky client calls"  open  [client, reliability]
+matter:17 "Retry flaky client calls"  open  [client, reliability]
 Client retries on 503 are missing; see the incident thread.
 parent: matter:4 "API reliability"   children: matter:21 "Retry config flag"
-members: 3 direct, 2 reached
+members: 4 direct, 2 reached
   pr     acme/api#123  Add retry to client   open    2h  direct
-  issue  ABC-9         Client retry policy   open    1d  direct
+  issue  ABC-9         Client retry policy   open    1d  direct, truncated
+  issue  ABC-77        -                     -       -   direct
   thread C1/1.5        503s from api         -       3d  direct
-  issue  bd-x1y        Review acme/api#123   open    1h  via pr acme/api#123 (source)
   pr     acme/api#130  Retry config flag     merged  5h  via issue ABC-9 (jira)
+  issue  bd-x1y        Review acme/api#123   open    1h  via pr acme/api#123 (source)
 related (not members):
   pr     acme/api#101  Base client refactor  open        acme/api#123 depends on it
 refs: https://example.com/design/retries "retry design"
 not stored: issue ABC-77 (run pg-desk issue refresh ABC-77)
 ```
+
+Each member row gives the type, id, title, state, the age of its snapshot (minutes, hours or days;
+`-` when not stored) and how it is a member: `direct` (`direct, truncated` for a hub) or the link
+that reached it. A related item's row ends with how it relates to the direct member:
+`<id> depends on it`, `it blocks <id>` or `parent of <id>`. A closed matter adds the line
+`closed <time> by <actor>[: <reason>]` after its description, and a writing verb adds
+`changes: <ref> <result>, ...`.
 
 - **INV-MATTER-27.** <!-- uuid: 86b06ef1-5efe-45b9-9b4f-d4fdf1acedbd --> `matter show`, `matter list` and `matter history` MUST
   open the store read-only, MUST NOT call the network and MUST leave the store file byte-identical.
@@ -631,7 +639,8 @@ not stored: issue ABC-77 (run pg-desk issue refresh ABC-77)
 `open`. `--tag` given twice needs both tags. `--member` answers "which matters is this item in",
 counting direct and reached membership; with `--member` the default status is `all`, because a closed
 matter that holds the item is the answer, not a reason to make a new one. The item is spelled as a
-link target is (see "Links") and need not be stored. `--parent <n>` lists the children of matter `n`,
+link target is (see "Links") and need not be stored; a pull request of any configured repository is
+accepted, because a reached member may belong to one. `--parent <n>` lists the children of matter `n`,
 and exits `4` when it does not exist. An empty answer is exit `0`.
 
 - **INV-MATTER-35.** <!-- uuid: 4dfe834c-75a2-454e-967e-eca001b178b9 --> `matter list` MUST default to `--status open`, or to

@@ -46,7 +46,8 @@
           "at": "2026-09-29T13:00:00Z",
           "reason": "same incident"
         }
-      ]
+      ],
+      "known": true
     }
   ],
   "links_as_of": "2026-09-29T13:00:00Z"

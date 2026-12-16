@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/matter"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/threadref"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/ticketkey"
@@ -118,8 +119,11 @@ func (workItemExtractor) Extract(_ context.Context, _, _ string, payload json.Ra
 // deliberately separate from workItemExtractor and MUST NOT read repo or
 // pr_number: those fields make a "work" link that the PR decider treats as
 // that PR's own work item. A source_type that is not a registered entity type
-// (pr, issue, thread), or a missing source_type or source_id, yields no link
-// and no error. The relation "source" is not a correlation-group relation.
+// (pr, issue, thread, matter), or a missing source_type or source_id, yields
+// no link and no error. For a matter the source_id MUST be exactly a spelling
+// a matter ref accepts (17, matter:17, MATTER:17, with surrounding spaces)
+// and is normalized to the bare id; any other spelling yields no link
+// (INV-MATTER-19). The relation "source" is not a correlation-group relation.
 //
 // Telemetry (D24): this extractor emits no OpenTelemetry or Prometheus data
 // and logs nothing; its links are stored with origin derived:source-entity and
@@ -127,8 +131,18 @@ func (workItemExtractor) Extract(_ context.Context, _, _ string, payload json.Ra
 type sourceEntityExtractor struct{}
 
 // sourceEntityTypes is the set of entity types a source link may name: the
-// entity types registered in NewExtractorRegistry.
-var sourceEntityTypes = map[string]bool{"pr": true, "issue": true, "thread": true}
+// entity types registered in NewExtractorRegistry, plus pg-desk's own matter.
+var sourceEntityTypes = map[string]bool{"pr": true, "issue": true, "thread": true, matter.EntityType: true}
+
+// normalizeMatterSourceID is the target id of a source link to a matter: the
+// bare id when id is exactly a spelling a matter ref accepts, else ok false.
+func normalizeMatterSourceID(id string) (string, bool) {
+	m, err := matter.ParseID(id)
+	if err != nil {
+		return "", false
+	}
+	return m.String(), true
+}
 
 func (sourceEntityExtractor) Name() string { return "source-entity" }
 
@@ -151,6 +165,12 @@ func (sourceEntityExtractor) Extract(_ context.Context, _, _ string, payload jso
 	t, id := show.Metadata["source_type"], show.Metadata["source_id"]
 	if t == "" || id == "" || !sourceEntityTypes[t] {
 		return nil, nil
+	}
+	if t == matter.EntityType {
+		var ok bool
+		if id, ok = normalizeMatterSourceID(id); !ok {
+			return nil, nil
+		}
 	}
 	return []store.XrefLink{{ToType: t, ToID: id, Relation: "source", Evidence: "metadata"}}, nil
 }

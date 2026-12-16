@@ -49,7 +49,8 @@
         {
           "origin": "derived:work-item"
         }
-      ]
+      ],
+      "known": true
     }
   ],
   "links_as_of": "2026-09-29T14:01:02Z"

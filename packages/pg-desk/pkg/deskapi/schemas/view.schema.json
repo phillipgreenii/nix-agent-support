@@ -118,7 +118,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["type", "id", "relation", "title", "origins"],
+        "required": ["type", "id", "relation", "title", "origins", "known"],
         "properties": {
           "type": { "type": "string" },
           "id": { "type": "string" },
@@ -145,7 +145,8 @@
                 "reason": { "type": "string" }
               }
             }
-          }
+          },
+          "known": { "type": "boolean" }
         }
       }
     },

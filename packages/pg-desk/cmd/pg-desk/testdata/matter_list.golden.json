@@ -1,0 +1,33 @@
+{
+  "contract": "pg-desk.matter-list/v1",
+  "verb": "list",
+  "matters": [
+    {
+      "id": 4,
+      "ref": "matter:4",
+      "title": "API reliability",
+      "status": "open",
+      "tags": [],
+      "parent": null,
+      "members": 0
+    },
+    {
+      "id": 17,
+      "ref": "matter:17",
+      "title": "Retry flaky client calls",
+      "status": "open",
+      "tags": ["client", "reliability"],
+      "parent": 4,
+      "members": 4
+    },
+    {
+      "id": 21,
+      "ref": "matter:21",
+      "title": "Retry config flag",
+      "status": "open",
+      "tags": ["client"],
+      "parent": 17,
+      "members": 0
+    }
+  ]
+}

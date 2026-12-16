@@ -151,6 +151,15 @@ func fillFromSnapshot(det *Detail, ent store.Entity) {
 		return
 	}
 	switch det.Type {
+	case store.EntityTypeMatter:
+		// A matter the item is a direct member of: its title and its status.
+		var s struct {
+			Title  string `json:"title"`
+			Status string `json:"status"`
+		}
+		if json.Unmarshal(f[store.EntityTypeMatter], &s) == nil {
+			det.Title, det.State = s.Title, s.Status
+		}
 	case entityTypeIssue:
 		var s struct {
 			Title    string            `json:"title"`
