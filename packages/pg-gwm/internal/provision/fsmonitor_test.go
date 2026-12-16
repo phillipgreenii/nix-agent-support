@@ -155,6 +155,11 @@ func TestCreateStopsFSMonitorAfterTimeout(t *testing.T) {
 	}
 }
 
+// createTimeoutBound is generous on purpose: the stub git must get scheduled
+// and write its pidfile before the bound fires, and under heavy host load a
+// sub-second bound can kill it first. The test asserts the kill, not the speed.
+const createTimeoutBound = 5 * time.Second
+
 // A Create that outlasts its bound returns the timeout error at the bound and
 // kills the whole process group, including a child standing in for the
 // daemon.
@@ -162,19 +167,19 @@ func TestCreateTimeoutKillsProcessGroup(t *testing.T) {
 	dir := t.TempDir()
 	pidfile := filepath.Join(dir, "child.pid")
 	bin := filepath.Join(dir, "git")
-	script := "#!/bin/sh\ncase \"$*\" in *fsmonitor--daemon*) echo 'fsmonitor--daemon is not running' >&2; exit 1;; esac\nsleep 60 &\necho $! > \"$PIDFILE\"\nwait\n"
+	script := "#!/bin/sh\ncase \"$*\" in *fsmonitor--daemon*) echo 'fsmonitor--daemon is not running' >&2; exit 1;; esac\nsleep 60 &\necho $! > \"$PIDFILE.tmp\"\nmv \"$PIDFILE.tmp\" \"$PIDFILE\"\nwait\n"
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	g := gitrun.Git{Bin: bin, ExtraEnv: []string{"PIDFILE=" + pidfile}}
-	w := NewWorktree(dir, g, time.Minute, time.Hour).WithCreateGitTimeout(500 * time.Millisecond)
+	w := NewWorktree(dir, g, time.Minute, time.Hour).WithCreateGitTimeout(createTimeoutBound)
 	start := time.Now()
 	err := w.Create(t.Context(), filepath.Join(dir, "wt"), BranchSpec{Detach: true}, "r")
 	if !errors.Is(err, gitrun.ErrTimedOut) {
 		t.Fatalf("err = %v, want ErrTimedOut", err)
 	}
 	if took := time.Since(start); took > 20*time.Second {
-		t.Errorf("Create took %v, want it near the 500ms bound, not the hour", took)
+		t.Errorf("Create took %v, want it near the bound, not the hour", took)
 	}
 	b, rerr := os.ReadFile(pidfile)
 	if rerr != nil {
