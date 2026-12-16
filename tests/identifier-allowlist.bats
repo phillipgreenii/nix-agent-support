@@ -151,7 +151,7 @@ DESK=packages/pg-desk/cmd/pg-desk/testdata
 @test "clean fixture passes and reports what it scanned" {
   run_guard
   [ "$status" -eq 0 ]
-  [[ $output == *"OK:"*"8 module(s)"* ]]
+  [[ $output == *"OK:"*"9 module(s)"* ]]
 }
 
 @test "json shape: each identity key with a non-allowlisted value is flagged with file:line" {

@@ -35,5 +35,6 @@ use (
 	./packages/pg-sqlite
 	./packages/pg-task-focus
 	./packages/pg-wrap
+	./packages/support-request
 	./packages/work-report
 )

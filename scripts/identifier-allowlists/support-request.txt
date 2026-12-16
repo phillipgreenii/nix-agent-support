@@ -1,0 +1,11 @@
+# Allowed identifiers for support-request (guard: scripts/check-identifier-allowlist.sh).
+# One identifier per line; case and surrounding whitespace do not matter. List ONLY
+# known-safe identifiers, with a comment saying why: never a forbidden name, never a
+# real third-party name (CLAUDE.md "Public Repository - No Employer Disclosure").
+
+# the operator's own identity: the one exception the ruling allows.
+phillipgreenii
+operator@example.test
+
+# generic placeholder test identity.
+example-user

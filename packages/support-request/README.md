@@ -1,0 +1,40 @@
+# support-request
+
+`support-request` is the helper that files, lists and answers **support-request beads**: the
+beads an agent files when it needs a question answered, an action taken or a fault looked at
+before a bead of its own can finish. A request is joined to each bead it blocks by a plain
+`blocks` edge, and the first stdout line of every subcommand is `key=value` pairs starting
+`outcome=<word>`, printed before any non-zero exit.
+
+## Verbs in this module
+
+| Verb      | What it does                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| `file`    | One `bd create` joined to the blocked bead, a read-back, and a rollback of the stop on failure |
+| `release` | One guarded `bd update` that hands a bead back once it has an open blocker                     |
+
+Both check their arguments, then that the `support-request` type is registered in the tracker
+(`outcome=unregistered`, exit 6, with the runbook path), before any other `bd` call.
+
+## Global flags
+
+- `--bd-dir DIR` hands the tracker root to `bd -C`; absent, the helper runs plain `bd`.
+- `--actor ID` is required on every verb that writes.
+- `--json` prints one JSON object after the first line and one blank line.
+
+Free text never rides a command flag: a title, a body part or a reason is read from a file, or
+from stdin with `-`.
+
+## Layout
+
+- `cmd/support-request/` holds the cobra command and the verbs.
+- `internal/tracker/` is the `bd` client; it decodes both `--json` envelopes, adds `--limit 0`
+  to every list query, and removes `BEADS_DIR` from the child's environment when `--bd-dir` is set.
+- `internal/body/` owns the layout of a request's description.
+- `internal/filing/` holds `File`, `Release` and the rollback routine.
+- `internal/line/` builds the first line and the JSON object.
+
+## Tests
+
+Unit tests use a fake `bd` (`cmdruntest` and an in-memory tracker in
+`cmd/support-request/fakebd_test.go`). Run them with `nice -n 10 go test -p 4 ./...`.

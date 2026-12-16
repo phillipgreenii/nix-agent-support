@@ -544,6 +544,11 @@
             # ambient runtime PATH dep (agent-support is standalone/no-external-flake-deps
             # so final.pn does not resolve). See packages/pb/default.nix + ADR 0018.
           };
+          # support-request: the helper that files and releases support-request beads.
+          # It runs the machine's own bd, so (unlike pb) no bd is wrapped onto its PATH.
+          support-request = final.callPackage ./packages/support-request {
+            inherit (goBuilders) mkGoApp;
+          };
           # pg-router-ccpool-handler: pg-router's sibling module realizing
           # INTF-HANDLER/INTF-SOURCE for the ccpool-backed and command-backed
           # participant kinds (`phillipgreenii-nix-agent-support` ADR 0065's
@@ -1697,6 +1702,7 @@
               # entry per go.mod module without a sibling replace.
               simpleGoLintModules = [
                 "pb"
+                "support-request"
                 "claude-extended-tool-approver"
                 "pa-monitor-decorator-scope"
                 "claude-transcript"
@@ -8131,6 +8137,15 @@
                 pname = "claude-hook-router-go-tests";
                 src = lib.cleanSource ./packages/claude-hook-router; # matches default.nix
                 gomod2nixToml = ./packages/claude-hook-router/gomod2nix.toml;
+              };
+
+              # support-request: the command's verbs and the tracker client, body, filing
+              # and line packages. Every test runs against a fake bd (cmdruntest), so no tool
+              # is needed on PATH; a test against the real bd is an integration test.
+              support-request-go-tests = pkgs._agentSupportGoBuilders.mkGoTest {
+                pname = "support-request-go-tests";
+                src = lib.cleanSource ./packages/support-request; # matches default.nix
+                gomod2nixToml = ./packages/support-request/gomod2nix.toml;
               };
 
               # pb — the internal suites (gate, bd, pn, patchid, discover, duration, run,
