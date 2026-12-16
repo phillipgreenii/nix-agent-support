@@ -484,17 +484,25 @@ func testPreserveBlocked(t *testing.T, e *env) {
 
 func testPreserveNoHooks(t *testing.T, e *env) {
 	dir := e.create("wt1")
-	ran := filepath.Join(e.path("scratch-hook-ran"))
-	e.hook("post-checkout", "echo ran > "+ran+"\nexit 1\n")
+	// Every hook a preservation could trigger: the switch (post-checkout),
+	// the git add that rewrites the index (post-index-change) and the commit
+	// (pre-commit). Each writes its own marker and fails, so a hook that runs
+	// is seen whether or not its failure would stop the step.
+	hooks := []string{"post-checkout", "post-index-change", "pre-commit"}
+	for _, h := range hooks {
+		e.hook(h, "echo ran > "+e.path("scratch-"+h+"-ran")+"\nexit 1\n")
+	}
 	e.write(dir, "a.txt", "dirty\n")
 	if err := e.p.Preserve(t.Context(), dir, "pg-gwm/kept", "body"); err != nil {
-		t.Fatalf("preserve with a failing post-checkout hook: %v", err)
+		t.Fatalf("preserve with failing hooks: %v", err)
 	}
 	if got := e.git(dir, "branch", "--show-current"); got != "pg-gwm/kept" {
 		t.Errorf("branch = %q", got)
 	}
-	if e.exists(ran) {
-		t.Error("the post-checkout hook ran")
+	for _, h := range hooks {
+		if e.exists(e.path("scratch-" + h + "-ran")) {
+			t.Errorf("the %s hook ran", h)
+		}
 	}
 }
 

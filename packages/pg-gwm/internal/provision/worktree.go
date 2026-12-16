@@ -343,7 +343,9 @@ func (w *Worktree) Preserve(ctx context.Context, dir, branch, message string) er
 
 // commitPreserved adds every change and commits it, hooks and signing off.
 func (w *Worktree) commitPreserved(ctx context.Context, dir, message string) error {
-	if _, err := w.git(ctx, dir, "add", "-A"); err != nil {
+	// git add rewrites the index, which runs post-index-change: the add
+	// skips hooks too, so preservation runs none (INV-GWM-24).
+	if _, err := w.git(ctx, dir, append(append([]string{}, skipHooks...), "add", "-A")...); err != nil {
 		return err
 	}
 	pending, err := w.gitTrim(ctx, dir, "status", "--porcelain")
