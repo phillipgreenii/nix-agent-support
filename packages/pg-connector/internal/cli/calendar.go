@@ -147,6 +147,16 @@ func fanOutCalendarList(ctx context.Context, reg *registry.Registry, backends []
 		}
 		out.Entities = append(out.Entities, result.Entities...)
 		out.PresentIDs = append(out.PresentIDs, result.PresentIDs...)
+		if len(result.UnresolvedCalendars) > 0 {
+			// A partial resolution: the resolved calendars' events are kept,
+			// but the source is degraded so an empty or short result cannot
+			// read as a healthy free day.
+			out.Sources = append(out.Sources, SourceResult{
+				Source: b, Status: SourceDegraded, Count: len(result.Entities),
+				Reason: "unresolved calendars: " + strings.Join(result.UnresolvedCalendars, ", "),
+			})
+			continue
+		}
 		out.Sources = append(out.Sources, SourceResult{Source: b, Status: SourceSucceeded, Count: len(result.Entities)})
 	}
 	return out

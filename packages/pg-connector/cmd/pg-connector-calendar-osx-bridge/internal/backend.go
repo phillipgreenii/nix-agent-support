@@ -28,12 +28,15 @@
 //     stale calendar-ID mapping) and matches each configured name against
 //     the daemon's own Calendar.Title, case-sensitively (calendar names are
 //     exact display names, unlike important_people's own case-INSENSITIVE
-//     matching below — a different invariant governs each). A configured
-//     name with no matching Calendar.Title degrades gracefully: it is
-//     simply skipped (resolveCalendars below) rather than failing the
-//     whole call — CalendarListResult carries no field to report a partial
-//     resolution failure on, so this is a silent, best-effort skip
-//     [freedom boundary].
+//     matching below — a different invariant governs each). An unresolved
+//     configured name is never silent (resolveCalendars below): when NO
+//     configured name resolves the call fails (unavailable) naming the
+//     unresolved names, so a renamed or lost calendar cannot read as a
+//     free day; when SOME resolve, the resolved calendars' events are
+//     returned and CalendarListResult.UnresolvedCalendars names the rest,
+//     which the umbrella reports as a degraded source. ListAttention and
+//     Search have no field to carry a partial failure, so they fail only
+//     in the none-resolved case.
 //
 //   - Dedup tie-break: fetchOccurrences aggregates every resolved
 //     calendar's own "events" results and, when the SAME occurrence (event ID
@@ -279,27 +282,29 @@ func includeTentative(p *bool) bool {
 
 // resolveCalendars calls the daemon's "calendars" op once and matches
 // each of cfg's own configured calendar names against the result's own
-// Calendar.Title, case-sensitively. A configured name with no match is
-// skipped (see this file's package doc comment's first Binding decision).
-// No calendars configured at all short-circuits without ever calling the
-// daemon.
-func (b *Backend) resolveCalendars(ctx context.Context, cfg backendConfig) ([]resolvedCalendar, error) {
+// Calendar.Title, case-sensitively. It returns the resolved calendars and
+// the names that matched nothing; when calendars are configured and none
+// resolves it fails with scriptout.ErrUnavailable naming them (see this
+// file's package doc comment's first Binding decision). No calendars
+// configured at all short-circuits without ever calling the daemon.
+func (b *Backend) resolveCalendars(ctx context.Context, cfg backendConfig) (resolved []resolvedCalendar, unresolved []string, err error) {
 	if len(cfg.Calendars) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	cals, err := b.transport.Calendars(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	byTitle := make(map[string]apiCalendar, len(cals))
 	for _, c := range cals {
 		byTitle[c.Title] = c
 	}
 
-	resolved := make([]resolvedCalendar, 0, len(cfg.Calendars))
+	resolved = make([]resolvedCalendar, 0, len(cfg.Calendars))
 	for _, cc := range cfg.Calendars {
 		cal, ok := byTitle[cc.Name]
 		if !ok {
+			unresolved = append(unresolved, cc.Name)
 			continue
 		}
 		resolved = append(resolved, resolvedCalendar{
@@ -309,7 +314,11 @@ func (b *Backend) resolveCalendars(ctx context.Context, cfg backendConfig) ([]re
 			IncludeTentative: includeTentative(cc.IncludeTentative),
 		})
 	}
-	return resolved, nil
+	if len(resolved) == 0 {
+		return nil, nil, scriptout.WrapError(scriptout.ErrUnavailable,
+			fmt.Sprintf("calendar: no configured calendar resolved; unresolved: %s", strings.Join(unresolved, ", ")))
+	}
+	return resolved, unresolved, nil
 }
 
 // priorityWeight ranks a configured calendar_priority string, used as
@@ -368,10 +377,10 @@ func keyOf(e apiEvent) occurrenceKey {
 // is configured include_tentative:false, and dedupes the survivors by
 // occurrence (event ID plus occurrence start; see occurrenceKey) using the
 // tie-break rule this file's package doc comment documents. Returns the deduped occurrences in first-seen (config) order.
-func (b *Backend) fetchOccurrences(ctx context.Context, cfg backendConfig, start, end time.Time, calendarFilter, search string) ([]occurrence, error) {
-	resolved, err := b.resolveCalendars(ctx, cfg)
+func (b *Backend) fetchOccurrences(ctx context.Context, cfg backendConfig, start, end time.Time, calendarFilter, search string) ([]occurrence, []string, error) {
+	resolved, unresolved, err := b.resolveCalendars(ctx, cfg)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if calendarFilter != "" {
 		filtered := make([]resolvedCalendar, 0, len(resolved))
@@ -388,7 +397,7 @@ func (b *Backend) fetchOccurrences(ctx context.Context, cfg backendConfig, start
 	for _, rc := range resolved {
 		events, err := b.transport.Events(ctx, apiEventsQuery{Start: start, End: end, CalendarIDs: []string{rc.ID}, Search: search})
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, e := range events {
 			if !rc.IncludeTentative && isTentative(e.SelfStatus) {
@@ -411,7 +420,7 @@ func (b *Backend) fetchOccurrences(ctx context.Context, cfg backendConfig, start
 	for _, key := range order {
 		out = append(out, winners[key])
 	}
-	return out, nil
+	return out, unresolved, nil
 }
 
 // toSchemaCalendarEvent maps occ onto the calendar capability's shared
@@ -459,7 +468,7 @@ func (b *Backend) listEvents(ctx context.Context, start, end time.Time, calendar
 	if err != nil {
 		return nil, err
 	}
-	occs, err := b.fetchOccurrences(ctx, cfg, start, end, calendarFilter, "")
+	occs, unresolved, err := b.fetchOccurrences(ctx, cfg, start, end, calendarFilter, "")
 	if err != nil {
 		return nil, err
 	}
@@ -471,7 +480,7 @@ func (b *Backend) listEvents(ctx context.Context, start, end time.Time, calendar
 		entities = append(entities, toSchemaCalendarEvent(occ, asOf))
 		ids = append(ids, occ.event.ID)
 	}
-	res := &schema.CalendarListResult{Entities: entities, PresentIDs: ids, Cursor: nil, Truncated: false}
+	res := &schema.CalendarListResult{Entities: entities, PresentIDs: ids, Cursor: nil, Truncated: false, UnresolvedCalendars: unresolved}
 	if idsOnly {
 		res.Entities = nil
 	}
@@ -605,7 +614,7 @@ func (b *Backend) ListAttention(ctx context.Context) ([]schema.AttentionItem, er
 	}
 
 	now := b.now().UTC()
-	occs, err := b.fetchOccurrences(ctx, cfg, now.Add(-attentionLookback), now.Add(window), "", "")
+	occs, _, err := b.fetchOccurrences(ctx, cfg, now.Add(-attentionLookback), now.Add(window), "", "")
 	if err != nil {
 		return nil, err
 	}
@@ -643,7 +652,7 @@ func (b *Backend) Search(ctx context.Context, query string, _ []string) ([]schem
 	}
 
 	now := time.Now().UTC()
-	occs, err := b.fetchOccurrences(ctx, cfg, now.Add(-searchWindowPast), now.Add(searchWindowFuture), "", query)
+	occs, _, err := b.fetchOccurrences(ctx, cfg, now.Add(-searchWindowPast), now.Add(searchWindowFuture), "", query)
 	if err != nil {
 		return nil, err
 	}

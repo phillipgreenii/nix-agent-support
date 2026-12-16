@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -179,7 +180,7 @@ func TestBackend_ListEvents_IDsOnly_OmitsEntities(t *testing.T) {
 // Graceful degradation on an unresolved configured calendar name
 // ----------------------------------------------------------------------
 
-func TestBackend_UnresolvedCalendarName_DegradesGracefully(t *testing.T) {
+func TestBackend_UnresolvedCalendarName_SomeResolved_ReportsUnresolved(t *testing.T) {
 	start := time.Date(2026, 9, 18, 9, 0, 0, 0, time.UTC)
 	end := start.Add(time.Hour)
 	ft := &fakeTransport{
@@ -197,10 +198,54 @@ func TestBackend_UnresolvedCalendarName_DegradesGracefully(t *testing.T) {
 
 	res, err := b.ListEvents(ctx, start, end, "")
 	if err != nil {
-		t.Fatalf("ListEvents must not fail the whole call for an unresolvable configured calendar: %v", err)
+		t.Fatalf("ListEvents must still answer when some configured calendars resolve: %v", err)
 	}
 	if len(res.Entities) != 1 || res.Entities[0].ID != "ev-1" {
 		t.Fatalf("Entities = %+v, want exactly ev-1 from the resolvable calendar", res.Entities)
+	}
+	if len(res.UnresolvedCalendars) != 1 || res.UnresolvedCalendars[0] != "Ghost Calendar" {
+		t.Fatalf("UnresolvedCalendars = %v, want [Ghost Calendar]", res.UnresolvedCalendars)
+	}
+}
+
+func TestBackend_UnresolvedCalendarName_NoneResolved_FailsNamingThem(t *testing.T) {
+	ft := &fakeTransport{calendars: []apiCalendar{{ID: "cal-other", Title: "Other"}}}
+	b := New(ft)
+	cfg := backendConfig{Calendars: []calendarConfig{{Name: "Work"}, {Name: "Ghost Calendar"}}}
+	ctx := ctxWithConfig(t, cfg)
+	start := time.Date(2026, 9, 18, 9, 0, 0, 0, time.UTC)
+
+	for name, call := range map[string]func() (any, error){
+		"ListEvents": func() (any, error) { return b.ListEvents(ctx, start, start.Add(time.Hour), "") },
+		"List":       func() (any, error) { return b.List(ctx, schema.QueryExpr{"1h"}, false) },
+		"Attention":  func() (any, error) { return b.ListAttention(ctx) },
+		"Search":     func() (any, error) { return b.Search(ctx, "x", nil) },
+	} {
+		_, err := call()
+		if !errors.Is(err, scriptout.ErrUnavailable) {
+			t.Fatalf("%s: err = %v, want errors.Is(err, ErrUnavailable)", name, err)
+		}
+		if !strings.Contains(err.Error(), "Work, Ghost Calendar") {
+			t.Errorf("%s: err %q does not name the unresolved calendars", name, err)
+		}
+	}
+	if len(ft.eventsCalls) != 0 {
+		t.Errorf("no events must be fetched when nothing resolved, got %d calls", len(ft.eventsCalls))
+	}
+}
+
+func TestBackend_AllCalendarNamesResolved_NoUnresolved(t *testing.T) {
+	start := time.Date(2026, 9, 18, 9, 0, 0, 0, time.UTC)
+	ft := &fakeTransport{calendars: []apiCalendar{{ID: "cal-work", Title: "Work"}}}
+	b := New(ft)
+	ctx := ctxWithConfig(t, backendConfig{Calendars: []calendarConfig{{Name: "Work"}}})
+
+	res, err := b.ListEvents(ctx, start, start.Add(time.Hour), "")
+	if err != nil {
+		t.Fatalf("ListEvents: %v", err)
+	}
+	if len(res.UnresolvedCalendars) != 0 {
+		t.Fatalf("UnresolvedCalendars = %v, want none", res.UnresolvedCalendars)
 	}
 }
 

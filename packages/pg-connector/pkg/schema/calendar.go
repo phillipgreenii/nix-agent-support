@@ -28,7 +28,7 @@ package schema
 // calendar-capability schema-version mismatch is detectable rather than
 // silently skipped by cmd/pg-connector/config_validate.go's
 // checkSchemaVersions — mirrors ThreadSchemaVersion's identical precedent.
-const CalendarSchemaVersion = 1
+const CalendarSchemaVersion = 2
 
 // CalendarAttendee mirrors pg-osx-bridge-api's internal/calendarapi.Attendee
 // field set (field-shape reference only — see this file's own package doc
@@ -158,4 +158,12 @@ type CalendarListResult struct {
 	PresentIDs []string        `json:"present_ids"`
 	Cursor     *string         `json:"cursor"`
 	Truncated  bool            `json:"truncated"`
+	// UnresolvedCalendars names each configured calendar that matched no
+	// calendar the backend's system lists (renamed, removed, access lost).
+	// Present only on a partial resolution: some configured calendars
+	// resolved and their events are in Entities, and the umbrella reports
+	// the source degraded naming these. When NO configured calendar
+	// resolves the backend fails the call instead. Added in schema
+	// version 2.
+	UnresolvedCalendars []string `json:"unresolved_calendars,omitempty"`
 }
