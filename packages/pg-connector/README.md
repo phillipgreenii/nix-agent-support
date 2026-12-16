@@ -704,7 +704,9 @@ link with `from` on its inward ("is blocked by") side; every other declared type
 with `from` on the outward side (`from` clones, duplicates or relates to `to`). pjira cannot list a tenant's link types, so
 only the four declared types are accepted on a write; a link of another type still reads back, under its raw name, in
 `show`'s `deps`. `show` and the daemon's stored detail carry the edges the issue depends on, so a link change is a
-`deps_changed` row. A create with dependencies passes them as `--link`; when the issue exists but a link failed, the
+`deps_changed` row. The issue's Jira `parent` field is not an issue link and stays its own `parent` field, but `show`'s
+`deps` also lists it as a `parent-child` edge (`INV-DEP-5`: the parent edge stays visible on read); the recursive `deps`
+walk follows links only, and `parent-child` is never written through `dep_add`. A create with dependencies passes them as `--link`; when the issue exists but a link failed, the
 error names the created key and the edges not written and is never `not_found`. Both endpoints must be Jira keys
 (`invalid_argument` otherwise, `not_found` for an unknown one); the connector runs no cycle check.
 

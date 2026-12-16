@@ -98,6 +98,35 @@ func TestShow_DepsAreTheEdgesTheIssueDependsOn(t *testing.T) {
 	}
 }
 
+func TestShow_DepsListTheParentAsAParentChildEdge(t *testing.T) {
+	r := newDepsRunner(map[string]string{
+		"A-1": `{"key":"A-1","summary":"s","status":"To Do","parent":"A-9","links":[` +
+			link("1", "Relates", "outward", "A-2") + `]}`,
+		"A-2": issueJSON("A-2", ""),
+	})
+	got, err := New(r).Show(context.Background(), "A-1")
+	if err != nil {
+		t.Fatalf("Show: %v", err)
+	}
+	want := []schema.IssueDependency{{ID: "A-2", Type: "Relates"}, {ID: "A-9", Type: "parent-child"}}
+	if !reflect.DeepEqual(got.Deps, want) {
+		t.Fatalf("deps = %+v, want %+v", got.Deps, want)
+	}
+	if got.Parent != "A-9" {
+		t.Fatalf("parent = %q, want it kept as its own field", got.Parent)
+	}
+	// The recursive deps walk follows issue links only, never the parent.
+	res, err := New(r).Deps(context.Background(), "A-1", issue.DepsQuery{})
+	if err != nil {
+		t.Fatalf("Deps: %v", err)
+	}
+	for _, e := range res.Edges {
+		if e.Type == "parent-child" {
+			t.Fatalf("the deps walk must not carry the parent edge: %+v", res.Edges)
+		}
+	}
+}
+
 func TestAddDependency_WritesTheLinkInTheDirectionOfTheType(t *testing.T) {
 	for _, tc := range []struct {
 		depType string

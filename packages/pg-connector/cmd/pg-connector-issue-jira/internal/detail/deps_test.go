@@ -17,12 +17,12 @@ func TestContent_DepsAreTheEdgesTheIssueDependsOn(t *testing.T) {
 	iss, err := internal.DecodeIssue(`{"key":"A-1","summary":"s","status":"To Do","links":[
 		{"id":"1","type":"Blocks","direction":"inward","key":"A-3"},
 		{"id":"2","type":"Blocks","direction":"outward","key":"A-4"},
-		{"id":"3","type":"Relates","direction":"outward","key":"A-2"}]}`)
+		{"id":"3","type":"Relates","direction":"outward","key":"A-2"}],"parent":"A-9"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := (&Fetcher{}).Content(context.Background(), iss).Deps
-	want := []schema.IssueDependency{{ID: "A-2", Type: "Relates"}, {ID: "A-3", Type: "blocks"}}
+	want := []schema.IssueDependency{{ID: "A-2", Type: "Relates"}, {ID: "A-3", Type: "blocks"}, {ID: "A-9", Type: "parent-child"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("deps = %+v, want %+v", got, want)
 	}

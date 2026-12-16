@@ -97,13 +97,20 @@ func edgesOf(self string, links []pjiraLink) []schema.IssueDepsEdge {
 }
 
 // ownDependencies is the direct edges the issue depends on (every type), the
-// one-level deps of show: a sorted set without duplicates.
+// one-level deps of show: a sorted set without duplicates. The issue's parent
+// (Jira's parent field, kept apart from the issue links) is listed as a
+// parent-child edge so the parent stays visible on read (INV-DEP-5); the type
+// is never writable and never in the declared vocabulary, and the deps walk
+// does not follow it.
 func ownDependencies(iss *pjiraIssue) []schema.IssueDependency {
 	var deps []schema.IssueDependency
 	for _, e := range edgesOf(iss.Key, iss.Links) {
 		if e.From == iss.Key {
 			deps = append(deps, schema.IssueDependency{ID: e.To, Type: e.Type})
 		}
+	}
+	if iss.Parent != "" {
+		deps = append(deps, schema.IssueDependency{ID: iss.Parent, Type: issue.ParentChildDependencyType})
 	}
 	slices.SortFunc(deps, func(a, b schema.IssueDependency) int {
 		if c := strings.Compare(a.ID, b.ID); c != 0 {
