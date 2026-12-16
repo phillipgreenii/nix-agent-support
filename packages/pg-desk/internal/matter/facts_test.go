@@ -118,6 +118,11 @@ func TestFactsValidateEdges(t *testing.T) {
 		{"closed ok", func(f *Facts) {
 			f.Status, f.ClosedAt, f.ClosedBy = StatusClosed, "2026-12-17T10:00:00Z", "example-actor"
 		}, ""},
+		// INV-MATTER-4: while closed, closed_at and closed_by are required
+		// (close_reason may be empty).
+		{"closed without closed_at", func(f *Facts) { f.Status, f.ClosedBy = StatusClosed, "example-actor" }, "status"},
+		{"closed without closed_by", func(f *Facts) { f.Status, f.ClosedAt = StatusClosed, "2026-12-17T10:00:00Z" }, "status"},
+		{"closed without either", func(f *Facts) { f.Status = StatusClosed }, "status"},
 		{"ref relative", func(f *Facts) { f.ExternalRefs = []ExternalRef{{URL: "design"}} }, "external_refs"},
 		{"ref no host", func(f *Facts) { f.ExternalRefs = []ExternalRef{{URL: "https://"}} }, "external_refs"},
 		{"ref no scheme", func(f *Facts) { f.ExternalRefs = []ExternalRef{{URL: "example.com/x"}} }, "external_refs"},

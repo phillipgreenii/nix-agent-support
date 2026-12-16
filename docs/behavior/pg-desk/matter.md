@@ -66,7 +66,7 @@ The words used below:
   aside, I want to carry every matter into the new store with its id, and to be told how many
   matters changed since my last export. _(→ `JOURNEY-MATTER-MOVE-ASIDE`; `INV-MATTER-42`,
   `INV-MATTER-43`, `INV-MATTER-44`, `INV-MATTER-45`, `INV-MATTER-46`, `INV-MATTER-47`,
-  `INV-MATTER-48`, `INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-58`.)_
+  `INV-MATTER-48`, `INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-58`, `INV-MATTER-59`.)_
 - **`STORY-MATTER-QUIET`** <!-- uuid: 6973efd2-6c61-4082-b1bf-1e143d241014 --> — As the operator, I want the rest of
   `pg-desk` (the change flow, attention, the focus rank, the dashboard, the metrics, `doctor`) to
   behave as if matters did not exist, because nothing gathers a matter and nothing must wait for one.
@@ -182,7 +182,8 @@ Extensions:
 
 **Primary actor:** the operator. **Other actors:** none. _Requires:_ `INV-MATTER-43`,
 `INV-MATTER-44`, `INV-MATTER-45`, `INV-MATTER-46`, `INV-MATTER-47`, `INV-MATTER-48`,
-`INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-56`, `INV-MATTER-58`. _Includes:_ none.
+`INV-MATTER-49`, `INV-MATTER-55`, `INV-MATTER-56`, `INV-MATTER-58`, `INV-MATTER-59`. _Includes:_
+none.
 
 1. The store is damaged. Before moving it aside, the operator runs `pg-desk matter export --output
 matters.jsonl`: a header line and one line per matter, sorted by id (`INV-MATTER-43`).
@@ -191,7 +192,8 @@ matters.jsonl`: a header line and one line per matter, sorted by id (`INV-MATTER
 3. The operator moves the store aside and, before any agent resumes, runs `pg-desk matter import
 matters.jsonl --dry-run`, then without `--dry-run`. Every matter is inserted with its id and
    version and one `matter_imported` record, the counter is raised past the highest id, and the link
-   rows are rebuilt (`INV-MATTER-45`, `INV-MATTER-48`, `INV-MATTER-49`).
+   rows are rebuilt. The new store did not exist yet: the import creates it, as every writing verb
+   does (`INV-MATTER-45`, `INV-MATTER-48`, `INV-MATTER-49`, `INV-MATTER-59`).
 4. `pg-desk status` prints `matters: 5 open, 2 closed, last id 7, last import <time>, last export
 never (7 not exported)` (`INV-MATTER-55`).
 5. `pg-desk doctor` prints its `matter:` block with the link rows `ok (7 matters)` (`INV-MATTER-56`).
@@ -815,7 +817,7 @@ Rules:
 
 | Exit | Meaning                                                                                                                                                                                                                                                                      |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | Done, including an add of something already present, an empty `list` and a read with members not stored.                                                                                                                                                                     |
+| `0`  | Done, including an add of something already present on an open matter, an empty `list` and a read with members not stored.                                                                                                                                                   |
 | `1`  | An unexpected error only; never a branchable outcome.                                                                                                                                                                                                                        |
 | `2`  | Usage: a bad or missing flag, a malformed ref, tag, title or import line, `--depth` outside `0` and `1`, a pull request outside the primary repository, an unknown relation or target type, a `matter:` end given to a generic link verb.                                    |
 | `3`  | Unavailable: the store cannot be opened (unreadable, on the retired schema 1 or newer than the binary, or, for `show`, `list`, `history` and `export` only, missing), or an export output cannot be written.                                                                 |
@@ -847,6 +849,10 @@ and tags replace annotations for matters. Run bare, `pg-desk matter` prints its 
   on stderr naming the problem and the way out.
 - **INV-MATTER-54.** <!-- uuid: bfbc9238-e6c9-452f-a3ef-146172a99bc9 --> The `matter` group MUST register exactly the thirteen
   verbs above and none of the verbs it does not have.
+- **INV-MATTER-59.** <!-- uuid: bcc0a5d5-c6f3-446e-bee0-69011365b669 --> A writing matter verb (`create`, `update`, `add`,
+  `remove`, `relate`, `unrelate`, `close`, `reopen`) and `import` MUST create a missing store as every
+  ordinary store open does, and MUST NOT exit `3` because the store is missing; `show`, `list`,
+  `history` and `export` MUST NOT create a store and MUST exit `3` when it is missing.
 
 ## `status` and `doctor`
 

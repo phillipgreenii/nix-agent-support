@@ -85,7 +85,10 @@ func ParseTarget(s string, ticketPatterns []string) (Target, error) {
 	id = strings.TrimSpace(id)
 	switch typ {
 	case EntityType:
-		n, err := ParseID(id)
+		// The whole ref goes through ParseID, so a matter target takes
+		// exactly the spellings a matter ref takes (no space next to the
+		// colon).
+		n, err := ParseID(s)
 		if err != nil {
 			return Target{}, err
 		}

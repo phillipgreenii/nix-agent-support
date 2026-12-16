@@ -88,7 +88,7 @@ func TestParseTarget(t *testing.T) {
 		"pr:acme/api#123": {"pr", "acme/api#123"},
 		"matter:17":       {"matter", "17"},
 		"MATTER:17":       {"matter", "17"},
-		"matter: 17 ":     {"matter", "17"},
+		" matter:17 ":     {"matter", "17"},
 	}
 	for in, want := range ok {
 		got, err := ParseTarget(in, pats)
@@ -96,7 +96,14 @@ func TestParseTarget(t *testing.T) {
 			t.Errorf("ParseTarget(%q) = %v, %v; want %v", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"widget:1", "matter:017", "matter:0", "17", "", "pr:", "issue:", ":x"} {
+	// INV-MATTER-2: a matter target takes exactly the spellings ParseID
+	// takes, so a space after the colon is refused as ParseID refuses it.
+	for _, in := range []string{"matter: 17 ", "matter: 17", "matter :17"} {
+		if _, err := ParseID(in); err == nil {
+			t.Errorf("ParseID(%q) accepted; the two parsers must agree", in)
+		}
+	}
+	for _, in := range []string{"widget:1", "matter:017", "matter:0", "17", "", "pr:", "issue:", ":x", "matter: 17 ", "matter: 17", "matter :17"} {
 		if got, err := ParseTarget(in, pats); err == nil {
 			t.Errorf("ParseTarget(%q) = %v, want error", in, got)
 		}

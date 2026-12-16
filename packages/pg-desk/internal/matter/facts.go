@@ -116,6 +116,9 @@ func (f Facts) Validate() error {
 			return bad("status", "an open matter must not carry closed_at, closed_by or close_reason")
 		}
 	case StatusClosed:
+		if f.ClosedAt == "" || f.ClosedBy == "" {
+			return bad("status", "a closed matter must carry closed_at and closed_by")
+		}
 	default:
 		return bad("status", "must be %q or %q, got %q", StatusOpen, StatusClosed, f.Status)
 	}
