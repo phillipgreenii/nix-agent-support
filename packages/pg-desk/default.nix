@@ -105,6 +105,7 @@ mkGoApp {
 
     mkdir -p $out/share/tldr/pages.common
     cp ${./share/tldr/pages.common/pg-desk-focus.md} $out/share/tldr/pages.common/pg-desk-focus.md
+    cp ${./share/tldr/pages.common/pg-desk-matter.md} $out/share/tldr/pages.common/pg-desk-matter.md
 
     # The safe-verb list (PR lane refactor, P0b): the verbs that run on a store
     # migrated to schema 2, one verb path per line. The deployment check reads

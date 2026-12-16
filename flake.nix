@@ -21544,9 +21544,15 @@
                   r = import ./tests/pg-desk-tldr-registration.nix { inherit lib pkgs; };
                   page = "${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-focus.md";
                 in
-                assert r.tldrOn.pages == [ "pg-desk-focus" ];
+                assert
+                  r.tldrOn.pages == [
+                    "pg-desk-focus"
+                    "pg-desk-matter"
+                  ];
                 assert r.tldrOn.platform == "common";
                 assert r.tldrOn.source == page;
+                assert r.tldrOn.matterPlatform == "common";
+                assert r.tldrOn.matterSource == "${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-matter.md";
                 assert r.tldrOff.pages == [ ];
                 assert r.deskDisabled.pages == [ ];
                 assert
@@ -21555,6 +21561,7 @@
                     "pg-connector-pr-reply"
                     "pg-connector-pr-review-publish"
                     "pg-desk-focus"
+                    "pg-desk-matter"
                   ];
                 assert
                   r.connectorOn.connectorSource
@@ -21581,6 +21588,7 @@
                   grep -q -- '--from-file' ${pkgs.pg-connector}/share/tldr/pages.common/pg-connector-pr-reply.md
                   for f in \
                     ${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-focus.md \
+                    ${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-matter.md \
                     ${pkgs.pg-desk}/share/bash-completion/completions/pg-desk \
                     ${pkgs.pg-desk}/share/zsh/site-functions/_pg-desk \
                     ${pkgs.pg-desk}/share/fish/vendor_completions.d/pg-desk.fish; do
@@ -21590,6 +21598,7 @@
                     fi
                   done
                   grep -q 'pg-desk focus select --dry-run' ${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-focus.md
+                  grep -q 'pg-desk matter export --output' ${pkgs.pg-desk}/share/tldr/pages.common/pg-desk-matter.md
                   grep -q '__complete' ${pkgs.pg-desk}/share/bash-completion/completions/pg-desk
                   touch $out
                 '';

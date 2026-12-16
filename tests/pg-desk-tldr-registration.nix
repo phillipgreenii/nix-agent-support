@@ -71,6 +71,8 @@ let
     reviewPublishSource = c.programs.tldr.customPages.pg-connector-pr-review-publish.source or null;
     platform = c.programs.tldr.customPages.pg-desk-focus.platform or null;
     source = c.programs.tldr.customPages.pg-desk-focus.source or null;
+    matterPlatform = c.programs.tldr.customPages.pg-desk-matter.platform or null;
+    matterSource = c.programs.tldr.customPages.pg-desk-matter.source or null;
   };
 in
 {

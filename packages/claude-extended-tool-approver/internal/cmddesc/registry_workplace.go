@@ -537,6 +537,7 @@ var zrPgDeskSchema = CommandSchema{
 			UnknownFlag:  UnknownFlagInsufficient,
 			EndOfOptions: true,
 		},
+		"matter": zrPgDeskMatterSchema,
 		"wip": {
 			Name:         "wip",
 			Provenance:   "pg-desk wip --help (this host 2026-10-05)",
@@ -549,6 +550,79 @@ var zrPgDeskSchema = CommandSchema{
 		},
 	},
 }
+
+// zrPgDeskMatterLeaf builds one `pg-desk matter <verb>` schema. Every verb
+// also accepts -h/--help and --json (the matter verbs share one leaf
+// finisher); flags are the verb's own.
+func zrPgDeskMatterLeaf(verb string, flags map[string]FlagSpec, pos PositionalSpec, stdout StdoutKind) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   "pg-desk matter " + verb + " --help (this host 2026-12-16)",
+		Flags:        zrFlags(map[string]FlagSpec{"-h": inert, "--help": inert, "--json": inert}, flags),
+		Positionals:  pos,
+		Stdin:        StdinNever,
+		Stdout:       stdout,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// zrPgDeskMatterSchema is `pg-desk matter <verb>`: the matter entity kept in
+// pg-desk's own store. show, list and history only read it. create, update,
+// add, remove, relate, unrelate, close and reopen write that store (its own
+// state, so no path effect is declared: the `pg-desk wip` precedent above),
+// and none of them calls the network. export writes the store's export
+// document to standard output, or to --output FILE (a truncating write of
+// that path); import reads FILE (a path read) and, unless --dry-run, writes
+// the store. Writing verbs stay unmodeled for any flag listed here that they
+// do not carry (UnknownFlagInsufficient).
+var zrPgDeskMatterSchema = func() CommandSchema {
+	var (
+		none = PositionalSpec{}
+		ref1 = PositionalSpec{Leading: []OperandRole{Literal}}
+		refs = PositionalSpec{Leading: []OperandRole{Literal, Literal}, Rest: Literal}
+	)
+	return CommandSchema{
+		Name:         "matter",
+		Provenance:   "pg-desk matter --help (this host 2026-12-16)",
+		Flags:        map[string]FlagSpec{"-h": inert, "--help": inert},
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+		Subcommands: map[string]CommandSchema{
+			"show":    zrPgDeskMatterLeaf("show", map[string]FlagSpec{"--depth": literal1}, ref1, StdoutContent),
+			"history": zrPgDeskMatterLeaf("history", map[string]FlagSpec{"--limit": literal1}, ref1, StdoutContent),
+			"list": zrPgDeskMatterLeaf("list", map[string]FlagSpec{
+				"--status": literal1, "--tag": literal1, "--member": literal1, "--parent": literal1,
+			}, none, StdoutContent),
+			"create": zrPgDeskMatterLeaf("create", map[string]FlagSpec{
+				"--title": literal1, "--description": literal1,
+				"--add-tag": literal1, "--tag": literal1,
+				"--parent": literal1, "--add": literal1,
+				"--add-ref": literal1, "--ref": literal1, "--actor": literal1,
+			}, none, StdoutContent),
+			"update": zrPgDeskMatterLeaf("update", map[string]FlagSpec{
+				"--title": literal1, "--description": literal1,
+				"--add-tag": literal1, "--remove-tag": literal1,
+				"--parent": literal1, "--no-parent": inert,
+				"--add-ref": literal1, "--remove-ref": literal1,
+			}, ref1, StdoutContent),
+			"add":      zrPgDeskMatterLeaf("add", nil, refs, StdoutContent),
+			"remove":   zrPgDeskMatterLeaf("remove", nil, refs, StdoutContent),
+			"relate":   zrPgDeskMatterLeaf("relate", nil, refs, StdoutContent),
+			"unrelate": zrPgDeskMatterLeaf("unrelate", nil, refs, StdoutContent),
+			"close": zrPgDeskMatterLeaf("close", map[string]FlagSpec{
+				"--reason": literal1, "--actor": literal1,
+			}, ref1, StdoutContent),
+			"reopen": zrPgDeskMatterLeaf("reopen", nil, ref1, StdoutContent),
+			"export": zrPgDeskMatterLeaf("export", map[string]FlagSpec{
+				"--output": {Arity: ArityOne, Operand: PathTruncate},
+			}, none, StdoutContent),
+			"import": zrPgDeskMatterLeaf("import", map[string]FlagSpec{
+				"--dry-run": inert,
+			}, PositionalSpec{Leading: []OperandRole{PathRead}}, StdoutContent),
+		},
+	}
+}()
 
 // ---- daily-focus / local-alert-triage scripts -------------------------------
 

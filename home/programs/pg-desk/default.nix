@@ -988,6 +988,10 @@ in
       platform = "common";
       source = "${cfg.package}/share/tldr/pages.common/pg-desk-focus.md";
     };
+    programs.tldr.customPages.pg-desk-matter = lib.mkIf config.programs.tldr.enable {
+      platform = "common";
+      source = "${cfg.package}/share/tldr/pages.common/pg-desk-matter.md";
+    };
 
     # Two watched queries of the same name on different backends cannot both
     # be pinned (watch.issue.backends is keyed by query name).
