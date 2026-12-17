@@ -87,6 +87,8 @@ already cached in `WORKDIR/probes/gate-check.json`.
    unattended): a resolved handoff is absorbed and closed without asking. A `human` handoff is
    closed only when the skill finds it SPENT; otherwise it is left alone (skipped).
 3. **Blocked:** is every blocker open AND truly a must-finish-first?
+   - A bead whose open blockers include a `support-request` is validly blocked: leave it alone
+     (the request's responder owns the way out) and never remove that edge as unneeded.
    - Remove or fix edges that are wrong: irrelevant, reversed, a parent blocked by its own
      child (D-9), or pointing at a superseded or dead gate.
    - Read back with `bd dep list`, and never use `--no-cycle-check`.
@@ -118,6 +120,9 @@ already cached in `WORKDIR/probes/gate-check.json`.
    - Check whether the decision is already recorded in `acceptance_criteria` or the comments
      (F-10).
    - `worktree-review` follows W-4..W-8 strictly.
+   - A bead of type `support-request` keeps its `human` label: there the label is the request's
+     rung, never "a person is not needed". MUST NOT remove it, and record "unchanged: support-request
+     rung".
    - An `escalated` bead is waiting for the escalation-triager (the label means an agent hit a
      problem and asked it to look). Leave it unchanged: MUST NOT remove `escalated`, MUST NOT
      add `human` or `attention` (only the triager hands a bead on, with `hand-to-human`), and
@@ -126,7 +131,9 @@ already cached in `WORKDIR/probes/gate-check.json`.
    ALERT-DERIVED bead (`beads-lifecycle` `references/alert-close-verdict.md`, AV-1) "the alert is
    inactive now" is not evidence (AV-2); skip a bead with a live `research_hold_until` (AV-6);
    close only after a recorded `alert_close_verdict` in its own update (AV-3), else leave it
-   unchanged:
+   unchanged. When the bead has an open `support-request` blocker, close it through
+   `support-request cancel-work --bead <id> --responder agent --reason-file <file> --bd-dir ROOT` (the
+   root your `bd -C ROOT` calls use), never a bare `bd close` (SR-7):
    - its work already landed (run the `landed?` probe, never trust a claim);
    - its referent is gone;
    - it is superseded, or a placeholder or test fixture;

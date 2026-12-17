@@ -109,6 +109,17 @@ candidates and packs them into `E<NN>` batches; and writes the fact sheets. On d
 `WORKDIR/prepare.json` (the pre-sweep state that `report` diffs against). Each pre-filtered
 bead gets NO subagent and NO note; it only counts in the report.
 
+After `prepare`, run the orphan sweep ONCE, with the same ROOT you gave `prepare`, and report its
+first line (`outcome=withdrawn count=<n> refused=<csv> failed=<csv>`, or `outcome=skipped
+reason=no-helper`):
+
+```text
+pb unstick withdraw-orphans --workdir WORKDIR --root ROOT --actor ACTOR
+```
+
+A bead whose open blockers include a `support-request` is classified `Live` (reason
+`support-request`): it is validly blocked and no worker touches it.
+
 Read the JSON summary and record it in `progress.txt`. Its fields:
 
 - `workdir`, `start`, `counts` (`open`, `blocked`, `deferred`, `in_progress`, `ready`,

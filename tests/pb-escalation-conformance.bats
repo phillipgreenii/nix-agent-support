@@ -437,3 +437,38 @@ unblock_sr_ok() {
   run unblock_sr_ok "$work/mp"
   [ "$status" -ne 0 ]
 }
+
+# The unstick sweep handles support-requests: the batch worker closes through cancel-work and keeps
+# the human rung on a request; the command runs withdraw-orphans after prepare.
+UNSTICK_WORKER=pb/agents/unstick-batch-worker.md
+UNSTICK_CMD=pb/commands/unstick-beads.md
+
+# unstick_sr_ok ROOT
+unstick_sr_ok() {
+  local w="$1/$UNSTICK_WORKER" c="$1/$UNSTICK_CMD"
+  awk '/^6\. \*\*Stale or done/{ on = 1; next } on && /^[0-9]+\. /{ exit } on' "$w" | grep -qF 'cancel-work' || return 1
+  awk '/^5\. \*\*`human` label/{ on = 1; next } on && /^[0-9]+\. /{ exit } on' "$w" | grep -qF 'type `support-request`' || return 1
+  grep -qF 'pb unstick withdraw-orphans --workdir WORKDIR --root ROOT --actor ACTOR' "$c" || return 1
+}
+
+@test "unstick support-requests: cancel-work close rule, human-rung exception, withdraw-orphans" {
+  unstick_sr_ok "$PBE_MARKETPLACE"
+}
+
+@test "mutant: a stale-or-done rule without cancel-work is flagged" {
+  mutate "$work/mp/$UNSTICK_WORKER" 'support-request cancel-work' 'support-request cancel-wark'
+  run unstick_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a human rule without the support-request exception is flagged" {
+  mutate "$work/mp/$UNSTICK_WORKER" 'A bead of type `support-request` keeps' 'A bead of kind x keeps'
+  run unstick_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a command without withdraw-orphans is flagged" {
+  mutate "$work/mp/$UNSTICK_CMD" 'withdraw-orphans' 'withdraw-orphan'
+  run unstick_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
