@@ -1199,7 +1199,14 @@ LEAVE is "do nothing for now"; DEFER is used very sparingly (see its two routes 
          --deps "discovered-from:<id>" --actor "ID" --json
        ```
 
-    2. **RECORD the probe verbatim, then close** — paraphrase is not evidence:
+    2. **RECORD the probe verbatim, then close** — paraphrase is not evidence. For an
+       ALERT-DERIVED bead (`beads-lifecycle` `references/alert-close-verdict.md`, AV-1) record the
+       verdict first, in its OWN update (AV-3):
+       `bd update <id> --set-metadata alert_close_verdict=<verdict> --set-metadata <required field> --actor "ID"`.
+       An alert's current state is never the probe (AV-2). AV-5: never remove the last
+       `escalated`/human label from an open probe bead without closing it, and never defer one to
+       wait out the quiet window; close it as `quiet-window` once the probe's resolved marker is 7
+       days old.
 
        ```bash
        bd comment <id> "FRESHNESS: <ISO date> — <probe>=<decisive output verbatim> ⇒ premise MOOT. Superseded by <what>. Extracted: <extracted-id> (or: nothing extractable)." --actor "ID"

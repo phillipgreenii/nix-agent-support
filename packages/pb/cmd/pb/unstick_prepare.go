@@ -188,6 +188,7 @@ func runPrepare(cmd *cobra.Command, env unstickEnv, w unstick.Workdir, root stri
 		{"triage-marker.txt", res.MarkerSkip},
 		{"triage-review.txt", res.Review},
 		{"triage-skip-focus-item.txt", res.FocusExcluded},
+		{"triage-skip-research-hold.txt", res.ResearchHold},
 		{"triage-inprog.txt", res.InProgress},
 		{"triage-assigned_open.txt", res.AssignedOpen},
 		{"triage-drain.txt", res.Drainable},
@@ -294,6 +295,7 @@ func countsMap(c unstick.TriageCounts) map[string]int {
 		"open": c.Open, "blocked": c.Blocked, "deferred": c.Deferred, "in_progress": c.InProgress,
 		"ready": c.Ready, "targets": c.Targets, "live_skip": c.LiveSkip, "marker_skip": c.MarkerSkip,
 		"review": c.Review, "drainable": c.Drainable, "focus_excluded": c.FocusExcluded,
+		"research_hold":   c.ResearchHold,
 		"epic_candidates": c.EpicCandidates, "epic_marker_skip": c.EpicMarkerSkip,
 	}
 }

@@ -24,8 +24,14 @@ throws that away (F-7, `beads-lifecycle` `references/premise-freshness.md`). EXT
    # capture the new id as <extracted>
    ```
 
+   When the bead being closed is ALERT-DERIVED (`beads-lifecycle` `references/alert-close-verdict.md`, AV-1), the extracted bead owns that alert rule's fix: write the rule uid onto it with `bd update <extracted> --set-metadata alert_owner_rule_uids=<uid>[;<uid>…] --actor "ID"` (the text before the first `|` of the fingerprint). A current alert state is never the probe here (AV-2); the premise must be moot on other evidence.
+
 3. RECORD the check on the bead, then CLOSE — the recorded probe output IS the
    justification, so it MUST be verbatim, not paraphrased:
+
+   For an ALERT-DERIVED bead (AV-1), first record the verdict in its OWN `bd update`
+   (AV-3; the bd wrapper refuses a verdict-less agent close): `bd update <id> --set-metadata alert_close_verdict=superseded --set-metadata alert_close_ref=<owner bead id> --actor "ID"`,
+   or another verdict from the table in `alert-close-verdict.md` with its required field.
 
    ```bash
    bd comment <id> "FRESHNESS: <ISO date> — <probe>=<decisive output verbatim> ⇒ premise MOOT. Superseded by <what superseded it>. Extracted: <extracted> (or: nothing extractable)." --actor "ID"

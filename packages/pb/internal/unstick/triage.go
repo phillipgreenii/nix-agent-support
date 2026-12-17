@@ -102,6 +102,9 @@ type TriageCounts struct {
 	Drainable  int `json:"drainable"`
 	// FocusExcluded counts focus-item beads removed from TARGETS.
 	FocusExcluded int `json:"focus_excluded"`
+	// ResearchHold counts unclaimed beads removed from TARGETS because their
+	// research_hold_until is strictly in the future.
+	ResearchHold int `json:"research_hold"`
 	// EpicCandidates counts finished-epic candidates (open ready epics whose
 	// children are all closed). They are NOT part of Targets.
 	EpicCandidates int `json:"epic_candidates"`
@@ -122,6 +125,10 @@ type TriageResult struct {
 	// from the target set. They belong to none of Live, MarkerSkip or Review
 	// and are sent to no worker.
 	FocusExcluded []string
+	// ResearchHold lists unclaimed beads whose metadata research_hold_until
+	// parses to an instant strictly after now. They are removed from the
+	// target set and sent to no worker.
+	ResearchHold []string
 	// ReviewReasons maps each REVIEW id to why it was not skipped.
 	ReviewReasons map[string]string
 	// Drainable is ready minus excluded labels, epics and templates
@@ -262,6 +269,12 @@ func Triage(rows []Row, ready []ReadyRow, opts TriageOptions, now time.Time) Tri
 			res.FocusExcluded = append(res.FocusExcluded, id)
 			continue
 		}
+		// A live research hold (the filer is still posting research) is held
+		// out of the sweep until it is released or expires.
+		if researchHeld(row, t.now) {
+			res.ResearchHold = append(res.ResearchHold, id)
+			continue
+		}
 		if opts.Label != "" && !row.HasLabel(opts.Label) {
 			continue
 		}
@@ -286,6 +299,7 @@ func Triage(rows []Row, ready []ReadyRow, opts TriageOptions, now time.Time) Tri
 	res.Counts.MarkerSkip = len(res.MarkerSkip)
 	res.Counts.Review = len(res.Review)
 	res.Counts.FocusExcluded = len(res.FocusExcluded)
+	res.Counts.ResearchHold = len(res.ResearchHold)
 
 	res.EpicCandidates = t.epicCandidates()
 	for _, id := range res.EpicCandidates {

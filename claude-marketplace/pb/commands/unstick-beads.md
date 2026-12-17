@@ -112,7 +112,7 @@ bead gets NO subagent and NO note; it only counts in the report.
 Read the JSON summary and record it in `progress.txt`. Its fields:
 
 - `workdir`, `start`, `counts` (`open`, `blocked`, `deferred`, `in_progress`, `ready`,
-  `targets`, `live_skip`, `marker_skip`, `review`, `drainable`, `focus_excluded`,
+  `targets`, `live_skip`, `marker_skip`, `review`, `drainable`, `focus_excluded`, `research_hold`,
   `epic_candidates`, `epic_marker_skip`) and `partition`, the arithmetic line
   `targets N = live a + marker b + review c` (finished-epic candidates are NOT targets and are
   not in this line);
@@ -150,6 +150,11 @@ report it); `2` usage error (a bad flag: fix the call); `3` a `bd` call failed (
   in the selection, not only in the worker prompt. A CLAIMED focus bead is not a target either;
   it stays a Stage 2 `claim_candidate`, which reports it and releases nothing it cannot prove
   dead. Such beads go to NO subagent and get NO note and NO marker.
+- **SKIP-research-hold** follows SKIP-focus-item. An unclaimed bead whose metadata
+  `research_hold_until` is a time strictly after now (RFC 3339, any offset) is removed from
+  TARGETS: the filer is still posting research on it. It is counted as `research_hold` (ids in
+  `WORKDIR/triage-skip-research-hold.txt`) and goes to NO subagent. A hold equal to now, past,
+  empty or unparseable is triaged normally.
 - **DRAINABLE** is the subset of ready that `/pb:drain-beads` would actually claim (it excludes
   every label of the escalated and human sets, `escalated`, `attention`, `human-focus`,
   `human-focus-required` and `human`, plus `refactor-campaign`, epics and templates).

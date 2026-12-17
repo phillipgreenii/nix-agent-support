@@ -2589,6 +2589,36 @@
                     touch $out
                   '';
 
+              # Alert-derived bead close verdict prose (AV-1 to AV-6): the beads-lifecycle
+              # reference, the F-3 alert-active? row and the drain and unblock close steps tell
+              # an agent to record `alert_close_verdict` before `bd close` and that an alert's
+              # current state is not a freshness probe. Mutated copies prove each pin bites.
+              test-alert-close-verdict-prose =
+                let
+                  verdictSrc = lib.fileset.toSource {
+                    root = ./claude-marketplace;
+                    fileset = lib.fileset.unions [
+                      ./claude-marketplace/pb
+                      ./claude-marketplace/beads-lifecycle/skills/beads-lifecycle
+                    ];
+                  };
+                in
+                pkgs.runCommand "test-alert-close-verdict-prose"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.gawk
+                      pkgs.gnugrep
+                      pkgs.sd
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export AVP_MARKETPLACE="${verdictSrc}"
+                    bats --verbose-run ${./tests/alert-close-verdict-prose.bats}
+                    touch $out
+                  '';
+
               # The ff-merge-to-main skill pins its landing recipe text: --repo on every
               # pg-git-lander command, the single --wait 20m, the never-leave-a-land-stopped
               # rule and the launcher PATH statement (operator rulings, 2026-11-13).

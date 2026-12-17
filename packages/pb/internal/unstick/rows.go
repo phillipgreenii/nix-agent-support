@@ -104,6 +104,26 @@ type Row struct {
 	CloseReason        string    `json:"close_reason,omitempty"`
 	Dependencies       []Dep     `json:"dependencies,omitempty"`
 	Comments           []Comment `json:"comments,omitempty"`
+	// Metadata is the issue-level metadata object of the export row. It is
+	// not part of the facts output.
+	Metadata map[string]any `json:"metadata,omitempty"`
+}
+
+// metaResearchHold is the metadata key the triage filer sets while it posts
+// research for a new alert bead.
+const metaResearchHold = "research_hold_until"
+
+// researchHeld reports whether the row's research_hold_until is a string that
+// parses (RFC 3339, any offset, read as an instant) to a time strictly after
+// now. A hold equal to now, in the past, empty, absent or unparseable is NOT
+// held: a malformed value must never hide a bead from the sweep.
+func researchHeld(r Row, now time.Time) bool {
+	s, ok := r.Metadata[metaResearchHold].(string)
+	if !ok || s == "" {
+		return false
+	}
+	until, err := ParseTime(s)
+	return err == nil && until.After(now)
 }
 
 // HasLabel reports whether the row carries label.

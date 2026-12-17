@@ -122,7 +122,11 @@ already cached in `WORKDIR/probes/gate-check.json`.
      problem and asked it to look). Leave it unchanged: MUST NOT remove `escalated`, MUST NOT
      add `human` or `attention` (only the triager hands a bead on, with `hand-to-human`), and
      record "unchanged: escalated, the triager owns it".
-6. **Stale or done:** close the bead with precise evidence in each of these cases:
+6. **Stale or done:** close the bead with precise evidence in each of these cases. For an
+   ALERT-DERIVED bead (`beads-lifecycle` `references/alert-close-verdict.md`, AV-1) "the alert is
+   inactive now" is not evidence (AV-2); skip a bead with a live `research_hold_until` (AV-6);
+   close only after a recorded `alert_close_verdict` in its own update (AV-3), else leave it
+   unchanged:
    - its work already landed (run the `landed?` probe, never trust a claim);
    - its referent is gone;
    - it is superseded, or a placeholder or test fixture;

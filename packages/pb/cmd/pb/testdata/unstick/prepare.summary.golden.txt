@@ -13,6 +13,7 @@
     "review": 3,
     "drainable": 1,
     "focus_excluded": 0,
+    "research_hold": 0,
     "epic_candidates": 0,
     "epic_marker_skip": 0
   },
@@ -65,6 +66,7 @@
     "triage-marker.txt",
     "triage-review.txt",
     "triage-skip-focus-item.txt",
+    "triage-skip-research-hold.txt",
     "triage-targets.txt"
   ]
 }

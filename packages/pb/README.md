@@ -811,7 +811,7 @@ followups.txt         OPERATOR: / FOLLOWUP: lines
 ```
 
 `prepare.json` holds `start`, `now`, `counts` (open, blocked, deferred, in_progress, ready,
-targets, live_skip, marker_skip, review, drainable, focus_excluded, epic_candidates,
+targets, live_skip, marker_skip, review, drainable, focus_excluded, research_hold, epic_candidates,
 epic_marker_skip), the sorted `review` ids, `ready_ids`, `pre` (id to status for every non-closed
 bead), `closed` (ids closed before the sweep), and `epic_candidates` / `epic_marker_skip` (all
 finished-epic candidates, and the marker-skipped subset). The two epic keys are optional: a

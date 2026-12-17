@@ -114,6 +114,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    - An earlier REVIEW of this bead's plan is NOT a freshness signal (F-6, `beads-lifecycle` `references/premise-freshness.md`). A reviewed
      snapshot ages exactly as fast as the snapshot, so "already reviewed" / "looks
      plan-ready" MUST NOT stand in for running the probes.
+   - **AV-2, alert-derived beads** (`beads-lifecycle` `references/alert-close-verdict.md`): an alert's current state ("inactive", "not firing", "resolved") is not a freshness probe (`alert-active?` is never decisive for STALE). The premise reads LIVE; continue to step 3. Only a recorded `alert_close_verdict` closes such a bead.
    - An unresolvable probe (`exit 128`, missing repo, referent too vague to probe) reads
      as STILL LIVE, never as moot (F-4, `beads-lifecycle` `references/premise-freshness.md`).
    - Premise STILL LIVE → continue to step 3, and carry this line into the step-6

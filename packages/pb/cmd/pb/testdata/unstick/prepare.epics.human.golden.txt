@@ -27,4 +27,5 @@ written:
   <WORKDIR>/triage-marker.txt
   <WORKDIR>/triage-review.txt
   <WORKDIR>/triage-skip-focus-item.txt
+  <WORKDIR>/triage-skip-research-hold.txt
   <WORKDIR>/triage-targets.txt

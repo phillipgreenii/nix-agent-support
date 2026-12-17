@@ -932,6 +932,43 @@ func TestFocusItemExcludedFromTargets(t *testing.T) {
 	trEq(t, "narrowed focus excluded", narrowed.FocusExcluded, []string{"f-blocked", "f-deferred", "f-open"})
 }
 
+// A bead whose research_hold_until is strictly after now is held out of the
+// targets and listed in ResearchHold; every other hold value is triaged
+// normally, so a malformed value never hides a bead.
+func TestTriage_skipsLiveResearchHold(t *testing.T) {
+	hold := func(v any) trOpt {
+		return func(r *Row) { r.Metadata = map[string]any{"research_hold_until": v} }
+	}
+	rows := []Row{
+		trMk("h-future", trStatus(StatusBlocked), hold("2026-10-10T12:00:01Z")),
+		trMk("h-offset", trStatus(StatusBlocked), hold("2026-10-10T14:30:00+02:00")), // 12:30Z, later than now
+		trMk("h-equal", trStatus(StatusBlocked), hold("2026-10-10T12:00:00Z")),
+		trMk("h-past", trStatus(StatusBlocked), hold("2026-10-10T11:59:59Z")),
+		trMk("h-offset-past", trStatus(StatusBlocked), hold("2026-10-10T13:00:00+02:00")), // 11:00Z
+		trMk("h-empty", trStatus(StatusBlocked), hold("")),
+		trMk("h-garbage", trStatus(StatusBlocked), hold("not a time")),
+		trMk("h-nonstring", trStatus(StatusBlocked), hold(12345)),
+		trMk("h-absent", trStatus(StatusBlocked)),
+		trMk("h-claimed", trStatus(StatusInProgress), trAssignee("someone"), hold("2026-10-10T12:00:01Z")),
+	}
+	res := trRun(t, rows, nil, TriageOptions{Full: true})
+	trEq(t, "research hold", res.ResearchHold, []string{"h-future", "h-offset"})
+	trEq(t, "targets", res.Targets, []string{"h-absent", "h-empty", "h-equal", "h-garbage", "h-nonstring", "h-offset-past", "h-past"})
+	if res.Counts.ResearchHold != 2 || res.Counts.Targets != 7 {
+		t.Fatalf("counts = %+v", res.Counts)
+	}
+	var claimed []string
+	for _, c := range res.ClaimCandidates {
+		claimed = append(claimed, c.ID)
+	}
+	trEq(t, "claim candidates", claimed, []string{"h-claimed"})
+
+	// Narrowing does not change the hold list.
+	narrowed := trRun(t, rows, nil, TriageOptions{IDPrefix: "h-f"})
+	trEq(t, "narrowed targets", narrowed.Targets, nil)
+	trEq(t, "narrowed research hold", narrowed.ResearchHold, []string{"h-future", "h-offset"})
+}
+
 func TestElapsedDeferredInReadyGoesToReview(t *testing.T) {
 	// bd ready un-defers elapsed beads, so the bead is in ready.json while the
 	// earlier export still says deferred. It MUST NOT be seeded LIVE.

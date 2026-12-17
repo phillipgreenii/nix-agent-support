@@ -60,7 +60,7 @@ The bead ends CLOSED or released; NEVER left `in_progress`, except `container-hi
 - `pb drain isolate` writes nothing into the worktree. Pass its `precommit=` value to `pb drain brief --precommit`; `stale`, `missing` or `broken` mean the commit gate is not in force.
 - A `core.worktree` warning on stderr (exit 0): proceed, do NOT clear the key (R-3), and report it to the operator.
 
-**Step 2 rule.** The read MUST include the bead's COMMENTS (`--include-comments` when reading by hand). A comment starting `TRIAGER-ANSWER:` newer than the latest earlier `stuck:` finding is the triager's resolution: treat it as binding instructions, follow it, and point the step-4 brief at the bead's comments (`--triager-answer`).
+**Step 2 rule.** The read MUST include the bead's COMMENTS (`--include-comments` when reading by hand). A comment starting `TRIAGER-ANSWER:` newer than the latest earlier `stuck:` finding is the triager's resolution: treat it as binding instructions, follow it, and point the step-4 brief at the bead's comments (`--triager-answer`). Alert-derived beads (`beads-lifecycle` `references/alert-close-verdict.md`): AV-2, an alert's current state ("inactive", "not firing") is not a freshness probe and is no reason to route the bead to STUCK; read and address any `TRIAGE-RESEARCH` comment (AV-6); release a bead you hold with a live `research_hold_until`.
 
 **Exit 12 steps (max-reached).** Reclaim without removing anything, release the claim open, then `--skip` the id for the rest of this pass:
 

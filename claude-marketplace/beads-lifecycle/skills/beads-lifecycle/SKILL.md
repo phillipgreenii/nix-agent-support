@@ -36,6 +36,7 @@ the rule ids in the right column are the ones it carries.
 | write a precondition or verification step for a later reader | `references/handoff-preconditions.md` | P-1 to P-5 |
 | escalate a bead, or write or read the `escalated`, `human` or `attention` labels, or run `hand-to-human` | `references/escalation-labels.md` | LV-1 to LV-7 |
 | park, re-park, escalate, close on a "landed" claim you did NOT verify this session, or accept work whose premise predates now (exempt from F-1: a release that ONLY clears the claim, and a close covered by the verified-landing line below) | `references/premise-freshness.md`, then run the probes in `references/premise-freshness-probes.md` | F-1 to F-8, F-10 |
+| close, supersede, duplicate or release a bead whose metadata has a `grafana_alert_fingerprint`, `pg_router_escalation_fingerprint` or `alert_owner_rule_uids` key | `references/alert-close-verdict.md` | AV-1 to AV-6 |
 | brief a subagent to create, restore or commit a missing artifact (an absence MAY be a ruling) | `references/premise-freshness.md` AND `references/premise-freshness-probes.md` (the F-9 rule text and the `decided-against?` section) | F-9 |
 | apply, read or remove `auto-session-wrapped` | `references/auto-session-wrapped.md` | AW-1 to AW-3 |
 | read, claim, work, close or create a bead of type `handoff` | the `beads-lifecycle:handoff-bead` skill | its own contract |
@@ -101,6 +102,12 @@ Read this file again in full and then the reference your situation names.
   the `||` branch even though the claim already succeeded and mutated state — re-running it
   claims a SECOND bead, stranding the first. Run the mutating command ONCE, alone, capturing
   raw output; parse it in a separate step.
+
+## Alert-Derived Bead Close Verdict (AV-1 to AV-6)
+
+- **AV-1** to **AV-6**: a bead with a fingerprint or rule-owner metadata key is alert-derived. "The
+  alert is inactive now" is not a freshness probe (it reads LIVE), and before any close an agent
+  records `alert_close_verdict` in its own `bd update`. Read `references/alert-close-verdict.md` first.
 
 ## Escalating a bead you cannot finish (LV-7)
 
