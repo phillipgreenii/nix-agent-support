@@ -103,6 +103,7 @@ func (b *Backend) logSkip(path, reason string) {
 // repoRead is one repo's filtered commits, read but not yet enriched.
 type repoRead struct {
 	repo   string
+	ident  string // repo identity, resolved while the op context was alive
 	kept   []commitRecord
 	floor  string // committer-date floor for the enrichment region; "" = none
 	oldest time.Time
@@ -194,6 +195,14 @@ func (b *Backend) readRepoCommits(ctx context.Context, repo string, includeMerge
 		return nil, false, nil
 	}
 
+	// Resolve the identity now, while the op context is alive, so a later
+	// truncated return never re-resolves it under an expired context (which
+	// would silently yield the path-hash fallback id and store duplicates).
+	ident := repoIdent(ctx, b.runner, repo)
+	if err := ctx.Err(); err != nil {
+		return nil, false, fmt.Errorf("pg-connector-activity-git: resolve identity of %s: %w", repo, err)
+	}
+
 	args := []string{"log", "--branches", "--fixed-strings", "--regexp-ignore-case"}
 	if !includeMerges {
 		args = append(args, "--no-merges")
@@ -218,7 +227,7 @@ func (b *Backend) readRepoCommits(ctx context.Context, repo string, includeMerge
 	// Filter first, then enrich the survivors in one batch: the git cost of
 	// enrichment must not scale with the commit count (pg2-sgj06).
 	seen := map[string]bool{}
-	rr = &repoRead{repo: repo}
+	rr = &repoRead{repo: repo, ident: ident}
 	for _, c := range commits {
 		if seen[c.sha] || !emailListed(emails, c.email) {
 			continue
@@ -272,7 +281,7 @@ func (b *Backend) enrichRepo(ctx context.Context, rr *repoRead, asOf string) (it
 // map yields plain (unenriched) items.
 func (b *Backend) buildItems(ctx context.Context, rr *repoRead, details map[string]commitDetails, asOf string) []schema.ActivityItem {
 	repo := rr.repo
-	ident := repoIdent(ctx, b.runner, repo)
+	ident := rr.ident
 	items := []schema.ActivityItem{}
 	for _, c := range rr.kept {
 		det, enriched := details[c.sha]
