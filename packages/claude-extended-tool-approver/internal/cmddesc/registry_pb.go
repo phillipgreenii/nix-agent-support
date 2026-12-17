@@ -63,7 +63,7 @@ import "strings"
 // scripts) and `pb help <topic>`. A stray positional on any verb is
 // Unmodeled, so it is insufficient.
 //
-// `pb unstick {prepare,batch,marker,report}` (the deterministic stages of the
+// `pb unstick {prepare,batch,marker,report,withdraw-orphans}` (the deterministic stages of the
 // /unstick-beads sweep, including its finished-epic candidate lists and E<NN>
 // batches) are modeled below in the same inert-literal way: prepare allocates a
 // fresh work directory (default /tmp/bead-unstick-<date>[-N], or --workdir),
@@ -263,6 +263,13 @@ func pbUnstick() CommandSchema {
 		}),
 		"report": leaf("report", StdinNever, map[string]FlagSpec{
 			"--json": inert, "--root": literal1, "--workdir": literal1,
+		}),
+		// withdraw-orphans runs the support-request helper's withdraw once per
+		// orphan request recorded by prepare: beads bookkeeping, the same class
+		// as the other stages. Flags from the source-built `pb unstick
+		// withdraw-orphans --help` (packages/pb).
+		"withdraw-orphans": leaf("withdraw-orphans", StdinNever, map[string]FlagSpec{
+			"--actor": literal1, "--root": literal1, "--workdir": literal1,
 		}),
 	})
 	g.Provenance = "pb unstick --help (pb 0.0.0-66f7a333, this host 2026-11-17)"

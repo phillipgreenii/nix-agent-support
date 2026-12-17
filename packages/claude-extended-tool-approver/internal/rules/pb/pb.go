@@ -43,6 +43,7 @@
 //	gate attach-verified-child  --impl V --title V --gate V --actor V --reason V --json
 //	                            --body-file V --acceptance V
 //	unstick prepare|batch|marker|report  (flags as in the schema)
+//	unstick withdraw-orphans    --workdir V --actor V --root V
 //
 // The values of drain start, show, renew and reclaim are single tokens: whitespace in a
 // value (a quoted sentence, which the parser delivers unquoted) abstains.
@@ -173,7 +174,8 @@ var leaves = map[string]spec{
 		"--check": false, "--export": true, "--json": false, "--outcome": true,
 		"--reason": true, "--recheck-when": true,
 	},
-	"unstick report": {"--json": false, "--root": true, "--workdir": true},
+	"unstick report":           {"--json": false, "--root": true, "--workdir": true},
+	"unstick withdraw-orphans": {"--actor": true, "--root": true, "--workdir": true},
 }
 
 // tokenOnly lists the leaves whose flag values MUST be a single token with no

@@ -144,6 +144,8 @@ func TestPbUnstickInterpretation(t *testing.T) {
 		"pb unstick marker --outcome unchanged --reason \"still blocked\" --recheck-when on-change",
 		"pb unstick marker --check --export /tmp/w/export.jsonl",
 		"pb unstick report --workdir /tmp/w --root /ws --json",
+		"pb unstick withdraw-orphans --workdir /tmp/w --actor drain-1 --root /ws",
+		"pb unstick withdraw-orphans --help",
 	}
 	for _, cmd := range sufficient {
 		in := interpretForPoolTools(t, cmd)
@@ -163,6 +165,8 @@ func TestPbUnstickInterpretation(t *testing.T) {
 		"pb unstick prepare extra",
 		"pb unstick marker --bogus x",
 		"pb unstick report --workdir /tmp/w --frobnicate",
+		"pb unstick withdraw-orphans --workdir /tmp/w --force",
+		"pb unstick withdraw-orphans extra",
 	} {
 		if in := interpretForPoolTools(t, cmd); in.Sufficient {
 			t.Errorf("%q: want insufficient (abstain), got sufficient", cmd)
