@@ -259,6 +259,14 @@ func reclaimIdleOrphan(ctx context.Context, role roles.Role, deps executor.Deps,
 	cc := role.CCPool
 	beadID := s.Meta[ccpool.MetaKeyBead]
 	unclaimed := false
+	// A triager's bead is not claimed, so nothing is released; but its end was
+	// never settled (nobody supervised the session), so run the completion check
+	// and the same end fallback or counted deferral finishWait would have applied.
+	// The counted-session mark keeps a wait finishWait already counted from being
+	// counted twice.
+	if cc.Completion == roles.CloseOrTriage && beadID != "" {
+		executor.SettleTriageOrphan(ctx, deps, role, beadID, s.ExternalID)
+	}
 	if claimsBead(cc.Completion) && beadID != "" {
 		iss, err := beads.ShowObj(ctx, deps.BD, beadID)
 		if err != nil {

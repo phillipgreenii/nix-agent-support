@@ -13003,6 +13003,12 @@
                     precheck = "ready";
                     beadsDir = "/tmp/pg2-12gr4-10-beads";
                     worktreeQuietWindow = "90s";
+                    # The close-or-triage end-fallback keys, all five set.
+                    waitFallback = "5h";
+                    minWait = "12m";
+                    maxWaits = 4;
+                    sendRetryDefer = "20m";
+                    maxRetries = 10;
                     effort = "high";
                     model = "claude-sonnet-5-5";
                     toolSets = [ "go" ];
@@ -13607,6 +13613,8 @@
                             and .ccpool.model == "claude-sonnet-5-5"
                             and .ccpool.beadsDir == "/tmp/pg2-12gr4-10-beads"
                             and .ccpool.poolDir == "/tmp/pg2-12gr4-10-pool"
+                            and .ccpool.waitFallback == "5h" and .ccpool.minWait == "12m" and .ccpool.maxWaits == 4
+                            and .ccpool.sendRetryDefer == "20m" and .ccpool.maxRetries == 10
                             and .ccpool.isolation.Prefetch.DiffBase == "origin/main"
                             and (.ccpool.extraAllowedTools | index("Skill") != null and index("Bash(go test:*)") != null)
                             and (.sessionEnv.PG_WRAP_SPEC | endswith("pg-wrap-spec.toml"))' <<<"$np_json" >/dev/null

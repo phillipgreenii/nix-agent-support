@@ -553,6 +553,44 @@ func TestDecodeRole_triageWaitKeys(t *testing.T) {
 	}
 }
 
+// TestDecodeRole_triageRetryKeys: sendRetryDefer and maxRetries decode; absent
+// keys leave the zero value, which the handler reads as 30m and 24; a bad or
+// non-positive value is rejected naming the key.
+func TestDecodeRole_triageRetryKeys(t *testing.T) {
+	mk := func(extra string) string {
+		return `{"name":"triager","ccpool":{"actor":"a","completion":"close-or-triage","onFailure":"escalate","onDispatchFail":"leave","promptBody":"p"` + extra + `}}`
+	}
+	role, err := loadRoleFile(mustWriteRoleFile(t, mk("")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cc := role.CCPool
+	if cc.SendRetryDefer != 0 || cc.MaxRetries != 0 {
+		t.Errorf("absent keys must stay unset, got %v %v", cc.SendRetryDefer, cc.MaxRetries)
+	}
+	if cc.SendRetryDeferOr() != 30*time.Minute || cc.MaxRetriesOr() != 24 {
+		t.Errorf("handler-side defaults: %v %v", cc.SendRetryDeferOr(), cc.MaxRetriesOr())
+	}
+	role, err = loadRoleFile(mustWriteRoleFile(t, mk(`,"sendRetryDefer":"45m","maxRetries":7`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cc = role.CCPool
+	if cc.SendRetryDefer != 45*time.Minute || cc.MaxRetries != 7 {
+		t.Errorf("decoded %v %v", cc.SendRetryDefer, cc.MaxRetries)
+	}
+	for _, tc := range []struct{ extra, key string }{
+		{`,"sendRetryDefer":"soon"`, "sendRetryDefer"},
+		{`,"sendRetryDefer":"0s"`, "sendRetryDefer"},
+		{`,"maxRetries":0`, "maxRetries"},
+		{`,"maxRetries":-2`, "maxRetries"},
+	} {
+		if _, err := loadRoleFile(mustWriteRoleFile(t, mk(tc.extra))); err == nil || !strings.Contains(err.Error(), tc.key) {
+			t.Errorf("%s: err = %v, want a %s error", tc.extra, err, tc.key)
+		}
+	}
+}
+
 // TestDecodeRole_closeOrTriageRejectsFiniteBudget: a triager must not carry a
 // finite tokens, cost or time budget (the budget watchdog would end its dispatch
 // outside the wait fallback), while the pool-wide thresholds the overlay adds to

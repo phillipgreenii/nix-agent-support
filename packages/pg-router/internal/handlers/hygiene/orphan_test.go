@@ -318,7 +318,10 @@ func TestReclaimIdleOrphan_beadRules(t *testing.T) {
 			if got := len(h.bd.Writes()); got != tc.wantWrites {
 				t.Errorf("bead writes = %v, want %d", h.bd.Writes(), tc.wantWrites)
 			}
-			if tc.completion == roles.CloseOrTriage || tc.completion == roles.CloseOrSplitTriage {
+			// A close-or-triage orphan's bead IS read (the completion check), but
+			// this bead is not escalated, so it counts as finished and nothing is
+			// written; the split triager never reads it.
+			if tc.completion == roles.CloseOrSplitTriage {
 				if h.bd.Shows() != 0 {
 					t.Errorf("a triage role must not even read the bead")
 				}

@@ -21,13 +21,38 @@ const (
 	// settle: the clock an escalation watchdog can read to see the bead is being
 	// worked.
 	MetaTriageLastAt = "pg_router_triage_last_at"
+	// MetaTriageRetries is the integer metadata key counting uncounted defers (a
+	// send failure, or a death on a usage limit or API outage): the retry bound
+	// that keeps a bead from being deferred forever without a launched dispatch
+	// settling it.
+	MetaTriageRetries = "pg_router_triage_retries"
+	// MetaTriageCountedSession is the external id of the session whose end last
+	// wrote a counter, so a second writer for the same session (the end fallback
+	// and the orphan reconcile after a lease lapse) does not count it twice.
+	MetaTriageCountedSession = "pg_router_triage_counted_session"
+	// LabelStaleEscalation marks a bead the handler handed to the operator
+	// because a retry bound ran out.
+	LabelStaleEscalation = "stale-escalation"
 )
 
 // TriageWaits reads the wait counter from the issue's metadata: 0 when absent or
 // unreadable. bd serializes an integer metadata value as a JSON number, but a
 // value written as text is read too.
-func TriageWaits(iss Issue) int {
-	switch v := iss.Metadata[MetaTriageWaits].(type) {
+func TriageWaits(iss Issue) int { return metaInt(iss, MetaTriageWaits) }
+
+// TriageRetries reads the retry counter from the issue's metadata: 0 when absent
+// or unreadable.
+func TriageRetries(iss Issue) int { return metaInt(iss, MetaTriageRetries) }
+
+// TriageCountedSession reads the external id of the last counted session: "" when
+// absent.
+func TriageCountedSession(iss Issue) string {
+	v, _ := iss.Metadata[MetaTriageCountedSession].(string)
+	return strings.TrimSpace(v)
+}
+
+func metaInt(iss Issue, key string) int {
+	switch v := iss.Metadata[key].(type) {
 	case float64:
 		return int(v)
 	case int:
@@ -51,14 +76,34 @@ func StampTriageLastAt(ctx context.Context, r Runner, id string, now time.Time) 
 	return nil
 }
 
-// ResetTriageWaits sets the wait counter back to 0 when it is not already 0
-// (the triage ended with the bead closed or de-escalated).
+// ResetTriageWaits sets the wait and retry counters back to 0 when either is not
+// already 0 (the triage ended with the bead closed or de-escalated).
 func ResetTriageWaits(ctx context.Context, r Runner, iss Issue) error {
-	if TriageWaits(iss) == 0 {
+	args := []string{"update", iss.ID}
+	if TriageWaits(iss) != 0 {
+		args = append(args, "--set-metadata", MetaTriageWaits+"=0")
+	}
+	if TriageRetries(iss) != 0 {
+		args = append(args, "--set-metadata", MetaTriageRetries+"=0")
+	}
+	if len(args) == 2 {
 		return nil
 	}
-	if _, err := r.Run(ctx, "update", iss.ID, "--set-metadata", MetaTriageWaits+"=0"); err != nil {
+	if _, err := r.Run(ctx, args...); err != nil {
 		return fmt.Errorf("reset triage waits %s: %w", iss.ID, err)
+	}
+	return nil
+}
+
+// ResetTriageRetries sets the retry counter back to 0 when it is not already 0
+// (a launched dispatch settled with something other than an uncounted defer, for
+// example a block).
+func ResetTriageRetries(ctx context.Context, r Runner, iss Issue) error {
+	if TriageRetries(iss) == 0 {
+		return nil
+	}
+	if _, err := r.Run(ctx, "update", iss.ID, "--set-metadata", MetaTriageRetries+"=0"); err != nil {
+		return fmt.Errorf("reset triage retries %s: %w", iss.ID, err)
 	}
 	return nil
 }
@@ -93,6 +138,14 @@ type WaitRequest struct {
 	// MaxWaits is the number of counted waits a bead may have; a counted wait
 	// that would be one more hands the bead to the operator.
 	MaxWaits int
+	// MaxRetries is the number of uncounted defers a bead may accumulate; an
+	// uncounted defer that would be one more hands the bead to the operator.
+	MaxRetries int
+	// Session is the external id of the session whose end is being settled. When
+	// set, a bead whose counted-session metadata already names it is left alone
+	// (the end was already counted), and every counter write records it. Empty
+	// for a settle with no session (a send failure before any session).
+	Session string
 }
 
 // WaitOutcome is what SettleTriageWait did.
@@ -148,14 +201,30 @@ func SettleTriageWait(ctx context.Context, r Runner, id string, req WaitRequest)
 	if !waitable(iss, req) {
 		return WaitResult{Outcome: WaitSkipped}, nil
 	}
-	cur := TriageWaits(iss)
+	if req.Session != "" && TriageCountedSession(iss) == req.Session {
+		return WaitResult{Outcome: WaitSkipped}, nil
+	}
+	cur, retries := TriageWaits(iss), TriageRetries(iss)
 	guard := []string{"--if-status", iss.Status, "--if-assignee", ""}
 	now := req.Now.UTC()
-	if req.Counted && cur >= req.MaxWaits {
+	sessionMeta := func(args []string) []string {
+		if req.Session == "" {
+			return args
+		}
+		return append(args, "--set-metadata", MetaTriageCountedSession+"="+req.Session)
+	}
+	overWaits := req.Counted && cur >= req.MaxWaits
+	overRetries := !req.Counted && retries+1 > req.MaxRetries
+	if overWaits || overRetries {
 		args := []string{
 			"update", id, "--add-label", LabelHuman, "--add-label", LabelAttention,
 			"--remove-label", LabelEscalated, "--defer=", "--set-metadata", MetaTriageWaits + "=0",
+			"--set-metadata", MetaTriageRetries + "=0",
 		}
+		if overRetries {
+			args = append(args, "--add-label", LabelStaleEscalation)
+		}
+		args = sessionMeta(args)
 		if iss.Status == StatusDeferred {
 			args = append(args, "--status", "open")
 		}
@@ -164,6 +233,10 @@ func SettleTriageWait(ctx context.Context, r Runner, id string, req WaitRequest)
 		}
 		text := fmt.Sprintf("triage ended without a guaranteed-return state (%s); this bead has already waited %d times (limit %d), so it is handed to the operator",
 			req.EndKind, cur, req.MaxWaits)
+		if overRetries {
+			text = fmt.Sprintf("triage ended without a guaranteed-return state (%s); this bead has already been deferred %d times without a dispatch settling it (limit %d), so it is handed to the operator",
+				req.EndKind, retries, req.MaxRetries)
+		}
 		if err := Comment(ctx, r, id, text); err != nil {
 			return WaitResult{Outcome: WaitHandedOff}, err
 		}
@@ -185,7 +258,14 @@ func SettleTriageWait(ctx context.Context, r Runner, id string, req WaitRequest)
 		n = cur + 1
 		args = append(args, "--set-metadata", MetaTriageWaits+"="+strconv.Itoa(n),
 			"--set-metadata", MetaTriageLastAt+"="+now.Format(time.RFC3339))
+		if retries != 0 {
+			args = append(args, "--set-metadata", MetaTriageRetries+"=0")
+		}
+	} else {
+		retries++
+		args = append(args, "--set-metadata", MetaTriageRetries+"="+strconv.Itoa(retries))
 	}
+	args = sessionMeta(args)
 	if _, err := r.Run(ctx, append(args, guard...)...); err != nil {
 		return staleOr(err, "defer")
 	}
@@ -193,7 +273,7 @@ func SettleTriageWait(ctx context.Context, r Runner, id string, req WaitRequest)
 	var text string
 	count := fmt.Sprintf("wait %d of %d", n, req.MaxWaits)
 	if !req.Counted {
-		count = fmt.Sprintf("not counted, %d of %d waits used", n, req.MaxWaits)
+		count = fmt.Sprintf("not counted, %d of %d waits used, retry %d of %d", n, req.MaxWaits, retries, req.MaxRetries)
 	}
 	if req.Kind == WaitByTriager {
 		text = fmt.Sprintf("triage deferred the bead; it returns in %s (the handler extended it to the minimum wait: %t), %s", dur, extended, count)

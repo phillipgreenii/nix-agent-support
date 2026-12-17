@@ -753,6 +753,18 @@ let
         # 2m default applies, unchanged behavior).
         inherit (roleCfg.ccpool) worktreeQuietWindow;
       }
+      // lib.filterAttrs (_: v: v != null) {
+        # The close-or-triage end-fallback keys (INV-CCH-45): each is rendered only
+        # when set, since role-file decoding is strict and an absent key means the
+        # handler default.
+        inherit (roleCfg.ccpool)
+          waitFallback
+          minWait
+          maxWaits
+          sendRetryDefer
+          maxRetries
+          ;
+      }
       // lib.optionalAttrs (roleCfg.ccpool.effort != null) {
         # effort (bead pg2-svkob, INV-CCH-31): omitted when null, so a role that
         # never sets it decodes to "no override" (the launch-config effort
@@ -1436,6 +1448,66 @@ let
                   wait bound (10m). A shorter window frees the slot sooner but risks
                   mistaking a silent-but-running subagent for a finished one, so set it
                   only on a role with few subagents (review).
+                '';
+              };
+              waitFallback = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                example = "6h";
+                description = ''
+                  Close-or-triage only (`roleFile.CCPool.WaitFallback`, INV-CCH-45):
+                  how long the handler defers a bead whose triage ended without
+                  leaving it closed, de-escalated, blocked or deferred (a counted
+                  wait). A Go duration string, which must be positive. `null` keeps
+                  the handler default (6h) and renders nothing, because role-file
+                  decoding is strict and an absent key means the default.
+                '';
+              };
+              minWait = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                example = "10m";
+                description = ''
+                  Close-or-triage only (`roleFile.CCPool.MinWait`, INV-CCH-45): the
+                  shortest deferral the handler accepts from a triager; a shorter
+                  one is extended to it. A positive Go duration string. `null`
+                  keeps the handler default (10m) and renders nothing.
+                '';
+              };
+              maxWaits = lib.mkOption {
+                type = lib.types.nullOr lib.types.ints.positive;
+                default = null;
+                example = 3;
+                description = ''
+                  Close-or-triage only (`roleFile.CCPool.MaxWaits`, INV-CCH-45): how
+                  many counted waits a bead may have before the next one hands it
+                  to the operator. `null` keeps the handler default (3) and renders
+                  nothing.
+                '';
+              };
+              sendRetryDefer = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                example = "30m";
+                description = ''
+                  Close-or-triage only (`roleFile.CCPool.SendRetryDefer`,
+                  INV-CCH-45): how long the handler defers a bead whose session
+                  never took the nudge (a send failure) or whose death was on a
+                  usage limit or API outage. Not a counted wait; counted as a
+                  retry. A positive Go duration string. `null` keeps the handler
+                  default (30m) and renders nothing.
+                '';
+              };
+              maxRetries = lib.mkOption {
+                type = lib.types.nullOr lib.types.ints.positive;
+                default = null;
+                example = 24;
+                description = ''
+                  Close-or-triage only (`roleFile.CCPool.MaxRetries`, INV-CCH-45):
+                  how many such uncounted defers a bead may accumulate, without a
+                  launched dispatch settling it, before the next one hands it to the
+                  operator with the `stale-escalation` label. `null` keeps the
+                  handler default (24) and renders nothing.
                 '';
               };
               effort = lib.mkOption {

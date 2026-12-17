@@ -1673,7 +1673,30 @@ permission-denied|needs-person|transient|other>: <one sentence>` states the reas
     without any human-family label; (b) ONE update that sets the deferral, the wait counter and the clock stamp, guarded on the
     status it read and on no assignee; (c) only if (b) succeeded, a comment naming the end, the deferral and the wait number. A
     guard that no longer holds, or a dispatch whose session a newer dispatch took over, writes neither the update nor the
-    comment. A death on a usage limit or an API outage defers the same way but is not counted as a wait.
+    comment. A death on a usage limit or an API outage defers the same way but is not counted as a wait; it is counted as a retry
+    (see the retry bound below).
+  - **Send fallback.** When the nudge never took (a real send failure, whether the prompt was not ingested or the send errored) or
+    a retryable precheck decline ends the attempt before any model turn, the handler MUST run the same guarded write sequence
+    with the role's `sendRetryDefer` (default 30 minutes, at least `minWait`) as the deferral. The deferral is not a counted wait
+    and does not write the clock stamp. The router's own retry of the event is then declined as moot by the precheck, and the
+    bead's return brings a fresh event. A decline that yields to a live session (an attempt of the bead already in flight, an
+    unreadable pool) or absorbs a duplicate event's turn in progress MUST write nothing, so a redundant event never defers a bead
+    under a live session.
+  - **Orphan.** When the orphan reconcile reclaims the idle session of a `close-or-triage` role (the handler that supervised it is
+    gone), it MUST first read the bead afresh and apply the completion rule: a bead not done gets the end fallback as a counted
+    wait; a bead the triager itself deferred to a future time gets the counted increment and the `minWait` lengthening
+    that the end of the dispatch would have given it; a bead closed, de-escalated or blocked is left untouched.
+  - **Retry bound.** The bead metadata `pg_router_triage_retries` (an integer, written only by the handler) counts the deferrals
+    that are not counted waits: each send fallback and each end fallback of a death on a usage limit or an API outage increments
+    it. It resets to 0 when a launched dispatch ends in anything but such a deferral (a counted wait, a block, a close, a
+    de-escalation or a hand-back); a death on a usage limit or an API outage increments it and does not reset it. When an increment
+    would exceed the role's `maxRetries` (default 24, about twelve hours of send failures at the default deferral), the handler
+    hands the bead to the operator with the same writes as the wait bound (`human` and `attention` added, `escalated` removed, the
+    deferral cleared with the status set to open when the bead was deferred, both counters reset) plus the `stale-escalation`
+    label.
+  - **One count per session.** Every counter write also records the external id of the session it counted in the bead metadata
+    `pg_router_triage_counted_session`, and an increment for a session already recorded there is skipped, so the end of a dispatch
+    and the orphan reconcile cannot both count one wait after a lease lapse.
   - **Wait counter.** The bead metadata `pg_router_triage_waits` (an integer, written only by the handler) counts waits: the
     fallback's counted deferrals and a triager's own deferral, which the handler detects after the dispatch and counts in the same
     update that lengthens a deferral shorter than the role's `minWait` (default 10 minutes) to that minimum. It resets to 0 when the
@@ -1683,6 +1706,6 @@ permission-denied|needs-person|transient|other>: <one sentence>` states the reas
   - **Clock stamp.** The handler writes `pg_router_triage_last_at` (the time, RFC 3339) when the dispatch launches its session and in
     every counted settle write, so a watchdog can see that the bead is being worked. The launch write queues one redundant event for
     the bead; the router declines that event while the session is in flight, or as moot once the dispatch has settled.
-  - **Configuration.** The role's `waitFallback`, `minWait` and `maxWaits` are optional keys of its configuration with these
-    defaults; a role of this completion MUST NOT set a finite tokens, cost or time budget, so the budget watchdog cannot stop a
+  - **Configuration.** The role's `waitFallback`, `minWait`, `maxWaits`, `sendRetryDefer` and `maxRetries` are optional keys of its
+    configuration with these defaults; a role of this completion MUST NOT set a finite tokens, cost or time budget, so the budget watchdog cannot stop a
     triager outside this path (the pool-wide thresholds every ccpool role carries are not a budget).

@@ -138,6 +138,9 @@ func (w wiring) serveDispatch(ctx context.Context, stdin io.Reader, stdout io.Wr
 			// A retryable skip proves nothing moot: it is routine backpressure the
 			// router re-offers.
 			decline.Kind = wire.DeclineKindBusy
+			// A close-or-triage bead must never be left without a returning state:
+			// defer it so it comes back whatever the router's own retry does.
+			executor.TriageDeclineFallback(ctx, dctx, deps, skip.Reason)
 		}
 		wire.DeclineAndReply(stdout, declineLog, role, dctx.Item.ID, decline, dctx.EventID, dctx.DispatchID)
 		return participant.ExitBusy

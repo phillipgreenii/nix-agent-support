@@ -132,14 +132,40 @@ type CCPoolConfig struct {
 	WaitFallback time.Duration
 	MinWait      time.Duration
 	MaxWaits     int
+	// SendRetryDefer and MaxRetries tune the same role's uncounted defers: how
+	// long the handler defers a bead whose session never took the nudge (a send
+	// failure) or whose death was on a usage limit or API outage, and how many
+	// such defers a bead may accumulate, without a launched dispatch settling it,
+	// before the next one hands it to the operator. 0 (an absent key) means the
+	// default (see SendRetryDeferOr, MaxRetriesOr).
+	SendRetryDefer time.Duration
+	MaxRetries     int
 }
 
 // Defaults of the close-or-triage end fallback.
 const (
-	DefaultWaitFallback = 6 * time.Hour
-	DefaultMinWait      = 10 * time.Minute
-	DefaultMaxWaits     = 3
+	DefaultWaitFallback   = 6 * time.Hour
+	DefaultMinWait        = 10 * time.Minute
+	DefaultMaxWaits       = 3
+	DefaultSendRetryDefer = 30 * time.Minute
+	DefaultMaxRetries     = 24
 )
+
+// SendRetryDeferOr is SendRetryDefer, or DefaultSendRetryDefer when unset.
+func (c *CCPoolConfig) SendRetryDeferOr() time.Duration {
+	if c.SendRetryDefer > 0 {
+		return c.SendRetryDefer
+	}
+	return DefaultSendRetryDefer
+}
+
+// MaxRetriesOr is MaxRetries, or DefaultMaxRetries when unset.
+func (c *CCPoolConfig) MaxRetriesOr() int {
+	if c.MaxRetries > 0 {
+		return c.MaxRetries
+	}
+	return DefaultMaxRetries
+}
 
 // WaitFallbackOr is WaitFallback, or DefaultWaitFallback when unset.
 func (c *CCPoolConfig) WaitFallbackOr() time.Duration {

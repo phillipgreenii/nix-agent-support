@@ -190,8 +190,9 @@ Extensions:
   dispatch is finished when the bead is closed, no longer escalated, is still open with an open blocker (the triager asked for
   context) or is deferred to a future time (the triager answered "not now"). A blocked or future-deferred bead is not a failure,
   so the role's failure action does not run for it. A comment alone does not finish it. Any other end (the session ended not-done,
-  the wait ran out, the session died, a pool eviction) is settled by the handler deferring the bead and counting the wait, and by
-  handing the bead to the operator once the waits are used up (`INV-CCH-45`); the role's failure action never runs for it.
+  the wait ran out, the session died, a pool eviction, a failed nudge send, an orphaned session) is settled by the handler
+  deferring the bead and counting the wait or the retry, and by handing the bead to the operator once the waits or the retries
+  are used up (`INV-CCH-45`); the role's failure action never runs for it.
 - 3h. The role's completion is `close-or-handback` and its worker handed the bead back instead of closing it
   (`INV-CCH-43`): this module classifies why from the worker's own comment, records the hand-back as a `dispatch_end` with
   outcome `handed-back` and the signature, and counts it against the bead. The second consecutive hand-back with no new commit on the

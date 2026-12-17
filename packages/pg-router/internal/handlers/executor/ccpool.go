@@ -573,6 +573,7 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 			if released {
 				res = failureAction(participant.Unclaimed, d.Item.ID)
 			}
+			r.triageSendFallback(ctx, cc, d, "send failed (prompt not ingested)", r.deps.ExternalID)
 			return res, fmt.Errorf("send %s: prompt not ingested (the model started no turn within the confirm window, or the session was not live; session closed, claim released: %v): %w", r.deps.ExternalID, notIngestedCause(err), err)
 		}
 		// J-dispatch-fail: apply the role's configured on_dispatch_fail action.
@@ -581,6 +582,7 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 				res = failureAction(participant.Unclaimed, d.Item.ID)
 			}
 		}
+		r.triageSendFallback(ctx, cc, d, "send failed", r.deps.ExternalID)
 		return res, fmt.Errorf("send %s: %w", r.deps.ExternalID, err)
 	}
 	// A finite budget => run the watchdog (it races waitDone); unlimited => no
@@ -845,11 +847,12 @@ func (r *ccpoolRun) finishWait(ctx context.Context, cc *roles.CCPoolConfig, d Di
 		// A close-or-triage end that left no guaranteed-return state: the one
 		// fallback runs here, after the superseded check and the settled-session
 		// close above, and never on_failure or on_death (INV-CCH-45).
+		notSettled.session = name
 		return r.triageFallback(ctx, cc, d, notSettled)
 	}
 	if werr == nil {
 		if cc.Completion == roles.CloseOrTriage {
-			r.triageSettled(ctx, cc, d)
+			r.triageSettled(ctx, cc, d, name)
 		}
 		if cc.Completion == roles.CloseOrRelease {
 			// A completed close-or-release dispatch (closed, or handed back after the

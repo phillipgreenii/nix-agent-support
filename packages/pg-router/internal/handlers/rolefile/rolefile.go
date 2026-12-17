@@ -130,6 +130,12 @@ type RoleFile struct {
 		WaitFallback string `json:"waitFallback"`
 		MinWait      string `json:"minWait"`
 		MaxWaits     *int   `json:"maxWaits"`
+		// SendRetryDefer and MaxRetries tune the uncounted defers (a send failure
+		// or an exempt death); see roles.CCPoolConfig.SendRetryDefer. Absent =>
+		// the handler-side default (30m, 24); an explicit zero or negative value is
+		// rejected.
+		SendRetryDefer string `json:"sendRetryDefer"`
+		MaxRetries     *int   `json:"maxRetries"`
 	} `json:"ccpool,omitempty"`
 }
 
@@ -223,6 +229,17 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 		}
 		maxWaits = *rf.CCPool.MaxWaits
 	}
+	sendRetryDefer, err := parsePositiveDuration(path, "sendRetryDefer", rf.CCPool.SendRetryDefer)
+	if err != nil {
+		return roles.Role{}, err
+	}
+	maxRetries := 0
+	if rf.CCPool.MaxRetries != nil {
+		if *rf.CCPool.MaxRetries <= 0 {
+			return roles.Role{}, fmt.Errorf("role config %s: maxRetries %d must be > 0 (omit it to use the default)", path, *rf.CCPool.MaxRetries)
+		}
+		maxRetries = *rf.CCPool.MaxRetries
+	}
 	// A triager must never be hard-stopped by the budget watchdog outside the end
 	// fallback, so a close-or-triage role carries no finite budget (INV-CCH-45).
 	// The pool-wide thresholds OverlayBudgetThresholds adds are not a limit.
@@ -311,6 +328,8 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 		WaitFallback:            waitFallback,
 		MinWait:                 minWait,
 		MaxWaits:                maxWaits,
+		SendRetryDefer:          sendRetryDefer,
+		MaxRetries:              maxRetries,
 	}
 	return r, nil
 }
