@@ -576,7 +576,7 @@ tests:
             exp_annotations:
               title: pg-router role has been paused for 4 hours (by role)
               summary: a pg-router role has been paused for over 4 hours
-              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
+              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. A pause held only by the claude_5h pace clause (designed usage gating: pg_router_requirement_blocked_seconds_total for the role grows for resource claude_5h and for no other resource) does not fire until it has lasted 10 hours; a pause on any other resource (disk, git_auth_*, network), or an operator pause, fires after 4 hours even while claude_5h is also below OK. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
               runbook_id: pg-router/role-paused-long
               sleep_class: persistent
       - eval_time: 275m
@@ -589,7 +589,7 @@ tests:
             exp_annotations:
               title: pg-router role has been paused for 4 hours (by role)
               summary: a pg-router role has been paused for over 4 hours
-              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
+              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. A pause held only by the claude_5h pace clause (designed usage gating: pg_router_requirement_blocked_seconds_total for the role grows for resource claude_5h and for no other resource) does not fire until it has lasted 10 hours; a pause on any other resource (disk, git_auth_*, network), or an operator pause, fires after 4 hours even while claude_5h is also below OK. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
               runbook_id: pg-router/role-paused-long
               sleep_class: persistent
   - name: override-left fires, survives a 10m sleep gap and fires again after it

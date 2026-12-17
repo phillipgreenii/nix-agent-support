@@ -31,7 +31,7 @@ tests:
             exp_annotations:
               title: pg-router role has been paused for 4 hours (by role)
               summary: a pg-router role has been paused for over 4 hours
-              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
+              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. A pause held only by the claude_5h pace clause (designed usage gating: pg_router_requirement_blocked_seconds_total for the role grows for resource claude_5h and for no other resource) does not fire until it has lasted 10 hours; a pause on any other resource (disk, git_auth_*, network), or an operator pause, fires after 4 hours even while claude_5h is also below OK. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
               runbook_id: pg-router/role-paused-long
               sleep_class: persistent
   - name: a pause that ends inside 4 hours never fires
@@ -43,3 +43,116 @@ tests:
       - eval_time: 300m
         alertname: pg-router-role-paused-long
         exp_alerts: []
+  - name: the 2026-12-16 drain-zr shape (usage gating with shorter disk and git_auth_zr spells) does not fire
+    # Paused 275m. claude_5h blocks from minute 3 to the end, disk blocks minutes 0 to 128 and git_auth_zr
+    # minutes 103 to 164: the longest spell with a non-usage resource is 164m, under the 4h for.
+    interval: 1m
+    input_series:
+      - series: pg_router_role_paused{role="drain-zr",job="pg-router"}
+        values: "1x275 0x100"
+      - series: pg_router_requirement_blocked_seconds_total{role="drain-zr",resource="claude_5h",job="pg-router"}
+        values: "_x3 0+60x272 16320x100"
+      - series: pg_router_requirement_blocked_seconds_total{role="drain-zr",resource="disk",job="pg-router"}
+        values: "0+60x128 7680x250"
+      - series: pg_router_requirement_blocked_seconds_total{role="drain-zr",resource="git_auth_zr",job="pg-router"}
+        values: "_x103 0+60x61 3660x200"
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: pg-router-role-paused-long
+        exp_alerts: []
+      - eval_time: 250m
+        alertname: pg-router-role-paused-long
+        exp_alerts: []
+      - eval_time: 280m
+        alertname: pg-router-role-paused-long
+        exp_alerts: []
+  - name: a pause held only by claude_5h waits for the longer 10 hour bound
+    interval: 1m
+    input_series:
+      - series: pg_router_role_paused{role="worker",job="pg-router"}
+        values: "1x700"
+      - series: pg_router_requirement_blocked_seconds_total{role="worker",resource="claude_5h",job="pg-router"}
+        values: "0+60x700"
+    alert_rule_test:
+      - eval_time: 300m
+        alertname: pg-router-role-paused-long
+        exp_alerts: []
+      - eval_time: 590m
+        alertname: pg-router-role-paused-long
+        exp_alerts: []
+      - eval_time: 620m
+        alertname: pg-router-role-paused-long
+        exp_alerts:
+          - exp_labels:
+              role: worker
+              severity: warning
+              rule_uid: pg-router-role-paused-long
+            exp_annotations:
+              title: pg-router role has been paused for 4 hours (by role)
+              summary: a pg-router role has been paused for over 4 hours
+              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. A pause held only by the claude_5h pace clause (designed usage gating: pg_router_requirement_blocked_seconds_total for the role grows for resource claude_5h and for no other resource) does not fire until it has lasted 10 hours; a pause on any other resource (disk, git_auth_*, network), or an operator pause, fires after 4 hours even while claude_5h is also below OK. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
+              runbook_id: pg-router/role-paused-long
+              sleep_class: persistent
+  - name: a pause on disk, git_auth_zr, network or the operator router still fires after 4h even while claude_5h is also below OK
+    interval: 1m
+    input_series:
+      - series: pg_router_role_paused{role="r-disk",job="pg-router"}
+        values: "1x300"
+      - series: pg_router_role_paused{role="r-git",job="pg-router"}
+        values: "1x300"
+      - series: pg_router_role_paused{role="r-net",job="pg-router"}
+        values: "1x300"
+      - series: pg_router_role_paused{role="r-op",job="pg-router"}
+        values: "1x300"
+      - series: pg_router_requirement_blocked_seconds_total{role="r-disk",resource="disk",job="pg-router"}
+        values: "0+60x300"
+      - series: pg_router_requirement_blocked_seconds_total{role="r-git",resource="git_auth_zr",job="pg-router"}
+        values: "0+60x300"
+      - series: pg_router_requirement_blocked_seconds_total{role="r-net",resource="network",job="pg-router"}
+        values: "0+60x300"
+      - series: pg_router_requirement_blocked_seconds_total{role="r-op",resource="router",job="pg-router"}
+        values: "0+60x300"
+      - series: pg_router_requirement_blocked_seconds_total{role="r-disk",resource="claude_5h",job="pg-router"}
+        values: "0+60x300"
+      - series: pg_router_requirement_blocked_seconds_total{role="r-op",resource="claude_5h",job="pg-router"}
+        values: "0+60x300"
+    alert_rule_test:
+      - eval_time: 235m
+        alertname: pg-router-role-paused-long
+        exp_alerts: []
+      - eval_time: 250m
+        alertname: pg-router-role-paused-long
+        exp_alerts:
+          - exp_labels:
+              {
+                role: r-disk,
+                severity: warning,
+                rule_uid: pg-router-role-paused-long,
+              }
+            exp_annotations: &ann
+              title: pg-router role has been paused for 4 hours (by role)
+              summary: a pg-router role has been paused for over 4 hours
+              description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. A pause held only by the claude_5h pace clause (designed usage gating: pg_router_requirement_blocked_seconds_total for the role grows for resource claude_5h and for no other resource) does not fire until it has lasted 10 hours; a pause on any other resource (disk, git_auth_*, network), or an operator pause, fires after 4 hours even while claude_5h is also below OK. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
+              runbook_id: pg-router/role-paused-long
+              sleep_class: persistent
+          - exp_labels:
+              {
+                role: r-git,
+                severity: warning,
+                rule_uid: pg-router-role-paused-long,
+              }
+            exp_annotations: *ann
+          - exp_labels:
+              {
+                role: r-net,
+                severity: warning,
+                rule_uid: pg-router-role-paused-long,
+              }
+            exp_annotations: *ann
+          - exp_labels:
+              {
+                role: r-op,
+                severity: warning,
+                rule_uid: pg-router-role-paused-long,
+              }
+            exp_annotations: *ann

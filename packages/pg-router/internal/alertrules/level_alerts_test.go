@@ -42,7 +42,7 @@ var levelAlerts = []struct {
 	},
 	{
 		"pg-router-role-paused-long",
-		`max by (role)(last_over_time(pg_router_role_paused[10m]) > 0)`,
+		`(max by (role)(last_over_time(pg_router_role_paused[10m]) > 0) unless on(role) ((sum by (role)(increase(pg_router_requirement_blocked_seconds_total{resource="claude_5h"}[10m])) > 0) unless on(role) (sum by (role)(increase(pg_router_requirement_blocked_seconds_total{resource!="claude_5h"}[10m])) > 0))) or ((min_over_time(max by (role)(last_over_time(pg_router_role_paused[10m]))[6h:1m]) > 0) and on(role) (count_over_time(max by (role)(last_over_time(pg_router_role_paused[10m]))[6h:1m]) >= 355))`,
 		"for: 4h",
 	},
 	{

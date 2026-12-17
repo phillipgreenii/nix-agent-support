@@ -442,7 +442,7 @@ groups:
           runbook_id: pg-router/git-auth-expiring
           sleep_class: persistent
       - alert: pg-router-role-paused-long
-        expr: (max by (role)(last_over_time(pg_router_role_paused[10m]) > 0)) > 0
+        expr: '((max by (role)(last_over_time(pg_router_role_paused[10m]) > 0) unless on(role) ((sum by (role)(increase(pg_router_requirement_blocked_seconds_total{resource="claude_5h"}[10m])) > 0) unless on(role) (sum by (role)(increase(pg_router_requirement_blocked_seconds_total{resource!="claude_5h"}[10m])) > 0))) or ((min_over_time(max by (role)(last_over_time(pg_router_role_paused[10m]))[6h:1m]) > 0) and on(role) (count_over_time(max by (role)(last_over_time(pg_router_role_paused[10m]))[6h:1m]) >= 355))) > 0'
         for: 4h
         keep_firing_for: 15m
         labels:
@@ -451,7 +451,7 @@ groups:
         annotations:
           title: pg-router role has been paused for 4 hours (by role)
           summary: a pg-router role has been paused for over 4 hours
-          description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
+          description: "pg_router_role_paused has been 1 for over 4 hours for the role in this alert's role label: its requirements fail, or the operator paused the router. A pause held only by the claude_5h pace clause (designed usage gating: pg_router_requirement_blocked_seconds_total for the role grows for resource claude_5h and for no other resource) does not fire until it has lasted 10 hours; a pause on any other resource (disk, git_auth_*, network), or an operator pause, fires after 4 hours even while claude_5h is also below OK. Inspect it with pg-router explain <role> and pg-router level list; resume an operator pause with pg-router resume."
           runbook_id: pg-router/role-paused-long
           sleep_class: persistent
       - alert: pg-router-sensor-pull-failing
