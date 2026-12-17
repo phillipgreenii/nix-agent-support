@@ -497,3 +497,50 @@ unstick_sr_ok() {
   run unstick_sr_ok "$work/mp"
   [ "$status" -ne 0 ]
 }
+
+# Bead grooming leaves support-requests alone and skips a bead that waits on one.
+GROOM=bead-grooming/skills/bead-grooming/SKILL.md
+
+# groom_sr_ok FILE: both copies of the sweep query exclude the type, the open-request skip is
+# present with its helper and fallback, and the skill points at SR-1 without the fold notes line.
+groom_sr_ok() {
+  local f="$1"
+  [ "$(grep -cE -- 'exclude-label .*--exclude-type support-request' "$f")" -eq 2 ] || return 1
+  grep -qF 'support-request list --bead <id> --status open' "$f" || return 1
+  grep -qF 'bd dep list <id> --type blocks --json' "$f" || return 1
+  grep -qF 'SR-1' "$f" || return 1
+  grep -qF "$SR_FOLD_LINE" "$f" && return 1
+  return 0
+}
+
+@test "bead-grooming: both query copies exclude support-request, open-request beads are skipped, no fold line" {
+  groom_sr_ok "$PBE_MARKETPLACE/$GROOM"
+}
+
+@test "mutant: a grooming skill whose quick-reference query drops the type exclusion is flagged" {
+  f="$work/mp/$GROOM"
+  mutate "$f" '| `bd list --status open --exclude-label escalated,attention,human-focus,human-focus-required,human,has-acceptance-criteria --exclude-type' '| `bd list --status open --exclude-label escalated,attention,human-focus,human-focus-required,human,has-acceptance-criteria --x'
+  run groom_sr_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a grooming skill whose sweep step drops the type exclusion is flagged" {
+  f="$work/mp/$GROOM"
+  mutate "$f" 'has-acceptance-criteria --exclude-type support-request --limit 0' 'has-acceptance-criteria --limit 0'
+  run groom_sr_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a grooming skill without the open-request skip is flagged" {
+  f="$work/mp/$GROOM"
+  mutate "$f" 'support-request list --bead <id> --status open' 'bd list --bead <id>'
+  run groom_sr_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a grooming skill that restates the fold notes line is flagged" {
+  f="$work/mp/$GROOM"
+  printf '%s\n' "$SR_FOLD_LINE" >> "$f"
+  run groom_sr_ok "$f"
+  [ "$status" -ne 0 ]
+}

@@ -60,13 +60,13 @@ field conventions.
 ### 1. Find the work
 
 ```bash
-bd list --status open --exclude-label escalated,attention,human-focus,human-focus-required,human,has-acceptance-criteria --limit 0
+bd list --status open --exclude-label escalated,attention,human-focus,human-focus-required,human,has-acceptance-criteria --exclude-type support-request --limit 0
 ```
 
 `--exclude-label` drops any bead carrying **either** a label of the escalated or human sets
 (`escalated`, `attention`, `human-focus`, `human-focus-required`, `human`: already escalated or
 with a person) or `has-acceptance-criteria` (already groomed), so this is the exact "open,
-un-groomed, not yet escalated" set. `--limit 0` means no cap. Report the count to the user up front, then work
+un-groomed, not yet escalated" set. `--exclude-type support-request` leaves out the requests that ask a question or an action of someone (grooming never edits a request), and `--limit 0` means no cap. Report the count to the user up front, then work
 through them in priority order (P0 first). Use `--json` if you want to script the iteration.
 
 A large batch is fine — the labels make every bead's progress durable, so a re-run picks up
@@ -74,6 +74,14 @@ exactly what's left. If the user named a subset (a label, a priority, a single i
 query accordingly instead of grooming everything.
 
 ### 2. Understand the bead
+
+When grooming starts on a bead, the fold check of `beads-lifecycle` (SR-1, in its
+`references/support-requests.md`) applies first; grooming never claims. Then skip any bead
+that waits on an open support-request: `support-request list --bead <id> --status open` with a
+count above 0 means skip it and leave it for whoever answers the request (`outcome=unregistered`
+means none can exist, so proceed). When the `support-request` helper is not on the PATH, read
+`bd dep list <id> --type blocks --json` and skip the bead when an entry has type
+`support-request` and a status other than `closed`.
 
 ```bash
 bd show <id>
@@ -251,14 +259,14 @@ List anything you deliberately left alone and why (e.g., priority you chose not 
 
 ## Command quick reference
 
-| need                       | command                                                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| find un-groomed open beads | `bd list --status open --exclude-label escalated,attention,human-focus,human-focus-required,human,has-acceptance-criteria --limit 0` |
-| inspect a bead             | `bd show <id>`                                                                                                                       |
-| find related beads         | `bd search "<terms>"`                                                                                                                |
-| write criteria             | `bd update <id> --acceptance "..."`                                                                                                  |
-| mark groomed               | `bd update <id> --add-label has-acceptance-criteria`                                                                                 |
-| append questions           | `bd update <id> --append-notes "..."`                                                                                                |
-| escalate (open questions)  | `bd update <id> --add-label escalated`                                                                                               |
-| polish fields              | `bd update <id> --title "..." --type <t> -p <n> --description "..."`                                                                 |
-| do it all at once          | `bd update <id> --acceptance "..." --title "..." --add-label has-acceptance-criteria`                                                |
+| need                       | command                                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| find un-groomed open beads | `bd list --status open --exclude-label escalated,attention,human-focus,human-focus-required,human,has-acceptance-criteria --exclude-type support-request --limit 0` |
+| inspect a bead             | `bd show <id>`                                                                                                                                                      |
+| find related beads         | `bd search "<terms>"`                                                                                                                                               |
+| write criteria             | `bd update <id> --acceptance "..."`                                                                                                                                 |
+| mark groomed               | `bd update <id> --add-label has-acceptance-criteria`                                                                                                                |
+| append questions           | `bd update <id> --append-notes "..."`                                                                                                                               |
+| escalate (open questions)  | `bd update <id> --add-label escalated`                                                                                                                              |
+| polish fields              | `bd update <id> --title "..." --type <t> -p <n> --description "..."`                                                                                                |
+| do it all at once          | `bd update <id> --acceptance "..." --title "..." --add-label has-acceptance-criteria`                                                                               |
