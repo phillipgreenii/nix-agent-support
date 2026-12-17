@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -18,15 +19,40 @@ import (
 // line without its newline, or a line that is not valid JSON, and everything
 // after it).
 func readJournal(path string) (recs []Rec, goodLen int64, tornBytes int64, err error) {
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, 0, 0, nil
 	}
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	recs, goodLen, tornBytes = decodeJournal(data)
-	return recs, goodLen, tornBytes, nil
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	// Stream the file instead of reading it whole: the journal can be gigabytes.
+	recs, goodLen = decodeStream(bufio.NewReaderSize(f, 1<<20))
+	return recs, goodLen, st.Size() - goodLen, nil
+}
+
+// decodeStream parses journal lines from r the way decodeJournal does and
+// returns the intact records and the byte length of the intact prefix.
+func decodeStream(r *bufio.Reader) (recs []Rec, good int64) {
+	journalDecodes.Add(1)
+	for {
+		line, err := r.ReadBytes('\n')
+		if err != nil {
+			// A final line without its newline is torn.
+			return recs, good
+		}
+		var rec Rec
+		if json.Unmarshal(line[:len(line)-1], &rec) != nil || rec.T == "" {
+			return recs, good
+		}
+		recs = append(recs, rec)
+		good += int64(len(line))
+	}
 }
 
 // journalDecodes counts decodeJournal calls (a test reads it).

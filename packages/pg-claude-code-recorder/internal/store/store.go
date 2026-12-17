@@ -342,9 +342,20 @@ func openLocked(ctx context.Context, dir string, opt Options) (*Store, error) {
 	var recs []Rec
 	var good, torn int64
 	var err error
-	if opt.decoded != nil {
+	// fast is set when only the journal's tail past the checkpoint was decoded
+	// (recs is that tail); it is undone below if the index does not cover the
+	// checkpointed prefix.
+	var fast *journalCheckpoint
+	switch {
+	case opt.decoded != nil:
 		recs, good, torn = opt.decoded.recs, opt.decoded.good, opt.decoded.torn
-	} else {
+	case !opt.Rebuild:
+		if tail, g, t, cp, ok := readJournalFast(dir, jpath); ok {
+			recs, good, torn, fast = tail, g, t, &cp
+			break
+		}
+		recs, good, torn, err = readJournal(jpath)
+	default:
 		recs, good, torn, err = readJournal(jpath)
 	}
 	endPhase()
@@ -357,20 +368,10 @@ func openLocked(ctx context.Context, dir string, opt Options) (*Store, error) {
 			return nil, err
 		}
 	}
-	for _, r := range recs {
-		if r.Seq >= s.nextSeq {
-			s.nextSeq = r.Seq + 1
-		}
-		if r.File >= s.nextFile {
-			s.nextFile = r.File + 1
-		}
+	if fast != nil {
+		s.nextSeq, s.nextFile = fast.LastSeq+1, fast.MaxFile+1
 	}
-	if s.nextSeq == 0 {
-		s.nextSeq = 1
-	}
-	if s.nextFile == 0 {
-		s.nextFile = 1
-	}
+	s.noteNextIDs(recs)
 	dbPath := filepath.Join(dir, DBName)
 	_, statErr := os.Stat(dbPath)
 	dbExisted := statErr == nil
@@ -420,6 +421,16 @@ func openLocked(ctx context.Context, dir string, opt Options) (*Store, error) {
 		}
 	}
 	s.lastSeq = s.metaInt(ctx, "last_seq")
+	if fast != nil && (!dbExisted || s.lastSeq < fast.LastSeq) {
+		// The index does not hold the checkpointed prefix (new, rebuilt or
+		// older than the checkpoint): the prefix must be replayed, so read it all.
+		if recs, _, _, err = readJournal(jpath); err != nil {
+			s.closeDBs()
+			return nil, err
+		}
+		s.noteNextIDs(recs)
+		fast = nil
+	}
 	if dbExisted && s.lastSeq == 0 && len(recs) > 0 {
 		// A database that applied nothing of a non-empty journal is a rebuild
 		// that was interrupted before it committed: it is still a rebuild (the
@@ -430,7 +441,11 @@ func openLocked(ctx context.Context, dir string, opt Options) (*Store, error) {
 		_ = s.CloseCtx(ctx)
 		return nil, &SchemaNewerError{Found: int(v), Known: SchemaVersion}
 	}
-	s.noteReplayCollisions(recs)
+	var priorMax int64 // file ids up to it have their first record outside recs
+	if fast != nil {
+		priorMax = fast.MaxFile
+	}
+	s.noteReplayCollisions(ctx, recs, priorMax)
 	endPhase = phaseOf(opt.Phase, "store_replay")
 	err = s.replay(ctx, recs)
 	endPhase()
@@ -459,7 +474,27 @@ func openLocked(ctx context.Context, dir string, opt Options) (*Store, error) {
 	}
 	s.epochCache.Store(s.metaInt(ctx, "epoch"))
 	s.schemaCache.Store(s.metaInt(ctx, "schema_version"))
+	s.checkpointNow()
 	return s, nil
+}
+
+// noteNextIDs raises nextSeq and nextFile past the records in recs (and to at
+// least 1).
+func (s *Store) noteNextIDs(recs []Rec) {
+	for _, r := range recs {
+		if r.Seq >= s.nextSeq {
+			s.nextSeq = r.Seq + 1
+		}
+		if r.File >= s.nextFile {
+			s.nextFile = r.File + 1
+		}
+	}
+	if s.nextSeq == 0 {
+		s.nextSeq = 1
+	}
+	if s.nextFile == 0 {
+		s.nextFile = 1
+	}
 }
 
 // phaseOf starts the named startup phase on hook (nil is a no-op) and returns
@@ -1336,7 +1371,12 @@ func (s *Store) checkFileIDs(ctx context.Context, recs []*Rec) error {
 // with the first record of that id on mode or source. The replay itself is
 // unchanged (INSERT OR IGNORE keeps the first), so a journal that already holds
 // reissued ids still opens.
-func (s *Store) noteReplayCollisions(recs []Rec) {
+//
+// With only the journal's tail in recs (an open that used the checkpoint), a
+// file id up to prior's bound already has its first record in the checkpointed
+// prefix; the index holds that record (the first wins there too), so it stands
+// in for the first record. prior may be nil.
+func (s *Store) noteReplayCollisions(ctx context.Context, recs []Rec, priorMax int64) {
 	first := map[int64]*Rec{}
 	done := map[int64]bool{}
 	for i := range recs {
@@ -1345,6 +1385,13 @@ func (s *Store) noteReplayCollisions(recs []Rec) {
 			continue
 		}
 		f, ok := first[r.File]
+		if !ok && r.File <= priorMax {
+			var src, mode string
+			if s.wdb.QueryRowContext(ctx, `SELECT source, mode FROM files WHERE id=?`, r.File).Scan(&src, &mode) == nil {
+				f, ok = &Rec{Source: src, Mode: mode}, true
+				first[r.File] = f
+			}
+		}
 		if !ok {
 			first[r.File] = r
 			continue
@@ -1575,6 +1622,7 @@ func (s *Store) CloseCtx(ctx context.Context) error {
 	defer s.mu.Unlock()
 	var first error
 	if s.jf != nil {
+		s.checkpointNow()
 		first = s.jf.Close()
 		s.jf = nil
 	}
