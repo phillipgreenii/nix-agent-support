@@ -12273,6 +12273,19 @@
                           precheck = "split-triage";
                         };
                       };
+                      # healthreview: declares ONLY the health-snapshot set, proving it
+                      # is separable from go and hooks and reaches this role alone.
+                      healthreview = {
+                        handler = ccpoolHandler;
+                        ccpool = {
+                          actor = "healthreview-actor";
+                          completion = "close-or-release";
+                          onFailure = "add-human";
+                          onDispatchFail = "unclaim";
+                          promptBody = "health review prompt";
+                          toolSets = [ "health-snapshot" ];
+                        };
+                      };
                     };
                     # A consumer-defined set (bead pg2-cwn44): defining one must not
                     # drop the module's built-in "go" and "hooks" sets (mkDefault
@@ -13423,6 +13436,23 @@
                         for lc in "$launchConfigFile" "$defaultLaunchConfigFile"; do
                           if jq -r .allowedTools "$lc" | tr ',' '\n' | grep -Eq '^Bash\((prek|pre-commit):'; then
                             echo "handler-wide allowedTools in $lc carries a prek/pre-commit grant" >&2
+                            exit 1
+                          fi
+                        done
+
+                        # health-snapshot set: ONE rule, the snapshot command, no curl,
+                        # no launchctl, no wildcard Bash. Only the role that declares the
+                        # set carries it; no other role file and no launch config does.
+                        [ "$(jq -c .ccpool.extraAllowedTools "$ownPoolRolesJson/healthreview.json")" = '["Bash(pg-router-health-snapshot:*)"]' ]
+                        for f in "$ownPoolRolesJson/drain.json" "$ownPoolRolesJson/review.json" "$ownPoolRolesJson/triage.json" "$twoRolesJson/feedback.json" "$twoRolesJson/worker.json"; do
+                          if jq -r '(.ccpool.extraAllowedTools // [])[]' "$f" | grep -q 'pg-router-health-snapshot'; then
+                            echo "role file $f carries a health-snapshot grant but declares no such tool set" >&2
+                            exit 1
+                          fi
+                        done
+                        for lc in "$launchConfigFile" "$defaultLaunchConfigFile"; do
+                          if jq -r .allowedTools "$lc" | tr ',' '\n' | grep -q 'pg-router-health-snapshot'; then
+                            echo "handler-wide allowedTools in $lc carries a health-snapshot grant" >&2
                             exit 1
                           fi
                         done

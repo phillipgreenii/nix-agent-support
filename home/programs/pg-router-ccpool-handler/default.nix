@@ -1969,7 +1969,8 @@ in
         `mkDefault` priority, so a consumer may define further sets without
         losing it, or replace it): `go`, the Go toolchain's code-executing verbs
         (go build/test/vet/mod, gofmt, gofumpt), and `hooks`, the repo hook
-        runners (prek, pre-commit; bead pg2-bg9qq), both deliberately NOT in the
+        runners (prek, pre-commit; bead pg2-bg9qq), and `health-snapshot`, the
+        pg-router-health-snapshot command, all deliberately NOT in the
         handler-wide list. Granting a command does not put it on PATH: a role
         whose spec is built from `claudeBaseline` adds the set's binaries with
         `claudeBaseline.extend { extraPathPkgs = [ ... ]; }` (the check
@@ -2673,23 +2674,35 @@ in
         # `go.mod` toolchain fetches), so it is held back from the handler-wide
         # list and only a role that works trusted trees declares it. mkDefault
         # so a consumer may replace it, and defining another set never drops it.
-        toolSets.go = lib.mkDefault [
-          "Bash(go build:*)"
-          "Bash(go test:*)"
-          "Bash(go vet:*)"
-          "Bash(go mod:*)"
-          "Bash(gofmt:*)"
-          "Bash(gofumpt:*)"
-        ];
-        # toolSets.hooks (bead pg2-bg9qq): the repo hook runners. They run the hook
-        # code the repo's config names, attacker-controlled on an untrusted PR
-        # checkout (ADR 0035), so only a role that runs hooks directly on a trusted
-        # tree declares it. A `git commit` fires hooks without this grant, and
-        # pg-hooks is granted separately per role. mkDefault, like `go`.
-        toolSets.hooks = lib.mkDefault [
-          "Bash(prek:*)"
-          "Bash(pre-commit:*)"
-        ];
+        toolSets = {
+          go = lib.mkDefault [
+            "Bash(go build:*)"
+            "Bash(go test:*)"
+            "Bash(go vet:*)"
+            "Bash(go mod:*)"
+            "Bash(gofmt:*)"
+            "Bash(gofumpt:*)"
+          ];
+          # hooks (bead pg2-bg9qq): the repo hook runners. They run the hook
+          # code the repo's config names, attacker-controlled on an untrusted PR
+          # checkout (ADR 0035), so only a role that runs hooks directly on a trusted
+          # tree declares it. A `git commit` fires hooks without this grant, and
+          # pg-hooks is granted separately per role. mkDefault, like `go`.
+          hooks = lib.mkDefault [
+            "Bash(prek:*)"
+            "Bash(pre-commit:*)"
+          ];
+          # health-snapshot: the one-file raw-state snapshot the weekly pg-router
+          # health review reads (pg-router-health-snapshot). ONE rule: the command does
+          # its own launchctl/ps/lsof, state-directory, Prometheus and Grafana reads
+          # inside its own process, which no session tool grant gates, so the session
+          # needs no curl, launchctl or state-directory grant. It reads the snapshot
+          # file with the handler-wide `Read`. Held back from the handler-wide list so
+          # only a role that runs the review declares it. mkDefault, like `go`.
+          health-snapshot = lib.mkDefault [
+            "Bash(pg-router-health-snapshot:*)"
+          ];
+        };
         inherit specFiles commandSpecFiles;
         lib = {
           inherit renderWrapSpec checkAdapterRolesScript checkBareCommands;
