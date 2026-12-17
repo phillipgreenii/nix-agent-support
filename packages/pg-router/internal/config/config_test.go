@@ -1626,6 +1626,13 @@ func TestLoad_worktreeReadsThroughToCanonicalConfigViaGitCommonDir(t *testing.T)
 	}
 
 	t.Setenv("PG_ROUTER_REPO_ROOT", wtPath)
+	// This test asserts the read-through result, not the timeout fallback (that
+	// has its own test with a tiny deadline). Widen the probe bound for this
+	// test only so a loaded host that makes the real git slow cannot flip the
+	// result to the naive path; the production default stays pinned below.
+	oldTimeout := gitProbeTimeout
+	gitProbeTimeout = 5 * time.Minute
+	t.Cleanup(func() { gitProbeTimeout = oldTimeout })
 	c, err := Load()
 	if err != nil {
 		t.Fatalf("Load() from linked worktree error = %v", err)
@@ -1893,6 +1900,14 @@ func TestLoadWith_noGitProbeWhenConfigEnvSet(t *testing.T) {
 	}
 	if calls != 0 {
 		t.Fatalf("GitCommonDir called %d times with PG_ROUTER_CONFIG set, want 0", calls)
+	}
+}
+
+// TestGitProbeTimeout_productionDefaultIsFiveSeconds pins the production bound
+// so widening it inside a test (or by accident) cannot go unnoticed.
+func TestGitProbeTimeout_productionDefaultIsFiveSeconds(t *testing.T) {
+	if gitProbeTimeout != 5*time.Second {
+		t.Fatalf("gitProbeTimeout = %v, want 5s", gitProbeTimeout)
 	}
 }
 
