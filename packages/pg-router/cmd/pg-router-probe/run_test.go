@@ -386,6 +386,7 @@ func TestRegisteredRuleUIDsTrackAlertRules(t *testing.T) {
 		"pg-desk-issue-orphan-read-lag",
 		"pg-conn-beads-budget-denied",
 		"pg-conn-beads-bd-timeouts",
+		"pg-conn-beads-write-timeout",
 		"pg-ccrec-daemon-down",
 		"pg-ccrec-heartbeat-stale",
 		"pg-ccrec-copy-lag",

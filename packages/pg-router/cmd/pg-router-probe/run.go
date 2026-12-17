@@ -158,12 +158,14 @@ import (
 // orphan (a watched issue no watched query holds) whose last successful read is
 // over 1800 seconds old. Registered the same way, with no escalation label.
 //
-// pg-conn-beads-budget-denied and pg-conn-beads-bd-timeouts are the two
-// log-derived rules of the beads backend's alert file (packages/pg-connector/
-// grafana/alerting/issue-beads-alerts.yaml, registered by the beads darwin
-// module): sustained bd budget denials, and sustained bd executions killed at
-// the call deadline, the signals that would justify a beads daemon. Registered
-// the same way, with no escalation label.
+// pg-conn-beads-budget-denied, pg-conn-beads-bd-timeouts and
+// pg-conn-beads-write-timeout are the three log-derived rules of the beads
+// backend's alert file (packages/pg-connector/alerting/issue-beads/
+// loki-rules.yaml, registered by the beads darwin module): sustained bd budget
+// denials, sustained bd executions killed at the call deadline (the signals
+// that would justify a beads daemon), and a single bd write killed at the call
+// deadline (the bead may be in an unknown state, which an agent can check).
+// Registered the same way, with no escalation label.
 //
 // The twenty pg-ccrec-* rules of the recorder's alert file (packages/
 // pg-claude-code-recorder/alerting/rules.yaml, docket pg2-v77tsx phase 7c;
@@ -227,6 +229,7 @@ var registeredRuleUIDs = []string{
 	"pg-desk-issue-orphan-read-lag",
 	"pg-conn-beads-budget-denied",
 	"pg-conn-beads-bd-timeouts",
+	"pg-conn-beads-write-timeout",
 	"pg-ccrec-daemon-down",
 	"pg-ccrec-heartbeat-stale",
 	"pg-ccrec-copy-lag",
