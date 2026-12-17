@@ -329,7 +329,27 @@ func stderrSuffix(err error) string {
 	if tail == "" {
 		return ""
 	}
+	// The pg-wrap flox marker is what classifies the failure as flox-unavailable,
+	// and the activation failure is written early (before the payload's own
+	// output), so a long stderr can cut it out of the last-bytes tail. Keep the
+	// marker line ahead of the tail whenever stderr carried it.
+	if !strings.Contains(tail, FloxMarker) {
+		if line := floxMarkerLine(stderr); line != "" {
+			return ": stderr tail: " + line + " | " + tail
+		}
+	}
 	return ": stderr tail: " + tail
+}
+
+// floxMarkerLine returns the first stderr line carrying FloxMarker, redacted and
+// bounded like the tail, or "" when stderr has none.
+func floxMarkerLine(stderr []byte) string {
+	for _, l := range strings.Split(string(stderr), "\n") {
+		if strings.Contains(l, FloxMarker) {
+			return stderrTail([]byte(l))
+		}
+	}
+	return ""
 }
 
 func stderrTail(stderr []byte) string {

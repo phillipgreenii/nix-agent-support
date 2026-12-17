@@ -160,6 +160,23 @@ func TestCommandDispatch_StderrTailIsBounded(t *testing.T) {
 	}
 }
 
+// TestCommandDispatch_FloxActivationFailureCarriesMarker: a command role whose
+// flox activation fails (exit 77, pg-wrap[flox] on stderr) returns an error that
+// carries the marker even when later stderr output pushes it out of the tail, so
+// the core counts it with reason flox-unavailable.
+func TestCommandDispatch_FloxActivationFailureCarriesMarker(t *testing.T) {
+	script := `echo 'pg-wrap[flox]: flox activate -d /repo failed' >&2; pad=$(printf 'ab %s ' $(` + toolPath(t, "seq") + ` 1 150)); i=0; while [ $i -lt 20 ]; do echo "noise-$i-$pad" >&2; i=$((i+1)); done; exit 77`
+	d := DispatchContext{Role: shCommandRole(script), Item: item.Item{ID: "b1"}}
+
+	_, err := commandExecutor{}.Dispatch(context.Background(), d, Deps{Cmd: query.OSCommander{}})
+	if err == nil {
+		t.Fatal("exit 77 must produce an error")
+	}
+	if !strings.Contains(err.Error(), "pg-wrap[flox]") || !strings.Contains(err.Error(), "exit status 77") {
+		t.Fatalf("error lacks the flox marker or exit status: %q", err.Error())
+	}
+}
+
 // TestCommandDispatch_SuccessStderrNotLogged: a successful run's stderr is
 // never read into anything — Dispatch returns a nil error and an empty Result.
 func TestCommandDispatch_SuccessStderrNotLogged(t *testing.T) {
