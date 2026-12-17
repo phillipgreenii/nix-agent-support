@@ -159,6 +159,7 @@
     "pg-router-claude-login-expired"
   ],
   "new-rules": [
+    "pg-ccrec-startup-stuck",
     "pg-conn-beads-bd-timeouts",
     "pg-conn-beads-write-timeout",
     "pg-gwm-reap-not-completing",

@@ -77,6 +77,7 @@ var helpTexts = map[string]string{
 	MSettleRunLockWaits:       "Waits for the settler run lock, by op.",
 	MSettleRunLockWaitSeconds: "Seconds spent waiting for the settler run lock, by op.",
 	MSettleTickInFlight:       "Seconds the running settle tick has been in flight, 0 when idle.",
+	MStartupElapsed:           "Seconds the daemon has been starting (store open and recovery, before it serves), 0 once it serves.",
 	MSettleDirtySessions:      "Conversations in the settler's dirty set at the last wake (event mode).",
 	MSettleDueQueueDepth:      "Entries in the settler's due-time queue at the last wake (event mode).",
 	MSettleWakes:              "Settle wakes by trigger: dirty, due, reconcile or poll (event mode).",

@@ -2,7 +2,11 @@ package serve
 
 import (
 	"bytes"
+	"context"
+	"io"
 	"log/slog"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -75,6 +79,43 @@ func TestDaemonOpenLogsEveryOpenPhase(t *testing.T) {
 	}
 	if c := logLines(t, &buf, obs.EvStartupComplete); len(c) != 0 {
 		t.Fatalf("startup_complete before Start: %v", c)
+	}
+}
+
+// The metrics listener opens inside Open, before the long start phases: a scrape
+// between Open and Start answers, with startup_elapsed_seconds the age of the
+// start, and Start brings it back to 0.
+func TestMetricsServedBeforeStartWithStartupGauge(t *testing.T) {
+	e := newEnv(t, false)
+	e.cfg.MetricsAddr = "127.0.0.1:0"
+	d, err := Open(Options{Config: e.cfg, Logger: slog.New(slog.NewJSONHandler(io.Discard, nil)), NoEvents: true, Version: "test", Procs: e.procs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.d = d
+	t.Cleanup(func() { _ = d.Close() })
+	if d.MetricsAddr() == "" {
+		t.Fatal("exporter not bound by Open")
+	}
+	scrape := func() string {
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://"+d.MetricsAddr()+"/metrics", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		b, _ := io.ReadAll(resp.Body)
+		return string(b)
+	}
+	if body := scrape(); !strings.Contains(body, "pg_claude_code_recorder_startup_elapsed_seconds") {
+		t.Fatalf("no startup gauge before Start:\n%s", body)
+	}
+	d.su.complete() // what Start does when it serves
+	if body := scrape(); !strings.Contains(body, "pg_claude_code_recorder_startup_elapsed_seconds 0\n") {
+		t.Fatalf("startup gauge not 0 once the start completes:\n%s", body)
 	}
 }
 

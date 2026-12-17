@@ -2,6 +2,7 @@ package serve
 
 import (
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/clock"
@@ -18,6 +19,7 @@ type startupTimer struct {
 	clk    clock.Clock
 	t0     time.Time
 	phases int
+	done   atomic.Bool
 }
 
 func newStartupTimer(o *obs.Obs, clk clock.Clock) *startupTimer {
@@ -44,8 +46,20 @@ var longPhases = map[string]bool{"store_journal_read": true, "store_open_db": tr
 // storeHook is the store's Options.Phase.
 func (t *startupTimer) storeHook(name string) func() { return t.begin(name, longPhases[name]) }
 
+// refresh sets the startup_elapsed_seconds gauge: the age of the start while it
+// runs, 0 once complete has run. The early metrics listener calls it on a scrape.
+func (t *startupTimer) refresh() {
+	if t.done.Load() {
+		t.o.Reg.Set(obs.MStartupElapsed, nil, 0)
+		return
+	}
+	t.o.Reg.Set(obs.MStartupElapsed, nil, t.clk.Now().Sub(t.t0).Seconds())
+}
+
 // complete logs the total since the timer was created.
 func (t *startupTimer) complete() {
+	t.done.Store(true)
+	t.refresh()
 	t.o.Event(obs.EvStartupComplete, "duration_ms", ms(t.clk.Now().Sub(t.t0)), "phases", strconv.Itoa(t.phases))
 }
 

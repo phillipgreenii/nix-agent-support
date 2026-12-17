@@ -246,6 +246,7 @@ var registeredRuleUIDs = []string{
 	"pg-ccrec-wal-large",
 	"pg-ccrec-loop-stalled",
 	"pg-ccrec-request-slow",
+	"pg-ccrec-startup-stuck",
 	"pg-ccrec-schema-rebuild-required",
 	"pg-ccrec-shutdown-overrun",
 	"pg-gwm-exporter-down",

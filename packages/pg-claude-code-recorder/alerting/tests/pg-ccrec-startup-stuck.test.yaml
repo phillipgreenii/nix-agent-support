@@ -1,0 +1,61 @@
+# promtool unit tests for the pg-ccrec-startup-stuck alert in ../rules.yaml, run against the real rule file by the contract
+# check C8. The gauge startup_elapsed_seconds is the age of a start while it runs and 0 once the daemon serves.
+#
+# Time model: one sample per 1m scrape, series names carry the pg_claude_code_recorder_ prefix.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a start still running past 10 minutes fires warning once the for has passed
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_startup_elapsed_seconds{job="pg-claude-code-recorder"}
+        values: "0 60 120 180 240 300 360 420 480 540 600 660 720 780 840 900 960"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder start is stuck"
+              summary: "pg-claude-code-recorder has been starting for over 10 minutes"
+              description: "startup_elapsed_seconds is above 600 s: the daemon opened its metrics listener at the start of a restart, so it is scraped (and pg-ccrec-daemon-down stays quiet) while it reads the journal, opens the index and runs the recoveries, and this start has not finished serving after 10 minutes. The gauge is 0 once the daemon serves. Read the recorder log for the last startup_phase_begin line without a matching startup_phase, then take a goroutine dump from the pprof socket (pprof.sock in the state directory)."
+              runbook_id: "pg-claude-code-recorder/startup-stuck"
+              sleep_class: "persistent"
+            exp_labels:
+              rule_uid: pg-ccrec-startup-stuck
+              severity: warning
+
+  - name: a start that finishes within 10 minutes never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_startup_elapsed_seconds{job="pg-claude-code-recorder"}
+        values: "0 60 120 180 240 300 360 420 0x30"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts: []
+
+  - name: a serving daemon (gauge 0) never fires
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_startup_elapsed_seconds{job="pg-claude-code-recorder"}
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts: []
+
+  - name: no series at all (an older daemon) never fires
+    interval: 1m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts: []

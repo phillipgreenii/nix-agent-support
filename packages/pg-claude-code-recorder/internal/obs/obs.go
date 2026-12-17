@@ -163,6 +163,10 @@ const (
 	MSettleRunLockWaitSeconds = "settle_run_lock_wait_seconds_total"
 	EvSettleTick              = "settle_tick"
 	MSettleTickInFlight       = "settle_tick_in_flight_seconds"
+	// MStartupElapsed is the seconds the daemon has been starting, 0 once it serves
+	// (Start finished). The metrics listener opens before the long start phases, so a
+	// start that hangs is visible as this gauge growing, not as a missing scrape.
+	MStartupElapsed = "startup_elapsed_seconds"
 	// The event-driven settle loop: sessions waiting in the dirty set, entries in
 	// the due-time queue, and wakes by trigger (label reason: dirty, due,
 	// reconcile, poll).
@@ -556,6 +560,7 @@ func (o *Obs) RegisterStandard() {
 	o.Reg.Set(MSettleTickLastDuration, nil, 0)
 	o.Reg.Set(MSettleTickLastTimestamp, nil, 0)
 	o.Reg.Set(MSettleTickInFlight, nil, 0)
+	o.Reg.Set(MStartupElapsed, nil, 0)
 	o.Reg.Set(MSettleDirtySessions, nil, 0)
 	o.Reg.Set(MSettleDueQueueDepth, nil, 0)
 	for _, r := range []string{"dirty", "due", "reconcile", "poll"} {

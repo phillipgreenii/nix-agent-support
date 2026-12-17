@@ -258,3 +258,15 @@ groups:
           description: Requests that took over 10 s are above 2 percent of all requests in the last hour (at least 50 requests, summed over every op). The baseline after the phase 1 apply was 1.2 percent (5 of 417), so this can fire now; it is meant to stop firing after phases 2, 3 and 5 of the recorder's design. Run pg-claude-code-recorder status, then read the recorder log for slow_request lines, which name the op.
           runbook_id: pg-claude-code-recorder/request-slow
           sleep_class: rate
+      - alert: pg-ccrec-startup-stuck
+        expr: (max(pg_claude_code_recorder_startup_elapsed_seconds)) > 600
+        for: 1m
+        labels:
+          rule_uid: pg-ccrec-startup-stuck
+          severity: warning
+        annotations:
+          title: pg-claude-code-recorder start is stuck
+          summary: pg-claude-code-recorder has been starting for over 10 minutes
+          description: "startup_elapsed_seconds is above 600 s: the daemon opened its metrics listener at the start of a restart, so it is scraped (and pg-ccrec-daemon-down stays quiet) while it reads the journal, opens the index and runs the recoveries, and this start has not finished serving after 10 minutes. The gauge is 0 once the daemon serves. Read the recorder log for the last startup_phase_begin line without a matching startup_phase, then take a goroutine dump from the pprof socket (pprof.sock in the state directory)."
+          runbook_id: pg-claude-code-recorder/startup-stuck
+          sleep_class: persistent

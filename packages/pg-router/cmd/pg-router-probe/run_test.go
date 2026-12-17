@@ -405,6 +405,7 @@ func TestRegisteredRuleUIDsTrackAlertRules(t *testing.T) {
 		"pg-ccrec-wal-large",
 		"pg-ccrec-loop-stalled",
 		"pg-ccrec-request-slow",
+		"pg-ccrec-startup-stuck",
 		"pg-ccrec-schema-rebuild-required",
 		"pg-ccrec-shutdown-overrun",
 		"pg-gwm-exporter-down",
@@ -1081,8 +1082,8 @@ func TestRegisteredRuleUIDsMatchRecorderRuleFile(t *testing.T) {
 			registered = append(registered, uid)
 		}
 	}
-	if len(registered) != 21 {
-		t.Fatalf("registered pg-ccrec uids = %d, want 21: %v", len(registered), registered)
+	if len(registered) != 22 {
+		t.Fatalf("registered pg-ccrec uids = %d, want 22: %v", len(registered), registered)
 	}
 	for _, uid := range registered {
 		if len(uid) > 40 {

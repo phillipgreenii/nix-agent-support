@@ -100,8 +100,11 @@ type Daemon struct {
 	fe      *feed.Engine
 	srv     *server.Server
 	exp     *exporter.Server
-	eng     *lifecycle.Engine
-	tr      *lifecycle.Tracker
+	// scrape is the refresh the exporter runs on each scrape; Start swaps the
+	// start-only one for scrapeRefresh.
+	scrape *atomic.Pointer[func()]
+	eng    *lifecycle.Engine
+	tr     *lifecycle.Tracker
 	// loop, dirty, ops and doc are the role views of the settle stage; New wires
 	// them all to the one Settler.
 	loop  LoopDriver
@@ -269,6 +272,49 @@ func Open(opt Options) (*Daemon, error) {
 	o := obs.New(opt.Logger)
 	o.DisableCapture()
 	su := newStartupTimer(o, opt.Clock)
+	// The metrics listener opens before the long start phases (the journal read,
+	// the database open and replay, the recoveries), which took 9 to 17 minutes on
+	// a store of the live size: a scrape then answers up while the start runs, and
+	// startup_elapsed_seconds tells a slow start from a hung one.
+	scrape := new(atomic.Pointer[func()])
+	first := su.refresh
+	scrape.Store(&first)
+	exp := startEarlyExporter(opt, cfg, o, su, scrape)
+	d, err := openRest(opt, cfg, o, su, exp, scrape)
+	if err != nil && exp != nil {
+		exp.Close(context.Background())
+	}
+	return d, err
+}
+
+// startEarlyExporter binds the metrics listener at the start of Open. A failure
+// is logged and leaves the bind to Start, as before.
+func startEarlyExporter(opt Options, cfg config.Config, o *obs.Obs, su *startupTimer, scrape *atomic.Pointer[func()]) *exporter.Server {
+	addr := opt.MetricsAddr
+	if addr == "" {
+		addr = cfg.MetricsAddr
+	}
+	if addr == "" {
+		return nil
+	}
+	endPhase := su.begin("metrics_listen", false)
+	defer endPhase()
+	exp, err := exporter.Start(context.Background(), addr, o.Reg, func() {
+		if f := scrape.Load(); f != nil {
+			(*f)()
+		}
+	})
+	if err != nil {
+		o.Log.Warn("metrics_exporter_failed", "err", err.Error())
+		return nil
+	}
+	o.Event("metrics_listening", "addr", exp.Addr())
+	return exp
+}
+
+// openRest is Open after the early listener: it opens the store, probes the copy
+// method, recovers the copies and builds the watcher.
+func openRest(opt Options, cfg config.Config, o *obs.Obs, su *startupTimer, exp *exporter.Server, scrape *atomic.Pointer[func()]) (*Daemon, error) {
 	endPhase := su.begin("state_dir", false)
 	if err := os.MkdirAll(cfg.StateDir, 0o700); err != nil {
 		return nil, fmt.Errorf("state directory: %w", err)
@@ -281,7 +327,7 @@ func Open(opt Options) (*Daemon, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open store: %w", err)
 	}
-	d := &Daemon{opt: opt, cfg: cfg, obs: o, st: st, clock: opt.Clock, startedAt: opt.Clock.Now(), su: su, sweepPace: newPacer(opt.Clock, cfg.MaxFilesPerSecond), firstParse: make(chan struct{}), statusReady: make(chan struct{}), statFunc: os.Lstat}
+	d := &Daemon{opt: opt, cfg: cfg, obs: o, st: st, clock: opt.Clock, startedAt: opt.Clock.Now(), su: su, exp: exp, scrape: scrape, sweepPace: newPacer(opt.Clock, cfg.MaxFilesPerSecond), firstParse: make(chan struct{}), statusReady: make(chan struct{}), statFunc: os.Lstat}
 	d.ctx, d.cancel = context.WithCancelCause(context.Background())
 	d.stop = d.ctx.Done()
 	d.seenDB = newSeenStore(st, opt.Clock, func(err error) { o.Log.Warn("seen_write_failed", "err", err.Error()) })
@@ -690,7 +736,10 @@ func (d *Daemon) StartCtx(ctx context.Context) error {
 	if addr == "" {
 		addr = d.cfg.MetricsAddr
 	}
-	if addr != "" {
+	if d.exp != nil && d.scrape != nil {
+		full := func() { d.su.refresh(); d.scrapeRefresh() }
+		d.scrape.Store(&full)
+	} else if addr != "" {
 		endPhase = d.su.begin("metrics_listen", false)
 		exp, err := exporter.Start(ctx, addr, d.obs.Reg, d.scrapeRefresh)
 		if err != nil {

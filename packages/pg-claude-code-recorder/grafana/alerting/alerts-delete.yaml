@@ -66,3 +66,5 @@ deleteRules:
     uid: pg-ccrec-format-drift
   - orgId: 1
     uid: pg-ccrec-shutdown-overrun
+  - orgId: 1
+    uid: pg-ccrec-startup-stuck
