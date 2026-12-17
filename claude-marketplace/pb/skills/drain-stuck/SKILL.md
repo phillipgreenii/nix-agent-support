@@ -82,7 +82,10 @@ may hold it, or the cause is not yet known).
    cause is fixed, else the `--abort` one (which restores the source branch; a stopped
    operation leaves the worktree on a `pg-git-lander/<op>` branch by design). If `--abort`
    cannot be run, the fault request's Evidence (or the degraded exit's comment) MUST carry the printed `next:` lines. See `drain-one/references/land.md`.
-2. FRESHNESS CHECK — re-verify the bead's PREMISE against CURRENT reality BEFORE you
+2. FRESHNESS CHECK — FIRST Read the `beads-lifecycle` skill's `references/premise-freshness.md`,
+   `references/premise-freshness-probes.md` and `references/escalation-labels.md` in full, before the probes
+   and before any escalating write; a session that escalates without having read them is a
+   read-skip. Then re-verify the bead's PREMISE against CURRENT reality BEFORE you
    write any escalation comment or apply any label. The bead body is a snapshot from FILING
    time and the reason you are stuck may already be answered: in one pass over the
    parked queue, 5 of 9 beads were already resolved or void. Follow the
@@ -169,7 +172,9 @@ this finding>` that cites the answer and what you did with it. Without that line
    on the same precondition. The probe and what each of its outcomes means are in
    `references/escalate-precondition.md`: Read it in full before taking this step.
 
-6. FILE REQUESTS — Read `references/file-requests.md` in full before this step. File one
+6. FILE REQUESTS — Read `references/file-requests.md` in full before this step, and make sure the
+   step-2 reads (the `beads-lifecycle` `references/premise-freshness.md`, `references/premise-freshness-probes.md` and
+   `references/escalation-labels.md`) are done BEFORE the release. File one
    support-request per ask (`NEEDS: DECISION:` is a `question` or an `action`; `NEEDS: SCOPE:`
    and `NEEDS: unknown` are a `fault` whose Evidence carries the step-2 `FRESHNESS:` line, what
    was tried, and the step-4 precondition and key), reclaim the worktree (RECLAIM below), then
@@ -225,7 +230,9 @@ restate the old precondition as though it were fresh:
 bd comment <id> "stuck (SUSPECTED STALE PRECONDITION): SECOND escalation on PRECONDITION-KEY <slug>, so the precondition may be unsatisfiable rather than merely unmet. Re-derive it from its provenance (<repo>@<sha> — <path>) against CURRENT source before acting on it. Observed now: <what you ran and saw>. FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE. Do NOT re-escalate on this key. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list)." --actor "ID"
 ```
 
-D2. RECLAIM (below), then ESCALATE AND RELEASE in ONE `bd update` (B-1, B-2, B-3): add `escalated` (the single
+D2. BEFORE the `bd update` below, Read the `beads-lifecycle` skill's `references/premise-freshness.md`,
+`references/premise-freshness-probes.md` and `references/escalation-labels.md` in full if you have not
+yet in this session. RECLAIM (below), then ESCALATE AND RELEASE in ONE `bd update` (B-1, B-2, B-3): add `escalated` (the single
 canonical label for "an agent hit a problem and the triager should look at it", LV-1, `beads-lifecycle` `references/escalation-labels.md`),
 set `--status open` and clear the assignee in the SAME call, so there is no window in
 which the bead is `open`, unlabeled AND unblocked (a peer drain session would claim it).

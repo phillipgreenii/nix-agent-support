@@ -4,6 +4,8 @@ Read in full when STUCK step 3 leaves a blocker that an agent or a person must c
 
 ## FILE REQUESTS (the stop exit)
 
+Before any filing or release command below, Read the `beads-lifecycle` skill's `references/premise-freshness.md`, `references/premise-freshness-probes.md` and `references/escalation-labels.md` in full if you have not yet in this session.
+
 The work bead gets no label, no `stuck:` comment and no description change (`SR-11`). What the old `stuck:` comment carried goes into requests:
 
 - A `NEEDS: DECISION:` finding is a `question` or an `action` request (`SR-10`).
