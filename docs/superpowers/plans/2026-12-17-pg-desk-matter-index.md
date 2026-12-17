@@ -485,7 +485,8 @@ What they change in the design:
 
 **Files:**
 
-- Modify: `internal/links/detail.go`, `internal/links/detail_test.go`, `pkg/deskapi/view.go`,
+- Create: `internal/links/detail_test.go` (the package has no test of `detail.go` yet)
+- Modify: `internal/links/detail.go`, `pkg/deskapi/view.go`,
   `pkg/deskapi/schemas/view.schema.json`, `cmd/pg-desk/show_typed.go` (copy the detail fields),
   `cmd/pg-desk/matter_read_test.go` (`TestTypedShowListsMatters`), `docs/behavior/pg-desk/matter.md`
   (this task's invariant, the INV-MATTER-26 amendment, a journey step)
