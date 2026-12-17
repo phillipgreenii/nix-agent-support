@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -102,6 +103,44 @@ func TestMatterWriteAllocatesIDs(t *testing.T) {
 	}
 	if got := mtCreate(t, s, "m"); got != 4 {
 		t.Fatalf("next create id = %d, want 4", got)
+	}
+}
+
+// INV-MATTER-1: an allocation past the highest id a matter may take
+// (2^53-1, so every JSON reader reads it exactly) is refused, as is an
+// explicit id above it: the counter can never wrap to a negative id, and the
+// refused write leaves no row and no counter change.
+func TestMatterWriteRefusesIDOverflow(t *testing.T) {
+	const maxID = int64(1)<<53 - 1
+	for _, last := range []int64{maxID, maxID + 1, math.MaxInt64} {
+		s := OpenForTest(t)
+		if err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error { return tx.RaiseCounter(last) }); err != nil {
+			t.Fatal(err)
+		}
+		err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+			_, _, err := tx.Write(MatterWrite{Facts: mtFacts("next"), Kind: "matter_created", Active: true, At: mtAt})
+			return err
+		})
+		if err == nil {
+			t.Errorf("counter %d: the next create was written", last)
+		}
+		if ms, err := s.ListMatters(context.Background(), mtRepo); err != nil || len(ms) != 0 {
+			t.Errorf("counter %d: rows after a refused create = %v, %v", last, ms, err)
+		}
+		if got := mtCounter(t, s); got != last {
+			t.Errorf("counter %d: counter after a refused create = %d", last, got)
+		}
+	}
+	s := OpenForTest(t)
+	err := s.MatterTx(context.Background(), mtRepo, func(tx *MatterTxn) error {
+		_, _, err := tx.Write(MatterWrite{ID: maxID + 1, Facts: mtFacts("explicit"), Kind: "matter_imported", ImportVersion: 1, Active: true, At: mtAt})
+		return err
+	})
+	if err == nil {
+		t.Error("an explicit id above 2^53-1 was written")
+	}
+	if id, _ := mtWrite(t, s, MatterWrite{ID: maxID, Facts: mtFacts("at the bound"), Kind: "matter_imported", ImportVersion: 1, Active: true, At: mtAt}); id != maxID {
+		t.Errorf("explicit id %d at the bound: id = %d", maxID, id)
 	}
 }
 

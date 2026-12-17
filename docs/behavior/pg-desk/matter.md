@@ -33,7 +33,8 @@ The words used below:
   same work";
 - **the primary repository**: the first entry of `repos[]` (see [`config.md`](config.md),
   "Repositories"). Every matter lives under it, and a global `--repo` naming another repository
-  does not move a matter verb's reads or writes.
+  does not move a matter verb's reads or writes. As in every `pg-desk` verb, a bare pull-request
+  number (`pr:7`, `pr:#7`) resolves against the `--repo` repository when one is given.
 
 ## Stories
 
@@ -251,7 +252,10 @@ repository), its type and its id.
 - **Id.** A positive integer that `pg-desk` assigns and never reuses. The counter is the `meta` key
   `matter.last_id`, which holds the last id issued (0 on a store that never held a matter) and
   advances in the transaction that inserts the matter, so a create that fails uses no id and two
-  concurrent creates get different ids.
+  concurrent creates get different ids. An id is at most 2^53-1 (9007199254740991), the largest
+  integer every JSON reader reads exactly: an import refuses an id or a header counter above it, and
+  a create once the counter has reached it is refused and writes nothing, so the counter never
+  wraps to a negative id.
 - **Ref spellings.** Every verb that takes a matter accepts `17`, `matter:17` and `MATTER:17` (the
   prefix in any case), with surrounding spaces ignored. It refuses `0`, a negative number, a number
   with a leading zero (`017`), `#17`, `matter:` with nothing after it and anything that is not a
@@ -269,7 +273,7 @@ repository), its type and its id.
     branch, a pull request outside the primary repository); `url` is an absolute URL with a scheme and
     a host, `label` MAY be empty, and two refs never share a URL;
   - `links[]`: each `{relation, target}`, target `{type, id}` (see "Links");
-  - `created_at` and `created_by`, and, only while the matter is closed, `closed_at`, `closed_by` and
+  - `created_at` (required, an RFC 3339 time) and `created_by` (required, not blank), and, only while the matter is closed, `closed_at`, `closed_by` and
     `close_reason` (empty when no reason was given). Reopening removes the three closed fields.
 
   A field the section does not define is refused wherever facts are read from input (an import line).
@@ -286,8 +290,9 @@ repository), its type and its id.
   nothing bumps nothing and appends nothing. An import keeps the exported version and appends one
   `matter_imported` record at that version.
 - **History is coarse.** `pg-desk matter history <n> [--limit N] [--json]` is the group's own verb:
-  it prints the matter's change records newest first in the lines and JSON of the generic `history`
-  (see [`history.md`](history.md)), so each shows its version, kind and time. A missing matter exits
+  it prints the matter's change records newest first in the JSON of the generic `history` (see
+  [`history.md`](history.md)) and in the generic line with the version added after the sequence,
+  `<seq>  v<version>  <time>  <kinds>  origin=<origin>`, so each shows its version, kind and time. A missing matter exits
   `4`, where the generic verb prints an empty list. The change log holds no actor and no facts, so the
   history does not say who changed what or what the old value was.
 - **Pruning.** Change-log pruning never deletes a record of type `matter`, so a matter's history is
@@ -296,7 +301,9 @@ repository), its type and its id.
 - **INV-MATTER-1.** <!-- uuid: 9ee793a7-b68d-4b99-a871-ef573f39d721 --> A matter id MUST be a positive integer assigned by
   `pg-desk` and never reused. The counter `matter.last_id` MUST hold the last id issued and MUST
   advance in the same transaction as the insert, so a failed create uses no id and two concurrent
-  creates, from two store handles, get different ids.
+  creates, from two store handles, get different ids. An id MUST NOT exceed 2^53-1: `import` MUST
+  refuse with `2` an id or a header counter above it, and an allocation past it MUST be refused
+  with nothing written.
 - **INV-MATTER-2.** <!-- uuid: 03c4b25e-ebac-4c27-88e3-b610cd62c100 --> Every verb that takes a matter MUST accept `17`,
   `matter:17` with the prefix in any case, and either with surrounding spaces, as id 17, and MUST
   refuse `0`, a negative number, a leading zero, `#17`, an empty id and a non-number with exit `2`.
@@ -309,7 +316,8 @@ repository), its type and its id.
 - **INV-MATTER-4.** <!-- uuid: 9becd399-2388-4f4c-8403-001a59207174 --> A matter's facts MUST sit under one `matter` section
   holding exactly the fields above. A title MUST be 1 to 200 characters with no line break, the
   status MUST be `open` or `closed`, the three closed fields MUST be present only while the matter is
-  closed, and a title, status or field that breaks this MUST be refused with exit `2` naming the
+  closed, `created_at` MUST be present as an RFC 3339 time and `created_by` MUST be present and not
+  blank, and a title, status or field that breaks this MUST be refused with exit `2` naming the
   field.
 - **INV-MATTER-5.** <!-- uuid: 9ad384d5-ec56-4d0c-8ccd-95db0c753eea --> A tag MUST be lowercased on input and then MUST be 1 to
   40 characters of `a`-`z`, `0`-`9` and `-` starting with a letter or digit, else it is refused with
@@ -322,15 +330,16 @@ repository), its type and its id.
   `repo` the primary repository, `as_of` the last write's time, `content_hash` the hash of the
   facts, `active` 1 while open and 0 while closed, `first_seen_at` equal to `created_at`, `stale` 0,
   and `head_sha`, `hydrated_at`, `backend`, `watched`, `list_fp`, `read_attempt_at` and `read_ok_at`
-  NULL. A global `--repo` MUST NOT move a matter verb's reads or writes off the primary repository.
+  NULL. A global `--repo` MUST NOT move a matter verb's reads or writes off the primary repository;
+  it only selects the repository a bare pull-request number resolves against (`INV-MATTER-18`).
 - **INV-MATTER-8.** <!-- uuid: 99ad36d7-959c-4919-b063-33461ebb83b6 --> Every verb write that changes the facts MUST bump the
   version by one and append exactly one change-log record, origin `pg-desk`, of the verb's kind
   (`matter_created`, `matter_updated` for every other change including a link change,
   `matter_closed`, `matter_reopened`), in the same transaction; a write that changes nothing MUST
   bump nothing and append nothing.
 - **INV-MATTER-9.** <!-- uuid: 799c7c74-ec62-408a-b5af-7caef03d4b68 --> `matter history <n>` MUST list the matter's change
-  records newest first, `matter_imported` included, with version, kind and time, MUST honor
-  `--limit`, and MUST exit `4` for a matter that does not exist.
+  records newest first, `matter_imported` included, with version, kind and time (on each text line
+  and in the JSON), MUST honor `--limit`, and MUST exit `4` for a matter that does not exist.
 - **INV-MATTER-10.** <!-- uuid: 05ccf139-57e8-489a-879d-df6cebf2bbf3 --> Change-log pruning MUST NOT delete a record of type
   `matter`, whatever its age and whatever consumers exist.
 
@@ -378,7 +387,14 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
   `pr:#123`, `pr:acme/api#123` or its URL when it resolves to the primary repository; one in any other
   repository, configured or not, is refused with exit `2` and the remedy
   `matter links take PRs in <primary> only; record it with: pg-desk matter update <n> --add-ref <url>`.
-  It goes in `external_refs` until rows can cross repositories.
+  It goes in `external_refs` until rows can cross repositories. A bare number (`pr:7`, `pr:#7`)
+  resolves against the global `--repo` when one is given, as in every `pg-desk` verb, so under
+  `--repo` naming another repository it is that repository's pull request and is refused the same
+  way; a ref that names its repository is not moved by `--repo`.
+- **Typed refs only.** An item ref carries its type. One given without it is refused with exit `2`
+  and a remedy naming the typed spelling of what it looks like: `123` and `acme/api#123` give
+  `write the type first: pr:123` (`pr:acme/api#123`), a ticket key such as `ABC-10` gives
+  `issue:ABC-10`, and anything else names the `<type>:<id>` form.
 - **Beads join by themselves.** `matter` is an accepted `source_type` for the derived `source` link
   (see [`links.md`](links.md), "Derived `source` links"). An agent-tracker issue whose metadata has
   `source_type` `matter` and a `source_id` in exactly a spelling a matter ref accepts (`17`,
@@ -430,7 +446,10 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
 - **INV-MATTER-18.** <!-- uuid: bedafc33-532e-4275-a0e4-3a880a90cd70 --> A `pr` target MUST be accepted as `<n>`, `#<n>`,
   `<owner>/<repo>#<n>` or its URL when it resolves to the primary repository, and a pull request of
   any other repository MUST be refused with exit `2` and the remedy line naming `--add-ref`,
-  wherever a link is given (`create --add`, `add`, an import line).
+  wherever a link is given (`create --add`, `add`, an import line). A bare `<n>` or `#<n>` MUST
+  resolve against the global `--repo` when one is given (so it is refused when that is not the
+  primary repository), and `list --member` MUST resolve it the same way. An item ref given without
+  its `<type>:` MUST be refused with exit `2` and a remedy naming its typed spelling.
 - **INV-MATTER-19.** <!-- uuid: 82337299-1c55-4d53-bc67-27150bd508de --> An issue whose metadata has `source_type` `matter` and a
   `source_id` in exactly a spelling a matter ref accepts (`INV-MATTER-2`: `17`, `matter:17`,
   `MATTER:17`, with or without surrounding spaces) MUST get one derived `source` link to that matter,
@@ -577,7 +596,7 @@ Human output:
 ```text
 matter:17 "Retry flaky client calls"  open  [client, reliability]
 Client retries on 503 are missing; see the incident thread.
-parent: matter:4 "API reliability"   children: matter:21 "Retry config flag"
+parent: matter:4 "API reliability" (open)   children: matter:21 "Retry config flag" (open)
 members: 4 direct, 2 reached
   pr     acme/api#123  Add retry to client   open    2h  direct
   issue  ABC-9         Client retry policy   open    1d  direct, truncated
@@ -596,7 +615,8 @@ Each member row gives the type, id, title, state, the age of its snapshot (minut
 that reached it. A related item's row ends with how it relates to the direct member:
 `<id> depends on it`, `it blocks <id>` or `parent of <id>`. A closed matter adds the line
 `closed <time> by <actor>[: <reason>]` after its description, and a writing verb adds
-`changes: <ref> <result>, ...`.
+`changes: <ref> <result>, ...`. The parent, each child and each related matter is written as
+`matter:<n> "<title>" (<status>)`, so a closed sub-matter reads as done.
 
 - **INV-MATTER-27.** <!-- uuid: 86b06ef1-5efe-45b9-9b4f-d4fdf1acedbd --> `matter show`, `matter list` and `matter history` MUST
   open the store read-only, MUST NOT call the network and MUST leave the store file byte-identical.
@@ -640,7 +660,8 @@ that reached it. A related item's row ends with how it relates to the direct mem
 counting direct and reached membership; with `--member` the default status is `all`, because a closed
 matter that holds the item is the answer, not a reason to make a new one. The item is spelled as a
 link target is (see "Links") and need not be stored; a pull request of any configured repository is
-accepted, because a reached member may belong to one. `--parent <n>` lists the children of matter `n`,
+accepted, because a reached member may belong to one, and a bare number resolves against the global
+`--repo` when one is given (else the primary repository). `--parent <n>` lists the children of matter `n`,
 and exits `4` when it does not exist. An empty answer is exit `0`.
 
 - **INV-MATTER-35.** <!-- uuid: 4dfe834c-75a2-454e-967e-eca001b178b9 --> `matter list` MUST default to `--status open`, or to
@@ -733,7 +754,10 @@ Rules:
 "pg-desk.matter-export/v1", "verb": "export", "counter": <last id issued>}` (no timestamp), then one line
   `{"id", "version", "facts"}` per matter. Derived rows and history are not exported; the rows are
   rebuilt from the facts. Lines are sorted by id and keys are written in a fixed order, so two exports
-  of the same store are byte-identical. Export reads the store without needing to write it. With
+  of the same store are byte-identical. Export reads the store without needing to write it, even in
+  a directory it cannot write (a read-only mount, a store set aside into a read-only location): when
+  SQLite cannot create the store's side files there, export and the read verbs read the main file as
+  immutable, provided no non-empty `-wal` file beside it holds writes the main file lacks. With
   `--output` it prints one summary line, `exported <n> matters to <FILE>` (nothing under `--json`).
 - **The export time.** Export takes the time **before** reading the matters and, once the file is
   complete, records that time in the `meta` key `matter.last_export_at`; that one write makes export a
@@ -787,7 +811,9 @@ Rules:
 
 - **INV-MATTER-42.** <!-- uuid: 31aa9c83-dafe-4248-9734-e8360d2290bb --> `matter export` MUST write to `--output FILE`, or to
   standard output without it, MUST read the store without needing to write it, so it works on a
-  read-only store, and MUST exit `3` and record no time when its output cannot be written.
+  read-only store, including a read-only store file in a directory it cannot write (then exiting `0`
+  with the one stderr line, its time not recorded), and MUST exit `3` and record no time when its
+  output cannot be written.
 - **INV-MATTER-43.** <!-- uuid: 4bb42a1d-bcf7-4719-be2e-7a3cc5e111b1 --> `matter export` MUST write a header line with `contract`
   `pg-desk.matter-export/v1`, `verb` `export` and the `counter`, and no timestamp, then one `{id, version, facts}` line per
   matter, open and closed, sorted by id in a fixed key order, so two exports of one store are
@@ -846,8 +872,12 @@ Rules:
 - Every non-zero exit prints one line on stderr that names the problem and the way out, for example
   `matter 99 does not exist; list them: pg-desk matter list`, or, for a pull request outside the
   primary repository, `matter links take PRs in acme/api only; record it with: pg-desk matter update
-17 --add-ref <url>`.
-- Each verb's help lists the exit codes it can return and an example.
+17 --add-ref <url>`. A remove of something that is not there names the read that lists what the
+  matter holds (`tag nope is not on matter:17; nothing to remove; see its tags: pg-desk matter show
+17`), and an unexpected error (`1`) ends `this is unexpected: report this line, do not retry`.
+- Each verb's help lists the exit codes it can return, each with the causes that verb can have (only
+  `create` and `close` name `--actor`; the read verbs and `export` name the missing store), and an
+  example.
 
 **The verb set.** The `matter` group has `show`, `list`, `create`, `update`, `add`, `remove`,
 `relate`, `unrelate`, `close`, `reopen`, `export`, `import` and `history`, thirteen verbs. It does not

@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -109,6 +110,18 @@ func (f Facts) Validate() error {
 	}
 	if strings.ContainsAny(f.Title, "\r\n") {
 		return bad("title", "must be one line")
+	}
+	// created_at and created_by are required: a create sets both, and an
+	// import line that lacks one would store an invented empty value and a
+	// first_seen_at that is not created_at (INV-MATTER-4, INV-MATTER-7).
+	if f.CreatedAt == "" {
+		return bad("created_at", "is required")
+	}
+	if _, err := time.Parse(time.RFC3339, f.CreatedAt); err != nil {
+		return bad("created_at", "%q is not an RFC 3339 time", f.CreatedAt)
+	}
+	if strings.TrimSpace(f.CreatedBy) == "" {
+		return bad("created_by", "is required")
 	}
 	switch f.Status {
 	case StatusOpen:

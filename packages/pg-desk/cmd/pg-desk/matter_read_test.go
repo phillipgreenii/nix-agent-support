@@ -410,10 +410,17 @@ func TestMatterHistory(t *testing.T) {
 	if len(lines) != 3 || !strings.Contains(lines[0], "matter_closed") || !strings.Contains(lines[1], "matter_updated") || !strings.Contains(lines[2], "matter_created") {
 		t.Errorf("history 1:\n%s", out)
 	}
-	for _, l := range lines {
+	for i, l := range lines {
 		if !strings.Contains(l, "  "+mwAt+"  ") || !strings.HasSuffix(l, "origin=pg-desk") {
 			t.Errorf("history line %q", l)
 		}
+		// INV-MATTER-9: each line carries its version, newest first.
+		if want := fmt.Sprintf("  v%d  %s  ", 3-i, mwAt); !strings.Contains(l, want) {
+			t.Errorf("history line %q has no version %q", l, want)
+		}
+	}
+	if out, _, _ := f.run("matter", "history", "2"); !strings.Contains(out, "  v7  "+mwAt+"  matter_imported  origin=pg-desk") {
+		t.Errorf("history 2 (imported at version 7):\n%s", out)
 	}
 	if out, _, _ := f.run("matter", "history", "1", "--limit", "1"); strings.Count(out, "\n") != 1 || !strings.Contains(out, "matter_closed") {
 		t.Errorf("history --limit 1:\n%s", out)
@@ -583,5 +590,55 @@ func TestMatterReadConfig(t *testing.T) {
 	}
 	for _, args := range [][]string{{"show", "x"}, {"list", "--status", "x"}, {"history", "1", "--limit", "-2"}} {
 		f.fails(2, args...)
+	}
+}
+
+// INV-MATTER-35: list --member finds a matter by a pull request of a second
+// configured repository that is a reached member (its own row, under its own
+// repository, points at a direct member), whether the pull request is named
+// with its repository or as a bare number under the global --repo.
+func TestMatterListMemberSecondRepo(t *testing.T) {
+	f := newReadFixture(t)
+	f.ok("create", "--title", "one", "--add", "issue:ABC-9")
+	f.ok("create", "--title", "two")
+	if err := f.seed.ReplaceDerivedXrefs(context.Background(), mwOther, "pr", mwOther+"#5", []store.XrefLink{{
+		Repo: mwOther, FromType: "pr", FromID: mwOther + "#5", ToType: "issue", ToID: "ABC-9",
+		Relation: "jira", Origin: "derived:test", FirstSeen: mwAt, LastConfirmed: mwAt,
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if l := f.list("--member", "pr:"+mwOther+"#5"); !eq(listIDs(l), []string{"1"}) {
+		t.Errorf("list --member pr:%s#5 = %v, want [1]", mwOther, listIDs(l))
+	}
+	if l := f.list("--repo", mwOther, "--member", "pr:5"); !eq(listIDs(l), []string{"1"}) {
+		t.Errorf("--repo %s list --member pr:5 = %v, want [1]", mwOther, listIDs(l))
+	}
+	if l := f.list("--member", "pr:5"); !eq(listIDs(l), []string{}) {
+		t.Errorf("list --member pr:5 (the primary's #5) = %v, want none", listIDs(l))
+	}
+}
+
+// INV-MATTER-32, INV-MATTER-38: the human show gives the status of the
+// parent, of each child and of each related matter, so a closed sub-matter
+// reads as done.
+func TestMatterShowAroundStatus(t *testing.T) {
+	f := newReadFixture(t)
+	f.ok("create", "--title", "parent")
+	f.ok("create", "--title", "child", "--parent", "1")
+	f.ok("create", "--title", "side")
+	f.ok("relate", "1", "3")
+	f.ok("close", "2")
+	f.ok("close", "3")
+	t.Setenv(outputEnvVar, "")
+	out, errOut, code := f.run("matter", "show", "1")
+	if code != 0 {
+		t.Fatalf("show 1: exit %d, %s", code, errOut)
+	}
+	if !strings.Contains(out, `children: matter:2 "child" (closed)   related: matter:3 "side" (closed)`+"\n") {
+		t.Errorf("show 1 does not give the children's and related matters' status:\n%s", out)
+	}
+	out, _, _ = f.run("matter", "show", "2")
+	if !strings.Contains(out, `parent: matter:1 "parent" (open)`+"\n") {
+		t.Errorf("show 2 does not give its parent's status:\n%s", out)
 	}
 }

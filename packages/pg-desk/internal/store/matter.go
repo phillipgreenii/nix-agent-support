@@ -35,6 +35,16 @@ const (
 	MetaKeyMatterLastExportAt = "matter.last_export_at"
 )
 
+// MatterMaxID is the highest id a matter may take: 2^53-1, the largest
+// integer every JSON reader reads exactly. Write refuses to allocate past it
+// and refuses an explicit id above it, so the counter can never wrap to a
+// negative id; import refuses an id or counter above it (INV-MATTER-1).
+const MatterMaxID int64 = 1<<53 - 1
+
+// ErrMatterIDsExhausted is the refusal of an allocation when the counter has
+// reached MatterMaxID.
+var ErrMatterIDsExhausted = errors.New("no matter id is left: the counter is at its maximum")
+
 const (
 	// matterOrigin is the change-record origin of every matter write.
 	matterOrigin = "pg-desk"
@@ -151,6 +161,9 @@ func (t *MatterTxn) Write(w MatterWrite) (id, version int64, err error) {
 	if w.ID < 0 {
 		return 0, 0, fmt.Errorf("store: write matter: id %d is not positive", w.ID)
 	}
+	if w.ID > MatterMaxID {
+		return 0, 0, fmt.Errorf("store: write matter: id %d is above the highest matter id %d", w.ID, MatterMaxID)
+	}
 	if w.At == "" {
 		return 0, 0, fmt.Errorf("store: write matter %d: no time", w.ID)
 	}
@@ -165,6 +178,11 @@ func (t *MatterTxn) Write(w MatterWrite) (id, version int64, err error) {
 		last, err := t.Counter()
 		if err != nil {
 			return 0, 0, err
+		}
+		// last+1 would pass the bound (or wrap at the int64 maximum): refuse
+		// before anything is written.
+		if last >= MatterMaxID || last < 0 {
+			return 0, 0, fmt.Errorf("store: write matter: %w (%d)", ErrMatterIDsExhausted, last)
 		}
 		id = last + 1
 	}

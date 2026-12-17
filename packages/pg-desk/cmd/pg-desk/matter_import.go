@@ -133,6 +133,9 @@ func (f *importFile) parseHeader(raw string) {
 	if _, has := probe["counter"]; !has || h.Counter < 0 {
 		f.add(1, 0, "counter", exitcode.Usage, "header: counter must be a whole number")
 	}
+	if h.Counter > store.MatterMaxID {
+		f.add(1, 0, "counter", exitcode.Usage, fmt.Sprintf("header: counter %d is above %d, the highest matter id", h.Counter, store.MatterMaxID))
+	}
 	if h.Verb != deskapi.MatterExportVerb {
 		f.add(1, 0, "verb", exitcode.Usage, fmt.Sprintf("header: verb %q, want %q", h.Verb, deskapi.MatterExportVerb))
 	}
@@ -169,6 +172,9 @@ func (f *importFile) parseMatterLine(n int, raw string, cfg *config.Config) {
 	id := matter.ID(l.ID)
 	if l.ID <= 0 {
 		f.add(n, 0, "id", exitcode.Usage, fmt.Sprintf("id %d is not a positive integer", l.ID))
+	}
+	if l.ID > store.MatterMaxID {
+		f.add(n, 0, "id", exitcode.Usage, fmt.Sprintf("id %d is above %d, the highest matter id", l.ID, store.MatterMaxID))
 	}
 	if l.Version <= 0 {
 		f.add(n, id, "version", exitcode.Usage, fmt.Sprintf("version %d is not a positive integer", l.Version))
@@ -464,7 +470,7 @@ func newMatterImportCmd() *cobra.Command {
 			`Import into the new store before agents resume: a matter created there first`,
 			`takes id 1 and makes the import conflict.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterImportExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter import matters.jsonl --dry-run
   pg-desk matter import matters.jsonl`,
@@ -509,7 +515,9 @@ func newMatterImportCmd() *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&dryRun, "dry-run", false, "Check the file and answer as the import would, writing nothing")
-	return matterLeaf(c)
+	matterLeaf(c)
+	c.Flags().Lookup(matterFlagJSON).Usage = "Print the pg-desk.matter-import/v1 answer (also selected by PG_DESK_OUTPUT=json)"
+	return c
 }
 
 // printMatterImport prints the answer: the pg-desk.matter-import/v1 document

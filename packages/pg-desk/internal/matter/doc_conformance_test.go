@@ -261,3 +261,30 @@ func TestDefinedMatterInvariantsReadsDefinitionLinesOnly(t *testing.T) {
 		t.Errorf("defined = %s, want [1 2]", got)
 	}
 }
+
+// TestMatterShowSketchMatchesGolden: the human-output sketch in matter.md,
+// "Reading a matter", is byte-identical to the golden text the show test
+// compares the real output with, so the doc and the verb cannot drift apart
+// (INV-MATTER-32, INV-MATTER-38: the matters around it carry their status).
+func TestMatterShowSketchMatchesGolden(t *testing.T) {
+	doc := readMatterDoc(t)
+	const open = "Human output:\n\n```text\n"
+	_, rest, ok := strings.Cut(doc, open)
+	if !ok {
+		t.Fatalf("matter.md has no %q block", strings.TrimSpace(open))
+	}
+	sketch, _, ok := strings.Cut(rest, "```\n")
+	if !ok {
+		t.Fatal("matter.md: the human-output sketch block is not closed")
+	}
+	golden, err := os.ReadFile(filepath.Join(moduleRootDir(t), "cmd", "pg-desk", "testdata", "matter_show.golden.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sketch != string(golden) {
+		t.Errorf("the matter.md sketch and cmd/pg-desk/testdata/matter_show.golden.txt differ:\nsketch:\n%s\ngolden:\n%s", sketch, golden)
+	}
+	if !strings.Contains(sketch, `matter:4 "API reliability" (open)`) {
+		t.Errorf("the sketch's parent line carries no status:\n%s", sketch)
+	}
+}

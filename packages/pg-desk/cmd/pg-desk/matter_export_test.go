@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -487,6 +488,33 @@ func TestImportChecks(t *testing.T) {
 		{name: "mixed file", lines: func(t *testing.T) []string {
 			return []string{header(2), `not json`, mline(t, 1, 1, mfacts("a", relatedLink("8"))), mline(t, 2, 1, mfacts("b")), mline(t, 2, 1, mfacts("b"))}
 		}, code: 2, codes: []int{2, 4, 11}, has: []string{"line 2", "matter:8", "given twice"}},
+		// INV-MATTER-1, INV-MATTER-45: an id or a header counter above
+		// 2^53-1 is refused, so the next create cannot overflow.
+		{name: "id above the bound", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, math.MaxInt64, 1, mfacts("huge"))}
+		}, code: 2, codes: []int{2}, has: []string{"id 9223372036854775807 is above 9007199254740991"}},
+		{name: "id just above the bound", lines: func(t *testing.T) []string {
+			return []string{header(1), mline(t, 1<<53, 1, mfacts("huge"))}
+		}, code: 2, codes: []int{2}, has: []string{"id 9007199254740992 is above 9007199254740991"}},
+		{name: "counter above the bound", lines: func(t *testing.T) []string {
+			return []string{header(math.MaxInt64), mline(t, 1, 1, mfacts("a"))}
+		}, code: 2, codes: []int{2}, has: []string{"counter 9223372036854775807 is above 9007199254740991"}},
+		// INV-MATTER-4, INV-MATTER-45: created_at (RFC 3339) and created_by are
+		// required.
+		{name: "no created_at", lines: func(t *testing.T) []string {
+			return []string{header(1), `{"id":1,"version":1,"facts":{"matter":{"title":"x","status":"open","created_by":"example-actor"}}}`}
+		}, code: 2, codes: []int{2}, has: []string{"created_at"}},
+		{name: "no created_by", lines: func(t *testing.T) []string {
+			return []string{header(1), `{"id":1,"version":1,"facts":{"matter":{"title":"x","status":"open","created_at":"2026-12-01T10:00:00Z"}}}`}
+		}, code: 2, codes: []int{2}, has: []string{"created_by"}},
+		{name: "neither", lines: func(t *testing.T) []string {
+			return []string{header(1), `{"id":1,"version":1,"facts":{"matter":{"title":"x","status":"open"}}}`}
+		}, code: 2, codes: []int{2}, has: []string{"created_at"}},
+		{name: "created_at not RFC 3339", lines: func(t *testing.T) []string {
+			bad := mfacts("x")
+			bad.CreatedAt = "last tuesday"
+			return []string{header(1), mline(t, 1, 1, bad)}
+		}, code: 2, codes: []int{2}, has: []string{"created_at", "last tuesday"}},
 		{name: "closed parent is no problem, a missing one is", lines: func(t *testing.T) []string {
 			return []string{header(2), mline(t, 1, 1, closed), mline(t, 2, 1, mfacts("child", parentLink("1"), relatedLink("7")))}
 		}, code: 4, codes: []int{4}, has: []string{"matter:7"}},
@@ -793,5 +821,106 @@ func TestMatterVerbSet(t *testing.T) {
 	want := []string{"add", "close", "create", "export", "history", "import", "list", "relate", "remove", "reopen", "show", "unrelate", "update"}
 	if !eq(got, want) {
 		t.Errorf("matter verbs = %v, want %v", got, want)
+	}
+}
+
+// INV-MATTER-1: an import whose id or counter would leave no id for the next
+// create is refused and writes nothing, so the next create takes id 1 and a
+// positive id; an import at the bound itself is accepted and the create after
+// it is refused rather than wrapping to a negative id.
+func TestImportBoundKeepsCreatePositive(t *testing.T) {
+	f := newMatterFixture(t)
+	if ans, errOut, code := f.importText(jsonl(header(math.MaxInt64), mline(t, math.MaxInt64, 1, mfacts("huge")))); code != 2 || ans.Outcome != deskapi.ImportFailed {
+		t.Fatalf("import of id MaxInt64: exit %d, %+v, %q", code, ans, errOut)
+	}
+	if v := f.ok("create", "--title", "next"); v.Matter.ID != 1 || f.counter() != 1 {
+		t.Errorf("create after a refused import: id %d, counter %d; want 1, 1", v.Matter.ID, f.counter())
+	}
+	const maxID = int64(1)<<53 - 1
+	if ans, errOut, code := f.importText(jsonl(header(maxID), mline(t, maxID, 1, mfacts("at the bound")))); code != 0 || ans.Outcome != deskapi.ImportImported {
+		t.Fatalf("import of id 2^53-1: exit %d, %+v, %q", code, ans, errOut)
+	}
+	s := f.fails(1, "create", "--title", "past the bound")
+	if !strings.Contains(s, "no matter id is left") {
+		t.Errorf("create past the bound: %q", s)
+	}
+	if ms, err := f.seed.ListMatters(context.Background(), mwRepo); err != nil || len(ms) != 2 {
+		t.Errorf("matters after the refused create = %d, %v; want 2", len(ms), err)
+	}
+}
+
+// INV-MATTER-42, JOURNEY-MATTER-MOVE-ASIDE step 2: on a truly read-only store
+// (the file 0444 inside a 0555 directory, where SQLite cannot create its side
+// files) export still writes the complete file and exits 0, its time not
+// recorded (one stderr line), and the read verbs still read it.
+func TestExportReadOnlyDirectory(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permissions do not bind root")
+	}
+	f := newMatterFixture(t)
+	f.seedVerbMatters()
+	dir := filepath.Join(t.TempDir(), "aside")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "pg-desk.db")
+	orig := matterExportStamp
+	t.Cleanup(func() { matterExportStamp = orig })
+	matterExportStamp = func(context.Context, string) error { return nil }
+	want, _, _ := f.run("matter", "export")
+	if !strings.Contains(want, `"id":3`) {
+		t.Fatalf("the reference export holds no matters: %q", want)
+	}
+	moved, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deskStoreOpen = func() (*store.Store, error) { return store.Open(path) }
+	deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(path) }
+	deskStoreOpenExisting = func() (*store.Store, error) { return store.OpenExisting(path) }
+	src := filepath.Join(t.TempDir(), "src.jsonl")
+	if err := os.WriteFile(src, []byte(want), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := f.run("matter", "import", src); code != 0 {
+		t.Fatalf("import into the moved store: exit %d, %s", code, errOut)
+	}
+	if err := moved.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path + "-wal"); err == nil {
+		t.Fatalf("the moved store kept a WAL after its last close")
+	}
+	beforeEntries, _ := os.ReadDir(dir)
+	if err := os.Chmod(path, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(dir, 0o755)
+		_ = os.Chmod(path, 0o644)
+	})
+	matterExportStamp = orig
+	out := filepath.Join(t.TempDir(), "m.jsonl")
+	stdout, errOut, code := f.run("matter", "export", "--output", out)
+	if code != 0 || stdout != "" {
+		t.Fatalf("export of a read-only store: exit %d, stdout %q, stderr %q; want 0", code, stdout, errOut)
+	}
+	if !strings.HasPrefix(errOut, matterExportStampFailed) || strings.Count(errOut, "\n") != 1 {
+		t.Errorf("stderr = %q, want the one stamp-failure line", errOut)
+	}
+	if got, _ := os.ReadFile(out); string(got) != want {
+		t.Errorf("file = %q, want the complete export %q", got, want)
+	}
+	if v := f.ok("show", "1"); v.Matter.ID != 1 {
+		t.Errorf("show 1 on the read-only store: %+v", v.Matter)
+	}
+	if _, errOut, code := f.run("matter", "list"); code != 0 {
+		t.Errorf("list on the read-only store: exit %d, %s", code, errOut)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != len(beforeEntries) {
+		t.Errorf("the read-only directory changed: %v, before %v", entries, beforeEntries)
 	}
 }

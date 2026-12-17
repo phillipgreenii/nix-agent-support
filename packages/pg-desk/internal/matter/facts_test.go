@@ -131,6 +131,14 @@ func TestFactsValidateEdges(t *testing.T) {
 			f.ExternalRefs = []ExternalRef{{URL: "https://example.com/x"}, {URL: "https://example.com/x", Label: "y"}}
 		}, "external_refs"},
 		{"multiline description ok", func(f *Facts) { f.Description = "a\nb\n" }, ""},
+		// INV-MATTER-4, INV-MATTER-7: created_at (RFC 3339) and created_by are
+		// required, so first_seen_at can be created_at.
+		{"no created_at", func(f *Facts) { f.CreatedAt = "" }, "created_at"},
+		{"created_at not RFC 3339", func(f *Facts) { f.CreatedAt = "yesterday" }, "created_at"},
+		{"created_at a date only", func(f *Facts) { f.CreatedAt = "2026-12-01" }, "created_at"},
+		{"no created_by", func(f *Facts) { f.CreatedBy = "" }, "created_by"},
+		{"blank created_by", func(f *Facts) { f.CreatedBy = "  " }, "created_by"},
+		{"created_at with an offset ok", func(f *Facts) { f.CreatedAt = "2026-12-01T10:00:00+01:00" }, ""},
 	}
 	for _, c := range cases {
 		f := openFacts()

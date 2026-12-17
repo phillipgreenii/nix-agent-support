@@ -7,9 +7,10 @@ verb: it lists the change records of one entity, newest first (entity-change-flo
 
 The store holds a fourth entity type, `matter`, whose group `pg-desk matter` is not one of these
 typed groups and has its own verb set (see [`matter.md`](matter.md)). Its own
-`pg-desk matter history <n> [--limit N] [--json]` prints the same lines and the same JSON as the
-typed `history` below, with one difference: a matter that does not exist exits `4`, where the typed
-verb prints an empty list. A matter's records are of kinds `matter_created`, `matter_updated`,
+`pg-desk matter history <n> [--limit N] [--json]` prints the same JSON as the typed `history` below
+and the same lines with the version added after the sequence,
+`<seq>  v<version>  <at>  <kinds>  origin=<origin>`, and one more difference: a matter that does
+not exist exits `4`, where the typed verb prints an empty list. A matter's records are of kinds `matter_created`, `matter_updated`,
 `matter_closed`, `matter_reopened` and `matter_imported`, and are never pruned.
 
 ## Behavior

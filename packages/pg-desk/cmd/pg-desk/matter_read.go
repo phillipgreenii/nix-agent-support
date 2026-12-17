@@ -32,7 +32,7 @@ const (
 
 // matterReadExitHelp is the exit-code block of the reading verbs.
 func matterReadExitHelp() string {
-	return matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config)
+	return matterExitHelp(matterReadExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config)
 }
 
 // openMatterReadStore opens the store of a reading verb read-only. A missing
@@ -63,14 +63,8 @@ func readMatterRow(ctx context.Context, st *store.Store, repo string, id matter.
 }
 
 // matterReadErr keeps a refusal as it is and names the verb on any other
-// (unexpected) error.
-func matterReadErr(verb string, err error) error {
-	var me *matterError
-	if err == nil || errors.As(err, &me) {
-		return err
-	}
-	return fmt.Errorf("matter %s: %w", verb, err)
-}
+// (unexpected) error, exit 1 with its way out.
+func matterReadErr(verb string, err error) error { return matterUnexpected(verb, err) }
 
 // --- show -----------------------------------------------------------------
 
@@ -135,29 +129,32 @@ func newMatterShowCmd() *cobra.Command {
 
 // parseMemberTarget parses the item of list --member, spelled as a link
 // target is: pr, issue or thread (a matter is not a member). A pull request
-// resolves against the configured repositories. With a nil cfg only the
-// spelling is checked.
+// resolves against the configured repositories: one that names its
+// repository against that one, a bare number against the global --repo when
+// one is given, else the primary (any configured repository is allowed). With
+// a nil cfg only the spelling is checked.
 func parseMemberTarget(cfg *config.Config, s string) (matter.Target, error) {
-	in := strings.TrimSpace(s)
-	if prURLRE.MatchString(in) {
-		in = "pr:" + in
-	}
 	var patterns []string
 	if cfg != nil {
 		patterns = cfg.TicketPatterns
 	}
-	t, err := matter.ParseTarget(in, patterns)
+	t, err := parseItemTarget(s, "--member: ", patterns)
 	if err != nil {
-		return matter.Target{}, matterUsage("--member: "+err.Error(), "")
+		return matter.Target{}, err
 	}
 	if t.Type == matter.EntityType {
 		return matter.Target{}, matterUsage(fmt.Sprintf("--member %s: a matter is not a member", strings.TrimSpace(s)),
 			"use --parent for its children, or pg-desk matter show")
 	}
 	if t.Type == entityTypePR && cfg != nil {
-		_, id, err := resolvePRRef(cfg, t.ID)
+		_, id, err := resolveMatterPR(cfg, t.ID)
 		if err != nil {
-			return matter.Target{}, matterUsage(fmt.Sprintf("--member %s: %v", strings.TrimSpace(s), err), "")
+			var me *matterError
+			if errors.As(err, &me) {
+				return matter.Target{}, me
+			}
+			return matter.Target{}, matterUsage(fmt.Sprintf("--member %s: %v", strings.TrimSpace(s), err),
+				"name a pull request of a configured repository ("+strings.Join(cfg.RepoRemotes(), ", ")+"), as pr:<n>, pr:<owner>/<repo>#<n> or a PR URL")
 		}
 		t.ID = id
 	}
@@ -180,7 +177,7 @@ func newMatterListCmd() *cobra.Command {
 			`matter that holds the item is the answer. --parent <n> lists the children of`,
 			`matter <n>. An empty answer is exit 0. --json prints pg-desk.matter-list/v1.`,
 			``,
-			matterReadExitHelp(),
+			matterExitHelp(matterListExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config),
 		),
 		Example: `  pg-desk matter list
   pg-desk matter list --member pr:123
@@ -190,14 +187,14 @@ func newMatterListCmd() *cobra.Command {
 			var probs matterProblems
 			fl := cmd.Flags()
 			if fl.Changed("status") && status != matter.StatusOpen && status != matter.StatusClosed && status != matterStatusAll {
-				probs.add(matterUsage(fmt.Sprintf("--status %q: use open, closed or all", status), ""))
+				probs.add(matterUsage(fmt.Sprintf("--status %q is not a status", status), "use open, closed or all"))
 			}
 			wantTags := parseTags(tags, &probs)
 			var parentID matter.ID
 			if fl.Changed("parent") {
 				p, err := parseMatterID(parent)
 				if err != nil {
-					probs.add(matterUsage("--parent: "+err.Error(), ""))
+					probs.add(withMsgPrefix(err, "--parent: "))
 				}
 				parentID = p
 			}
@@ -386,8 +383,8 @@ func newMatterHistoryCmd() *cobra.Command {
 		Use:   "history <n> [--limit N] [--json]",
 		Short: "List a matter's change records, newest first",
 		Long: matterUsageText(
-			`List matter <n>'s change records newest first, in the lines and JSON of the`,
-			`typed history: one line per record with its sequence, time, kinds and origin.`,
+			`List matter <n>'s change records newest first, in the JSON of the typed history`,
+			`and one line per record: <seq>  v<version>  <time>  <kinds>  origin=<origin>.`,
 			`--limit N keeps the N newest (0, the default, keeps all). The records hold no`,
 			`actor and no old values. A matter that does not exist exits 4.`,
 			``,
@@ -403,7 +400,7 @@ func newMatterHistoryCmd() *cobra.Command {
 				probs.addErr(err)
 			}
 			if limit < 0 {
-				probs.add(matterUsage(fmt.Sprintf("--limit %d: use 0 or more", limit), ""))
+				probs.add(matterUsage(fmt.Sprintf("--limit %d is negative", limit), "use 0 (all records) or a positive number"))
 			}
 			if err := probs.err(); err != nil {
 				return err
@@ -442,11 +439,23 @@ func newMatterHistoryCmd() *cobra.Command {
 			if matterJSON(cmd) {
 				return writeHistoryJSON(cmd.OutOrStdout(), records)
 			}
-			return renderHistory(cmd.OutOrStdout(), records)
+			return renderMatterHistory(cmd.OutOrStdout(), records)
 		},
 	}
 	c.Flags().IntVar(&limit, "limit", 0, "Return at most N records (0 = all)")
 	matterLeaf(c)
 	c.Flags().Lookup(matterFlagJSON).Usage = `Print {"records": [...]} (also selected by PG_DESK_OUTPUT=json)`
 	return c
+}
+
+// renderMatterHistory prints one line per record, the typed history's line
+// with the version after the sequence (INV-MATTER-9):
+// <seq>  v<version>  <at>  <kinds joined by ", ">  origin=<origin>.
+func renderMatterHistory(w io.Writer, records []changes.Record) error {
+	for _, r := range records {
+		if _, err := fmt.Fprintf(w, "%d  v%d  %s  %s  origin=%s\n", r.Seq, r.Version, r.At, strings.Join(r.Kinds, ", "), r.Origin); err != nil {
+			return err
+		}
+	}
+	return nil
 }

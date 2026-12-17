@@ -66,7 +66,7 @@ func newMatterExportCmd() *cobra.Command {
 			`Export before moving the store aside, then import into the new store before`,
 			`agents resume.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.Config),
+			matterExitHelp(matterExportExits, exitcode.Usage, exitcode.Unavailable, exitcode.Config),
 		),
 		Example: `  pg-desk matter export --output matters.jsonl
   pg-desk matter export > matters.jsonl`,
@@ -102,7 +102,9 @@ func newMatterExportCmd() *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&output, "output", "", "Write the export to this file instead of standard output")
-	return matterLeaf(c)
+	matterLeaf(c)
+	c.Flags().Lookup(matterFlagJSON).Usage = "Print the same pg-desk.matter-export/v1 JSON lines; with --output, print no summary line (also selected by PG_DESK_OUTPUT=json)"
+	return c
 }
 
 // readMatterExport reads every matter of repo and the counter and encodes the

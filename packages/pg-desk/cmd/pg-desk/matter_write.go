@@ -87,7 +87,7 @@ func applyMatterWrite(ctx context.Context, st *store.Store, cfg *config.Config, 
 			return nil // nothing changed: no version, no record, no row rewrite
 		}
 		if err := f.Validate(); err != nil {
-			return matterUsage("matter: "+err.Error(), "")
+			return matterUsage("matter: "+err.Error(), "fix the value it names and re-run")
 		}
 		written, _, err = t.Write(store.MatterWrite{
 			ID: int64(id), Facts: after, ExpectedVersion: version, Kind: kind,
@@ -130,7 +130,7 @@ func readMatterFacts(t *store.MatterTxn, id matter.ID) (f matter.Facts, version 
 // transaction (the far side of a related pair), as a matter_updated.
 func writeOtherMatter(t *store.MatterTxn, id matter.ID, f matter.Facts, version int64) error {
 	if err := f.Validate(); err != nil {
-		return matterUsage(id.Ref()+": "+err.Error(), "")
+		return matterUsage(id.Ref()+": "+err.Error(), "fix the value it names and re-run")
 	}
 	b, err := json.Marshal(f)
 	if err != nil {
@@ -246,11 +246,7 @@ func matterVerbRun(cmd *cobra.Command, verb string, cfg *config.Config, id matte
 	defer func() { _ = st.Close() }()
 	v, err := applyMatterWrite(ctx, st, cfg, id, kind, mutate)
 	if err != nil {
-		var me *matterError
-		if errors.As(err, &me) {
-			return err
-		}
-		return fmt.Errorf("matter %s: %w", verb, err)
+		return matterUnexpected(verb, err)
 	}
 	return printMatter(cmd, verb, v)
 }
@@ -261,7 +257,7 @@ func parseTags(in []string, probs *matterProblems) []string {
 	for _, s := range in {
 		tag, err := matter.NormalizeTag(s)
 		if err != nil {
-			probs.add(matterUsage(err.Error(), ""))
+			probs.add(matterUsage(err.Error(), "write a tag like client-retry: lowercase letters, digits and -"))
 			continue
 		}
 		out = append(out, tag)
@@ -310,7 +306,7 @@ func validateTitle(title string, probs *matterProblems) {
 	f := matter.Facts{Title: title, Status: matter.StatusOpen}
 	var ve *matter.ValidationError
 	if err := f.Validate(); errors.As(err, &ve) && ve.Field == "title" {
-		probs.add(matterUsage("--title: "+ve.Msg, ""))
+		probs.add(matterUsage("--title: "+ve.Msg, "give a one-line title of 1 to 200 characters"))
 	}
 }
 
@@ -364,7 +360,7 @@ func newMatterCreateCmd() *cobra.Command {
 			`URL that holds = with a trailing = for no label). --tag and --ref are aliases`,
 			`of --add-tag and --add-ref. The creator is the configured actor, or --actor.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterItemWriteExits.with(matterActorExits), exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123 --add issue:abc-9
   pg-desk matter create --title "Retry config flag" --parent 17 --add-ref "https://example.com/design=retry design"`,
@@ -381,7 +377,7 @@ func newMatterCreateCmd() *cobra.Command {
 			if cmd.Flags().Changed("parent") {
 				p, err := parseMatterID(parent)
 				if err != nil {
-					probs.add(matterUsage("--parent: "+err.Error(), ""))
+					probs.add(withMsgPrefix(err, "--parent: "))
 				}
 				parentID = p
 			}
@@ -475,7 +471,7 @@ func newMatterUpdateCmd() *cobra.Command {
 			`be open and not be the matter or one of its descendants. A closed matter`,
 			`refuses every update (reopen it first).`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter update 17 --title "Retry flaky client calls" --add-tag client
   pg-desk matter update 21 --no-parent
@@ -508,7 +504,7 @@ func newMatterUpdateCmd() *cobra.Command {
 			if fl.Changed("parent") {
 				p, err := parseMatterID(parent)
 				if err != nil {
-					probs.add(matterUsage("--parent: "+err.Error(), ""))
+					probs.add(withMsgPrefix(err, "--parent: "))
 				}
 				parentID = p
 			}
@@ -548,7 +544,7 @@ func newMatterUpdateCmd() *cobra.Command {
 					if f.RemoveTag(tag) {
 						out = append(out, change(tagRef(tag), deskapi.ChangeRemoved))
 					} else {
-						probs.add(&matterError{code: exitcode.NotFound, msg: fmt.Sprintf("tag %s is not on %s", tag, id.Ref())})
+						probs.add(matterAbsent(id, fmt.Sprintf("tag %s is not on %s", tag, id.Ref()), "its tags"))
 					}
 				}
 				_, hasParent := parentOf(*f)
@@ -565,7 +561,7 @@ func newMatterUpdateCmd() *cobra.Command {
 					out = append(out, change("parent", result))
 				case noParent:
 					if !hasParent {
-						probs.add(&matterError{code: exitcode.NotFound, msg: fmt.Sprintf("%s has no parent", id.Ref())})
+						probs.add(matterAbsent(id, fmt.Sprintf("%s has no parent", id.Ref()), "its parent"))
 					} else {
 						f.SetParent(nil)
 						out = append(out, change("parent", deskapi.ChangeRemoved))
@@ -578,7 +574,7 @@ func newMatterUpdateCmd() *cobra.Command {
 					if f.RemoveRef(r.URL) {
 						out = append(out, change(urlRef(r.URL), deskapi.ChangeRemoved))
 					} else {
-						probs.add(&matterError{code: exitcode.NotFound, msg: fmt.Sprintf("external ref %s is not on %s", r.URL, id.Ref())})
+						probs.add(matterAbsent(id, fmt.Sprintf("external ref %s is not on %s", r.URL, id.Ref()), "its external refs"))
 					}
 				}
 				if err := probs.err(); err != nil {
@@ -614,7 +610,7 @@ func newMatterAddCmd() *cobra.Command {
 			`included, or an issue that joined through its source metadata, reports`,
 			`already_present.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterItemWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter add 17 pr:123 issue:abc-9
   pg-desk matter add 17 thread:C1/1.5`,
@@ -636,7 +632,7 @@ func newMatterRemoveCmd() *cobra.Command {
 			`member only through its own source metadata is refused with 11: change the`,
 			`issue's source_type or source_id instead.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterItemWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter remove 17 pr:123`,
 		Args:    cobra.MinimumNArgs(2),
@@ -698,7 +694,7 @@ func matterIncludesMutation(cfg *config.Config, id matter.ID, targets []matter.T
 					remedy: "it joined through its source metadata; change the issue's source_type or source_id",
 				})
 			default:
-				probs.add(&matterError{code: exitcode.NotFound, msg: fmt.Sprintf("%s is not included in %s", tg.Ref(), id.Ref())})
+				probs.add(matterAbsent(id, fmt.Sprintf("%s is not included in %s", tg.Ref(), id.Ref()), "its members"))
 			}
 		}
 		if err := probs.err(); err != nil {
@@ -720,7 +716,7 @@ func newMatterRelateCmd() *cobra.Command {
 			`matters must exist and be open; a matter cannot be related to itself. A pair`,
 			`already related reports already_present.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter relate 9 4`,
 		Args:    cobra.MinimumNArgs(2),
@@ -739,7 +735,7 @@ func newMatterUnrelateCmd() *cobra.Command {
 			`Remove the related link between matter <n> and each matter <m>, from whichever`,
 			`side holds it. Both matters must be open; a pair that is not related exits 4.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter unrelate 9 4`,
 		Args:    cobra.MinimumNArgs(2),
@@ -769,7 +765,7 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 			continue
 		}
 		if id != 0 && m == id {
-			probs.add(matterUsage(fmt.Sprintf("%s cannot be related to itself", id.Ref()), ""))
+			probs.add(matterUsage(fmt.Sprintf("%s cannot be related to itself", id.Ref()), "name two different matters"))
 			continue
 		}
 		if slices.Contains(others, m) {
@@ -841,7 +837,7 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 				removed, s.dirty = true, true
 			}
 			if !removed {
-				probs.add(&matterError{code: exitcode.NotFound, msg: fmt.Sprintf("%s and %s are not related", id.Ref(), m.Ref())})
+				probs.add(matterAbsent(id, fmt.Sprintf("%s and %s are not related", id.Ref(), m.Ref()), "its related matters"))
 				continue
 			}
 			out = append(out, change(m.Ref(), deskapi.ChangeRemoved))
@@ -874,7 +870,7 @@ func newMatterCloseCmd() *cobra.Command {
 			`are. A closed matter cannot be closed again; there is no delete, so a matter`,
 			`created in error is closed with a reason.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterWriteExits.with(matterActorExits), exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter close 17 --reason shipped`,
 		Args:    cobra.ExactArgs(1),
@@ -913,7 +909,7 @@ func newMatterReopenCmd() *cobra.Command {
 			`Reopen matter <n>: it is open again and loses its closed fields (when, by whom,`,
 			`why). Reopening an open matter reports already_present and writes nothing.`,
 			``,
-			matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy),
+			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy),
 		),
 		Example: `  pg-desk matter reopen 17`,
 		Args:    cobra.ExactArgs(1),

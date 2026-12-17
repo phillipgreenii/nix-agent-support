@@ -103,7 +103,17 @@ func (f *matterFixture) fails(code int, args ...string) string {
 	if strings.Count(strings.TrimRight(errOut, "\n"), "\n") != 0 || strings.TrimSpace(errOut) == "" {
 		f.t.Errorf("matter %v: stderr must be one line, got %q", args, errOut) // INV-MATTER-53
 	}
+	if !hasMatterRemedy(errOut) {
+		f.t.Errorf("matter %v: stderr must name the way out, got %q", args, errOut) // INV-MATTER-53
+	}
 	return errOut
+}
+
+// hasMatterRemedy reports whether a refusal line carries a remedy: the
+// matterError form "<problem>; <way out>", the way out being non-empty.
+func hasMatterRemedy(line string) bool {
+	_, remedy, ok := strings.Cut(strings.TrimSpace(line), "; ")
+	return ok && strings.TrimSpace(remedy) != ""
 }
 
 func (f *matterFixture) entity(id int64) (store.Entity, bool) {
@@ -530,7 +540,13 @@ func TestMatterAbsences(t *testing.T) {
 		{"relate", "1", "99"},
 		{"create", "--title", "x", "--parent", "99"},
 	} {
-		f.fails(4, args...)
+		s := f.fails(4, args...)
+		// The absence refusals name the read that lists what the matter holds.
+		if args[0] == "remove" || args[0] == "unrelate" || (args[0] == "update" && args[2] != "--parent") {
+			if !strings.Contains(s, "nothing to remove; see ") || !strings.Contains(s, ": pg-desk matter show 1") {
+				t.Errorf("matter %v: remedy %q does not name pg-desk matter show 1", args, s)
+			}
+		}
 	}
 	if s := f.fails(4, "add", "99", "pr:1"); !strings.Contains(s, "matter 99 does not exist; list them: pg-desk matter list") {
 		t.Errorf("missing matter: %q", s)
@@ -961,4 +977,129 @@ func TestMatterRelateRepeatedRef(t *testing.T) {
 	if got := linkStrings(f.facts(1)); len(got) != 0 {
 		t.Errorf("links after unrelate: %v", got)
 	}
+}
+
+// INV-MATTER-53: an item ref given without its type is refused with 2 and a
+// remedy naming the typed spelling of what it looks like: a number or an
+// owner/repo#n is a pull request, a ticket-shaped key an issue.
+func TestMatterUntypedItemRemedy(t *testing.T) {
+	f := newMatterFixture(t)
+	f.ok("create", "--title", "one")
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"add", "1", "123"}, "pr:123"},
+		{[]string{"add", "1", "#123"}, "pr:#123"},
+		{[]string{"add", "1", "ABC-10"}, "issue:ABC-10"},
+		{[]string{"add", "1", "abc-10"}, "issue:ABC-10"},
+		{[]string{"remove", "1", "acme/api#123"}, "pr:acme/api#123"},
+		{[]string{"create", "--title", "t", "--add", "123"}, "pr:123"},
+		{[]string{"list", "--member", "123"}, "pr:123"},
+		{[]string{"list", "--member", "ABC-10"}, "issue:ABC-10"},
+		{[]string{"list", "--member", "acme/api#123"}, "pr:acme/api#123"},
+	} {
+		s := f.fails(2, c.args...)
+		if !strings.Contains(s, "is not <type>:<id>; ") || !strings.Contains(s, "write the type first: "+c.want+"\n") {
+			t.Errorf("matter %v: %q, want the remedy naming %s", c.args, s, c.want)
+		}
+	}
+	if s := f.fails(2, "add", "1", "something"); !strings.Contains(s, "write it as <type>:<id>, with type pr, issue or thread") {
+		t.Errorf("an unshaped untyped ref: %q", s)
+	}
+}
+
+// INV-MATTER-7, INV-MATTER-18: a bare pull-request number resolves against
+// the global --repo, as in every pg-desk verb; under --repo naming a
+// repository other than the primary it is that repository's pull request and
+// is refused with 2 and the primary-only remedy. Under --repo naming the
+// primary it is accepted. The matter stays under the primary repository.
+func TestMatterRepoFlagResolvesBarePR(t *testing.T) {
+	f := newMatterFixture(t)
+	f.ok("create", "--title", "one")
+	f.ok("create", "--title", "two")
+	before := f.version(2)
+	for _, args := range [][]string{
+		{"--repo", mwOther, "matter", "add", "2", "pr:7"},
+		{"--repo", mwOther, "matter", "add", "2", "pr:#7"},
+		{"--repo", mwOther, "matter", "remove", "2", "pr:7"},
+		{"--repo", mwOther, "matter", "create", "--title", "t", "--add", "pr:7"},
+	} {
+		_, s, code := f.run(args...)
+		if code != 2 || !strings.Contains(s, "is a pull request of "+mwOther) ||
+			!strings.Contains(s, "matter links take PRs in "+mwRepo+" only; record it with: pg-desk matter update ") {
+			t.Errorf("%v: exit %d, %q; want 2 and the primary-only remedy", args, code, s)
+		}
+	}
+	if f.version(2) != before || f.counter() != 2 {
+		t.Errorf("a refused --repo call wrote: version %d counter %d", f.version(2), f.counter())
+	}
+	out, s, code := f.run("--repo", mwRepo, "matter", "add", "2", "pr:7")
+	if code != 0 {
+		t.Fatalf("--repo %s matter add 2 pr:7: exit %d, %q", mwRepo, code, s)
+	}
+	v, err := deskapi.DecodeMatter([]byte(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if results(v)["pr:"+mwRepo+"#7"] != "added" || !eq(linkStrings(f.facts(2)), []string{"includes pr:" + mwRepo + "#7"}) {
+		t.Errorf("--repo %s add: changes %+v, links %v", mwRepo, v.Changes, linkStrings(f.facts(2)))
+	}
+	if _, s, code := f.run("--repo", "nowhere/x", "matter", "add", "2", "pr:8"); code != 2 || !hasMatterRemedy(s) {
+		t.Errorf("--repo of an unconfigured repository: exit %d, %q", code, s)
+	}
+	// A pull request that names its repository is not moved by --repo.
+	if _, s, code := f.run("--repo", mwOther, "matter", "add", "2", "pr:"+mwRepo+"#9"); code != 0 {
+		t.Errorf("--repo %s add pr:%s#9: exit %d, %q", mwOther, mwRepo, code, s)
+	}
+}
+
+// INV-MATTER-52, INV-MATTER-59: a store that cannot be opened is exit 3 with
+// its remedy for every writing verb and for import (not the generic exit 1),
+// and so is a store on the retired schema 1, for the writing verbs, import
+// and the read verbs; nothing is written.
+func TestMatterStoreUnavailable(t *testing.T) {
+	writes := func(f *matterFixture, src string) [][]string {
+		return [][]string{
+			{"create", "--title", "t"},
+			{"update", "1", "--title", "t"},
+			{"add", "1", "pr:1"},
+			{"remove", "1", "pr:1"},
+			{"relate", "1", "2"},
+			{"unrelate", "1", "2"},
+			{"close", "1"},
+			{"reopen", "1"},
+			{"import", src},
+		}
+	}
+	importFile := func(t *testing.T) string {
+		p := filepath.Join(t.TempDir(), "m.jsonl")
+		if err := os.WriteFile(p, []byte(`{"contract":"pg-desk.matter-export/v1","verb":"export","counter":0}`+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	t.Run("cannot be opened", func(t *testing.T) {
+		f := newMatterFixture(t)
+		file := filepath.Join(t.TempDir(), "a-file")
+		if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		bad := filepath.Join(file, "store", "pg-desk.db") // its parent is a regular file
+		deskStoreOpen = func() (*store.Store, error) { return store.Open(bad) }
+		for _, args := range writes(f, importFile(t)) {
+			if s := f.fails(3, args...); !strings.Contains(s, "check the pg-desk store path and permissions") {
+				t.Errorf("matter %v: %q, want the store remedy", args, s)
+			}
+		}
+	})
+	t.Run("retired schema", func(t *testing.T) {
+		f := newMatterFixture(t)
+		old := storeAtVersion(t, "old")
+		deskStoreOpen = func() (*store.Store, error) { return store.Open(old) }
+		deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(old) }
+		for _, args := range append(writes(f, importFile(t)), []string{"show", "1"}, []string{"list"}, []string{"history", "1"}, []string{"export"}) {
+			f.fails(3, args...)
+		}
+	})
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/matter"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/ticketkey"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/pkg/deskapi"
 )
 
@@ -84,7 +85,7 @@ Verbs:
   export    write every matter as JSON lines, to carry them into a new store
   import    write the matters of an export into the store, keeping their ids
 
-` + matterExitHelp(exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+` + matterExitHelp(matterGroupExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		Example: `  pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123
   pg-desk matter add 17 thread:C1/1.5
   pg-desk matter show 17
@@ -114,22 +115,99 @@ Verbs:
 	return g
 }
 
-// matterExitMeanings is the help line of each exit code a matter verb can
-// return.
-var matterExitMeanings = map[int]string{
+// matterExitLines maps an exit code to its help line.
+type matterExitLines map[int]string
+
+// matterGroupExits is the group help's line of each exit code: the meaning
+// of the code across all the verbs.
+var matterGroupExits = matterExitLines{
 	exitcode.OK:          "done, including an add of something already present on an open matter",
 	exitcode.Error:       "an unexpected error",
 	exitcode.Usage:       "usage: a bad or missing flag, a malformed ref, tag, title or URL, a pull request outside the primary repository",
-	exitcode.Unavailable: "unavailable: the store cannot be opened, or an export output cannot be written",
+	exitcode.Unavailable: "unavailable: the store cannot be opened (for show, list, history and export also a store that does not exist yet), or an export output cannot be written",
 	exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
-	exitcode.Config:      "config: the configuration cannot be loaded, or no actor (set it or pass --actor)",
+	exitcode.Config:      "config: the configuration cannot be loaded, or no actor for create or close (set it or pass --actor)",
 	exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
 	exitcode.Conflict:    "conflict: a write to a closed matter, a parent cycle or a closed parent, a closed side, a source-only member",
 }
 
+// The lines each verb's help gives, so a verb lists only the causes it can
+// have (an exit 7 names --actor only on the verbs that take it, and a read's
+// exit 3 names the missing store).
+var (
+	// matterWriteExits are the writing verbs' lines.
+	matterWriteExits = matterExitLines{
+		exitcode.OK:          "done, including an add of something already present on an open matter",
+		exitcode.Error:       "an unexpected error",
+		exitcode.Usage:       "usage: a bad or missing flag, a malformed ref, tag, title or URL",
+		exitcode.Unavailable: "unavailable: the store cannot be opened or is on the retired schema",
+		exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
+		exitcode.Config:      "config: the configuration cannot be loaded",
+		exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
+		exitcode.Conflict:    "conflict: a write to a closed matter, a parent cycle or a closed parent, a closed side, a source-only member",
+	}
+	// matterItemWriteExits are the lines of the verbs that take items
+	// (create --add, add, remove): a pull request outside the primary
+	// repository is a usage problem.
+	matterItemWriteExits = matterWriteExits.with(matterExitLines{
+		exitcode.Usage: "usage: a bad or missing flag, a malformed ref, tag, title or URL, a pull request outside the primary repository",
+	})
+	// matterActorExits are the extra lines of create and close, which take
+	// --actor.
+	matterActorExits = matterExitLines{
+		exitcode.Config: "config: the configuration cannot be loaded, or no actor (set it or pass --actor)",
+	}
+	// matterReadExits are the lines of show and history.
+	matterReadExits = matterExitLines{
+		exitcode.OK:          "done",
+		exitcode.Error:       "an unexpected error",
+		exitcode.Usage:       "usage: a bad or missing flag or a malformed matter ref",
+		exitcode.Unavailable: "unavailable: the store does not exist yet (a read never creates it), cannot be opened or is on the retired schema",
+		exitcode.NotFound:    "not found: the matter does not exist",
+		exitcode.Config:      "config: the configuration cannot be loaded",
+	}
+	// matterListExits are the lines of list.
+	matterListExits = matterReadExits.with(matterExitLines{
+		exitcode.OK:       "done, including an empty list",
+		exitcode.Usage:    "usage: a bad flag value, a malformed ref or tag, or a pull request of a repository that is not configured",
+		exitcode.NotFound: "not found: the --parent matter does not exist",
+	})
+	// matterExportExits are the lines of export.
+	matterExportExits = matterExitLines{
+		exitcode.OK:          "done, also when the export time cannot be recorded (one stderr line says so)",
+		exitcode.Error:       "an unexpected error",
+		exitcode.Usage:       "usage: a bad flag or an argument",
+		exitcode.Unavailable: "unavailable: the store does not exist yet, cannot be opened or is on the retired schema, or the output cannot be written",
+		exitcode.Config:      "config: the configuration cannot be loaded",
+	}
+	// matterImportExits are the lines of import.
+	matterImportExits = matterExitLines{
+		exitcode.OK:          "done: imported, nothing to do, or a dry run that found no problem",
+		exitcode.Error:       "an unexpected error",
+		exitcode.Usage:       "usage: an unreadable file, a malformed line or header, a pull request outside the primary repository",
+		exitcode.Unavailable: "unavailable: the store cannot be opened or is on the retired schema",
+		exitcode.NotFound:    "not found: a parent or related target in neither the file nor the store",
+		exitcode.Config:      "config: the configuration cannot be loaded",
+		exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
+		exitcode.Conflict:    "conflict: an id given twice, a related pair stored on the higher id, a stored matter that differs, a parent cycle",
+	}
+)
+
+// with returns a copy of l with the lines of o replacing its own.
+func (l matterExitLines) with(o matterExitLines) matterExitLines {
+	out := matterExitLines{}
+	for k, v := range l {
+		out[k] = v
+	}
+	for k, v := range o {
+		out[k] = v
+	}
+	return out
+}
+
 // matterExitHelp is the "Exit codes:" block of a help text: 0 and 1 and the
-// given codes, in numeric order, one line each.
-func matterExitHelp(codes ...int) string {
+// given codes, in numeric order, one line each, from lines.
+func matterExitHelp(lines matterExitLines, codes ...int) string {
 	all := append([]int{exitcode.OK, exitcode.Error}, codes...)
 	for i := 1; i < len(all); i++ {
 		for j := i; j > 0 && all[j] < all[j-1]; j-- {
@@ -139,7 +217,7 @@ func matterExitHelp(codes ...int) string {
 	var b strings.Builder
 	b.WriteString("Exit codes:\n")
 	for _, c := range all {
-		fmt.Fprintf(&b, "  %d  %s\n", c, matterExitMeanings[c])
+		fmt.Fprintf(&b, "  %d  %s\n", c, lines[c])
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -150,7 +228,11 @@ type matterError struct {
 	code   int
 	msg    string
 	remedy string
+	cause  error // the wrapped error of an unexpected one, if any
 }
+
+// Unwrap returns the error an unexpected refusal wraps.
+func (e *matterError) Unwrap() error { return e.cause }
 
 func (e *matterError) Error() string {
 	if e.remedy == "" {
@@ -178,6 +260,27 @@ func matterNotFound(id matter.ID) *matterError {
 	}
 }
 
+// matterAbsent is the exit-4 refusal of a remove of something matter id does
+// not hold (INV-MATTER-16): nothing is there to remove, and the remedy is the
+// read that lists what it does hold (what, for example "its tags").
+func matterAbsent(id matter.ID, msg, what string) *matterError {
+	return &matterError{
+		code:   exitcode.NotFound,
+		msg:    msg,
+		remedy: fmt.Sprintf("nothing to remove; see %s: pg-desk matter show %s", what, id),
+	}
+}
+
+// matterUnexpected is an exit-1 error of a matter verb: an unexpected one,
+// not a branchable outcome (INV-MATTER-52), still with the way out.
+func matterUnexpected(verb string, err error) error {
+	var me *matterError
+	if err == nil || errors.As(err, &me) {
+		return err
+	}
+	return &matterError{code: exitcode.Error, msg: fmt.Sprintf("matter %s: %v", verb, err), remedy: "this is unexpected: report this line, do not retry", cause: err}
+}
+
 func matterClosed(id matter.ID) *matterError {
 	return &matterError{
 		code:   exitcode.Conflict,
@@ -200,7 +303,7 @@ func (p *matterProblems) addErr(err error) {
 		p.add(me)
 		return
 	}
-	p.add(matterUsage(err.Error(), ""))
+	p.add(matterUsage(err.Error(), "see pg-desk matter --help"))
 }
 
 // matterCodeRank orders the problem classes: the most fundamental one wins
@@ -268,17 +371,110 @@ func matterLeaf(c *cobra.Command) *cobra.Command {
 	return c
 }
 
-// parseMatterID parses a matter ref argument; a malformed one is exit 2.
+// parseMatterID parses a matter ref argument; a malformed one is exit 2, the
+// spellings it takes being the way out.
 func parseMatterID(s string) (matter.ID, error) {
 	id, err := matter.ParseID(s)
 	if err != nil {
-		return 0, matterUsage(err.Error(), "")
+		msg, remedy, ok := strings.Cut(err.Error(), "; ")
+		if !ok {
+			remedy = "use 17 or matter:17"
+		}
+		return 0, matterUsage(msg, remedy)
 	}
 	return id, nil
 }
 
+// withMsgPrefix returns a copy of err, a *matterError, with prefix before its
+// problem (a flag name such as "--parent: ").
+func withMsgPrefix(err error, prefix string) *matterError {
+	var me *matterError
+	if !errors.As(err, &me) {
+		return matterUsage(prefix+err.Error(), "see pg-desk matter --help")
+	}
+	cp := *me
+	cp.msg = prefix + cp.msg
+	return &cp
+}
+
 // prURLRE matches a pull request URL given without the pr: prefix.
 var prURLRE = regexp.MustCompile(`^https?://[^\s]+/pull/\d+/?$`)
+
+// Untyped item spellings, for the remedy of a target given without its type
+// (INV-MATTER-53): a pull-request number (`123`, `#123`), a pull request of a
+// repository (`acme/api#123`), and the shape of a ticket key (`ABC-10`),
+// which applies when no configured pattern can be consulted.
+var (
+	untypedPRNumberRE = regexp.MustCompile(`^#?\d+$`)
+	untypedRepoPRRE   = regexp.MustCompile(`^[^\s/#:]+/[^\s/#:]+#\d+$`)
+	untypedTicketRE   = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*-\d+$`)
+)
+
+// matterTypedTargetRemedy is the way out of an item ref given without its
+// `<type>:` (INV-MATTER-53): the typed spelling of what it looks like, so
+// `123` and `acme/api#123` point at pr:, a ticket key at issue: (upper-cased
+// as it is stored).
+func matterTypedTargetRemedy(in string, patterns []string) string {
+	switch {
+	case untypedPRNumberRE.MatchString(in), untypedRepoPRRE.MatchString(in):
+		return "write the type first: pr:" + in
+	case ticketShaped(in, patterns):
+		return "write the type first: issue:" + strings.ToUpper(in)
+	}
+	return "write it as <type>:<id>, with type pr, issue or thread (for example issue:" + in + ")"
+}
+
+// ticketShaped reports whether in looks like a ticket key: it matches a
+// configured pattern without regard to case, or, with no pattern to consult,
+// the common KEY-123 shape.
+func ticketShaped(in string, patterns []string) bool {
+	if len(patterns) > 0 {
+		return ticketkey.MatchesShape(strings.ToUpper(in), patterns)
+	}
+	return untypedTicketRE.MatchString(in)
+}
+
+// matterItemSpellingRemedy is the way out of a malformed item ref.
+const matterItemSpellingRemedy = "write it as pr:<n>, pr:#<n>, pr:<owner>/<repo>#<n>, a PR URL, issue:<id> or thread:<id>"
+
+// parseItemTarget parses an item ref `<type>:<id>` (the spelling only, a pr
+// id unresolved), giving a malformed one a remedy: the typed spelling of a
+// ref given without its type (`123` gives pr:123), else the accepted forms.
+// flag prefixes the problem (`--member `), or is empty.
+func parseItemTarget(s, flag string, patterns []string) (matter.Target, error) {
+	in := strings.TrimSpace(s)
+	if prURLRE.MatchString(in) {
+		in = "pr:" + in
+	}
+	if !strings.Contains(in, ":") {
+		return matter.Target{}, matterUsage(fmt.Sprintf("%starget %q is not <type>:<id>", flag, s), matterTypedTargetRemedy(in, patterns))
+	}
+	t, err := matter.ParseTarget(in, patterns)
+	if err != nil {
+		return matter.Target{}, matterUsage(flag+err.Error(), matterItemSpellingRemedy)
+	}
+	return t, nil
+}
+
+// matterRepoFlag is the global --repo of the invocation: a bare pull-request
+// number resolves against it, as in every pg-desk verb, while the matters
+// themselves stay under the primary repository (INV-MATTER-7,
+// INV-MATTER-18). Tests read the same global.
+func matterRepoFlag() string { return strings.TrimSpace(repoFlag) }
+
+// resolveMatterPR resolves a pr id (`123`, `#123`, `<owner>/<repo>#123` or a
+// URL) to its repository and stored id `<repo>#<n>`: a ref that names its
+// repository resolves against that one (it must be configured), and a bare
+// number against the global --repo when one is given, else the primary.
+func resolveMatterPR(cfg *config.Config, id string) (repo, stored string, err error) {
+	sel := cfg
+	if flag := matterRepoFlag(); flag != "" && namedPRRepo(id) == "" {
+		if sel, err = cfg.WithPrimary(flag); err != nil {
+			return "", "", &matterError{code: exitcode.Usage, msg: "--repo: " + err.Error(), remedy: "name a configured repository with --repo, or drop it"}
+		}
+	}
+	return resolvePRRef(sel, id)
+}
 
 // matterRemedyMatterN is the placeholder for the matter id in the remedy of
 // parseMatterTarget, which does not know the matter; withMatterN fills it.
@@ -288,42 +484,51 @@ const matterRemedyMatterN = "<n>"
 // accepted as pr:123, pr:#123, pr:<owner>/<repo>#123, its URL (with or
 // without the pr: prefix), and stored as <primary>#123; one of any other
 // repository, configured or not, is refused with 2 and the remedy naming
-// --add-ref (INV-MATTER-18). The remedy says <n> for the matter; callers that
-// know it fill it with withMatterN. With a nil cfg (a configuration that
-// cannot be loaded) only the spelling is checked, so a usage problem is still
-// reported before the configuration failure.
+// --add-ref (INV-MATTER-18). A bare number resolves against the global
+// --repo when one is given, so under --repo naming another repository it is
+// that repository's pull request and is refused the same way. The remedy says
+// <n> for the matter; callers that know it fill it with withMatterN. With a
+// nil cfg (a configuration that cannot be loaded) only the spelling is
+// checked, so a usage problem is still reported before the configuration
+// failure.
 func parseMatterTarget(cfg *config.Config, s string) (matter.Target, error) {
-	in := strings.TrimSpace(s)
-	if prURLRE.MatchString(in) {
-		in = "pr:" + in
-	}
 	var patterns []string
 	if cfg != nil {
 		patterns = cfg.TicketPatterns
 	}
-	t, err := matter.ParseTarget(in, patterns)
+	t, err := parseItemTarget(s, "", patterns)
 	if err != nil {
-		return matter.Target{}, matterUsage(err.Error(), "")
+		return matter.Target{}, err
 	}
 	if t.Type != "pr" || cfg == nil {
 		return t, nil
 	}
 	primary := cfg.PrimaryRepo()
-	if named := namedPRRepo(t.ID); named != "" && !strings.EqualFold(named, primary) {
+	outside := func(repo string) error {
 		u := "<url>"
 		if strings.Contains(t.ID, "://") {
 			u = t.ID
 		}
-		return matter.Target{}, &matterError{
+		return &matterError{
 			code: exitcode.Usage,
-			msg:  fmt.Sprintf("%s is a pull request of %s", strings.TrimSpace(s), named),
+			msg:  fmt.Sprintf("%s is a pull request of %s", strings.TrimSpace(s), repo),
 			remedy: fmt.Sprintf("matter links take PRs in %s only; record it with: pg-desk matter update %s --add-ref %s",
 				primary, matterRemedyMatterN, u),
 		}
 	}
-	_, id, err := resolvePRRef(cfg, t.ID)
+	if named := namedPRRepo(t.ID); named != "" && !strings.EqualFold(named, primary) {
+		return matter.Target{}, outside(named)
+	}
+	repo, id, err := resolveMatterPR(cfg, t.ID)
 	if err != nil {
-		return matter.Target{}, matterUsage(fmt.Sprintf("%s: %v", strings.TrimSpace(s), err), "")
+		var me *matterError
+		if errors.As(err, &me) {
+			return matter.Target{}, me
+		}
+		return matter.Target{}, matterUsage(fmt.Sprintf("%s: %v", strings.TrimSpace(s), err), matterItemSpellingRemedy)
+	}
+	if !strings.EqualFold(repo, primary) {
+		return matter.Target{}, outside(repo + " (--repo)")
 	}
 	t.ID = id
 	return t, nil
@@ -357,7 +562,8 @@ func parseExternalRef(s string) (matter.ExternalRef, error) {
 		return matter.ExternalRef{URL: in[:i], Label: in[i+1:]}, nil
 	}
 	if !isAbsoluteURL(in) {
-		return matter.ExternalRef{}, matterUsage(fmt.Sprintf("external ref %q is not an absolute URL with a scheme and a host", s), "")
+		return matter.ExternalRef{}, matterUsage(fmt.Sprintf("external ref %q is not an absolute URL with a scheme and a host", s),
+			"give an absolute URL, for example https://example.com/design")
 	}
 	return matter.ExternalRef{URL: in}, nil
 }
@@ -487,7 +693,7 @@ func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 	}
 	var around []string
 	if v.Parent != nil {
-		around = append(around, "parent: "+matterRefText(v.Parent.ID, v.Parent.Title))
+		around = append(around, "parent: "+matterAroundText(*v.Parent))
 	}
 	if len(v.Children) > 0 {
 		around = append(around, "children: "+matterRefList(v.Children))
@@ -611,7 +817,14 @@ func relatedHow(v *deskapi.Via) string {
 func matterRefList(refs []deskapi.MatterRef) string {
 	out := make([]string, 0, len(refs))
 	for _, r := range refs {
-		out = append(out, matterRefText(r.ID, r.Title))
+		out = append(out, matterAroundText(r))
 	}
 	return strings.Join(out, ", ")
+}
+
+// matterAroundText is a matter around the one read (its parent, a child, a
+// related matter) with its status: matter:21 "<title>" (closed)
+// (INV-MATTER-32, INV-MATTER-38).
+func matterAroundText(r deskapi.MatterRef) string {
+	return fmt.Sprintf("%s (%s)", matterRefText(r.ID, r.Title), r.Status)
 }

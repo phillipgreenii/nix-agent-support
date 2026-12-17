@@ -31,6 +31,8 @@ import (
 	"path/filepath"
 	"sync/atomic"
 
+	"modernc.org/sqlite"
+
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen"
 )
 
@@ -237,8 +239,57 @@ func OpenExisting(path string) (*Store, error) {
 // OpenRaw; the caller tolerates whatever shape it finds. A missing file is
 // an error. It exists for the read-only verbs (`links`), whose contract is
 // that they MUST NOT write the store.
+//
+// A store whose directory cannot be written (a read-only mount, a store
+// copied aside into a read-only location) refuses even a read-only open,
+// because SQLite cannot create the WAL index beside it. The open then retries
+// with SQLite's immutable=1, which reads the main file alone and needs no side
+// file, so `matter export` and the read verbs still work there
+// (INV-MATTER-42). It does so only when no non-empty -wal file sits beside the
+// store: immutable ignores the WAL, and a WAL holding writes the main file
+// lacks would make it read an older store; that case keeps the original error.
 func OpenReadOnly(path string) (*Store, error) {
-	return openReadOnly(path, 1)
+	s, err := openReadOnly(path, 1)
+	if err == nil || !sideFilesRefused(err) {
+		return s, err
+	}
+	if fi, werr := os.Stat(path + "-wal"); werr == nil && fi.Size() > 0 {
+		return nil, fmt.Errorf("%w (not read immutable: %s-wal holds writes the main file lacks)", err, path)
+	}
+	sqlDB, ierr := sql.Open("sqlite", sqliteopen.DSN(sqliteopen.ReadOnly(path, 1))+"&immutable=1")
+	if ierr == nil {
+		sqlDB.SetMaxOpenConns(1)
+		if ierr = sqlDB.PingContext(context.Background()); ierr != nil {
+			_ = sqlDB.Close()
+		}
+	}
+	if ierr != nil {
+		return nil, fmt.Errorf("%w (and the immutable read failed: %v)", err, ierr)
+	}
+	return &Store{sql: sqlDB, path: path}, nil
+}
+
+// The SQLite result codes of a read-only open refused because its side files
+// cannot be created: SQLITE_CANTOPEN, SQLITE_READONLY_CANTINIT and
+// SQLITE_READONLY_DIRECTORY.
+const (
+	sqliteCantOpen          = 14
+	sqliteReadonlyCantInit  = 8 | 5<<8
+	sqliteReadonlyDirectory = 8 | 6<<8
+)
+
+// sideFilesRefused reports whether err is a read-only open that failed
+// because SQLite could not create the store's side files.
+func sideFilesRefused(err error) bool {
+	var se *sqlite.Error
+	if !errors.As(err, &se) {
+		return false
+	}
+	switch se.Code() {
+	case sqliteCantOpen, sqliteReadonlyCantInit, sqliteReadonlyDirectory:
+		return true
+	}
+	return false
 }
 
 // OpenReadPool is OpenReadOnly with a pool of conns connections (0 means the

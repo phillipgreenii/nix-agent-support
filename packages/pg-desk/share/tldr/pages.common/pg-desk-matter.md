@@ -6,7 +6,7 @@
 
 - Create a matter with a title, a tag, and its first items (prints the new id):
 
-`pg-desk matter create --title "{{Login rework}}" --add-tag {{auth}} --add {{pr:acme/api#123}} --add {{issue:ABC-9}}`
+`pg-desk matter create --title "{{Login rework}}" --add-tag {{auth}} --add {{pr:123}} --add {{issue:ABC-9}}`
 
 - Create a matter with an external ref; a URL that contains `=` and has no label ends with a trailing `=`:
 
@@ -20,7 +20,7 @@
 
 `pg-desk matter show {{17}} --json`
 
-- List open matters that hold an item, directly or reached:
+- List the matters, open or closed, that hold an item, directly or reached:
 
 `pg-desk matter list --member {{pr:acme/api#123}}`
 
