@@ -259,14 +259,14 @@ groups:
           runbook_id: pg-claude-code-recorder/request-slow
           sleep_class: rate
       - alert: pg-ccrec-startup-stuck
-        expr: (max(pg_claude_code_recorder_startup_elapsed_seconds)) > 600
+        expr: (max(pg_claude_code_recorder_startup_elapsed_seconds)) > 1800
         for: 1m
         labels:
           rule_uid: pg-ccrec-startup-stuck
           severity: warning
         annotations:
           title: pg-claude-code-recorder start is stuck
-          summary: pg-claude-code-recorder has been starting for over 10 minutes
-          description: "startup_elapsed_seconds is above 600 s: the daemon opened its metrics listener at the start of a restart, so it is scraped (and pg-ccrec-daemon-down stays quiet) while it reads the journal, opens the index and runs the recoveries, and this start has not finished serving after 10 minutes. The gauge is 0 once the daemon serves. Read the recorder log for the last startup_phase_begin line without a matching startup_phase, then take a goroutine dump from the pprof socket (pprof.sock in the state directory)."
+          summary: pg-claude-code-recorder has been starting for over 30 minutes
+          description: "startup_elapsed_seconds is above 1800 s: the daemon opened its metrics listener at the start of a restart, so it is scraped (and pg-ccrec-daemon-down stays quiet) while it reads the journal, opens the index and runs the recoveries, and this start has not finished serving after 30 minutes. The gauge is 0 once the daemon serves. Read the recorder log for the last startup_phase_begin line without a matching startup_phase, then take a goroutine dump from the pprof socket (pprof.sock in the state directory)."
           runbook_id: pg-claude-code-recorder/startup-stuck
           sleep_class: persistent

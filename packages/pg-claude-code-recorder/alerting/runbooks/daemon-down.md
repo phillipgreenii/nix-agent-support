@@ -6,7 +6,7 @@ Prometheus has had no successful scrape of the recorder (`up{job="pg-claude-code
 
 ## The startup window
 
-The daemon opens its metrics listener first thing in a start, before it reads the journal, opens the index and runs the recoveries (together several minutes on the live store, 9 to 17 minutes on the loaded host before this change). A restart is therefore scraped from its first seconds and this alert does not fire for a slow start. During that window the recorder copies nothing and answers no requests, and `startup_elapsed_seconds` is the age of the start (0 once it serves). A start that does not finish serving fires `pg-ccrec-startup-stuck` after 10 minutes instead (see its runbook). If this alert fires, the process is not listening at all: it crashed, was killed, or has not yet reached `Open` (a launchd throttle between restarts).
+The daemon opens its metrics listener first thing in a start, before it reads the journal, opens the index and runs the recoveries (together several minutes on the live store, 9 to 17 minutes on the loaded host before this change). A restart is therefore scraped from its first seconds and this alert does not fire for a slow start. During that window the recorder copies nothing and answers no requests, and `startup_elapsed_seconds` is the age of the start (0 once it serves). A start that does not finish serving fires `pg-ccrec-startup-stuck` after 30 minutes instead (see its runbook). If this alert fires, the process is not listening at all: it crashed, was killed, or has not yet reached `Open` (a launchd throttle between restarts).
 
 ## Where to check
 

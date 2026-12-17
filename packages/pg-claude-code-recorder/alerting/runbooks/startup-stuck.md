@@ -2,7 +2,7 @@
 
 ## What it means
 
-`startup_elapsed_seconds` has been above 600 for a minute (`pg-ccrec-startup-stuck`, warning): the daemon is up and scrapable but has not finished starting. It opens its metrics listener first, then reads the journal, opens the index database, replays unapplied journal records and runs the copy and settle recoveries; only after that does it serve requests and copy files. The gauge is 0 once it serves. On a store of the live size a normal start takes several minutes on the loaded shared host, so the 10 minute bound separates a slow start from a hung one. While the start runs the recorder copies nothing and clients (`ccpool state`, `pa-monitor`) wait or get no answer; files changed meanwhile are caught up afterwards (no loss while `remove.enable` is false).
+`startup_elapsed_seconds` has been above 1800 for a minute (`pg-ccrec-startup-stuck`, warning): the daemon is up and scrapable but has not finished starting. It opens its metrics listener first, then reads the journal, opens the index database, replays unapplied journal records and runs the copy and settle recoveries; only after that does it serve requests and copy files. The gauge is 0 once it serves. On a store of the live size a normal start takes 12 to 14 minutes on the loaded shared host (the longest observed on 2026-12-17 was about 860 s), so the 30 minute bound (1800 s, about twice the longest normal start) separates a slow start from a hung one. While the start runs the recorder copies nothing and clients (`ccpool state`, `pa-monitor`) wait or get no answer; files changed meanwhile are caught up afterwards (no loss while `remove.enable` is false).
 
 ## Where to check
 
