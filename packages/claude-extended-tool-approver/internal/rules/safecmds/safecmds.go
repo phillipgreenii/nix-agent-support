@@ -699,6 +699,13 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 			}
 			continue
 		}
+		// daily-post-calendar: one read-only pg-connector calendar list call, prints JSON.
+		if basename == "daily-post-calendar" {
+			if issue := dailyPostCalendarIssue(pc.Args); issue != "" {
+				return r.refuse("safe-commands: " + issue + " (deferred to claude-code)")
+			}
+			continue
+		}
 		if basename == "mktemp" || basename == "tar" {
 			if argsHaveDynamicExpansion(pc.Args) {
 				return r.refuse("safe-commands: " + basename + " has a dynamically expanded argument, so its target is not statically known (deferred to claude-code)")
