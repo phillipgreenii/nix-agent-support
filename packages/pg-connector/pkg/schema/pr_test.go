@@ -95,8 +95,8 @@ func TestPR_CommentIDAndCommentIDAreStrings(t *testing.T) {
 // forgets to bump it alongside a new field-shape change is caught here
 // first.
 func TestPRSchemaVersion_IsCurrent(t *testing.T) {
-	if PRSchemaVersion != 16 {
-		t.Fatalf("PRSchemaVersion = %d, want 16", PRSchemaVersion)
+	if PRSchemaVersion != 17 {
+		t.Fatalf("PRSchemaVersion = %d, want 17", PRSchemaVersion)
 	}
 }
 

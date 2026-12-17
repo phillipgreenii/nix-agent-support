@@ -220,3 +220,18 @@ func TestToSchemaPR_CarriesReviewRequestedAt(t *testing.T) {
 		t.Errorf("an empty map must be omitted: %s", mustJSON(t, none))
 	}
 }
+
+func TestToSchemaPR_ClosedEventOnlyWhileClosedOrMerged(t *testing.T) {
+	d := cannedDetail()
+	d.ClosedBy, d.ClosedAt, d.ClosedEventID = "closer-one", "2026-12-01T10:00:00Z", "CE_1"
+	for state, wantSet := range map[string]bool{"CLOSED": true, "MERGED": true, "OPEN": false} {
+		sum := cannedSummary()
+		sum.State = state
+		got := assemble(sum, &d, nil)
+		set := got.ClosedBy == "closer-one" && got.ClosedAt == "2026-12-01T10:00:00Z" && got.ClosedEventID == "CE_1"
+		empty := got.ClosedBy == "" && got.ClosedAt == "" && got.ClosedEventID == ""
+		if (wantSet && !set) || (!wantSet && !empty) {
+			t.Errorf("state %s: closed fields = (%q, %q, %q)", state, got.ClosedBy, got.ClosedAt, got.ClosedEventID)
+		}
+	}
+}

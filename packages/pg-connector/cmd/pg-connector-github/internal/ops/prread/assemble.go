@@ -81,6 +81,11 @@ func ToSchemaPR(id string, sum summary.Summary, d *detail.Detail, c *conversatio
 		if len(d.ReviewRequestedAt) > 0 {
 			out.ReviewRequestedAt = maps.Clone(d.ReviewRequestedAt)
 		}
+		// The timeline keeps a close event after a reopen, so the closer is only
+		// reported while the PR is closed or merged.
+		if summary.IsTerminal(sum.State) {
+			out.ClosedBy, out.ClosedAt, out.ClosedEventID = d.ClosedBy, d.ClosedAt, d.ClosedEventID
+		}
 	}
 
 	if c != nil {

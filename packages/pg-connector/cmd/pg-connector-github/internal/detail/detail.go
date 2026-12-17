@@ -38,9 +38,19 @@ type Detail struct {
 	// event (the timeline was unavailable, or the event is older than the
 	// window read) has no entry; teams never do. Omitted when empty.
 	ReviewRequestedAt map[string]string `json:"reviewRequestedAt,omitempty"`
-	Additions         int               `json:"additions"`
-	Deletions         int               `json:"deletions"`
-	ChangedFiles      int               `json:"changedFiles"`
+	// ClosedBy, ClosedAt and ClosedEventID describe the latest ClosedEvent on the
+	// PR's timeline: the closer's login, the event's createdAt and its node id.
+	// They are what the timeline says whatever the PR's state now is (a reopened
+	// PR keeps its old close event); the answer assembly only reports them for a
+	// closed or merged PR. ClosedBy is empty when the actor is null (a deleted
+	// account). All omitted when the PR was never closed or the timeline could not
+	// be read.
+	ClosedBy      string `json:"closedBy,omitempty"`
+	ClosedAt      string `json:"closedAt,omitempty"`
+	ClosedEventID string `json:"closedEventId,omitempty"`
+	Additions     int    `json:"additions"`
+	Deletions     int    `json:"deletions"`
+	ChangedFiles  int    `json:"changedFiles"`
 }
 
 // Decode reads the content of a stored detail row.

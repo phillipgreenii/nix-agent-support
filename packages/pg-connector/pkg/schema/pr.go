@@ -141,7 +141,13 @@ import "encoding/json"
 // right). It is always emitted, so a consumer reads false rather than absent;
 // the bump follows this const's own rule that ANY field-shape change bumps the
 // version, additive or not.
-const PRSchemaVersion = 16
+//
+// Bumped 16 -> 17 by the closer change, which added PR.ClosedBy, ClosedAt and
+// ClosedEventID (who closed a closed PR, when, and the node id of the close
+// event). Additive and omitempty, so every version-16 consumer keeps decoding
+// unchanged; the bump follows this const's own rule that ANY field-shape
+// change bumps the version, additive or not.
+const PRSchemaVersion = 17
 
 // PRListFields is the authoritative set of schema.PR JSON field names the
 // cheap `list` populates (bead pg2-x3h8c.2). The list's batched search
@@ -292,6 +298,16 @@ type PR struct {
 	// additive: a login whose event time is unknown, or the whole map when the
 	// timeline is unavailable, is omitted. Carried on the show path only.
 	ReviewRequestedAt map[string]string `json:"review_requested_at,omitempty"`
+	// ClosedBy, ClosedAt and ClosedEventID describe the latest close event of a
+	// PR that is closed (or merged): the closer's login, the event's createdAt
+	// (RFC 3339) and the event's node id. All are empty for an open PR (a PR
+	// that reopened keeps its old close event on GitHub's timeline, so they are
+	// cleared then), and ClosedBy alone is empty when the closer account is gone
+	// (a null actor), which a consumer MUST read as "closer unknown". Optional
+	// and additive; carried on the show path only.
+	ClosedBy      string `json:"closed_by,omitempty"`
+	ClosedAt      string `json:"closed_at,omitempty"`
+	ClosedEventID string `json:"closed_event_id,omitempty"`
 	// ChecksRollup folds the PR's head-commit check-run/status data into
 	// one of "success", "failure", "pending", "none" — carried here so the
 	// dashboard does not fan out to the `ci` capability per PR per tick.

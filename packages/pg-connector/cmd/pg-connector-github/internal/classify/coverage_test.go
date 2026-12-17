@@ -46,6 +46,7 @@ var (
 	}
 	detailPolicy = policy{
 		"MergeStateStatus": excluded, "ReviewRequestedAt": excluded,
+		"ClosedBy": excluded, "ClosedAt": excluded, "ClosedEventID": excluded,
 		"Merged":         derived,
 		"ReviewRequests": recorded, "Additions": recorded, "Deletions": recorded, "ChangedFiles": recorded,
 	}

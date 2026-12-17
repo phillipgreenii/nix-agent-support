@@ -28,6 +28,10 @@ const (
 // how reliably it answers at MaxBatch ids: re-measure first (TestDocument_Pinned
 // fails on any change so that is not skipped).
 //
+// closedEvents is its own aliased connection (last: 1, CLOSED_EVENT only), not a
+// widening of timelineItems, so the newest close event is read however many
+// review-request events a busy PR has.
+//
 // requestedReviewer is a union: a User, Bot or Mannequin has a login, a Team has
 // a slug. A node that is not a pull request answers `{}`, and one that no longer
 // resolves answers null; id tells the two real answers apart from those.
@@ -46,6 +50,9 @@ query($ids: [ID!]!) {
             ... on Team { slug }
           }
         }
+      }
+      closedEvents: timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) {
+        nodes { ... on ClosedEvent { id createdAt actor { login } } }
       }
       timelineItems(last: 100, itemTypes: [REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT]) {
         nodes {
@@ -207,6 +214,17 @@ type wireNode struct {
 			} `json:"requestedReviewer"`
 		} `json:"nodes"`
 	} `json:"reviewRequests"`
+	// ClosedEvents is null or absent when the close events could not be read; its
+	// last node is the newest ClosedEvent. Actor is null for a deleted account.
+	ClosedEvents *struct {
+		Nodes []struct {
+			ID        string `json:"id"`
+			CreatedAt string `json:"createdAt"`
+			Actor     *struct {
+				Login string `json:"login"`
+			} `json:"actor"`
+		} `json:"nodes"`
+	} `json:"closedEvents"`
 	// TimelineItems is null or absent when the timeline could not be read.
 	TimelineItems *struct {
 		Nodes []struct {
@@ -264,6 +282,13 @@ func (n *wireNode) detail() (d Detail, ok bool) {
 		}
 	}
 	d.ReviewRequestedAt = n.requestedAt(d.ReviewRequests)
+	if n.ClosedEvents != nil && len(n.ClosedEvents.Nodes) > 0 {
+		ce := n.ClosedEvents.Nodes[len(n.ClosedEvents.Nodes)-1]
+		d.ClosedEventID, d.ClosedAt = ce.ID, ce.CreatedAt
+		if ce.Actor != nil {
+			d.ClosedBy = ce.Actor.Login
+		}
+	}
 	return d, true
 }
 

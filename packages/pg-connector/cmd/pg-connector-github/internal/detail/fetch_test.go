@@ -505,6 +505,7 @@ func TestDocument_Pinned(t *testing.T) {
 	const want = "query($ids: [ID!]!) { rateLimit { cost remaining resetAt } nodes(ids: $ids) { ... on PullRequest { " +
 		"id mergeStateStatus merged additions deletions changedFiles reviewRequests(first: 100) { nodes { requestedReviewer { " +
 		"... on User { login } ... on Bot { login } ... on Mannequin { login } ... on Team { slug } } } } " +
+		"closedEvents: timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) { nodes { ... on ClosedEvent { id createdAt actor { login } } } } " +
 		"timelineItems(last: 100, itemTypes: [REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT]) { nodes { __typename " +
 		"... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } } } " +
 		"... on ReviewRequestRemovedEvent { createdAt requestedReviewer { ... on User { login } } } } } } } }"

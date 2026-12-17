@@ -94,7 +94,8 @@
 //
 //	summary       node_id (identity), gone (handled as no comparison), url
 //	              (follows the reference), updated_at, base_ref_oid
-//	detail        mergeStateStatus
+//	detail        mergeStateStatus, closedBy, closedAt, closedEventId (the state
+//	              change is already the closed kind)
 //	conversation  connections (truncation report of the read); per comment:
 //	              author, path, line, thread_id, review_thread_id,
 //	              thread_outdated (line and outdated move with pushes),
