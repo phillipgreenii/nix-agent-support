@@ -149,8 +149,8 @@ func TestSettledClose_successBeadClosed(t *testing.T) {
 	})
 	logs := captureLog(t)
 	res, err := dispatchWith(t, cc, bd, cfg, noBudget(workerRole(cfg)), "sess-1", &dtest.ManualClock{T: time.Unix(0, 0)})
-	if err != nil || verbOf(res) != "" {
-		t.Fatalf("success must be unchanged: res=%v err=%v", res, err)
+	if err != nil || verbOf(res) != participant.Closed {
+		t.Fatalf("success reports the closed verb:res=%v err=%v", res, err)
 	}
 	assertClosedOnceNonPurge(t, cc.FakeCC, "sess-1")
 	for _, want := range []string{"settled session closed", "session=sess-1", "bead=zr-w", "state=idle", "outcome=success"} {
@@ -579,7 +579,7 @@ func TestSettledClose_closeErrorWarnsAndLeavesResultUnchanged(t *testing.T) {
 	cc.CloseErr = errors.New("ccpool close: boom")
 	logs := captureLog(t)
 	res, err := dispatchWith(t, cc, bd, cfg, noBudget(workerRole(cfg)), "sess-1", &dtest.ManualClock{T: time.Unix(0, 0)})
-	if err != nil || verbOf(res) != "" {
+	if err != nil || verbOf(res) != participant.Closed {
 		t.Fatalf("a close failure must not change the dispatch result: res=%v err=%v", res, err)
 	}
 	if len(cc.Closed) != 1 {

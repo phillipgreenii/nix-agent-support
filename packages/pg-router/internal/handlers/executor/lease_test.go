@@ -211,7 +211,7 @@ func TestLease_writeFailureDoesNotFailDispatchAndEscalatesToError(t *testing.T) 
 	deps := leaseDeps(t, cc, sbd, cfg, clk)
 	d := DispatchContext{Role: noBudget(workerRole(cfg)), Item: item.Item{ID: "zr-w"}}
 	res, err := (ccpoolExecutor{}).Dispatch(context.Background(), d, deps)
-	if err != nil || verbOf(res) != "" {
+	if err != nil || verbOf(res) != participant.Closed {
 		t.Fatalf("a lease-write failure must not fail the dispatch: res=%v err=%v", res, err)
 	}
 	out := logs.String()

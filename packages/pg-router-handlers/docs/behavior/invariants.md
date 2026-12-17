@@ -1636,3 +1636,24 @@ permission-denied|needs-person|transient|other>: <one sentence>` states the reas
     "Re-dispatch-loop guard for repeated no-progress hand-backs (permissive for
     now; `bd ready` sorts by priority, so revisit if a livelock is observed)". The livelock was observed (a fix committed 2026-12-03 06:28 and five worker sessions that each
     failed to push and handed back); this invariant is that guard.
+- **`INV-CCH-44`** <!-- uuid: 7c1a5b08-2a34-42ea-af86-cffa40f1c723 --> — a dispatch of a session-backed role (drain, worker,
+  feedback, review, the triagers) that completes without error MUST end with exactly one result verb in its
+  report, with a `bead` ref to the dispatched bead, so the dispatch log's `actions` field says what the dispatch
+  did. The handler MUST derive the verb from the bead's observed end state (the completion kind of
+  `INV-CCH-43` and the bead's final status and labels against its labels when the wait began); no agent prompt
+  states or writes it.
+  - **Verbs**, first match wins:
+    - `closed`: the bead is closed.
+    - `handed-to-human`: the bead ended carrying `human` or `attention` and did not at the start.
+    - `escalated`: the bead ended carrying `escalated` and did not at the start, or a triage role
+      (`close-or-triage`, `close-or-split-triage`) ended its dispatch with the bead still `escalated` (a blocker,
+      a deferral or a comment).
+    - `handed-back`: the worker released the bead open or deferred, or a `close-or-triage` role took `escalated`
+      off a bead that was open. A `close-or-handback` hand-back keeps its own report of `INV-CCH-43` (`handed-back`,
+      plus `escalated` when it escalated).
+    - `no-op`: none of the above, or no bead read to compare.
+  - **Failures** keep the verbs of `INV-CCH-7` (`unclaimed`, `escalated`); a dispatch that failed MUST NOT also
+    report a result verb.
+  - **Metric.** The router counts each reported action per role on
+    `pg_router_role_dispatch_actions_total{role,verb}` (a verb that is not a short lower-case tag reports as
+    `other`), so a per-role outcome rate is a query, not a log read.

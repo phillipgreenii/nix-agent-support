@@ -303,6 +303,7 @@ func BootCore(ctx context.Context, cfg config.Config, o *orchestrator.Orchestrat
 	o.SupervisionObserver = emitter
 	// pg_router_role_side_effect_calls_total{role,site,callee,reason} (DEC-OBS-16).
 	o.SideEffectCallsObserver = emitter
+	o.DispatchActionsObserver = emitter
 	// pg_router_producer_load_backoff / pg_router_producer_ticks_skipped_total.
 	o.LoadBackoffObserver = emitter
 	// The level projection feeds the queue's admission (WithLevelSource); its

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -84,6 +85,13 @@ type ccpoolRun struct {
 	completed complete.Kind
 	lastObs   *complete.Observation
 	handback  *handbackRecord
+	// releasedOpen: the winning completion was a release back to open or
+	// deferred (before settle folds a non-close-or-handback hand-back into
+	// Other). startLabels/haveStart: the bead's labels at the wait's first
+	// successful read, the baseline the result verb compares against.
+	releasedOpen bool
+	startLabels  []string
+	haveStart    bool
 
 	// The lease ownership of this dispatch (lease.go): ownerID is its dispatch id,
 	// generation the generation it owns (0 until launch or takeover wrote it,
@@ -849,6 +857,12 @@ func (r *ccpoolRun) finishWait(ctx context.Context, cc *roles.CCPoolConfig, d Di
 	}
 	if werr == nil && r.handback != nil {
 		return handbackReport(r.handback, d.Item.ID), nil
+	}
+	if werr == nil {
+		// A completed dispatch owes one result verb derived from how the bead
+		// ended (result_verb.go), so the dispatch log never records an empty
+		// actions list for a session-backed role.
+		return failureAction(resultVerb(cc.Completion, r.completed, r.releasedOpen, r.startLabels, r.lastObs), d.Item.ID), nil
 	}
 	return r.waitFailureResult(cc, d.Item.ID, werr), werr
 }
@@ -1730,6 +1744,9 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	check := func(ended bool) (bool, complete.Observation, bool) {
 		iss, err := beads.ShowObj(ctx, r.deps.BD, d.Item.ID)
 		obs := complete.Observation{Status: iss.Status, Labels: iss.Labels, Comments: iss.CommentCount, Assignee: iss.Assignee}
+		if err == nil && !r.haveStart {
+			r.haveStart, r.startLabels = true, slices.Clone(iss.Labels)
+		}
 		if readMarks {
 			obs.FutureDefer = iss.DeferredUntilAfter(r.deps.clock())
 			obs.Blocked = iss.HasOpenBlocker()
@@ -1745,6 +1762,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	// called only by the loop that owns the terminal outcome.
 	settle := func() {
 		k := kind
+		r.releasedOpen = k == complete.HandedBack
 		if k == complete.HandedBack && completion != roles.CloseOrHandback {
 			// Only a close-or-handback role's hand-back is counted (INV-CCH-43);
 			// a drain or triage release keeps its own semantics.

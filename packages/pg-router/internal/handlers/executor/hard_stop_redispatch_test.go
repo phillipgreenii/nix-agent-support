@@ -230,7 +230,7 @@ func TestDispatch_budgetHardStop_thenRedispatchLaunchesFreshSession(t *testing.T
 	if errors.Is(err2, watchdog.ErrBudgetExceeded) {
 		t.Fatalf("the re-request re-attached to the stopped row and hard-stopped on its original launch time: %v", err2)
 	}
-	if err2 != nil || verbOf(res2) != "" {
+	if err2 != nil || verbOf(res2) != participant.Closed {
 		t.Fatalf("the re-request must run its fresh session to a normal completion; res=%v err=%v", res2, err2)
 	}
 

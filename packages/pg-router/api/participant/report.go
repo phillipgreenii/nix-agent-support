@@ -20,6 +20,11 @@ const (
 	Indeterminate Verb = "indeterminate" // a snapshot read failed
 	// Skipped is a moot precheck outcome accepted and completed without work.
 	Skipped Verb = "skipped"
+	// HandedToHuman: the bead ended carrying human or attention and did not
+	// when the dispatch began.
+	HandedToHuman Verb = "handed-to-human"
+	// NoOp: a session-backed dispatch ended with no observable change to its bead.
+	NoOp Verb = "no-op"
 )
 
 // Ref names one thing an action touched.

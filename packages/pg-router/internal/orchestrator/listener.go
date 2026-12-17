@@ -126,6 +126,13 @@ type SupervisionObserver interface {
 	OnSupervision(listenerID, session string, supervisors int)
 }
 
+// DispatchActionsObserver is notified of the actions a finished dispatch's
+// reply outcome reported. internal/metrics.Emitter adds one per action to
+// pg_router_role_dispatch_actions_total{role,verb}.
+type DispatchActionsObserver interface {
+	OnDispatchActions(listenerID string, actions []participant.Action)
+}
+
 // SideEffectCallsObserver is notified of the side-effect calls a finished
 // dispatch's reply outcome carried in its "calls" trailer (DEC-OBS-16): the
 // validated calls and the count of entries the handler dropped as malformed.
@@ -261,6 +268,8 @@ type roleListener struct {
 	// callsObs is notified of the side-effect calls a reply's outcome carries
 	// (DEC-OBS-16), captured at construction; nil disables it.
 	callsObs SideEffectCallsObserver
+	// actionsObs is notified of the actions a reply's outcome carries.
+	actionsObs DispatchActionsObserver
 	// maxRetries is role.MaxDispatchRetries clamped to
 	// roles.MaxDispatchRetriesCap; 0 disables the retry entirely.
 	maxRetries int
@@ -305,6 +314,7 @@ func (o *Orchestrator) NewListener(ctx context.Context, role roles.Role) eventqu
 		reofferObs:        o.ReofferObserver,
 		supervisionObs:    o.SupervisionObserver,
 		callsObs:          o.SideEffectCallsObserver,
+		actionsObs:        o.DispatchActionsObserver,
 		maxRetries:        clampRetries(role.MaxDispatchRetries),
 		maxRedrives:       clampRedrives(role.MaxRedrives),
 		redriveDelay:      role.RedriveDelay,
@@ -676,6 +686,11 @@ func (l *roleListener) Offer(o eventqueue.Offering) eventqueue.OfferResult {
 	if err == nil && l.callsObs != nil && reply.Outcome != "" {
 		if rep := participant.FromOutcome(reply.Outcome, nil); len(rep.Calls) > 0 || rep.CallRejects > 0 {
 			l.callsObs.OnSideEffectCalls(l.role.Name, rep.Calls, rep.CallRejects)
+		}
+	}
+	if err == nil && l.actionsObs != nil && reply.Outcome != "" {
+		if rep := participant.FromOutcome(reply.Outcome, nil); len(rep.Actions) > 0 {
+			l.actionsObs.OnDispatchActions(l.role.Name, rep.Actions)
 		}
 	}
 	skipped := err == nil && reply.Skipped != ""

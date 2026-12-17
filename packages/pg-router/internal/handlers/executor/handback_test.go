@@ -312,7 +312,7 @@ func TestHandback_aCloseClearsTheStrikesAndAHandbackKeepsPoolEvicted(t *testing.
 		t.Fatalf("setup: strikes = %v", r.bd.strikeLabels())
 	}
 	res, end := r.run("closed", "")
-	if end["outcome"] != OutcomeCompleted || verbs(res) != "" {
+	if end["outcome"] != OutcomeCompleted || verbs(res) != "closed" {
 		t.Errorf("a close is a plain completion; end=%v verbs=%q", end, verbs(res))
 	}
 	if r.bd.labels["pool-evicted"] {

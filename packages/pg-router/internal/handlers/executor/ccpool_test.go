@@ -2186,8 +2186,8 @@ func TestDispatch_redeliveryDuringTurn_absorbsIntoExistingSession(t *testing.T) 
 	if err != nil {
 		t.Fatalf("the redelivery must be absorbed and report the session's success, got %v", err)
 	}
-	if v := verbOf(res); v != "" {
-		t.Errorf("an absorbed success reports no verb, got %q", v)
+	if v := verbOf(res); v != participant.Closed {
+		t.Errorf("an absorbed success reports the closed verb, got %q", v)
 	}
 	if len(cc.Ensured)+len(cc.Sent) != 0 {
 		t.Errorf("absorbing launches and sends nothing; Ensured=%v Sent=%v", cc.Ensured, cc.Sent)

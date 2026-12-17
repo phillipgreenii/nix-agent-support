@@ -203,6 +203,9 @@ type Orchestrator struct {
 	// reply's outcome carried (DEC-OBS-16). nil disables it; captured by
 	// NewListener. The daemon wires the metrics.Emitter in here.
 	SideEffectCallsObserver SideEffectCallsObserver
+	// DispatchActionsObserver is notified of the actions a dispatch reply's
+	// outcome carried. nil disables it; the daemon wires the metrics.Emitter in.
+	DispatchActionsObserver DispatchActionsObserver
 	// LoadBackoffObserver is told, once per tick, whether the producer pass was
 	// skipped for host load (cmd/pg-router runOneTick). nil disables it;
 	// bootCore wires the metrics.Emitter in here.

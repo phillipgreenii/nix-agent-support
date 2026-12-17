@@ -135,6 +135,12 @@ const (
 	// reported entries dropped as malformed, per role.
 	MetricRoleSideEffectCalls   = "pg_router_role_side_effect_calls"
 	MetricRoleSideEffectRejects = "pg_router_role_side_effect_rejects"
+	// MetricRoleDispatchActions counts, per role and verb, the actions the
+	// dispatch outcomes of finished dispatches reported (exposed as
+	// pg_router_role_dispatch_actions_total{role,verb}). For a session-backed
+	// role it is the per-role result count (closed, handed-back, escalated,
+	// handed-to-human, no-op).
+	MetricRoleDispatchActions = "pg_router_role_dispatch_actions"
 	// MetricSupervisorsPerSession is, per (role, session), the supervisor count the
 	// latest ended dispatch reported for the ccpool session (last write wins, never
 	// removed while the router runs). Above 1 means a session was taken over while
@@ -565,6 +571,7 @@ type Emitter struct {
 	reoffered        metric.Int64Counter
 	sideEffectCalls  metric.Int64Counter
 	sideEffectReject metric.Int64Counter
+	dispatchActions  metric.Int64Counter
 	supervisors      metric.Int64Gauge
 	sourceFailures   metric.Int64Counter
 	sourceBackoff    metric.Int64Counter
@@ -936,6 +943,14 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 		MetricRoleSideEffectCalls,
 		metric.WithUnit("{call}"),
 		metric.WithDescription("side-effect calls a command role's payload reported in its calls trailer, per role, site, callee and reason, incremented by each entry's n (DEC-OBS-16)"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	dispatchActions, err := m.Int64Counter(
+		MetricRoleDispatchActions,
+		metric.WithUnit("{action}"),
+		metric.WithDescription("actions reported by finished dispatches, per role and verb; for a session-backed role the per-role result count"),
 	)
 	if err != nil {
 		return nil, err
@@ -1331,6 +1346,7 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 	e.reoffered = reoffered
 	e.sideEffectCalls = sideEffectCalls
 	e.sideEffectReject = sideEffectReject
+	e.dispatchActions = dispatchActions
 	e.supervisors = supervisors
 	e.sourceFailures = sourceFailures
 	e.sourceBackoff = sourceBackoff
@@ -1585,6 +1601,25 @@ func (e *Emitter) OnSideEffectCalls(listenerID string, calls []participant.Call,
 			attribute.String("site", site),
 			attribute.String("callee", callee),
 			attribute.String("reason", participant.CallReasonLabel(c.Reason)),
+		))
+	}
+}
+
+// OnDispatchActions implements orchestrator.DispatchActionsObserver
+// (structurally): it adds one to pg_router_role_dispatch_actions_total{role,verb}
+// per reported action. A verb that is not a short [a-z][a-z0-9_.-]* tag (a
+// command payload prints its own) reports as "other", so the label set stays
+// bounded.
+func (e *Emitter) OnDispatchActions(listenerID string, actions []participant.Action) {
+	ctx := context.Background()
+	for _, a := range actions {
+		verb := string(a.Verb)
+		if !validEventTypeLabel(verb) {
+			verb = "other"
+		}
+		e.dispatchActions.Add(ctx, 1, metric.WithAttributes(
+			attribute.String("role", listenerID),
+			attribute.String("verb", verb),
 		))
 	}
 }
