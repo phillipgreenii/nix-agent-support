@@ -245,13 +245,13 @@ func (m *Model) drillDetail() string {
 		if !ok {
 			return "(no listeners configured)\n"
 		}
-		return renderListenerDetail(l, m.theme, m.reply.Activity)
+		return renderListenerDetailGated(l, m.theme, m.reply.Activity, buildGateIndex(m.reply).roleHolds(l.Role), time.Now())
 	case rowSource:
 		s, ok := m.drillSource()
 		if !ok {
 			return "(no sources configured)\n"
 		}
-		return renderSourceDetail(s, time.Now(), m.theme, m.reply.Activity)
+		return renderSourceDetailGated(s, time.Now(), m.theme, m.reply.Activity, buildGateIndex(m.reply).sourceHolds(s.Name))
 	case rowQueue:
 		q, ok := m.drillQueue()
 		if !ok {
@@ -280,6 +280,17 @@ func (m *Model) drillDetail() string {
 // (Processing) and its own recent history, filtered from the shared pool-
 // wide feed by Participant == l.Role.
 func renderListenerDetail(l Listener, theme render.Theme, activity []ActivityEntry) string {
+	return listenerDetail(l, theme, activity, nil, time.Time{}, false)
+}
+
+// renderListenerDetailGated is renderListenerDetail plus the role's level
+// gates: the Health line carries the gated marker, and a Gates section (before
+// the recent history) lists every requirement of the role, failing and passing.
+func renderListenerDetailGated(l Listener, theme render.Theme, activity []ActivityEntry, holds []GateHold, now time.Time) string {
+	return listenerDetail(l, theme, activity, holds, now, true)
+}
+
+func listenerDetail(l Listener, theme render.Theme, activity []ActivityEntry, holds []GateHold, now time.Time, gates bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Role:           %s\n", textsafe.Sanitize(l.Role))
 	fmt.Fprintf(&b, "Binds:          %s\n", textsafe.Sanitize(strings.Join(l.Binds, ",")))
@@ -288,7 +299,7 @@ func renderListenerDetail(l Listener, theme render.Theme, activity []ActivityEnt
 	// renders, "-" when empty per configString's own absent-value
 	// convention.
 	fmt.Fprintf(&b, "Description: %s\n", configString(l.Description))
-	fmt.Fprintf(&b, "Health:         %s\n", listenerHealthText(l, theme))
+	fmt.Fprintf(&b, "Health:         %s\n", listenerRowHealth(l, holds, theme))
 	lastDelivered := "-"
 	if l.LastDeliveredAtMs > 0 {
 		lastDelivered = formatCoarse(time.Since(time.UnixMilli(l.LastDeliveredAtMs))) + " ago"
@@ -312,6 +323,9 @@ func renderListenerDetail(l Listener, theme render.Theme, activity []ActivityEnt
 	fmt.Fprintf(&b, "Fail:           %d\n", l.HandlerFailures)
 	fmt.Fprintf(&b, "Processing:     %s\n", processingText(l.InFlight, l.InFlightEventType))
 	fmt.Fprintf(&b, "Busy:           %s\n", busyText(l.Busy))
+	if gates {
+		b.WriteString(renderGatesSection(holds, now, false))
+	}
 	b.WriteString(renderRecentActivity(activity, l.Role))
 	return b.String()
 }
@@ -328,6 +342,17 @@ func renderListenerDetail(l Listener, theme render.Theme, activity []ActivityEnt
 // see renderListenerDetail's identical doc note above; here filtered by
 // Participant == s.Name instead of the role name.
 func renderSourceDetail(s Source, now time.Time, theme render.Theme, activity []ActivityEntry) string {
+	return sourceDetail(s, now, theme, activity, nil, false)
+}
+
+// renderSourceDetailGated is renderSourceDetail plus the source's level gates:
+// the Health line carries the gated marker and a Gates section lists the failing
+// requirements of its closest consumer.
+func renderSourceDetailGated(s Source, now time.Time, theme render.Theme, activity []ActivityEntry, holds []GateHold) string {
+	return sourceDetail(s, now, theme, activity, holds, true)
+}
+
+func sourceDetail(s Source, now time.Time, theme render.Theme, activity []ActivityEntry, holds []GateHold, gates bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%-14s %s\n", "Name:", textsafe.Sanitize(s.Name))
 	fmt.Fprintf(&b, "%-14s %s\n", "Type:", textsafe.Sanitize(s.Type))
@@ -337,7 +362,7 @@ func renderSourceDetail(s Source, now time.Time, theme render.Theme, activity []
 	// renders, "-" when empty per configString's own absent-value
 	// convention.
 	fmt.Fprintf(&b, "%-14s %s\n", "Description:", configString(s.Description))
-	fmt.Fprintf(&b, "%-14s %s\n", "Health:", sourceHealthText(s, now, theme))
+	fmt.Fprintf(&b, "%-14s %s\n", "Health:", sourceRowHealth(s, now, holds, theme))
 	fmt.Fprintf(&b, "%-14s %t\n", "Excluded:", s.Excluded)
 	lastTick := "-"
 	if !s.LastTick.IsZero() {
@@ -350,6 +375,9 @@ func renderSourceDetail(s Source, now time.Time, theme render.Theme, activity []
 	}
 	fmt.Fprintf(&b, "%-14s %s\n", "Processing:", processingText(s.InFlight, ""))
 	fmt.Fprintf(&b, "%-14s %s\n", "Busy:", busyText(s.Busy))
+	if gates {
+		b.WriteString(renderGatesSection(holds, now, true))
+	}
 	b.WriteString(renderRecentActivity(activity, s.Name))
 	return b.String()
 }

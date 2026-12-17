@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/pg-router/internal/textsafe"
 	"github.com/phillipgreenii/pg-router/internal/tui/render"
 )
 
@@ -296,4 +297,62 @@ func sourceRowHealth(s Source, now time.Time, holds []GateHold, theme render.The
 		return sourceHealthText(s, now, theme) + theme.Paused.Render(gatedTag)
 	}
 	return theme.Paused.Render(gateMarker(holds)) + processingSuffix(s.InFlight) + busySuffix(s.Busy, s.InFlight)
+}
+
+// renderGatesSection renders the detail page's Gates block: a summary line, then
+// one line per requirement in clause order, failing ones first-class ("FAIL")
+// and passing ones listed too ("pass") so the operator sees what the participant
+// needs and where it stands. A failing line names the level in force (or that it
+// is stale or unknown), what would pass, who set the level and since when, and
+// the reading behind it. For a source, the summary adds that the whole set of its
+// enabled consumers is held, which is why the source is not polled.
+func renderGatesSection(holds []GateHold, now time.Time, isSource bool) string {
+	var b strings.Builder
+	if len(holds) == 0 {
+		b.WriteString("Gates:          none\n")
+		return b.String()
+	}
+	failing := failingHolds(holds)
+	fmt.Fprintf(&b, "Gates:          %d of %d requirements hold it", len(failing), len(holds))
+	if isSource && len(failing) > 0 {
+		b.WriteString(" (all enabled consumers of this source are held)")
+	}
+	b.WriteString("\n")
+	for _, h := range holds {
+		tag := "pass"
+		if !h.Passing {
+			tag = "FAIL"
+		}
+		fmt.Fprintf(&b, "  %s  %s", tag, textsafe.Sanitize(h.Clause))
+		var parts []string
+		switch {
+		case h.Kind == "stale":
+			parts = append(parts, "stale")
+		case h.Kind == "unknown":
+			parts = append(parts, "level unknown")
+		case h.Level != "":
+			parts = append(parts, "level "+textsafe.Sanitize(h.Level))
+		}
+		if len(h.Allowed) > 0 {
+			parts = append(parts, "allowed "+textsafe.Sanitize(strings.Join(h.Allowed, ",")))
+		}
+		if !h.Passing && h.Owner != "" {
+			by := "set by " + textsafe.Sanitize(h.Owner)
+			if h.Source != "" {
+				by += " via " + textsafe.Sanitize(h.Source)
+			}
+			parts = append(parts, by)
+		}
+		if !h.Passing && !h.Since.IsZero() && !now.IsZero() {
+			parts = append(parts, "held "+formatCoarse(now.Sub(h.Since)))
+		}
+		if h.Reading != nil {
+			parts = append(parts, fmt.Sprintf("reading %g %s", h.Reading.Value, textsafe.Sanitize(h.Reading.Unit)))
+		}
+		if len(parts) > 0 {
+			b.WriteString("  (" + strings.Join(parts, ", ") + ")")
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
 }
