@@ -2707,6 +2707,24 @@
                     touch $out
                   '';
 
+              # pg-router weekly health review procedure: the document names the snapshot command,
+              # the per-section comment, the undetermined-item beads and the wrap-up rule, and holds
+              # no bead id. Mutated copies prove each pin bites.
+              test-pg-router-health-review-doc =
+                pkgs.runCommand "test-pg-router-health-review-doc"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export HR_DOC="${./packages/pg-router/docs/health-review.md}"
+                    bats --verbose-run ${./tests/pg-router-health-review-doc.bats}
+                    touch $out
+                  '';
+
               # Drain brief diet (ADR 0132): the drain agents carry their standing constraints
               # and report block, the drain-one briefs are pointers with one fixed version
               # sentence whose token agrees everywhere, and the moved rules left delegate.md's
