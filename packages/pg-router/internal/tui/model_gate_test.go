@@ -22,12 +22,22 @@ func gatedModel(t *testing.T, theme render.Theme) *Model {
 	return m
 }
 
-// The main screen marks the gated role and the gated source in their own rows.
+// Each tab marks the gated participants it lists in their own rows: the role on
+// the Listeners tab, the source on the Sources tab, and the Overview summarises
+// the resource that holds them.
 func TestRenderMain_ShowsGatedMarkers(t *testing.T) {
 	m := gatedModel(t, render.NewTheme(false))
-	out := m.renderMain()
-	if got := strings.Count(out, "gated: cpu=HIGH"); got != 2 {
-		t.Fatalf("want the marker on the worker row and the feed row (2), got %d:\n%s", got, out)
+	m.focusedPane = paneListeners
+	if out := m.renderMain(); strings.Count(out, "gated: cpu=HIGH") != 1 || !strings.Contains(out, "worker") {
+		t.Fatalf("Listeners tab: want the marker once, on the worker row:\n%s", out)
+	}
+	m.focusedPane = paneSources
+	if out := m.renderMain(); strings.Count(out, "gated: cpu=HIGH") != 1 || !strings.Contains(out, "feed") {
+		t.Fatalf("Sources tab: want the marker once, on the feed row:\n%s", out)
+	}
+	m.focusedPane = paneOverview
+	if out := m.renderMain(); !strings.Contains(out, "roles: ghost, worker; sources: feed") {
+		t.Fatalf("Overview: the Gates block should name what cpu holds:\n%s", out)
 	}
 }
 

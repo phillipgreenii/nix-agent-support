@@ -329,14 +329,14 @@ func unmatchedRowMarker(types []string, theme render.Theme) string {
 // pre-existing call site): every row renders, matching this function's
 // behavior before this bead.
 func renderListenersPane(listeners []Listener, tier, width int, theme render.Theme, emptyMsg, title string, unmatchedBindings []string, maxLines int) string {
-	return renderListenersPaneGated(listeners, tier, width, theme, emptyMsg, title, unmatchedBindings, maxLines, gateIndex{})
+	return renderListenersPaneGated(listeners, tier, width, theme, emptyMsg, title, unmatchedBindings, maxLines, gateIndex{}, -1)
 }
 
 // renderListenersPaneGated is renderListenersPane with each role's level gates
 // shown: a gated role's HEALTH reads "gated: ..." (listenerRowHealth) and, at the
 // wide tier while any listed role is gated, a GATE column names the failing
 // clauses. With no gated role it renders exactly as renderListenersPane.
-func renderListenersPaneGated(listeners []Listener, tier, width int, theme render.Theme, emptyMsg, title string, unmatchedBindings []string, maxLines int, gates gateIndex) string {
+func renderListenersPaneGated(listeners []Listener, tier, width int, theme render.Theme, emptyMsg, title string, unmatchedBindings []string, maxLines int, gates gateIndex, cursor int) string {
 	var headers []string
 	var widths []int
 	showGate := false
@@ -354,6 +354,9 @@ func renderListenersPaneGated(listeners []Listener, tier, width int, theme rende
 		headers, widths = []string{"ROLE", "HEALTH", "LAST DELIVERED", "DLVD", "DECL(busy/unavail/other)", "FAIL"}, []int{10, 16, 14, 6, 14, 6}
 	default:
 		headers, widths = []string{"ROLE", "HEALTH", "DLVD"}, []int{10, 14, 6}
+	}
+	if cursor >= 0 { // a row cursor adds a one-column marker gutter in front
+		headers, widths = append([]string{""}, headers...), append([]int{1}, widths...)
 	}
 
 	_, perRow := unmatchedPartners(unmatchedBindings, listeners)
@@ -390,6 +393,9 @@ func renderListenersPaneGated(listeners []Listener, tier, width int, theme rende
 			row = []string{role, health, lastDelivered, dlvd, decl, fail}
 		default:
 			row = []string{role, health, dlvd}
+		}
+		if cursor >= 0 {
+			row = append([]string{cursorMark(i == cursor)}, row...)
 		}
 		rows = append(rows, row)
 		if types := perRow[i]; len(types) > 0 {
@@ -518,14 +524,14 @@ func renderQueuesPane(queues []Queue, width int, emptyMsg, title string, maxLine
 // doc explains (bead pg2-zxf3d) -- <= 0 unbounded, otherwise threaded
 // straight through to renderPaneBox.
 func renderSourcesPane(sources []Source, now time.Time, width int, theme render.Theme, emptyMsg, title string, maxLines int) string {
-	return renderSourcesPaneGated(sources, now, width, theme, emptyMsg, title, maxLines, gateIndex{})
+	return renderSourcesPaneGated(sources, now, width, theme, emptyMsg, title, maxLines, gateIndex{}, -1)
 }
 
 // renderSourcesPaneGated is renderSourcesPane with each source's level gates
 // shown: a gated source's STATUS reads "gated: ..." (sourceRowHealth) and, while
 // any listed source is gated, a GATE column names the failing clauses. With no
 // gated source it renders exactly as renderSourcesPane.
-func renderSourcesPaneGated(sources []Source, now time.Time, width int, theme render.Theme, emptyMsg, title string, maxLines int, gates gateIndex) string {
+func renderSourcesPaneGated(sources []Source, now time.Time, width int, theme render.Theme, emptyMsg, title string, maxLines int, gates gateIndex, cursor int) string {
 	headers := []string{"SOURCE", "STATUS", "SINCE LAST TICK", "NEXT CHECK IN"}
 	widths := []int{12, 8, 16, 18}
 	showGate := false
@@ -536,8 +542,11 @@ func renderSourcesPaneGated(sources []Source, now time.Time, width int, theme re
 			break
 		}
 	}
+	if cursor >= 0 { // a row cursor adds a one-column marker gutter in front
+		headers, widths = append([]string{""}, headers...), append([]int{1}, widths...)
+	}
 	rows := make([][]string, 0, len(sources))
-	for _, s := range sources {
+	for i, s := range sources {
 		sinceLastTick := "-"
 		if !s.LastTick.IsZero() {
 			sinceLastTick = formatCoarse(now.Sub(s.LastTick))
@@ -552,9 +561,21 @@ func renderSourcesPaneGated(sources []Source, now time.Time, width int, theme re
 		if showGate {
 			row = append(row, textsafe.Sanitize(gateColumnText(holds)))
 		}
+		if cursor >= 0 {
+			row = append([]string{cursorMark(i == cursor)}, row...)
+		}
 		rows = append(rows, row)
 	}
 	return renderPaneBox(title, headers, widths, rows, emptyMsg, width, maxLines)
+}
+
+// cursorMark is the one-cell gutter text of a table row: the pointer on the
+// selected row, a space on the others.
+func cursorMark(selected bool) string {
+	if selected {
+		return "▸"
+	}
+	return " "
 }
 
 // outcomeBudgetEscalation is the Activity Ring's own "resource-limit"

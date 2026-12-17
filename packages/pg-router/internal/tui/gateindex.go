@@ -344,7 +344,7 @@ func renderGatesSection(holds []GateHold, now time.Time, isSource bool) string {
 			parts = append(parts, by)
 		}
 		if !h.Passing && !h.Since.IsZero() && !now.IsZero() {
-			parts = append(parts, "held "+formatCoarse(now.Sub(h.Since)))
+			parts = append(parts, "held "+formatHeld(now.Sub(h.Since)))
 		}
 		if h.Reading != nil {
 			parts = append(parts, fmt.Sprintf("reading %g %s", h.Reading.Value, textsafe.Sanitize(h.Reading.Unit)))
@@ -355,4 +355,19 @@ func renderGatesSection(holds []GateHold, now time.Time, isSource bool) string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// formatHeld renders how long a gate has held in its largest whole unit: seconds
+// under a minute, minutes under an hour, hours under two days, then days.
+func formatHeld(d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return formatSeconds(d)
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d/time.Minute))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%dh", int(d/time.Hour))
+	default:
+		return fmt.Sprintf("%dd", int(d/(24*time.Hour)))
+	}
 }

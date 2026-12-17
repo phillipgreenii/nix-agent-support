@@ -89,7 +89,7 @@ func gatedListeners() ([]Listener, gateIndex) {
 
 func TestRenderListenersPaneGated_MarksOnlyTheGatedRow(t *testing.T) {
 	ls, idx := gatedListeners()
-	out := renderListenersPaneGated(ls, render.TierWide, 160, monoTheme, "none", "Listeners", nil, 0, idx)
+	out := renderListenersPaneGated(ls, render.TierWide, 160, monoTheme, "none", "Listeners", nil, 0, idx, -1)
 	lines := strings.Split(out, "\n")
 	var worker, free string
 	for _, l := range lines {
@@ -117,7 +117,7 @@ func TestRenderListenersPaneGated_NothingGatedChangesNothing(t *testing.T) {
 	ls, _ := gatedListeners()
 	for _, tier := range []int{render.TierWide, render.TierNarrow, render.TierTiny} {
 		want := renderListenersPane(ls, tier, 160, monoTheme, "none", "Listeners", nil, 0)
-		got := renderListenersPaneGated(ls, tier, 160, monoTheme, "none", "Listeners", nil, 0, gateIndex{})
+		got := renderListenersPaneGated(ls, tier, 160, monoTheme, "none", "Listeners", nil, 0, gateIndex{}, -1)
 		if got != want {
 			t.Fatalf("tier %d: gated renderer with no gates differs:\n%s\n---\n%s", tier, got, want)
 		}
@@ -127,7 +127,7 @@ func TestRenderListenersPaneGated_NothingGatedChangesNothing(t *testing.T) {
 // A narrow tier keeps the marker in the health column and adds no GATE column.
 func TestRenderListenersPaneGated_NarrowTierMarkerOnly(t *testing.T) {
 	ls, idx := gatedListeners()
-	out := renderListenersPaneGated(ls, render.TierNarrow, 100, monoTheme, "none", "Listeners", nil, 0, idx)
+	out := renderListenersPaneGated(ls, render.TierNarrow, 100, monoTheme, "none", "Listeners", nil, 0, idx, -1)
 	if !strings.Contains(out, "gated: cpu=HIGH") || strings.Contains(out, "GATE") {
 		t.Fatalf("narrow tier want marker and no GATE column:\n%s", out)
 	}
@@ -140,7 +140,7 @@ func TestRenderSourcesPaneGated(t *testing.T) {
 		{Name: "plain", Enabled: true, LastTick: now, ExpectedIntervalMs: 60000},
 	}
 	idx := gateIndex{roles: map[string][]GateHold{}, sources: map[string][]GateHold{"feed": {cpuHold}}}
-	out := renderSourcesPaneGated(srcs, now, 160, monoTheme, "none", "Sources", 0, idx)
+	out := renderSourcesPaneGated(srcs, now, 160, monoTheme, "none", "Sources", 0, idx, -1)
 	var feed, plain string
 	for _, l := range strings.Split(out, "\n") {
 		switch {
@@ -157,7 +157,7 @@ func TestRenderSourcesPaneGated(t *testing.T) {
 		t.Fatalf("plain row must not be gated: %q", plain)
 	}
 	want := renderSourcesPane(srcs, now, 160, monoTheme, "none", "Sources", 0)
-	if got := renderSourcesPaneGated(srcs, now, 160, monoTheme, "none", "Sources", 0, gateIndex{}); got != want {
+	if got := renderSourcesPaneGated(srcs, now, 160, monoTheme, "none", "Sources", 0, gateIndex{}, -1); got != want {
 		t.Fatalf("sources pane with no gates differs from the ungated renderer")
 	}
 }

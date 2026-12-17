@@ -41,9 +41,14 @@ var Bindings = []Binding{
 	{Keys: []string{"c"}, Description: "Compact the queue log: shows a dry run first, then asks to confirm", Handle: handleOpenLogCompact},
 	{Keys: []string{"y"}, Description: "Confirm the compaction (inside the Compact modal)", Handle: handleConfirmLogCompact},
 	{Keys: []string{"a"}, Description: "Activity history (full ring window, not just the pane's 8)", Handle: handleOpenActivityHistory},
-	{Keys: []string{"tab"}, Description: "Focus next pane", Handle: handleFocusNext},
-	{Keys: []string{"shift+tab"}, Description: "Focus previous pane", Handle: handleFocusPrev},
-	{Keys: []string{"enter"}, Description: "Drill into the focused listener/source/queue row", Handle: handleEnterDrillDown},
+	{Keys: []string{"1"}, Description: "Overview tab (gates, queues, activity)", Handle: handleJumpOverview},
+	{Keys: []string{"2"}, Description: "Listeners tab", Handle: handleJumpListeners},
+	{Keys: []string{"3"}, Description: "Sources tab", Handle: handleJumpSources},
+	{Keys: []string{"tab"}, Description: "Next tab", Handle: handleFocusNext},
+	{Keys: []string{"shift+tab"}, Description: "Previous tab", Handle: handleFocusPrev},
+	{Keys: []string{"down", "j"}, Description: "Select the next row (Listeners and Sources tabs)", Handle: handleCursorDown},
+	{Keys: []string{"up", "k"}, Description: "Select the previous row (Listeners and Sources tabs)", Handle: handleCursorUp},
+	{Keys: []string{"enter"}, Description: "Drill into the selected listener/source row, or the first queue on Overview", Handle: handleEnterDrillDown},
 	{Keys: []string{"["}, Description: "Previous sibling row (drill-down)", Handle: handlePrevSibling},
 	{Keys: []string{"]"}, Description: "Next sibling row (drill-down)", Handle: handleNextSibling},
 	{Keys: []string{"esc"}, Description: "Close modal / back one level (never quits at root)", Handle: handleEsc},
@@ -94,36 +99,63 @@ func handleOpenProblems(m *Model) tea.Cmd {
 	return nil
 }
 
-// handleFocusNext / handleFocusPrev implement the design's tab/shift+tab
-// row: delegate to Model.stepFocus (below), which itself no-ops outside
-// screenMain -- the same "only fires from the one screen it can affect"
-// guard enterDrillDown (drilldown.go) and stepSibling (drilldown.go) each
-// already apply for their own screens.
+// handleFocusNext / handleFocusPrev implement tab/shift+tab: they step to the
+// next or previous TAB (Overview, Listeners, Sources, wrapping), which is the
+// focused pane (tabs.go). Like the jump keys and the row cursor they fire only
+// on screenMain, the one screen they can affect, matching enterDrillDown and
+// stepSibling's own guards for their screens.
 func handleFocusNext(m *Model) tea.Cmd { return m.stepFocus(1) }
 func handleFocusPrev(m *Model) tea.Cmd { return m.stepFocus(-1) }
 
-// stepFocus moves m.focusedPane to the next (delta +1) or previous (delta
-// -1) of the three zone-ladder panes (model.go's paneListeners/paneSources/
-// paneQueues, in that declaration order -- deliberately kept in sync with
-// renderMain's own actual visual top-to-bottom order, model.go's pane enum
-// doc), wrapping at either end rather than clamping: unlike
-// stepSibling's row stepping (ux-12, drilldown.go), the design gives pane
-// focus no "past the end" edge to stop at -- it is a ring, not a list.
-// pg2-ygtwl: before this fix the enum order (Listeners, Queues, Sources)
-// had drifted out of sync with renderMain's visual order (Listeners,
-// Sources, Queues) after the Task 4 two-tier redesign, so tab jumped
-// Listeners -> Queues (skipping visually-nearer Sources) and the reverse
-// step read as moving "up" instead of consistently down.
-// Pane focus is only ever rendered on screenMain (renderPaneContent's own
-// "(focused)" title suffix), so moving it anywhere else would change state
-// with no observable effect; a no-op there instead matches
-// enterDrillDown's identical screenMain-only guard.
+func handleJumpOverview(m *Model) tea.Cmd  { return m.jumpTab(tabOverview) }
+func handleJumpListeners(m *Model) tea.Cmd { return m.jumpTab(tabListeners) }
+func handleJumpSources(m *Model) tea.Cmd   { return m.jumpTab(tabSources) }
+
+// stepFocus moves to the next (delta +1) or previous (delta -1) tab, wrapping at
+// either end: the tabs are a ring, unlike stepSibling's row stepping, which
+// clamps (ux-12, drilldown.go).
 func (m *Model) stepFocus(delta int) tea.Cmd {
 	if m.screen != screenMain {
 		return nil
 	}
-	m.focusedPane = ((m.focusedPane+delta)%paneCount + paneCount) % paneCount
+	m.focusedPane = paneOfTab(tabOf(m.focusedPane) + delta)
 	return nil
+}
+
+// jumpTab shows the given tab; a no-op outside screenMain.
+func (m *Model) jumpTab(tab int) tea.Cmd {
+	if m.screen != screenMain {
+		return nil
+	}
+	m.focusedPane = paneOfTab(tab)
+	return nil
+}
+
+func handleCursorDown(m *Model) tea.Cmd { return m.moveCursor(1) }
+func handleCursorUp(m *Model) tea.Cmd   { return m.moveCursor(-1) }
+
+// moveCursor moves the selected row of the table the current tab shows (Listeners
+// or Sources), clamping at both ends; a no-op on Overview, which has no row
+// cursor, and outside screenMain.
+func (m *Model) moveCursor(delta int) tea.Cmd {
+	if m.screen != screenMain {
+		return nil
+	}
+	switch tabOf(m.focusedPane) {
+	case tabListeners:
+		m.listenerCursor = clampCursor(m.listenerCursor+delta, len(m.reply.Listeners))
+	case tabSources:
+		m.sourceCursor = clampCursor(m.sourceCursor+delta, len(m.reply.Sources))
+	}
+	return nil
+}
+
+// clampCursor keeps a row index inside a table of n rows (0 when it is empty).
+func clampCursor(i, n int) int {
+	if n <= 0 {
+		return 0
+	}
+	return max(0, min(i, n-1))
 }
 
 // handleEnterDrillDown implements the design's enter row: delegates to

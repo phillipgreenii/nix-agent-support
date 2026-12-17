@@ -2,15 +2,17 @@ package tui
 
 import (
 	"sort"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/phillipgreenii/pg-router/internal/tui/render"
 )
 
 // specKeys are every key the design's key table names -- this packet's
 // own Files entry for keybindings.go: "covering every key in [the]
 // table" [design: Task 4.8 Files].
-var specKeys = []string{"P", "g", "l", "?", "tab", "shift+tab", "enter", "[", "]", "esc", "q"}
+var specKeys = []string{"P", "g", "l", "?", "tab", "shift+tab", "enter", "[", "]", "esc", "q", "1", "2", "3", "up", "down", "j", "k"}
 
 func TestBindings_CoverEverySpecKey(t *testing.T) {
 	for _, want := range specKeys {
@@ -163,110 +165,65 @@ func TestOpenModal_SwitchingModalsKeepsTheOriginalPriorScreen(t *testing.T) {
 	}
 }
 
-// TestStepFocus_CyclesAllThreePanesAndWraps is pg2-ctqpj's own red-first
-// test: before the fix, handleFocusNext/handleFocusPrev were literal
-// no-ops (`return nil`), so m.focusedPane could never leave its zero value
-// (paneListeners) -- Enter could therefore only ever drill into Listeners,
-// which is exactly the live bug report's "operator could not select
-// anything else ... stuck on one path." tab must visit all three panes in
-// the same order renderMain actually renders them (Listeners, Sources,
-// Queues -- pg2-ygtwl fixed the pane enum's own declaration order to match
-// this, after it had drifted out of sync with the Task 4 two-tier
-// redesign) and wrap rather than clamp -- pane focus is a ring, unlike
-// stepSibling's row clamp (ux-12). Renamed and narrowed from 4 to 3 panes
-// (this docket's Registry-pane removal, Task 2). See also
-// TestStepFocus_MatchesRenderMainVisualOrder below, which derives this
-// same expectation from renderMain's actual rendered output rather than
-// hardcoding it here, so a future re-reorder of renderMain's zones is
-// caught even if this literal table is not updated.
-func TestStepFocus_CyclesAllThreePanesAndWraps(t *testing.T) {
+// TestStepFocus_CyclesAllThreeTabsAndWraps: tab and shift+tab step through the
+// three TABS (Overview, Listeners, Sources) and wrap rather than clamp. Before
+// tabs, these keys cycled the Listeners, Sources and Queues panes (pg2-ctqpj);
+// now each tab has one focusable pane, so stepping tabs is stepping focus. The
+// app starts on the Overview tab.
+func TestStepFocus_CyclesAllThreeTabsAndWraps(t *testing.T) {
 	m := newTestModel(nil)
 	m.screen = screenMain
-	if m.focusedPane != paneListeners {
-		t.Fatalf("focusedPane = %v before any tab, want the documented zero-value default paneListeners", m.focusedPane)
+	if tabOf(m.focusedPane) != tabOverview {
+		t.Fatalf("tab = %v before any key, want the Overview tab", tabOf(m.focusedPane))
 	}
 
-	wantForward := []int{paneSources, paneQueues, paneListeners}
-	for _, want := range wantForward {
+	for _, want := range []int{tabListeners, tabSources, tabOverview} {
 		_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyTab})
 		if cmd != nil {
 			t.Errorf("tab returned a non-nil cmd, want nil")
 		}
-		if m.focusedPane != want {
-			t.Fatalf("focusedPane after tab = %v, want %v", m.focusedPane, want)
+		if got := tabOf(m.focusedPane); got != want {
+			t.Fatalf("tab after tab key = %v, want %v", got, want)
 		}
 	}
-
-	wantBackward := []int{paneQueues, paneSources, paneListeners}
-	for _, want := range wantBackward {
+	for _, want := range []int{tabSources, tabListeners, tabOverview} {
 		_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyShiftTab})
 		if cmd != nil {
 			t.Errorf("shift+tab returned a non-nil cmd, want nil")
 		}
-		if m.focusedPane != want {
-			t.Fatalf("focusedPane after shift+tab = %v, want %v", m.focusedPane, want)
+		if got := tabOf(m.focusedPane); got != want {
+			t.Fatalf("tab after shift+tab = %v, want %v", got, want)
 		}
 	}
 }
 
-// TestStepFocus_MatchesRenderMainVisualOrder is pg2-ygtwl's own red-first
-// test (the original bug: enum-order tab cycling had drifted out of sync
-// with renderMain's actual visual pane order after the Task 4 two-tier
-// redesign moved Queues below Sources without stepFocus's own cycle being
-// reordered to match). Unlike TestStepFocus_CyclesAllThreePanesAndWraps
-// above -- which hardcodes the paneListeners/paneSources/paneQueues
-// literals -- this test derives the expected tab order by actually
-// rendering screenMain (m.renderMain()) and reading off which pane's box
-// title appears on the earliest line, so a FUTURE reorder of renderMain's
-// zones (e.g. moving Queues back above Sources) fails THIS test even if
-// nobody remembers to touch the pane enum/stepFocus to match.
-func TestStepFocus_MatchesRenderMainVisualOrder(t *testing.T) {
+// TestStepFocus_MatchesTheTabBarOrder derives the expected tab order from the
+// rendered tab bar (the order its labels appear left to right) rather than a
+// literal table, so reordering the bar without reordering the cycle fails here
+// (pg2-ygtwl's original concern: the cycle and what the operator sees drifting
+// apart).
+func TestStepFocus_MatchesTheTabBarOrder(t *testing.T) {
+	bar := renderTabBar(gateIndex{}, paneOverview, render.NewTheme(false))
+	pos := map[int]int{
+		tabOverview:  strings.Index(bar, "Overview"),
+		tabListeners: strings.Index(bar, "Listeners"),
+		tabSources:   strings.Index(bar, "Sources"),
+	}
+	for tab, p := range pos {
+		if p < 0 {
+			t.Fatalf("tab %d is not in the tab bar:\n%s", tab, bar)
+		}
+	}
+	order := []int{tabOverview, tabListeners, tabSources}
+	sort.Slice(order, func(i, j int) bool { return pos[order[i]] < pos[order[j]] })
+
 	m := newTestModel(nil)
 	m.screen = screenMain
-	m.width = 100
-	m.height = 60 // tall enough that no zone -- including the focused fill pane -- drops
-	m.reply = StatusReply{
-		Listeners: []Listener{{Role: "feedback"}},
-		Sources:   []Source{{Name: "queue-src"}},
-		Queues:    []Queue{{Type: "pr.review"}},
-	}
-
-	rendered := m.renderMain()
-	lines := map[int]int{
-		paneListeners: lineContaining(rendered, "┌ Listeners"),
-		paneSources:   lineContaining(rendered, "┌ Sources"),
-		paneQueues:    lineContaining(rendered, "┌ Queues"),
-	}
-	names := map[int]string{paneListeners: "Listeners", paneSources: "Sources", paneQueues: "Queues"}
-	for id, line := range lines {
-		if line < 0 {
-			t.Fatalf("%s pane box not found in rendered screenMain:\n%s", names[id], rendered)
-		}
-	}
-
-	visualOrder := []int{paneListeners, paneSources, paneQueues}
-	sort.Slice(visualOrder, func(i, j int) bool { return lines[visualOrder[i]] < lines[visualOrder[j]] })
-
-	// tab from Listeners must walk the panes in exactly the ACTUAL visual
-	// order derived above, wrapping back to Listeners.
-	startIdx := 0
-	for i, id := range visualOrder {
-		if id == paneListeners {
-			startIdx = i
-		}
-	}
-	wantForward := make([]int, 0, len(visualOrder))
-	for i := 1; i <= len(visualOrder); i++ {
-		wantForward = append(wantForward, visualOrder[(startIdx+i)%len(visualOrder)])
-	}
-
-	m2 := newTestModel(nil)
-	m2.screen = screenMain
-	for _, want := range wantForward {
-		m2.stepFocus(1)
-		if m2.focusedPane != want {
-			t.Fatalf("focusedPane after tab = %v (%s), want %v (%s) -- renderMain's actual visual order was %v",
-				m2.focusedPane, names[m2.focusedPane], want, names[want], visualOrder)
+	m.focusedPane = paneOfTab(order[0])
+	for i := 1; i <= len(order); i++ {
+		m.stepFocus(1)
+		if want := order[i%len(order)]; tabOf(m.focusedPane) != want {
+			t.Fatalf("after %d tab keys the tab is %d, want %d (the bar reads %v)", i, tabOf(m.focusedPane), want, order)
 		}
 	}
 }

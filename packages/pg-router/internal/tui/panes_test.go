@@ -255,16 +255,26 @@ func TestPanes_ThreeTierMockups(t *testing.T) {
 		Activity:  []ActivityEntry{{Seq: 1, StartedAt: time.Now(), Type: "dispatch", Outcome: "Closed"}},
 	}
 
-	t.Run("Wide (>=120 cols) shows every pane and the BINDS column", func(t *testing.T) {
+	t.Run("Wide (>=120 cols) shows every pane across the tabs and the BINDS column", func(t *testing.T) {
 		m := newTestModel(nil)
 		m.width, m.height = 120, 30
 		m.screen = screenMain
 		m.reply = reply
-		got := m.View()
-
-		for _, want := range []string{"Listeners", "Queues", "Sources", "Activity", "ROLE", "BINDS", "HEALTH", "DLVD", "DECL"} {
-			if !strings.Contains(got, want) {
-				t.Errorf("Wide: missing %q; got:\n%s", want, got)
+		// Each pane lives on its own tab: Overview holds Queues and Activity.
+		for _, tc := range []struct {
+			tab  int
+			want []string
+		}{
+			{tabOverview, []string{"Queues", "Activity"}},
+			{tabListeners, []string{"Listeners", "ROLE", "BINDS", "HEALTH", "DLVD", "DECL"}},
+			{tabSources, []string{"Sources"}},
+		} {
+			m.focusedPane = paneOfTab(tc.tab)
+			got := m.View()
+			for _, want := range tc.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("Wide, tab %d: missing %q; got:\n%s", tc.tab, want, got)
+				}
 			}
 		}
 	})
@@ -274,6 +284,7 @@ func TestPanes_ThreeTierMockups(t *testing.T) {
 		m.width, m.height = 90, 30
 		m.screen = screenMain
 		m.reply = reply
+		m.focusedPane = paneListeners // the Listeners tab holds the table
 		got := m.View()
 
 		if strings.Contains(got, "BINDS") {
@@ -291,7 +302,7 @@ func TestPanes_ThreeTierMockups(t *testing.T) {
 		m.width, m.height = 60, 6 // short terminal: forces the drop-order search
 		m.screen = screenMain
 		m.reply = reply
-		// m.focusedPane defaults to paneListeners.
+		m.focusedPane = paneListeners // the Listeners tab holds the table
 		got := m.View()
 
 		if !strings.Contains(got, "Listeners") {
@@ -303,7 +314,7 @@ func TestPanes_ThreeTierMockups(t *testing.T) {
 		if strings.Contains(got, "DECL") {
 			t.Errorf("Tiny: DECL column should be dropped; got:\n%s", got)
 		}
-		for _, dropped := range []string{"Queues", "Sources"} {
+		for _, dropped := range []string{"┌ Queues", "┌ Sources"} {
 			if strings.Contains(got, dropped) {
 				t.Errorf("Tiny: unfocused pane %q should have dropped under height pressure; got:\n%s", dropped, got)
 			}
@@ -825,6 +836,7 @@ func TestView_WidensPaneContentAcrossAllThreeTiers(t *testing.T) {
 			m.width, m.height = c.width, 30
 			m.screen = screenMain
 			m.reply = reply
+			m.focusedPane = paneSources // the Sources tab holds the table
 			got := m.View()
 
 			// Isolate the Sources box's own lines -- the footer is

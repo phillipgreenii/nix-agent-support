@@ -235,6 +235,13 @@ type Model struct {
 	// focusable via tab exactly like Listeners/Sources, and (pg2-yza6s)
 	// Enter on it now opens a drill-down the same way.
 	focusedPane int
+
+	// listenerCursor and sourceCursor are the selected rows of the Listeners and
+	// Sources tabs (up/down, j/k). enter drills into the row under the cursor of
+	// the table being shown; a poll that shrinks the table is handled where the
+	// cursor is read, never by rewriting it here.
+	listenerCursor int
+	sourceCursor   int
 }
 
 // Pane identifies one of the three zone-ladder panes this packet renders --
@@ -289,6 +296,8 @@ func NewModel(opts Options, theme render.Theme) *Model {
 		discoveryPath: core.RecordPath(config.LogDir()),
 		screen:        screenLoading,
 		clientVersion: opts.Version,
+		// The Overview tab is showing at start (its focusable pane is Queues).
+		focusedPane: paneOverview,
 	}
 	if m.clientVersion == "" {
 		m.clientVersion = "dev"
@@ -531,18 +540,22 @@ func (m *Model) View() string {
 	}
 }
 
-// renderMain composes screenMain's full pinned zone ladder: the top zone
-// (header or PAUSED banner), the droppable attention/poll-error zones, a
-// static tier (Listeners, Sources -- one of them the fill zone, per
-// m.focusedPane) that never changes position or size as the dynamic tier
-// below it changes, a dynamic tier (Queues, then the full-width Activity
-// row) that changes every poll, and the pinned footer -- all through
-// layoutZones, so the SAME drop-order/pinned rules zones_test.go exercises
-// directly also govern the real screen [design: Task 4: Two-tier layout
-// (static above dynamic), Interfaces; Task 4.6 Interfaces].
+// renderMain composes screenMain for the current tab (tabs.go): the pinned top
+// zone and tab bar, the droppable attention/poll-error/log-limit lines, then the
+// tab's content, then the pinned footer, all through layoutZones, so the SAME
+// drop and shrink rules zones_test.go exercises also govern the real screen.
+//
+//   - Overview: the Gates summary (shrinkable), Queues (the fill zone) and
+//     Activity (shrinkable).
+//   - Listeners and Sources: that one table is the fill zone and takes the whole
+//     body.
+//
+// The focused pane is always the fill zone and the other zones shrink or drop
+// before it does (layoutZones), so the focused pane is never the one collapsed.
 func (m *Model) renderMain() string {
 	now := time.Now()
 	gated := anyRolePaused(m.reply.PausedRoles)
+	gates := buildGateIndex(m.reply)
 
 	top := renderTopZone(topZoneData{
 		clientVersion: m.clientVersion,
@@ -555,6 +568,7 @@ func (m *Model) renderMain() string {
 
 	zones := []zoneSpec{
 		{name: "top", content: top, pinned: true},
+		{name: "tabs", content: renderTabBar(gates, m.focusedPane, m.theme), pinned: true},
 	}
 	if a := attentionLine(m.reply, m.clientVersion, m.theme); a != "" {
 		zones = append(zones, zoneSpec{name: "attention", content: a, dropOrder: 1})
@@ -566,52 +580,37 @@ func (m *Model) renderMain() string {
 		zones = append(zones, zoneSpec{name: "log-limit", content: z, dropOrder: logLimitDropOrder})
 	}
 
-	// Static tier: Listeners, Sources -- fixed membership for the run, never
-	// reordered/resized by the dynamic tier below (this task).
-	for _, p := range []int{paneListeners, paneSources} {
-		if p == m.focusedPane {
-			// bug fix (pg2-zxf3d): renderFill's own `height` parameter is
-			// zones.go's concatZones's real, computed budget for this fill
-			// zone -- it MUST be threaded into m.renderPaneContent on every
-			// call so the focused table is truncated to fit it, not a
-			// precomputed, height-oblivious `content` string captured once
-			// and returned unconditionally regardless of what height the
-			// closure is actually handed [pg2-x9w25 regression].
-			zones = append(zones, zoneSpec{
-				name: paneName(p),
-				fill: true,
-				renderFill: func(height int) string {
-					return m.renderPaneContent(p, gated, now, height)
-				},
-			})
-			continue
-		}
-		content := m.renderPaneContent(p, gated, now, 0)
-		zones = append(zones, zoneSpec{name: paneName(p), content: content, dropOrder: unfocusedPaneDropOrder(p)})
+	// The fill zone is rendered by renderPaneContent with the REAL height
+	// layoutZones hands it (bug fix pg2-zxf3d: a precomputed, height-oblivious
+	// string is never the fill zone's content). renderFill(0) is the unbounded
+	// natural height layoutZones asks for.
+	fillPane := m.focusedPane
+	fill := zoneSpec{
+		name: paneName(fillPane),
+		fill: true,
+		renderFill: func(height int) string {
+			return m.renderPaneContent(fillPane, gated, now, height)
+		},
 	}
-
-	// Dynamic tier: Queues, then Activity -- both change every poll.
-	{
-		p := paneQueues
-		if p == m.focusedPane {
-			// Same fix as the static-tier loop above (pg2-zxf3d).
-			zones = append(zones, zoneSpec{
-				name: paneName(p),
-				fill: true,
-				renderFill: func(height int) string {
-					return m.renderPaneContent(p, gated, now, height)
-				},
-			})
-		} else {
-			content := m.renderPaneContent(p, gated, now, 0)
-			zones = append(zones, zoneSpec{name: paneName(p), content: content, dropOrder: unfocusedPaneDropOrder(p)})
-		}
+	switch tabOf(m.focusedPane) {
+	case tabListeners, tabSources:
+		zones = append(zones, fill)
+	default: // Overview
+		gatesBlock := renderGatesBlock(gates, render.EffectiveWidth(m.width), m.theme)
+		zones = append(
+			zones,
+			zoneSpec{
+				name: "gates", content: gatesBlock, dropOrder: 3, minLines: 4,
+				renderClamped: func(n int) string { return clampBlock(gatesBlock, n) },
+			},
+			fill,
+		)
+		activity := m.renderActivityZoneContent(gated)
+		zones = append(zones, zoneSpec{
+			name: "activity", content: activity, dropOrder: unfocusedPaneDropOrder(paneActivity), minLines: 4,
+			renderClamped: func(n int) string { return clampBlock(activity, n) },
+		})
 	}
-	zones = append(zones, zoneSpec{
-		name:      "activity",
-		content:   m.renderActivityZoneContent(gated),
-		dropOrder: unfocusedPaneDropOrder(paneActivity),
-	})
 
 	zones = append(zones, zoneSpec{name: "footer", content: footer, pinned: true})
 
@@ -673,13 +672,13 @@ func (m *Model) renderPaneContent(p int, gated bool, now time.Time, maxLines int
 		es := resolveEmptyState(false, false, len(m.reply.Listeners) == 0)
 		// Not dimmed while gated: each held role carries its own "gated" marker,
 		// and dimming the whole pane hid exactly that signal.
-		return renderListenersPaneGated(m.reply.Listeners, tier, width, m.theme, emptyStateText(es, "(no listeners configured)"), title, m.reply.UnmatchedBindings, maxLines, buildGateIndex(m.reply))
+		return renderListenersPaneGated(m.reply.Listeners, tier, width, m.theme, emptyStateText(es, "(no listeners configured)"), title, m.reply.UnmatchedBindings, maxLines, buildGateIndex(m.reply), m.cursorFor(len(m.reply.Listeners), m.listenerCursor))
 	case paneQueues:
 		es := resolveEmptyState(false, gated, len(m.reply.Queues) == 0)
 		return renderQueuesPane(m.reply.Queues, width, emptyStateText(es, "No events queued."), title, maxLines)
 	case paneSources:
 		es := resolveEmptyState(false, false, len(m.reply.Sources) == 0)
-		return renderSourcesPaneGated(m.reply.Sources, now, width, m.theme, emptyStateText(es, "(no sources configured)"), title, maxLines, buildGateIndex(m.reply))
+		return renderSourcesPaneGated(m.reply.Sources, now, width, m.theme, emptyStateText(es, "(no sources configured)"), title, maxLines, buildGateIndex(m.reply), m.cursorFor(len(m.reply.Sources), m.sourceCursor))
 	default:
 		return ""
 	}
@@ -736,7 +735,7 @@ func unfocusedPaneDropOrder(p int) int {
 // model.go's sibling files already establish for the footer's left column.
 func (m *Model) renderFooter(now time.Time) string {
 	w := render.EffectiveWidth(m.width)
-	left := " [tab] pane  [enter] details  [g] gates  [l] legend  [!] problems  [?] help  [q] quit"
+	left := " [1-3/tab] tabs  [↑↓] row  [enter] details  [g] gates  [l] legend  [!] problems  [?] help  [q] quit"
 	if flash := m.flashText(w); flash != "" {
 		left = " " + flash
 	}

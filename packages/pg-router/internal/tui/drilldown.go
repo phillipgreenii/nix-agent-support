@@ -63,13 +63,13 @@ func (m *Model) enterDrillDown() tea.Cmd {
 			return nil
 		}
 		m.drillKind = rowListener
-		m.drillIndex = 0
+		m.drillIndex = clampCursor(m.listenerCursor, len(m.reply.Listeners))
 	case paneSources:
 		if len(m.reply.Sources) == 0 {
 			return nil
 		}
 		m.drillKind = rowSource
-		m.drillIndex = 0
+		m.drillIndex = clampCursor(m.sourceCursor, len(m.reply.Sources))
 	case paneQueues:
 		// pg2-yza6s: queue rows are now focusable (comp-6 no longer
 		// excludes them) -- guarded the same way listener/source are, a

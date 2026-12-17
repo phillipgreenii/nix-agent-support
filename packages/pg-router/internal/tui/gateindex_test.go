@@ -162,3 +162,26 @@ func TestGateMarker(t *testing.T) {
 		})
 	}
 }
+
+// formatHeld reads as seconds, minutes, hours or days, whichever is the
+// largest whole unit, so a gate held for weeks does not read as thousands of
+// minutes.
+func TestFormatHeld(t *testing.T) {
+	for _, tc := range []struct {
+		d    time.Duration
+		want string
+	}{
+		{-time.Second, "0s"},
+		{42 * time.Second, "42s"},
+		{14 * time.Minute, "14m"},
+		{59*time.Minute + 59*time.Second, "59m"},
+		{3 * time.Hour, "3h"},
+		{47 * time.Hour, "47h"},
+		{48 * time.Hour, "2d"},
+		{15*24*time.Hour + 5*time.Hour, "15d"},
+	} {
+		if got := formatHeld(tc.d); got != tc.want {
+			t.Errorf("formatHeld(%v) = %q, want %q", tc.d, got, tc.want)
+		}
+	}
+}

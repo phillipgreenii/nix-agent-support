@@ -232,6 +232,7 @@ var legendEntries = []legendEntry{
 	{Glyph: DefaultGlyphs.Cooling, Label: "cooling N s", Description: "backing off after a failure; resumes in N s"},
 	{Glyph: DefaultGlyphs.Failing, Label: "failing ×N", Description: "failed N times in a row (see status)"},
 	{Glyph: DefaultGlyphs.Paused, Label: "paused", Description: "the operator paused this listener/source"},
+	{Glyph: DefaultGlyphs.Paused, Label: "gated: R=L", Description: "held by a level requirement (resource R at level L); the detail page lists them"},
 	{Glyph: DefaultGlyphs.Disabled, Label: "disabled", Description: "disabled at the configuration level"},
 	{Glyph: DefaultGlyphs.Excluded, Label: "excluded", Description: "excluded from this run by a selector"},
 	{Glyph: DefaultGlyphs.Stale, Label: "stale", Description: "hasn't ticked recently (see last tick)"},

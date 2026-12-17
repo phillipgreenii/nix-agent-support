@@ -51,6 +51,7 @@ func TestSanitizeComposesWithWidth(t *testing.T) {
 		Listeners: []Listener{{Role: dirty, Enabled: true, Binds: []string{"pr.new"}}},
 	}
 	m.width, m.height = 80, 24
+	m.focusedPane = paneListeners // the Listeners tab holds the table
 
 	out := m.View()
 

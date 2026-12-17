@@ -191,16 +191,20 @@ func TestSixScreenBanner_At80x24AndHeight10(t *testing.T) {
 	t.Run("main screen's exact height-10 survivor set", func(t *testing.T) {
 		m := sixScreenMainFixture()
 		m.width, m.height = 80, 10
+		// With tabs the Listeners tab shows only the Listeners table (the fill
+		// zone) under the pinned header, tab bar and footer; the other panes
+		// live on other tabs and are never rendered here.
+		m.focusedPane = paneListeners
 		out := m.View()
 
-		for _, want := range []string{"pg-router", "Listeners (focused)", "Sources"} {
+		for _, want := range []string{"pg-router", "Listeners (focused)", "2 Listeners"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("expected surviving zone/content %q; got:\n%s", want, out)
 			}
 		}
-		for _, dropped := range []string{"Activity", "Queues"} {
+		for _, dropped := range []string{"┌ Sources", "┌ Activity", "┌ Queues", "┌ Gates"} {
 			if strings.Contains(out, dropped) {
-				t.Errorf("expected zone %q to have dropped under height pressure; got:\n%s", dropped, out)
+				t.Errorf("expected zone %q to be absent from the Listeners tab; got:\n%s", dropped, out)
 			}
 		}
 		lines := strings.Split(out, "\n")
@@ -354,6 +358,7 @@ func TestViewLineWidthInvariant(t *testing.T) {
 func TestViewNoPhantomBlankRowsBetweenZones(t *testing.T) {
 	m := fixtureSweepManyListeners()
 	m.width, m.height = 120, 30
+	m.focusedPane = paneListeners // the Listeners tab: a table that fills the body
 	out := m.View()
 
 	lines := strings.Split(out, "\n")
@@ -392,9 +397,10 @@ func TestLayoutZones_DroppedZoneContributesZeroLinesAtExactHeight(t *testing.T) 
 		Sources:   []Source{{Name: "gh-prs", Enabled: true, LastTick: time.Now()}},
 	}
 	m.width, m.height = 80, 8
+	m.focusedPane = paneListeners // the Listeners tab: pinned header, tab bar and footer, then the table
 
 	out := m.View()
-	if strings.Contains(out, "Sources") {
+	if strings.Contains(out, "┌ Sources") {
 		t.Fatalf("Sources pane should have dropped under height pressure at height 8; got:\n%s", out)
 	}
 
@@ -460,7 +466,7 @@ func TestRenderMain_FocusedFillZoneNeverOverflowsRealisticConfig(t *testing.T) {
 				if !strings.Contains(out, "pg-router") {
 					t.Errorf("pinned top zone's own identity text is missing -- it scrolled off-screen; got:\n%s", out)
 				}
-				if !strings.Contains(out, "[tab] pane") {
+				if !strings.Contains(out, "[1-3/tab] tabs") {
 					t.Errorf("pinned footer's own keybinding hints are missing; got:\n%s", out)
 				}
 			})

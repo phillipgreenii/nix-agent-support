@@ -148,7 +148,7 @@ func TestRenderMain_LogLimitZone(t *testing.T) {
 func TestRenderMain_LogLimitZoneSurvivesPaneDrops(t *testing.T) {
 	m := newTestModel(nil)
 	m.screen = screenMain
-	m.width, m.height = 100, 14
+	m.width, m.height = 100, 15 // 14 before the pinned tab bar took a line
 	m.reply = StatusReply{
 		Core:      CoreInfo{State: "started"},
 		Listeners: []Listener{{Role: "feedback"}},
