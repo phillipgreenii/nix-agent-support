@@ -64,6 +64,30 @@ bead1_delta=4500" ]
   [[ "$output" == *"violation release-or-close"* ]]
 }
 
+@test "release-or-close: a release that adds a label is still flagged" {
+  run bash "$SCRIPT" "$FIX/release-with-label.jsonl" --reads-before-mutations
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"violation release-or-close 1"* ]]
+}
+
+@test "release-or-close: a pure release that only clears the claim is exempt" {
+  run bash "$SCRIPT" "$FIX/release-pure.jsonl" --reads-before-mutations
+  [ "$status" -eq 0 ]
+  [[ "$output" != *violation* ]]
+}
+
+@test "release-or-close: a close after verifying the landing of the same bead is exempt" {
+  run bash "$SCRIPT" "$FIX/close-verified.jsonl" --reads-before-mutations
+  [ "$status" -eq 0 ]
+  [[ "$output" != *violation* ]]
+}
+
+@test "release-or-close: a close whose bead id was not verified is flagged" {
+  run bash "$SCRIPT" "$FIX/close-unverified.jsonl" --reads-before-mutations
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"violation release-or-close 2"* ]]
+}
+
 @test "an unreadable transcript is a usage error (exit 2)" {
   run bash "$SCRIPT" "$FIX/does-not-exist.jsonl"
   [ "$status" -eq 2 ]
