@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 	"time"
+
+	"github.com/phillipgreenii/pg-router/internal/tui/render"
 )
 
 // GateHold is one level requirement that applies to a role or a source: a
@@ -250,4 +253,47 @@ func holdText(h GateHold) string {
 		}
 		return h.Resource + "=" + h.Level
 	}
+}
+
+// gateColumnText names the failing clauses of a participant's holds for the GATE
+// column ("cpu == LOW; net >= UP"); empty when none fails.
+func gateColumnText(holds []GateHold) string {
+	var parts []string
+	for _, h := range failingHolds(holds) {
+		parts = append(parts, h.Clause)
+	}
+	return strings.Join(parts, "; ")
+}
+
+// gatedTag is appended to a participant whose own state (disabled, excluded,
+// unavailable) outranks the gated marker, so a gate is never hidden by it.
+const gatedTag = " [gated]"
+
+// listenerRowHealth is listenerHealthText with the level gates folded in. The
+// ranking is disabled > excluded > unavailable > gated > cooling > ok: a gated
+// role replaces the cooling or ok text with the marker (keeping the processing
+// and busy suffixes), and a disabled, excluded or unavailable role keeps its
+// own text and gains the trailing [gated] tag. Not gated reads as before.
+func listenerRowHealth(l Listener, holds []GateHold, theme render.Theme) string {
+	if len(failingHolds(holds)) == 0 {
+		return listenerHealthText(l, theme)
+	}
+	if !l.Enabled || l.Excluded || l.SelfReportState == "unavailable" {
+		return listenerHealthText(l, theme) + theme.Paused.Render(gatedTag)
+	}
+	return theme.Paused.Render(gateMarker(holds)) + processingSuffix(l.InFlight) + busySuffix(l.Busy, l.InFlight)
+}
+
+// sourceRowHealth is sourceHealthText with the level gates folded in: a gated
+// source replaces its failing, idle, stale or ok text with the marker (keeping
+// the processing and busy suffixes); a disabled or excluded one keeps its own
+// text and gains the trailing [gated] tag.
+func sourceRowHealth(s Source, now time.Time, holds []GateHold, theme render.Theme) string {
+	if len(failingHolds(holds)) == 0 {
+		return sourceHealthText(s, now, theme)
+	}
+	if !s.Enabled || s.Excluded {
+		return sourceHealthText(s, now, theme) + theme.Paused.Render(gatedTag)
+	}
+	return theme.Paused.Render(gateMarker(holds)) + processingSuffix(s.InFlight) + busySuffix(s.Busy, s.InFlight)
 }

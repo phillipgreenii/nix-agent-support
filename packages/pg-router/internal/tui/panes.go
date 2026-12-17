@@ -329,11 +329,27 @@ func unmatchedRowMarker(types []string, theme render.Theme) string {
 // pre-existing call site): every row renders, matching this function's
 // behavior before this bead.
 func renderListenersPane(listeners []Listener, tier, width int, theme render.Theme, emptyMsg, title string, unmatchedBindings []string, maxLines int) string {
+	return renderListenersPaneGated(listeners, tier, width, theme, emptyMsg, title, unmatchedBindings, maxLines, gateIndex{})
+}
+
+// renderListenersPaneGated is renderListenersPane with each role's level gates
+// shown: a gated role's HEALTH reads "gated: ..." (listenerRowHealth) and, at the
+// wide tier while any listed role is gated, a GATE column names the failing
+// clauses. With no gated role it renders exactly as renderListenersPane.
+func renderListenersPaneGated(listeners []Listener, tier, width int, theme render.Theme, emptyMsg, title string, unmatchedBindings []string, maxLines int, gates gateIndex) string {
 	var headers []string
 	var widths []int
+	showGate := false
 	switch tier {
 	case render.TierWide:
 		headers, widths = []string{"ROLE", "BINDS", "HEALTH", "LAST DELIVERED", "DLVD", "DECL(busy/unavail/other)", "SELF", "FAIL"}, []int{10, 14, 16, 14, 6, 14, 10, 6}
+		for _, l := range listeners {
+			if len(failingHolds(gates.roleHolds(l.Role))) > 0 {
+				showGate = true
+				headers, widths = append(headers, "GATE"), append(widths, 18)
+				break
+			}
+		}
 	case render.TierNarrow:
 		headers, widths = []string{"ROLE", "HEALTH", "LAST DELIVERED", "DLVD", "DECL(busy/unavail/other)", "FAIL"}, []int{10, 16, 14, 6, 14, 6}
 	default:
@@ -345,7 +361,8 @@ func renderListenersPane(listeners []Listener, tier, width int, theme render.The
 	markers := make([]string, len(listeners))
 	for i, l := range listeners {
 		role := textsafe.Sanitize(l.Role)
-		health := listenerHealthText(l, theme)
+		holds := gates.roleHolds(l.Role)
+		health := listenerRowHealth(l, holds, theme)
 		dlvd := fmt.Sprintf("%d", l.Delivered)
 		busy, unavailable, other := l.DeclinedBucketed()
 		decl := fmt.Sprintf("%d / %d / %d", busy, unavailable, other)
@@ -366,6 +383,9 @@ func renderListenersPane(listeners []Listener, tier, width int, theme render.The
 		case render.TierWide:
 			binds := textsafe.Sanitize(strings.Join(l.Binds, ","))
 			row = []string{role, binds, health, lastDelivered, dlvd, decl, self, fail}
+			if showGate {
+				row = append(row, textsafe.Sanitize(gateColumnText(holds)))
+			}
 		case render.TierNarrow:
 			row = []string{role, health, lastDelivered, dlvd, decl, fail}
 		default:
@@ -498,20 +518,41 @@ func renderQueuesPane(queues []Queue, width int, emptyMsg, title string, maxLine
 // doc explains (bead pg2-zxf3d) -- <= 0 unbounded, otherwise threaded
 // straight through to renderPaneBox.
 func renderSourcesPane(sources []Source, now time.Time, width int, theme render.Theme, emptyMsg, title string, maxLines int) string {
+	return renderSourcesPaneGated(sources, now, width, theme, emptyMsg, title, maxLines, gateIndex{})
+}
+
+// renderSourcesPaneGated is renderSourcesPane with each source's level gates
+// shown: a gated source's STATUS reads "gated: ..." (sourceRowHealth) and, while
+// any listed source is gated, a GATE column names the failing clauses. With no
+// gated source it renders exactly as renderSourcesPane.
+func renderSourcesPaneGated(sources []Source, now time.Time, width int, theme render.Theme, emptyMsg, title string, maxLines int, gates gateIndex) string {
 	headers := []string{"SOURCE", "STATUS", "SINCE LAST TICK", "NEXT CHECK IN"}
 	widths := []int{12, 8, 16, 18}
+	showGate := false
+	for _, s := range sources {
+		if len(failingHolds(gates.sourceHolds(s.Name))) > 0 {
+			showGate = true
+			headers, widths = append(headers, "GATE"), append(widths, 18)
+			break
+		}
+	}
 	rows := make([][]string, 0, len(sources))
 	for _, s := range sources {
 		sinceLastTick := "-"
 		if !s.LastTick.IsZero() {
 			sinceLastTick = formatCoarse(now.Sub(s.LastTick))
 		}
-		rows = append(rows, []string{
+		holds := gates.sourceHolds(s.Name)
+		row := []string{
 			textsafe.Sanitize(s.Name),
-			sourceHealthText(s, now, theme),
+			sourceRowHealth(s, now, holds, theme),
 			sinceLastTick,
 			sourceNextCheckText(s, now),
-		})
+		}
+		if showGate {
+			row = append(row, textsafe.Sanitize(gateColumnText(holds)))
+		}
+		rows = append(rows, row)
 	}
 	return renderPaneBox(title, headers, widths, rows, emptyMsg, width, maxLines)
 }

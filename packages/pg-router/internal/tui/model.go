@@ -671,15 +671,15 @@ func (m *Model) renderPaneContent(p int, gated bool, now time.Time, maxLines int
 	switch p {
 	case paneListeners:
 		es := resolveEmptyState(false, false, len(m.reply.Listeners) == 0)
-		content := renderListenersPane(m.reply.Listeners, tier, width, m.theme, emptyStateText(es, "(no listeners configured)"), title, m.reply.UnmatchedBindings, maxLines)
-		return dimIfPaused(content, gated, m.theme)
+		// Not dimmed while gated: each held role carries its own "gated" marker,
+		// and dimming the whole pane hid exactly that signal.
+		return renderListenersPaneGated(m.reply.Listeners, tier, width, m.theme, emptyStateText(es, "(no listeners configured)"), title, m.reply.UnmatchedBindings, maxLines, buildGateIndex(m.reply))
 	case paneQueues:
 		es := resolveEmptyState(false, gated, len(m.reply.Queues) == 0)
 		return renderQueuesPane(m.reply.Queues, width, emptyStateText(es, "No events queued."), title, maxLines)
 	case paneSources:
 		es := resolveEmptyState(false, false, len(m.reply.Sources) == 0)
-		content := renderSourcesPane(m.reply.Sources, now, width, m.theme, emptyStateText(es, "(no sources configured)"), title, maxLines)
-		return dimIfPaused(content, gated, m.theme)
+		return renderSourcesPaneGated(m.reply.Sources, now, width, m.theme, emptyStateText(es, "(no sources configured)"), title, maxLines, buildGateIndex(m.reply))
 	default:
 		return ""
 	}
