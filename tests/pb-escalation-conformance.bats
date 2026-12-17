@@ -273,6 +273,31 @@ reconcile_prompt_ok() {
   [ "$status" -ne 0 ]
 }
 
+split_request_read_ok() {
+  grep -qF 'support-request list --bead {{.BeadID}} --status closed --json --bd-dir' "$1" \
+    && grep -qF 'stuck:' "$1" \
+    && grep -qF 'A child of a split gets no edge to the request' "$1"
+}
+
+@test "the split-triager prompt reads the closed support-requests with --bd-dir and still names the stuck: comment" {
+  : "${PBE_SPLIT_PROMPT:?}"
+  split_request_read_ok "$PBE_SPLIT_PROMPT"
+}
+
+@test "mutant: a split-triager prompt without the request read is flagged" {
+  cp "$PBE_SPLIT_PROMPT" "$work/p.txt"; chmod u+w "$work/p.txt"
+  mutate "$work/p.txt" 'support-request list' 'bd list'
+  run split_request_read_ok "$work/p.txt"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a split-triager prompt without the --bd-dir tracker root is flagged" {
+  cp "$PBE_SPLIT_PROMPT" "$work/p.txt"; chmod u+w "$work/p.txt"
+  mutate "$work/p.txt" '--json --bd-dir' '--json'
+  run split_request_read_ok "$work/p.txt"
+  [ "$status" -ne 0 ]
+}
+
 # --- support-requests (responder side): the lifecycle reference SR-1 to SR-8 ---
 
 LIFECYCLE=beads-lifecycle/skills/beads-lifecycle

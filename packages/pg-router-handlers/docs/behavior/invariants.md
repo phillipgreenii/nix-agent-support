@@ -300,7 +300,7 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   or that file, never via a shell. The reference prompt MUST pass a JSON plan as a file (the session
   writes it with its file-write tool): a Bash command whose heredoc body holds a brace followed by a
   double quote is refused by the permission mode a pool session runs in, so a JSON heredoc never runs
-  and the bead stays parked (recorded as `session-idle`). The reference prompt is `docs/roles/split-triager-prompt.txt`; the
+  and the bead stays parked (recorded as `session-idle`). The reference prompt is `docs/roles/split-triager-prompt.txt`; where it reads the `stuck:` comment it also reads the work bead's closed support-requests with `support-request list --bead ID --status closed --json --bd-dir <tracker root>` (a `fault`'s body gives the evidence and branch, its response the proposed seam), and a child of a split gets no edge to the request; the
   role, its discovery query (`ready --label needs-split-review --exclude-label human`) and the
   `allowedTools` grant for the `split` subcommand are wired in the deployment config. The role
   opts in to the `split-triage` dispatch precheck of `INV-CCH-22`, so a moot or
