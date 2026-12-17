@@ -272,3 +272,67 @@ reconcile_prompt_ok() {
   run reconcile_prompt_ok "$work/p.txt"
   [ "$status" -ne 0 ]
 }
+
+# --- support-requests (responder side): the lifecycle reference SR-1 to SR-8 ---
+
+LIFECYCLE=beads-lifecycle/skills/beads-lifecycle
+SR_FOLD_LINE='Folded <request-id> (<resolution>, <responder>): <decision>'
+
+# sr_ref_ok FILE: the reference holds every rule id and names the four helper verbs.
+sr_ref_ok() {
+  local id v
+  [ -f "$1" ] || return 1
+  for id in 1 2 3 4 5 6 7 8; do grep -qF "**SR-$id " "$1" || return 1; done
+  for v in cancel-work ask-context pending fold; do grep -qF "$v" "$1" || return 1; done
+}
+
+# sr_row_ok FILE: SKILL.md's trigger table names the reference.
+sr_row_ok() { grep -qF 'references/support-requests.md' "$1"; }
+
+# sr_fold_line_count ROOT: occurrences of the notes-line form across the consumers and the skill.
+sr_fold_line_count() {
+  local root="$1" f n=0 c
+  for f in "${CONSUMERS[@]}" "$LIFECYCLE/SKILL.md" "$LIFECYCLE/references/support-requests.md"; do
+    c=$(grep -cF "$SR_FOLD_LINE" "$root/$f" || true)
+    n=$((n + c))
+  done
+  echo "$n"
+}
+
+@test "support-requests: the reference exists, holds SR-1 to SR-8 and names the helper verbs" {
+  sr_ref_ok "$PBE_MARKETPLACE/$LIFECYCLE/references/support-requests.md"
+}
+
+@test "support-requests: the SKILL.md trigger table names the reference" {
+  sr_row_ok "$PBE_MARKETPLACE/$LIFECYCLE/SKILL.md"
+}
+
+@test "support-requests: the fold notes-line form is stated exactly once" {
+  [ "$(sr_fold_line_count "$PBE_MARKETPLACE")" -eq 1 ]
+}
+
+@test "mutant: a reference missing SR-5 is flagged" {
+  f="$work/mp/$LIFECYCLE/references/support-requests.md"
+  mutate "$f" '**SR-5 ' '**SR-X '
+  run sr_ref_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a reference that no longer names cancel-work is flagged" {
+  f="$work/mp/$LIFECYCLE/references/support-requests.md"
+  sed -i.bak 's/cancel-work/cancel_work/g' "$f"
+  run sr_ref_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a trigger table without the reference row is flagged" {
+  f="$work/mp/$LIFECYCLE/SKILL.md"
+  mutate "$f" 'references/support-requests.md' 'references/other.md'
+  run sr_row_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a second statement of the fold notes line in a consumer is flagged" {
+  printf '%s\n' "$SR_FOLD_LINE" >> "$work/mp/pb/skills/drain-one/SKILL.md"
+  [ "$(sr_fold_line_count "$work/mp")" -ne 1 ]
+}
