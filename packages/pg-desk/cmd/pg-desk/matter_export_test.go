@@ -924,3 +924,68 @@ func TestExportReadOnlyDirectory(t *testing.T) {
 		t.Errorf("the read-only directory changed: %v, before %v", entries, beforeEntries)
 	}
 }
+
+// INV-MATTER-42: a store set aside into a read-only directory together with a
+// non-empty -wal holding a matter the main file lacks is not read immutable
+// (that would export an older store and exit 0). Export exits 3, writes no
+// file and names the -wal.
+func TestExportReadOnlyDirectoryWithWAL(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permissions do not bind root")
+	}
+	f := newMatterFixture(t)
+	path := filepath.Join(t.TempDir(), "pg-desk.db")
+	deskStoreOpen = func() (*store.Store, error) { return store.Open(path) }
+	deskStoreOpenExisting = func() (*store.Store, error) { return store.OpenExisting(path) }
+	if _, errOut, code := f.run("matter", "create", "--title", "checkpointed"); code != 0 {
+		t.Fatalf("create: exit %d, %s", code, errOut)
+	}
+	// A second handle held open keeps the next write in the -wal: SQLite
+	// checkpoints and removes it only when its last connection closes.
+	held, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = held.Close() }()
+	if _, errOut, code := f.run("matter", "create", "--title", "only in the wal"); code != 0 {
+		t.Fatalf("create: exit %d, %s", code, errOut)
+	}
+	aside := filepath.Join(t.TempDir(), "aside")
+	if err := os.Mkdir(aside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(aside, "pg-desk.db")
+	for _, suf := range []string{"", "-wal"} {
+		data, err := os.ReadFile(path + suf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if suf == "-wal" && len(data) == 0 {
+			t.Fatal("fixture: the -wal is empty, so the test would not exercise the guard")
+		}
+		if err := os.WriteFile(dst+suf, data, 0o444); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Chmod(aside, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(aside, 0o755) })
+	beforeEntries, _ := os.ReadDir(aside)
+	deskStoreOpenReadOnly = func() (*store.Store, error) { return store.OpenReadOnly(dst) }
+
+	out := filepath.Join(t.TempDir(), "m.jsonl")
+	stdout, errOut, code := f.run("matter", "export", "--output", out)
+	if code != 3 || stdout != "" {
+		t.Fatalf("export of a read-only store with a -wal: exit %d, stdout %q, stderr %q; want 3", code, stdout, errOut)
+	}
+	if !strings.Contains(errOut, dst+"-wal") {
+		t.Errorf("stderr = %q, want it to name %s-wal", errOut, dst)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Errorf("export wrote %s (stat err %v); want no file", out, err)
+	}
+	if entries, _ := os.ReadDir(aside); len(entries) != len(beforeEntries) {
+		t.Errorf("the read-only directory changed: %v, before %v", entries, beforeEntries)
+	}
+}

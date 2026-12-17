@@ -2,10 +2,87 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen"
 )
+
+// INV-MATTER-42: a store set aside into a read-only directory with a
+// non-empty -wal beside it MUST NOT be read immutable, because immutable
+// ignores the WAL and would serve an older store. OpenReadOnly refuses it and
+// says why. The fixture's WAL holds a committed matter the main file lacks;
+// the last step shows an immutable read really misses it, so the refusal is
+// what keeps an export from silently dropping that matter.
+func TestOpenReadOnlyRefusesImmutableWithWAL(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permissions do not bind root")
+	}
+	src := filepath.Join(t.TempDir(), "pg-desk.db")
+	s, err := Open(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	s.sql.SetMaxOpenConns(1)
+	mtWrite(t, s, MatterWrite{Facts: mtFacts("one"), Kind: "matter_created", Active: true, At: mtAt})
+	if _, err := s.sql.ExecContext(context.Background(), "PRAGMA wal_autocheckpoint=0"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.sql.ExecContext(context.Background(), "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+		t.Fatal(err)
+	}
+	mtWrite(t, s, MatterWrite{Facts: mtFacts("two"), Kind: "matter_created", Active: true, At: mtAt})
+
+	aside := filepath.Join(t.TempDir(), "aside")
+	if err := os.Mkdir(aside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(aside, "pg-desk.db")
+	for _, suf := range []string{"", "-wal"} {
+		data, err := os.ReadFile(src + suf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if suf == "-wal" && len(data) == 0 {
+			t.Fatal("fixture: the WAL is empty, so the test would not exercise the guard")
+		}
+		if err := os.WriteFile(dst+suf, data, 0o444); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Chmod(aside, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(aside, 0o755) })
+
+	ro, err := OpenReadOnly(dst)
+	if err == nil {
+		_ = ro.Close()
+		t.Fatal("OpenReadOnly read a store with a non-empty -wal immutable; want a refusal")
+	}
+	if !strings.Contains(err.Error(), "not read immutable") || !strings.Contains(err.Error(), dst+"-wal") {
+		t.Errorf("error = %q, want the note naming %s-wal", err, dst)
+	}
+
+	// Control: what the refusal prevents. An immutable read of the same file
+	// sees only the checkpointed matter.
+	db, err := sql.Open("sqlite", sqliteopen.DSN(sqliteopen.ReadOnly(dst, 1))+"&immutable=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	ms, err := (&Store{sql: db, path: dst}).ListMatters(context.Background(), mtRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ms) != 1 {
+		t.Fatalf("control: an immutable read saw %d matters, want 1 (the WAL holds the second)", len(ms))
+	}
+}
 
 // OpenReadOnly must read an existing store, refuse every write, and never
 // create a missing file (INV-LINKS-1: the links verb is read-only).
