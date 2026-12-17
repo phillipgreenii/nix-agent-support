@@ -110,6 +110,11 @@ in
         export GOTOOLCHAIN=local
         # go.work is for the editor and go-work-vet; hook runs resolve through go.mod.
         export GOWORK=off
+        # No hook stage (commit-time or pre-land) runs the Go race detector: a
+        # -race run is several times slower and drove pre-land timeouts. A
+        # caller-set PG_TEST_RUNNER_RACE wins; a direct pg-test-runner run
+        # with the variable unset keeps -race (agents run that in development).
+        export PG_TEST_RUNNER_RACE="''${PG_TEST_RUNNER_RACE:-0}"
 
         # Repo-specific registry: the shared one plus `projectInputs` for the
         # repo root, so a config-only root change (flake.nix) skips the root

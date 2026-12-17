@@ -59,6 +59,17 @@ land:
 A fast, single-process test that runs the real tool against a hermetic fixture (the V-3 case, such
 as a real `git` in `x/gittest`) stays a unit test.
 
+### Race Detector (L-7)
+
+The unit hooks run Go tests without `-race` (they set `PG_TEST_RUNNER_RACE=0` unless the caller set
+it), so a data race is not caught at commit or at land. Before wrap-up, run the whole suite of each
+touched Go project under the race detector with `pg-test-runner <project-dir>`, where
+`<project-dir>` is the directory holding `go.mod`. With `PG_TEST_RUNNER_RACE` unset the runner keeps
+`-race`; the command takes the baked-in config and the per-project cap (300s by default) and does no
+package scoping. Do not use `--files` (that is the hook path) and do not export
+`PG_TEST_RUNNER_RACE=0` in the shell. A run that hits the cap is reported as such and the cap MUST
+NOT be raised. The alternative is `nice -n 10 go test -race -p 4 ./...` from the project directory.
+
 Such a test MAY stay in the repo. It MUST sit behind a build tag or an opt-in switch AND have its
 own gate that runs it, an opt-in attribute OUTSIDE `checks` (`integration-checks.<name>`;
 `phillipg-nix-repo-base` ADR 0024: a suite that nothing runs cannot fail, so it is not a gate, and an

@@ -76,7 +76,7 @@ the rule, as A-3 does for repo roots. (Pointer, 2026-11-29: that copy now lives 
   `phillipgreenii-nix-personal`) keep CI as the whole-repo gate. Accepted interim risk:
   `phillipgreenii-nix-agent-support` and the private work-deployment repo have no CI, so their only
   automatic test runners are the commit-time `run-unit-tests` hook (`pg-test-runner`, touched
-  projects) plus FF-1b's `pg-hooks run pre-land` over the branch diff; if that lets problems
+  projects) plus FF-1b's `pg-hooks run pre-land` over the branch diff (neither runs `-race`, see L-7); if that lets problems
   through, that is the signal to bring CI back.
 - V-3 (operator ruling, Phillip, 2026-10-08, verbatim: "the checks and verifications for
   deterministic code should be in a test"). Provenance: every pg-wi-flow test mocked `bd`, so two real
@@ -162,6 +162,16 @@ until this repo's overlay wrapped `mkGoTest` with the same two bounds (`-p=4`, `
 values mirror those: 10 matches `niceLevel`; 4 is a bit over a third of the cores, so one run still
 parallelises. L-4 is deliberately NOT a claim budget or admission gate: the drain loop is endless by
 design (operator ruling), so the lever is making each run cheaper to the host, not running fewer.
+
+L-7 (operator ruling, Phillip, 2026-12-16): pre-land timeouts (exit 75: the 300s per-project runner
+cap and the 600s no-slot queue) came mostly from `go test -race`, several times slower than a plain
+run. Verbatim: "no -race on the post-land. no package scoped runs, that would require calculating
+package dependencies. that seems like too much." and "lets drop the background check too. to replace
+it, we can focus our efforts on getting CICD working in gitlab." So the hook wrapper and the
+`run-unit-tests` hook set `PG_TEST_RUNNER_RACE=0` at every stage, and the race run moves to
+development: the agent runs `pg-test-runner <project-dir>` (whole project, env unset keeps `-race`)
+before wrap-up. Accepted trade-off: until CI exists a data race is caught only when an agent follows
+this rule. The CI host choice is a separate decision.
 
 L-5 (shared `GOCACHE` corruption, observed 2026-11-11 during the contextcheck burn-down at host load
 70-190: "not in std", "cannot open file ... -d", missing `go-build` entries, failed commit hooks):

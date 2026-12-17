@@ -110,7 +110,8 @@ committing. The gates are:
    `pg-git-lander land`, which runs the repo's `post-rebase-fix` hooks (fixers, after a rebase only)
    and `pre-merge-verify` hooks (read-only checks, on every path; its `.pg-git-lander.toml`) on the
    rebased result, before the branch moves. The first is the old FF-1b: `pg-hooks run pre-land`
-   (the commit-range check above) over the whole branch diff. `pg-hooks` resolves the clone's hook
+   (the commit-range check above) over the whole branch diff. Its unit run does NOT use the Go race
+   detector (`-race` is not a land gate; agents run it during development, see L-7). `pg-hooks` resolves the clone's hook
    bundle itself. Two cases skip the check with a notice instead of failing the land (the hook
    declares `skip_exit_codes = [13, 127]`), and the land records the notice line verbatim in its
    outcome report:
