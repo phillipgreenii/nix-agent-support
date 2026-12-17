@@ -72,4 +72,6 @@
   on a question that is already answered — regardless of how the description's own raw text is
   still worded. (Provenance, 2026-09-15: four beads were each released with the decision
   already recorded, then re-parked as `human` within hours on the strength of the stale
-  description text alone.)
+  description text alone.) For a bead that has support-request blockers, the "responses waiting
+  to be folded" listing (`support-request pending --bead <id>`, SR-1) replaces this probe: the
+  decision is recorded in a closed request, not in the bead's own fields.

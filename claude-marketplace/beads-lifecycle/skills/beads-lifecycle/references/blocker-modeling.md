@@ -20,9 +20,8 @@ list` echoed both blockers as `(open) via blocks`, and the id was absent from `b
   approval, or out-of-band action is required (⇒ a PERSON is the blocker). `human` MUST NOT be
   used as a generic "not workable right now" park, and MUST NOT be applied without that
   determination being made. For a bead an agent HOLDS and cannot finish, "a person is the
-  blocker" is a finding the agent reports by ESCALATING (LV-7), not a label it writes: the
-  escalation-triager decides, and `human` + `attention` reach the bead only through
-  `hand-to-human`. An agent writes `human` itself only on NEW planned operator work (LV-2).
+  blocker" is a finding the agent files as a support-request (SR-9 to SR-12), not a label it
+  writes. An agent writes `human` itself only on NEW planned operator work (LV-2).
 - **D-2** A blocker that is another issue MUST be modeled as a blocking dependency and MUST NOT be
   labeled `human`. The FIRST id is the BLOCKED issue and the SECOND is the BLOCKER — per
   `bd dep add --help`, "`issue-123` depends on (is blocked by) the specified issue":
@@ -65,16 +64,13 @@ list` echoed both blockers as `(open) via blocks`, and the id was absent from `b
   `--remove-label human` clause belongs in that same call whenever the issue already carried it.
 
 - **D-7** A MIXED blocker — part issue, part person — MUST get BOTH treatments; neither half may be
-  dropped, and the `human` label MUST sit on the issue that actually HOLDS the question. The agent
-  MUST record the consequence, because it is not obvious: `bd ready` excludes blocked issues, so an
-  issue carrying `human` AND an open blocker is absent from BOTH queues until the blockers clear,
-  and only then resurfaces in `bd ready --label human`. Verified 2026-07-29: four beads
-  each carried `human` with one open blocker, and none
-  of the four appeared in `bd ready --label human`. That is CORRECT when the question is only
-  answerable after the blocker lands. When the question is answerable NOW and independent of the
-  blocker, the agent MUST NOT bury it behind the edge: it MUST file the question as its own
-  `human` issue with no blockers and make this issue depend on THAT, so the operator sees the
-  question immediately while this issue carries no label of its own.
+  dropped. The agent MUST record the consequence, because it is not obvious: `bd ready` excludes
+  blocked issues, so a planned operator issue carrying `human` AND an open blocker is absent from
+  BOTH queues until the blockers clear, and only then resurfaces in `bd ready --label human`
+  (verified 2026-07-29). That is CORRECT when the question is only answerable after the blocker
+  lands. When the question is answerable NOW and independent of the blocker, the agent MUST NOT
+  bury it behind the edge: it files the question as a support-request that blocks this issue
+  (SR-10), so the operator sees it immediately while this issue carries no label of its own.
 - **D-8** THE REVERSE CONVERSION IS MANDATORY TOO, AND IT NEEDS NO PERSON. An issue already labeled
   `human` whose only live blockers are other issues is MISLABELED, not blocked on a person.
   Whoever finds it MUST convert the label into dependencies per D-2/D-5/D-6, and MUST
@@ -96,6 +92,8 @@ list` echoed both blockers as `(open) via blocks`, and the id was absent from `b
     container parent's relationship to its children is ALREADY expressed by parent-child.
   - An agent MUST NOT `--defer` a parent whose children it still wants worked. A defer looks like
     bookkeeping on one issue and silently parks the whole subtree.
+    The exception: a support-request MAY block a bead with open children. It is never a child of the
+    bead it blocks, so there is no deadlock; the children are paused until it closes.
     A container parent with no deliverable of its own therefore has exactly two honest states: OPEN
     (and re-triaged whenever it surfaces), or CLOSED. `bd close` refuses it with "cannot close epic
     <id>: N open child issue(s)"; `--force` is the documented override and is NON-DESTRUCTIVE —

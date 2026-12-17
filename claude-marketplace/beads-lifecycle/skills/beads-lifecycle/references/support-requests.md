@@ -1,4 +1,4 @@
-# Support-request rules, responder side (SR-1 to SR-8)
+# Support-request rules: responder side (SR-1 to SR-8) and filing side (SR-9 to SR-13)
 
 A support-request is a bead of type `support-request` that blocks the work bead whose agent could
 not continue. It carries `kind` (`question`, `action`, `fault`), `resolution` (`answered`, `done`,
@@ -84,3 +84,47 @@ skipped, because working it would be working without the answer. `bd` alone answ
 `support-request`), `bd show <request-id> --json` gives each one's `resolution`, and `bd show <id>
 --json` gives the bead's `folded_requests`. A router worker, which remembers nothing between
 dispatches, makes both checks before it claims and ends without claiming.
+
+**SR-9 (before filing).** An agent that cannot finish a claimed bead MUST first run the freshness
+probes (F-1) and take the mechanical exits that apply: a moot premise closes, a bead blocker
+becomes an edge (D-2), finished work that will not land becomes a landing bead, a live external
+event becomes a defer (D-10). Only what remains is filed. It MUST then list every request ever
+filed for the bead, open and closed, with `support-request list --bead <id>`, and MUST NOT file an
+ask an earlier request already made. When the context has changed, the new body says what the
+earlier request asked, what the response was and what changed. A `withdrawn` request does not
+count as asked: the ask may be filed again.
+
+**SR-10 (one ask per request).** File one request per ask, so several asks are several requests:
+`support-request file --blocks <bead-id> --kind question|action|fault`, with the text read from
+files. Before filing, look for an open request that already asks the same thing
+(`support-request open`); when one does, add the bead to it with `support-request add-bead
+--request <id> --bead <bead-id>` and amend only what the bead's own situation adds, instead of
+filing a duplicate. A `question` SHOULD list options with pros and cons and a recommendation. An
+`action` MUST give exact steps, where to run them, what success looks like and what to report. A
+`fault` MUST carry what was tried, the freshness-probe line, any precondition and its key, and
+where the work is preserved. The context is scoped to the ask: a responder MUST be able to respond
+without opening another bead, so the body copies in the part of the situation the response depends
+on, names the work bead only as a reference, and never says "the comments above".
+
+**SR-11 (the rung).** The filer chooses the rung by judgment. It SHOULD prefer `escalated`, MAY file
+with no label when another agent with fresh context, time or access could respond, and MAY go
+straight to `human` when a person is required. `human` is written only through the helper and only
+on a request, never on the work bead with a label flag. The filer passes the labels its tracker
+requires. The work bead gets no label and no stop text: no comment and no description change.
+
+**SR-12 (releasing, and the next stop).** Release the work bead with `support-request release --bead
+<id>` after every edge exists and has been read back; it releases only when the bead has an open
+blocking edge, otherwise the agent keeps the claim, folds the responses (SR-2) and continues. A
+session never claims a request it filed: it skips each id it filed for the rest of the session
+through its claim step's skip option. A response that does not settle the matter becomes a new
+request that carries the earlier response and why it did not apply; when the earlier request's
+`responder` is `triager` (read it from the closed request, not from its rung label), the new
+request goes to the operator with `human`. A refusal that leaves no way forward becomes a new
+request that describes the situation (SR-2), not the refused ask again.
+
+**SR-13 (the degraded exit).** When the helper refuses because the type is not registered (name the
+runbook the line carries), when filing failed, or when the helper is absent or denied, the agent
+withdraws what it filed for the stop as far as it can and then writes ONE comment with the findings,
+every ask and each id the helper reported as stranded, and ONE `bd update` that adds `escalated` to
+the work bead and releases the claim (`--add-label escalated --status open --assignee ""`, B-1 to
+B-3). This is the only case in which an agent labels a work bead, and it stays after the rollout.

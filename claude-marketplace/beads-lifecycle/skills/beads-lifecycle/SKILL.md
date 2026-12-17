@@ -38,7 +38,7 @@ the rule ids in the right column are the ones it carries.
 | park, re-park, escalate, close on a "landed" claim you did NOT verify this session, or accept work whose premise predates now (exempt from F-1: a release that ONLY clears the claim, and a close covered by the verified-landing line below) | `references/premise-freshness.md`, then run the probes in `references/premise-freshness-probes.md` | F-1 to F-8, F-10 |
 | close, supersede, duplicate or release a bead whose metadata has a `grafana_alert_fingerprint`, `pg_router_escalation_fingerprint` or `alert_owner_rule_uids` key | `references/alert-close-verdict.md` | AV-1 to AV-6 |
 | brief a subagent to create, restore or commit a missing artifact (an absence MAY be a ruling) | `references/premise-freshness.md` AND `references/premise-freshness-probes.md` (the F-9 rule text and the `decided-against?` section) | F-9 |
-| claim or start grooming a bead, claim or respond to a support-request, or close a bead that has an open support-request blocker | `references/support-requests.md` | SR-1 to SR-8 |
+| claim or start grooming a bead, file, claim or respond to a support-request, or close a bead that has an open support-request blocker | `references/support-requests.md` | SR-1 to SR-13 |
 | apply, read or remove `auto-session-wrapped` | `references/auto-session-wrapped.md` | AW-1 to AW-3 |
 | read, claim, work, close or create a bead of type `handoff` | the `beads-lifecycle:handoff-bead` skill | its own contract |
 
@@ -112,9 +112,9 @@ Read this file again in full and then the reference your situation names.
 
 ## Escalating a bead you cannot finish (LV-7)
 
-- **LV-7** An agent that cannot finish a claimed bead MUST ESCALATE it and MUST NOT label it
-  `human` or `attention` itself: ONE `bd update` adding `escalated` and releasing the claim,
-  after a comment with the findings. Read `references/escalation-labels.md` first.
+- **LV-7** An agent that cannot finish a claimed bead files support-requests (SR-9 to SR-12) and
+  MUST NOT label it `human` or `attention`; the one-update `escalated` release is only the
+  degraded exit (SR-13). Read the support-requests row's reference, then `references/escalation-labels.md`.
 
 ## Misfiled Beads: Recreate and Verify (BF-3, BF-4)
 

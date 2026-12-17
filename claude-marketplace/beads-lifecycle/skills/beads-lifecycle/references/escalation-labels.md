@@ -46,18 +46,17 @@
 - **LV-6** The word "escalation" in the escalations design names
   a menu-bar reminder item, not the `escalated` label. When both could be meant, say "the
   escalated label" or "the menu-bar escalation".
-- **LV-7** An agent that cannot finish a claimed bead MUST ESCALATE it and MUST NOT label that
-  bead `human` or `attention` itself (the D-1 classification names who must act, not the
-  label the agent writes). Escalating is ONE `bd update` that adds `escalated` AND releases
-  the claim (`--add-label escalated --status open --assignee ""`, B-1..B-3), written AFTER a
-  comment that carries the findings and the freshness-probe output (F-1), so the findings are
-  on the bead when the triager is dispatched. Only the triager hands a bead on, with
-  `hand-to-human` (LV-3). A bead that waits on ANOTHER bead is a dependency (D-2) and one that
-  waits on a live external event is a defer (D-10); neither is escalated. The exceptions are
+- **LV-7** An agent that cannot finish a claimed bead MUST file support-requests under SR-9 to
+  SR-12 (`references/support-requests.md`) and MUST NOT label that bead `human` or `attention`
+  itself (the D-1 classification names who must act, not the label the agent writes). The
+  one-update `escalated` release (B-1..B-3), after a comment with the findings and the
+  freshness-probe output (F-1), remains only as the degraded exit, SR-13. Only the triager hands
+  a request on, with `hand-to-human` (LV-3). A bead that waits on ANOTHER bead is a dependency
+  (D-2) and one that waits on a live external event is a defer (D-10); neither is filed. The exceptions are
   NEW beads an agent files FOR the operator (a verify, checkpoint or decision bead, or a
   leftover-isolation `worktree-review` follow-up), which are planned operator work and carry
   `human` only (LV-2), plus `worktree-review` for a leftover-isolation follow-up (W-1). `pb:drain-stuck` is the operational form of this rule; the triager's
-  side is its prompt (one per tracker, in the deployment flake). The escalating agent MUST
+  side is its prompt (one per tracker, in the deployment flake). The agent MUST
   classify its finding in the `NEEDS:` line as `NEEDS: SCOPE:` (too big or under-scoped; agents
   can fix it) or `NEEDS: DECISION:` (a person must choose); a SCOPE finding goes to the
   triager's split disposition (a docket-wide pattern is stated in the comment so a reconcile

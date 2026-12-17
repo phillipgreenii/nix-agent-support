@@ -307,7 +307,7 @@ SR_FOLD_LINE='Folded <request-id> (<resolution>, <responder>): <decision>'
 sr_ref_ok() {
   local id v
   [ -f "$1" ] || return 1
-  for id in 1 2 3 4 5 6 7 8; do grep -qF "**SR-$id " "$1" || return 1; done
+  for id in 1 2 3 4 5 6 7 8 9 10 11 12 13; do grep -qF "**SR-$id " "$1" || return 1; done
   for v in cancel-work ask-context pending fold; do grep -qF "$v" "$1" || return 1; done
 }
 
@@ -324,7 +324,7 @@ sr_fold_line_count() {
   echo "$n"
 }
 
-@test "support-requests: the reference exists, holds SR-1 to SR-8 and names the helper verbs" {
+@test "support-requests: the reference exists, holds SR-1 to SR-13 and names the helper verbs" {
   sr_ref_ok "$PBE_MARKETPLACE/$LIFECYCLE/references/support-requests.md"
 }
 
@@ -542,5 +542,100 @@ groom_sr_ok() {
   f="$work/mp/$GROOM"
   printf '%s\n' "$SR_FOLD_LINE" >> "$f"
   run groom_sr_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+# --- support-requests (filing side): SR-9 to SR-13, the degraded exit, D-9 ---
+
+SR_REF="$LIFECYCLE/references/support-requests.md"
+
+# lifecycle_files ROOT: every file of the lifecycle skill.
+lifecycle_files() { find "$1/$LIFECYCLE" -type f -name '*.md'; }
+
+# escalated_write_ok ROOT: the escalated label write on a work bead appears only in the SR-13
+# paragraph of the reference.
+escalated_write_ok() {
+  local root="$1" f n
+  while IFS= read -r f; do
+    [ "$f" = "$root/$SR_REF" ] && continue
+    grep -qF -- '--add-label escalated' "$f" && return 1
+  done < <(lifecycle_files "$root")
+  n=$(awk '/^\*\*SR-13 / { on = 1 } on && /--add-label escalated/ { c++ } END { print c + 0 }' "$root/$SR_REF")
+  [ "$n" -eq 1 ] && [ "$(grep -cF -- '--add-label escalated' "$root/$SR_REF")" -eq 1 ]
+}
+
+# no_label_flag_ok ROOT: no lifecycle rule tells a stuck agent to write human or attention with a
+# label flag (the planned-operator-work create in the worktree-review reference is the exception).
+no_label_flag_ok() {
+  local root="$1" f
+  while IFS= read -r f; do
+    case "$f" in */worktree-review.md) continue ;; esac
+    grep -qE -- '--add-label (human|attention)|--labels [a-z,-]*(human|attention)' "$f" && return 1
+  done < <(find "$root/$LIFECYCLE/references" -type f -name '*.md')
+  return 0
+}
+
+# d9_ok FILE: the D-9 exception for a support-request is present.
+d9_ok() { grep -qF 'a support-request MAY block a bead with open children' "$1"; }
+
+# sr_filing_ok FILE: SR-9 names the withdrawn exception and SR-12 the responder rule.
+sr_filing_ok() {
+  awk '/^\*\*SR-9 / { on = 1; next } /^\*\*SR-10 / { on = 0 } on' "$1" | grep -qF '`withdrawn` request does not' || return 1
+  awk '/^\*\*SR-12 / { on = 1; next } /^\*\*SR-13 / { on = 0 } on' "$1" | grep -qF '`responder` is `triager`'
+}
+
+@test "filing: escalated is written on a work bead only inside the degraded exit" {
+  escalated_write_ok "$PBE_MARKETPLACE"
+}
+
+@test "filing: no lifecycle rule writes human or attention with a label flag" {
+  no_label_flag_ok "$PBE_MARKETPLACE"
+}
+
+@test "filing: the D-9 exception is present" {
+  d9_ok "$PBE_MARKETPLACE/$LIFECYCLE/references/blocker-modeling.md"
+}
+
+@test "filing: SR-9 names the withdrawn exception and SR-12 the responder rule" {
+  sr_filing_ok "$PBE_MARKETPLACE/$SR_REF"
+}
+
+@test "mutant: an escalated write outside the degraded exit is flagged" {
+  printf '%s\n' 'bd update <id> --add-label escalated --status open' >>"$work/mp/$LIFECYCLE/references/escalation-labels.md"
+  run escalated_write_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a rule that writes human with a label flag is flagged" {
+  printf '%s\n' 'bd update <id> --add-label human' >>"$work/mp/$LIFECYCLE/references/blocker-modeling.md"
+  run no_label_flag_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a blocker-modeling file without the D-9 exception is flagged" {
+  f="$work/mp/$LIFECYCLE/references/blocker-modeling.md"
+  mutate "$f" 'a support-request MAY block a bead with open children' 'a support-request MUST NOT block a bead'
+  run d9_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an SR-9 without the withdrawn exception is flagged" {
+  f="$work/mp/$SR_REF"
+  mutate "$f" '`withdrawn` request does not' '`closed` request does not'
+  run sr_filing_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an SR-12 without the responder rule is flagged" {
+  f="$work/mp/$SR_REF"
+  mutate "$f" '`responder` is `triager`' '`responder` is `agent`'
+  run sr_filing_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a reference missing SR-13 is flagged" {
+  f="$work/mp/$SR_REF"
+  mutate "$f" '**SR-13 ' '**SR-X '
+  run sr_ref_ok "$f"
   [ "$status" -ne 0 ]
 }

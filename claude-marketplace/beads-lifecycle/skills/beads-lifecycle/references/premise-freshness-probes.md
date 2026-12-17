@@ -79,6 +79,9 @@ parked or re-parked on that already-answered question — no matter how the raw 
 still worded. Silence in BOTH `acceptance_criteria` and every comment means the description's
 framing is accurate: proceed to classify the bead as a genuine human question as normal.
 
+This probe is for a labeled work bead. For a bead with support-request blockers, run
+`support-request pending --bead <id>` (the responses waiting to be folded, SR-1) instead.
+
 Live worked case (`tc-uqw6s`, 2026-09-15): `tc-oyp6` and `tc-ts8f` already stated the decision in
 `acceptance_criteria`; `tc-ldoz` and `tc-a8f8s` had it only in a comment. All four were re-parked
 as `human` anyway because the triage step ran no probe over either field — this probe closes
