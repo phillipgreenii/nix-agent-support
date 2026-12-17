@@ -59,6 +59,10 @@ type liveBead struct {
 	State    string            `json:"state"`
 	Assignee string            `json:"assignee"`
 	Metadata map[string]string `json:"metadata"`
+	Deps     []struct {
+		ID   string `json:"id"`
+		Type string `json:"type"`
+	} `json:"deps"`
 
 	ServedFrom string `json:"served_from"`
 	Stale      bool   `json:"stale"`

@@ -37,6 +37,7 @@ type runner struct {
 	anchorID   string
 	ruleBroken map[string]bool // a rule with a failed or skipped action so far
 	swept      map[string]bool // children the terminal sweep already closed (nil: sweep not run)
+	blocked    map[string]bool // children (and the anchor) the sweep escalated instead of closing
 }
 
 // Run executes in.Actions in order and reports every outcome to in.Hooks.
@@ -145,6 +146,9 @@ func (r *runner) step(ctx context.Context, a action.Action) Event {
 			r.sweepAnchorChildren(ctx, a)
 			if a.Target != nil && r.swept[*a.Target] {
 				return finish(OutcomeApplied, *a.Target, nil) // the sweep closed it
+			}
+			if a.Target != nil && r.blocked[*a.Target] {
+				return finish(OutcomeSkippedStale, *a.Target, fmt.Errorf("blocked by a bead outside the anchor; escalated, not closed"))
 			}
 		}
 		return r.write(ctx, a, finish)

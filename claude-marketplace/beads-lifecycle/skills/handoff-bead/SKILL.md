@@ -186,6 +186,13 @@ open member). A spent handoff has nothing left to resume, so it is closed whatev
    case, not this guard, and a `human` label on the handoff is a claim for it to verify (it may be
    there by error). Closing is its default: it files each person-step that has no home as its own
    self-contained bead (labelled `human` when a person is the blocker, per **H-1**), traces every
+
+   A person-step directly about one PR's work is filed with `--parent <anchor>` of that PR (found
+   with `pg-connector issue list --query work-items-for-pr --param repo=<r> --param pr_number=<n>`,
+   the row whose `dedup_key` ends `:anchor`, or through bd metadata `repo`/`pr_number`), so the
+   all.closed sweep closes it with the anchor. With no anchor yet, file it standalone with `repo`
+   and `pr_number` metadata. An indirect step is linked with `related` or `discovered-from`, never
+   `blocks`, to an anchor child.
    other item, and closes the handoff with the absorb procedure below. It keeps the handoff open
    only for an item that must stay in it: an **H-2** item (the operator must resume it personally
    and it cannot stand alone as a bead), or an item whose bead it could not file (**BF-2**). Then

@@ -137,6 +137,15 @@ apply|update`, `sudo`, production deploys and credentials are always `HUMAN`. Be
    e. A person-step that already lives in an existing open bead, whatever its label (`human`,
    `escalated`, `attention`), is traced: it needs no new bead and does not keep the handoff open.
    Return `HUMAN_NEEDED` only when at least one person-step lives nowhere but the handoff.
+   f. PR-specific person-steps hang under the PR's anchor. A person-step that is DIRECTLY about one
+   PR's work (for example "get sign-off before this PR merges") MUST be filed with
+   `--parent <anchor>`, so the decider's all.closed sweep closes it with the anchor when the PR
+   merges. Find the anchor with `pg-connector issue list --query work-items-for-pr --param repo=<r>
+   --param pr_number=<n>` (the row whose `dedup_key` ends `:anchor`) or through bd metadata
+   `repo`/`pr_number`. When no anchor exists yet, file the step standalone with `repo` and
+   `pr_number` metadata. A step only INDIRECTLY about the PR is linked with `related` or
+   `discovered-from`, never `blocks`, to an anchor child. Never `--blocked-by` a parent on its own
+   child (D-9).
    CLOSE when every item is `DONE` or traced to a bead that `bd show` resolves in its own
    tracker (this includes the `human` beads you filed in step b; a bead the handoff mentions
    only as context, not as an item, does not count): write ONE `ABSORBED` comment on the handoff

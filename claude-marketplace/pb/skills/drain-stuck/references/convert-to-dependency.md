@@ -26,6 +26,15 @@ label a dependency edge clears ITSELF. Full contract:
    blocked. Do NOT pass `--no-cycle-check`: a cycle makes BOTH beads permanently unready
    (**D-4**).
 
+   **Exception: a PR person-step blocking an anchor child.** If a blocker is a standalone
+   person-step bead DIRECTLY about one PR's work and the blocked bead is a child of that PR's
+   anchor, do NOT wire the edge. Reparent the step under the anchor (`bd update <blocker-id>
+--parent <anchor>`), so the all.closed sweep closes it with the anchor and bd never refuses the
+   child. Find the anchor with `pg-connector issue list --query work-items-for-pr --param repo=<r>
+--param pr_number=<n>` (the row whose `dedup_key` ends `:anchor`) or through bd metadata
+   `repo`/`pr_number`. An INDIRECT step is linked with `related` or `discovered-from`, never
+   `blocks`, to an anchor child. Keep **D-9**: never `--blocked-by` a parent on its own child.
+
 2. COMMENT what you found, carrying the step-2 `FRESHNESS:` line. Write NO `PRECONDITION`
    block — the graph IS the precondition, and prose restating it would rot exactly as
    **P-1** describes:

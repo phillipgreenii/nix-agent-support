@@ -770,6 +770,16 @@ judgement "does anything here need a PERSON?".
 - Both a bead AND a person in the way → this class does NOT match. Wire the bead half as
   dependencies anyway (step 1 below), then continue down the rubric for the human half; the
   `human` label stays, and see the mixed-blocker note at the end of this section (**D-7**).
+- **A person-step blocker about a PR hangs under the PR's anchor, it does not block an anchor
+  child.** When the blocker is a standalone person-step bead DIRECTLY about one PR's work and the
+  blocked bead is a child of that PR's anchor (a bead outside the anchor would make bd refuse to
+  close the child, so the all.closed sweep could never close the anchor), do NOT wire a `blocks`
+  edge. REPARENT the step under the anchor instead (`bd update <step> --parent <anchor>`; find the
+  anchor with `pg-connector issue list --query work-items-for-pr --param repo=<r> --param
+pr_number=<n>`, the row whose `dedup_key` ends `:anchor`, or through bd metadata
+  `repo`/`pr_number`). Reparenting adds no edge from the anchor to the step (D-9). A step only
+  INDIRECTLY about the PR is linked with `related` or `discovered-from`, never `blocks`, to an
+  anchor child.
 
 Do these IN ORDER — the ordering is the whole safety property (**D-5**):
 
