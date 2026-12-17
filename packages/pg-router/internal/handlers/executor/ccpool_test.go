@@ -2041,7 +2041,7 @@ func TestRun_poolFullDeclinesBusy(t *testing.T) {
 
 // TestRun_usageLimitDeclinesBusyWithoutMutation: a hit account usage window
 // (ccpool reports free=0 plus usage_limit) declines the dispatch exactly like a
-// full pool — same ErrPoolAtCapacity sentinel (so the same at-capacity busy tag,
+// full pool — own ErrUsageLimited sentinel (so the usage-limit busy tag,
 // the same exclusion from the failure-rate alert, the same re-offer with
 // backoff) — with no Ensure, no worktree and no bead mutation, and the log says
 // which window and until when.
@@ -2063,8 +2063,8 @@ func TestRun_usageLimitDeclinesBusyWithoutMutation(t *testing.T) {
 	e.deps.GitOpener = g.Open
 	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
 	_, err := e.run(context.Background(), d)
-	if !errors.Is(err, ErrPoolAtCapacity) {
-		t.Fatalf("err = %v, want ErrPoolAtCapacity (a usage limit is the same busy decline)", err)
+	if !errors.Is(err, ErrUsageLimited) || errors.Is(err, ErrPoolAtCapacity) {
+		t.Fatalf("err = %v, want ErrUsageLimited and not ErrPoolAtCapacity (a usage limit is a busy decline under its own reason)", err)
 	}
 	if errors.Is(err, ErrPoolCapacityUnknown) {
 		t.Fatalf("a usage-limit decline must not satisfy ErrPoolCapacityUnknown; err = %v", err)
@@ -2091,11 +2091,11 @@ func TestRun_usageLimitAtLaunchDeclinesBusyNoEscalation(t *testing.T) {
 	bd := &dtest.ScriptBD{Show: map[string]string{"zr-w": `{"id":"zr-w","status":"open","labels":[]}`}}
 	cc := &dtest.FakeCC{EnsureErr: fmt.Errorf("ccpool new: %w", ccpool.ErrUsageLimited)}
 	_, err := dispatchWorker(t, cc, bd, cfg, "pg-router-worker-zr-w")
-	if !errors.Is(err, ErrPoolAtCapacity) {
-		t.Fatalf("err = %v, want ErrPoolAtCapacity (the busy decline)", err)
+	if !errors.Is(err, ErrUsageLimited) || errors.Is(err, ErrPoolAtCapacity) {
+		t.Fatalf("err = %v, want ErrUsageLimited (the busy decline)", err)
 	}
 	if errors.Is(err, ErrLaunchFailed) {
-		t.Fatalf("a usage-limit refusal stays at-capacity (busy), never launch-failed: %v", err)
+		t.Fatalf("a usage-limit refusal stays a busy usage-limit decline, never launch-failed: %v", err)
 	}
 	for _, u := range bd.Updates {
 		if strings.Contains(u, "pool-launch-fail") || strings.Contains(u, "human") {

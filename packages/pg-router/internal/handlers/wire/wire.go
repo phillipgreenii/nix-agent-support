@@ -96,6 +96,12 @@ func WriteErrorReply(w io.Writer, msg string) {
 const (
 	BusyReasonCapacityUnknown = "capacity-unknown"
 	BusyReasonAtCapacity      = "at-capacity"
+	// BusyReasonUsageLimit: the account's Claude usage window is at its limit
+	// (executor.ErrUsageLimited). Busy backpressure like at-capacity, but under its
+	// own reason so pg-router-queue-stalled can stay quiet while the window is
+	// exhausted without also going quiet for a merely full pool. Same string as the
+	// core's usage-limit handler-error reason; the failure-rate rule excludes both.
+	BusyReasonUsageLimit = "usage-limit"
 	// BusyReasonLowDisk (bead pg2-8vn8t): the isolation step's `git worktree
 	// add` failed because the filesystem ran out of room (executor.ErrLowDisk)
 	// — a transient, system-wide condition, not a per-bead defect, so it is
@@ -202,8 +208,8 @@ func BoundedTailDetail(text string) string {
 //
 // The kind per reason:
 //
-//	busy:    at-capacity (usage-limit refusals map here, so a usage window never
-//	         pages), session-in-flight, command-busy
+//	busy:    at-capacity, usage-limit (a usage window the account has exhausted),
+//	         session-in-flight, command-busy
 //	fault:   capacity-unknown, pool-unreadable, low-disk, launch-failed, flox-unavailable
 //	neutral: origin-unavailable and the non-moot skipped-* outcomes (NeutralDecline);
 //	         a MOOT skipped-* outcome is not a decline at all (SkippedReply)
@@ -217,6 +223,8 @@ func BusyDeclineFor(err error) (BusyDecline, bool) {
 		return BusyDecline{Reason: BusyReasonCapacityUnknown, Kind: DeclineKindFault}, true
 	case errors.Is(err, executor.ErrPoolAtCapacity):
 		return BusyDecline{Reason: BusyReasonAtCapacity, Kind: DeclineKindBusy}, true
+	case errors.Is(err, executor.ErrUsageLimited):
+		return BusyDecline{Reason: BusyReasonUsageLimit, Kind: DeclineKindBusy}, true
 	case errors.Is(err, executor.ErrLowDisk):
 		d := BusyDecline{Reason: BusyReasonLowDisk, Kind: DeclineKindFault}
 		var lf *executor.LowFreeSpaceError

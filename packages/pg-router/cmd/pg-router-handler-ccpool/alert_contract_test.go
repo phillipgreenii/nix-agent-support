@@ -109,7 +109,10 @@ func TestAlertContract_EveryEmittableReasonIsKnownToTheFailureRateRule(t *testin
 
 	// Decline reasons, from the real sentinel-to-decline mapping.
 	pins := map[string]reasonPin{
-		"at-capacity":       {wire.DeclineKindBusy, excluded},
+		"at-capacity": {wire.DeclineKindBusy, excluded},
+		// a usage window at its limit: busy like at-capacity but its own reason, so
+		// pg-router-queue-stalled can tell it from a full pool.
+		"usage-limit":       {wire.DeclineKindBusy, excluded},
 		"session-in-flight": {wire.DeclineKindBusy, excluded},
 		"capacity-unknown":  {wire.DeclineKindFault, counted},
 		"pool-unreadable":   {wire.DeclineKindFault, counted},
@@ -137,7 +140,6 @@ func TestAlertContract_EveryEmittableReasonIsKnownToTheFailureRateRule(t *testin
 	// Reasons the core derives from a handler ERROR's text when a session ends
 	// badly: not declines, so no kind. The adapter emits them through the
 	// sentinels its error text carries, pinned below against the core's own.
-	pins["usage-limit"] = reasonPin{"", excluded}
 	pins["budget-exceeded"] = reasonPin{"", excluded}
 	// Failure signatures recorded on a failed dispatch (failure_signature): all
 	// counted, except launch-failed, which is also the decline reason above.
@@ -151,7 +153,7 @@ func TestAlertContract_EveryEmittableReasonIsKnownToTheFailureRateRule(t *testin
 	// What the adapter can emit, built from the code.
 	emitted := map[string]string{} // reason -> decline kind ("" = not a decline)
 	for _, err := range []error{
-		executor.ErrPoolAtCapacity, executor.ErrSessionInFlight, executor.ErrPoolCapacityUnknown,
+		executor.ErrPoolAtCapacity, executor.ErrUsageLimited, executor.ErrSessionInFlight, executor.ErrPoolCapacityUnknown,
 		executor.ErrPoolUnreadable, executor.ErrLowDisk, &executor.LaunchFailedError{Err: errors.New("x")},
 		&executor.FloxUnavailableError{Err: errors.New("x")},
 	} {
@@ -170,7 +172,6 @@ func TestAlertContract_EveryEmittableReasonIsKnownToTheFailureRateRule(t *testin
 		}
 		emitted[r] = wire.DeclineKindNeutral
 	}
-	emitted["usage-limit"] = ""
 	emitted["budget-exceeded"] = ""
 	for _, s := range failsig.Signatures() {
 		if _, isDecline := emitted[string(s)]; !isDecline {

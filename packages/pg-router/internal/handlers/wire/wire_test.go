@@ -27,6 +27,7 @@ func TestBusyDeclineFor_mapsEverySentinel(t *testing.T) {
 	}{
 		{executor.ErrPoolCapacityUnknown, "capacity-unknown", "fault"},
 		{executor.ErrPoolAtCapacity, "at-capacity", "busy"},
+		{executor.ErrUsageLimited, "usage-limit", "busy"},
 		{executor.ErrLowDisk, "low-disk", "fault"},
 		{executor.ErrBusy, "command-busy", "busy"},
 		{executor.ErrSessionInFlight, "session-in-flight", "busy"},

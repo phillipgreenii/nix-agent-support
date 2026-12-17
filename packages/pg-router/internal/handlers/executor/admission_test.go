@@ -129,7 +129,7 @@ func TestAdmission_usageLimitSkipsTheReconcile(t *testing.T) {
 	full.UsageLimit = &ccpool.UsageLimit{Window: "five_hour", UsedPct: 100, ResetsAt: time.Date(2026, 10, 6, 17, 0, 0, 0, time.UTC)}
 	e, cc, d := admissionRun(t, rec.admission(), full)
 	_, err := e.run(context.Background(), d)
-	if !errors.Is(err, ErrPoolAtCapacity) || !strings.Contains(err.Error(), "usage limit") {
+	if !errors.Is(err, ErrUsageLimited) || errors.Is(err, ErrPoolAtCapacity) || !strings.Contains(err.Error(), "usage limit") {
 		t.Fatalf("err = %v, want the usage-limit decline", err)
 	}
 	if rec.reconciles() != 0 || cc.capacityCalls() != 1 {

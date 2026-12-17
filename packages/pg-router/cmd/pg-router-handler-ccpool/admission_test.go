@@ -198,7 +198,7 @@ func TestAdmission_usageLimitSkipsTheReconcile(t *testing.T) {
 	e := newAdmissionEnv(t, "", pressureRow("a", "zr-x"))
 	e.cc.usageHit = true
 	code, reply := e.dispatch(t, dtest.DefaultEvent)
-	if code != participant.ExitBusy || reply["reason"] != "at-capacity" {
+	if code != participant.ExitBusy || reply["reason"] != "usage-limit" {
 		t.Fatalf("exit=%d reply=%v", code, reply)
 	}
 	if len(e.cc.Closed()) != 0 || e.showsOf("zr-x") != 0 {

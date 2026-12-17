@@ -152,6 +152,16 @@ func (r *ccpoolRun) recordOutcome(d DispatchContext, runErr error) {
 // for that now-separate sentinel.
 var ErrPoolAtCapacity = errors.New("ccpool: no free slot")
 
+// ErrUsageLimited: the account's Claude usage window is at its limit (ccpool
+// reports free == 0 plus a usage_limit reading at the capacity pre-check, or
+// `ccpool new` exits 20 at launch). Like ErrPoolAtCapacity it is healthy,
+// expected backpressure (no bead mutated, nothing launched, the core re-offers
+// with backoff), but it is a DIFFERENT sentinel so the wire carries its own
+// reason, usage-limit: pg-router-queue-stalled stays quiet while a window is
+// exhausted (an external limit, operator ruling 2026-10-14) yet still pages a
+// pool that is merely full. It does not satisfy errors.Is(err, ErrPoolAtCapacity).
+var ErrUsageLimited = errors.New("ccpool: usage limit hit")
+
 // ErrPoolCapacityUnknown: the pool's capacity could not be queried at all
 // (capErr != nil) — split off ErrPoolAtCapacity by bead pg2-j4uwg because
 // this case is genuinely worth investigating, unlike ErrPoolAtCapacity's
@@ -205,7 +215,7 @@ var ErrPoolUnreadable = errors.New("ccpool: the pool's sessions cannot be read")
 // retried per bead: the old launch-failure label stamp and the second-failure human
 // escalation are retired, so a persistently failing launch is seen by the
 // failure-rate alert, never by a label on one bead. The usage-limit-at-launch
-// case is NOT this error: it stays ErrPoolAtCapacity (busy).
+// case is NOT this error: it is ErrUsageLimited (busy).
 var ErrLaunchFailed = errors.New("ccpool: the session failed before it was ready")
 
 // FloxMarker is the stable substring the pg-wrap flox layer writes when its
@@ -350,14 +360,15 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 		if ul := capacity.UsageLimit; ul != nil {
 			// The account's usage window is at its limit, so ccpool reports no free
 			// slot whatever the occupancy. This is the SAME healthy backpressure as a
-			// full pool (and keeps the same at-capacity tag, so the failure-rate alert
-			// that excludes it stays quiet for the hours a window takes to reset): the
+			// full pool, but under its own usage-limit reason (the failure-rate alert
+			// excludes it too, and pg-router-queue-stalled keys on it so a window that
+			// takes hours to reset does not page): the
 			// core re-offers the event with backoff until the window clears or the
 			// event's TTL expires. No bead is touched.
 			slog.Info("dispatch declined: usage limit hit", "role", d.Role.Name, "bead", d.Item.ID,
 				"window", ul.Window, "used_pct", ul.UsedPct, "resets_at", ul.ResetsAt)
 			return participant.Report{}, fmt.Errorf("%w: usage limit %s hit until %s",
-				ErrPoolAtCapacity, ul.Window, ul.ResetsAt.Format(time.RFC3339))
+				ErrUsageLimited, ul.Window, ul.ResetsAt.Format(time.RFC3339))
 		}
 		slog.Info("dispatch declined: pool at capacity", "role", d.Role.Name, "bead", d.Item.ID,
 			"counted", capacity.Counted, "max", capacity.MaxSessions, "preserved", capacity.Preserved)
@@ -493,7 +504,7 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 			// escalation to human. The abandoned session and worktree are already
 			// reclaimed above; the busy decline re-offers the event with backoff.
 			slog.Info("dispatch declined: usage limit hit at launch", "role", d.Role.Name, "bead", d.Item.ID, "err", err)
-			return participant.Report{}, fmt.Errorf("%w: ensure %s: %v", ErrPoolAtCapacity, r.deps.ExternalID, err)
+			return participant.Report{}, fmt.Errorf("%w: ensure %s: %v", ErrUsageLimited, r.deps.ExternalID, err)
 		}
 		launchErr := fmt.Errorf("ensure %s: %w", r.deps.ExternalID, err)
 		if ctx.Err() != nil {

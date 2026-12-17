@@ -124,11 +124,14 @@ func TestTriagerFailuresRule(t *testing.T) {
 // pg2-e0imq: usage-limit is excluded from the residual and, unlike upstream-killed,
 // has NO alert of its own (the operator ruled an external limit does not page; the
 // series stays visible as pg_router_failures_total{reason="usage-limit"}). The
-// only expr that mentions the reason is the residual's exclusion matcher.
+// only exprs that mention the reason are the residual's exclusion matcher and the
+// queue-stalled suppression clause (the handler's usage-limit DECLINES, class=declined,
+// which keep that rule quiet while the account's usage window is exhausted; it is a
+// suppression, not a page).
 func TestUsageLimitHasNoAlertOfItsOwn(t *testing.T) {
 	b := renderAll(t)
 	for _, m := range regexp.MustCompile(`(?m)^\s*expr: (.+)$`).FindAllStringSubmatch(string(b), -1) {
-		if strings.Contains(m[1], "usage-limit") && m[1] != wantResidualExpr {
+		if strings.Contains(m[1], "usage-limit") && m[1] != wantResidualExpr && m[1] != wantStalledExpr() {
 			t.Errorf("only the residual's exclusion may mention usage-limit, got expr %q", m[1])
 		}
 	}

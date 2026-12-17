@@ -622,6 +622,16 @@ or when consumption stays far below generation.
   again until 10 minutes after the wake (`pg2-9uvm5` owns the dedicated host-awake signal; it will add one
   `unless` clause and change nothing else). The helper `role` label is dropped, so the alert keeps its
   labels and an open bead for its fingerprint keeps matching.
+  A role whose dispatches the ccpool handler declined under `reason="usage-limit"` in the window is
+  suppressed as well (per role, an `unless` on `increase(pg_router_failures_total{class="declined",
+reason="usage-limit"}[10m])`): the account's Claude usage window is exhausted, an external limit
+  (operator ruling, Phillip, 2026-10-14: "live with the spend-limit windows; do NOT request a higher
+  limit"), and the roles without a `claude_5h` pace clause (review, feedback, the triagers) are declined
+  rather than paused for its hours. The handler reports that decline under its own reason instead of
+  `at-capacity` (a merely full pool keeps `at-capacity` and still pages), `pg-router-failure-rate` and
+  `pg-router-pool-full-idle` are unaffected, and a stall that outlasts the reset pages once the declines
+  have been absent for the window. This does not redefine the rule to ADD pages (operator ruling
+  2026-10-27: sustained at-capacity or usage-limit declines are not backlog).
 - **Declined attempts are not processing (amended 2026-10-14, bead `pg2-9nfla`).** A declined offer is in
   flight too: the queue marks the role outstanding before the offer and clears it after the offer returns,
   whatever the outcome, and a decline is decided inside the offer (the listener, then the handler's

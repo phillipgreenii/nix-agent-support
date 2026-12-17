@@ -77,13 +77,16 @@ var stalledTypes = map[string]string{
 // rule text. The stalled rule drops the exempt runner roles on the info side.
 const stalledJoin = ` * on(type) group_left(role) `
 
-// wantStalledExpr is the expr of rule pg-router-queue-stalled.
+// wantStalledExpr is the expr of rule pg-router-queue-stalled. Its last clause (a role
+// the ccpool handler declined under reason usage-limit in the window is not stalled) has no
+// counterpart in stalledCond: no recorded lane carries usage-limit declines, so the replays
+// are unaffected and the clause is exercised by the promtool cases.
 func wantStalledExpr() string {
 	var b strings.Builder
 	b.WriteString("max without (role) ((")
 	b.WriteString(`min_over_time(pg_router_queue_depth[10m]) > 0 and count_over_time(pg_router_queue_depth[10m]) >= 18`)
 	b.WriteString(")" + stalledJoin + `pg_router_binding_info{role!~"repo-verify|repo-sync"}`)
-	b.WriteString(` and on(role) (max by (role) (max_over_time(min_over_time(pg_router_listener_in_flight[3m])[10m:30s])) == 0) unless on(role) (min by (role) (min_over_time(pg_router_listener_pending[10m])) == 0) unless on(type) (sum by (type) (increase(pg_router_throughput_total[10m])) > 0) unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1))`)
+	b.WriteString(` and on(role) (max by (role) (max_over_time(min_over_time(pg_router_listener_in_flight[3m])[10m:30s])) == 0) unless on(role) (min by (role) (min_over_time(pg_router_listener_pending[10m])) == 0) unless on(type) (sum by (type) (increase(pg_router_throughput_total[10m])) > 0) unless on(role) (max by (role) (max_over_time(pg_router_role_paused[10m])) == 1) unless on(role) (sum by (role) (increase(pg_router_failures_total{class="declined",reason="usage-limit"}[10m])) > 0))`)
 	return b.String()
 }
 
