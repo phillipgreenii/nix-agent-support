@@ -403,6 +403,7 @@ func TestRunCmdIssue_JiraTicketKey_NoLinkedPR_IsNoop(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rootCmd has no run subcommand: %v", err)
 	}
+	cmd.SetContext(context.Background())
 	if runErr := cmd.RunE(cmd, []string{"issue", "PROJ-999"}); runErr != nil {
 		t.Fatalf("run issue PROJ-999 (no linked PR): want a no-op (nil error), got %v", runErr)
 	}
