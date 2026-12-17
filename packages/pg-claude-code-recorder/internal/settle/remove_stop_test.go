@@ -76,3 +76,33 @@ func TestStopDuringARemovalEndsItBetweenFilesAndRecoveryFinishes(t *testing.T) {
 		}
 	}
 }
+
+// A stop that lands inside the FIRST file's sequence (before its quarantine)
+// leaves the removal pending with nothing lost, and recovery finishes it.
+func TestStopInsideTheFirstFileLeavesTheRemovalPendingAndRecoveryFinishes(t *testing.T) {
+	e := newRemoveEnv(t, false)
+	e.seed(3, removeAge+time.Hour)
+	e.tickSettleOnly()
+	if got := e.stage(); got != StageSettled {
+		t.Fatalf("stage = %s, want settled", got)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	e.sett.cfg.Ctx = ctx
+	e.hooks.BeforeQuarantine = func(_, _ string) { cancel() }
+	rep, _ := e.sett.Remove(RemoveOptions{Sessions: []string{sess}})
+	if len(rep.Removed) != 0 || !hasReason(e.skipReasons(rep, sess), removalStopped) {
+		t.Fatalf("%+v", rep)
+	}
+	if got := e.stage(); got != store.StageRemovalPending {
+		t.Fatalf("stage = %s, want a pending removal left for recovery", got)
+	}
+	e.hooks.BeforeQuarantine = nil
+	e.running()
+	e.crash()
+	if got := e.stage(); got != store.StageRemoved {
+		t.Fatalf("stage after recovery = %s, want removed", got)
+	}
+	if e.exists(e.transcript()) {
+		t.Fatal("transcript survived recovery")
+	}
+}

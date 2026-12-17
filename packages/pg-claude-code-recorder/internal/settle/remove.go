@@ -479,6 +479,9 @@ func (s *Settler) removeConversation(ctx context.Context, c *conv, now time.Time
 	} else if s.changedSinceSettle(c) {
 		return false, BlockNewWrites, nil
 	}
+	if s.stopping() {
+		return false, removalStopped, nil // nothing committed yet: no pending removal
+	}
 	pl, reason, err := s.listFiles(c) //nolint:contextcheck // a generation listFiles starts is copied to completion under the held copier lock
 	if err != nil || pl == nil {
 		return false, reason, err
@@ -492,6 +495,9 @@ func (s *Settler) removeConversation(ctx context.Context, c *conv, now time.Time
 		s.cfg.Obs.Log.Warn("removal_barrier_failed", "session", pl.Session, "err", err.Error())
 		s.cfg.Obs.NoteNoSpace(obs.OpRemovalBarrier, err, "", s.freeBytesStr())
 		return false, BlockBarrier, nil
+	}
+	if s.stopping() {
+		return false, removalStopped, nil
 	}
 	faults.At("remove.before-pending")
 	if err := s.commitPending(ctx, pl, now, true); err != nil {
@@ -663,7 +669,7 @@ func (s *Settler) runPending(ctx context.Context, pl *pendingList, now time.Time
 	cfs := s.cfs()
 	for i := range pl.Files {
 		pf := &pl.Files[i]
-		if i > 0 && s.stopping() {
+		if s.stopping() {
 			// A stop lands between files: every file so far is fully quarantined or
 			// unlinked and committed, so leaving the removal pending is the state a
 			// crash leaves, and the next start finishes or undoes it (recoverRemoval).
@@ -718,6 +724,12 @@ func (s *Settler) runPending(ctx context.Context, pl *pendingList, now time.Time
 				return "", err
 			}
 			faults.At("remove.after-quarantined")
+			if s.stopping() {
+				// The file is quarantined and committed; the holder listing, re-hash,
+				// archive flush and unlink are left to recovery, which decides them
+				// from the file system.
+				return removalStopped, nil
+			}
 		default:
 			// A quarantined file with no file at its path: the registry and live
 			// check again, then the same holder listing and re-hash.

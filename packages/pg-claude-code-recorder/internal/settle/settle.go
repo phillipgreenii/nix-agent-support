@@ -1003,6 +1003,9 @@ func (s *Settler) tickLockedWaited(ctx context.Context, wait time.Duration) (Tic
 	}
 	// A persisted stage whose Conversation has no files any more is dropped from view.
 	lap(&ph.Removal)
+	if s.stopping() {
+		return stats, first // the refresh below is bookkeeping the next start redoes
+	}
 	s.refresh(ctx, groups, live, now)
 	if s.cfg.Mode == ModeEvent {
 		s.seedLocked(ctx, groups, live, now)

@@ -320,13 +320,21 @@ func (s *Settler) Wake(now time.Time) (TickStats, error) {
 				}
 			}
 		}
-		if err := s.syncGroups(ctx); err == nil {
-			if l, err := s.cfg.Live(); err == nil {
-				live = l
+		if !s.stopping() {
+			if err := s.syncGroups(ctx); err == nil {
+				if l, err := s.cfg.Live(); err == nil {
+					live = l
+				}
 			}
 		}
 	}
 	lap(&ph.Removal)
+	if s.stopping() {
+		// The stage transitions, gauge refresh and publishing below are
+		// bookkeeping the next start redoes (every stage is already committed), so
+		// a stop does not wait for them.
+		return stats, first
+	}
 	for _, session := range sortedKeys(touched) {
 		var row *StageRow
 		if r, ok, err := s.book.Stage(session); err == nil && ok {
