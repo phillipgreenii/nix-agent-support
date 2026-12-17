@@ -37,8 +37,10 @@ CONSUMERS=(
   pb/commands/drain-beads.md
   pb/commands/unblock-human-beads.md
   pb/commands/unstick-beads.md
+  pb/commands/convert-stops.md
   pb/commands/stop-draining-beads.md
   pb/agents/unstick-batch-worker.md
+  pb/agents/convert-batch-worker.md
   pb/agents/drain-implementer.md
   pb/agents/drain-lander.md
   plan-decompose/agents/phase-plan-verifier.md
@@ -858,4 +860,67 @@ verifier_files_ok() {
   sed -i.bak -e 's/planned operator work/other work/g' -e 's/LV-2/LV-9/g' "$work/mp/$VERIFIER"
   run scan "$work/mp"
   [[ "$output" == *"phase-plan-verifier.md"* ]]
+}
+
+# The one-time conversion (/pb:convert-stops and its batch worker): labels come off only after
+# every request is filed, a dry run names no writing verb outside the marked writes section, every
+# request carries filed_by=conversion, and every helper and bd call carries the tracker root.
+CONVERT_WORKER=pb/agents/convert-batch-worker.md
+CONVERT_CMD=pb/commands/convert-stops.md
+
+# convert_ok ROOT
+convert_ok() {
+  local w="$1/$CONVERT_WORKER" c="$1/$CONVERT_CMD"
+  local nf nr
+  nf="$(grep -n -m1 -F 'support-request file' "$w" | cut -d: -f1)"
+  nr="$(grep -n -m1 -F -e '--remove-label' "$w" | cut -d: -f1)"
+  [ -n "$nf" ] && [ -n "$nr" ] && [ "$nf" -lt "$nr" ] || return 1
+  grep -qF -- '## Writes (NOT in a dry run' "$w" || return 1
+  [ -z "$(awk '/^## Writes/{ on = 1; next } /^## /{ on = 0 } !on && (/support-request file/ || /support-request add-bead/ || /bd -C ROOT update/ || /--remove-label/)' "$w")" ] || return 1
+  grep -qF -- '--meta filed_by=conversion' "$w" || return 1
+  [ "$(grep -cE '^[[:space:]]*support-request file ' "$w")" -ge 1 ] || return 1
+  [ -z "$(awk '/^[[:space:]]*support-request / && !/--bd-dir ROOT/' "$w")" ] || return 1
+  [ -z "$(awk '/^[[:space:]]*bd / && !/^[[:space:]]*bd -C ROOT /' "$w")" ] || return 1
+  grep -qF 'pb convert-stops prepare --workdir WORKDIR --dir ROOT' "$c" || return 1
+}
+
+@test "convert-stops: labels removed after filing, dry run names no write outside the writes section, filed_by, tracker root everywhere" {
+  convert_ok "$PBE_MARKETPLACE"
+}
+
+@test "mutant: a worker that removes labels before filing is flagged" {
+  sed -i.bak 's/support-request file/support-request fileX/' "$work/mp/$CONVERT_WORKER"
+  echo 'support-request file --blocks x --bd-dir ROOT' >>"$work/mp/$CONVERT_WORKER"
+  run convert_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a writing verb outside the marked writes section is flagged" {
+  echo 'support-request file --blocks x --bd-dir ROOT' >>"$work/mp/$CONVERT_WORKER"
+  run convert_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a worker that never names filed_by=conversion is flagged" {
+  sed -i.bak 's/--meta filed_by=conversion/--meta filed_by=other/' "$work/mp/$CONVERT_WORKER"
+  run convert_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a helper call without the tracker root is flagged" {
+  mutate "$work/mp/$CONVERT_WORKER" 'support-request list --bead <id> --filed-by conversion --json --bd-dir ROOT' 'support-request list --bead <id> --filed-by conversion --json'
+  run convert_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a bd call without the tracker root is flagged" {
+  mutate "$work/mp/$CONVERT_WORKER" 'bd -C ROOT show <id> --json' 'bd show <id> --json'
+  run convert_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a command that does not pass the tracker root to prepare is flagged" {
+  mutate "$work/mp/$CONVERT_CMD" 'pb convert-stops prepare --workdir WORKDIR --dir ROOT' 'pb convert-stops prepare --workdir WORKDIR'
+  run convert_ok "$work/mp"
+  [ "$status" -ne 0 ]
 }

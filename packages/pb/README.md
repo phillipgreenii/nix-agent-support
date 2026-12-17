@@ -913,6 +913,32 @@ marker, close and report end to end (including a finished epic: candidate, E bat
 and the epic report line). `TestUnstickRealShapeSample` asserts the same shape
 facts over a committed sample, so decoder drift is caught without `bd`.
 
+## `pb convert-stops`
+
+The deterministic stages of the one-time `/pb:convert-stops` command, which converts existing
+work beads that carry the old-style `human` or `escalated` stop label into support-requests. Per-bead
+judgement (leave, fold in, convert, cannot tell) stays with the `pb:convert-batch-worker`
+subagents; the command makes its own work directory and runs both verbs.
+
+```bash
+pb convert-stops prepare --workdir W [--dir TRACKER-ROOT] [--batch-size N]
+pb convert-stops report  --workdir W
+```
+
+- `prepare` runs `bd [-C <dir>] export -o <workdir>/export.jsonl` (with `--dir` given,
+  `BEADS_DIR` is removed from bd's environment, so an inherited value cannot pick another
+  tracker), then writes `<workdir>/batches/B<NN>.json`, one file per batch (default size 10), and
+  `prepare.json`. A candidate is a bead whose status is not closed, whose type is not
+  `support-request` and that carries `human` or `escalated`; each is listed with its type,
+  labels and whether a blocker with `filed_by=conversion` already exists. `--workdir` MUST be an
+  existing directory. First line: `outcome=prepared batches=<n> beads=<n>`.
+- `report` reads `prepare.json` and `<workdir>/results/<bead-id>.json` (written by the workers: bead,
+  outcome, reason and, for `convert`, the requests filed or proposed). First line:
+  `outcome=reported leave=<n> fold-in=<n> convert=<n> cannot-tell=<n>`; then a blank line and one
+  entry per bead. A result file that cannot be read, or names an unknown outcome, counts as
+  `cannot-tell`; prepared beads with no result file are listed under `no result`.
+- Exit codes: 0 ok; 1 IO or internal error; 2 usage error; 3 a bd call failed.
+
 ## Versioning
 
 Per-source content digest (agent-support "Versioning"): `mkGoApp` stamps `main.Version`.

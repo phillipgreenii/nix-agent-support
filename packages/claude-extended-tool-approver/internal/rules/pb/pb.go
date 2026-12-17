@@ -44,6 +44,8 @@
 //	                            --body-file V --acceptance V
 //	unstick prepare|batch|marker|report  (flags as in the schema)
 //	unstick withdraw-orphans    --workdir V --actor V --root V
+//	convert-stops prepare       --workdir V --dir V --batch-size V
+//	convert-stops report        --workdir V
 //
 // The values of drain start, show, renew and reclaim are single tokens: whitespace in a
 // value (a quoted sentence, which the parser delivers unquoted) abstains.
@@ -176,6 +178,8 @@ var leaves = map[string]spec{
 	},
 	"unstick report":           {"--json": false, "--root": true, "--workdir": true},
 	"unstick withdraw-orphans": {"--actor": true, "--root": true, "--workdir": true},
+	"convert-stops prepare":    {"--batch-size": true, "--dir": true, "--workdir": true},
+	"convert-stops report":     {"--workdir": true},
 }
 
 // tokenOnly lists the leaves whose flag values MUST be a single token with no
@@ -202,7 +206,7 @@ var freeText = map[string]bool{
 	"gate attach-verified-child --reason":     true,
 }
 
-var groups = map[string]bool{"drain": true, "gate": true, "unstick": true}
+var groups = map[string]bool{"drain": true, "gate": true, "unstick": true, "convert-stops": true}
 
 func isHelp(a string) bool { return a == "-h" || a == "--help" }
 

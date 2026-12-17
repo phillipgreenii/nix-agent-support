@@ -276,6 +276,26 @@ func pbUnstick() CommandSchema {
 	return g
 }
 
+// pbConvertStops is `pb convert-stops` (the one-time /pb:convert-stops
+// conversion's deterministic stages): prepare exports the tracker's beads and
+// writes batch files into --workdir, report prints the assembled results. Both
+// write only scratch files under --workdir (an inert literal, as for unstick).
+func pbConvertStops() CommandSchema {
+	leaf := func(name string, extra map[string]FlagSpec) CommandSchema {
+		s := pbLeaf("convert-stops "+name, extra)
+		s.Provenance = "pb convert-stops " + name + " --help (pb built from packages/pb, cmd/pb/convert_stops.go, 2026-12-17)"
+		return s
+	}
+	g := pbGroup("convert-stops", map[string]CommandSchema{
+		"prepare": leaf("prepare", map[string]FlagSpec{
+			"--batch-size": literal1, "--dir": literal1, "--workdir": literal1,
+		}),
+		"report": leaf("report", map[string]FlagSpec{"--workdir": literal1}),
+	})
+	g.Provenance = "pb convert-stops --help (pb built from packages/pb, cmd/pb/convert_stops.go, 2026-12-17)"
+	return g
+}
+
 var pbSchema = CommandSchema{
 	Name:         "pb",
 	Provenance:   "pb --help (pb 0.0.0-b674b6b9, this host 2026-10-05)",
@@ -283,8 +303,9 @@ var pbSchema = CommandSchema{
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
-		"actor":   pbActor(),
-		"unstick": pbUnstick(),
+		"actor":         pbActor(),
+		"unstick":       pbUnstick(),
+		"convert-stops": pbConvertStops(),
 		"drain": pbGroup("drain", map[string]CommandSchema{
 			"isolate": pbLeaf("drain isolate", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1, "--json": inert,
