@@ -692,6 +692,13 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 			}
 			continue
 		}
+		// host-activity classify: reads the process table and one config file only.
+		if basename == "host-activity" {
+			if issue := hostActivityIssue(pc.Args, pe, cwd); issue != "" {
+				return r.refuse("safe-commands: " + issue + " (deferred to claude-code)")
+			}
+			continue
+		}
 		if basename == "mktemp" || basename == "tar" {
 			if argsHaveDynamicExpansion(pc.Args) {
 				return r.refuse("safe-commands: " + basename + " has a dynamically expanded argument, so its target is not statically known (deferred to claude-code)")
