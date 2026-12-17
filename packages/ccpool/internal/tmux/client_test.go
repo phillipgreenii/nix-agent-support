@@ -101,6 +101,16 @@ func TestKillSession_goneIsNotAnError(t *testing.T) {
 	}
 }
 
+// A server that exited with its last session answers kill-session with "no
+// current target"; the session is gone, so that is not a close failure.
+func TestKillSession_noCurrentTargetIsNotAnError(t *testing.T) {
+	c, f := newFake(t)
+	f.On(cmdruntest.Any).Return(cmdruntest.Fail(1, "no current target"))
+	if err := c.KillSession("cc-a"); err != nil {
+		t.Fatalf("KillSession = %v, want nil", err)
+	}
+}
+
 func TestKillSession_missingTmuxIsNotAnError(t *testing.T) {
 	c, f := newFake(t)
 	f.On(cmdruntest.Any).Return(cmdrun.Result{Code: -1, StartErr: fmt.Errorf("exec: %w", exec.ErrNotFound)})
