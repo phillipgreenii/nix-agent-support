@@ -135,8 +135,7 @@ caller at all (no wrapper run, no `check`, no periodic runner) no events are wri
 once the 2 hour window passes; the handler gate (follow-up work) and a periodic runner (planned elsewhere)
 supply callers. The runbook is `alerting/runbooks/auth-unavailable.md`. The rule is tested by the alert
 contract check C8 (`alert-contract-check log-rules`) over the fixtures in `alerting/tests/loki/`; the
-Grafana original and its fixtures are kept in `alerting/grafana-baseline/pg-origin-guard/` at the repo root,
-and `grafana/alerting/alerts-delete.yaml` makes Grafana drop the rule it provisioned before the port.
+Grafana original and its fixtures were removed from this repo, and `grafana/alerting/alerts-delete.yaml` lists the rule Grafana provisioned before the port (no module registers it).
 
 ## Nix
 

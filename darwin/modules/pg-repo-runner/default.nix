@@ -28,9 +28,8 @@ in
   # pg-router-probe in the deployment repo.
   config = lib.mkIf gate {
     phillipgreenii.observability = {
-      # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
-      # rules it provisioned before the port.
-      alertRuleFiles = [ ../../../packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml ];
+      # The rules are native Prometheus rules; the Grafana deleteRules file stays in the package as
+      # the contract check evidence and no module registers it.
       prometheusRuleFiles = [ ../../../packages/pg-repo-runner/alerting/rules.yaml ];
       alertRunbookDirs.pg-repo-runner = ../../../packages/pg-repo-runner/alerting/runbooks;
       dashboardProviders.pg-repo-runner = {

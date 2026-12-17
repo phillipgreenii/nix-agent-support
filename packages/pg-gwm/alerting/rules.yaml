@@ -10,7 +10,7 @@
 #   pg-gwm-reaper-stale        the reaper has not run to the end without an error for over 30 minutes, or never ran
 #   pg-gwm-reap-not-completing a repository's last 12 reaps all ended without completing
 #
-# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-gwm/, with the same
+# Ported from the Grafana rules removed from this repo, with the same
 # rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks C2 and C7
 # compare them). Each expr is the Grafana query wrapped with its threshold: `(<query>) <op> <threshold>`.
 # Every rule had noDataState OK, so an empty result stays quiet and no absence form is added; the

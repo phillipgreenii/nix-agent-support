@@ -61,9 +61,8 @@ in
         folder = "Work";
         dashboards = [ ../../../packages/pg-task-focus/grafana/pg-task-focus.json ];
       };
-      # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
-      # rules it provisioned before the port.
-      alertRuleFiles = [ ../../../packages/pg-task-focus/grafana/alerting/alerts-delete.yaml ];
+      # The rules are native Prometheus rules; the Grafana deleteRules file stays in the package as
+      # the contract check evidence and no module registers it.
       prometheusRuleFiles = [ ../../../packages/pg-task-focus/alerting/rules.yaml ];
       alertRunbookDirs.pg-task-focus = ../../../packages/pg-task-focus/alerting/runbooks;
     };

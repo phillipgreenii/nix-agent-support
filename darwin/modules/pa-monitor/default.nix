@@ -36,9 +36,7 @@ in
         folder = "Claude Agents";
         dashboards = [ ../../../packages/pa-monitor/grafana/pa-monitor-overview.json ];
       };
-      # The rules are native Prometheus rules with runbooks; the Grafana file only deletes the
-      # rules Grafana provisioned before the port.
-      alertRuleFiles = [ ../../../packages/pa-monitor/grafana/alerting/alerts-delete.yaml ];
+      # The rules are native Prometheus rules with runbooks.
       prometheusRuleFiles = [ ../../../packages/pa-monitor/alerting/rules.yaml ];
       alertRunbookDirs.pa-monitor = ../../../packages/pa-monitor/alerting/runbooks;
     };

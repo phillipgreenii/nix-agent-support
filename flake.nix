@@ -1032,7 +1032,6 @@
         runbookDirs.pa-monitor = ./packages/pa-monitor/alerting/runbooks;
         runbookDirs.pg-desk = ./packages/pg-desk/alerting/runbooks;
         portRecord = ./alerting/port-record.json;
-        baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
           "hermes-errors"
           "hermes-matrix-init-apply"
@@ -4063,7 +4062,7 @@
                 assert
                   o.dashboardProviders.pg-task-focus.dashboards
                   == [ ./packages/pg-task-focus/grafana/pg-task-focus.json ];
-                assert o.alertRuleFiles == [ ./packages/pg-task-focus/grafana/alerting/alerts-delete.yaml ];
+                assert o.alertRuleFiles == [ ];
                 assert o.prometheusRuleFiles == [ ./packages/pg-task-focus/alerting/rules.yaml ];
                 assert o.alertRunbookDirs == { pg-task-focus = ./packages/pg-task-focus/alerting/runbooks; };
                 assert obsOff.phillipgreenii.observability.prometheusRuleFiles == [ ];
@@ -4195,7 +4194,7 @@
                 # the alert files are registered with the log source and nothing else is
                 assert enabled.metricsTargets == { };
                 assert enabled.dashboardProviders == { };
-                assert enabled.alertRuleFiles == [ ./packages/pg-origin-guard/grafana/alerting/alerts-delete.yaml ];
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.lokiRuleFiles == [ ./packages/pg-origin-guard/alerting/loki-rules.yaml ];
                 assert
                   enabled.alertRunbookDirs == { pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks; };
@@ -4400,7 +4399,7 @@
                   };
                 in
                 # present when the keeper is enabled (and the stack is on) ...
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.prometheusRuleFiles == [ rulesFile ];
                 assert enabled.alertRunbookDirs == { pg-keep-awake = runbooks; };
                 # ... and absent otherwise
@@ -4514,7 +4513,7 @@
                   };
                 in
                 # present when the tool is enabled (and the stack is on) ...
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.prometheusRuleFiles == [ rulesFile ];
                 assert enabled.alertRunbookDirs == { pg-review = runbooks; };
                 # ... and absent otherwise
@@ -4783,7 +4782,6 @@
                   };
                   # Always registered: Grafana keeps a file-provisioned rule live after its
                   # rule file is dropped, so its uids need explicit deleteRules.
-                  deleteFile = ./packages/pg-connector/grafana/alerting/pg-connector-github-alerts-delete.yaml;
                   dashboardFile = ./packages/pg-connector/grafana/pg-connector-github.json;
                   alertingServiceNames = lib.mapAttrsToList (_: s: s.serviceName) (
                     lib.filterAttrs (_: s: s.errorAlert.enable) enabled.logSources
@@ -4802,17 +4800,17 @@
                 # (store_refused is an error-level line the dedicated Loki rule
                 # already pages).
                 assert !(lib.elem "pg-connector-github" alertingServiceNames);
-                # The Grafana deleteRules file is registered always (observability on); the native
+                # The native
                 # Prometheus and Loki rules and the runbooks appear only while the daemon is deployed.
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.prometheusRuleFiles == [ rulesFile ];
                 assert enabled.lokiRuleFiles == [ lokiFile ];
                 assert enabled.alertRunbookDirs == runbookDirs;
                 assert disabled.alertRuleFiles == [ ];
                 assert disabled.prometheusRuleFiles == [ ];
-                assert noUsers.alertRuleFiles == [ deleteFile ];
-                assert noDaemon.alertRuleFiles == [ deleteFile ];
-                assert otherUser.alertRuleFiles == [ deleteFile ];
+                assert noUsers.alertRuleFiles == [ ];
+                assert noDaemon.alertRuleFiles == [ ];
+                assert otherUser.alertRuleFiles == [ ];
                 assert
                   noUsers.prometheusRuleFiles == [ ]
                   && noUsers.lokiRuleFiles == [ ]
@@ -4982,11 +4980,9 @@
                   portTwo = evalDarwin true { alice = userWith { metrics.port = 49399; }; };
                   instanced = evalDarwin true { alice = userWith { instance = "two"; }; };
                   o = enabled.phillipgreenii.observability;
-                  grafana = ./packages/pg-claude-code-recorder/grafana;
                   alertingDir = ./packages/pg-claude-code-recorder/alerting;
                   rulesFile = alertingDir + "/rules.yaml";
                   lokiFile = alertingDir + "/loki-rules.yaml";
-                  deleteFile = grafana + "/alerting/alerts-delete.yaml";
                   failed = c: lib.filter (a: !a.assertion) c.assertions;
                   nothing =
                     c:
@@ -5008,17 +5004,17 @@
                   o.logSources.pg-claude-code-recorder.path
                   == "\${env:XDG_STATE_HOME}/pg-claude-code-recorder-launchd/launchd-stderr.log";
                 assert o.logSources.pg-claude-control.path == "/example/state/pg-claude-control/requests.jsonl";
-                # the Grafana delete file is always registered; the native rules and runbooks follow the daemon
-                assert o.alertRuleFiles == [ deleteFile ];
+                # the native rules and runbooks follow the daemon
+                assert o.alertRuleFiles == [ ];
                 assert o.prometheusRuleFiles == [ rulesFile ];
                 assert o.lokiRuleFiles == [ lokiFile ];
                 assert o.alertRunbookDirs == { pg-claude-code-recorder = alertingDir + "/runbooks"; };
                 assert lib.attrNames o.dashboardProviders == [ "pg-claude-code-recorder" ];
                 assert failed enabled == [ ];
-                # not deployed (no users, daemon off, unrelated user): only the delete file
-                assert noUsers.phillipgreenii.observability.alertRuleFiles == [ deleteFile ];
-                assert idle.phillipgreenii.observability.alertRuleFiles == [ deleteFile ];
-                assert otherUser.phillipgreenii.observability.alertRuleFiles == [ deleteFile ];
+                # not deployed (no users, daemon off, unrelated user): nothing is registered
+                assert noUsers.phillipgreenii.observability.alertRuleFiles == [ ];
+                assert idle.phillipgreenii.observability.alertRuleFiles == [ ];
+                assert otherUser.phillipgreenii.observability.alertRuleFiles == [ ];
                 assert noUsers.phillipgreenii.observability.prometheusRuleFiles == [ ];
                 assert idle.phillipgreenii.observability.lokiRuleFiles == [ ];
                 assert otherUser.phillipgreenii.observability.alertRunbookDirs == { };
@@ -5206,10 +5202,8 @@
                 assert lib.all (p: !(lib.hasInfix oldDir p)) paths;
                 assert lib.length (lib.unique paths) == 3;
                 # Gate: the rules appear only while the daemon is deployed;
-                # otherwise (stack on) the deleteRules file stands in, never both.
-                # The Grafana deleteRules file is registered always; the native rules and runbooks
-                # appear only while the daemon is deployed.
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                # otherwise nothing is registered.
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.prometheusRuleFiles == [ alertsFile ];
                 assert enabled.lokiRuleFiles == [ lokiFile ];
                 assert enabled.alertRunbookDirs == runbookDirs;
@@ -5217,10 +5211,10 @@
                 assert sized.prometheusRuleFiles == [ (jiraAlertRender.render 400) ];
                 assert sized.prometheusRuleFiles != enabled.prometheusRuleFiles;
                 assert !(builtins.tryEval (builtins.deepSeq conflicting.prometheusRuleFiles true)).success;
-                assert noUsers.alertRuleFiles == [ deleteFile ];
-                assert noDaemon.alertRuleFiles == [ deleteFile ];
-                assert githubOnly.alertRuleFiles == [ deleteFile ];
-                assert otherUser.alertRuleFiles == [ deleteFile ];
+                assert noUsers.alertRuleFiles == [ ];
+                assert noDaemon.alertRuleFiles == [ ];
+                assert githubOnly.alertRuleFiles == [ ];
+                assert otherUser.alertRuleFiles == [ ];
                 assert
                   noUsers.prometheusRuleFiles == [ ]
                   && noUsers.lokiRuleFiles == [ ]
@@ -5258,7 +5252,6 @@
                     configGo = ./packages/pg-connector/cmd/pg-connector-issue-jira/internal/config/defaults.go;
                     logsGo = ./packages/pg-connector/cmd/pg-connector-issue-jira/internal/logs/writer.go;
                     darwinDefault = ./darwin/default.nix;
-                    oldModule = ./darwin/modules/pg-connector-issue-jira/default.nix;
                   }
                   ''
                     fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -5344,10 +5337,9 @@
                       || fail "the sized render differs from the rule file in more than the size"
 
                     # darwin/default.nix imports the module, and still the old one;
-                    # the old module is not touched (it still registers its own file).
+                    # the old module is not touched.
                     grep -q '\./modules/pg-connector-issue-jira-daemon$' "$darwinDefault" || fail "darwin/default.nix does not import the module"
                     grep -q '\./modules/pg-connector-issue-jira$' "$darwinDefault" || fail "darwin/default.nix lost the old Jira module"
-                    grep -q 'issue-jira-alerts-delete.yaml' "$oldModule" || fail "the old module no longer registers its delete file"
                     touch $out
                   '';
 
@@ -5434,7 +5426,6 @@
                   disabled = evalDarwin false;
                   src = enabled.logSources.pg-connector-thread-slack;
                   alertsFile = ./packages/pg-connector/alerting/thread-slack/loki-rules.yaml;
-                  deleteFile = ./packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml;
                   runbookDirs = {
                     pg-connector = ./packages/pg-connector/alerting/runbooks;
                   };
@@ -5445,8 +5436,8 @@
                 assert src.serviceName == "pg-connector-thread-slack";
                 assert src.format == "jsonl";
                 assert src.errorAlert.enable == false;
-                # The Grafana deleteRules file is registered; the rules are native Loki ruler rules with runbooks.
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                # The rules are native Loki ruler rules with runbooks.
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.lokiRuleFiles == [ alertsFile ];
                 assert enabled.prometheusRuleFiles == [ ];
                 assert enabled.alertRunbookDirs == runbookDirs;
@@ -5601,7 +5592,6 @@
                   disabled = evalDarwin false;
                   src = enabled.logSources.pg-connector-issue-jira;
                   alertsFile = ./packages/pg-connector/alerting/issue-jira/loki-rules.yaml;
-                  deleteFile = ./packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml;
                   runbookDirs = {
                     pg-connector = ./packages/pg-connector/alerting/runbooks;
                   };
@@ -5612,8 +5602,8 @@
                 assert src.serviceName == "pg-connector-issue-jira";
                 assert src.format == "jsonl";
                 assert src.errorAlert.enable == false;
-                # The Grafana deleteRules file is registered; the rules are native Loki ruler rules with runbooks.
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                # The rules are native Loki ruler rules with runbooks.
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.lokiRuleFiles == [ alertsFile ];
                 assert enabled.prometheusRuleFiles == [ ];
                 assert enabled.alertRunbookDirs == runbookDirs;
@@ -5800,15 +5790,14 @@
                   disabled = evalDarwin false;
                   src = enabled.logSources.pg-connector-issue-beads;
                   alertsFile = ./packages/pg-connector/alerting/issue-beads/loki-rules.yaml;
-                  deleteFile = ./packages/pg-connector/grafana/alerting/issue-beads-alerts-delete.yaml;
                   runbookDirs = {
                     pg-connector = ./packages/pg-connector/alerting/runbooks;
                   };
                 in
                 assert disabled.logSources == { };
                 assert disabled.alertRuleFiles == [ ];
-                # The Grafana deleteRules file is registered; the rules are native Loki ruler rules with runbooks.
-                assert enabled.alertRuleFiles == [ deleteFile ];
+                # The rules are native Loki ruler rules with runbooks.
+                assert enabled.alertRuleFiles == [ ];
                 assert enabled.lokiRuleFiles == [ alertsFile ];
                 assert enabled.prometheusRuleFiles == [ ];
                 assert enabled.alertRunbookDirs == runbookDirs;
@@ -9769,8 +9758,8 @@
                 assert
                   obs.dashboardProviders.beads-exporter.dashboards
                   == [ ./packages/beads-exporter/grafana/beads.json ];
-                # Grafana keeps only the deleteRules file; the rules are native Prometheus rules with runbooks.
-                assert obs.alertRuleFiles == [ ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml ];
+                # The rules are native Prometheus rules with runbooks; no Grafana rule file is registered.
+                assert obs.alertRuleFiles == [ ];
                 assert obs.prometheusRuleFiles == [ ./packages/beads-exporter/alerting/rules.yaml ];
                 assert obs.alertRunbookDirs == { beads-exporter = ./packages/beads-exporter/alerting/runbooks; };
                 # Defaults of the option table.
@@ -11745,18 +11734,12 @@
                   darwinWithDaemon.phillipgreenii.system.launchdServices.userAgents.pg-router-daemon.serviceConfig.EnvironmentVariables.GOTOOLCHAIN
                   == "local";
                 assert darwinWithoutDaemon.phillipgreenii.system.launchdServices.userAgents == { };
-                # alertRuleFiles (pg2-02n5o): registered whenever obs.enable,
-                # independent of daemonEnable -- both darwinWithDaemon and
-                # darwinWithoutDaemon force obs.enable = true above, so both
-                # must carry the pg-router alerting file. Path literal here is
-                # relative to flake.nix's own location (repo root), which
-                # resolves to the same absolute path as
-                # darwin/modules/pg-router/default.nix's own
-                # ../../../packages/... spelling (relative to ITS location).
-                assert lib.elem ./packages/pg-router/grafana/alerting/alerts-delete.yaml
-                  darwinWithDaemon.phillipgreenii.observability.alertRuleFiles;
-                assert lib.elem ./packages/pg-router/grafana/alerting/alerts-delete.yaml
-                  darwinWithoutDaemon.phillipgreenii.observability.alertRuleFiles;
+                # The pg-router rules are registered whenever obs.enable, independent of daemonEnable --
+                # both darwinWithDaemon and darwinWithoutDaemon force obs.enable = true above. Path
+                # literals here are relative to flake.nix (repo root) and resolve to the same absolute
+                # paths as darwin/modules/pg-router/default.nix's own spelling.
+                assert darwinWithDaemon.phillipgreenii.observability.alertRuleFiles == [ ];
+                assert darwinWithoutDaemon.phillipgreenii.observability.alertRuleFiles == [ ];
                 assert lib.elem ./packages/pg-router/alerting/rules.yaml
                   darwinWithDaemon.phillipgreenii.observability.prometheusRuleFiles;
                 assert lib.elem ./packages/pg-router/alerting/rules.yaml
@@ -12600,8 +12583,7 @@
                                   type = lib.types.attrsOf lib.types.anything;
                                   default = { };
                                 };
-                                # The handler registers its Claude login Grafana delete file, the native
-                                # Loki rule and the router's runbooks.
+                                # The handler registers the native Loki rule and the router's runbooks.
                                 alertRuleFiles = lib.mkOption {
                                   type = lib.types.listOf lib.types.path;
                                   default = [ ];
@@ -16096,16 +16078,13 @@
                   !lib.hasInfix derivedRouterPath darwinRouterOverride.phillipgreenii.system.launchdServices.userAgents.pg-desk-serve.script;
                 # The alert rules: gated on this module's own cfg.enable (same gate as the
                 # LaunchAgent above), so absent when disabled and present once enabled. The native
-                # Prometheus rules and their runbooks are registered, and Grafana keeps only the
-                # delete-only file (it keeps a file-provisioned rule live after its file drops it).
+                # Prometheus rules and their runbooks are registered; no Grafana rule file is.
                 # Path literals here (relative to flake.nix at the repo root) resolve to the same
                 # absolute paths as darwin/modules/pg-desk-serve/default.nix's own
                 # ../../../packages/... spelling (relative to ITS location).
                 assert darwinDisabled.phillipgreenii.observability.alertRuleFiles == [ ];
                 assert darwinDisabled.phillipgreenii.observability.prometheusRuleFiles == [ ];
-                assert
-                  darwinEnabledNoSoak.phillipgreenii.observability.alertRuleFiles
-                  == [ ./packages/pg-desk/grafana/alerting/alerts-delete.yaml ];
+                assert darwinEnabledNoSoak.phillipgreenii.observability.alertRuleFiles == [ ];
                 assert
                   darwinEnabledNoSoak.phillipgreenii.observability.prometheusRuleFiles
                   == [ ./packages/pg-desk/alerting/rules.yaml ];

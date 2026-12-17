@@ -175,8 +175,7 @@ in
     (lib.mkIf (handlerEnabledByAnyUser && (obs.enable or false)) {
       #
       # The Claude Code login expired rule reads that log stream. It is a native Loki rule (its own file
-      # next to the router's Prometheus rules); Grafana keeps only the deleteRules file that removes the
-      # rule it provisioned before the port. The runbook key is the router's, set to the same path as in
+      # next to the router's Prometheus rules). The runbook key is the router's, set to the same path as in
       # darwin/modules/pg-router.
       phillipgreenii.observability = {
         logSources.pg-router-ccpool-handler-events = {
@@ -184,9 +183,6 @@ in
           format = "jsonl";
           errorAlert.enable = false;
         };
-        alertRuleFiles = [
-          ../../../packages/pg-router/grafana/alerting/claude-login-alerts-delete.yaml
-        ];
         lokiRuleFiles = [
           ../../../packages/pg-router/alerting/loki-rules.yaml
         ];

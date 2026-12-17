@@ -3,7 +3,7 @@
 # alert gains the rule_uid label and the rule's annotations, and a `wrapped:<uid>` query reads the rule's expr.
 #
 # The check renders the rules template at the DEFAULT tracked_set_alert_size, 55, for this file;
-# rule-tests-size-400/pg-conn-jira-tracked-over.test.yaml tests the same rule rendered at a second
+# tests-size-400/pg-conn-jira-tracked-over.test.yaml tests the same rule rendered at a second
 # size. The sum is over ALL classes, so several classes that
 # are each under the bar can together fire it. One gauge sample per 1m scrape; a firing alert
 # carries severity only (`sum` has no `by`).

@@ -129,6 +129,5 @@ runbook in `alerting/runbooks/` and promtool cases in `alerting/tests/`:
 - `pg-keep-awake-keeper-down-pa-monitor` (critical): pa-monitor reports the keeper not running for over 5 minutes.
 - `pg-keep-awake-held-on-low-battery` (critical): the assertion is held on battery at or below the release level.
 
-`darwin/modules/pg-keep-awake` registers the rule file and the runbooks. The Grafana rules they replace are
-removed by `grafana/alerting/alerts-delete.yaml`; the verbatim originals and their tests are kept in
-`alerting/grafana-baseline/pg-keep-awake/` at the repo root.
+`darwin/modules/pg-keep-awake` registers the rule file and the runbooks. The Grafana rules they replace were removed from
+this repo; `grafana/alerting/alerts-delete.yaml` lists their uids (no module registers it).

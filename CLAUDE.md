@@ -143,7 +143,7 @@ The second HM-scoped launchd agent (bead `pg2-t7me1.2`, ADR 0091): `home/program
 renders the daemon's configuration (validated at build time by `pg-task-focus config check`) and
 registers the agent through `phillipgreenii.programs.launchdServices.userAgents`, exactly as
 pa-monitor does, so the same stubbing rules apply (`test-pg-task-focus-hm-launchd`). The four
-observability registrations (`metricsTargets`, `logSources`, `alertRuleFiles`, `dashboardProviders`)
+observability registrations (`metricsTargets`, `logSources`, `dashboardProviders` and the rule options)
 are system-scope options, so they live in `darwin/modules/pg-task-focus`, which follows the HM flag
 across `home-manager.users` (`test-pg-task-focus-darwin-module`). The public URL's reverse-proxy
 registration belongs to the consuming flake (see `packages/pg-task-focus/README.md`).
@@ -196,14 +196,11 @@ The daemon's alert rules are native Prometheus and Loki ruler rules
 (`packages/pg-connector/alerting/github/rules.yaml` and `loki-rules.yaml`, runbooks in
 `packages/pg-connector/alerting/runbooks/`), registered by `darwin/modules/pg-connector-github` ONLY while some
 `home-manager.users.<u>` sets `github.enable`: the daemon-down rule alerts on a missing gauge, so registering it
-without a deployed daemon fires critical forever. The module registers
-`pg-connector-github-alerts-delete.yaml` (a `deleteRules:` file) always, because Grafana keeps a file-provisioned
-rule live after its rule file is dropped; the verbatim Grafana originals live in
-`alerting/grafana-baseline/pg-connector/`. The contract checks `alert-contract-c1` to `-c8` run the promtool cases
+without a deployed daemon fires critical forever. The module registers no Grafana rule file (`pg-connector-github-alerts-delete.yaml`, a `deleteRules:` file, stays in the package as the contract check evidence); the Grafana originals were removed from this repo. The contract checks `alert-contract-c1` to `-c8` run the promtool cases
 and the Loki fixtures. The
 log sources and dashboard follow `observability.enable` alone. Checks:
 `test-pg-connector-github-darwin-module`. The tenth rule, `pg-conn-github-unavailable-ratio` (bead `pg2-4pfrkm`, a Loki ratio rule over `events.jsonl` with a 5 percent bar and a 50-request floor), is
-tested by `check-loki-ratio-rule.sh` inside `test-pg-connector-github-alert-rules`; the retired legacy
+tested by the contract check `alert-contract-c8` over its Loki fixtures; the retired legacy
 `pg-conn-pr-github-*` rules were removed through a deleteRules file that Phase 6b has since deleted. A new rule is NOT
 escalated to a bead unless its uid is also registered with `pg-router-probe`
 (`docs/investigations/2026-10-19-pg-connector-github-daemon-down-alert.md`).
@@ -256,7 +253,7 @@ NOT replace them: it would label the client log with the daemon's name.
 (`pg-conn-jira-daemon-down`, `-query-stale`, `-consumer-stuck`, `-settle-holding`, `-tracked-over`, `-rows-no-kind`,
 `-store-aside`, `-auth-failing`, `-unavailable`, `-rate-limited`, `-below-floor`, `-auth-degraded`) with promtool tests under `alerting/jira-daemon/tests/`
 and Loki fixtures for the four Loki rules under `tests/loki/`. Its
-`pg-connector-issue-jira-daemon-alerts-delete.yaml` is a `deleteRules:` file for exactly those twelve uids, registered always. The rule file
+`pg-connector-issue-jira-daemon-alerts-delete.yaml` is a `deleteRules:` file for exactly those twelve uids, kept as contract check evidence and registered by no module. The rule file
 carries the daemon's default size (55) in `-tracked-over` (threshold, summary, description), and
 `packages/pg-connector/grafana/render-jira-alerts.nix` renders it for the daemon's `tracked_set_alert_size`, which the
 darwin module reads from `jira.settings` (default 55; two deployed users that disagree fail evaluation). The
@@ -316,10 +313,9 @@ per-user profile and runs `packages/pg-keep-awake/tests/test-pg-keep-awake-shim-
 removing a lease).
 
 The keeper's three alert rules are native Prometheus rules (`packages/pg-keep-awake/alerting/rules.yaml`, runbooks
-in `alerting/runbooks`, promtool cases in `alerting/tests`; the verbatim Grafana originals are in
-`alerting/grafana-baseline/pg-keep-awake/`). `darwin/modules/pg-keep-awake` registers ONLY the alert options
-(`prometheusRuleFiles`, `alertRunbookDirs.pg-keep-awake` and the delete-only Grafana file
-`grafana/alerting/alerts-delete.yaml` in `alertRuleFiles`), gated on
+in `alerting/runbooks`, promtool cases in `alerting/tests`; the Grafana originals were removed from this repo). `darwin/modules/pg-keep-awake` registers ONLY the alert options
+(`prometheusRuleFiles` and `alertRunbookDirs.pg-keep-awake`; the delete-only Grafana file
+`grafana/alerting/alerts-delete.yaml` is no longer registered), gated on
 `observability.enable` and on some `home-manager.users.<u>` enabling the keeper. There is no
 `metricsTargets` (the keeper pushes OTel and listens on no port), no `logSources` (no jsonl event
 log) and no `dashboardProviders` (none designed). Check: `test-pg-keep-awake-darwin-module`.
@@ -482,10 +478,9 @@ errors rule, a native Loki rule (`alerting/loki-rules.yaml`, runbook in `alertin
 ### pg-repo-runner alerts and dashboard
 
 `darwin/modules/pg-repo-runner` registers the native Prometheus rules `packages/pg-repo-runner/alerting/rules.yaml` (six rules over
-the runner's `pg_repo_runner_*` gauges), their runbooks (`alerting/runbooks`, key `pg-repo-runner`), the Grafana delete file
-`packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml` and the dashboard `packages/pg-repo-runner/grafana/pg-repo-runner.json`
-(folder "Host"), gated on `observability.enable` and some `home-manager.users.<u>` enabling `pg-repo-runner`. The verbatim Grafana
-originals are in `alerting/grafana-baseline/pg-repo-runner/`. Checks: the alert contract checks `alert-contract-c1` to `-c8` (promtool
+the runner's `pg_repo_runner_*` gauges), their runbooks (`alerting/runbooks`, key `pg-repo-runner`) and the dashboard `packages/pg-repo-runner/grafana/pg-repo-runner.json`
+(folder "Host"), gated on `observability.enable` and some `home-manager.users.<u>` enabling `pg-repo-runner`. The Grafana
+originals were removed from this repo. Checks: the alert contract checks `alert-contract-c1` to `-c8` (promtool
 cases in `alerting/tests/`) and `test-grafana-dashboards-lint`. Each rule uid
 MUST also be registered with `pg-router-probe` in the deployment repo (see its "Probe Registration" section), or it
 never escalates to a bead.
@@ -494,10 +489,10 @@ never escalates to a bead.
 
 The router's forty-one Prometheus rules (`packages/pg-router/alerting/rules.yaml`) and its one Loki rule, the Claude Code login
 rule (`alerting/loki-rules.yaml`), are native rules with a runbook each (`alerting/runbooks`, key `pg-router`) and promtool
-cases and Loki fixtures in `alerting/tests`. `darwin/modules/pg-router` registers the Prometheus rules, the runbooks and the Grafana
-delete file `grafana/alerting/alerts-delete.yaml` on `observability.enable`; `darwin/modules/pg-router-ccpool-handler` registers the
-Loki rule, the same runbook directory and `grafana/alerting/claude-login-alerts-delete.yaml`. The verbatim Grafana originals and their
-tests are in `alerting/grafana-baseline/pg-router/`. The two data files the tests and the deployment read,
+cases and Loki fixtures in `alerting/tests`. `darwin/modules/pg-router` registers the Prometheus rules, the runbooks
+on `observability.enable`; `darwin/modules/pg-router-ccpool-handler` registers the
+Loki rule and the same runbook directory. The Grafana delete files `grafana/alerting/alerts-delete.yaml` and `grafana/alerting/claude-login-alerts-delete.yaml` are registered by no module. The Grafana originals and their
+tests were removed from this repo. The two data files the tests and the deployment read,
 `queue-stalled-exempt-roles.json` and `listener-oldest-pending-overrides.json`, sit in `packages/pg-router/alerting/`. The Go tests in
 `internal/alertrules` read the rule file through `packages/alert-rules`. Checks: `alert-contract-c1` to `-c8`, `alert-host-sleep` and
 `pg-router-go-tests`. Each uid MUST also be registered with `pg-router-probe` in the deployment repo. `pg-router-source-frontier-age` watches a cursor-feed lane held by deferred acknowledgement (bar 43200 s, half the default `ack_hold_limit`); the two `consumer-stuck` rules of pg-connector exclude consumers named `pg-router-settle-*` (the same way as `pg-desk-freshness-*`), so a deployment MUST give the settle consumers of such queries that name prefix.

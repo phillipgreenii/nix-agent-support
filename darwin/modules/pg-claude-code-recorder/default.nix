@@ -36,9 +36,8 @@ let
     first.controlStateDir or "\${env:XDG_STATE_HOME}/pg-claude-control"
   }/requests.jsonl";
 
-  # The Grafana delete file, the dashboard and the native rule directory (alerting/: rules.yaml,
-  # loki-rules.yaml, runbooks/). The rules are native Prometheus and Loki rules; Grafana keeps only the
-  # deleteRules file that removes the rules it provisioned before.
+  # The dashboard directory and the native rule directory (alerting/: rules.yaml, loki-rules.yaml,
+  # runbooks/). The rules are native Prometheus and Loki rules.
   grafanaDir = ../../../packages/pg-claude-code-recorder/grafana;
   alertingDir = ../../../packages/pg-claude-code-recorder/alerting;
 in
@@ -79,9 +78,7 @@ in
       };
 
       # The native rules (Prometheus and Loki ruler) and their runbooks follow the daemon: the
-      # daemon-down rule would fire forever without it. The Grafana deleteRules file is registered
-      # always, so Grafana drops the rules it provisioned before the port.
-      alertRuleFiles = [ (grafanaDir + "/alerting/alerts-delete.yaml") ];
+      # daemon-down rule would fire forever without it.
       prometheusRuleFiles = lib.mkIf daemonDeployed [ (alertingDir + "/rules.yaml") ];
       lokiRuleFiles = lib.mkIf daemonDeployed [ (alertingDir + "/loki-rules.yaml") ];
       alertRunbookDirs = lib.mkIf daemonDeployed { pg-claude-code-recorder = alertingDir + "/runbooks"; };

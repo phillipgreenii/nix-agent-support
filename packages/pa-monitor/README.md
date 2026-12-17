@@ -418,9 +418,8 @@ only warns on the first upgrade — restart it once manually; every later upgrad
 
 All pa-monitor alert rules (authentication failure, daemon connection lost, stale scan and the 5h and
 weekly usage limits) are native Prometheus rules in `alerting/rules.yaml` with runbooks in
-`alerting/runbooks/` and promtool tests in `alerting/tests/`. Their former Grafana definitions are kept
-verbatim, unregistered, in `alerting/grafana-baseline/pa-monitor/` at the repository root, and
-`grafana/alerting/alerts-delete.yaml` removes the rules Grafana provisioned before the port.
+`alerting/runbooks/` and promtool tests in `alerting/tests/`. Their former Grafana definitions were removed from this repository;
+`grafana/alerting/alerts-delete.yaml` lists the rules Grafana provisioned before the port (no module registers it).
 
 A Grafana dashboard ships at `grafana/pa-monitor-overview.json` and is registered via
 `phillipgreenii.observability.dashboardProviders.pa-monitor` when observability is enabled.

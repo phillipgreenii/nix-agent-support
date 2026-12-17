@@ -1,6 +1,5 @@
 # pg-router alert rule evaluated by the Loki ruler (log events, not metrics): the Claude Code login expired
-# rule over the ccpool handler's JSONL event log. Ported from the Grafana rule kept verbatim in
-# ../../../alerting/grafana-baseline/pg-router/rules/claude-login-alerts.yaml, with the same rule_uid,
+# rule over the ccpool handler's JSONL event log. Ported from the Grafana rule removed from this repo, with the same rule_uid,
 # severity, `for`, `keep_firing_for` and one-minute group interval. The expr folds the Grafana reduce and
 # threshold steps into the one comparison it already carried. The fixtures in tests/loki/ are the Grafana
 # ones (login-expired is the positive fixture, other-signatures the negative one), byte-identical; the

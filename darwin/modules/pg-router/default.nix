@@ -111,8 +111,7 @@ assert lib.assertMsg (exitTimeOutSeconds <= 60)
   config = lib.mkMerge [
     (lib.mkIf (obs.enable or false) {
       # Liveness/queue/failure-rate alert rules for the pg_router_* metric catalog. They are native
-      # Prometheus rules (see the rule file's own header for the derivations); Grafana keeps only the
-      # deleteRules file that removes the rules it provisioned before the port. Registered on `obs.enable`
+      # Prometheus rules (see the rule file's own header for the derivations). Registered on `obs.enable`
       # alone rather than `daemonEnabledByAnyUser` (mirrors darwin/modules/pa-monitor/default.nix): the
       # rules simply see no data on a machine without the daemon.
       phillipgreenii.observability = {
@@ -120,9 +119,6 @@ assert lib.assertMsg (exitTimeOutSeconds <= 60)
           serviceName = "pg-router-events";
           path = "\${env:XDG_STATE_HOME}/pg-router/events.jsonl";
         };
-        alertRuleFiles = [
-          ../../../packages/pg-router/grafana/alerting/alerts-delete.yaml
-        ];
         prometheusRuleFiles = [
           ../../../packages/pg-router/alerting/rules.yaml
         ];

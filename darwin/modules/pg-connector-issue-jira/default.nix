@@ -61,9 +61,6 @@ in
     # header). Surfaces in the SwiftBar menu through pg-connector-alert-grafana
     # with no menubar change (it lists every firing Grafana alert).
     phillipgreenii.observability = {
-      alertRuleFiles = [
-        ../../../packages/pg-connector/grafana/alerting/issue-jira-alerts-delete.yaml
-      ];
       lokiRuleFiles = [
         ../../../packages/pg-connector/alerting/issue-jira/loki-rules.yaml
       ];

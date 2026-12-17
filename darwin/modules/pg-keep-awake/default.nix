@@ -31,10 +31,9 @@ in
   # The rule group's folder "Host" is created by alerting provisioning
   # BY TITLE (never pin a folderUid: Grafana ignores it, grafana/grafana#125079).
   config = lib.mkIf gate {
-    # The rules are native Prometheus rules; Grafana keeps only the deleteRules file that removes the
-    # rules it provisioned before the port.
+    # The rules are native Prometheus rules; the Grafana deleteRules file stays in the package as
+    # the contract check evidence and no module registers it.
     phillipgreenii.observability = {
-      alertRuleFiles = [ ../../../packages/pg-keep-awake/grafana/alerting/alerts-delete.yaml ];
       prometheusRuleFiles = [ ../../../packages/pg-keep-awake/alerting/rules.yaml ];
       alertRunbookDirs.pg-keep-awake = ../../../packages/pg-keep-awake/alerting/runbooks;
     };

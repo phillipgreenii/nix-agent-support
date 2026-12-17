@@ -20,11 +20,9 @@ in
 {
   # Only the alert options are registered: the tool PUSHES OTLP gauges (metrics.catalog) and listens
   # on no port, so there is nothing to scrape, writes no event log for a log source, and has no
-  # dashboard. The rules are native Prometheus rules; Grafana keeps only the deleteRules file that
-  # removes the rules it provisioned before the port.
+  # dashboard. The rules are native Prometheus rules.
   config = lib.mkIf gate {
     phillipgreenii.observability = {
-      alertRuleFiles = [ ../../../packages/pg-review/grafana/alerting/alerts-delete.yaml ];
       prometheusRuleFiles = [ ../../../packages/pg-review/alerting/rules.yaml ];
       alertRunbookDirs.pg-review = ../../../packages/pg-review/alerting/runbooks;
     };

@@ -2,7 +2,7 @@
 # (events-YYYY-MM-DD.jsonl under XDG_STATE_HOME/pg-origin-guard, shipped by the logSources entry of
 # darwin/modules/pg-origin-guard, service_name pg-origin-guard).
 #
-# Ported from the Grafana rule kept verbatim in ../../../alerting/grafana-baseline/pg-origin-guard/rules/,
+# Ported from the Grafana rule removed from this repo,
 # with the same rule_uid, severity, `for` and one-minute group interval. The Grafana query ended in
 # `< bool 1` with a `gt 0` threshold; the native expression is the same comparison as a filter
 # (`< 1`), so a realm whose last guard_state event in the past 2 hours has available=0 is the only

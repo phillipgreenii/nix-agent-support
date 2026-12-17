@@ -8,7 +8,7 @@
 #   pg-review-runs-failing       pg_review_consecutive_failed_runs is 3 or more for one schedule, for 30m
 #   pg-review-window-unfiled     pg_review_unfiled_window_fraction is above 0.125 for one schedule, for 30m
 #
-# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-review/, with the
+# Ported from the Grafana rules removed from this repo, with the
 # same rule_uid, severity, `for`, `keep_firing_for` and one-minute group interval (the contract checks C2
 # and C7 compare them). Each expr is the Grafana query wrapped with its threshold:
 # `(<query>) <op> <threshold>`. All four rules had noDataState OK, so an empty result stays quiet and no

@@ -1,5 +1,4 @@
-# pa-monitor alert rules (Prometheus rule file), ported from the Grafana rules kept verbatim in
-# ../../../alerting/grafana-baseline/pa-monitor/ with the same rule_uid, severity, labels, `for`,
+# pa-monitor alert rules (Prometheus rule file), ported from the Grafana rules removed from this repo with the same rule_uid, severity, labels, `for`,
 # `keep_firing_for` and one-minute group interval (the contract checks C2 and C7 compare them).
 # Each expr is the Grafana query wrapped with its threshold: `(<query>) <op> <threshold>`.
 #

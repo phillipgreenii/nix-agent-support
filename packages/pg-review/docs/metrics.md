@@ -83,9 +83,8 @@ plain `job run` does not).
 ## Alerts
 
 `alerting/rules.yaml` holds four warnings as native Prometheus rules (runbooks in `alerting/runbooks/`,
-promtool cases in `alerting/tests/`, run by the contract check `alert-contract-c8`; the verbatim Grafana
-originals are in `alerting/grafana-baseline/pg-review/` at the repo root, and `grafana/alerting/alerts-delete.yaml`
-removes the provisioned Grafana rules).
+promtool cases in `alerting/tests/`, run by the contract check `alert-contract-c8`; the Grafana originals
+were removed from this repo, and `grafana/alerting/alerts-delete.yaml` is the deleteRules file for the provisioned Grafana rules).
 
 | Uid                           | Fires when                                                                       | For |
 | ----------------------------- | -------------------------------------------------------------------------------- | --- |

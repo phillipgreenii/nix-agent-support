@@ -1,6 +1,5 @@
 # pg-claude-code-recorder alert rules evaluated by the Loki ruler (log events, not metrics): the two
-# rules of the recorder that read the daemon's JSONL log. Ported from the Grafana rules kept verbatim in
-# ../../../alerting/grafana-baseline/pg-claude-code-recorder/, with the same rule_uid, severity, `for`
+# rules of the recorder that read the daemon's JSONL log. Ported from the Grafana rules removed from this repo, with the same rule_uid, severity, `for`
 # and one-minute group interval. Each expr folds the Grafana reduce and threshold steps into one
 # comparison. The fixtures in tests/loki/ are the Grafana ones, byte-identical; the contract check C8
 # runs them through `alert-contract-check log-rules`.

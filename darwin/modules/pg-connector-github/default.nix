@@ -96,11 +96,7 @@ in
 
       # The daemon's rules are native: Prometheus rules over its own metrics and two Loki ruler rules
       # over its logs (store-aside, and unavailable-ratio over daemon.log.jsonl), with their runbooks.
-      # They follow the daemon (daemon-down would fire forever without it). Grafana keeps only the
-      # deleteRules file, registered always, so it drops the rules it provisioned before the port.
-      alertRuleFiles = [
-        ../../../packages/pg-connector/grafana/alerting/pg-connector-github-alerts-delete.yaml
-      ];
+      # They follow the daemon (daemon-down would fire forever without it).
       prometheusRuleFiles = lib.mkIf daemonDeployed [
         ../../../packages/pg-connector/alerting/github/rules.yaml
       ];

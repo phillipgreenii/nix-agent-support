@@ -1,5 +1,4 @@
-# Grafana deleteRules for the pg-claude-code-recorder alert rules, registered in alertRuleFiles by
-# darwin/modules/pg-claude-code-recorder on every machine (whether or not the daemon is deployed).
+# Grafana deleteRules for the pg-claude-code-recorder alert rules. No module registers this file; it stays as the contract check C6 evidence.
 #
 # The rules now live as native Prometheus and Loki rules (../../alerting/rules.yaml and loki-rules.yaml),
 # so Grafana must stop evaluating the old ones: Grafana's file provisioner only adds and updates rules

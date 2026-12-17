@@ -7,15 +7,14 @@
 #
 # Two groups of uids:
 #   - the 27 rules ported to native Prometheus rules (packages/pg-desk/alerting/rules.yaml), which keep
-#     their uid as rule_uid; the verbatim Grafana originals live only in
-#     alerting/grafana-baseline/pg-desk/ and are never registered;
+#     their uid as rule_uid; the Grafana originals were removed from this repo;
 #   - the five retired rules: the four sync_error rules (the sync-failure-rate rule, the exhausted-rows
 #     rule, the retrying-rows rule and the oldest-unreconciled-anchor age rule, which read legacy
 #     sync_error metrics that the schema-2 cutover left without a source column) and the work-item lookup
 #     ceiling rule pg-desk-pr-lookup-ceiling (it read the lane record's lookup_ceiling, which no longer
 #     exists).
 #
-# darwin/modules/pg-desk-serve registers THIS file in alertRuleFiles, always. The ported uids are the
+# No module registers this file; it stays as the contract check C6 evidence. The ported uids are the
 # rule_uid of every rule of the native file; the contract check C6 requires a delete entry for each.
 # The kept pg-desk-sync-stale rule is a native rule, not a retired one. Keep the entries for as long as
 # any Grafana database may still hold the rules; they are harmless once the rules are gone.

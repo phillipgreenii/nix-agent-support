@@ -56,9 +56,7 @@ The 27 pg-desk alert rules are native Prometheus rules in `alerting/rules.yaml`,
 - Tests: `alerting/tests/<uid>.test.yaml` are `promtool` unit tests run against the real rule file by the
   contract check `alert-contract-c8` (build `nix build --no-link .#checks.<system>.alert-contract-c8`). The
   Go models in `internal/alertrules` pin the expression text of the outcome rules.
-- Grafana: the original rules and their tests are kept verbatim, unregistered, in
-  `alerting/grafana-baseline/pg-desk/` (repo root), which the contract check C7 compares the native rules
-  with. `grafana/alerting/alerts-delete.yaml` is the only Grafana file registered: its `deleteRules`
-  entries remove the rules Grafana provisioned before the port (the 27 ported uids and the five retired
-  ones).
+- Grafana: the original rules and their tests were removed from this repo. `grafana/alerting/alerts-delete.yaml`
+  is the only Grafana file left, and no module registers it: its `deleteRules` entries list the rules Grafana
+  provisioned before the port (the 27 ported uids and the five retired ones), as evidence for the contract check C6.
 - `alerting/port-record.json` (repo root) lists the ported uids.

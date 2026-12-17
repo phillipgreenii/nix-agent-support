@@ -108,11 +108,7 @@ in
       # The daemon's rules are native: Prometheus rules over its own metrics (the tracked-over
       # threshold rendered for the configured size) and four Loki ruler rules over its logs, with their
       # runbooks. They follow the daemon (daemon-down would fire forever without it). The old
-      # backend's rules are registered by its own module. Grafana keeps only the deleteRules file,
-      # registered always, so it drops the rules it provisioned before the port.
-      alertRuleFiles = [
-        ../../../packages/pg-connector/grafana/alerting/pg-connector-issue-jira-daemon-alerts-delete.yaml
-      ];
+      # backend's rules are registered by its own module.
       prometheusRuleFiles = lib.mkIf daemonDeployed [ (alertRender.render trackedSetAlertSize) ];
       lokiRuleFiles = lib.mkIf daemonDeployed [
         ../../../packages/pg-connector/alerting/jira-daemon/loki-rules.yaml

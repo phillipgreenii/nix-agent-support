@@ -11,7 +11,7 @@ evaluation_interval: 1m
 # The awake gate is Prometheus's own self-scrape: up{job="prometheus"} must have at least 8 samples in
 # the last 5m (10 at the 30s scrape interval). Every case below carries a dense self-scrape unless it
 # says otherwise; the sleep and DarkWake cases are at the end. The expression is never empty (a gap or a
-# missing series reads 0 or 1), so noDataState does not apply; check-alert-structure.sh pins the field.
+# missing series reads 0 or 1), so noDataState does not apply; the contract checks C1 to C8 cover the rest.
 tests:
   - name: up of 0 held past the 2m for fires critical (severity only, min() has no by)
     interval: 30s

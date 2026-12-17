@@ -1,9 +1,9 @@
 # pg-router alert rules (Prometheus rule file) over the router's own `pg_router_*` metrics and the
 # `ccpool_*` gauges it reads (packages/pg-router/internal/metrics/metrics.go is the metric source).
 #
-# Ported from the Grafana rules kept verbatim in ../../../alerting/grafana-baseline/pg-router/rules/alerts.yaml,
-# whose per-rule comments hold the derivations (windows, thresholds, awake gates, operator rulings) and are
-# the long-form record of why each expression looks as it does. Every rule keeps its Grafana uid as
+# Ported from the Grafana rules, which were removed from this repo (their per-rule comments, in git
+# history, hold the derivations: windows, thresholds, awake gates, operator rulings, and are
+# the long-form record of why each expression looks as it does). Every rule keeps its Grafana uid as
 # `rule_uid` and as `alert:`, with the same severity, optional `escalation` label, `for`,
 # `keep_firing_for`, sleep_class (copied from the Grafana rule) and one-minute group interval (the contract
 # checks C2 and C7 compare them). Each expr is the Grafana query wrapped with its threshold:

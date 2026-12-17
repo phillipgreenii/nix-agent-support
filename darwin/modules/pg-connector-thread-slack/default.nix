@@ -59,9 +59,6 @@ in
     # pg-connector-alert-grafana with no menubar change (it lists every firing
     # Grafana alert).
     phillipgreenii.observability = {
-      alertRuleFiles = [
-        ../../../packages/pg-connector/grafana/alerting/thread-slack-alerts-delete.yaml
-      ];
       lokiRuleFiles = [
         ../../../packages/pg-connector/alerting/thread-slack/loki-rules.yaml
       ];

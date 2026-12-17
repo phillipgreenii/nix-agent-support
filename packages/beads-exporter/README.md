@@ -397,9 +397,8 @@ running.
   for 30 minutes, so about 30 minutes after the first pass that sees a claim whose `updated_at` is
   older than `staleClaimHours`. Both keep their old Grafana uid as `rule_uid`, carry
   `sleep_class: persistent` with `keep_firing_for: 15m`, and have a runbook under
-  `alerting/runbooks/`. Promtool cases are in `alerting/tests/`. The verbatim Grafana originals are
-  in `alerting/grafana-baseline/beads-exporter/` at the repo root, and
-  `grafana/alerting/alerts-delete.yaml` removes the rules Grafana provisioned before the port.
+  `alerting/runbooks/`. Promtool cases are in `alerting/tests/`. The Grafana originals were
+  removed from this repo, and `grafana/alerting/alerts-delete.yaml` lists the rules Grafana provisioned before the port (no module registers it).
 - Alert-rule `rule_uid` limit: at most 40 characters and unique across all registered rule files
   (checked by the alert contract checks).
 - Checks: `test-beads-exporter-dashboard` (a `jq` lint against `metrics.txt` plus mutant

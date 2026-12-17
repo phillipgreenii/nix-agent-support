@@ -280,21 +280,14 @@ in
         # gate for its own rule registration.
         prometheusRuleFiles = [ ../../../packages/pg-desk/alerting/rules.yaml ];
         alertRunbookDirs.pg-desk = ../../../packages/pg-desk/alerting/runbooks;
-        # deleteRules-only file: the 27 ported rules and the five retired ones (the four sync_error rules and
-        # the lookup ceiling rule). Grafana keeps a file-provisioned rule live after its file drops it, so the
-        # entries stay until no Grafana database can hold the rules.
-        alertRuleFiles = [
-          ../../../packages/pg-desk/grafana/alerting/alerts-delete.yaml
-        ];
 
         # pg2-fdtvv: `path` MUST be set explicitly -- serve.log is a plain-text
         # slog.NewTextHandler stream (packages/pg-desk/cmd/pg-desk/serve.go), not
         # the ADR 0038 JSONL contract the option's own default glob assumes, and
         # it lives under ~/Library/Logs, not ${env:XDG_STATE_HOME}/pg-desk-serve/.
         # Set unconditionally on cfg.enable (no separate obs.enable gate), same
-        # convention as this module's own alertRuleFiles entry just above --
-        # both are "safe to set when observability is disabled" per the option's
-        # own doc.
+        # convention as this module's other observability entries -- safe to set when
+        # observability is disabled per the option's own doc.
         logSources.pg-desk-serve = {
           path = pgDeskServeLogPath;
           format = "raw";
