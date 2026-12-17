@@ -45,6 +45,8 @@ func TestPgGwmInterpretation(t *testing.T) {
 		"pg-gwm renew lease-id-1",
 		"pg-gwm release --name x",
 		"pg-gwm release lease-id-1 --json",
+		"pg-gwm release --name x --remove-landed-branch",
+		"pg-gwm release --name x --keep-landed-branch",
 		"pg-gwm expire --name x",
 		// modeled with a mutate effect (asserted below)
 		"pg-gwm preserved prune",

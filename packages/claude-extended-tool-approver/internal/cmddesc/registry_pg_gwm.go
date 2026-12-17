@@ -13,7 +13,7 @@ package cmddesc
 //	read-only     list (incl. --include-unmanaged), info, preserved list,
 //	              config check, reap --dry-run, completion, version. They only
 //	              read the lease database and git state.
-//	lease-class   lease, renew, release, expire. They create, extend or end a
+//	lease-class   lease, renew, release (incl. --remove-landed-branch), expire. They create, extend or end a
 //	              lease on a worktree under pg-gwm's own configured worktree
 //	              root; the tool bounds the count and refuses dirty or
 //	              branch-in-use worktrees itself. No implicit effect is stated
@@ -81,6 +81,14 @@ var pgGwmSchema = func() CommandSchema {
 	}
 	renew := map[string]FlagSpec{"--name": literal1, "--ttl": literal1, "--metadata": literal1}
 	byName := map[string]FlagSpec{"--name": literal1}
+	// release also takes --remove-landed-branch / --keep-landed-branch (usage text,
+	// 2026-12-15). Both are lease-class and inert: --remove-landed-branch deletes the
+	// leased branch only when it is landed (an ancestor of the primary branch or
+	// patch-equivalent to it), by compare-and-swap on the checked tip, and keeps any
+	// other branch, so no unlanded work is lost; --keep-landed-branch is the default.
+	release := map[string]FlagSpec{
+		"--name": literal1, "--remove-landed-branch": inert, "--keep-landed-branch": inert,
+	}
 	info := map[string]FlagSpec{
 		"--path": literal1, "--id": literal1, "--lease-id": literal1, "--name": literal1,
 	}
@@ -95,7 +103,7 @@ var pgGwmSchema = func() CommandSchema {
 			// lease-class
 			"lease":   pgGwmVerb("lease", pgGwmFlags(true, lease), oneID),
 			"renew":   pgGwmVerb("renew", pgGwmFlags(true, renew), oneID),
-			"release": pgGwmVerb("release", pgGwmFlags(false, byName), oneID),
+			"release": pgGwmVerb("release", pgGwmFlags(false, release), oneID),
 			"expire":  pgGwmVerb("expire", pgGwmFlags(false, byName), oneID),
 			// read-only
 			"info": pgGwmVerb("info", pgGwmFlags(true, info), oneID),

@@ -1350,6 +1350,18 @@
               "source": "packages/pg-gwm/cmd/pg-gwm/flags.go:44 commonFlags.register: fs.BoolVar(&c.json, \"json\") alias for --format=json"
             }
           },
+          "--keep-landed-branch": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+            }
+          },
           "--name": {
             "arity": "one",
             "operand": {
@@ -1360,6 +1372,18 @@
             },
             "citation": {
               "source": "packages/pg-gwm/cmd/pg-gwm/renew.go:37 fs.StringVar(&name, \"name\") name of the lease"
+            }
+          },
+          "--remove-landed-branch": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
             }
           },
           "--repo": {
