@@ -240,12 +240,12 @@ tool; see `flake.nix` around the `registryFile` definitions and
 **Readers and discovery.** Every reader resolves `PG_ATTENTION_ACTIONS_FILE` if set, else
 `${XDG_CONFIG_HOME:-$HOME/.config}/pg-attention-actions/actions.json`.
 
-| Reader                                                                                | Use                                                                                     |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Attention aggregator (pg-connector)                                                   | Resolves `match_key` and `action_ids` into wire offers; reads rules and registry        |
-| lat-menubar helper (`nix-ziprecruiter` `modules/local-alert-triage/lat-menubar/`)     | Resolves an action id to argv at press time; reads the registry only                    |
-| Agents                                                                                | Resolve an id the same way, then still submit the argv through CETA (section 5)         |
-| CETA consistency check (`packages/claude-extended-tool-approver`; build or test time) | Reads the rendered file from the nix store (the module's `.source`), never from `$HOME` |
+| Reader                                                                                           | Use                                                                                     |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Attention aggregator (pg-connector)                                                              | Resolves `match_key` and `action_ids` into wire offers; reads rules and registry        |
+| lat-menubar helper (the private work-deployment repo, `modules/local-alert-triage/lat-menubar/`) | Resolves an action id to argv at press time; reads the registry only                    |
+| Agents                                                                                           | Resolve an id the same way, then still submit the argv through CETA (section 5)         |
+| CETA consistency check (`packages/claude-extended-tool-approver`; build or test time)            | Reads the rendered file from the nix store (the module's `.source`), never from `$HOME` |
 
 The helper and agents SHOULD use a shared library (section 7) so there is one loader.
 
