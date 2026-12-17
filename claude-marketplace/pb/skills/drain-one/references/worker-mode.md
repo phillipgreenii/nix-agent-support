@@ -17,6 +17,10 @@ A headless session has no later resumption: ending the turn ends the session, an
 
 NO path may leave the bead `open`, unclaimed and ready, because the router would re-offer it within a minute. A container hit takes `pb:drain-stuck`'s CONTAINER PARK entry. A pinned lander (the pinned-session check in `land-pinned.md`) takes `pb:drain-stuck`'s ESCALATE exit: the bead is left labeled `escalated` (never `human`), which every drain queue excludes, with the claim released in the same update.
 
+## Without the support-request helper
+
+When `support-request` is not on the session's `PATH`, apply `SR-8` (the `beads-lifecycle` skill's `references/support-requests.md`) before you claim, and end without claiming; a router worker remembers nothing between dispatches. Add each id released under it to the claim step's `--skip` list.
+
 ## Tracker section
 
 A per-tracker addendum from the caller giving the isolation, the work branch, the worktree (`WT`) and the push and draft-PR authority. With one, push and draft-PR authority come ONLY from it (pass it to `pb drain brief --role lander --push-authority`), and where it grants none the drain does not push (a drain-policy default, not a U-5 prohibition): ESCALATE the bead through `pb:drain-stuck` instead of landing it.

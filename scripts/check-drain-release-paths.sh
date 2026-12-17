@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# check-drain-release-paths.sh: every line that releases a claim (`--assignee ""`)
+# check-drain-release-paths.sh: every line that releases a claim (`--assignee ""` or a
+# `support-request release` line)
 # in the drain artifacts MUST be preceded, within 3 lines, by a release-site marker
 #
-#   <!-- release-site: pre-isolation|commented|stuck-exit|summary -->
+#   <!-- release-site: pre-isolation|commented|stuck-exit|summary|request-release -->
 #
 # (a marker at the end of the preceding line counts; a fenced release line measures
 # the window from the opening fence, and a marker MUST sit OUTSIDE every fence, because
@@ -79,7 +80,7 @@ for f in "${scan[@]}"; do
         bad "$rel:$lno: 'leave it parked' near a release without naming a section or file"
       fi
     fi
-    [[ $line == *'--assignee ""'* ]] || continue
+    [[ $line == *'--assignee ""'* || $line == *"support-request release"* ]] || continue
     [[ $line == *"release-site:"* ]] && continue
     sites=$((sites + 1))
     anchor=$lno
@@ -123,6 +124,10 @@ for f in "${scan[@]}"; do
     summary)
       [[ $heading_text == *Outcomes* ]] ||
         bad "$rel:$lno: 'summary' is allowed only in an Outcomes section"
+      ;;
+    request-release)
+      [[ $line == *"support-request release"* ]] ||
+        bad "$rel:$lno: 'request-release' site that is not a support-request release line"
       ;;
     *) bad "$rel:$lno: unknown release-site kind '$kind'" ;;
     esac

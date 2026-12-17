@@ -17,13 +17,13 @@ setup() {
   chmod -R u+w "$MUT"
 }
 
-@test "the real tree: all nine release sites carry a valid marker" {
+@test "the real tree: all ten release sites carry a valid marker" {
   DRP_ROOT="$REPO" run bash "$SCRIPT"
   [ "$status" -eq 0 ]
-  [[ "$output" == "ok: 9 release sites"* ]]
+  [[ "$output" == "ok: 10 release sites"* ]]
 }
 
-@test "the markers number exactly nine and exist only in the three drain paths" {
+@test "the markers number exactly ten and exist only in the three drain paths" {
   run grep -rc 'release-site:' "$REPO/claude-marketplace" --include='*.md'
   total=0
   while IFS=: read -r f c; do
@@ -33,7 +33,7 @@ setup() {
       *) echo "unexpected marker in $f" >&2; return 1 ;;
     esac
   done <<<"$output"
-  [ "$total" -eq 9 ]
+  [ "$total" -eq 10 ]
 }
 
 @test "mutant: a marker removed from a stuck-exit site fails naming the file" {
@@ -89,4 +89,28 @@ setup() {
   mkdir -p "$BATS_TEST_TMPDIR/empty"
   DRP_ROOT="$BATS_TEST_TMPDIR/empty" run bash "$SCRIPT"
   [ "$status" -eq 2 ]
+}
+
+@test "mutant: a support-request release line without its marker fails" {
+  f="$MUT/claude-marketplace/pb/skills/drain-one/references/respond.md"
+  grep -v 'release-site:' "$f" >"$f.new"
+  mv "$f.new" "$f"
+  DRP_ROOT="$MUT" run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"respond.md"*"without a release-site marker"* ]]
+}
+
+@test "a support-request release line with the request-release marker passes" {
+  f="$MUT/claude-marketplace/pb/skills/drain-one/references/respond.md"
+  grep -q 'release-site: request-release' "$f"
+  DRP_ROOT="$MUT" run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+}
+
+@test "mutant: an unknown kind on a support-request release line still fails" {
+  f="$MUT/claude-marketplace/pb/skills/drain-one/references/respond.md"
+  sed -i.bak 's|release-site: request-release|release-site: bogus-kind|' "$f"
+  DRP_ROOT="$MUT" run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unknown release-site kind 'bogus-kind'"* ]]
 }

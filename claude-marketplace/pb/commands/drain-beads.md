@@ -185,7 +185,7 @@ and prints the outcome on its first line:
   "Container guard — loop response" below applies.
 
 zr-refactor campaign beads carry their own protocol; excluded here by design (zr-
-refactor spec §3). Pass each `$ARGUMENTS` scope argument as a typed narrowing flag (`--label`,
+refactor spec §3). When `support-request` is not on the session's `PATH`, apply `SR-8` before claiming and add each id it releases to the `--skip` list. Pass each `$ARGUMENTS` scope argument as a typed narrowing flag (`--label`,
 `--priority`, `--parent`; never `--type epic`, and not `--ready-arg`), and each bead this
 session has released without progress (DL-1) as `--skip <id>`. The claim exclusions,
 `--exclude-type epic` and the deferred exclusion always stay. `--exclude-type epic` is

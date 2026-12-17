@@ -336,3 +336,57 @@ sr_fold_line_count() {
   printf '%s\n' "$SR_FOLD_LINE" >> "$work/mp/pb/skills/drain-one/SKILL.md"
   [ "$(sr_fold_line_count "$work/mp")" -ne 1 ]
 }
+
+# The respond branch of drain-one (a claimed support-request is answered, not implemented).
+RESPOND=pb/skills/drain-one/references/respond.md
+
+# respond_ok ROOT: the step index routes support-request to respond.md, which holds no close and
+# no isolation verb and names the release after ask-context; the claim steps name SR-8.
+respond_ok() {
+  local r="$1"
+  grep -qF 'references/respond.md' "$r/pb/skills/drain-one/SKILL.md" || return 1
+  grep -qF '`support-request`' "$r/pb/skills/drain-one/SKILL.md" || return 1
+  grep -q 'bd close' "$r/$RESPOND" && return 1
+  grep -Eq 'pb drain (isolate|renew|release)|pg-gwm|git worktree' "$r/$RESPOND" && return 1
+  awk '/ask-context/ { seen = 1 } seen && /support-request release/ { ok = 1 } END { exit ok ? 0 : 1 }' "$r/$RESPOND" || return 1
+  grep -qF 'SR-8' "$r/pb/commands/drain-beads.md" || return 1
+  grep -qF 'SR-8' "$r/pb/skills/drain-one/references/worker-mode.md" || return 1
+}
+
+@test "respond branch: routing, no close, no isolation verb, release after ask-context, SR-8 pointers" {
+  respond_ok "$PBE_MARKETPLACE"
+}
+
+@test "respond branch: no file holds the fold notes-line form" {
+  [ "$(grep -cF "$SR_FOLD_LINE" "$PBE_MARKETPLACE/$RESPOND" || true)" -eq 0 ]
+}
+
+@test "mutant: a step index without the respond.md route is flagged" {
+  sed -i.bak 's|references/respond.md|references/other.md|g' "$work/mp/pb/skills/drain-one/SKILL.md"
+  run respond_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a bd close in respond.md is flagged" {
+  printf 'bd close x\n' >>"$work/mp/$RESPOND"
+  run respond_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an isolation verb in respond.md is flagged" {
+  printf 'pb drain isolate\n' >>"$work/mp/$RESPOND"
+  run respond_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: respond.md without the release after ask-context is flagged" {
+  sed -i.bak 's/support-request release/support-request relax/' "$work/mp/$RESPOND"
+  run respond_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a drain-beads command without SR-8 is flagged" {
+  mutate "$work/mp/pb/commands/drain-beads.md" 'SR-8' 'SR-X'
+  run respond_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
