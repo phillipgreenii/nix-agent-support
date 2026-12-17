@@ -32,6 +32,12 @@
         "relationship": { "type": "string" },
         "urgency": { "type": "string" },
         "category": { "type": "string" },
+        "close_kind": {
+          "enum": ["merged", "operator", "auto-timeout", "unknown"]
+        },
+        "closed_by": { "type": "string" },
+        "closed_at": { "type": "string" },
+        "closed_event_id": { "type": "string" },
         "dispositions": {
           "type": "array",
           "items": {

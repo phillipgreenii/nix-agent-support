@@ -72,6 +72,20 @@ type Decorations struct {
 	// interpretation).
 	Urgency  string `json:"urgency"`
 	Category string `json:"category"`
+	// CloseKind is how a PR that is no longer open closed: "merged",
+	// "operator", "auto-timeout" (the closer matches an auto_close_bot_rules
+	// entry for the PR's repository: a timeout cleanup, restorable, not an
+	// operator decision) or "unknown" (the closer is missing or unreadable).
+	// Omitted for an open PR and for every other type. pg-desk computes it
+	// from its own configuration; a reader never classifies it again.
+	CloseKind string `json:"close_kind,omitempty"`
+	// ClosedBy, ClosedAt and ClosedEventID are the PR's latest close event as
+	// pg-connector reported it (the closer's login, the event time and the
+	// event's node id). Omitted when the PR is open or the connector did not
+	// report them; ClosedBy alone is omitted when the closer account is gone.
+	ClosedBy      string `json:"closed_by,omitempty"`
+	ClosedAt      string `json:"closed_at,omitempty"`
+	ClosedEventID string `json:"closed_event_id,omitempty"`
 }
 
 // Disposition is one comment disposition: the computed verdict and the

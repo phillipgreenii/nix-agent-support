@@ -86,6 +86,12 @@ type Config struct {
 	// Empty (the default) ignores nothing.
 	InformationalBotRules []InformationalBotRule `yaml:"informational_bot_rules,omitempty" json:"informational_bot_rules,omitempty"`
 
+	// AutoCloseBotRules names the accounts whose closing of a PR is a timeout
+	// cleanup, not an operator decision: a closed PR whose closer matches a rule
+	// for the PR's repository gets close_kind auto-timeout in the composite view.
+	// Empty (the default) classifies no close as auto-timeout, for every repo.
+	AutoCloseBotRules []AutoCloseBotRule `yaml:"auto_close_bot_rules,omitempty" json:"auto_close_bot_rules,omitempty"`
+
 	CheckInterpreters       []CheckInterpreterConfig `yaml:"check_interpreters,omitempty" json:"check_interpreters,omitempty"`
 	CIOnlyAttemptsThreshold int                      `yaml:"ci_only_attempts_threshold,omitempty" json:"ci_only_attempts_threshold,omitempty"`
 
@@ -998,6 +1004,34 @@ type BotSectionMatch struct {
 	Text    string `yaml:"text" json:"text"`
 }
 
+// AutoCloseBotRule names one account that closes stale PRs by itself. Login is
+// compared case-insensitively against the PR's closer (an ordinary user account
+// is fine: the match is on the login, never on the actor type); Repos lists the
+// repositories (owner/name, compared case-insensitively) the rule applies to. A
+// repository no rule names never has an auto-timeout close.
+type AutoCloseBotRule struct {
+	Login string   `yaml:"login" json:"login"`
+	Repos []string `yaml:"repos" json:"repos"`
+}
+
+func validateAutoCloseBotRules(rules []AutoCloseBotRule) error {
+	for i, r := range rules {
+		at := fmt.Sprintf("auto_close_bot_rules[%d]", i)
+		if strings.TrimSpace(r.Login) == "" {
+			return fmt.Errorf("%s: login is required", at)
+		}
+		if len(r.Repos) == 0 {
+			return fmt.Errorf("%s: repos must name at least one repository", at)
+		}
+		for j, repo := range r.Repos {
+			if strings.TrimSpace(repo) == "" {
+				return fmt.Errorf("%s.repos[%d]: repository is empty", at, j)
+			}
+		}
+	}
+	return nil
+}
+
 func validateInformationalBotRules(rules []InformationalBotRule) error {
 	for i := range rules {
 		r := &rules[i]
@@ -1281,6 +1315,9 @@ func finalize(cfg *Config) error {
 		return err
 	}
 	if err := validateInformationalBotRules(cfg.InformationalBotRules); err != nil {
+		return err
+	}
+	if err := validateAutoCloseBotRules(cfg.AutoCloseBotRules); err != nil {
 		return err
 	}
 	if err := validateIssueURLTemplate(cfg.Links.IssueURLTemplate); err != nil {

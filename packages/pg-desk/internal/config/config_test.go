@@ -62,6 +62,8 @@ func TestConfigCoversAllSection78Keys(t *testing.T) {
 		"matter",
 		// pr_lane (PR lane refactor, P0b): the lane mode the deployment renders.
 		"pr_lane",
+		// auto_close_bot_rules: which close actors count as a timeout cleanup.
+		"auto_close_bot_rules",
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(got, want) {

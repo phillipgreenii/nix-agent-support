@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/changes"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/closekind"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/links"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
@@ -222,6 +223,12 @@ func buildView(ctx context.Context, cfg *config.Config, st *store.Store, repo, e
 		}
 	}
 
+	if entityType == entityTypePR {
+		ci := closekind.Of(v.Snapshot, cfg.AutoCloseBotRules)
+		v.Decorations.CloseKind, v.Decorations.ClosedBy = ci.Kind, ci.By
+		v.Decorations.ClosedAt, v.Decorations.ClosedEventID = ci.At, ci.EventID
+	}
+
 	det, err := links.ReadDetailed(ctx, links.Deps{
 		Store:            st,
 		Repo:             repo,
@@ -416,6 +423,12 @@ func renderTypedShow(w io.Writer, vd viewData) error {
 		state = "merged"
 	}
 	parts = append(parts, orDash(state))
+	switch v.Decorations.CloseKind {
+	case closekind.KindAutoTimeout:
+		parts = append(parts, "auto-closed by "+orDash(v.Decorations.ClosedBy)+", restorable")
+	case closekind.KindOperator, closekind.KindUnknown:
+		parts = append(parts, "closed: "+v.Decorations.CloseKind)
+	}
 	if v.Type == entityTypePR {
 		ready := "ready"
 		if snap.Draft {
