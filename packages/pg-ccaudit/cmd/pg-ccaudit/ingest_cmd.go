@@ -6,6 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
 
 	"github.com/phillipgreenii/pg-ccaudit/internal/ingest"
 	"github.com/phillipgreenii/pg-ccaudit/internal/lock"
@@ -23,6 +25,10 @@ func cmdIngest(ctx context.Context, args []string, stdout, stderr *os.File) erro
 	pageLimit := fs.Int("page-limit", 0, "feed page size (0 = the recorder's default)")
 	quiet := fs.Bool("quiet", false, "suppress the summary line when nothing was read")
 	lockPath := fs.String("lock", "", "advisory lock path (default: alongside the database)")
+	var poolLogs, handlerLogs prefixFlag
+	fs.Var(&poolLogs, "router-pool-log", "ccpool pool event log (repeatable; numbered rotations are read too; default: every <state>/pg-router-ccpool*/events.jsonl except the handler's)")
+	fs.Var(&handlerLogs, "router-handler-log", "pg-router ccpool handler event log (repeatable; rotations read too; default: <state>/pg-router-ccpool-handler/events.jsonl)")
+	noRouter := fs.Bool("no-router", false, "skip the router-session join")
 	fs.Usage = func() {
 		fmt.Fprintf(stderr, `pg-ccaudit ingest — index new tool calls and results from the recorder
 
@@ -87,6 +93,29 @@ FLAGS
 	if !*quiet {
 		progress = stdout
 	}
+	// The router-session join never fails an ingest: a missing log is a warning
+	// and any other problem is reported and skipped.
+	ropt := ingest.RouterOptions{
+		PoolLogs:    poolLogs,
+		HandlerLogs: handlerLogs,
+		Warn:        stderr,
+	}
+	if !*noRouter {
+		if len(ropt.PoolLogs) == 0 || len(ropt.HandlerLogs) == 0 {
+			p, h := defaultRouterLogs()
+			if len(ropt.PoolLogs) == 0 {
+				ropt.PoolLogs = p
+			}
+			if len(ropt.HandlerLogs) == 0 {
+				ropt.HandlerLogs = h
+			}
+		}
+		if rs, rerr := ingest.RunRouter(ctx, db, ropt); rerr != nil {
+			fmt.Fprintf(stderr, "pg-ccaudit: router sessions skipped: %v\n", rerr)
+		} else if rs.Changed > 0 && !*quiet {
+			fmt.Fprintln(stdout, rs.Summary())
+		}
+	}
 	opt := ingest.RecorderOptions{Client: c, Thinking: *thinking, PageLimit: *pageLimit}
 	if progress != nil {
 		opt.Progress = progress
@@ -103,6 +132,36 @@ FLAGS
 		fmt.Fprintln(stdout, stats.Summary())
 	}
 	return nil
+}
+
+// defaultRouterLogs resolves the default pool and handler event logs under
+// $XDG_STATE_HOME (else ~/.local/state). The pool logs are every
+// pg-router-ccpool*/events.jsonl that exists, minus the handler's own directory.
+// When the state directory cannot be resolved both lists are empty and the
+// ingest step reports nothing to read.
+func defaultRouterLogs() (pool, handler []string) {
+	state := os.Getenv("XDG_STATE_HOME")
+	if state == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, nil
+		}
+		state = filepath.Join(home, ".local", "state")
+	}
+	const handlerDir = "pg-router-ccpool-handler"
+	handler = []string{filepath.Join(state, handlerDir, "events.jsonl")}
+	dirs, _ := filepath.Glob(filepath.Join(state, "pg-router-ccpool*"))
+	sort.Strings(dirs)
+	for _, d := range dirs {
+		if filepath.Base(d) == handlerDir {
+			continue
+		}
+		pool = append(pool, filepath.Join(d, "events.jsonl"))
+	}
+	if len(pool) == 0 {
+		pool = []string{filepath.Join(state, "pg-router-ccpool", "events.jsonl")}
+	}
+	return pool, handler
 }
 
 func resolveDB(flagVal string) (string, error) {

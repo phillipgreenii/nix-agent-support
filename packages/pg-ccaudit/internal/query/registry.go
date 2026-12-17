@@ -49,6 +49,14 @@ type Query struct {
 	// statement whose windowed plan (window as the outer loop) is slower than the
 	// table-driven one when the window is the whole table.
 	UnboundedSQL string
+	// RoleAware marks a query that accepts --role / --group-by-role. Without
+	// RoleSQL its result MUST carry a session_id column: Run joins it to
+	// router_sessions and appends a trailing role column. Set by withRole.
+	RoleAware bool
+	// RoleSQL, when set, replaces SQL for a run that uses --role or
+	// --group-by-role and references :role and :by_role itself. It is for a
+	// statement that aggregates session_id away.
+	RoleSQL string
 }
 
 // windowClause is spelled so the DEFAULT (empty) window includes rows whose ts
@@ -1503,7 +1511,7 @@ FROM files`,
 	}
 	m := make(map[string]Query, len(qs))
 	for _, q := range qs {
-		m[q.Name] = q
+		m[q.Name] = withRole(q)
 	}
 	return m
 }()

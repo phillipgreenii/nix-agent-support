@@ -29,6 +29,8 @@ func cmdQuery(ctx context.Context, args []string, stdout, stderr *os.File) error
 	var cwdPrefixes, excludeCwdPrefixes prefixFlag
 	fs.Var(&cwdPrefixes, "cwd-prefix", "keep only sessions whose FIRST recorded cwd is under this absolute path prefix (repeatable, OR); seven lens queries only")
 	fs.Var(&excludeCwdPrefixes, "exclude-cwd-prefix", "drop sessions whose FIRST recorded cwd is under this absolute path prefix (repeatable); seven lens queries only")
+	role := fs.String("role", "", "keep only sessions started by this pg-router role (\"interactive\" = no router row); denied-tool-calls, hook-refusals-in-body, retry-chains, failed-reads-by-root only")
+	groupByRole := fs.Bool("group-by-role", false, "add a role column and group or order by it; same queries as --role")
 	noStaleness := fs.Bool("no-staleness", false, "suppress the staleness note on stderr")
 	fs.Usage = func() {
 		fmt.Fprintf(stderr, `pg-ccaudit query <name> [args…] — run a named, versioned canned query
@@ -65,6 +67,10 @@ QUERIES
 		fmt.Fprintf(stderr, "pg-ccaudit: query %s does not support --cwd-prefix / --exclude-cwd-prefix\n", q.Name)
 		return errUsage
 	}
+	if !q.RoleAware && (*role != "" || *groupByRole) {
+		fmt.Fprintf(stderr, "pg-ccaudit: query %s does not support --role / --group-by-role\n", q.Name)
+		return errUsage
+	}
 	if _, err := query.NormalizeCwdPrefixes("--cwd-prefix", cwdPrefixes); err != nil {
 		fmt.Fprintf(stderr, "pg-ccaudit: %v\n", err)
 		return errUsage
@@ -94,6 +100,9 @@ QUERIES
 		Since:  *since,
 		Until:  *until,
 		Format: f,
+
+		Role:        *role,
+		GroupByRole: *groupByRole,
 
 		CwdPrefixes:        cwdPrefixes,
 		ExcludeCwdPrefixes: excludeCwdPrefixes,

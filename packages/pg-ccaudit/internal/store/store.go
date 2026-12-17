@@ -145,6 +145,23 @@ CREATE TABLE IF NOT EXISTS feed_cursors (  -- one recorder feed cursor per subsc
   cursor TEXT NOT NULL
 );
 
+-- Which pg-router role, dispatch and work item started a Claude session, keyed
+-- by the Claude session id. Filled by ingest from two router logs (see
+-- internal/ingest/router.go), never from the transcripts. Added with no
+-- schema-version bump: nothing here is captured from transcripts, so no re-ingest
+-- is needed and CREATE IF NOT EXISTS gives an older database the table.
+CREATE TABLE IF NOT EXISTS router_sessions (
+  session_id     TEXT PRIMARY KEY,           -- the Claude session id
+  ccpool_session TEXT NOT NULL,              -- ccpool's session name
+  role           TEXT NOT NULL,
+  item_id        TEXT NOT NULL DEFAULT '',
+  dispatch_id    TEXT NOT NULL DEFAULT '',
+  event_id       TEXT NOT NULL DEFAULT '',
+  outcome        TEXT NOT NULL DEFAULT '',
+  started_at     TEXT NOT NULL DEFAULT '',   -- first pool event for the session
+  ended_at       TEXT NOT NULL DEFAULT ''    -- the dispatch_end time
+);
+
 CREATE INDEX IF NOT EXISTS idx_calls_name  ON tool_calls(tool_name);
 -- (path, seq) is tool_calls' ORDER, not its identity, so it needs an index of its
 -- own: pg2-oisvb's Tier 1 queries ask "the nearest tool call BEFORE line N of this
@@ -197,6 +214,7 @@ var CanonicalTables = []string{
 	"events",
 	"feed_cursors",
 	"files",
+	"router_sessions",
 	"tool_calls",
 	"tool_results",
 	"user_text",

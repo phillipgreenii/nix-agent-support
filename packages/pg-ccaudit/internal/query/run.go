@@ -43,7 +43,16 @@ type Request struct {
 	// and must be normalised with NormalizeCwdPrefixes.
 	CwdPrefixes        []string
 	ExcludeCwdPrefixes []string
+	// Role keeps only sessions started by this pg-router role ("interactive"
+	// selects sessions with no router_sessions row). GroupByRole adds a role
+	// column and groups or orders by it. Both are accepted only by RoleAware
+	// queries.
+	Role        string
+	GroupByRole bool
 }
+
+// roleActive reports whether the request uses the role options.
+func (r Request) roleActive() bool { return r.Role != "" || r.GroupByRole }
 
 // NormalizeCwdPrefixes validates scope prefixes: each must be absolute; a
 // trailing slash is ignored. An empty or relative prefix is an error.
@@ -77,7 +86,10 @@ func (r Request) Bind() ([]any, error) {
 	if !r.Query.Scoped && (len(r.CwdPrefixes) > 0 || len(r.ExcludeCwdPrefixes) > 0) {
 		return nil, fmt.Errorf("query %s does not support --cwd-prefix / --exclude-cwd-prefix", r.Query.Name)
 	}
-	out := make([]any, 0, len(r.Query.Params)+4)
+	if r.roleActive() && !r.Query.RoleAware {
+		return nil, fmt.Errorf("query %s does not support --role / --group-by-role", r.Query.Name)
+	}
+	out := make([]any, 0, len(r.Query.Params)+6)
 	for i, p := range r.Query.Params {
 		v := p.Default
 		if i < len(r.Args) && r.Args[i] != "" {
@@ -107,6 +119,13 @@ func (r Request) Bind() ([]any, error) {
 		}
 		out = append(out, sql.Named("cwd_prefixes", in), sql.Named("exclude_cwd_prefixes", ex))
 	}
+	if r.roleActive() {
+		by := 0
+		if r.GroupByRole {
+			by = 1
+		}
+		out = append(out, sql.Named("role", r.Role), sql.Named("by_role", by))
+	}
 	return out, nil
 }
 
@@ -132,6 +151,16 @@ func Run(ctx context.Context, db *sql.DB, req Request) (*Result, error) {
 	stmt := req.Query.SQL
 	if req.Query.UnboundedSQL != "" && req.Since == "" && req.Until == "" {
 		stmt = req.Query.UnboundedSQL
+	}
+	if req.roleActive() {
+		if err := requireRouterSessions(ctx, db); err != nil {
+			return nil, err
+		}
+		if req.Query.RoleSQL != "" {
+			stmt = req.Query.RoleSQL
+		} else {
+			stmt = roleWrap(stmt)
+		}
 	}
 	rows, err := db.QueryContext(ctx, stmt, args...)
 	if err != nil {
@@ -230,6 +259,12 @@ func renderJSON(w io.Writer, req Request, res *Result) error {
 	if len(req.ExcludeCwdPrefixes) > 0 {
 		payload["exclude_cwd_prefixes"] = req.ExcludeCwdPrefixes
 	}
+	if req.Role != "" {
+		payload["role"] = req.Role
+	}
+	if req.GroupByRole {
+		payload["group_by_role"] = true
+	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(payload)
@@ -246,6 +281,12 @@ func header(req Request) string {
 	}
 	for _, p := range req.ExcludeCwdPrefixes {
 		fmt.Fprintf(&sb, " exclude-cwd-prefix=%s", p)
+	}
+	if req.Role != "" {
+		fmt.Fprintf(&sb, " role=%s", req.Role)
+	}
+	if req.GroupByRole {
+		sb.WriteString(" group-by-role")
 	}
 	sb.WriteString(" window=")
 	if req.Since == "" && req.Until == "" {

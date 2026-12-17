@@ -123,3 +123,18 @@ flowchart LR
    on the real database. They are dropped with `DROP INDEX IF EXISTS` and need no re-ingest.
 5. Re-run the check on any query added later: this inventory covers the 26 registered lenses and
    not ad hoc SQL typed into `pg-ccaudit query`.
+
+## Side table: `router_sessions`
+
+Not an `events` column, and not read by any lens above: `router_sessions` ties a Claude session id
+to the pg-router role, work item, dispatch and event that started it. Ingest fills it from two
+router logs, never from a transcript (a transcript does not carry the environment). The join is
+`pool event log name = handler event log session`, taking the Claude session id from the pool row's
+`uuid` and the role, `item_id`, `dispatch_id`, `event_id` and `outcome` from the handler's
+`dispatch_end` row. The README section "`router_sessions`: which router role started a session" has
+the columns, the default log paths and the incremental rules.
+
+Four lenses read it, only when `--role` or `--group-by-role` is given, joining on
+`router_sessions.session_id = events.session_id` (`events.session_id` is the only `events` column
+that join adds): `denied-tool-calls`, `hook-refusals-in-body`, `retry-chains` and
+`failed-reads-by-root`. A session with no row reports role `interactive`.

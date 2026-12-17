@@ -446,8 +446,9 @@ irreplaceable half of the set.
 ## Schema
 
 `pg-ccaudit schema` prints it. `files`, `events`, `tool_calls`, `tool_results`,
-`assistant_text`, `user_text` — exactly those six tables by default, asserted by a
-test, so anyone comparing against the specification finds no surprises. `thinking` is
+`assistant_text`, `user_text`, plus the `feed_cursors` and `router_sessions`
+side tables — exactly that set by default, asserted by a test, so anyone comparing
+against the specification finds no surprises. `thinking` is
 created **only** under `ingest --thinking`, which is off by default: thinking blocks
 are ~94 MB corpus-wide and no shipped query reads them yet.
 
@@ -471,6 +472,52 @@ what purges the `files` and `events` rows an earlier sweep already wrote for the
 ingest never deletes a row for a file it stops discovering, so without the bump
 those rows would keep inflating coverage counts. A full corpus re-ingest is measured at 2,430 files /
 1.3 GB in 35 s.
+
+### `router_sessions`: which router role started a session
+
+A transcript does not record the environment of the process that wrote it, so the
+events table cannot say which pg-router role, dispatch or work item started a
+session. `router_sessions` (one row per Claude session id) adds that by joining two
+logs pg-router already writes; nothing is captured from a session or its process.
+
+| Column           | Source                                                                |
+| ---------------- | --------------------------------------------------------------------- |
+| `session_id`     | pool event log `uuid` (the Claude session id); primary key            |
+| `ccpool_session` | pool event log `name`, equal to the handler log's `session`           |
+| `role`           | handler event log `dispatch_end` `role`                               |
+| `item_id`        | `dispatch_end` `item_id`                                              |
+| `dispatch_id`    | `dispatch_end` `dispatch_id`                                          |
+| `event_id`       | `dispatch_end` `event_id`                                             |
+| `outcome`        | `dispatch_end` `outcome`                                              |
+| `started_at`     | earliest pool log `ts` for the session                                |
+| `ended_at`       | the `dispatch_end` `time` (the latest one when a session has several) |
+
+The join is `pool.name = handler.session` for rows with `kind = "dispatch_end"`.
+`pg-ccaudit ingest` runs it before the recorder feed, with these rules:
+
+- Defaults: every `<state>/pg-router-ccpool*/events.jsonl` except the handler's
+  directory (one per configured pool), and
+  `<state>/pg-router-ccpool-handler/events.jsonl`, where `<state>` is
+  `$XDG_STATE_HOME` or `~/.local/state`. Override with the repeatable
+  `--router-pool-log` and `--router-handler-log`; `--no-router` skips the step.
+- Numbered rotations (`events.jsonl.1`, `.2`, ...) of each log are read too.
+- Incremental: each log file's size and mtime are remembered (in `feed_cursors`,
+  under `router-log:<path>`). When none changed nothing is read; when any changed,
+  all are re-read and the join is recomputed and upserted, so the two halves of a
+  session may arrive in either order. A session appears once its `dispatch_end`
+  row exists.
+- A missing log is a warning on stderr and a no-op. A bad line is counted and
+  skipped. No problem in this step fails the ingest.
+- The table is created with `CREATE TABLE IF NOT EXISTS`: no schema-version bump
+  and no re-ingest, because none of its data comes from the transcripts.
+
+`denied-tool-calls`, `hook-refusals-in-body`, `retry-chains` and
+`failed-reads-by-root` accept `--role NAME` (keep only that role's sessions;
+`interactive` selects sessions with no `router_sessions` row) and
+`--group-by-role`. Either option adds a trailing `role` column; `--group-by-role`
+orders the row-level queries by role and, for `failed-reads-by-root`, makes the
+group key `(root, role)`. Without them the results are unchanged. A database that
+predates the table reports that `pg-ccaudit ingest` must run once first.
 
 ## Nix
 
