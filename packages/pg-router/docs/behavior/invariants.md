@@ -639,6 +639,19 @@ that realize them are `DEC-ROLE-1`; the wire shape of the role object is `DEC-WI
   offer to it is in flight or busy declines have been counted since its last progress, and a source
   is busy while a fetch of it is in flight; this too is read from the decline **kind** and the
   in-flight state, **never from a decline's `reason`** (`GOAL-MIN-1`).
+- **`INV-OBS-4`** <!-- uuid: 6d8ad446-0d94-4802-bc52-9a802af9f2d1 --> — **A level gate that holds a
+  participant is visible on that participant.** While a level requirement keeps a role from being
+  offered work, or keeps a pull source from being polled because every enabled consumer of it is
+  held, the core **MUST** report that participant as **gated** and name each requirement holding it
+  (the resource, the level in force or why the level is unknown or stale, and, where known, who set
+  it and since when). Inspection (`status` and the TUI, `INTF-CLI`) **MUST** show a gated
+  participant as gated **wherever it lists that participant**, with a marker that stays visible when
+  the participant is also disabled, excluded or unavailable, and **MUST NOT** show it as merely
+  "ok", busy or processing. The inspection view of ONE participant **MUST** list every requirement
+  that applies to it, passing and failing. The state is the core's own admission verdict, so the
+  views cannot disagree with the gate (`INV-LVL-*`); it is read from levels and requirements,
+  **never from a decline's `reason`** (`GOAL-MIN-1`). This is **inspection only**: it adds no new
+  participant obligation.
 - **`INV-LIFE-1`** <!-- uuid: d3d2dbc8-e260-42cc-a6d3-204aaf8dbc59 --> — The core runs in either of
   **two modes**: a long-running **daemon** that routes events until it is stopped, and a one-off
   **drain-and-exit** run, which exits when the **queue is drained and no offer is outstanding** (every

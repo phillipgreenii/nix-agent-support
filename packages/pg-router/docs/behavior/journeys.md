@@ -1207,6 +1207,15 @@ all of them; it adds no new participant obligation and no new delivery semantics
 with no recent history, or one with nothing currently in flight, reports that plainly — never a stale
 carry-over from a different participant or a prior run.
 
+**Flow — "what is held back, and by which gate."** When work is not moving, the operator opens
+the TUI's **Overview** tab and reads the **Gates** summary: each resource now holding anything,
+its level, who set it and since when, and which roles and sources it holds (`INV-OBS-4`). On the
+**Listeners** or **Sources** tab every held participant carries a **gated** marker, even one that
+is also disabled, excluded or unavailable, so a gated one is never mistaken for merely `ok` or
+busy. The operator selects a participant and opens its detail page to see each requirement that
+applies to it, passing and failing, and so which gate to change or clear (`INTF-CLI`'s level
+commands). Nothing is held: the summary says so plainly.
+
 **Flow — "this binding matched nothing this run."** A binding's narrowing **payload path** cannot be
 checked when the configuration is authored, because no per-`type` payload shape is declared anywhere
 (`OQ-EVT-CATALOG`); while that open question stands, a mistyped path narrows to nothing and no

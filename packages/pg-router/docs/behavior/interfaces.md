@@ -1227,6 +1227,24 @@ Inspection's **MUST** set has widened to also offer:
   participant obligation. This reading is itself an additive schema change, **operator-approved**
   as part of `phillipgreenii-nix-agent-support` bead `pg2-8ij5o` (operator ruling 30 of docket
   `pg2-12gr4`, 2026-10-21).
+- **Gated roles and sources** (`INV-OBS-4`): the `status` reply marks each **source** that a level
+  requirement holds, as it already does for each role (a role's holds are its paused-role entry and
+  its registration's requires clauses). A source carries the failing requirement clauses that hold
+  it, each with the resource, the level or the reason it is unknown or stale, and the owner and
+  start time where known; a source with none is not gated. A source is gated only while **every**
+  enabled consumer of it is held, the same rule that stops it being polled. The TUI shows a **gated** marker beside each
+  listener's and source's health (ranked above cooling and `ok`, and kept as a trailing tag when a
+  participant is also disabled, excluded or unavailable), a **Gates** summary of every resource now
+  holding anything, and, on the detail page of one participant, each requirement that applies to
+  it with its verdict. This is **inspection only**: it adds no new participant obligation. This
+  reading is itself an additive schema change, **operator-approved** (Phillip, 2026-12-16).
+- **The TUI is organised in tabs.** Its screen is split into three tabs, **Overview** (the header,
+  attention and error lines, the **Gates** summary, queues and activity), **Listeners** and
+  **Sources**; the last two each give their one table the whole body. The operator switches tabs
+  by number or by stepping, selects a row with a row cursor, and opens that row's detail page; the
+  tab is unchanged on return. Within a screen, the **focused** pane has priority for space: when
+  space runs short, unfocused panes shrink or drop **before** the focused pane does, and the
+  focused pane is never shown shorter than an unfocused one that holds no more rows than it does.
 
 A **fourth** reading beyond this now-wider **MUST** set is still a **MAY**: a core **MAY** also
 report **which configured bindings have matched no event this run**, which is a debugging
