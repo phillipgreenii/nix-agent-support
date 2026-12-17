@@ -19,6 +19,14 @@ set -euo pipefail
 
 if [ "$#" -lt 4 ] || [ "$3" != "--" ]; then
   echo "root-bats-unit: usage: root-bats-unit.sh <repo-root> <selected> -- <unit-command>..." >&2
+  # Name the cause: record what the caller actually passed, one quoted value
+  # per line, so empty and space- or comma-containing arguments are visible.
+  echo "root-bats-unit: argc=$#" >&2
+  n=0
+  for arg in "$@"; do
+    n=$((n + 1))
+    printf 'root-bats-unit: arg[%d]=%q\n' "$n" "$arg" >&2
+  done
   exit 2
 fi
 root="$1"

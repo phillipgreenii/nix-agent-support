@@ -4,6 +4,8 @@
 # files affect, so the run-unit-tests hook does not run the whole tier (which
 # overran the 300 s cap). Real script against a throwaway fixture tree.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   repo="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$repo/tests" "$repo/scripts" "$repo/home/programs/beads" "$repo/home/programs/ccpool"
@@ -117,4 +119,22 @@ unit() { run bash "${BATS_TEST_DIRNAME}/../scripts/root-bats-unit.sh" "$@"; }
 @test "root-bats-unit: a missing -- separator is a usage error" {
   unit "$repo" "" echo x
   [ "$status" -eq 2 ]
+}
+
+@test "root-bats-unit: a usage error names the argc and every argument, quoted" {
+  # Wrong shape: the third argument is not "--"; one argument is empty and one
+  # contains a space and a comma.
+  run --separate-stderr bash "${BATS_TEST_DIRNAME}/../scripts/root-bats-unit.sh" "" "a b,c" x
+  [ "$status" -eq 2 ]
+  [[ "$stderr" == *"root-bats-unit: usage: root-bats-unit.sh <repo-root> <selected> -- <unit-command>..."* ]]
+  [[ "$stderr" == *"root-bats-unit: argc=3"* ]]
+  [[ "$stderr" == *"root-bats-unit: arg[1]=''"* ]]
+  [[ "$stderr" == *"root-bats-unit: arg[2]=a\\ b\\,c"* ]]
+  [[ "$stderr" == *"root-bats-unit: arg[3]=x"* ]]
+}
+
+@test "root-bats-unit: a usage error with no arguments reports argc=0" {
+  run --separate-stderr bash "${BATS_TEST_DIRNAME}/../scripts/root-bats-unit.sh"
+  [ "$status" -eq 2 ]
+  [[ "$stderr" == *"root-bats-unit: argc=0"* ]]
 }
