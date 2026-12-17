@@ -47,6 +47,15 @@ var supportToolForms = []supportToolForm{
 	{"pg-router --version", evalcontract.Approve, ""},
 
 	// ---- partly allowed: the mutating and process-starting forms abstain --
+	// Shapes of the read-only verbs that must stay unapproved: extra operands,
+	// unknown flags and unknown verbs.
+	{"pg-router status extra", evalcontract.Abstain, "status takes no operand"},
+	{"pg-router status --bogus", evalcontract.Abstain, "an unknown flag is insufficient"},
+	{"pg-router level list extra", evalcontract.Abstain, "level list takes no operand"},
+	{"pg-router level list --bogus", evalcontract.Abstain, "an unknown flag is insufficient"},
+	{"pg-router doctor extra", evalcontract.Abstain, "doctor takes no operand"},
+	{"pg-router doctor --bogus", evalcontract.Abstain, "an unknown flag is insufficient"},
+	{"pg-router flox --help", evalcontract.Abstain, "an unknown verb is absent from the schema"},
 	{"pg-router pause", evalcontract.Abstain, "sets the operator PAUSED level on resource router"},
 	{"pg-router resume", evalcontract.Abstain, "clears the operator level override on the running core"},
 	{"pg-router resume --all", evalcontract.Abstain, "clears every operator level override"},
