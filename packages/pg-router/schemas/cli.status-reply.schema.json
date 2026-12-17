@@ -363,6 +363,37 @@
           "lastTick": { "type": "string" },
           "inFlight": { "type": "boolean" },
           "busy": { "type": "boolean" },
+          "gatedBy": {
+            "type": "array",
+            "description": "Present only while every enabled consumer of the source is held by a level requirement: the failing clauses of the consumer closest to admitting.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["clause", "resource", "kind"],
+              "properties": {
+                "clause": { "type": "string" },
+                "resource": { "type": "string" },
+                "level": { "type": "string" },
+                "kind": {
+                  "type": "string",
+                  "enum": ["level", "unknown", "stale"]
+                },
+                "source": { "type": "string" },
+                "owner": { "type": "string" },
+                "since": { "type": "string" },
+                "allowed": { "type": "array", "items": { "type": "string" } },
+                "reading": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["value", "unit"],
+                  "properties": {
+                    "value": { "type": "number" },
+                    "unit": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
           "calendar": {
             "type": "object",
             "additionalProperties": false,

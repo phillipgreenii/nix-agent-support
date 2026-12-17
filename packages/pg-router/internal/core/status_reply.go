@@ -75,7 +75,7 @@ func (s *Service) composeStatusReply(ctx context.Context, since uint64) status.R
 		// failing clauses.
 		PausedRoles: s.statusPausedRoles(),
 		AsOf:        time.Now().UTC(),
-		Sources:     statusSources(nil, s.excludedSources, s.sourceIntervalsMs, inFlightSources, s.sourceDescriptions),
+		Sources:     s.withGatedSources(statusSources(nil, s.excludedSources, s.sourceIntervalsMs, inFlightSources, s.sourceDescriptions)),
 		Activity:    []status.ActivityEntry{},
 	}
 	reply.UnmatchedBindings = s.q.UnmatchedBindings(s.declaredTypesSorted())
@@ -89,7 +89,7 @@ func (s *Service) composeStatusReply(ctx context.Context, since uint64) status.R
 		reply.Core.Version = tick.Version
 		reply.Mode = tick.RunMode
 		reply.ResolvedConfig = statusResolvedConfig(tick.Config)
-		reply.Sources = statusSources(tick.Sources, s.excludedSources, s.sourceIntervalsMs, inFlightSources, s.sourceDescriptions)
+		reply.Sources = s.withGatedSources(statusSources(tick.Sources, s.excludedSources, s.sourceIntervalsMs, inFlightSources, s.sourceDescriptions))
 		reply.LastTickAt = tick.LastTickAt.UTC()
 		reply.SnapshotAt = tick.SnapshotAt.UTC()
 		if tick.Config.PollInterval != nil {
@@ -440,34 +440,75 @@ func (s *Service) statusPausedRoles() []status.PausedRole {
 	if len(paused) == 0 {
 		return out
 	}
+	details := s.levelDetails()
+	for _, p := range paused {
+		out = append(out, status.PausedRole{Role: p.Role, Failing: failingClauses(p.Result.Failing, details)})
+	}
+	return out
+}
+
+// levelDetails indexes every resource's level detail by resource name.
+func (s *Service) levelDetails() map[string]LevelDetail {
 	details := map[string]LevelDetail{}
 	for _, d := range s.levels.Details() {
 		details[d.Resource] = d
 	}
-	for _, p := range paused {
-		failing := make([]status.FailingClause, 0, len(p.Result.Failing))
-		for _, f := range p.Result.Failing {
-			e := status.FailingClause{Clause: f.ClauseText, Resource: f.Resource, Kind: string(f.Kind), Level: f.Level}
-			if len(f.Allowed) > 0 {
-				e.Allowed = f.Allowed
-			}
-			if f.Kind != levels.KindUnknown {
-				e.Source = f.Source
-				e.Owner = f.Owner
-				if d, ok := details[f.Resource]; ok {
-					if !d.Since.IsZero() {
-						e.Since = d.Since.UTC()
-					}
-					if d.Reading != nil {
-						e.Reading = &status.LevelReading{Value: d.Reading.Value, Unit: d.Reading.Unit}
-					}
+	return details
+}
+
+// failingClauses renders failing requires clauses for the status reply: each
+// with its level, the source and owner of that level, when the resource entered
+// it and the reading behind it (none of those for an unknown level).
+func failingClauses(failing []levels.Entry, details map[string]LevelDetail) []status.FailingClause {
+	out := make([]status.FailingClause, 0, len(failing))
+	for _, f := range failing {
+		e := status.FailingClause{Clause: f.ClauseText, Resource: f.Resource, Kind: string(f.Kind), Level: f.Level}
+		if len(f.Allowed) > 0 {
+			e.Allowed = f.Allowed
+		}
+		if f.Kind != levels.KindUnknown {
+			e.Source = f.Source
+			e.Owner = f.Owner
+			if d, ok := details[f.Resource]; ok {
+				if !d.Since.IsZero() {
+					e.Since = d.Since.UTC()
+				}
+				if d.Reading != nil {
+					e.Reading = &status.LevelReading{Value: d.Reading.Value, Unit: d.Reading.Unit}
 				}
 			}
-			failing = append(failing, e)
 		}
-		out = append(out, status.PausedRole{Role: p.Role, Failing: failing})
+		out = append(out, e)
 	}
 	return out
+}
+
+// withGatedSources fills gatedBy on each pull source whose enabled consumers are
+// all held by level requirements (Queue.GatedEmitters). A source the selector
+// excluded never runs this run, so it is never reported as gated. A no-op with
+// no level projection or queue wired.
+func (s *Service) withGatedSources(sources []status.Source) []status.Source {
+	if s.levels == nil || s.q == nil {
+		return sources
+	}
+	gated := s.q.GatedEmitters()
+	if len(gated) == 0 {
+		return sources
+	}
+	details := s.levelDetails()
+	byName := make(map[string][]status.FailingClause, len(gated))
+	for _, g := range gated {
+		byName[g.Emitter] = failingClauses(g.Result.Failing, details)
+	}
+	for i := range sources {
+		if sources[i].Excluded {
+			continue
+		}
+		if clauses, ok := byName[sources[i].Name]; ok {
+			sources[i].GatedBy = clauses
+		}
+	}
+	return sources
 }
 
 // statusRegistrationsWithRequires is statusRegistrations plus, on each entry

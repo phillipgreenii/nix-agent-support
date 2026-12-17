@@ -132,3 +132,51 @@ func TestStatusReply_registryCarriesRequiresVerdicts(t *testing.T) {
 		t.Fatalf("clause = %v, want fail at HIGH", c)
 	}
 }
+
+// A pull source is gated only while EVERY enabled consumer of it is held: the
+// status reply then carries the failing clauses of the closest consumer on the
+// source row (gatedBy), with the level's owner and start; an ungated source has
+// none; the reply still validates against its schema.
+func TestStatusReply_gatedSourcesCarryTheFailingClauses(t *testing.T) {
+	svc, f := levelVerbService(t)
+	q, err := eventqueue.New(eventqueue.NewMemStore(),
+		eventqueue.WithLevelSource(f.p.Snapshot), eventqueue.WithRegistry(map[string]levels.Scale{
+			"cpu": {Levels: []string{"LOW", "HIGH"}, Unknown: "LOW"},
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.q = q
+	cpuLow := levels.Requirement{Clauses: []levels.Clause{{Index: 0, Text: "cpu == LOW", Resource: "cpu", Allowed: []string{"LOW"}}}}
+	q.RegisterEmitter("held", []levels.Consumer{{Req: cpuLow, Enabled: true}})
+	q.RegisterEmitter("free", []levels.Consumer{{Req: cpuLow, Enabled: true}, {Req: levels.Requirement{}, Enabled: true}})
+	svc.PublishTick(TickSnapshot{
+		RunMode: RunModeLongRunning,
+		Sources: []SourceReport{{Name: "held"}, {Name: "free"}, {Name: "plain"}},
+	})
+
+	serveVerb(t, svc, SubcommandLevelIngest, `{"schemaVersion":"1","resource":"cpu","level":"HIGH","observed_at":"`+
+		f.clk.now().UTC().Format("2006-01-02T15:04:05Z")+`","valid_for_s":180,"owner":"host-sensor","reading":{"value":9.5,"unit":"load"}}`)
+	reply, _ := serveStatus(t, svc, statusRequest)
+	if err := conformance.Check(StatusReplySchema, reply); err != nil {
+		t.Fatalf("status reply: %v", err)
+	}
+	byName := map[string]map[string]any{}
+	for _, s := range reply["sources"].([]any) {
+		row := s.(map[string]any)
+		byName[row["name"].(string)] = row
+	}
+	gated, ok := byName["held"]["gatedBy"].([]any)
+	if !ok || len(gated) != 1 {
+		t.Fatalf("held source gatedBy = %v, want one clause", byName["held"]["gatedBy"])
+	}
+	c := gated[0].(map[string]any)
+	if c["clause"] != "cpu == LOW" || c["resource"] != "cpu" || c["level"] != "HIGH" || c["owner"] != "host-sensor" || c["since"] == nil {
+		t.Fatalf("gatedBy clause = %v", c)
+	}
+	for _, name := range []string{"free", "plain"} {
+		if _, has := byName[name]["gatedBy"]; has {
+			t.Fatalf("source %q is not gated, got gatedBy %v", name, byName[name]["gatedBy"])
+		}
+	}
+}

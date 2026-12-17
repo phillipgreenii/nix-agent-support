@@ -295,6 +295,10 @@ type Source struct {
 	InFlight           bool      `json:"inFlight"`
 	Busy               bool      `json:"busy"`
 	Description        string    `json:"description"`
+	// GatedBy lists the failing level requirements that hold this source back,
+	// from its consumer closest to admitting; absent unless every enabled
+	// consumer of the source is held.
+	GatedBy []FailingClause `json:"gatedBy,omitempty"`
 	// Calendar is set only for a calendar-triggered source.
 	Calendar *Calendar `json:"calendar,omitempty"`
 }

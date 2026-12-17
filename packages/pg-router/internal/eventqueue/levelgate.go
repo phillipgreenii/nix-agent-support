@@ -550,24 +550,68 @@ func (q *Queue) BlockedRequirements() []BlockedParticipant {
 	}
 	slices.Sort(names)
 	for _, name := range names {
-		var best []levels.Shortfall
-		enabled, blocked := 0, true
-		for _, c := range (*cur)[name] {
-			if !c.Enabled {
-				continue
-			}
-			enabled++
-			sf := levels.Shortfalls(view.snap, q.adm.registry, c.Req)
-			if len(sf) == 0 {
-				blocked = false
-				break
-			}
-			if best == nil || closer(sf, best) {
-				best = sf
-			}
+		if _, sf, ok := q.closestHeldConsumer(view, (*cur)[name]); ok {
+			out = append(out, BlockedParticipant{Participant: name, Shortfalls: sf})
 		}
-		if enabled > 0 && blocked {
-			out = append(out, BlockedParticipant{Participant: name, Shortfalls: best})
+	}
+	return out
+}
+
+// closestHeldConsumer reports whether levels hold an emitter (it has an enabled
+// consumer and every enabled consumer is held) and, if so, the consumer closest
+// to admitting with its shortfalls: fewest unmet resources, then smallest total
+// steps, then the first registered.
+func (q *Queue) closestHeldConsumer(view admissionView, consumers []levels.Consumer) (levels.Consumer, []levels.Shortfall, bool) {
+	var best levels.Consumer
+	var bestSf []levels.Shortfall
+	enabled := 0
+	for _, c := range consumers {
+		if !c.Enabled {
+			continue
+		}
+		enabled++
+		sf := levels.Shortfalls(view.snap, q.adm.registry, c.Req)
+		if len(sf) == 0 {
+			return levels.Consumer{}, nil, false
+		}
+		if bestSf == nil || closer(sf, bestSf) {
+			best, bestSf = c, sf
+		}
+	}
+	return best, bestSf, enabled > 0
+}
+
+// GatedEmitter is one emitter that level requirements hold back right now, with
+// the admission result of the consumer closest to admitting, whose failing
+// clauses say what holds it.
+type GatedEmitter struct {
+	Emitter string
+	Result  levels.Result
+}
+
+// GatedEmitters returns every emitter whose enabled consumers are all held by
+// level requirements, in name order, each with the failing clauses of its
+// closest consumer (the attribution BlockedRequirements uses). It is the
+// read-only feed of the status reply's gated sources: like PausedRoles it records
+// no transition and fires no observer hook. Nil with no level source.
+func (q *Queue) GatedEmitters() []GatedEmitter {
+	view := q.loadView()
+	if !view.has {
+		return nil
+	}
+	cur := q.adm.emitters.Load()
+	if cur == nil {
+		return nil
+	}
+	names := make([]string, 0, len(*cur))
+	for name := range *cur {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	var out []GatedEmitter
+	for _, name := range names {
+		if c, _, ok := q.closestHeldConsumer(view, (*cur)[name]); ok {
+			out = append(out, GatedEmitter{Emitter: name, Result: levels.Decide(view.snap, q.adm.registry, c.Req)})
 		}
 	}
 	return out

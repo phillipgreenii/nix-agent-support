@@ -764,7 +764,9 @@ func TestLevel_ConcurrentSetReplayDispatchAndObserverReentry(t *testing.T) {
 
 // The evaluation (levels.Decide) is called from exactly the admission sites:
 // levelAdmitLocked (snapshotLocked, chainNextLocked, Explain), CheckPull and
-// EmitterBlockedBy. A fifth site makes this test fail.
+// EmitterBlockedBy, plus GatedEmitters, the read-only report of why an emitter is
+// held (it calls the same Decide on the closest consumer and records nothing).
+// Any further site makes this test fail.
 func TestLevel_EvaluationIsCalledOnlyFromTheAdmissionSites(t *testing.T) {
 	fset := token.NewFileSet()
 	files, err := filepath.Glob("*.go")
@@ -820,7 +822,7 @@ func TestLevel_EvaluationIsCalledOnlyFromTheAdmissionSites(t *testing.T) {
 	}
 	sort.Strings(decide)
 	sort.Strings(admit)
-	if want := []string{"CheckPull", "EmitterBlockedBy", "levelAdmitLocked"}; !slices.Equal(decide, want) {
+	if want := []string{"CheckPull", "EmitterBlockedBy", "GatedEmitters", "levelAdmitLocked"}; !slices.Equal(decide, want) {
 		t.Fatalf("levels.Decide is called from %v, want exactly %v", decide, want)
 	}
 	if want := []string{"Explain", "chainNextLocked", "snapshotLocked"}; !slices.Equal(admit, want) {
