@@ -7,6 +7,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/phillipgreenii/pg-router/internal/tui/render"
@@ -41,6 +42,83 @@ type zoneSpec struct {
 	dropOrder int    // ignored when pinned or fill
 
 	renderFill func(height int) string
+
+	// minLines and renderClamped make a non-fill, non-pinned zone SHRINKABLE: when
+	// the fill (focused) zone would get less than fillFloorLines, layoutZones
+	// first re-renders such zones down toward minLines (smallest dropOrder
+	// first) before it drops any zone. renderClamped(n) returns the zone's
+	// content in exactly n lines (n >= minLines). A zone without renderClamped
+	// is never shrunk, only dropped.
+	minLines      int
+	renderClamped func(maxLines int) string
+}
+
+// fillFloorLines is how many lines the focused fill zone is guaranteed (or its
+// whole natural height, when smaller) before shrinkable zones stop shrinking.
+// It fits a bordered table's two borders, header and five rows.
+const fillFloorLines = 8
+
+// clampBlock fits a bordered block into maxLines lines: it keeps the first
+// maxLines-2 lines (the top border, header and leading rows), then a "... N more"
+// line, then the last line (the bottom border). maxLines <= 0 or a block that
+// already fits is returned unchanged; below 3 lines the block is cut.
+func clampBlock(s string, maxLines int) string {
+	if maxLines <= 0 {
+		return s
+	}
+	lines := strings.Split(s, "\n")
+	if len(lines) <= maxLines {
+		return s
+	}
+	if maxLines < 3 {
+		return strings.Join(lines[:maxLines], "\n")
+	}
+	keep := maxLines - 2
+	hidden := len(lines) - keep - 1
+	out := append([]string{}, lines[:keep]...)
+	out = append(out, fmt.Sprintf("… %d more", hidden), lines[len(lines)-1])
+	return strings.Join(out, "\n")
+}
+
+// fillWant is the fill zone's natural height (rendered unbounded); 0 when there
+// is no fill zone.
+func fillWant(zones []zoneSpec) int {
+	for _, z := range zones {
+		if z.fill && z.renderFill != nil {
+			return strings.Count(z.renderFill(0), "\n") + 1
+		}
+	}
+	return 0
+}
+
+// fillFloor is the line count the fill zone is guaranteed: at least
+// fillFloorLines, and at least as many as the tallest shrinkable zone still
+// shows, so the focused zone is never shorter than an unfocused one, capped at
+// its own natural height want.
+func fillFloor(zones []zoneSpec, want int) int {
+	tallest := 0
+	for _, z := range zones {
+		if !z.fill && !z.pinned && z.renderClamped != nil {
+			tallest = max(tallest, z.lineCount())
+		}
+	}
+	return min(want, max(fillFloorLines, tallest))
+}
+
+// shrinkCandidate returns the index of the surviving shrinkable zone (non-pinned,
+// non-fill, with renderClamped, taller than its minLines) with the smallest
+// dropOrder, or -1.
+func shrinkCandidate(zones []zoneSpec) int {
+	idx := -1
+	for i, z := range zones {
+		if z.fill || z.pinned || z.renderClamped == nil || z.lineCount() <= z.minLines {
+			continue
+		}
+		if idx < 0 || z.dropOrder < zones[idx].dropOrder {
+			idx = i
+		}
+	}
+	return idx
 }
 
 // lineCount returns the number of "\n"-separated lines a zone contributes.
@@ -85,6 +163,39 @@ func layoutZones(zones []zoneSpec, width, height int) string {
 
 	survivors := append([]zoneSpec(nil), zones...)
 	bodyHeight := computeBodyHeight(survivors, height)
+	// Focus priority: shrink shrinkable zones (never the fill) until the fill zone
+	// has its floor, before any zone is dropped.
+	if want := fillWant(survivors); want > 0 {
+		// One line at a time, because the floor itself falls as the tallest
+		// shrinkable zone shrinks.
+		for bodyHeight < fillFloor(survivors, want) {
+			idx := shrinkCandidate(survivors)
+			if idx < 0 {
+				break
+			}
+			z := survivors[idx]
+			survivors[idx].content = z.renderClamped(z.lineCount() - 1)
+			bodyHeight = computeBodyHeight(survivors, height)
+		}
+		// A shrinkable zone already at its minimum is dropped (smallest dropOrder
+		// first) rather than leave the fill below its floor.
+		for bodyHeight < fillFloor(survivors, want) {
+			idx := -1
+			for i, z := range survivors {
+				if z.fill || z.pinned || z.renderClamped == nil {
+					continue
+				}
+				if idx < 0 || z.dropOrder < survivors[idx].dropOrder {
+					idx = i
+				}
+			}
+			if idx < 0 {
+				break
+			}
+			survivors = append(survivors[:idx], survivors[idx+1:]...)
+			bodyHeight = computeBodyHeight(survivors, height)
+		}
+	}
 	for bodyHeight < 1 {
 		idx := highestPriorityDroppable(survivors)
 		if idx < 0 {

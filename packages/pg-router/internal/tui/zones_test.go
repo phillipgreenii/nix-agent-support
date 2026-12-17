@@ -191,3 +191,131 @@ func TestLayoutZones_HeadlessModeConcatenatesWithNoDropping(t *testing.T) {
 		}
 	}
 }
+
+// box returns an n-line block: a top border, n-2 body lines named prefix1..,
+// and a bottom border, so a clamp can be told from a drop by its borders.
+func box(prefix string, n int) string {
+	lines := []string{"┌" + prefix}
+	for i := 1; i <= n-2; i++ {
+		lines = append(lines, prefix+strings.Repeat("x", i))
+	}
+	lines = append(lines, "└"+prefix)
+	return strings.Join(lines, "\n")
+}
+
+func fillOf(n int) func(h int) string {
+	return func(h int) string {
+		if h <= 0 || h > n {
+			h = n
+		}
+		return box("FILL", h)
+	}
+}
+
+func clampable(name string, n, dropOrder int) zoneSpec {
+	return zoneSpec{
+		name: name, content: box(name, n), dropOrder: dropOrder, minLines: 4,
+		renderClamped: func(maxLines int) string { return clampBlock(box(name, n), maxLines) },
+	}
+}
+
+// When the fill zone would get less than its floor, clampable zones shrink first
+// (smallest dropOrder first) instead of the fill zone collapsing to the rest.
+func TestLayoutZones_ClampsUnfocusedBeforeStarvingTheFill(t *testing.T) {
+	zones := []zoneSpec{
+		{name: "top", content: "TOP", pinned: true},
+		clampable("ACT", 12, 1),
+		{name: "fill", fill: true, renderFill: fillOf(14)},
+		{name: "footer", content: "FOOT", pinned: true},
+	}
+	// Height 20: pinned 2 + ACT 12 leaves the fill 6 lines of its 14 (floor is 8).
+	got := layoutZones(zones, 60, 20)
+	lines := strings.Split(got, "\n")
+	if len(lines) != 20 {
+		t.Fatalf("got %d lines, want exactly the height 20:\n%s", len(lines), got)
+	}
+	fill := 0
+	for _, l := range lines {
+		if strings.Contains(l, "FILL") {
+			fill++
+		}
+	}
+	if fill < fillFloorLines {
+		t.Fatalf("fill got %d lines, want at least its floor %d:\n%s", fill, fillFloorLines, got)
+	}
+	if !strings.Contains(got, "ACT") || !strings.Contains(got, "more") {
+		t.Fatalf("the unfocused zone should be clamped (still visible, with a more-line), not dropped:\n%s", got)
+	}
+}
+
+// A clamp never goes below the zone's own minimum; past that the zone drops.
+func TestLayoutZones_ClampStopsAtMinThenDrops(t *testing.T) {
+	zones := []zoneSpec{
+		{name: "top", content: "TOP", pinned: true},
+		clampable("ACT", 12, 1),
+		{name: "fill", fill: true, renderFill: fillOf(14)},
+		{name: "footer", content: "FOOT", pinned: true},
+	}
+	got := layoutZones(zones, 60, 8) // 2 pinned + 6: the fill floor cannot be met even with ACT at 4
+	if n := len(strings.Split(got, "\n")); n != 8 {
+		t.Fatalf("got %d lines, want 8:\n%s", n, got)
+	}
+	if !strings.Contains(got, "FILL") {
+		t.Fatalf("the fill zone must survive:\n%s", got)
+	}
+}
+
+// With room for everything nothing is clamped.
+func TestLayoutZones_NoClampWhenEverythingFits(t *testing.T) {
+	zones := []zoneSpec{
+		{name: "top", content: "TOP", pinned: true},
+		clampable("ACT", 6, 1),
+		{name: "fill", fill: true, renderFill: fillOf(10)},
+		{name: "footer", content: "FOOT", pinned: true},
+	}
+	got := layoutZones(zones, 60, 40)
+	if strings.Contains(got, "more") {
+		t.Fatalf("nothing should be clamped with room to spare:\n%s", got)
+	}
+}
+
+// The regression the operator reported: the focused fill zone must never be
+// shorter than an unfocused zone that holds no more rows than it does.
+func TestLayoutZones_FocusedNeverSmallerThanUnfocused(t *testing.T) {
+	for height := 8; height <= 40; height++ {
+		zones := []zoneSpec{
+			{name: "top", content: "TOP", pinned: true},
+			clampable("ACT", 12, 1),
+			{name: "fill", fill: true, renderFill: fillOf(12)},
+			{name: "footer", content: "FOOT", pinned: true},
+		}
+		got := layoutZones(zones, 60, height)
+		var fill, act int
+		for _, l := range strings.Split(got, "\n") {
+			switch {
+			case strings.Contains(l, "FILL"):
+				fill++
+			case strings.Contains(l, "ACT"):
+				act++
+			}
+		}
+		if act > fill && fill < 12 {
+			t.Fatalf("height %d: unfocused ACT shows %d lines but the focused fill only %d:\n%s", height, act, fill, got)
+		}
+	}
+}
+
+func TestClampBlock(t *testing.T) {
+	b := box("B", 10)
+	if got := clampBlock(b, 10); got != b {
+		t.Fatalf("a block that fits is unchanged, got:\n%s", got)
+	}
+	got := clampBlock(b, 5)
+	lines := strings.Split(got, "\n")
+	if len(lines) != 5 || !strings.HasPrefix(lines[0], "┌") || !strings.HasPrefix(lines[4], "└") || !strings.Contains(lines[3], "more") {
+		t.Fatalf("clamp to 5 should keep both borders and say how much is hidden:\n%s", got)
+	}
+	if got := clampBlock(b, 0); got != b {
+		t.Fatalf("maxLines 0 is unbounded, got:\n%s", got)
+	}
+}
