@@ -176,6 +176,104 @@ human prose and change).
 - The config surface is nix only: no alert annotations, no bead metadata, no producer-supplied
   argv. Producer-supplied strings are limited to ids and keys, which are validated.
 
+### 4.4 Registry and match-rule delivery
+
+Sections 4.1 and 4.2 define what the registry and rules contain; this section proposes how they
+reach each machine. It is a draft for the operator design session (Status stays Proposed). The
+operator declined to approve this document on 2026-12-04, verbatim: "this is an incomplete plan, i
+cannot approve it. it needs more discussions. now is not the time to do that. move on". The
+missing piece was this delivery definition.
+
+**Generated file.** One nix-rendered JSON file, `actions.json`, holding both the
+registry and the match rules (they are versioned and consumed together, so one file avoids a skew
+between two files). JSON, not TOML, because every reader already parses JSON (Go `encoding/json`
+in the aggregator, `jq` in lat-menubar, the CETA data is `rules.json`) and the nix side renders it
+with `builtins.toJSON`/`pkgs.writeText`.
+
+```json
+{
+  "schema_version": 1,
+  "actions": [
+    {
+      "id": "login-grafana",
+      "label": "Log in",
+      "argv": ["..."],
+      "agent": "human_only"
+    }
+  ],
+  "rules": [
+    {
+      "source": "grafana",
+      "type": "alert",
+      "match_key": "<glob>",
+      "min_severity": "warning",
+      "action_ids": ["login-grafana"]
+    }
+  ]
+}
+```
+
+`actions` entries carry the section 4.1 fields; `rules` entries carry the section 4.2 match tuple
+and the action ids they offer.
+
+**Writer.** A home-manager module in this repo exposes `programs.pg-attention-actions` with
+`enable`, `actions` (attrset id to the 4.1 fields) and `rules` (list). It writes
+`xdg.configFile."pg-attention-actions/actions.json".source`. Build-time assertions from section 4.1
+(unique ids, `requires_interactive` implies `human_only`) and the section 5 consistency check live
+beside it; a rule naming an id absent from `actions` MUST fail the build.
+
+**Location.** The XDG config path `$XDG_CONFIG_HOME/pg-attention-actions/actions.json` (default
+`~/.config/...`), a store symlink managed by home-manager. Why not a store path exported through
+an env var: SwiftBar plugins and launchd jobs do not inherit the interactive shell environment,
+so an env var is not reliably present for the menubar helper, whereas the XDG path resolves
+identically for every reader with no environment setup. Readers MAY honour an override variable,
+`PG_ATTENTION_ACTIONS_FILE`, for tests only.
+
+**Precedent.** The same mechanism already delivers the sibling configs of this workspace:
+`xdg.configFile."pg-disk-reclaimer/registry.json"` (a nix-rendered JSON registry read by a Go
+tool; see `flake.nix` around the `registryFile` definitions and
+`tests/tmp-root-registry.nix`), `xdg.configFile."pg-desk/config.yaml"`
+(`darwin/modules/pg-desk-serve/default.nix`), and CETA's
+`$XDG_CONFIG_HOME/claude-extended-tool-approver/rules.json`
+(`packages/claude-extended-tool-approver/README.md`, "Consumer configuration").
+
+**Readers and discovery.** Every reader resolves `PG_ATTENTION_ACTIONS_FILE` if set, else
+`${XDG_CONFIG_HOME:-$HOME/.config}/pg-attention-actions/actions.json`.
+
+| Reader                                                                                | Use                                                                                     |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Attention aggregator (pg-connector)                                                   | Resolves `match_key` and `action_ids` into wire offers; reads rules and registry        |
+| lat-menubar helper (`nix-ziprecruiter` `modules/local-alert-triage/lat-menubar/`)     | Resolves an action id to argv at press time; reads the registry only                    |
+| Agents                                                                                | Resolve an id the same way, then still submit the argv through CETA (section 5)         |
+| CETA consistency check (`packages/claude-extended-tool-approver`; build or test time) | Reads the rendered file from the nix store (the module's `.source`), never from `$HOME` |
+
+The helper and agents SHOULD use a shared library (section 7) so there is one loader.
+
+**Version field and degradation.** `schema_version` is an integer, bumped only for a breaking
+change; additive fields do not bump it. It is independent of the attention wire version. Each
+reader's behaviour, extending section 8:
+
+| Condition                                     | Aggregator                                        | Consumer (helper, agent)                              | CETA check                     |
+| --------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- | ------------------------------ |
+| `schema_version` higher than the reader knows | Treat as missing: attach no offers, log once      | Treat as missing: render and run no actions, log once | Fail the check (stale tooling) |
+| `schema_version` lower than known, but known  | Read it                                           | Read it                                               | Read it                        |
+| File missing or unreadable                    | No offers, log once, items flow unchanged         | No actions, items render as today                     | Fail if the module is enabled  |
+| File malformed JSON                           | As missing                                        | As missing                                            | Fail                           |
+| Rule names an id not in `actions` (mismatch)  | Drop that id with a diagnostic; keep other offers | n/a (the wire carries only resolved ids)              | Cannot occur (build assertion) |
+| Wire offer id not in the consumer's registry  | n/a                                               | Drop that offer, never run (section 8)                | n/a                            |
+
+The last row covers aggregator and consumer registries that differ (for example the consumer
+machine applied an older registry): the id is dropped, so a stale copy loses actions and never
+runs a wrong one.
+
+**Change propagation.** Both the aggregator and each consumer re-read the file on each invocation:
+the aggregator per `attention list` call and the helper per menu refresh or press. The file is
+small and read-only, so there is no cache to invalidate and no daemon restart; a long-lived
+consumer process (a future central run verb) MUST re-read on file mtime change. A registry change
+reaches a machine only after `pn workspace apply` (home-manager switch) rewrites the symlink; the
+operator, not an agent, runs it. Between apply on machine A and apply on machine B the
+degradation table above applies.
+
 ## 5. The agent flag, CETA and role grants
 
 The flag has three states:
@@ -350,3 +448,17 @@ operator approval of this document.
    source of truth for argv?
 5. **Match key ownership.** Should `match_key` be a v4 item field (recommended), or should the
    aggregator look the rule uid up out of band for the Grafana source only?
+6. **Registry file layout.** Section 4.4 proposes one file holding registry and rules.
+   - One file `actions.json` (recommended): no skew between registry and rules, one
+     version field; a rule edit rewrites the registry file too.
+   - Two files (`actions.json`, `rules.json`): independent change and review; two versions and a
+     possible skew that readers must tolerate.
+7. **Registry location.** Section 4.4 proposes the XDG config path.
+   - XDG config path (recommended): matches the disk reclaimer and CETA precedents, works for
+     launchd and SwiftBar with no environment; per-user, not shared.
+   - Nix store path exported through an env var: immutable and exact; the env var is not reliably
+     inherited by SwiftBar or launchd readers.
+8. **Unknown-version behaviour.** Section 4.4 treats a higher `schema_version` as "missing" in
+   runtime readers (no actions, one log line) and as a failure in the CETA check (recommended:
+   actions are a convenience, so fail soft at runtime and loud at build). The alternative is to
+   fail loud in the aggregator too, which surfaces drift sooner but can blank the attention list.
