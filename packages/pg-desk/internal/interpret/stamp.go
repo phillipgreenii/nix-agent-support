@@ -26,17 +26,18 @@ import (
 // same. TestStampConfig_CoversEveryFieldInterpretReads fails when interpret
 // starts reading a configuration field this struct does not hold.
 type StampConfig struct {
-	SelfLogin          string                          `json:"self_login,omitempty"`
-	SelfIssueOwner     string                          `json:"self_issue_owner,omitempty"`
-	TeamMembers        []string                        `json:"team_members,omitempty"`
-	WatchLabels        []string                        `json:"watch_labels,omitempty"`
-	ApproverAllowlist  []string                        `json:"approver_allowlist,omitempty"`
-	VerdictGenerations []config.VerdictGeneration      `json:"verdict_generations,omitempty"`
-	CheckInterpreters  []config.CheckInterpreterConfig `json:"check_interpreters,omitempty"`
-	ReviewExemptChecks []string                        `json:"review_exempt_checks,omitempty"`
-	Jira               *config.JiraConfig              `json:"jira,omitempty"`
-	CategoryVocabulary map[string][]string             `json:"category_vocabulary,omitempty"`
-	Urgency            *config.UrgencyConfig           `json:"urgency,omitempty"`
+	SelfLogin             string                          `json:"self_login,omitempty"`
+	SelfIssueOwner        string                          `json:"self_issue_owner,omitempty"`
+	TeamMembers           []string                        `json:"team_members,omitempty"`
+	WatchLabels           []string                        `json:"watch_labels,omitempty"`
+	ApproverAllowlist     []string                        `json:"approver_allowlist,omitempty"`
+	VerdictGenerations    []config.VerdictGeneration      `json:"verdict_generations,omitempty"`
+	InformationalBotRules []config.InformationalBotRule   `json:"informational_bot_rules,omitempty"`
+	CheckInterpreters     []config.CheckInterpreterConfig `json:"check_interpreters,omitempty"`
+	ReviewExemptChecks    []string                        `json:"review_exempt_checks,omitempty"`
+	Jira                  *config.JiraConfig              `json:"jira,omitempty"`
+	CategoryVocabulary    map[string][]string             `json:"category_vocabulary,omitempty"`
+	Urgency               *config.UrgencyConfig           `json:"urgency,omitempty"`
 
 	// InProgressStatuses and DoneStatuses are the RESOLVED values of the
 	// methods config.Config.InProgressStatuses and DoneStatuses (the
@@ -61,6 +62,7 @@ func NewStampConfig(cfg *config.Config) StampConfig {
 	p.WatchLabels = cfg.WatchLabels
 	p.ApproverAllowlist = cfg.ApproverAllowlist
 	p.VerdictGenerations = cfg.VerdictGenerations
+	p.InformationalBotRules = cfg.InformationalBotRules
 	p.CheckInterpreters = cfg.CheckInterpreters
 	p.ReviewExemptChecks = cfg.ReviewExemptChecks
 	p.Jira = cfg.Jira

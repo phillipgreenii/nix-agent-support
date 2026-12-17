@@ -181,6 +181,9 @@ let
   // lib.optionalAttrs (cfg.verdictGenerations != [ ]) {
     verdict_generations = cfg.verdictGenerations;
   }
+  // lib.optionalAttrs (cfg.informationalBotRules != [ ]) {
+    informational_bot_rules = cfg.informationalBotRules;
+  }
   // lib.optionalAttrs (cfg.checkInterpreters != [ ]) { check_interpreters = cfg.checkInterpreters; }
   // lib.optionalAttrs (cfg.reviewExemptChecks != [ ]) {
     review_exempt_checks = cfg.reviewExemptChecks;
@@ -340,6 +343,18 @@ in
     # own shape is pg-desk's, not this module's, to know) — mirrors
     # home/programs/pg-connector's own `backends` opaque-passthrough
     # convention for the same reason.
+    # informational_bot_rules renders opaquely too: each entry is
+    # { login, kind, state?, match = [ ... ]; } in pg-desk's own shape, validated
+    # by pg-desk's config loader (an invalid rule fails `config check`).
+    informationalBotRules = lib.mkOption {
+      type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
+      default = [ ];
+      description = ''
+        config.yaml's informational_bot_rules: bot comments and review bodies
+        that carry no news and so start no feedback cycle. Empty ignores nothing.
+      '';
+    };
+
     verdictGenerations = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       default = [ ];

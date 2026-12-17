@@ -168,6 +168,20 @@ in
     };
   });
 
+  # informationalBotRules render verbatim as informational_bot_rules (EXAMPLE
+  # login and text only); unset renders no key.
+  botRules = summarize (evaluate {
+    desk.informationalBotRules = [
+      {
+        login = "example-review-bot";
+        kind = "review";
+        state = "APPROVED";
+        match = [ { body_prefix = "Example approval"; } ];
+      }
+    ];
+  });
+  noBotRules = summarize (evaluate { });
+
   # One query name watched under two issue backends: an assertion fails.
   collision = summarize (evaluate {
     connector = {

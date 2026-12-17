@@ -15,6 +15,13 @@ reports with `tool_reply: true` (top-level, in a published review, or in a pendi
 a feedback item and gets no disposition. A person's comment, a person's reply after a tool reply,
 and the bot's review findings (pending or published) keep counting.
 
+A configured bot's no-news items are the exception: an item matching an `informational_bot_rules`
+entry (for example an automated approval, a pointer to inline comments, or a summary that reports
+no findings) is computed as `no-action` with reason `informational-bot`, so it starts no feedback
+cycle. The verdict is computed on every run, so a body that later stops matching (the bot edits
+its summary to report findings) reads `open` again, and a disposition recorded through `feedback
+set` still wins. Inline review comments never match. With no rules configured nothing is ignored.
+
 ## Typed form
 
 `pg-desk pr feedback list <id>` and `pg-desk pr feedback set <id> <comment-id> --disposition ...

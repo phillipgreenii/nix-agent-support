@@ -144,6 +144,18 @@ func TestFeedbackClosedCycleCoversAllRegardlessOfCloseReason(t *testing.T) {
 	}
 }
 
+// An item pg-desk computes as no-action (an informational bot item: an
+// automated approval, a clean summary) starts no feedback cycle; the same item
+// computed open (the bot edited its summary to report findings) starts one
+// (closed_then_extra_comment is the identical view with c-103 open).
+func TestFeedbackInformationalBotItemStartsNoCycleUntilItTurnsOpen(t *testing.T) {
+	feedbackWantSkip(t, "bot_informational_only", action.ReasonAlreadyHandled)
+	a := feedbackWantOne(t, "closed_then_extra_comment")
+	if a.Op != action.OpCreate || a.Fields.Metadata["covered_comments"] != "c-101,c-102,c-103" {
+		t.Fatalf("turned-open item: %+v", a)
+	}
+}
+
 func TestFeedbackExtraCommentAfterClosedCycleCreatesNewCycle(t *testing.T) {
 	a := feedbackWantOne(t, "closed_then_extra_comment")
 	if a.Op != action.OpCreate || a.Fields.Parent != "bd-1" {

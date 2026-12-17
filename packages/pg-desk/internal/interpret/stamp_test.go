@@ -41,6 +41,10 @@ func fullConfig() *config.Config {
 		VerdictGenerations: []config.VerdictGeneration{{ID: "g1", BodyMarker: "m"}},
 		CheckInterpreters:  []config.CheckInterpreterConfig{{Type: "t", Patterns: []string{"p"}}},
 		ReviewExemptChecks: []string{"job"},
+		InformationalBotRules: []config.InformationalBotRule{{
+			Login: "review-bot", Kind: config.BotRuleKindReview, State: "APPROVED",
+			Match: []config.BotBodyMatch{{BodyPrefix: "Auto"}},
+		}},
 		Jira:               &config.JiraConfig{HighPriorityValues: []string{"High"}, DoneStatuses: []string{"Done"}},
 		CategoryVocabulary: map[string][]string{"bug": {"fix"}, "feat": {"add"}},
 		Urgency:            &config.UrgencyConfig{Labels: []string{"urgent"}, Thresholds: map[string]int{"high": 5}},
@@ -104,19 +108,20 @@ func TestConfigDigest_IgnoresWhatInterpretDoesNotRead(t *testing.T) {
 func TestConfigDigest_ChangesWithEveryFieldInterpretReads(t *testing.T) {
 	base := ConfigDigest(fullConfig())
 	for name, mutate := range map[string]func(*config.Config){
-		"self_login":          func(c *config.Config) { c.SelfLogin = "you" },
-		"self_issue_owner":    func(c *config.Config) { c.SelfIssueOwner = "x" },
-		"team_members":        func(c *config.Config) { c.TeamMembers = []string{"a", "b", "c"} },
-		"watch_labels":        func(c *config.Config) { c.WatchLabels = nil },
-		"approver_allowlist":  func(c *config.Config) { c.ApproverAllowlist = []string{"z"} },
-		"verdict_generations": func(c *config.Config) { c.VerdictGenerations[0].BodyMarker = "other" },
-		"check_interpreters":  func(c *config.Config) { c.CheckInterpreters[0].Type = "u" },
-		"review_exempt":       func(c *config.Config) { c.ReviewExemptChecks = []string{"job", "job2"} },
-		"jira":                func(c *config.Config) { c.Jira.HighPriorityValues = []string{"Highest"} },
-		"jira removed":        func(c *config.Config) { c.Jira = nil },
-		"category_vocabulary": func(c *config.Config) { c.CategoryVocabulary["bug"] = []string{"fix", "patch"} },
-		"urgency":             func(c *config.Config) { c.Urgency.Thresholds["high"] = 6 },
-		"in_progress default": func(c *config.Config) { c.Jira.InProgressStatuses = []string{"Doing"} },
+		"self_login":              func(c *config.Config) { c.SelfLogin = "you" },
+		"self_issue_owner":        func(c *config.Config) { c.SelfIssueOwner = "x" },
+		"team_members":            func(c *config.Config) { c.TeamMembers = []string{"a", "b", "c"} },
+		"watch_labels":            func(c *config.Config) { c.WatchLabels = nil },
+		"approver_allowlist":      func(c *config.Config) { c.ApproverAllowlist = []string{"z"} },
+		"verdict_generations":     func(c *config.Config) { c.VerdictGenerations[0].BodyMarker = "other" },
+		"informational_bot_rules": func(c *config.Config) { c.InformationalBotRules[0].State = "COMMENTED" },
+		"check_interpreters":      func(c *config.Config) { c.CheckInterpreters[0].Type = "u" },
+		"review_exempt":           func(c *config.Config) { c.ReviewExemptChecks = []string{"job", "job2"} },
+		"jira":                    func(c *config.Config) { c.Jira.HighPriorityValues = []string{"Highest"} },
+		"jira removed":            func(c *config.Config) { c.Jira = nil },
+		"category_vocabulary":     func(c *config.Config) { c.CategoryVocabulary["bug"] = []string{"fix", "patch"} },
+		"urgency":                 func(c *config.Config) { c.Urgency.Thresholds["high"] = 6 },
+		"in_progress default":     func(c *config.Config) { c.Jira.InProgressStatuses = []string{"Doing"} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := fullConfig()

@@ -3,7 +3,72 @@ package interpret
 import (
 	"sort"
 	"strings"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 )
+
+// ReasonInformationalBot is the Disposition.Reason of an item an
+// informational_bot_rules entry matched.
+const ReasonInformationalBot = "informational-bot"
+
+// matchesBotRule reports whether any rule of the given kind matches an item
+// written by author (case-insensitively) with the given review state and body.
+// It is computed on every run, so a body that later stops matching reads open.
+func matchesBotRule(rules []config.InformationalBotRule, kind, author, state, body string) bool {
+	for _, r := range rules {
+		if r.Kind != kind || !strings.EqualFold(r.Login, author) {
+			continue
+		}
+		if kind == config.BotRuleKindReview && !strings.EqualFold(r.State, state) {
+			continue
+		}
+		all := len(r.Match) > 0
+		for _, m := range r.Match {
+			if !botBodyMatches(m, body) {
+				all = false
+				break
+			}
+		}
+		if all {
+			return true
+		}
+	}
+	return false
+}
+
+func botBodyMatches(m config.BotBodyMatch, body string) bool {
+	switch {
+	case m.BodyPrefix != "":
+		return strings.HasPrefix(body, m.BodyPrefix)
+	case m.BodyEquals != "":
+		return strings.TrimSpace(body) == strings.TrimSpace(m.BodyEquals)
+	case m.LineEquals != "":
+		want := strings.TrimSpace(m.LineEquals)
+		for _, l := range strings.Split(body, "\n") {
+			if strings.TrimSpace(l) == want {
+				return true
+			}
+		}
+		return false
+	case m.SectionEquals != nil:
+		heading := strings.TrimSpace(m.SectionEquals.Heading)
+		var sec []string
+		in := false
+		for _, l := range strings.Split(body, "\n") {
+			t := strings.TrimSpace(l)
+			if in && strings.HasPrefix(t, "#") {
+				break
+			}
+			if in {
+				sec = append(sec, l)
+			} else if t == heading {
+				in = true
+			}
+		}
+		return in && strings.TrimSpace(strings.Join(sec, "\n")) == strings.TrimSpace(m.SectionEquals.Text)
+	}
+	return false
+}
 
 // Feedback disposition verdicts — the section 7.7 vocabulary
 // (`pg-desk feedback set <pr> <comment-id> --disposition open|will-fix|
@@ -34,9 +99,9 @@ const (
 // output across runs with the same input; map iteration order is not
 // stable, so every comment is appended in the PR's own fixed order and then
 // sorted).
-func computeDispositions(pr prShow) []Disposition {
+func computeDispositions(pr prShow, botRules []config.InformationalBotRule) []Disposition {
 	var out []Disposition
-	add := func(c prComment) {
+	add := func(c prComment, issueLevel bool) {
 		if c.ID == "" || c.ToolReply {
 			return
 		}
@@ -44,17 +109,26 @@ func computeDispositions(pr prShow) []Disposition {
 		if c.Resolved {
 			verdict = DispositionNoAction
 		}
-		out = append(out, Disposition{CommentID: c.ID, Verdict: verdict})
+		d := Disposition{CommentID: c.ID, Verdict: verdict}
+		if issueLevel && verdict == DispositionOpen && c.ThreadID == "" &&
+			matchesBotRule(botRules, config.BotRuleKindIssueComment, c.Author, "", c.Body) {
+			d.Verdict, d.Reason = DispositionNoAction, ReasonInformationalBot
+		}
+		out = append(out, d)
 	}
 	for _, c := range pr.Comments {
-		add(c)
+		add(c, true)
 	}
 	for _, r := range pr.Reviews {
 		if v, ok := reviewBodyVerdict(pr, r); ok {
-			out = append(out, Disposition{CommentID: r.ID, Verdict: v})
+			d := Disposition{CommentID: r.ID, Verdict: v}
+			if v == DispositionOpen && matchesBotRule(botRules, config.BotRuleKindReview, r.Author, r.State, r.Body) {
+				d.Verdict, d.Reason = DispositionNoAction, ReasonInformationalBot
+			}
+			out = append(out, d)
 		}
 		for _, c := range r.Comments {
-			add(c)
+			add(c, false)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CommentID < out[j].CommentID })

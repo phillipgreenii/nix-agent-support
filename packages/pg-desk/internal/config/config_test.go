@@ -43,7 +43,7 @@ func TestConfigCoversAllSection78Keys(t *testing.T) {
 	want := []string{
 		"self_login", "self_issue_owner", "team_members", "watch_labels", "repos",
 		"ticket_patterns", "agents", "approver_allowlist",
-		"verdict_generations", "check_interpreters",
+		"verdict_generations", "informational_bot_rules", "check_interpreters",
 		"ci_only_attempts_threshold", "review_exempt_checks", "area_labels", "jira", "category_vocabulary",
 		"urgency", "agent_tracker_backend", "actor",
 		"heartbeat_period", "stale_after", "serve", "open",

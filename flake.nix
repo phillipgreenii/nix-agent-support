@@ -21520,6 +21520,16 @@
 
                     # Nothing watched anywhere: no watch block.
                     ! grep -qE '^watch:' ${r.noneWatched.yaml}
+
+                    # informationalBotRules render as informational_bot_rules; unset
+                    # renders no key.
+                    j ${r.botRules.yaml} | jq -e '
+                      .informational_bot_rules == [{
+                        "login": "example-review-bot", "kind": "review", "state": "APPROVED",
+                        "match": [{"body_prefix": "Example approval"}]
+                      }]
+                    ' >/dev/null || { echo "botRules: wrong rendering:" >&2; cat ${r.botRules.yaml} >&2; exit 1; }
+                    ! grep -q 'informational_bot_rules' ${r.noBotRules.yaml}
                     touch $out
                   '';
 

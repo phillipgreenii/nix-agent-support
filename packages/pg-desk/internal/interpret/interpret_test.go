@@ -769,7 +769,7 @@ func TestComputeDispositions(t *testing.T) {
 		Comments: []prComment{{ID: "c1", Resolved: false}, {ID: "c2", Resolved: true}},
 		Reviews:  []prReview{{Comments: []prComment{{ID: "c3", Resolved: false}}}},
 	}
-	got := computeDispositions(pr)
+	got := computeDispositions(pr, nil)
 	want := []Disposition{
 		{CommentID: "c1", Verdict: DispositionOpen},
 		{CommentID: "c2", Verdict: DispositionNoAction},
@@ -803,7 +803,7 @@ func TestComputeDispositionsReviewBodies(t *testing.T) {
 		{CommentID: "PRR_dismissed", Verdict: DispositionNoAction},
 		{CommentID: "c1", Verdict: DispositionOpen},
 	}
-	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+	if got := computeDispositions(pr, nil); !reflect.DeepEqual(got, want) {
 		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
 	}
 }
@@ -816,7 +816,7 @@ func TestDispositionOverrideSurvivesRerun(t *testing.T) {
 	pr := prShow{Comments: []prComment{{ID: "c1", Resolved: false}}}
 	overrides := map[string]string{"c1": DispositionWillFix}
 
-	base1 := computeDispositions(pr)
+	base1 := computeDispositions(pr, nil)
 	if base1[0].Verdict != DispositionOpen {
 		t.Fatalf("base rule set verdict = %q; want open (precondition for this test)", base1[0].Verdict)
 	}
@@ -825,7 +825,7 @@ func TestDispositionOverrideSurvivesRerun(t *testing.T) {
 	// Simulate a second pipeline run over the identical facts: the rule set
 	// recomputes its verdict from scratch (still "open"), and the override
 	// is re-applied on top of it.
-	base2 := computeDispositions(pr)
+	base2 := computeDispositions(pr, nil)
 	merged2 := ApplyDispositionOverrides(base2, overrides)
 
 	if !reflect.DeepEqual(merged1, merged2) {
@@ -1162,7 +1162,7 @@ func TestComputeDispositionsSkipsToolReplies(t *testing.T) {
 		},
 	}
 	want := []Disposition{{CommentID: "teammate", Verdict: DispositionOpen}}
-	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+	if got := computeDispositions(pr, nil); !reflect.DeepEqual(got, want) {
 		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
 	}
 
@@ -1172,7 +1172,7 @@ func TestComputeDispositionsSkipsToolReplies(t *testing.T) {
 		{CommentID: "person-after", Verdict: DispositionOpen},
 		{CommentID: "teammate", Verdict: DispositionOpen},
 	}
-	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+	if got := computeDispositions(pr, nil); !reflect.DeepEqual(got, want) {
 		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
 	}
 }
@@ -1193,7 +1193,7 @@ func TestComputeDispositionsBotFindingsCountToolRepliesSkipped(t *testing.T) {
 		{CommentID: "pend-finding", Verdict: DispositionOpen},
 		{CommentID: "pub-finding", Verdict: DispositionOpen},
 	}
-	if got := computeDispositions(pr); !reflect.DeepEqual(got, want) {
+	if got := computeDispositions(pr, nil); !reflect.DeepEqual(got, want) {
 		t.Fatalf("computeDispositions = %+v; want %+v", got, want)
 	}
 }

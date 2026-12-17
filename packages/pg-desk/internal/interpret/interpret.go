@@ -173,6 +173,9 @@ type Disposition struct {
 	CommentID  string `json:"comment_id"`
 	Verdict    string `json:"verdict"` // open | will-fix | wont-fix | no-action
 	Overridden bool   `json:"overridden,omitempty"`
+	// Reason is set only on a computed no-action verdict that an
+	// informational-bot rule produced (ReasonInformationalBot).
+	Reason string `json:"reason,omitempty"`
 }
 
 // Approvals bundles approvals, bot verdict, and waiting-on-me — the design's
@@ -339,6 +342,7 @@ func Interpret(facts gather.Facts, clock Clock, cfg *config.Config) (Interpretat
 	var checkInterpreters []config.CheckInterpreterConfig
 	var reviewExempt []string
 	var verdictGenerations []config.VerdictGeneration
+	var botRules []config.InformationalBotRule
 	if cfg != nil {
 		selfLogin = cfg.SelfLogin
 		teamMembers = cfg.TeamMembers
@@ -350,6 +354,7 @@ func Interpret(facts gather.Facts, clock Clock, cfg *config.Config) (Interpretat
 		checkInterpreters = cfg.CheckInterpreters
 		reviewExempt = cfg.ReviewExemptChecks
 		verdictGenerations = cfg.VerdictGenerations
+		botRules = cfg.InformationalBotRules
 	}
 
 	commitAuthors := make([]string, 0, len(commits))
@@ -370,7 +375,7 @@ func Interpret(facts gather.Facts, clock Clock, cfg *config.Config) (Interpretat
 	jiraIssues := decodeJiraIssues(facts.JiraIssues)
 	urgency := scoreUrgencyWithHealth(pr, commits, ci, urgencyCfg, jiraIssues, jiraCfg)
 	category := classifyCategory(pr, categoryVocab)
-	dispositions := computeDispositions(pr)
+	dispositions := computeDispositions(pr, botRules)
 	approvals := computeApprovals(pr, selfLogin, approverAllowlist, buildVerdictClassifier(verdictGenerations))
 	approvals.WaitingOnMe = computeWaitingOnMe(facts.Deps)
 	matchReasons := computeMatchReasons(pr, teamMembers, watchLabels, selfLogin)

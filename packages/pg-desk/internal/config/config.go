@@ -79,6 +79,13 @@ type Config struct {
 	ApproverAllowlist  []string            `yaml:"approver_allowlist,omitempty" json:"approver_allowlist,omitempty"`
 	VerdictGenerations []VerdictGeneration `yaml:"verdict_generations,omitempty" json:"verdict_generations,omitempty"`
 
+	// InformationalBotRules names bot comments and review bodies that carry no
+	// news (an automated approval, a pointer to inline comments, a clean
+	// summary): an item matching a rule is computed as feedback disposition
+	// no-action with reason informational-bot, so it starts no feedback cycle.
+	// Empty (the default) ignores nothing.
+	InformationalBotRules []InformationalBotRule `yaml:"informational_bot_rules,omitempty" json:"informational_bot_rules,omitempty"`
+
 	CheckInterpreters       []CheckInterpreterConfig `yaml:"check_interpreters,omitempty" json:"check_interpreters,omitempty"`
 	CIOnlyAttemptsThreshold int                      `yaml:"ci_only_attempts_threshold,omitempty" json:"ci_only_attempts_threshold,omitempty"`
 
@@ -906,6 +913,86 @@ type VerdictGeneration struct {
 	AuthorityPatterns []string `yaml:"authority_patterns,omitempty" json:"authority_patterns,omitempty"`
 }
 
+// Kinds of item an InformationalBotRule applies to.
+const (
+	BotRuleKindReview       = "review"
+	BotRuleKindIssueComment = "issue-comment"
+)
+
+// InformationalBotRule matches one kind of no-news bot item. Login is compared
+// case-insensitively; Kind is review (a review body) or issue-comment (a
+// top-level PR comment); State (required for a review, rejected for an
+// issue-comment) is the review state, compared case-insensitively; Match is a
+// non-empty list of conditions that must ALL hold.
+type InformationalBotRule struct {
+	Login string         `yaml:"login" json:"login"`
+	Kind  string         `yaml:"kind" json:"kind"`
+	State string         `yaml:"state,omitempty" json:"state,omitempty"`
+	Match []BotBodyMatch `yaml:"match" json:"match"`
+}
+
+// BotBodyMatch is one condition on a body; exactly one field is set.
+// BodyPrefix: the body starts with the text. BodyEquals: the whole body,
+// trimmed, equals the text. LineEquals: some line, trimmed, equals the text.
+// SectionEquals: the text between a heading line and the next heading line,
+// trimmed, equals the given text.
+type BotBodyMatch struct {
+	BodyPrefix    string           `yaml:"body_prefix,omitempty" json:"body_prefix,omitempty"`
+	BodyEquals    string           `yaml:"body_equals,omitempty" json:"body_equals,omitempty"`
+	LineEquals    string           `yaml:"line_equals,omitempty" json:"line_equals,omitempty"`
+	SectionEquals *BotSectionMatch `yaml:"section_equals,omitempty" json:"section_equals,omitempty"`
+}
+
+// BotSectionMatch names a heading line (compared trimmed) and the exact
+// trimmed text of the section under it.
+type BotSectionMatch struct {
+	Heading string `yaml:"heading" json:"heading"`
+	Text    string `yaml:"text" json:"text"`
+}
+
+func validateInformationalBotRules(rules []InformationalBotRule) error {
+	for i := range rules {
+		r := &rules[i]
+		at := fmt.Sprintf("informational_bot_rules[%d]", i)
+		if strings.TrimSpace(r.Login) == "" {
+			return fmt.Errorf("%s: login is required", at)
+		}
+		switch r.Kind {
+		case BotRuleKindReview:
+			if strings.TrimSpace(r.State) == "" {
+				return fmt.Errorf("%s: state is required for kind %q", at, r.Kind)
+			}
+		case BotRuleKindIssueComment:
+			if r.State != "" {
+				return fmt.Errorf("%s: state is not allowed for kind %q", at, r.Kind)
+			}
+		default:
+			return fmt.Errorf("%s: kind %q must be %q or %q", at, r.Kind, BotRuleKindReview, BotRuleKindIssueComment)
+		}
+		if len(r.Match) == 0 {
+			return fmt.Errorf("%s: match must not be empty", at)
+		}
+		for j, m := range r.Match {
+			set := 0
+			for _, v := range []string{m.BodyPrefix, m.BodyEquals, m.LineEquals} {
+				if v != "" {
+					set++
+				}
+			}
+			if m.SectionEquals != nil {
+				set++
+				if strings.TrimSpace(m.SectionEquals.Heading) == "" || strings.TrimSpace(m.SectionEquals.Text) == "" {
+					return fmt.Errorf("%s.match[%d]: section_equals needs a heading and text", at, j)
+				}
+			}
+			if set != 1 {
+				return fmt.Errorf("%s.match[%d]: exactly one of body_prefix, body_equals, line_equals, section_equals must be set", at, j)
+			}
+		}
+	}
+	return nil
+}
+
 // CheckInterpreterConfig declares one entry in the check/status interpreter
 // registry (provenance: the retired PR tool's repos[].check_interpreters, now top-level
 // per Phase 9's single-repo flattening). Shape mirrors
@@ -1143,6 +1230,9 @@ func finalize(cfg *Config) error {
 		return err
 	}
 	if err := validateAreaLabels(cfg.AreaLabels); err != nil {
+		return err
+	}
+	if err := validateInformationalBotRules(cfg.InformationalBotRules); err != nil {
 		return err
 	}
 	if err := validateIssueURLTemplate(cfg.Links.IssueURLTemplate); err != nil {
