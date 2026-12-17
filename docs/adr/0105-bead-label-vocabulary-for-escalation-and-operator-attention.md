@@ -1,6 +1,7 @@
 # Bead label vocabulary for escalation and operator attention
 
 **Status**: Accepted (extends 0079 and 0081; resolves `pg2-ikkpk`)
+**Status note (2026-12-17)**: Partly superseded by [0139](0139-a-stop-on-a-work-bead-becomes-a-support-request-bead.md): a stop on a work bead is now filed as a support-request that the triager reads, so the work bead is no longer what an escalating agent labels (the degraded exit and router code still label it). The label sets, strict writes and `hand-to-human` ordering stand.
 **Date**: 2026-10-22
 **Deciders**: Phillip Green II (operator rulings, 2026-10-21 and 2026-10-22, recorded in the bead)
 

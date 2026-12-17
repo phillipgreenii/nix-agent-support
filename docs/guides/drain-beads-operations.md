@@ -20,6 +20,21 @@ whose blockers were converted to dependencies (via `pb:drain-stuck`) is differen
 in kind: it needs NO review, and re-enters this queue by itself as soon as its
 last blocker closes.
 
+## Support-requests and labeled work beads
+
+A drain agent that stops on a bead files a `support-request` bead that blocks it (ADR
+[0139](../adr/0139-a-stop-on-a-work-bead-becomes-a-support-request-bead.md)), so the work bead
+drops out of `bd ready` until the request closes. A request with no routing label is an ordinary
+ready bead that a drain session answers; one labeled `escalated` goes to the escalation-triager;
+one labeled `human` waits for the operator. Once the request closes, the work bead is ready again
+and the next session folds the response into it. `pb drain show --probe` prints `fold=<n>`, the
+count of responses waiting to be folded.
+
+A person supervising a drain still meets the older shape: a work bead labeled `escalated` with a
+comment, left by the degraded exit (the `support-request` helper unavailable) and by router code
+that has not moved yet. Both shapes are handled as described in
+[bead-label-vocabulary.md](bead-label-vocabulary.md).
+
 ## Known limitations (accepted trade-offs)
 
 - **Stranded orphans.** If a session crashes mid-work, its bead stays

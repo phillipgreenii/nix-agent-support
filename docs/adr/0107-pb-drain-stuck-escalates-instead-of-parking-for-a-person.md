@@ -1,6 +1,7 @@
 # pb:drain-stuck escalates instead of parking for a person
 
 **Status**: Accepted (extends [0105](0105-bead-label-vocabulary-for-escalation-and-operator-attention.md) and [0089](0089-drain-roles-apply-the-shared-pb-drain-one-skill.md); resolves `pg2-zpj6z`)
+**Status note (2026-12-17)**: Partly superseded by [0139](0139-a-stop-on-a-work-bead-becomes-a-support-request-bead.md): the ESCALATE exit's label and comment on the stuck work bead (decision 1) are replaced by a blocking support-request, and the rejection of a stuck agent going straight to a person is reversed. The other exits and the `NEEDS:` vocabulary stand.
 **Date**: 2026-10-22
 **Deciders**: Phillip Green II (operator ruling, 2026-10-21, recorded on `pg2-ikkpk`); design call (remove versus update) by the implementing agent
 

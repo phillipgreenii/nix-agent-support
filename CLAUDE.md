@@ -568,6 +568,17 @@ reconciled (tracked: `pg2-vuqaf`). Audited 2026-08-19 (`pg2-vuqaf`): every other
 tool/project is spelled or organized differently across the two roots — this is the only
 cross-root split in this repo.
 
+## Support-request helper and declared custom types
+
+A stop on a work bead is filed as a `support-request` bead that blocks it (ADR 0139). Agents and
+router code file, answer and fold requests through the `support-request` command
+(`packages/support-request`), never with a bare `bd create` or `bd close`, and a skill omits
+`--bd-dir` while a triager prompt passes it. The `bd-reconcile-types` command
+(`packages/bd-reconcile-types`) registers the custom bead types declaratively; its runbook is
+`docs/runbooks/beads-custom-issue-types.md`. Both commands run the machine's `bd` and MUST NOT start
+a dolt server. The fold rule is written once, in the `beads-lifecycle` skill; other files point at
+it.
+
 ## Versioning of Custom Packages
 
 Full contract (per-source-digest versioning, the gomod2nix engine, the whole-module Go test gate)

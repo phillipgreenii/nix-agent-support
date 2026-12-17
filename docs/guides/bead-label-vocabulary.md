@@ -105,6 +105,21 @@ stateDiagram-v2
 - Removing `escalated` means the escalation is resolved or handed on. If it was handed on, the
   human labels MUST already be on the bead (ordering below).
 
+### Two shapes a triager and the operator meet
+
+ADR [0139](../adr/0139-a-stop-on-a-work-bead-becomes-a-support-request-bead.md) changes what a
+stop looks like. Both shapes are live and the lifecycle above applies to each:
+
+- **A support-request.** A stop on a work bead is filed as its own bead of type `support-request`,
+  joined to the work bead by a `blocks` edge, with `kind`, `responder` and `filed_by` metadata. The
+  filer judges the rung: no routing label (an agent picks it up), `escalated` (the triager), or
+  `human` (a person is required). The triager or operator answers once, in the close reason, and
+  the work bead returns to the work queue for an agent to fold the response.
+- **A labeled work bead.** The degraded exit (the `support-request` helper is unavailable) and
+  router code that has not moved yet still label the work bead `escalated` with a comment, as ADR
+  0107 describes. These beads keep following the lifecycle above until the follow-up for
+  code-written stops lands.
+
 ### Ordering is load-bearing
 
 A bead carrying neither the escalated nor the human labels is visible to the normal work queues, so
@@ -124,6 +139,11 @@ remove second. The same reasoning is beads-lifecycle `D-5`.
 | `hand-to-human ID --also-add LABEL`    | More labels added in the SAME call (repeatable, both paths), for example a marker such as `stale-escalation`. `escalated`, `human` and `attention` are refused.     |
 | `hand-to-human ID --note TEXT`         | Appends `TEXT` to the bead's notes in the SAME `bd update` (`--append-notes`), and the read-back checks it landed. bd path only: refused with `--backend` (exit 2). |
 
+`hand-to-human` works on a support-request as on any bead: the `human` + `attention` pair and the
+removal of `escalated` are one call. A request filed straight on the `human` rung carries `human`
+only until a triager hands it up; the helper's `hand-up` verb does that hand-off for a request. A
+request converted from a bead that already carried `attention` keeps `attention`.
+
 Code that writes beads through the `bd` CLI from Go (the ccpool handler) uses
 `beads.HandToHuman`, which issues the same single `bd update`. The two MUST stay equivalent; each
 has its own test of the call shape.
@@ -141,6 +161,11 @@ An exemption exists only for a producer the operator names.
 | `pg-router-handler-ccpool` split path (`internal/beads/split.go`: `MarkUnsplittable` and the fail-safe of `ApplySplit`) | Rerouted through `beads.HandToHuman`.                                                                                                                                                                                                                                                                                                                                                               |
 | split-triager prompt (`docs/roles/split-triager-prompt.txt`, and the deployment copy)                                   | Rerouted: the prompt's outcome commands are the `split` subcommands above, so the prompt only names the pair; it MUST NOT tell the session to write labels by hand.                                                                                                                                                                                                                                 |
 | pg-wi-flow resolver (`claude-marketplace/pg-wi-flow/agents/resolver.md`, `pg-wi-flow escalate`)                         | Rerouted, NOT through the command. The bump is the package's own single update call, and it now adds `attention` beside `human` and removes `escalated` in that call. The command is not used because the package takes its label names from the workflow configuration (`labels.human`, `labels.attention`, `labels.escalated`), which the command's fixed canonical names cannot honor.           |
+
+With ADR 0139, a producer that stops a work bead files a `support-request` (rung `escalated` for
+router code, the filer's judgment for an agent) instead of labeling the work bead. Router code
+that has not moved yet, and an agent whose helper is unavailable, still write the labeled work
+bead; the table above describes those writes.
 
 ### Other writers of `human` found while routing (not in the original list)
 
@@ -187,6 +212,10 @@ agent skills; a conformance test (`tests/pb-escalation-conformance.bats`) pins t
 in notes) instead of labeling it `human`. Releases by `/unblock-human-beads` remove `attention`
 together with `human`, so a released bead is claimable by drain again.
 
+Under ADR 0139 a stuck agent files a blocking `support-request` through the `support-request`
+helper rather than labeling the work bead; `pb:drain-stuck` falls back to the label and comment
+only when the helper is unavailable.
+
 ## Escalation-triager prompts
 
 The triager prompts (in the deployment flake, one per tracker) hand a bead to the operator ONLY
@@ -198,6 +227,12 @@ when the evidence allows, re-queues it at most once with the answer written into
 to the operator with `hand-to-human` when it cannot resolve it, and leaves a bead that is itself
 planned operator work in the person queue with `human` only (one update that adds `human` and
 removes `escalated`, never `attention`).
+
+The prompts also cover a `support-request` on the `escalated` rung. The triager passes `--bd-dir`
+for its own tracker on every helper verb, answers or declines-by-handing-up (only the operator
+refuses), and uses `hand-up` when it cannot respond. It records a response once, in the close
+reason, and points at the fold rule in the `beads-lifecycle` skill instead of restating it. A bead
+that is a labeled work bead is handled by the section above.
 
 ## Script-first routing marker: `script-gave-up`
 
