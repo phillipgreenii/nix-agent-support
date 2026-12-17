@@ -56,3 +56,56 @@ func TestRenderPaneContent_GatedPanesAreNotDimmed(t *testing.T) {
 		}
 	}
 }
+
+// Queues and Activity say dispatch is halted only when EVERY dispatching role is
+// held by a gate; one gated role among others leaves them showing.
+func TestRenderMain_QueuesSuppressedOnlyWhenEveryRoleIsHeld(t *testing.T) {
+	m := gatedModel(t, render.NewTheme(false))
+	m.height = 60
+	m.reply.Queues = []Queue{{Type: "t.a", Depth: 2}}
+	m.focusedPane = paneOverview
+
+	if out := m.renderMain(); strings.Contains(out, "suppressed") || !strings.Contains(out, "t.a") {
+		t.Fatalf("one of two roles is gated: Queues must still show:\n%s", out)
+	}
+
+	// Hold the second role too: now nothing dispatches.
+	m.reply.PausedRoles = append(m.reply.PausedRoles, PausedRole{Role: "free", Failing: []FailingClause{{Clause: "cpu == LOW", Resource: "cpu", Level: "HIGH", Kind: "level"}}})
+	if out := m.renderMain(); !strings.Contains(out, "suppressed") {
+		t.Fatalf("every role is gated: Queues should say dispatch is halted:\n%s", out)
+	}
+}
+
+func TestAllRolesHeld(t *testing.T) {
+	held := func(roles ...string) []PausedRole {
+		var out []PausedRole
+		for _, r := range roles {
+			out = append(out, PausedRole{Role: r})
+		}
+		return out
+	}
+	on := func(roles ...string) []Listener {
+		var out []Listener
+		for _, r := range roles {
+			out = append(out, Listener{Role: r, Enabled: true})
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		name string
+		r    StatusReply
+		want bool
+	}{
+		{"no listeners", StatusReply{PausedRoles: held("x")}, false},
+		{"none held", StatusReply{Listeners: on("a", "b")}, false},
+		{"one of two held", StatusReply{Listeners: on("a", "b"), PausedRoles: held("a")}, false},
+		{"all held", StatusReply{Listeners: on("a", "b"), PausedRoles: held("a", "b")}, true},
+		{"a disabled role does not count", StatusReply{Listeners: []Listener{{Role: "a", Enabled: true}, {Role: "off"}}, PausedRoles: held("a")}, true},
+		{"an excluded role does not count", StatusReply{Listeners: []Listener{{Role: "a", Enabled: true}, {Role: "ex", Enabled: true, Excluded: true}}, PausedRoles: held("a")}, true},
+		{"only disabled roles", StatusReply{Listeners: []Listener{{Role: "off"}}, PausedRoles: held("off")}, false},
+	} {
+		if got := allRolesHeld(tc.r); got != tc.want {
+			t.Errorf("%s: allRolesHeld = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

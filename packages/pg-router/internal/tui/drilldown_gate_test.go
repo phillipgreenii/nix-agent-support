@@ -103,3 +103,27 @@ func TestDrillDown_ShowsGatesOfTheDrilledRow(t *testing.T) {
 		t.Fatalf("source drill-down lacks the gate:\n%s", out)
 	}
 }
+
+// The Gates label lines up with the page's other labels: the listener page pads
+// labels to 16 columns, the source page to 15.
+func TestGatesSection_LabelAlignsWithThePage(t *testing.T) {
+	now := time.Now()
+	holds := detailHolds(now)[:1]
+	listener := renderListenerDetailGated(Listener{Role: "w", Enabled: true}, monoTheme, nil, holds, now)
+	source := renderSourceDetailGated(Source{Name: "s", Type: "pull", Mode: "pull", Enabled: true, LastTick: now, ExpectedIntervalMs: 60000}, now, monoTheme, nil, holds)
+	col := func(page, label string) int {
+		for _, l := range strings.Split(page, "\n") {
+			if strings.HasPrefix(l, label) {
+				return len(l) - len(strings.TrimLeft(strings.TrimPrefix(l, label), " "))
+			}
+		}
+		return -1
+	}
+	// The value column starts where the label's padding ends.
+	if a, b := col(listener, "Health:"), col(listener, "Gates:"); a < 0 || a != b {
+		t.Fatalf("listener page: Health value column %d, Gates value column %d", a, b)
+	}
+	if a, b := col(source, "Health:"), col(source, "Gates:"); a < 0 || a != b {
+		t.Fatalf("source page: Health value column %d, Gates value column %d", a, b)
+	}
+}

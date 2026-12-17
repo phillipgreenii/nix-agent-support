@@ -309,11 +309,11 @@ func sourceRowHealth(s Source, now time.Time, holds []GateHold, theme render.The
 func renderGatesSection(holds []GateHold, now time.Time, isSource bool) string {
 	var b strings.Builder
 	if len(holds) == 0 {
-		b.WriteString("Gates:          none\n")
+		b.WriteString(gatesLabel(isSource) + "none\n")
 		return b.String()
 	}
 	failing := failingHolds(holds)
-	fmt.Fprintf(&b, "Gates:          %d of %d requirements hold it", len(failing), len(holds))
+	fmt.Fprintf(&b, "%s%d of %d requirements hold it", gatesLabel(isSource), len(failing), len(holds))
 	if isSource && len(failing) > 0 {
 		b.WriteString(" (all enabled consumers of this source are held)")
 	}
@@ -370,4 +370,36 @@ func formatHeld(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%dd", int(d/(24*time.Hour)))
 	}
+}
+
+// allRolesHeld reports whether every role that could dispatch (enabled and not
+// excluded) is held by a level requirement, so nothing is being dispatched at
+// all. One held role among others is NOT this: the rest still work, and the
+// Queues and Activity panes say dispatch is halted only when it holds. False when
+// no role could dispatch.
+func allRolesHeld(r StatusReply) bool {
+	paused := make(map[string]bool, len(r.PausedRoles))
+	for _, p := range r.PausedRoles {
+		paused[p.Role] = true
+	}
+	dispatching := 0
+	for _, l := range r.Listeners {
+		if !l.Enabled || l.Excluded {
+			continue
+		}
+		dispatching++
+		if !paused[l.Role] {
+			return false
+		}
+	}
+	return dispatching > 0
+}
+
+// gatesLabel is the "Gates:" label padded to the page's value column: the
+// listener page pads its labels to 16 columns, the source page to 15.
+func gatesLabel(isSource bool) string {
+	if isSource {
+		return fmt.Sprintf("%-15s", "Gates:")
+	}
+	return fmt.Sprintf("%-16s", "Gates:")
 }

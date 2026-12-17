@@ -554,7 +554,9 @@ func (m *Model) View() string {
 // before it does (layoutZones), so the focused pane is never the one collapsed.
 func (m *Model) renderMain() string {
 	now := time.Now()
-	gated := anyRolePaused(m.reply.PausedRoles)
+	// Queues and Activity say dispatch is halted only when every dispatching role is
+	// held; the per-row gated markers say which ones are held.
+	gated := allRolesHeld(m.reply)
 	gates := buildGateIndex(m.reply)
 
 	top := renderTopZone(topZoneData{

@@ -1245,6 +1245,9 @@ Inspection's **MUST** set has widened to also offer:
   tab is unchanged on return. Within a screen, the **focused** pane has priority for space: when
   space runs short, unfocused panes shrink or drop **before** the focused pane does, and the
   focused pane is never shown shorter than an unfocused one that holds no more rows than it does.
+  The Queues and Activity panes say dispatch is **halted** only while **every** role that could
+  dispatch (enabled and not excluded) is held by a gate; one held role among others leaves them
+  showing, and its own row carries the gated marker.
 
 A **fourth** reading beyond this now-wider **MUST** set is still a **MAY**: a core **MAY** also
 report **which configured bindings have matched no event this run**, which is a debugging
