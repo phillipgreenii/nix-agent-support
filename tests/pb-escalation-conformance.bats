@@ -390,3 +390,50 @@ respond_ok() {
   run respond_ok "$work/mp"
   [ "$status" -ne 0 ]
 }
+
+# The support-request class of /pb:unblock-human-beads: the FIRST row of the rubric, no bare close,
+# every helper verb named, and the freshness check closes through `support-request withdraw`.
+UNBLOCK=pb/commands/unblock-human-beads.md
+
+# unblock_sr_ok ROOT
+unblock_sr_ok() {
+  local f="$1/$UNBLOCK" sec v
+  # the first data row of the rubric table is the support-request class
+  awk -F'|' '/^## Triage rubric/ { on = 1 } on && /^\| *[0-9]/ { print $3; exit }' "$f" | grep -q 'support-request' || return 1
+  sec="$(awk '/^## Class 0 /{ on = 1; next } on && /^## / { exit } on' "$f")"
+  [ -n "$sec" ] || return 1
+  printf '%s\n' "$sec" | grep -q 'bd close' && return 1
+  for v in respond decline send-back not-now ask-context cancel-work 'support-request blocks'; do
+    printf '%s\n' "$sec" | grep -qF -- "$v" || return 1
+  done
+  printf '%s\n' "$sec" | grep -qF -- '--responder operator' || return 1
+  awk '/^## Freshness check/ { on = 1; next } on && /^## / { exit } on' "$f" | grep -qF 'support-request withdraw' || return 1
+}
+
+@test "unblock support-request class: first rubric row, no bare close, verbs named, freshness withdraw" {
+  unblock_sr_ok "$PBE_MARKETPLACE"
+}
+
+@test "mutant: a rubric whose first row is not the support-request class is flagged" {
+  mutate "$work/mp/$UNBLOCK" '| 0   | **support-request**' '| 0   | **other-class**'
+  run unblock_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a bare bd close in the support-request class is flagged" {
+  sed -i.bak 's|^## Class 0 .*|&\nbd close x|' "$work/mp/$UNBLOCK"
+  run unblock_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a support-request class without cancel-work is flagged" {
+  mutate "$work/mp/$UNBLOCK" 'cancel-work' 'cancel-wark'
+  run unblock_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a freshness check without support-request withdraw is flagged" {
+  mutate "$work/mp/$UNBLOCK" 'support-request withdraw --request' 'support-request wipe --request'
+  run unblock_sr_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
