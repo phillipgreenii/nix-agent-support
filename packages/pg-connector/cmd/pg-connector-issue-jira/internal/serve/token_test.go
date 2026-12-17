@@ -24,8 +24,8 @@ const tokenKey = `,"token_link":"@ROOT@/state/jira-token","keychain_account":"me
 
 const tokenLaunchesPjira = `#!/bin/sh
 echo launch >> "@ROOT@/launches"
-cat "@ROOT@/state/jira-token" >> "@ROOT@/seen" || { echo "pjira: read token file: gone" >&2; exit 1; }
-printf '\n' >> "@ROOT@/seen"
+IFS= read -r tok < "@ROOT@/state/jira-token" || [ -n "$tok" ] || { echo "pjira: read token file: gone" >&2; exit 1; }
+printf '%s\n' "$tok" >> "@ROOT@/seen"
 case "$1" in
 search)
   printf '%s' '{"items":[{"key":"ALPHA-1","summary":"title of ALPHA-1","status":"Some Status","status_category":"indeterminate","issuetype":"Task","project":"ALPHA","updated":"2026-10-05T10:11:12.000+0000","comments":[]}],"truncated":false}'

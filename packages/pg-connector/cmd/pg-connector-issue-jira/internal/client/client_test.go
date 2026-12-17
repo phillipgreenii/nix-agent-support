@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -279,7 +280,12 @@ func TestForwardedReadWithNoDaemonIsUnavailableNamingSocketAndHint(t *testing.T)
 			t.Errorf("%s: %+v exit %d", op, e, res.code)
 		}
 		hint := proc.RestartHint(cfg.SupervisorLabel, cfg.Path, config.DaemonName)
-		for _, w := range []string{cfg.SocketPath, hint, cfg.SupervisorLabel} {
+		want := []string{cfg.SocketPath, hint}
+		if runtime.GOOS == "darwin" {
+			// Only the launchd hint names the supervisor label; the Linux hint has no supervisor.
+			want = append(want, cfg.SupervisorLabel)
+		}
+		for _, w := range want {
 			if !strings.Contains(e.Message, w) {
 				t.Errorf("%s: message %q must contain %q", op, e.Message, w)
 			}
