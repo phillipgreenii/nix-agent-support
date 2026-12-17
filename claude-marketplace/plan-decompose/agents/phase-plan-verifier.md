@@ -1,6 +1,6 @@
 ---
 name: phase-plan-verifier
-description: Verifies a phase bead's design text against the ACTUAL landed state of the upstream phases it depends on, either direct-editing the phase design to fix unambiguous drift or filing a new human-labeled escalation bead for a genuine open question. A read-only-judgment, write-for-its-own-outcome leaf role dispatched by phase-decomposer; it dispatches nothing further. Dispatch with: the phase bead's own id, the trigger bead's own id, the phase bead's design text, the ids of the upstream phases (resolved by the dispatcher from the TRIGGER bead's --blocked-by list, never the phase bead's own), and the absolute repo root(s).
+description: Verifies a phase bead's design text against the ACTUAL landed state of the upstream phases it depends on, either direct-editing the phase design to fix unambiguous drift or filing a support-request on the human rung for a genuine open question. A read-only-judgment, write-for-its-own-outcome leaf role dispatched by phase-decomposer; it dispatches nothing further. Dispatch with: the phase bead's own id, the trigger bead's own id, the phase bead's design text, the ids of the upstream phases (resolved by the dispatcher from the TRIGGER bead's --blocked-by list, never the phase bead's own), and the absolute repo root(s).
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -66,12 +66,10 @@ corrected to match (not a judgment call, just updating what changed):
 If what you found is a real judgment call a person needs to make (not mechanically
 correctable), you MUST:
 
-1. File a **NEW** decision bead labeled `human` — never label the phase's trigger bead itself
-   `human` or `escalated`. A decision bead filed FOR the operator is planned operator work
-   (`beads-lifecycle` LV-2): it carries `human` ONLY, never `attention`, and it is NOT routed
-   through the escalation-triager (the question is already the operator's to answer; the
-   triager is for a bead an agent could not finish). Use this exact body template (reproduced
-   verbatim; do not invent a second one):
+1. File the matter as a support-request on the human rung, blocking the trigger bead (filing
+   rules: `beads-lifecycle` SR-9 to SR-11, which this file does not restate). The text is read
+   from files; the ask file uses this exact body template (reproduced verbatim; do not invent a
+   second one):
 
    ```
    Phase: <phase-bead-id> — <phase title>
@@ -85,11 +83,27 @@ correctable), you MUST:
    once you do — no separate step needed.
    ```
 
-   `bd create "<title>" -t task --labels human -d "<body above>"`.
+   ```bash
+   support-request file --kind question --rung human --blocks <trigger-bead-id> \
+     --title-file <title-file> --ask-file <ask-file> --actor "ID"
+   ```
 
-2. Wire the phase's trigger bead to depend on it:
-   `bd dep add <trigger-bead-id> --blocked-by <new-escalation-bead-id>`. Read back
-   `bd dep list <trigger-bead-id>` to confirm the edge landed in the right direction.
+2. The helper writes `human` itself, without `attention`, and the edge to the trigger bead. Read
+   back `bd dep list <trigger-bead-id>` to confirm it. Never label the trigger bead itself
+   `human` or `escalated`. The verifier holds no claim, so SR-12 and SR-13 do not apply.
+
+### Degraded exit
+
+When the helper is absent or prints `outcome=unregistered`, file today's decision bead instead.
+A decision bead filed FOR the operator is planned operator work (`beads-lifecycle` LV-2): it
+carries `human` ONLY, never `attention`, and it is NOT routed through the escalation-triager.
+Use the same body template:
+
+`bd create "<title>" -t task --labels human -d "<body above>"`.
+
+Then wire the phase's trigger bead to depend on it:
+`bd dep add <trigger-bead-id> --blocked-by <new-escalation-bead-id>`. Read back
+`bd dep list <trigger-bead-id>` to confirm the edge landed in the right direction.
 
 ## Why direct-edit authority exists at all
 

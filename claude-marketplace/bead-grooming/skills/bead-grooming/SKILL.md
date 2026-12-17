@@ -18,13 +18,13 @@ description: >-
 Turn under-specified open beads into plan-ready ones. For each bead in scope you write
 **acceptance criteria** at the right altitude for its type, do light **polish** (title,
 type, priority, description) where something is clearly wrong, and — when you genuinely
-can't define criteria — leave good partial work plus **specific open questions** and escalate
-the bead (the escalation-triager decides whether a person must answer). Groomed beads get the `has-acceptance-criteria` label so the work is
+can't define criteria — leave good partial work plus **specific open questions** and file each
+as a question support-request that blocks the bead. Groomed beads get the `has-acceptance-criteria` label so the work is
 durable and the run is re-entrant.
 
 This is an **autonomous batch** workflow: you process every matching bead in one pass, then
-report a summary. You don't pause for per-bead approval — the `has-acceptance-criteria` /
-`escalated` labels and the end-of-run summary are how the user audits what happened.
+report a summary. You don't pause for per-bead approval — the `has-acceptance-criteria` label,
+the support-requests grooming files and the end-of-run summary are how the user audits what happened.
 
 ## Why acceptance criteria, and why the altitude matters
 
@@ -173,43 +173,46 @@ You can fold this into the criteria/polish update:
 
 Only add this label when the bead truly has usable acceptance criteria at the right altitude.
 
-## When you can't define criteria — escalate
+## When you can't define criteria — file a question
 
 Sometimes even high-level criteria require a decision you can't make: the intent is genuinely
 ambiguous, "done" depends on a product/design choice, or a critical fact isn't knowable from
-any available source. When that happens, **do the partial work, then escalate** — don't guess.
+any available source. When that happens, **do the partial work, then file a question** — don't guess.
 
 1. Write whatever criteria you _can_ (partial criteria are valuable).
-2. Append your open questions as notes — **specific and answerable**, not "what is this?":
+2. File one `question` support-request for each matter you cannot settle, blocking the groomed
+   bead, under `beads-lifecycle` SR-9 to SR-11 (in its `references/support-requests.md`; this
+   skill restates none of them). Each is **specific and answerable**, not "what is this?", and
+   its text is read from files:
 
    ```bash
-   bd update <id> --append-notes "$(cat <<'EOF'
-   ## Grooming — open questions (blocking acceptance criteria)
-   - Should X cover case Y, or is Y out of scope for this bead?
-   - What's the expected behavior when Z fails — retry, error, or skip?
-   EOF
-   )"
+   support-request file --blocks <id> --kind question --rung escalated \
+     --title-file <title-file> --ask-file <ask-file> --actor "ID"
    ```
 
-   Use `--append-notes`, never `--notes`, so you don't clobber existing notes.
+   Pass the rung you judge (SR-11: `escalated`, no `--rung`, or `human`). Grooming holds no
+   claim, so it does not release the bead (SR-12 does not apply), and the bead gets no label.
 
-3. Add the `escalated` label (never `human` or `attention` yourself: the escalation-triager
-   reads your questions and decides whether the bead goes to the operator, `beads-lifecycle`
-   LV-1 and LV-7; `hand-to-human` is the triager's command, not yours):
+3. **Do not** add `has-acceptance-criteria` — it's not done.
 
-   ```bash
-   bd update <id> --add-label escalated
-   ```
+A later grooming run skips the bead while its request is open (step 2 of the loop).
 
-4. **Do not** add `has-acceptance-criteria` — it's not done.
+A bead can be **both** partially groomed and blocked: write the criteria you're confident in,
+file the rest as question requests, and skip `has-acceptance-criteria`.
 
-The `escalated` label is the escalation-triager's input queue (`bd list --label escalated`). By
-attaching concrete, pointed questions you turn a vague "needs attention" into something the
-triager, or the person it hands the bead to, can answer in a minute, then a future grooming run
-finishes it.
+## Degraded exit
 
-A bead can be **both** partially groomed and flagged: write the criteria you're confident in,
-leave the rest as questions, add `escalated`, and skip `has-acceptance-criteria`.
+When the helper is absent or denied, prints `outcome=unregistered`, or a filing fails, withdraw
+what was filed as far as you can (`SR-13`) and fall back to today's label: append the open
+questions as notes (`bd update <id> --append-notes`, never `--notes`), then add `escalated`
+(never `human` or `attention` yourself: the escalation-triager reads your questions and decides
+whether the bead goes to the operator, `beads-lifecycle` LV-1 and LV-7):
+
+```bash
+bd update <id> --add-label escalated
+```
+
+This is the only case in which grooming labels a bead.
 
 ### Planning / "plan out" / design tasks
 
@@ -221,10 +224,10 @@ that framing just defers those decisions into a planning session that may head t
 
 So: when a planning task's intent isn't established in the bead or derivable from project
 context, treat the undecided intent as the blocker. Write the high-level shape of the plan as
-partial criteria, put the intent/motivation questions in notes, add `escalated`, and **withhold**
+partial criteria, file the intent/motivation questions as question requests, and **withhold**
 `has-acceptance-criteria` — a person sets direction before this becomes plan-ready. Reserve a
 groomed label for planning tasks whose goal is already clear and where only the technical
-approach remains to be worked out. When in doubt on a "plan out" bead, escalate it; a
+approach remains to be worked out. When in doubt on a "plan out" bead, file the question; a
 plausible-but-wrong design deliverable is more expensive than a quick intent check.
 
 ## End-of-run summary
@@ -232,16 +235,16 @@ plausible-but-wrong design deliverable is more expensive than a quick intent che
 After the batch, give the user a compact report so they can audit without opening every bead:
 
 ```
-Groomed N beads (M escalated):
+Groomed N beads (M with questions filed):
 
 | id        | type    | action                                    |
 |-----------|---------|-------------------------------------------|
 | pg2-abc   | bug     | criteria added (specific); priority P3→P2 |
 | pg2-def   | feature | criteria added (high-level)               |
 | pg2-ghi   | task    | criteria added; title clarified           |
-| pg2-jkl   | feature | PARTIAL + escalated — 2 open questions    |
+| pg2-jkl   | feature | PARTIAL + 2 questions filed               |
 
-Escalated (bd list --label escalated):
+Questions filed (support-request open):
 - pg2-jkl: needs a product call on whether anonymous users are in scope.
 ```
 
@@ -252,7 +255,7 @@ List anything you deliberately left alone and why (e.g., priority you chose not 
 - The selection query already skips groomed and escalated beads, so **re-running is safe** and
   resumes where you left off.
 - **Never close beads** and never change status — grooming readies work, it doesn't do it.
-- **Never** add `has-acceptance-criteria` to a bead you escalated.
+- **Never** add `has-acceptance-criteria` to a bead you filed a question for.
 - Always `--append-notes`, never `--notes` (which replaces). Preserve the author's description;
   add, don't overwrite.
 - Avoid `bd edit` (it opens an interactive editor and will hang).
@@ -266,7 +269,7 @@ List anything you deliberately left alone and why (e.g., priority you chose not 
 | find related beads         | `bd search "<terms>"`                                                                                                                                               |
 | write criteria             | `bd update <id> --acceptance "..."`                                                                                                                                 |
 | mark groomed               | `bd update <id> --add-label has-acceptance-criteria`                                                                                                                |
-| append questions           | `bd update <id> --append-notes "..."`                                                                                                                               |
-| escalate (open questions)  | `bd update <id> --add-label escalated`                                                                                                                              |
+| file an open question      | `support-request file --blocks <id> --kind question --rung <rung> --title-file <f> --ask-file <f> --actor "ID"`                                                     |
+| degraded exit only         | `bd update <id> --append-notes "..."`, then `bd update <id> --add-label escalated`                                                                                  |
 | polish fields              | `bd update <id> --title "..." --type <t> -p <n> --description "..."`                                                                                                |
 | do it all at once          | `bd update <id> --acceptance "..." --title "..." --add-label has-acceptance-criteria`                                                                               |

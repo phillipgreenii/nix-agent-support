@@ -796,3 +796,66 @@ no_fold_line_ok() {
   run no_fold_line_ok "$work/mp"
   [ "$status" -ne 0 ]
 }
+
+# --- the other producers (bead grooming, the phase-plan verifier) file support-requests ---
+
+VERIFIER=plan-decompose/agents/phase-plan-verifier.md
+
+# degraded_only_ok FILE LINEPAT: the file has at least one line matching LINEPAT (a label write)
+# and every such line lies under a "Degraded exit" heading, before the next heading.
+degraded_only_ok() {
+  local f="$1" pat="$2" n inside
+  n=$(awk -v p="$pat" '$0 ~ p { c++ } END { print c + 0 }' "$f")
+  inside=$(awk -v p="$pat" '/^#+ Degraded exit/ { on = 1; next } /^#+ / { on = 0 } on && $0 ~ p { c++ } END { print c + 0 }' "$f")
+  [ "$n" -gt 0 ] && [ "$n" -eq "$inside" ]
+}
+
+groom_files_ok() {
+  grep -qF 'support-request file --blocks <id> --kind question' "$1/$GROOM" &&
+    degraded_only_ok "$1/$GROOM" '^ *bd update <id> --add-label escalated'
+}
+
+verifier_files_ok() {
+  grep -qF 'support-request file --kind question --rung human --blocks <trigger-bead-id>' "$1/$VERIFIER" &&
+    degraded_only_ok "$1/$VERIFIER" '^ *`?bd create .*--labels human'
+}
+
+@test "producers: bead grooming names support-request file and labels only in its degraded exit" {
+  groom_files_ok "$work/mp"
+}
+
+@test "producers: the phase-plan verifier names support-request file and labels only in its degraded exit" {
+  verifier_files_ok "$work/mp"
+}
+
+@test "mutant: a grooming skill without support-request file is flagged" {
+  # The command appears in the section and in the quick-reference row: rewrite both.
+  mutate "$work/mp/$GROOM" 'support-request file --blocks <id> --kind question' 'support-request list --blocks <id> --kind question'
+  mutate "$work/mp/$GROOM" 'support-request file --blocks <id> --kind question' 'support-request list --blocks <id> --kind question'
+  run groom_files_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a grooming skill whose escalated write leaves the degraded exit is flagged" {
+  mutate "$work/mp/$GROOM" '## Degraded exit' '## Fallback'
+  run groom_files_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a verifier without support-request file is flagged" {
+  mutate "$work/mp/$VERIFIER" 'support-request file --kind question --rung human' 'support-request file --kind question --rung none'
+  run verifier_files_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a verifier whose human write leaves the degraded exit is flagged" {
+  mutate "$work/mp/$VERIFIER" '### Degraded exit' '### Fallback'
+  run verifier_files_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a verifier degraded-exit human write with no planned-operator-work mention is caught" {
+  sed -i.bak -e 's/planned operator work/other work/g' -e 's/LV-2/LV-9/g' "$work/mp/$VERIFIER"
+  run scan "$work/mp"
+  [[ "$output" == *"phase-plan-verifier.md"* ]]
+}
