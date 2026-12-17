@@ -197,3 +197,63 @@ tests:
       - eval_time: 80m
         alertname: pg-ccrec-heartbeat-stale
         exp_alerts: []
+
+  # A restart serves /metrics from its first second with the heartbeat gauge at 0 while startup_elapsed_seconds
+  # rises; the rule must stay quiet for the whole start (a 12 minute start, as seen live), and the 5m for
+  # absorbs the seconds between the end of the start and the first sweep.
+  - name: a 12-minute start with up 1, heartbeat 0 and startup_elapsed_seconds rising does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x400"
+      - series: pg_claude_code_recorder_startup_elapsed_seconds{job="pg-claude-code-recorder"}
+        values: "0x120 30+30x23 0x400"
+      - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
+        values: "0+30x119 0x26 4410+30x400"
+    alert_rule_test:
+      # the start runs from 60m to 72m; the old heartbeat (age 3600 s and more) would fire from 65m without the gate
+      - eval_time: 66m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 71m30s
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      # serving from 72m, first sweep at 73m30s: the heartbeat is 0 for 1m30s of serving, inside the 5m for
+      - eval_time: 75m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+
+  - name: a heartbeat still 0 after the daemon serves (startup_elapsed_seconds back at 0) fires after the 5m for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x400"
+      - series: pg_claude_code_recorder_startup_elapsed_seconds{job="pg-claude-code-recorder"}
+        values: "0x120 30+30x23 0x400"
+      - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
+        values: "0x400"
+    alert_rule_test:
+      # the heartbeat is over 2700 s old, but the start (60m to 72m) holds the alert back
+      - eval_time: 71m30s
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-claude-code-recorder heartbeat is stale"
+              summary: "pg-claude-code-recorder last successful sweep is over 45 minutes old"
+              description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
+              runbook_id: "pg-claude-code-recorder/heartbeat-stale"
+              sleep_class: "staleness"
+              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
+            exp_labels:
+              rule_uid: pg-ccrec-heartbeat-stale
+              severity: warning

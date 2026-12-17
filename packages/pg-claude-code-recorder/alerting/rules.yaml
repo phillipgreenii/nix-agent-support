@@ -35,7 +35,7 @@ groups:
           sleep_class: staleness
           logql: '{service_name="pg-claude-code-recorder"}'
       - alert: pg-ccrec-heartbeat-stale
-        expr: ((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0))) > 2700 or sum(absent_over_time(up{job="prometheus"}[10m]))
+        expr: ((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max(pg_claude_code_recorder_startup_elapsed_seconds) > 0)) or vector(0))) > 2700 or sum(absent_over_time(up{job="prometheus"}[10m]))
         for: 5m
         labels:
           rule_uid: pg-ccrec-heartbeat-stale

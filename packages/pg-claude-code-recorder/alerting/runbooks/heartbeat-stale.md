@@ -20,3 +20,7 @@ The recorder is scraped and the host has been awake, but `last_sweep_timestamp_s
 ## Resolution
 
 Take the goroutine dump first, then restart the daemon. If `sweep.interval` was changed on purpose, change the literal 2700 in `rules.yaml` and the Go test together.
+
+## Startup window
+
+While the daemon starts, its metrics listener already answers, `up` is 1 and `last_sweep_timestamp_seconds` reads 0 until the first sweep completes after the start. The rule therefore excludes any evaluation where `startup_elapsed_seconds` is above 0 (it is the age of the start while it runs and 0 once the daemon serves), so a slow start (12 minutes or more) does not fire this alert. A start that never finishes is covered by `pg-ccrec-startup-stuck`; see its runbook. The heartbeat is still 0 for a short while between the end of the start and the first sweep; the 5 minute `for` absorbs that. If this alert fires right after a restart, check `startup_elapsed_seconds` and the first sweep before suspecting the sweep loop.
