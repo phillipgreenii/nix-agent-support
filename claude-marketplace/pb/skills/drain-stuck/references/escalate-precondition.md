@@ -1,6 +1,6 @@
 # drain-stuck reference: STUCK steps 4 and 5 (NAME THE PRECONDITION, DETECT A REPEAT)
 
-Read in full when an ESCALATE exit reaches STUCK step 4 or 5 (before the step 6 comment). Moved verbatim from `SKILL.md`; `ID`, `<id>`, `<work-branch>` and the step numbers are defined there.
+Read in full when FILE REQUESTS or the DEGRADED EXIT reaches STUCK step 4 or 5 (before step 6 files the requests, or before the degraded exit's comment). The key it names goes into a `fault` request's Evidence part (`references/file-requests.md`); the degraded exit writes it into its comment as before. Moved verbatim from `SKILL.md`; `ID`, `<id>`, `<work-branch>` and the step numbers are defined there.
 
 4. NAME THE PRECONDITION — only when the escalation is blocked on something that must
    become TRUE before the bead is workable (skip it for an underspecified /
@@ -33,11 +33,16 @@ Read in full when an ESCALATE exit reaches STUCK step 4 or 5 (before the step 6 
    **J-1** unwrap, valid under the `{"data":[…]}` envelope and for the bare array alike.
    `comments` is `null` on a bead with none, hence the `// []`; empty output — `rg` exit 1 —
    means no prior key, NOT a failure.)
-   - The key you are about to write is ABSENT → ordinary escalation (step 6a).
-   - The key is ALREADY PRESENT — this would be the SECOND escalation on the same unmet
-     precondition → the precondition itself is the suspect, not the world: escalate
-     it as stale (step 6b + step 7b). There is NO third escalation on one key.
+   - The key you are about to write is ABSENT → ordinary request (step 6), or ordinary
+     degraded exit (D1a).
+   - The key is ALREADY PRESENT — this would be the SECOND stop on the same unmet
+     precondition → the precondition itself is the suspect, not the world: file the
+     `fault` with `--label stale-precondition` (degraded exit: D1b + D2b). There is NO third
+     stop on one key.
    - The bead ALREADY carries the `stale-precondition` label → an earlier staleness
-     escalation was released without resolving it. Write NO precondition block at
-     all: comment plainly what you observed, escalate again (step 7a), and leave
+     stop was released without resolving it. Write NO precondition block at
+     all: say plainly what you observed, stop again (a plain `fault`, or D2a), and leave
      `stale-precondition` in place so it stays visible as unresolved.
+
+   Since a filed request holds its key in its body rather than in a bead comment, also look
+   there: `support-request list --bead <id> --json | jq -r '.items[].body' | rg -o 'PRECONDITION-KEY: .*'`.

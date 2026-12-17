@@ -21,7 +21,7 @@ required".
    event genuinely still has not occurred) → continue below. If the SAME key already appears
    from an earlier escalation or defer, that is a signal the CHECK itself — not the world — may be wrong (a
    renamed metric, a wrong PromQL, a daemon that no longer emits it): that genuinely IS worth a
-   person's judgment, so escalate it via STUCK's step 6b/7b (`escalated,stale-precondition`) instead
+   person's judgment, so file it as a `fault` request with `--label stale-precondition` through STUCK's step 6 (`references/file-requests.md`) instead
    of continuing here. Do not let an event-gated bead re-park on the same unresolved key a third
    time with no one ever looking at it.
 3. COMMENT what you tried and why the event has not yet occurred, carrying the STUCK step 2

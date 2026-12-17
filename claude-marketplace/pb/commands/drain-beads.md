@@ -3,7 +3,7 @@ description: >-
   Autonomously drain this pn-workspace's beads queue as an orchestrator: loop claim, isolate,
   delegate the implementation to a subagent, validate, land through a lander subagent, close,
   cooperating with concurrent /drain-beads sessions through atomic claims. A bead the loop
-  cannot finish is escalated through `pb:drain-stuck`, never labeled `human` by the loop.
+  cannot finish is filed as support-requests through `pb:drain-stuck`, never labeled `human` by the loop.
 argument-hint: "[optional narrowing scope: a bead id, --label X, --priority N, --parent ID, or 'one'; optionally --monitor-if-empty]"
 ---
 
@@ -26,7 +26,7 @@ compaction). `--detail <token>` takes ONE plain token that summarises the narrow
 arguments (for example `P1,db`; no spaces). Then invoke the `beads-lifecycle` skill ONCE per
 session, before any other `bd` command. A `resume-bead` line means you already own a bead you
 did not finish: invoke `pb:drain-one` (if not yet loaded) and apply it to that bead with the
-container probe settled, so it finishes or escalates per STUCK before you claim new work.
+container probe settled, so it finishes or files requests per STUCK before you claim new work.
 
 ## Label vocabulary (escalated and human labels — DO NOT REGRESS)
 
@@ -34,7 +34,8 @@ The claim and goal-check queries exclude six labels: `escalated`, `attention`, `
 `human-focus-required`, `human` and `refactor-campaign`. A bead an agent has escalated waits
 for the escalation triager, and a bead handed to a person waits for the operator; neither is
 drain work. This command MUST NOT write those labels by hand: an agent that cannot finish a
-bead hands it on through the lifecycle rules `LV-1` to `LV-6` of the `beads-lifecycle` skill
+bead files support-requests through `pb:drain-stuck` (`SR-9` to `SR-13`; the work bead gets no
+label), and only its degraded exit writes `escalated`. The rest goes through the lifecycle rules `LV-1` to `LV-6` of the `beads-lifecycle` skill
 (the `hand-to-human` command). `claude-marketplace/pb/queues.json` mirrors the same sets.
 
 ## Template/formula exclusion (claim-sourcing safety — DO NOT REGRESS)
@@ -186,8 +187,9 @@ and prints the outcome on its first line:
 
 zr-refactor campaign beads carry their own protocol; excluded here by design (zr-
 refactor spec §3). When `support-request` is not on the session's `PATH`, apply `SR-8` before claiming and add each id it releases to the `--skip` list. Pass each `$ARGUMENTS` scope argument as a typed narrowing flag (`--label`,
-`--priority`, `--parent`; never `--type epic`, and not `--ready-arg`), and each bead this
-session has released without progress (DL-1) as `--skip <id>`. The claim exclusions,
+`--priority`, `--parent`; never `--type epic`, and not `--ready-arg`), each bead this
+session has released without progress (DL-1) as `--skip <id>`, and each support-request this session filed
+(`pb:drain-stuck`'s FILE REQUESTS) as `--skip <id>`, so it never claims a request it filed. The claim exclusions,
 `--exclude-type epic` and the deferred exclusion always stay. `--exclude-type epic` is
 load-bearing: an epic is a container with no deliverable, and left in the list it re-wins
 the same-priority tie-break forever (the reasoning is in

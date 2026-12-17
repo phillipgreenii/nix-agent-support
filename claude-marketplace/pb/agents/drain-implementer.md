@@ -140,7 +140,8 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
       MUST enumerate the concrete post-deploy checks (what to run/observe after apply).
       If it cannot name them, it is NOT this status — it is `stuck`.
     - `stuck` — underspecified, needs a human decision, or the pre-apply gates cannot be made to
-      pass.
+      pass. You file nothing and label nothing: the orchestrator turns your `STUCK:` line into
+      support-requests (`pb:drain-stuck`), so put each ask in it separately.
     - `needs-more-repos` — the change must span additional repos.
 
     A report is NEVER just "waiting" or "still running" with no other content — that has cost a

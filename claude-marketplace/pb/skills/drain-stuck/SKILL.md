@@ -1,7 +1,7 @@
 ---
 name: drain-stuck
 user-invocable: false
-description: Disposition a claimed drain-beads bead that cannot complete — run the freshness probes, then escalate it to the escalation-triager (label `escalated`; never `human` directly), close it as moot, convert its blockers into bd dependencies, convert finished-but-unlanded work into a blocking landing bead, or defer it on a live external event. Invoked by /drain-beads or a drain worker (through pb:drain-one) with the bead id, session actor id, worktree/branch location, and what was tried. Do NOT use outside a drain session.
+description: Disposition a claimed drain-beads bead that cannot complete — run the freshness probes, then file support-requests for what remains (the work bead gets no label), close it as moot, convert its blockers into bd dependencies, convert finished-but-unlanded work into a blocking landing bead, or defer it on a live external event. Invoked by /drain-beads or a drain worker (through pb:drain-one) with the bead id, session actor id, worktree/branch location, and what was tried. Do NOT use outside a drain session.
 ---
 
 # drain-stuck
@@ -16,19 +16,20 @@ you hold ends with `skill content truncated for compaction`, or you cannot quote
 you need, Read this file's path in full before acting. A container hit under release
 policy `park` skips STUCK steps 1, 3 and 4 and takes CONTAINER PARK at the end of this file.
 
-The text of every exit but ESCALATE lives in `references/` next to this file (named at
+The text of every exit but the DEGRADED EXIT lives in `references/` next to this file (named at
 each exit below). Read the exit's file in full BEFORE acting on it: an exit whose text you
 have not read MUST NOT be improvised.
 
-An agent that cannot finish a bead ESCALATES; it does not hand the bead to a person.
-`escalated` means "an agent hit a problem and the escalation-triager should look at it".
-The triager resolves it, or hands what it cannot resolve to the operator with the
-`hand-to-human` command (`human` + `attention`, `escalated` removed, one call). This
+An agent that cannot finish a bead FILES REQUESTS; it does not hand the bead to a person and
+does not label the work bead. One support-request per ask blocks the bead, and a responder
+(an agent, the escalation-triager or the operator) answers it (`beads-lifecycle` `SR-9` to `SR-13`,
+in its `references/support-requests.md`). This
 skill MUST NOT write `human` or `attention` on a stuck bead and MUST NOT run
 `hand-to-human` itself (`beads-lifecycle` LV-1..LV-4, in its `beads-lifecycle` `references/escalation-labels.md`). Work through
-STUCK in order; it exits by exactly one of: ESCALATE (labeled `escalated`, findings
-commented, claim released in the same update), CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY,
-CONVERT-LANDING-TO-BEAD, or DEFER-ON-EVENT. Whatever the exit, the claim is RELEASED or the bead CLOSED before you
+STUCK in order; it exits by exactly one of: FILE REQUESTS (requests filed, worktree reclaimed,
+claim released through the helper's `release` verb), CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY,
+CONVERT-LANDING-TO-BEAD, DEFER-ON-EVENT, or the DEGRADED EXIT (labeled `escalated`, findings
+commented, claim released in the same update; only when the helper cannot be used). Whatever the exit, the claim is RELEASED or the bead CLOSED before you
 return — never return still holding a claim in a state this skill does not define.
 
 ```mermaid
@@ -39,21 +40,20 @@ flowchart TD
   C -->|every blocker is a bead| D["CONVERT-TO-DEPENDENCY: bd dep edges, release"]
   C -->|work finished and committed but landing keeps failing| L["CONVERT-LANDING-TO-BEAD: file landing bead, blocks edge, release open, no defer"]
   C -->|only a live external event| E["DEFER-ON-EVENT: defer, release"]
-  C -->|a person or an unresolved fault| X["ESCALATE: comment, add escalated, release (ONE update)"]
-  X --> T["escalation-triager decides"]
-  T -->|resolves| R["closes, or re-queues with the answer"]
-  T -->|cannot resolve| H["hand-to-human: human + attention, escalated removed"]
+  C -->|a person or an unresolved fault| X["FILE REQUESTS: file each ask, reclaim, release through the helper"]
+  X --> T["a responder answers; the work bead becomes ready by itself"]
+  X -->|helper unregistered, filing failed, helper absent| G["DEGRADED EXIT: comment, add escalated, release (ONE update)"]
 ```
 
-## STUCK — cannot complete a claimed bead (LAST RESORT: escalate)
+## STUCK — cannot complete a claimed bead (LAST RESORT: file requests)
 
-Escalating is the LAST RESORT, for work that an agent cannot move forward — never a
+Filing a request is the LAST RESORT, for work that an agent cannot move forward — never a
 generic "not workable right now" park. Do NOT use it merely because final acceptance
 needs the change deployed (that is the drain loop's POST-DEPLOY VERIFICATION GATE
 section's job — run pb gate attach-verified-child there, not here), and do NOT use it
 because ANOTHER BEAD must finish first (that is a DEPENDENCY — step 3). A blocker that
-only a PERSON can clear (D-1, `beads-lifecycle` `references/blocker-modeling.md`) is still escalated, not labeled `human`: the triager reads
-your findings and decides whether the bead goes to the operator.
+only a PERSON can clear (D-1, `beads-lifecycle` `references/blocker-modeling.md`) is still filed as a request, never labeled `human` on the bead: the rung (`SR-11`) and the triager decide
+whether the request goes to the operator.
 
 Triggers: underspecified / needs a human decision; the pre-apply gates cannot be
 made to pass; landing returns a GENUINE `stopped:<reason>` (not a transient ff-race
@@ -61,8 +61,7 @@ or rejected non-ff push); a post-deploy gate could not be attached; repeated fai
 attempts.
 NOT a trigger: "another bead has to land first".
 
-Step 1 only PRESERVES the work; the escalation that goes to the triager is the
-COMMENT + `escalated` label in steps 6–7. Steps 2 and 3 stand between the two
+Step 1 only PRESERVES the work; what reaches a responder is the requests filed in step 6. Steps 2 and 3 stand between the two
 deliberately, and each has its OWN exit that is not an escalation: a bead whose premise
 the probes prove MOOT leaves via **CLOSE-AS-MOOT**, a bead whose live blockers
 are all OTHER BEADS leaves via **CONVERT-TO-DEPENDENCY**, and a bead whose only
@@ -82,7 +81,7 @@ may hold it, or the cause is not yet known).
    `<work-branch>` BEFORE releasing the claim: run the `--continue` command it prints if the
    cause is fixed, else the `--abort` one (which restores the source branch; a stopped
    operation leaves the worktree on a `pg-git-lander/<op>` branch by design). If `--abort`
-   cannot be run, the escalation comment MUST carry the printed `next:` lines. See `drain-one/references/land.md`.
+   cannot be run, the fault request's Evidence (or the degraded exit's comment) MUST carry the printed `next:` lines. See `drain-one/references/land.md`.
 2. FRESHNESS CHECK — re-verify the bead's PREMISE against CURRENT reality BEFORE you
    write any escalation comment or apply any label. The bead body is a snapshot from FILING
    time and the reason you are stuck may already be answered: in one pass over the
@@ -107,7 +106,7 @@ may hold it, or the cause is not yet known).
 --include-comments`, J-1 unwrap, or plain `bd show <id>`). If a comment starting
      `TRIAGER-ANSWER:` is newer than the latest earlier `stuck:` comment and answers the finding
      you are about to escalate, you MUST NOT re-escalate on that finding unless the step-6
-     comment carries a line `ANSWER-DOES-NOT-APPLY: <why the TRIAGER-ANSWER does not resolve
+     request body (or the degraded exit's comment) carries a line `ANSWER-DOES-NOT-APPLY: <why the TRIAGER-ANSWER does not resolve
 this finding>` that cites the answer and what you did with it. Without that line, follow
      the answer (return to the work) instead of escalating. The triager may re-queue a bead
      only once, so an unexplained second escalation costs an operator hand-off.
@@ -118,7 +117,7 @@ this finding>` that cites the answer and what you did with it. Without that line
    - An unresolvable probe (`exit 128`, missing repo, referent too vague to probe) reads
      as STILL LIVE, never as moot (F-4, `beads-lifecycle` `references/premise-freshness.md`).
    - Premise STILL LIVE → continue to step 3, and carry this line into the step-6
-     comment so the next reader inherits the check:
+     request (or the degraded exit's comment) so the next reader inherits the check:
      `FRESHNESS: <ISO date> — <probe>=<decisive output>; <probe>=<decisive output> ⇒ premise LIVE`
      If the bead names no external referent, record that instead (F-5, `beads-lifecycle` `references/premise-freshness.md`):
      `FRESHNESS: <ISO date> — no external referent named ⇒ nothing to re-verify`
@@ -139,13 +138,13 @@ this finding>` that cites the answer and what you did with it. Without that line
      NOT invent a placeholder bead to depend on (**D-1**, `beads-lifecycle` `references/blocker-modeling.md`).
    - EVERY live blocker is a bead → go to **CONVERT-TO-DEPENDENCY** (Read `references/convert-to-dependency.md` first). Do NOT write a
      PRECONDITION block, do NOT touch the repeat counter, and do NOT apply `escalated`
-     or `human`: steps 4–9 are the escalation path and you are not on it. A prose
+     or `human`: steps 4–6 and the degraded exit are the filing path and you are not on it. A prose
      PRECONDITION is for a condition the tracker CANNOT express; this one it can, and
      prose about it would rot exactly as **P-1** (`beads-lifecycle` `references/handoff-preconditions.md`) describes while the graph would not.
    - ANY live blocker needs a PERSON, or you cannot tell what the blocker is → continue to
-     step 4 (ESCALATE; the triager decides whether a person is needed). If some blockers are ALSO
+     step 4 (FILE REQUESTS; the rung decides whether a person is needed). If some blockers are ALSO
      beads, this is the MIXED case: do CONVERT-TO-DEPENDENCY's step 1 for the bead half
-     first, then come back here and finish the escalation (**D-7**, `beads-lifecycle` `references/blocker-modeling.md`).
+     first, then come back here and file the requests (**D-7**, `beads-lifecycle` `references/blocker-modeling.md`).
    - The work is DONE and COMMITTED on `<work-branch>` and the only thing left is landing it,
      which keeps failing for a reason that is not a defect in the diff (`stopped:ff-race-retry-limit`
      after the re-dispatch bound, `stopped:precommit-branch-diff-failed` or `stopped:eval-failed`
@@ -170,88 +169,103 @@ this finding>` that cites the answer and what you did with it. Without that line
    on the same precondition. The probe and what each of its outcomes means are in
    `references/escalate-precondition.md`: Read it in full before taking this step.
 
-6. COMMENT what you tried, why you couldn't finish, what a reader (the triager, then
-   possibly the operator) needs to move it, and where the work is preserved. Either form
-   MUST carry the step-2 `FRESHNESS:` line. Write the comment BEFORE the label (step 7), so
-   the findings are already on the bead when the triager is dispatched. Classify the
-   finding and write exactly one `NEEDS:` line, in this one vocabulary:
-   - `NEEDS: SCOPE: <what must be split or re-curated, and where the seam is>` when the
-     work is too big for one session or under-scoped. Agents can fix this (the triager
-     routes it to the split disposition), so a person is NOT asked. If the packet is
-     oversized, say so with `SCOPE:` and name the seam; MUST NOT frame budget or splitting
-     as a question. When two or more packets of one docket have been escalated as oversize
-     or under-scoped, state that docket-wide pattern in the same `SCOPE:` comment (the
-     docket and the other packets) so the triager can weigh a docket reconcile
-     (`plan-decompose` `references/reconcile.md`) instead of splitting one packet.
-   - `NEEDS: DECISION: <the question a person must answer>` when a person must choose
-     between designs, supply an approval, an input or an action. Only this form is a
-     candidate for the person queue.
-   - `NEEDS: unknown` when you could not tell which. A worker MUST NOT write a free-form
-     NEEDS (for example "a scoping decision"): the triager reads it literally.
+6. FILE REQUESTS — Read `references/file-requests.md` in full before this step. File one
+   support-request per ask (`NEEDS: DECISION:` is a `question` or an `action`; `NEEDS: SCOPE:`
+   and `NEEDS: unknown` are a `fault` whose Evidence carries the step-2 `FRESHNESS:` line, what
+   was tried, and the step-4 precondition and key), reclaim the worktree (RECLAIM below), then
+   release once through the helper (the command is in that file). `outcome=released` ends the stop and the caller MUST NOT
+   re-claim the bead. The work bead gets no label and no comment. When the helper cannot be
+   used, take the DEGRADED EXIT below instead.
 
-   The triager uses the form to choose between split, answering, closing, re-queueing
-   and a hand-off to the operator.
+## DEGRADED EXIT (the helper is unregistered, a filing failed, or the helper is absent or denied)
 
-   **6a — ordinary escalation**, carrying the step-4 block when there is a precondition:
+Today's escalate exit, kept for exactly those cases (`SR-13`). It is the only exit that writes
+`escalated` on a work bead. Say in the comment of D1 what every ask was, every id a failure line listed under `stranded`, and
+of each id listed under `kept` that its response stands and waits to be folded.
 
-   ```bash
-   bd comment <id> "stuck: <what you tried / why>. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list).
-   NEEDS: SCOPE: <what must be split or re-curated and where the seam is> | NEEDS: DECISION: <question a person must answer> | NEEDS: unknown
-   FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE
-   PRECONDITION: <observable outcome that must hold before this is workable>
-   PRECONDITION-KEY: <stable-outcome-slug>
-   DERIVED-FROM: <repo>@<sha> — <path(s) you read>" --actor "ID"
-   ```
+D1. COMMENT what you tried, why you couldn't finish, what a reader (the triager, then
+possibly the operator) needs to move it, and where the work is preserved. Either form
+MUST carry the step-2 `FRESHNESS:` line. Write the comment BEFORE the label (D2), so
+the findings are already on the bead when the triager is dispatched. Classify the
+finding and write exactly one `NEEDS:` line, in this one vocabulary:
 
-   **6b — staleness escalation** (step 5 found the key). Say it is a repeat, point at
-   the provenance to re-derive, and record what you ACTUALLY observed — do NOT
-   restate the old precondition as though it were fresh:
+- `NEEDS: SCOPE: <what must be split or re-curated, and where the seam is>` when the
+  work is too big for one session or under-scoped. Agents can fix this (the triager
+  routes it to the split disposition), so a person is NOT asked. If the packet is
+  oversized, say so with `SCOPE:` and name the seam; MUST NOT frame budget or splitting
+  as a question. When two or more packets of one docket have been escalated as oversize
+  or under-scoped, state that docket-wide pattern in the same `SCOPE:` comment (the
+  docket and the other packets) so the triager can weigh a docket reconcile
+  (`plan-decompose` `references/reconcile.md`) instead of splitting one packet.
+- `NEEDS: DECISION: <the question a person must answer>` when a person must choose
+  between designs, supply an approval, an input or an action. Only this form is a
+  candidate for the person queue.
+- `NEEDS: unknown` when you could not tell which. A worker MUST NOT write a free-form
+  NEEDS (for example "a scoping decision"): the triager reads it literally.
 
-   ```bash
-   bd comment <id> "stuck (SUSPECTED STALE PRECONDITION): SECOND escalation on PRECONDITION-KEY <slug>, so the precondition may be unsatisfiable rather than merely unmet. Re-derive it from its provenance (<repo>@<sha> — <path>) against CURRENT source before acting on it. Observed now: <what you ran and saw>. FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE. Do NOT re-escalate on this key. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list)." --actor "ID"
-   ```
+The triager uses the form to choose between split, answering, closing, re-queueing
+and a hand-off to the operator.
 
-7. RECLAIM (below), then ESCALATE AND RELEASE in ONE `bd update` (B-1, B-2, B-3): add `escalated` (the single
-   canonical label for "an agent hit a problem and the triager should look at it", LV-1, `beads-lifecycle` `references/escalation-labels.md`),
-   set `--status open` and clear the assignee in the SAME call, so there is no window in
-   which the bead is `open`, unlabeled AND unblocked (a peer drain session would claim it).
-   Every label of the `escalated` and `human` sets is excluded from the drain claim and
-   termination queries, so the bead stays out of the drain pool until the triager acts.
-   Reaching here means step 3 found a PERSON in the way or an unresolved fault — if it
-   did not, you are on the wrong path. The step-1 worktree/branch stays where it is.
-   MUST NOT add `human` or `attention` here, and MUST NOT run `hand-to-human`: only the
-   triager hands a bead to the operator (LV-1, LV-3, `beads-lifecycle` `references/escalation-labels.md`).
+**D1a — ordinary escalation**, carrying the step-4 block when there is a precondition:
 
-   **7a — ordinary escalation:**
+```bash
+bd comment <id> "stuck: <what you tried / why>. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list).
+NEEDS: SCOPE: <what must be split or re-curated and where the seam is> | NEEDS: DECISION: <question a person must answer> | NEEDS: unknown
+FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE
+PRECONDITION: <observable outcome that must hold before this is workable>
+PRECONDITION-KEY: <stable-outcome-slug>
+DERIVED-FROM: <repo>@<sha> — <path(s) you read>" --actor "ID"
+```
+
+**D1b — staleness escalation** (step 5 found the key). Say it is a repeat, point at
+the provenance to re-derive, and record what you ACTUALLY observed — do NOT
+restate the old precondition as though it were fresh:
+
+```bash
+bd comment <id> "stuck (SUSPECTED STALE PRECONDITION): SECOND escalation on PRECONDITION-KEY <slug>, so the precondition may be unsatisfiable rather than merely unmet. Re-derive it from its provenance (<repo>@<sha> — <path>) against CURRENT source before acting on it. Observed now: <what you ran and saw>. FRESHNESS: <ISO date> — <probe>=<decisive output> ⇒ premise LIVE. Do NOT re-escalate on this key. ESCALATED to the escalation-triager. Work preserved on branch <work-branch> in <repo> (lease <lease name>; if the worktree is later reaped, the work is on the preserved branch listed by pg-gwm preserved list)." --actor "ID"
+```
+
+D2. RECLAIM (below), then ESCALATE AND RELEASE in ONE `bd update` (B-1, B-2, B-3): add `escalated` (the single
+canonical label for "an agent hit a problem and the triager should look at it", LV-1, `beads-lifecycle` `references/escalation-labels.md`),
+set `--status open` and clear the assignee in the SAME call, so there is no window in
+which the bead is `open`, unlabeled AND unblocked (a peer drain session would claim it).
+Every label of the `escalated` and `human` sets is excluded from the drain claim and
+termination queries, so the bead stays out of the drain pool until the triager acts.
+Reaching here means step 3 found a PERSON in the way or an unresolved fault — if it
+did not, you are on the wrong path. The step-1 worktree/branch stays where it is.
+MUST NOT add `human` or `attention` here, and MUST NOT run `hand-to-human`: only the
+triager hands a bead to the operator (LV-1, LV-3, `beads-lifecycle` `references/escalation-labels.md`).
+
+**D2a — ordinary escalation:**
 
    <!-- release-site: stuck-exit -->
 
-   ```bash
-   bd update <id> --add-label escalated --status open --assignee "" --actor "ID"
-   ```
+```bash
+bd update <id> --add-label escalated --status open --assignee "" --actor "ID"
+```
 
-   **7b — after a 6b staleness escalation** — both labels in ONE call, so the triager
-   and, later, the unblocker recognize the class mechanically instead of re-reading the churn
-   (`stale-precondition` survives the hand-off to the operator):
+**D2b — after a D1b staleness escalation** — both labels in ONE call, so the triager
+and, later, the unblocker recognize the class mechanically instead of re-reading the churn
+(`stale-precondition` survives the hand-off to the operator):
 
    <!-- release-site: stuck-exit -->
 
-   ```bash
-   bd update <id> --add-label escalated,stale-precondition --status open --assignee "" --actor "ID"
-   ```
+```bash
+bd update <id> --add-label escalated,stale-precondition --status open --assignee "" --actor "ID"
+```
 
-8. READ BACK (BF-4): confirm the escalation landed before you return —
+D3. READ BACK (BF-4): confirm the escalation landed before you return —
 
-   ```bash
-   bd show <id> --json | jq -r '(if type=="object" and has("data") then .data else . end)[0] | "\(.status) assignee=\(.assignee // "") labels=\((.labels // []) | join(","))"'
-   ```
+```bash
+bd show <id> --json | jq -r '(if type=="object" and has("data") then .data else . end)[0] | "\(.status) assignee=\(.assignee // "") labels=\((.labels // []) | join(","))"'
+```
 
-   The line MUST read `open assignee= labels=...escalated...`. If it does not, repeat 7 once;
-   never leave the bead `in_progress` or labeled neither `escalated` nor `human`.
+The line MUST read `open assignee= labels=...escalated...`. If it does not, repeat D2 once;
+never leave the bead `in_progress` or labeled neither `escalated` nor `human`.
 
-9. Do NOT clean up a preserved worktree/branch that holds work (RECLAIM, before step 7,
-   removed it only if it held nothing). Done — return to the caller. The triager
-   (the `escalated` queue) takes it from here; the caller MUST NOT re-claim it.
+D4. Do NOT clean up a preserved worktree/branch that holds work (RECLAIM, before D2,
+removed it only if it held nothing). Done — return to the caller. The triager
+(the `escalated` queue) takes it from here; the caller MUST NOT re-claim it.
 
 ## RECLAIM (an idle isolation, before the claim is released)
 

@@ -67,17 +67,16 @@ label a dependency edge clears ITSELF. Full contract:
 
 **MIXED blocker (a bead AND a person) — both apply; do not let either fall through**
 (**D-7**). Do step 1 above for the bead half, then go BACK to STUCK step 4 and finish the
-escalation, because a person may hold part of the answer. Which of two shapes
-you have decides where the question goes, and the escalation (or, for a new decision bead,
+filing, because a person may hold part of the answer. Which of two shapes
+you have decides where the question goes, and the request (or, for a new decision bead,
 the `human` label) MUST sit on the bead that actually HOLDS the question:
 
-- **The question is only answerable AFTER the blocker lands** → ESCALATE THIS bead
-  (steps 4–8: `escalated`, never `human`). State the consequence in the step-6 comment, because it is not obvious:
-  `bd ready` excludes blocked beads, so the bead is now absent from BOTH queues until its
-  blockers clear, and only then resurfaces in the triager's `bd ready --label escalated`
-  queue. That is CORRECT — the question was not yet answerable — and it is why the comment
-  must name the question (the `NEEDS:` line), so the triager inherits it rather than
-  re-deriving it.
+- **The question is only answerable AFTER the blocker lands** → FILE THE REQUEST FOR THIS bead
+  (steps 4–6, `references/file-requests.md`: the bead gets no label, never `human`). State the consequence in the request's body, because it is not obvious:
+  `bd ready` excludes blocked beads, so the bead is now absent from the drain queue until its
+  blockers clear, and the request is answered only when a responder reaches it. That is CORRECT — the
+  question was not yet answerable — and it is why the body must name the question, so the
+  responder inherits it rather than re-deriving it.
 - **The question is answerable NOW and independent of the blocker** → do NOT bury it
   behind the edge. File it as its OWN `human` bead with no blockers and depend on THAT, so
   the operator sees it immediately; THIS bead then takes the pure conversion path above and

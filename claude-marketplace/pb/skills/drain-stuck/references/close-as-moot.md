@@ -33,6 +33,11 @@ throws that away (F-7, `beads-lifecycle` `references/premise-freshness.md`). EXT
    (AV-3; the bd wrapper refuses a verdict-less agent close): `bd update <id> --set-metadata alert_close_verdict=superseded --set-metadata alert_close_ref=<owner bead id> --actor "ID"`,
    or another verdict from the table in `alert-close-verdict.md` with its required field.
 
+   When the bead has an open support-request blocker (`support-request list --bead <id> --status open`), the close goes
+   through the helper, which withdraws the requests that block only this bead and refuses to
+   close what a responder is still handling: run `support-request cancel-work --bead <id> --responder agent --reason-file <path> --actor "ID"`
+   in place of the `bd close` below, after the comment.
+
    ```bash
    bd comment <id> "FRESHNESS: <ISO date> — <probe>=<decisive output verbatim> ⇒ premise MOOT. Superseded by <what superseded it>. Extracted: <extracted> (or: nothing extractable)." --actor "ID"
    bd close <id> --reason "moot on re-verification: <probe>=<decisive output>; superseded by <what>; extracted <extracted>" --actor "ID"

@@ -17,7 +17,7 @@ If the skill text you hold ends with `skill content truncated for compaction`, o
 The caller states these in prose; anything it does not state takes the default, which is what /drain-beads does.
 
 - **actor** (default: `pb actor --role drain`, i.e. `<session-id>-drain`): passed as `--actor` on every `bd` write; this skill calls it `ID`. A caller-passed literal actor makes the subagent-ownership check a no-op, so only the verb list in the `pb:drain-implementer` definition protects subagent claims.
-- **release policy** (default `release`): a container hit returns `container-hit` still holding the claim, and a pinned lander releases the bead to `open`. `park`: NO path may leave the bead `open`, unclaimed and ready, because the router would re-offer it within a minute; a pinned lander ESCALATES it through `pb:drain-stuck`, labeled `escalated` (never `human`) with the claim released in the same update.
+- **release policy** (default `release`): a container hit returns `container-hit` still holding the claim, and a pinned lander releases the bead to `open`. `park`: NO path may leave the bead `open`, unclaimed and ready, because the router would re-offer it within a minute; a pinned lander ESCALATES it through `pb:drain-stuck` (requests filed, the work bead unlabeled; only the degraded exit labels it `escalated`, never `human`).
 - **session mode** (default `loop`): an operator is reachable and async subagents follow `references/rules.md` (end the turn; the task notification resumes you), only ever to wait for an outstanding subagent. `unattended`: you MUST never end the turn while a subagent or background task is outstanding; await it inside the turn with `bgwait` or a `Monitor` loop loaded first.
 - **tracker section** (default none): the caller's isolation, work branch, worktree (`WT`) and push and draft-PR authority. With none, `<work-branch>` is `drain/<id>` and push authority is step 6's default. pg-router workers: Read `references/worker-mode.md` first.
 
@@ -34,7 +34,7 @@ Its first line is `outcome=claimed|container-hit|not-mine`. A bead claimed by `p
 The bead ends CLOSED or released; NEVER left `in_progress`, except `container-hit`. Return exactly one of:
 
 - `closed` — closed (done, a handoff bead absorbed, or STUCK's CLOSE-AS-MOOT).
-- `released` — claim released with the assignee cleared, by `pb:drain-stuck` (ESCALATE, CONVERT-TO-DEPENDENCY, DEFER-ON-EVENT), by step 4's STAMP REFUSAL
+- `released` — claim released with the assignee cleared, by `pb:drain-stuck` (FILE REQUESTS, CONVERT-TO-DEPENDENCY, DEFER-ON-EVENT), by step 4's STAMP REFUSAL
   <!-- release-site: summary -->
   (`--status deferred --assignee ""`), or by step 6's pinned-session release. Every `released` path except that last one (committed work) first runs `pb drain reclaim` through `pb:drain-stuck`'s RECLAIM section, so no idle worktree outlives an unlanded bead.
 - `container-hit` — release policy `release` only: the probe fired and you STILL HOLD the claim. Include the evidence. The caller owns the release, the consecutive-hit budget and the demotion.
@@ -87,4 +87,4 @@ bd update <id> --status open --assignee "" --actor "ID"
 
 Triggers: underspecified or needs a human decision; `pb drain isolate` exit 11; pre-apply gates that cannot pass; a GENUINE lander `stopped:<reason>`; `pb gate attach-verified-child` exit 5 or 21; repeated failed attempts. NOT a trigger: "another bead has to land first" (that is a dependency), or a curated packet's stamp refusal (deferred, claim released, no label).
 
-Invoke `pb:drain-stuck` with the bead id, your actor ID, the worktree and `<work-branch>`, and what you tried; follow it exactly. It exits by ESCALATE (`escalated`, never `human`), CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY, CONVERT-LANDING-TO-BEAD (finished work that cannot land: a blocking landing bead, never a defer) or DEFER-ON-EVENT. Return `released` (`closed` after CLOSE-AS-MOOT).
+Invoke `pb:drain-stuck` with the bead id, your actor ID, the worktree and `<work-branch>`, and what you tried; follow it exactly. It exits by FILE REQUESTS (one support-request per ask, the work bead unlabeled; its degraded exit alone writes `escalated`, never `human`), CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY, CONVERT-LANDING-TO-BEAD (finished work that cannot land: a blocking landing bead, never a defer) or DEFER-ON-EVENT. Return `released` (`closed` after CLOSE-AS-MOOT).

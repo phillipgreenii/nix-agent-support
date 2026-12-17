@@ -1,6 +1,6 @@
 # drain-stuck reference: RECLAIM
 
-Read in full when STUCK step 7 or any exit's RECLAIM step applies. Moved verbatim from `SKILL.md`; `ID`, `<id>`, `<work-branch>` and the step numbers are defined there.
+Read in full when STUCK step 6 (FILE REQUESTS), the DEGRADED EXIT step D2 or any exit's RECLAIM step applies. Moved verbatim from `SKILL.md`; `ID`, `<id>`, `<work-branch>` and the step numbers are defined there.
 
 ## RECLAIM (an idle isolation, before the claim is released)
 
@@ -10,7 +10,7 @@ no changes, the work tree was removed. the branch can remain, but have a bunch o
 nothing is wasteful."
 
 This is a Guard Clause on every exit that releases the claim while leaving the bead unlanded:
-ESCALATE (STUCK step 7), CONVERT-TO-DEPENDENCY (step 3), CONVERT-LANDING-TO-BEAD (step 4), DEFER-ON-EVENT (step 4), and `pb:drain-one`'s
+FILE REQUESTS (STUCK step 6) and the DEGRADED EXIT (step D2), CONVERT-TO-DEPENDENCY (step 3), CONVERT-LANDING-TO-BEAD (step 4), DEFER-ON-EVENT (step 4), and `pb:drain-one`'s
 STAMP REFUSAL. CLOSE-AS-MOOT has its own isolation check (its step 4), and CONTAINER PARK has no
 isolation, so neither runs this. A coordinated workforest set is out of scope: skip RECLAIM for a
 bead isolated as a set.

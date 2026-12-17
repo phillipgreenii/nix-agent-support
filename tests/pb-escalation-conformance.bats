@@ -133,9 +133,11 @@ plan-decompose/agents/phase-plan-verifier.md:1"
   [ "$actual" = "$expected" ]
 }
 
-@test "drain-stuck exits by ESCALATE, CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY or DEFER-ON-EVENT and the person-park exit is gone" {
+@test "drain-stuck exits by FILE REQUESTS, CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY or DEFER-ON-EVENT (degraded exit: escalated) and the person-park exit is gone" {
   s="$(stuck)"
-  grep -q 'ESCALATE (labeled `escalated`' "$s"
+  grep -q '^## DEGRADED EXIT' "$s"
+  grep -q 'FILE REQUESTS (requests filed' "$s"
+  grep -q 'the DEGRADED EXIT (labeled `escalated`' "$s"
   grep -q '^## CLOSE-AS-MOOT' "$s"
   grep -q '^## CONVERT-TO-DEPENDENCY' "$s"
   grep -q '^## DEFER-ON-EVENT' "$s"
@@ -172,8 +174,10 @@ plan-decompose/agents/phase-plan-verifier.md:1"
 
 @test "the findings comment (with the FRESHNESS line) is written BEFORE the escalate update" {
   s="$(stuck)"
-  c="$(grep -n '^6\. COMMENT' "$s" | head -1 | cut -d: -f1)"
-  u="$(grep -n '^7\. .*ESCALATE AND RELEASE' "$s" | head -1 | cut -d: -f1)"
+  d="$(grep -n '^## DEGRADED EXIT' "$s" | head -1 | cut -d: -f1)"
+  c="$(grep -n '^D1\. COMMENT' "$s" | head -1 | cut -d: -f1)"
+  u="$(grep -n '^D2\. .*ESCALATE AND RELEASE' "$s" | head -1 | cut -d: -f1)"
+  [ -n "$d" ] && [ "$d" -lt "$c" ]
   [ -n "$c" ] && [ -n "$u" ] && [ "$c" -lt "$u" ]
   sed -n "${c},${u}p" "$s" | grep -q 'FRESHNESS:'
   sed -n "${c},${u}p" "$s" | grep -q 'NEEDS:'
@@ -637,5 +641,158 @@ sr_filing_ok() {
   f="$work/mp/$SR_REF"
   mutate "$f" '**SR-13 ' '**SR-X '
   run sr_ref_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+# --- drain-stuck FILE REQUESTS exit: the stop files requests, the degraded exit keeps escalate ---
+
+# file_requests ROOT: path of the FILE REQUESTS reference under ROOT.
+file_requests() { printf '%s\n' "$1/pb/skills/drain-stuck/references/file-requests.md"; }
+
+# stop_release_ok ROOT: the stop exit (the step 6 text of SKILL.md and file-requests.md up to its
+# plain-release fallback) names support-request release and writes no label flag.
+stop_release_ok() {
+  local root="$1" s="$1/pb/skills/drain-stuck/SKILL.md" f
+  f="$(file_requests "$root")"
+  grep -qF 'support-request release --bead <id>' "$f" || return 1
+  awk '/^6\. FILE REQUESTS/ { on = 1 } /^## DEGRADED EXIT/ { on = 0 } on' "$s" | grep -qF 'release once through the helper' || return 1
+  awk '/^6\. FILE REQUESTS/ { on = 1 } /^## DEGRADED EXIT/ { on = 0 } on' "$s" | grep -q -- '--add-label' && return 1
+  grep -q -- '--add-label' "$f" && return 1
+  return 0
+}
+
+# escalated_in_degraded_ok ROOT: every `--add-label escalated` line of drain-stuck lies between the
+# DEGRADED EXIT heading and the next heading, and no reference of drain-stuck carries one.
+escalated_in_degraded_ok() {
+  local root="$1" d="$1/pb/skills/drain-stuck" n inside r
+  n=$(grep -c -- '--add-label escalated' "$d/SKILL.md")
+  inside=$(awk '/^## DEGRADED EXIT/ { on = 1; next } /^## / { on = 0 } on && /--add-label escalated/ { c++ } END { print c + 0 }' "$d/SKILL.md")
+  [ "$n" -gt 0 ] && [ "$n" -eq "$inside" ] || return 1
+  for r in "$d"/references/*.md; do
+    grep -q -- '--add-label escalated' "$r" && return 1
+  done
+  return 0
+}
+
+# stop_filed_ok ROOT: file-requests.md names --stop-filed and --stop-linked.
+stop_filed_ok() {
+  local f
+  f="$(file_requests "$1")"
+  grep -qF -- '--stop-filed' "$f" && grep -qF -- '--stop-linked' "$f"
+}
+
+# reclaim_before_release_ok ROOT: in file-requests.md the order list reclaims before it releases.
+reclaim_before_release_ok() {
+  local f r l
+  f="$(file_requests "$1")"
+  r="$(grep -n '^3\. Run `pb drain reclaim`' "$f" | head -1 | cut -d: -f1)"
+  l="$(grep -n '^4\. Release once through the helper' "$f" | head -1 | cut -d: -f1)"
+  [ -n "$r" ] && [ -n "$l" ] && [ "$r" -lt "$l" ]
+}
+
+# kept_isolation_ok ROOT: the kept outcome line names the drain-one isolation step.
+kept_isolation_ok() {
+  grep -F 'outcome=kept' "$(file_requests "$1")" | grep -qF 'isolation step'
+}
+
+# skip_filed_ok ROOT: drain-beads.md passes the filed request ids to --skip.
+skip_filed_ok() {
+  grep -qF 'as `--skip <id>`, so it never claims a request it filed' "$1/pb/commands/drain-beads.md"
+}
+
+# cancel_work_ok ROOT: close-as-moot.md closes a moot bead with an open request blocker through cancel-work.
+cancel_work_ok() {
+  grep -qF 'support-request cancel-work' "$1/pb/skills/drain-stuck/references/close-as-moot.md"
+}
+
+# no_fold_line_ok ROOT: no pb or plan-decompose file states the fold notes-line form (rule SR-3
+# fixes it in the lifecycle reference only).
+no_fold_line_ok() {
+  ! grep -rqF 'Folded <request-id>' "$1/pb" "$1/plan-decompose"
+}
+
+@test "filing: the stop exit releases through support-request release and writes no label flag" {
+  stop_release_ok "$work/mp"
+}
+
+@test "filing: --add-label escalated appears in drain-stuck only in the degraded exit section" {
+  escalated_in_degraded_ok "$work/mp"
+}
+
+@test "filing: file-requests.md names --stop-filed" {
+  stop_filed_ok "$work/mp"
+}
+
+@test "filing: the reclaim precedes the release" {
+  reclaim_before_release_ok "$work/mp"
+}
+
+@test "filing: the kept outcome names the isolation step" {
+  kept_isolation_ok "$work/mp"
+}
+
+@test "filing: drain-beads.md passes the filed request ids to --skip" {
+  skip_filed_ok "$work/mp"
+}
+
+@test "filing: close-as-moot.md names cancel-work" {
+  cancel_work_ok "$work/mp"
+}
+
+@test "filing: no pb or plan-decompose file states the fold notes-line form" {
+  no_fold_line_ok "$work/mp"
+}
+
+@test "mutant: a stop exit that writes a label flag is flagged" {
+  mutate "$(file_requests "$work/mp")" 'support-request release --bead <id> --actor "ID"' 'bd update <id> --add-label escalated --actor "ID"'
+  run stop_release_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an escalated write above the degraded exit is flagged" {
+  mutate "$(stuck)" '## DEGRADED EXIT' '## DEGRADED PATH'
+  run escalated_in_degraded_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an escalated write in a drain-stuck reference is flagged" {
+  printf '%s\n' 'bd update <id> --add-label escalated' >>"$(stuck_ref defer-on-event)"
+  run escalated_in_degraded_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: file-requests.md without --stop-filed is flagged" {
+  mutate "$(file_requests "$work/mp")" '--stop-filed' '--filed-so-far'
+  run stop_filed_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a release before the reclaim is flagged" {
+  mutate "$(file_requests "$work/mp")" '3. Run `pb drain reclaim`' '5. Run `pb drain reclaim`'
+  run reclaim_before_release_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a kept outcome without the isolation step is flagged" {
+  mutate "$(file_requests "$work/mp")" 'isolation step' 'first step'
+  run kept_isolation_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a drain-beads.md that drops the filed ids from --skip is flagged" {
+  mutate "$work/mp/pb/commands/drain-beads.md" 'so it never claims a request it filed' 'so it claims what it likes'
+  run skip_filed_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a close-as-moot.md without cancel-work is flagged" {
+  mutate "$(stuck_ref close-as-moot)" 'support-request cancel-work' 'support-request close'
+  run cancel_work_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a drain file that states the fold notes-line form is flagged" {
+  printf '%s\n' 'Folded <request-id> (<resolution>, <responder>): <decision>' >>"$(stuck_ref reclaim)"
+  run no_fold_line_ok "$work/mp"
   [ "$status" -ne 0 ]
 }
