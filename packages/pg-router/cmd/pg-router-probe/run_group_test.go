@@ -135,7 +135,6 @@ func TestDefaultGroupRuleUIDsCoverTopNoisyRules(t *testing.T) {
 		"pg-repo-runner-tips-stale",
 		"pg-router-role-paused-long",
 		"pg-gwm-reaper-stale",
-		"pg-repo-runner-tip-unverified",
 	} {
 		found := false
 		for _, g := range defaultGroupRuleUIDs {

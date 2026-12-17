@@ -474,7 +474,7 @@ errors rule. Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
 
 ### pg-repo-runner alerts and dashboard
 
-`darwin/modules/pg-repo-runner` registers the native Prometheus rules `packages/pg-repo-runner/alerting/rules.yaml` (eight rules over
+`darwin/modules/pg-repo-runner` registers the native Prometheus rules `packages/pg-repo-runner/alerting/rules.yaml` (six rules over
 the runner's `pg_repo_runner_*` gauges), their runbooks (`alerting/runbooks`, key `pg-repo-runner`), the Grafana delete file
 `packages/pg-repo-runner/grafana/alerting/alerts-delete.yaml` and the dashboard `packages/pg-repo-runner/grafana/pg-repo-runner.json`
 (folder "Host"), gated on `observability.enable` and some `home-manager.users.<u>` enabling `pg-repo-runner`. The verbatim Grafana

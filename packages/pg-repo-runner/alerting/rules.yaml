@@ -10,15 +10,13 @@
 # form is added. The deployment registers this file together with the runner (observability enabled and
 # some user enabling pg-repo-runner).
 #
-# Rule "tip-unverified" fires on an unverified tip only when the repo has also gone without a green or red
-# verdict for longer than 2 hours plus twice its typical check duration (the longest of its last 30
-# non-superseded, non-timed-out verdicts, so a fast evaluation failure does not shrink it): a repo whose
-# check outlasts the time between its commits always has an unverified current tip, so the tip alone cannot
-# clear. A repo with no green or red verdict on record keeps the plain tip signal.
+# Verify is off on this machine (CI replaces the local tip check; operator ruling, Phillip, 2026-12-16), so the
+# rules "tip-unverified" and "no-green", which read verify verdicts, are removed. "red-no-newer-tip" and
+# "check-timeouts" still read verify metrics and stay (see the pg-repo-runner README, "Verify is off here").
 #
-# Rules "red-no-newer-tip" and "tip-unverified" read the last known value across gaps with last_over_time
-# over 1d, so a runner hold longer than the 5 minute lookback does not drop the series and restart their 24h
-# and 2h timers.
+# Rule "red-no-newer-tip" reads the last known value across gaps with last_over_time
+# over 1d, so a runner hold longer than the 5 minute lookback does not drop the series and restart its 24h
+# timer.
 #
 # Pushed gauges go stale a few minutes after the runner stops, so a dead runner leaves no series at all.
 # Rule "tips-stale" therefore reads the LAST KNOWN run time with max_over_time over 1d; after a day without
@@ -29,14 +27,6 @@
 # above 0 in the last 10 minutes, which skips the repo-tip-source poll) and (b) unless Prometheus' own
 # self-scrape count over 30 minutes is above 20 (31 or more on a running host, 0 to 10 when asleep, never 11
 # to 20 over 14 days).
-#
-# Rule "no-green" reads the always-present gauge pg_repo_runner_check_last_green_or_epoch_seconds (latest
-# locked green, else the oldest locked verdict), so a repo whose tips are always red or superseded still
-# alerts after 2 days (operator ruling, Phillip, 2026-11-11: "2 is fine to start with"), unless the current
-# primary tip itself has a locked green verdict (pg_repo_runner_tip_locked_green == 1, read as the last
-# value over 1d): a quiet repo whose tip is green is not an alert. Severity warning: pg-router-probe files
-# an escalated bead for any firing registered rule uid and a bead is a ticket, not a page, so warning does
-# not page.
 #
 # Every uid below MUST also be registered with pg-router-probe in the deployment repo. Cases: tests/.
 # Runbooks: runbooks/.
@@ -68,18 +58,6 @@ groups:
           summary: "pg-repo-runner has not run for a repo for over 30 minutes"
           description: 'More than 30 minutes have passed since pg_repo_runner_tips_last_run_timestamp_seconds for this repo (the runner runs every 5 minutes; this reads the last known run, so it resolves after a day without any run). It stays quiet for a repo while pg-router holds that repo''s repo-tip-source-<repo> registration behind a resource level (pg_router_requirement_blocked_seconds_total accrued in the last 30 minutes; the window is long enough that a scrape gap of several minutes still leaves two samples): a hold is the cause, not a runner defect, so read pg-router-gate-held (and pg-router-resource-held-nonbest) instead, and `pg-router level list` / `pg-router explain` for the resource. It also stays quiet while pg-router is in load backoff (pg_router_producer_load_backoff above 0 in the last 10 minutes: the router skips the whole produce tick, including the tips source, so the runner is deliberately not polled) and while the host was asleep for part of the last 30 minutes (Prometheus'' own up{job="prometheus"} self-scrape count over 30 minutes at or below 20, against 31 or more on a running host: the router''s cadence runs on a monotonic clock that stops during sleep, while this rule compares wall-clock time with a wall-clock stamp). Firing here means the host is awake, pg-router is not in backoff and admits the poll, but the runner has not run: check the pg-router daemon (`pg-router status --json`) and the runner''s run log.'
           runbook_id: pg-repo-runner/tips-stale
-          sleep_class: "staleness"
-      - alert: pg-repo-runner-tip-unverified
-        expr: ((last_over_time(pg_repo_runner_unverified_tip[1d]) == 1 unless on(repo) (time() - max by (repo) (last_over_time(pg_repo_runner_check_last_timestamp_seconds[1d])) <= 7200 + 2 * max by (repo) (last_over_time(pg_repo_runner_check_window_duration_seconds[1d])))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 0
-        for: 2h
-        labels:
-          rule_uid: pg-repo-runner-tip-unverified
-          severity: warning
-        annotations:
-          title: pg-repo-runner tip unverified
-          summary: "A repo's primary tip is unverified and verify has recorded no green or red verdict for over 2 hours plus twice the repo's typical check duration"
-          description: "pg_repo_runner_unverified_tip has been 1 and, for over 2 hours, the newest green or red verdict (pg_repo_runner_check_last_timestamp_seconds, max over result) has been older than 2 hours plus twice the repo's typical check duration (pg_repo_runner_check_window_duration_seconds: the longest duration among its last 30 non-superseded verdicts, timed-out ones excluded, so one fast evaluation failure does not shrink the window); both read as the last known value over 1d, so a runner hold does not reset the timer. A repo whose check outlasts the gap between its commits keeps an unverified current tip, so the tip alone is not the signal: verify is not keeping up with the repo (no verdicts recorded). Check that verify is enabled for the repo in the runner allow-list, that pg-router is running, whether every item is load-declined, and the verify role's run log."
-          runbook_id: pg-repo-runner/tip-unverified
           sleep_class: "staleness"
       - alert: pg-repo-runner-red-no-newer-tip
         expr: (last_over_time(pg_repo_runner_check_latest_red[1d]) == 1) > 0
@@ -118,18 +96,6 @@ groups:
           description: "pg_repo_runner_surface_open (labels repo and kind: red, diverged, needs-relock, build-red) has been 1 for over 7 days: the surfaced item for this repo has not been resolved. Find the open item for the kind, fix the cause or close it if it is stale."
           runbook_id: pg-repo-runner/surface-stuck
           sleep_class: "persistent"
-      - alert: pg-repo-runner-no-green
-        expr: ((time() - max by (repo) (max_over_time(pg_repo_runner_check_last_green_or_epoch_seconds[7d])) unless on(repo) (max by (repo) (last_over_time(pg_repo_runner_tip_locked_green[1d])) == 1)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 172800
-        for: 1h
-        labels:
-          rule_uid: pg-repo-runner-no-green
-          severity: warning
-        annotations:
-          title: pg-repo-runner no locked green check for a repo
-          summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
-          description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
-          runbook_id: pg-repo-runner/no-green
-          sleep_class: "staleness"
       - alert: pg-repo-runner-check-timeouts
         expr: (max by (repo) (max_over_time(pg_repo_runner_check_timeouts[1d])) - max by (repo) (min_over_time(pg_repo_runner_check_timeouts[1d]))) > 1
         for: 5m

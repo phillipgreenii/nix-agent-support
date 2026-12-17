@@ -3,14 +3,9 @@
 # at the end of each `tips` run (every 5 minutes), so each series is labelled by `repo`
 # (the allow-list key) and the rules alert per repo.
 #
-# Rule "tip-unverified" fires on an unverified tip only when the repo has also gone without a green
-# or red verdict for longer than 2 hours plus twice its typical check duration (the longest of its last 30 non-superseded, non-timed-out verdicts, so a fast evaluation failure does not shrink it): a repo whose
-# check outlasts the time between its commits always has an unverified current tip, so the tip
-# alone cannot clear. A repo with no green or red verdict on record keeps the plain tip signal.
-#
-# Rules "red-no-newer-tip" and "tip-unverified" read the last known value across gaps with
+# Rule "red-no-newer-tip" reads the last known value across gaps with
 # last_over_time over 1d, so a runner hold longer than the 5 minute lookback does not drop the
-# series and restart their 24h and 2h timers.
+# series and restart its 24h timer.
 #
 # Pushed gauges go stale a few minutes after the runner stops, so a dead runner leaves
 # no series at all. Rule "tips-stale" therefore reads the LAST KNOWN run time with
@@ -25,18 +20,9 @@
 # (31 or more on a running host, 0 to 10 when asleep, never 11 to 20 over 14 days). The existing
 # full-wake awake gate is not used: it read "asleep" for about 94 hours while tips kept running.
 #
-# Rule "no-green" reads the always-present gauge pg_repo_runner_check_last_green_or_epoch_seconds
-# (latest locked green, else the oldest locked verdict), so a repo whose tips are always red or
-# superseded still alerts after 2 days (operator ruling, Phillip, 2026-11-11: "2 is fine to start
-# with"), unless the current primary tip itself has a locked green verdict
-# (pg_repo_runner_tip_locked_green == 1, read as the last value over 1d): a quiet repo whose tip is
-# green is not an alert. Severity warning: pg-router-probe files an escalated bead for any firing
-# registered rule uid and a bead is a ticket, not a page (docs/superpowers/specs/
-# 2026-11-07-probe-grace-period-and-remediation-design.md), so warning does not page.
 #
 # refId A is plain PromQL and refId C a single `gt 0` threshold stage, so every rule can
 # be wrapped and run under `promtool test rules`: packages/pg-repo-runner/check-alert-rules.sh
-# does that for the cases under rule-tests/. The `for:` of each rule is the duration the
 # operator asked for. The folder "Host" is created by title; never pin a folderUid
 # (grafana/grafana#125079). Registered by darwin/modules/pg-repo-runner behind the
 # pg-repo-runner enable flag. Every uid below MUST also be registered with pg-router-probe
@@ -129,46 +115,6 @@ groups:
                 - evaluator:
                     type: gt
                     params: [1800]
-      - uid: pg-repo-runner-tip-unverified
-        title: pg-repo-runner tip unverified
-        condition: C
-        for: 2h
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          sleep_class: "staleness"
-          summary: "A repo's primary tip is unverified and verify has recorded no green or red verdict for over 2 hours plus twice the repo's typical check duration"
-          description: "pg_repo_runner_unverified_tip has been 1 and, for over 2 hours, the newest green or red verdict (pg_repo_runner_check_last_timestamp_seconds, max over result) has been older than 2 hours plus twice the repo's typical check duration (pg_repo_runner_check_window_duration_seconds: the longest duration among its last 30 non-superseded verdicts, timed-out ones excluded, so one fast evaluation failure does not shrink the window); both read as the last known value over 1d, so a runner hold does not reset the timer. A repo whose check outlasts the gap between its commits keeps an unverified current tip, so the tip alone is not the signal: verify is not keeping up with the repo (no verdicts recorded). Check that verify is enabled for the repo in the runner allow-list, that pg-router is running, whether every item is load-declined, and the verify role's run log."
-        data:
-          - refId: A
-            relativeTimeRange:
-              from: 600
-              to: 0
-            datasourceUid: prometheus
-            model:
-              refId: A
-              editorMode: code
-              instant: true
-              expr: '(last_over_time(pg_repo_runner_unverified_tip[1d]) == 1 unless on(repo) (time() - max by (repo) (last_over_time(pg_repo_runner_check_last_timestamp_seconds[1d])) <= 7200 + 2 * max by (repo) (last_over_time(pg_repo_runner_check_window_duration_seconds[1d])))) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
-          - refId: B
-            datasourceUid: __expr__
-            model:
-              refId: B
-              type: reduce
-              expression: A
-              reducer: last
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: B
-              conditions:
-                - evaluator:
-                    type: gt
-                    params: [0]
       - uid: pg-repo-runner-red-no-newer-tip
         title: pg-repo-runner repo red with no newer tip
         condition: C
@@ -290,46 +236,6 @@ groups:
                 - evaluator:
                     type: gt
                     params: [0]
-      - uid: pg-repo-runner-no-green
-        title: pg-repo-runner no locked green check for a repo
-        condition: C
-        for: 1h
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          sleep_class: "staleness"
-          summary: "A repo has had no locked green check for over 2 days and its primary tip is not locked green"
-          description: "pg_repo_runner_check_last_green_or_epoch_seconds is older than 2 days for this repo: no locked green verdict has been stored since then (or ever, in which case the value is the oldest verdict on record). Read the latest verdicts under the runner's state directory; every tip is red, superseded or declined by the verify load ceiling. The rule stays quiet while pg_repo_runner_tip_locked_green is 1 (the current primary tip has its own locked green verdict, so a quiet repo is not an alert); it fires when that gauge is 0 or absent. The verify role is a signal, never a gate."
-        data:
-          - refId: A
-            relativeTimeRange:
-              from: 600
-              to: 0
-            datasourceUid: prometheus
-            model:
-              refId: A
-              editorMode: code
-              instant: true
-              expr: '(time() - max by (repo) (max_over_time(pg_repo_runner_check_last_green_or_epoch_seconds[7d])) unless on(repo) (max by (repo) (last_over_time(pg_repo_runner_tip_locked_green[1d])) == 1)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)'
-          - refId: B
-            datasourceUid: __expr__
-            model:
-              refId: B
-              type: reduce
-              expression: A
-              reducer: last
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: B
-              conditions:
-                - evaluator:
-                    type: gt
-                    params: [172800]
       - uid: pg-repo-runner-check-timeouts
         title: pg-repo-runner checks keep hitting the wall-clock cap
         condition: C

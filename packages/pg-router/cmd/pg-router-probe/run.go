@@ -277,7 +277,6 @@ var defaultGroupRuleUIDs = []string{
 	"pg-router-source-persistent-failure",
 	"pg-router-role-paused-long",
 	"pg-gwm-reaper-stale",
-	"pg-repo-runner-tip-unverified",
 }
 
 // burstCap is how many NEW grafana beads one run files before every further
