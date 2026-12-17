@@ -107,3 +107,40 @@ add_sub_project() {
   [ "$status" -eq 0 ]
   [ -f "$repo/packages/sub/sub-ran" ]
 }
+
+# Two or more affected root bats files reach root-bats-unit.sh through the real
+# pg-test-runner invocation path as ONE argument, and every file runs.
+@test "a change affecting two root bats files runs both without a usage error" {
+  printf '#!/usr/bin/env bats\n# reads scripts/s.sh\n@test "second ran" { touch "$BATS_TEST_DIRNAME/../second-ran"; }\n' >"$repo/tests/a2.bats"
+  run_wrapper scripts/s.sh
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"usage"* ]]
+  [[ "$output" == *"[PASS] "* ]]
+  [ -f "$repo/second-ran" ]
+}
+
+@test "a change affecting three root bats files incl. a changed one runs all without a usage error" {
+  printf '#!/usr/bin/env bats\n# reads scripts/s.sh\n@test "second ran" { true; }\n' >"$repo/tests/a2.bats"
+  run_wrapper scripts/s.sh tests/a2.bats tests/a.bats
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"usage"* ]]
+}
+
+@test "a change affecting hundreds of root bats files still reaches the unit command as one selection" {
+  local i
+  for i in $(seq 1 300); do
+    printf '#!/usr/bin/env bats\n# reads scripts/s.sh\n@test "t" { true; }\n' >"$repo/tests/a-long-file-name-for-selection-$i.bats"
+  done
+  run_wrapper scripts/s.sh
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"usage"* ]]
+}
+
+@test "git hook-style GIT_* variables in the environment do not break the root selection" {
+  printf '#!/usr/bin/env bats\n# reads scripts/s.sh\n@test "second" { true; }\n' >"$repo/tests/a2.bats"
+  cd "$repo" || return 1
+  run env -u NIX_BUILD_TOP -u IN_NIX_BUILD GIT_DIR="$repo/.git" GIT_WORK_TREE="$repo" GIT_INDEX_FILE="$repo/.git/index" PATH="$RUNNER_BIN:$PATH" "$WRAPPER" scripts/s.sh
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"usage"* ]]
+}
