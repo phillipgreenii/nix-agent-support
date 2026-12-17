@@ -70,11 +70,11 @@ See the [glossary](glossary.md), [interfaces](interfaces.md), [actors](actors.md
   after a good launch; a stamp an earlier handler left is ignored (`INV-CCH-34`). The adapter maps
   its own reasons to kinds:
 
-  | kind      | reasons                                                                                                                                                 |
-  | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `busy`    | `at-capacity` (a usage-limit refusal maps here), `session-in-flight`, `connector-unavailable` (the `review` precheck's retryable decline, `INV-CCH-22`) |
-  | `fault`   | `capacity-unknown`, `pool-unreadable`, `low-disk`, `launch-failed`                                                                                      |
-  | `neutral` | `origin-unavailable` and every non-moot `skipped-*` reason (a moot one is completed as skipped, `INV-CCH-22`)                                           |
+  | kind      | reasons                                                                                                                                                                                                                                                                                                       |
+  | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `busy`    | `at-capacity`, `usage-limit` (the account's usage window is at its limit: its own reason, kind `busy`, class `declined`; `pg-router-queue-stalled` is suppressed per role while these declines occur), `session-in-flight`, `connector-unavailable` (the `review` precheck's retryable decline, `INV-CCH-22`) |
+  | `fault`   | `capacity-unknown`, `pool-unreadable`, `low-disk`, `launch-failed`                                                                                                                                                                                                                                            |
+  | `neutral` | `origin-unavailable` and every non-moot `skipped-*` reason (a moot one is completed as skipped, `INV-CCH-22`)                                                                                                                                                                                                 |
 
   The core counts a role's progress by kind alone and never reads a reason (`INV-OBS-3`,
   `INV-CCH-37`).

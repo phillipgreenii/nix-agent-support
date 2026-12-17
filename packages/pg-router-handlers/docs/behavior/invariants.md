@@ -1383,11 +1383,11 @@ changes a core gate or `INV-LIFE-2`.
     the role's progress by kind alone (`INV-OBS-3`); it never reads the reason (`GOAL-MIN-1`).
   - **The mapping.**
 
-    | kind      | reasons                                                                                                                                                                            |
-    | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | `busy`    | `at-capacity` (a usage-limit refusal maps here, so a usage window never pages), `session-in-flight`, `command-busy`, `connector-unavailable` (the `review` precheck, `INV-CCH-22`) |
-    | `fault`   | `capacity-unknown`, `pool-unreadable`, `low-disk`, `launch-failed`                                                                                                                 |
-    | `neutral` | `origin-unavailable` (the origin gate has its own rule, `INV-CCH-10`) and every non-moot `skipped-*` reason (`INV-CCH-22`; a moot one is completed as skipped, not declined)       |
+    | kind      | reasons                                                                                                                                                                                                                                                                                                        |
+    | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `busy`    | `at-capacity`, `usage-limit` (a usage-window refusal: its own reason, kind `busy`, class `declined`, never a page of its own; `pg-router-queue-stalled` is suppressed per role while these declines occur), `session-in-flight`, `command-busy`, `connector-unavailable` (the `review` precheck, `INV-CCH-22`) |
+    | `fault`   | `capacity-unknown`, `pool-unreadable`, `low-disk`, `launch-failed`                                                                                                                                                                                                                                             |
+    | `neutral` | `origin-unavailable` (the origin gate has its own rule, `INV-CCH-10`) and every non-moot `skipped-*` reason (`INV-CCH-22`; a moot one is completed as skipped, not declined)                                                                                                                                   |
 
   - **The detail.** `detail` says why, for a reader. It is bounded, and redacted with the masking of
     `INV-CCH-9`, and the core never parses it. It MUST NOT carry an item's content, a prompt or the

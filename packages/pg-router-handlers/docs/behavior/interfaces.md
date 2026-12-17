@@ -57,7 +57,7 @@ and to the deployment. Each is fully defined by the invariant cited; none is dec
   (`INV-CCH-33`). A command-backed role has no environment setting: its payload always starts from
   the base environment (`INV-CCH-32`). `validate` checks the table strictly.
 - **The decline reasons and kinds** — the fixed, bounded reasons of the pre-accept busy declines
-  (`at-capacity`, `capacity-unknown`, `pool-unreadable`, `low-disk`, `session-in-flight`,
+  (`at-capacity`, `usage-limit`, `capacity-unknown`, `pool-unreadable`, `low-disk`, `session-in-flight`,
   `command-busy`, `connector-unavailable`, `origin-unavailable`, `launch-failed` and the `skipped-*` reasons), each mapped to
   a kind (`INV-CCH-37`).
 - **The `dispatch_start`, outcome and `dispatch_decline` event-log records** — what an accepted

@@ -115,7 +115,7 @@ jq -r 'select(.kind=="dispatch_decline" and .role=="<role>")
 
 The `decline_kind` is what the alert counts. Only `fault` declines (`capacity-unknown`,
 `pool-unreadable`, `low-disk`, `launch-failed`) and handler errors count as unsuccessful; `busy`
-declines (`at-capacity`, `session-in-flight`, `command-busy`) feed the quieter
+declines (`at-capacity`, `usage-limit`, `session-in-flight`, `command-busy`) feed the quieter
 `pg-router-role-busy-long` alert ("pg-router role has been busy a long time (by role)") instead, and
 `neutral` ones (`origin-unavailable`, `skipped-*`) count toward neither, and a neutral decline
 does not count as a recent failing offer either, so a role whose fault declines are more than an
@@ -126,6 +126,10 @@ hour old resolves even while it keeps getting neutral skips.
   the wrap failed. Go to Step 4.
 - `at-capacity`, `session-in-flight` or `command-busy` on every offer means the pool is full or a
   session is still working that event: `ccpool capacity` and `ccpool list` against the pool.
+- `usage-limit` (kind `busy`, class `declined`) on every offer means the account's Claude usage window is
+  exhausted, an external limit: the handler declines under its own reason rather than `at-capacity`, and
+  `pg-router-queue-stalled` is suppressed per role while those declines occur (it pages again once they
+  have been absent for its 10 minute window with the backlog still unprocessed). Wait for the reset.
 - Failure outcomes (`dispatch_result`) with `usage-limit`, `api-rate-limit` or similar signatures are a
   Claude limit, not a wrap fault.
 
