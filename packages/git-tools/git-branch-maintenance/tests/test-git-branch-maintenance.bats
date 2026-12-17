@@ -36,6 +36,10 @@ setup() {
     # Create a separate directory for mock scripts (not in the git repo)
     export MOCK_DIR
     MOCK_DIR=$(mktemp -d)
+    # Keep the temporary worktree root out of the real /tmp so a suite run
+    # (including inside a nix build) never leaks directories there.
+    export GBM_TMP_ROOT="$MOCK_DIR/tmp-root"
+    mkdir -p "$GBM_TMP_ROOT"
 
     export TEST_DIR="$GFH_REPO"
     cd "$TEST_DIR" || return 1
@@ -752,6 +756,38 @@ MOCK
     run_git_branch_maintenance
     [ "$status" -eq 0 ]
     [ ! -e "$GBM_TMP_ROOT/git-branch-maintenance-777" ]
+}
+
+@test "an orphan directory that cannot be removed warns and does not fail the run" {
+    use_private_tmp_root
+    local dir="$GBM_TMP_ROOT/git-branch-maintenance-999"
+    mkdir -p "$dir/sub"
+    touch "$dir/sub/f"
+    touch -t 202001010000 "$dir"
+    # A read-only subdirectory makes rm -rf fail for the owner.
+    chmod 555 "$dir/sub"
+    export GBM_ORPHAN_MIN_AGE_MIN=0
+    run_git_branch_maintenance
+    chmod 755 "$dir/sub"
+    [ "$status" -eq 0 ]
+    echo "$output" | grep -q "Warning: could not remove orphaned.*git-branch-maintenance-999"
+}
+
+@test "an orphan directory owned by another user is skipped with a notice" {
+    use_private_tmp_root
+    local dir="$GBM_TMP_ROOT/git-branch-maintenance-998"
+    mkdir -p "$dir"
+    touch -t 202001010000 "$dir"
+    # Owner mismatch simulated: the script compares the directory owner to `id -u`.
+    local real_uid
+    real_uid=$(id -u)
+    printf '#!%s\necho %s\n' "$BASH" "$((real_uid + 1))" > "$MOCK_DIR/id"
+    chmod +x "$MOCK_DIR/id"
+    export GBM_ORPHAN_MIN_AGE_MIN=0
+    run_git_branch_maintenance
+    [ "$status" -eq 0 ]
+    [ -d "$dir" ]
+    echo "$output" | grep -q "Skipping orphaned.*not owned.*git-branch-maintenance-998"
 }
 
 @test "orphans are found when GBM_TMP_ROOT is a symlink (macOS /tmp)" {

@@ -296,6 +296,8 @@ remove_orphaned_tmp_worktrees() {
   # A killed run leaves its temporary checkout behind (the EXIT trap never
   # ran). Remove directories directly under GBM_TMP_ROOT that are all of:
   #   - a real directory (never a symlink) named git-branch-maintenance-<digits>,
+  #   - owned by the current user (another user's leftover, for example a nix
+  #     build user's, can never be removed here and is skipped with a notice),
   #   - not a registered worktree of this repository,
   #   - not a linked worktree of any repository (a .git file whose gitdir still
   #     exists), so another repository's live run is never touched,
@@ -308,6 +310,10 @@ remove_orphaned_tmp_worktrees() {
     base=${dir##*/}
     [[ $base =~ ^git-branch-maintenance-[0-9]+$ ]] || continue
     [[ -L $dir ]] && continue
+    if [[ -z $(find "$dir" -maxdepth 0 -user "$(id -u)" 2>/dev/null) ]]; then
+      echo "Skipping orphaned temporary worktree directory not owned by the current user: $dir" >&2
+      continue
+    fi
     canonical=$(canonicalize_path "$dir")
     if grep -qxF -e "$dir" -e "$canonical" <<<"$listed"; then
       continue
@@ -320,7 +326,8 @@ remove_orphaned_tmp_worktrees() {
       echo "[DRY-RUN] Would remove orphaned temporary worktree directory: $dir"
     else
       echo "Removing orphaned temporary worktree directory: $dir"
-      rm -rf "$dir"
+      # A failed removal (for example a read-only subtree) must not fail the run.
+      rm -rf "$dir" || echo "Warning: could not remove orphaned temporary worktree directory: $dir" >&2
     fi
   done < <(find -H "$GBM_TMP_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'git-branch-maintenance-*' -mmin "+$GBM_ORPHAN_MIN_AGE_MIN" ! -name "git-branch-maintenance-$$" -print0 2>/dev/null)
 }
