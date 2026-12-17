@@ -101,6 +101,10 @@ func TestLiveHook_MarketplaceBehaviorDocsScripts(t *testing.T) {
 		{"reconcile-imports", p(installed, inter, "reconcile-imports.sh") + " " + set2 + " " + set, true},
 		{"name-collisions three sets", p(installed, inter, "name-collisions.sh") + " --strict " + set + " " + set2 + " " + set, true},
 		{"quoted argv0", `"` + self + `" ` + set, true},
+		{"impl-traces piped to tail", p(installed, impls, "impl-traces.sh") + " " + set + " " + impl + " | tail -50", true},
+		{"impl-traces strict piped to tail -n", p(installed, impls, "impl-traces.sh") + " --strict " + set + " " + impl + " | tail -n 20", true},
+		{"name-collisions two sets", p(installed, inter, "name-collisions.sh") + " " + set + " " + set2, true},
+		{"name-collisions piped to tail", p(installed, inter, "name-collisions.sh") + " " + set + " " + set2 + " | tail -20", true},
 
 		// Left out on purpose: network and writing scripts.
 		{"resolve-links is a network call", p(installed, inter, "resolve-links.sh") + " " + set, false},
@@ -123,6 +127,12 @@ func TestLiveHook_MarketplaceBehaviorDocsScripts(t *testing.T) {
 		{"strict not accepted by self-checks", self + " --strict " + set, false},
 		{"no target", self, false},
 		{"too many targets", self + " " + set + " " + set2, false},
+		{"impl-traces piped to a non-tail command", p(installed, impls, "impl-traces.sh") + " " + set + " " + impl + " | sh", false},
+		{"impl-traces piped to tail with substitution", p(installed, impls, "impl-traces.sh") + " " + set + " " + impl + " | tail $(echo -1)", false},
+		{"impl-traces with a substituted set", p(installed, impls, "impl-traces.sh") + " $(echo " + set + ") " + impl, false},
+		{"resolve-links piped to tail", p(installed, inter, "resolve-links.sh") + " " + set + " | tail -5", false},
+		{"capture-prefix-snapshots piped to tail", p(installed, intra, "capture-prefix-snapshots.sh") + " " + filepath.Join(project, "out") + " | tail -5", false},
+		{"one set for resolve-imports", p(installed, inter, "resolve-imports.sh") + " " + set, false},
 		{"one set for name-collisions", p(installed, inter, "name-collisions.sh") + " " + set, false},
 	}
 
