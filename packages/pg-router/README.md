@@ -59,9 +59,8 @@ be written; 2 on a usage error.
 | `alerts`    | firing Grafana alerts, and the alert names Grafana reports compared with the `ALERTS` series in Prometheus (names in one and not the other)                                                                                                                                          |
 
 Endpoints and paths are flags with environment fallbacks: `--prometheus-url` (default `http://127.0.0.1:9090`,
-as `pg-router-heartbeat`), `--grafana-url` (default `http://127.0.0.1:3000`; the probe has no default, it takes
-`--grafana-url`; token from `PG_ROUTER_PROBE_GRAFANA_TOKEN`; path `/api/alertmanager/grafana/api/v2/alerts`
-as `cmd/pg-router-probe/grafana.go`), `--state-dir` (`PG_ROUTER_LOG_DIR`), `--handler-state-dir`,
+as `pg-router-heartbeat`), `--grafana-url` (default `http://127.0.0.1:3000`; token from
+`PG_ROUTER_PROBE_GRAFANA_TOKEN`; path `/api/alertmanager/grafana/api/v2/alerts`), `--state-dir` (`PG_ROUTER_LOG_DIR`), `--handler-state-dir`,
 `--ccpool-registry-dir`, `--load-threshold`, `--ports`, `--out`. `bd` and `ccpool` must be on `PATH`.
 Tests run against a fixture state directory and fake Prometheus and Grafana servers.
 

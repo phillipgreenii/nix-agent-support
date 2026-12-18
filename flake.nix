@@ -294,30 +294,19 @@
               {
                 inherit (goBuilders) mkGoApp;
               };
-          # pg-connector-alert-grafana: the alert capability's Grafana Tier-2
-          # backend (bead pg2-rejc3) — another mkGoApp call over the SAME
-          # packages/pg-connector module (shared src + gomod2nixToml) as every
-          # sibling backend entry above, building the standalone scriptout-only
-          # binary from packages/pg-connector/pg-connector-alert-grafana.nix.
-          # It also answers the attention capability; its own .nix file's src
-          # fileset names both provider subpackages.
-          pg-connector-alert-grafana =
-            final.callPackage ./packages/pg-connector/pg-connector-alert-grafana.nix
-              {
-                inherit (goBuilders) mkGoApp;
-              };
           # pg-connector-alert-alertmanager: the alert capability's standalone
           # Alertmanager Tier-2 backend (active and suppressed alerts, history
-          # from Prometheus' ALERTS) — the same shape as the Grafana entry
-          # above (shared Go module, filtered per-binary fileset).
+          # from Prometheus' ALERTS): shared Go module, filtered per-binary
+          # fileset.
           pg-connector-alert-alertmanager =
             final.callPackage ./packages/pg-connector/pg-connector-alert-alertmanager.nix
               {
                 inherit (goBuilders) mkGoApp;
               };
           # pg-connector-alert-pagerduty: the alert capability's PagerDuty
-          # Tier-2 backend (bead pg2-t79bc), the same shape as the Grafana
-          # entry above (shared Go module, filtered per-binary fileset).
+          # Tier-2 backend (bead pg2-t79bc), the same shape as the
+          # Alertmanager entry above (shared Go module, filtered per-binary
+          # fileset).
           pg-connector-alert-pagerduty =
             final.callPackage ./packages/pg-connector/pg-connector-alert-pagerduty.nix
               {
@@ -21235,7 +21224,7 @@
               # tests/fixtures/pg-connector-home/. `legacy.yaml` was generated
               # from the module BEFORE the alert options existed, so it pins
               # the pre-existing thread/calendar/attention
-              # rendering; `alert-grafana.yaml` is the Grafana sample from the
+              # rendering; `alert-alertmanager.yaml` is the Grafana sample from the
               # alert-entity design. The comparison is semantic (yq-normalised
               # JSON, keys sorted) rather than textual because prettier
               # reindents YAML fixtures. Pure module eval plus a trivial yaml
@@ -21265,7 +21254,7 @@
                     same ${fixtures + "/legacy.yaml"} ${rendered.legacy}
                     # explicit connector.alert = [ ] is omitted like thread/calendar
                     same ${fixtures + "/legacy.yaml"} ${rendered.legacyEmptyAlert}
-                    same ${fixtures + "/alert-grafana.yaml"} ${rendered.alertGrafana}
+                    same ${fixtures + "/alert-alertmanager.yaml"} ${rendered.alertAlertmanager}
                     same ${fixtures + "/legacy-plus-alert.yaml"} ${rendered.legacyPlusAlert}
                     # mail (docket pg2-qc5uc): the option renders, and an explicit
                     # connector.mail = [ ] is omitted exactly like alert/thread
@@ -21485,7 +21474,7 @@
                 in
                 assert
                   r.enabled.sources == [
-                    "pg-connector-alert-grafana"
+                    "pg-connector-alert-pagerduty"
                     "pg-desk-attention"
                   ];
                 assert r.enabled.hasPlugin && r.enabled.hasDesk;
@@ -21497,7 +21486,7 @@
                 assert r.enabledAlertmanager.hasPlugin;
                 assert r.enabledAlone.sources == [ "pg-desk-attention" ];
                 assert r.enabledAlone.hasPlugin;
-                assert r.disabled.sources == [ "pg-connector-alert-grafana" ];
+                assert r.disabled.sources == [ "pg-connector-alert-pagerduty" ];
                 assert !r.disabled.hasPlugin && r.disabled.hasDesk;
                 pkgs.runCommand "pg-desk-attention-registration-ok" { } "touch $out";
 
@@ -24064,7 +24053,6 @@
               pg-connector-calendar-osx-bridge
               pg-connector-calendar-task-focus
               pg-connector-mail-osx-bridge
-              pg-connector-alert-grafana
               pg-connector-alert-alertmanager
               pg-connector-alert-pagerduty
               pg-connector-router-pg-router

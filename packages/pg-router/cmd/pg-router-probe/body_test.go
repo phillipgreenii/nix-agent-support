@@ -18,7 +18,7 @@ func TestRenderBodyShape(t *testing.T) {
 		"Evidence:\n" +
 		"raw=1\n" +
 		"\nContext:\n" +
-		"No Grafana rule stands behind this finding (kind ), so there is no dashboard, rule annotations, logs or state history to list.\n" +
+		"No Grafana rule stands behind this finding (kind ), so there is no dashboard, rule annotations or logs to list.\n" +
 		"The Evidence above is the full detail the probe has.\n"
 	if body != want {
 		t.Fatalf("got:\n%q\nwant:\n%q", body, want)

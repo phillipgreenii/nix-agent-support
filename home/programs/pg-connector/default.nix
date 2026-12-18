@@ -66,7 +66,6 @@ let
       pkgs.pg-connector-thread-slack
       pkgs.pg-connector-calendar-osx-bridge
       pkgs.pg-connector-calendar-task-focus
-      pkgs.pg-connector-alert-grafana
       pkgs.pg-connector-alert-alertmanager
       pkgs.pg-connector-alert-pagerduty
       pkgs.pg-connector-router-pg-router
@@ -593,7 +592,7 @@ in
           # alert (bead pg2-9tql6): a WHOLLY NEW capability, mirroring
           # thread's exact shape (list-of-str, default [ ]). Without this
           # field, a machine config setting
-          # `connector.alert = [ "pg-connector-alert-grafana" ]` is a hard
+          # `connector.alert = [ "pg-connector-alert-alertmanager" ]` is a hard
           # Nix eval error ("option does not exist"). Default MUST stay
           # [ ] here (this repo is a public flake) -- the real
           # registration plus real base_url/queries values live in the
@@ -680,7 +679,7 @@ in
                       runs; rendered as `attention_query`. `null` (the
                       default) omits the key, in which case the backend
                       returns its unfiltered firing set. Only consulted by
-                      an alerts backend (e.g. `pg-connector-alert-grafana`).
+                      an alerts backend (e.g. `pg-connector-alert-alertmanager`).
                     '';
                   };
                   # attentionLabels (bead pg2-wyeq4): the beads backend's
@@ -821,7 +820,7 @@ in
       description = ''
         Per-alerts-backend config blocks, keyed by registered backend NAME (the
         binary name for a plain string, the instance name for a
-        `{ name, command }` instance; e.g. `pg-connector-alert-grafana`), rendered under `backends.<name>:` in
+        `{ name, command }` instance; e.g. `pg-connector-alert-alertmanager`), rendered under `backends.<name>:` in
         the shared config file. Declare `queries` here and any backend-native
         keys (e.g. `base_url`) as plain attributes; name the query
         `list_attention` runs via `attention.perBackend.<name>.attentionQuery`.
@@ -1300,7 +1299,7 @@ in
         # unconditionally, independent of whether connector.calendar is itself
         # populated -- mirrors every other Tier-2 backend's own
         # always-installed convention.
-        # pg-connector-alert-grafana joins last (bead pg2-rejc3): also
+        # pg-connector-alert-alertmanager joins last: also
         # always-installed, independent of whether connector.alert is itself
         # populated -- it answers the attention capability too.
         # pg-connector-mail-osx-bridge joins last (docket pg2-qc5uc): also

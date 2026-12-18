@@ -112,13 +112,13 @@ let
     configSchemaVersion = 2;
   };
 
-  # Design 5.1's Grafana example, rendered through the alert options.
+  # Design 5.1's alert example, rendered through the alert options.
   alertExample = {
-    connector.alert = [ "pg-connector-alert-grafana" ];
-    attention.sources = [ "pg-connector-alert-grafana" ];
-    attention.perBackend."pg-connector-alert-grafana".attentionQuery = "attention";
-    alertBackends."pg-connector-alert-grafana" = {
-      base_url = "https://grafana.example.localhost";
+    connector.alert = [ "pg-connector-alert-alertmanager" ];
+    attention.sources = [ "pg-connector-alert-alertmanager" ];
+    attention.perBackend."pg-connector-alert-alertmanager".attentionQuery = "attention";
+    alertBackends."pg-connector-alert-alertmanager" = {
+      base_url = "https://alertmanager.example.localhost";
       timeouts.list_history = "180s";
       queries = {
         everything = "{}";
@@ -913,7 +913,6 @@ let
     "pg-connector-thread-slack"
     "pg-connector-calendar-osx-bridge"
     "pg-connector-calendar-task-focus"
-    "pg-connector-alert-grafana"
     "pg-connector-alert-alertmanager"
     "pg-connector-alert-pagerduty"
     "pg-connector-router-pg-router"
@@ -1109,8 +1108,8 @@ in
       activity.sources = [ ];
     }
   );
-  # The design 5.1 Grafana sample, on its own.
-  alertGrafana = render alertExample;
+  # The design 5.1 alert sample, on its own.
+  alertAlertmanager = render alertExample;
   # The retired deadline options are rejected, not silently ignored: a host
   # that still sets one fails evaluation instead of rendering a dead key.
   retiredDeadlineOptionsRejected =

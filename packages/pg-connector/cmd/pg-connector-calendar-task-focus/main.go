@@ -5,7 +5,7 @@
 // It implements pkg/provider/calendar.Provider and pkg/provider/attention.
 // Provider by reading the daemon's loopback HTTP API (see internal/client.go),
 // merging both dispatch tables in one binary, the precedent being
-// pg-connector-calendar-osx-bridge and pg-connector-alert-grafana. It is
+// pg-connector-calendar-osx-bridge and pg-connector-alert-alertmanager. It is
 // registered under connector.calendar and, independently, under
 // attention.sources.
 //

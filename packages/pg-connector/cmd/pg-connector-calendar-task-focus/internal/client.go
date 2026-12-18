@@ -1,6 +1,6 @@
 // client.go: the HTTP transport to the pg-task-focus daemon's loopback API,
 // this backend's own injectable seam ("production dials for real, tests
-// inject a fake", the same shape as cmd/pg-connector-alert-grafana's
+// inject a fake", the same shape as cmd/pg-connector-alert-alertmanager's
 // client). It depends on the daemon's HTTP contract only: the two reads
 // GET /api/v1/calendar and GET /api/v1/attention, decoded into types defined
 // here by struct tag, never an import of the daemon's Go packages and never a

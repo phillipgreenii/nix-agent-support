@@ -12,7 +12,7 @@ mkGoApp {
   # mkGoApp calls building N binaries out of it); bead pg2-t79bc does not
   # create a second Go module.
   #
-  # Filtered src, mirroring pg-connector-alert-grafana.nix: go.mod/go.sum/
+  # Filtered src, mirroring pg-connector-alert-alertmanager.nix: go.mod/go.sum/
   # gomod2nix.toml, pkg/schema and pkg/scriptout WHOLE (including
   # pkg/scriptout/conformance, imported by this binary's own integration-tier
   # conformance test), pkg/provider's root iface.go (the AuthChecker type this

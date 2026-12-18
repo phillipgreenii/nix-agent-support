@@ -59,7 +59,7 @@ type remHarness struct {
 
 func newRemHarness(t *testing.T) *remHarness {
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.stillFiringInterval = 6 * time.Hour
 	opts.remediate = []string{remUID}
 	opts.remediationRegistry = testRemediationRegistry()

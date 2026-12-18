@@ -248,6 +248,10 @@ func TestAlertmanagerClientFailures(t *testing.T) {
 
 func TestAlertSourceFlag(t *testing.T) {
 	var out, errOut bytes.Buffer
+	if code := run([]string{"run", "--alert-source", "grafana", "--snapshot-path", t.TempDir() + "/s.json"}, &out, &errOut); code != 2 {
+		t.Fatalf("--alert-source grafana: exit %d, want 2 (stderr=%q)", code, errOut.String())
+	}
+	errOut.Reset()
 	if code := run([]string{"run", "--alert-source", "nope", "--snapshot-path", t.TempDir() + "/s.json"}, &out, &errOut); code != 2 {
 		t.Fatalf("bad --alert-source: exit %d, want 2 (stderr=%q)", code, errOut.String())
 	}
@@ -255,12 +259,12 @@ func TestAlertSourceFlag(t *testing.T) {
 	if code := run([]string{"run", "--alert-source", "alertmanager", "--alertmanager-url", "", "--snapshot-path", t.TempDir() + "/s.json"}, &out, &errOut); code != 2 {
 		t.Fatalf("empty --alertmanager-url: exit %d, want 2 (stderr=%q)", code, errOut.String())
 	}
-	if (runOptions{alertSource: alertSourceAlertmanager, alertmanagerURL: "http://x"}).alertsConfigured() != true ||
-		(runOptions{}).alertsConfigured() || !(runOptions{grafanaURL: "http://g"}).alertsConfigured() {
+	if !(runOptions{alertSource: alertSourceAlertmanager, alertmanagerURL: "http://x"}).alertsConfigured() ||
+		(runOptions{}).alertsConfigured() {
 		t.Fatal("alertsConfigured mismatch")
 	}
 	cmd := newRunCmd()
-	if f := cmd.Flags().Lookup("alert-source"); f == nil || f.DefValue != "grafana" {
+	if f := cmd.Flags().Lookup("alert-source"); f == nil || f.DefValue != "alertmanager" {
 		t.Fatalf("--alert-source default = %v", f)
 	}
 	if f := cmd.Flags().Lookup("alertmanager-url"); f == nil || f.DefValue != "http://127.0.0.1:9093" {

@@ -5,19 +5,15 @@ cannot be filled says why.
 
 | Part                     | Source                                                                                             | When it cannot be filled                                           |
 | ------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Dashboard                | the rule's dashboard panel, else the instance generator URL, else the rule view page               | `Dashboard: none (...)` with the reason                            |
-| Rule annotations         | the alert instance's annotations, minus Grafana's internal `__` keys                               | `(none: the alert instance carried no public annotations)`         |
-| Current value            | the instance `__values__` annotation                                                               | `unavailable (...)`                                                |
+| Dashboard                | the instance generator URL the Alertmanager stamps on the alert                                    | `Dashboard: none (...)` with the reason                            |
+| Rule annotations         | the alert instance's annotations, minus internal `__` keys                                         | `(none: the alert instance carried no public annotations)`         |
+| Current value            | the alert's `summary` annotation                                                                   | `unavailable (...)`                                                |
 | Recent logs              | the rule's `logql` annotation, run against Loki (`--loki-url`), newest 20 lines over the last hour | a note: no annotation, Loki not configured, query failed, no lines |
-| State history            | Grafana `GET /api/v1/rules/history` (`--grafana-url`), the last 3 Alerting episodes                | a note: not available, fetch failed, no episodes                   |
 | Related open beads       | open beads carrying the same rule uid                                                              | `none`                                                             |
 | Predecessor close reason | the newest closed bead for the same fingerprint (`--closed-dedup-query`), its close reason         | `not recorded`                                                     |
 
 A finding that is not a Grafana alert (hash mismatch and similar) gets a Context section that says no
 Grafana rule stands behind it.
-
-State history is per rule, not per label set: episodes are the stretches between a transition into
-`Alerting` and the next transition out of it, across all instances of the rule.
 
 ## Registered rules without a `logql` annotation
 

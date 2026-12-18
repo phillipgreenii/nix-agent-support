@@ -6,7 +6,7 @@
 // (with inhibitedBy resolved to the cause rule_uids), and the history from
 // one Prometheus instant query over ALERTS.
 //
-// Like the Grafana backend it implements no AuthChecker, so the table carries
+// Like the other alert backends it implements no AuthChecker, so the table carries
 // no auth_status entry.
 package main
 

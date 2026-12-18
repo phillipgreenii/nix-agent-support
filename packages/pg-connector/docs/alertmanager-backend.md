@@ -9,8 +9,8 @@ words (MUST, SHOULD, MAY) are used as in RFC 2119.
 `pg-connector-alert-alertmanager` is a Tier-2 backend of the alert and
 attention capabilities. It is selected by registering it under
 `connector.alert`; there is no new triage flag, and `pg-connector alert list
---backend pg-connector-alert-alertmanager` pins it. The Grafana backend stays
-for the parallel run.
+--backend pg-connector-alert-alertmanager` pins it. It is the only alert
+backend that reads firing alerts from a monitoring system's alert list.
 
 ```mermaid
 flowchart LR
@@ -32,11 +32,6 @@ The keys live under `backends.pg-connector-alert-alertmanager`:
 | `loki_history_fallback` | `false`                 | When true, history ALSO reads `{__name__=~"log_rule:.+"}[7d]`; samples above 0 count as firing. |
 | `queries`               | none                    | Named matcher sets, applied client-side to the alert labels.                                    |
 | `attention_query`       | unset                   | The name in `queries` that `list_attention` uses; unset means every active alert.               |
-
-The Grafana backend gains a boolean `list_enabled` (default `true`). The cutover
-registers the Alertmanager backend and sets
-`backends.pg-connector-alert-grafana.list_enabled = false`; the Grafana backend
-then answers an empty list, show and attention set, and keeps serving history.
 
 ### Alerts
 
@@ -66,16 +61,15 @@ size cap bites.
 
 ## pg-router-probe
 
-| Flag                 | Default                 | Meaning                                                                     |
-| -------------------- | ----------------------- | --------------------------------------------------------------------------- |
-| `--alert-source`     | `grafana`               | `grafana` reads `--grafana-url`; `alertmanager` reads `--alertmanager-url`. |
-| `--alertmanager-url` | `http://127.0.0.1:9093` | The standalone Alertmanager base URL.                                       |
+| Flag                 | Default                 | Meaning                                                                                 |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
+| `--alert-source`     | `alertmanager`          | The only accepted value; `grafana` is rejected with exit 2. `--grafana-url` is ignored. |
+| `--alertmanager-url` | `http://127.0.0.1:9093` | The standalone Alertmanager base URL.                                                   |
 
-With `--alert-source alertmanager` the probe takes identity from `rule_uid`,
+The probe takes identity from `rule_uid`,
 files escalations for active alerts only, and skips a suppressed alert
 explicitly, logging its cause rule_uids on stderr. The rule's `summary`
-annotation is rendered where the Grafana source rendered the `__values__`
-current value, and the link is the instance's `generatorURL`.
+annotation is rendered as the current value, and the link is the instance's `generatorURL`.
 
 ## Normalized fingerprint
 

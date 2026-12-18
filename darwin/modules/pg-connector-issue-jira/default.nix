@@ -58,8 +58,8 @@ in
     # repeated HTTP 429 throttling. There is NO remaining-budget rule: the
     # backend reads no Jira rate-limit figure, header or Retry-After, so it has
     # no quota reading to compare against a threshold (see the alert file's
-    # header). Surfaces in the SwiftBar menu through pg-connector-alert-grafana
-    # with no menubar change (it lists every firing Grafana alert).
+    # header). Surfaces in the SwiftBar menu through pg-connector-alert-alertmanager
+    # with no menubar change (it lists every firing alert).
     phillipgreenii.observability = {
       lokiRuleFiles = [
         ../../../packages/pg-connector/alerting/issue-jira/loki-rules.yaml

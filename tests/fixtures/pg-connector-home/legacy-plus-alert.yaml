@@ -2,11 +2,11 @@ attention:
   sources:
     - pg-connector-issue-beads
     - pg-connector-pr-github
-    - pg-connector-alert-grafana
+    - pg-connector-alert-alertmanager
 backends:
-  pg-connector-alert-grafana:
+  pg-connector-alert-alertmanager:
     attention_query: attention
-    base_url: https://grafana.example.localhost
+    base_url: https://alertmanager.example.localhost
     queries:
       attention:
         - '{severity=~"critical|warning"}'
@@ -19,7 +19,7 @@ backends:
 configSchemaVersion: 2
 connector:
   alert:
-    - pg-connector-alert-grafana
+    - pg-connector-alert-alertmanager
   calendar:
     - pg-connector-calendar-osx-bridge
   ci:

@@ -38,7 +38,7 @@ func episodeSpy(startsAt time.Time, values string, existing, closed []connectorI
 
 func episodeOpts(t *testing.T) runOptions {
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.stillFiringInterval = 6 * time.Hour
 	return opts
 }

@@ -56,8 +56,8 @@ in
     # is NO quota rule: the backend reads no Slack rate-limit header or
     # Retry-After, so it has no quota reading to alert on (see the alert
     # file's header). Surfaces in the SwiftBar menu through
-    # pg-connector-alert-grafana with no menubar change (it lists every firing
-    # Grafana alert).
+    # pg-connector-alert-alertmanager with no menubar change (it lists every firing
+    # alert).
     phillipgreenii.observability = {
       lokiRuleFiles = [
         ../../../packages/pg-connector/alerting/thread-slack/loki-rules.yaml

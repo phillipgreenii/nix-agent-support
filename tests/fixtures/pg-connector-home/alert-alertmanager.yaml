@@ -1,10 +1,10 @@
 attention:
   sources:
-    - pg-connector-alert-grafana
+    - pg-connector-alert-alertmanager
 backends:
-  pg-connector-alert-grafana:
+  pg-connector-alert-alertmanager:
     attention_query: attention
-    base_url: https://grafana.example.localhost
+    base_url: https://alertmanager.example.localhost
     queries:
       attention:
         - '{severity=~"critical|warning"}'
@@ -14,4 +14,4 @@ backends:
       list_history: 180s
 connector:
   alert:
-    - pg-connector-alert-grafana
+    - pg-connector-alert-alertmanager

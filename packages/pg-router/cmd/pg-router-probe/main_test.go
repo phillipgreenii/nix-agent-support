@@ -23,10 +23,11 @@ func TestRunUsageErrorOnUnknownSubcommand(t *testing.T) {
 
 func TestRunTotalFailureExitCodeThroughCLI(t *testing.T) {
 	var out, errOut bytes.Buffer
-	// "run" with every sub-check unconfigured -- total failure (exit 3),
-	// end to end through cobra's own flag parsing this time (unlike
-	// run_test.go's runProbe-level tests).
-	code := run([]string{"run", "--snapshot-path", t.TempDir() + "/snapshot.json"}, &out, &errOut)
+	// "run" with the only configured sub-check (the alerts read) unreachable
+	// and every other one unconfigured -- total failure (exit 3), end to end
+	// through cobra's own flag parsing this time (unlike run_test.go's
+	// runProbe-level tests). Port 1 keeps the test off any live Alertmanager.
+	code := run([]string{"run", "--alertmanager-url", "http://127.0.0.1:1", "--snapshot-path", t.TempDir() + "/snapshot.json"}, &out, &errOut)
 	if code != 3 {
 		t.Fatalf("expected exit 3 (total failure), got %d (stderr=%q)", code, errOut.String())
 	}

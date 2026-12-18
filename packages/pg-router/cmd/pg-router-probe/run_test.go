@@ -158,7 +158,7 @@ func exitCodeOf(t *testing.T, err error) int {
 func TestRunProbeTotalFailureWritesNoSnapshot(t *testing.T) {
 	cmd, _ := testCmd()
 	opts := baseOpts(t)
-	// Nothing configured at all: grafana-url unset, queue-depth/backlog
+	// Nothing configured at all: alertmanager-url unset, queue-depth/backlog
 	// not Changed, binary-path unset.
 	spy := &spyDeps{}
 	err := runProbe(cmd, opts, spy.toRunDeps(time.Now()))
@@ -176,7 +176,7 @@ func TestRunProbeTotalFailureWritesNoSnapshot(t *testing.T) {
 func TestRunProbeCleanWhenGrafanaConfiguredButNothingFiring(t *testing.T) {
 	cmd, _ := testCmd()
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	spy := &spyDeps{
 		fetchAlertsFn: func(ctx context.Context, opts runOptions) ([]grafanaAlert, error) { return nil, nil },
 	}
@@ -195,7 +195,7 @@ func TestRunProbeCleanWhenGrafanaConfiguredButNothingFiring(t *testing.T) {
 func TestRunProbeGrafanaFindingCreatesIssue(t *testing.T) {
 	cmd, _ := testCmd()
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	spy := &spyDeps{
 		fetchAlertsFn: func(ctx context.Context, opts runOptions) ([]grafanaAlert, error) {
 			return []grafanaAlert{{RuleUID: "pg-router-liveness-down", Labels: map[string]string{"instance": "a"}, State: "active"}}, nil
@@ -220,7 +220,7 @@ func TestRunProbeGrafanaFindingCreatesIssue(t *testing.T) {
 func TestRunProbeDedupSkipsWhenNothingNew(t *testing.T) {
 	cmd, _ := testCmd()
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	spy := &spyDeps{
 		fetchAlertsFn: func(ctx context.Context, opts runOptions) ([]grafanaAlert, error) {
 			return []grafanaAlert{{RuleUID: "pg-router-liveness-down", Labels: map[string]string{"instance": "a"}, State: "active"}}, nil
@@ -248,7 +248,7 @@ func TestRunProbeDedupSkipsWhenNothingNew(t *testing.T) {
 func TestRunProbePartialWhenOneSubcheckFails(t *testing.T) {
 	cmd, _ := testCmd()
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.haveQueueDepth = true
 	opts.queueDepth = 60
 	opts.haveBacklog = true
@@ -426,14 +426,14 @@ func TestRegisteredRuleUIDsTrackAlertRules(t *testing.T) {
 
 // pg2-fp65l: a firing pg-router-queue-slow-growth instance (the per-type rule
 // pg2-53n39 added) becomes a bead through the default registered set. The real
-// Grafana fetch passes it, and the probe files one bead labeled "escalated"
+// Alertmanager fetch passes it, and the probe files one bead labeled "escalated"
 // only, for the triager, keyed by the alert's fingerprint. A rule set without
 // the uid, which is what a deployment's own --rule-uid list that omits it
 // scans, files nothing.
 func TestRegisteredRuleUIDsFileQueueSlowGrowthBead(t *testing.T) {
-	srv := newAlertServer(t, `[{"labels":{"__alert_rule_uid__":"pg-router-queue-slow-growth","severity":"warning","type":"drain.pg2"},"startsAt":"2026-10-05T09:00:00Z","status":{"state":"active"}}]`)
+	srv := newAlertServer(t, `[{"labels":{"rule_uid":"pg-router-queue-slow-growth","severity":"warning","type":"drain.pg2"},"startsAt":"2026-10-05T09:00:00Z","status":{"state":"active"}}]`)
 	defer srv.Close()
-	const wantFP = "pg-router-queue-slow-growth|__alert_rule_uid__=pg-router-queue-slow-growth,severity=warning,type=drain.pg2"
+	const wantFP = "pg-router-queue-slow-growth|severity=warning,type=drain.pg2"
 	without := slices.DeleteFunc(slices.Clone(registeredRuleUIDs), func(uid string) bool {
 		return uid == "pg-router-queue-slow-growth"
 	})
@@ -448,7 +448,7 @@ func TestRegisteredRuleUIDsFileQueueSlowGrowthBead(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := episodeOpts(t)
-			opts.grafanaURL = srv.URL
+			opts.alertmanagerURL = srv.URL
 			opts.ruleUIDs = tc.ruleUIDs
 			spy := &spyDeps{fetchAlertsFn: defaultRunDeps("").fetchAlerts}
 			if err := tick(t, opts, spy, t0); err != nil {
@@ -531,7 +531,7 @@ func TestRunProbeDedupSeesHumanLabeledBead(t *testing.T) {
 	// parked bead and files a duplicate -- this is the bug.
 	buggyCmd, _ := testCmd()
 	buggyOpts := baseOpts(t)
-	buggyOpts.grafanaURL = "http://example.invalid"
+	buggyOpts.alertmanagerURL = "http://example.invalid"
 	buggyOpts.dedupQuery = "escalated-work"
 	buggy := newSpy()
 	if err := runProbe(buggyCmd, buggyOpts, buggy.toRunDeps(t0)); err != nil {
@@ -544,7 +544,7 @@ func TestRunProbeDedupSeesHumanLabeledBead(t *testing.T) {
 	// The fix: the default dedup query sees the human-labeled bead.
 	cmd, _ := testCmd()
 	opts := baseOpts(t)
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	seedAlertState(t, opts.snapshotPath, fp, alertState{LastStartsAt: started, Episodes: []time.Time{started}, LastNoted: t0})
 	spy := newSpy()
 	if err := runProbe(cmd, opts, spy.toRunDeps(t0)); err != nil {
@@ -823,7 +823,7 @@ func timeoutErr() error {
 func runWithGrafanaErr(t *testing.T, opts runOptions, err error) (string, error) {
 	t.Helper()
 	cmd, stderr := testCmd()
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.backlogFromStatus = true
 	spy := &spyDeps{fetchAlertsFn: func(ctx context.Context, opts runOptions) ([]grafanaAlert, error) {
 		return nil, err
@@ -913,7 +913,7 @@ func TestRunProbeDegradedThresholdOneReportsImmediately(t *testing.T) {
 // exactly once; when the retry succeeds the run is clean.
 func TestRunProbeRetriesTimedOutGrafanaCallOnce(t *testing.T) {
 	opts := withProdThreshold(baseOpts(t))
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.backlogFromStatus = true
 	cmd, stderr := testCmd()
 	calls := 0
@@ -942,7 +942,7 @@ func TestRunProbeRetriesTimedOutGrafanaCallOnce(t *testing.T) {
 // tried exactly twice and counted as ONE degraded run.
 func TestRunProbeRetryIsBounded(t *testing.T) {
 	opts := withProdThreshold(baseOpts(t))
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.backlogFromStatus = true
 	cmd, _ := testCmd()
 	calls := 0
@@ -965,7 +965,7 @@ func TestRunProbeRetryIsBounded(t *testing.T) {
 // error is a real error, not host-load noise; it is not retried.
 func TestRunProbeDoesNotRetryNonTimeoutFailure(t *testing.T) {
 	opts := withProdThreshold(baseOpts(t))
-	opts.grafanaURL = "http://example.invalid"
+	opts.alertmanagerURL = "http://example.invalid"
 	opts.backlogFromStatus = true
 	cmd, _ := testCmd()
 	calls := 0

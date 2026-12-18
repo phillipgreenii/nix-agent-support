@@ -81,7 +81,7 @@ in
   # Plugin on, connector already registers a source of its own.
   enabled = summarize (evaluate {
     pluginEnable = true;
-    connectorSources = [ "pg-connector-alert-grafana" ];
+    connectorSources = [ "pg-connector-alert-pagerduty" ];
   });
   # Plugin on, connector registers the standalone-Alertmanager alert backend
   # as its attention source: pg-desk-attention is appended after it, so the
@@ -97,6 +97,6 @@ in
   # Default: the option is off and changes nothing.
   disabled = summarize (evaluate {
     pluginEnable = false;
-    connectorSources = [ "pg-connector-alert-grafana" ];
+    connectorSources = [ "pg-connector-alert-pagerduty" ];
   });
 }

@@ -42,10 +42,6 @@ type alertContext struct {
 	LogsNote string
 	// Related are the open beads filed for the same rule uid.
 	Related []string
-	// History are the rule's last episodes (newest first); HistoryNote
-	// explains an empty History (not configured, fetch failed, none).
-	History     []string
-	HistoryNote string
 }
 
 // relatedBeads returns the sorted ids of the non-closed beads that carry the
@@ -72,25 +68,8 @@ func relatedBeads(f finding, existing []connectorIssue) []string {
 // error: context is best effort and must not block filing the bead.
 func buildAlertContext(ctx context.Context, f finding, existing []connectorIssue,
 	fetchLogs func(ctx context.Context, query string) ([]string, error),
-	fetchHistory func(ctx context.Context, ruleUID string) ([]stateEpisode, error),
 ) alertContext {
 	ac := alertContext{Related: relatedBeads(f, existing), LogQuery: f.Annotations[logQueryAnnotation]}
-	switch {
-	case fetchHistory == nil || f.RuleUID == "":
-		ac.HistoryNote = "state history not available (no Grafana URL or rule uid)"
-	default:
-		eps, err := fetchHistory(ctx, f.RuleUID)
-		switch {
-		case err != nil:
-			ac.HistoryNote = "state history fetch failed: " + err.Error()
-		case len(eps) == 0:
-			ac.HistoryNote = "no alerting episodes in the state history"
-		default:
-			for _, e := range eps {
-				ac.History = append(ac.History, e.String())
-			}
-		}
-	}
 	switch {
 	case ac.LogQuery == "":
 		ac.LogsNote = "no \"" + logQueryAnnotation + "\" annotation on the rule"
@@ -116,7 +95,7 @@ func renderAlertContext(f finding) string {
 	var b strings.Builder
 	b.WriteString("\nContext:\n")
 	if f.Kind != kindGrafanaAlert {
-		fmt.Fprintf(&b, "No Grafana rule stands behind this finding (kind %v), so there is no dashboard, rule annotations, logs or state history to list.\n", f.Kind)
+		fmt.Fprintf(&b, "No Grafana rule stands behind this finding (kind %v), so there is no dashboard, rule annotations or logs to list.\n", f.Kind)
 		b.WriteString("The Evidence above is the full detail the probe has.\n")
 		return b.String()
 	}
@@ -153,41 +132,12 @@ func renderAlertContext(f finding) string {
 	} else {
 		b.WriteString("Recent logs: " + f.Context.LogsNote + "\n")
 	}
-	if len(f.Context.History) > 0 {
-		fmt.Fprintf(&b, "State history (last %d episodes, newest first):\n", len(f.Context.History))
-		for _, h := range f.Context.History {
-			b.WriteString("  " + h + "\n")
-		}
-	} else {
-		b.WriteString("State history: " + f.Context.HistoryNote + "\n")
-	}
 	if len(f.Context.Related) > 0 {
 		b.WriteString("Related open beads (same rule uid): " + strings.Join(f.Context.Related, ", ") + "\n")
 	} else {
 		b.WriteString("Related open beads (same rule uid): none\n")
 	}
 	return b.String()
-}
-
-// dashboardURL picks the best link for a rule: its dashboard panel when the
-// rule is linked to one, else the generator URL Grafana stamped on the
-// instance, else the rule's own view page.
-func dashboardURL(baseURL, ruleUID, generatorURL string, ann map[string]string) string {
-	base := strings.TrimRight(baseURL, "/")
-	if uid := ann["__dashboardUid__"]; uid != "" {
-		u := base + "/d/" + uid
-		if p := ann["__panelId__"]; p != "" {
-			u += "?viewPanel=" + url.QueryEscape(p)
-		}
-		return u
-	}
-	if generatorURL != "" {
-		return generatorURL
-	}
-	if base == "" || ruleUID == "" {
-		return ""
-	}
-	return base + "/alerting/grafana/" + ruleUID + "/view"
 }
 
 // publicAnnotations returns the rule's annotations verbatim minus Grafana's

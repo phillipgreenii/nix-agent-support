@@ -4,7 +4,7 @@
 // the REAL COMPILED pg-connector-alert-pagerduty binary, with an httptest
 // server on loopback standing in for PagerDuty (hermetic: no outside network,
 // and the Keychain is disabled by config so the real one is never read).
-// Mirrors cmd/pg-connector-alert-grafana/conformance_test.go and carries the
+// Runs the pkg/scriptout/conformance suite and carries the
 // `integration` tag for the same reason (it builds and runs a subprocess).
 package main
 
