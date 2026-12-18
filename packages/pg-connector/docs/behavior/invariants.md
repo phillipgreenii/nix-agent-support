@@ -1089,6 +1089,92 @@ Rules that hold only for one backend live in that backend's own set.
   every other retention decision to the registration's keep-alive policy and MUST NOT hold a
   window, an access-time rule or a closed-state rule of its own.
 
+## Issue change emission
+
+An `issue` backend that decides for itself what changed (the beads backend and the Jira backend)
+reports changes for WATCHED issues only, and reports an issue's change once. These rules govern what
+such a backend appends to its change feed, so a change consumer (`USECASE-POLL-CHANGES`) is not
+flooded with events for issues nobody asked to follow. The rules keep the ids they were first
+written under (the `INV-ICD` family); a number missing from the sequence is not defined here. The Jira
+backend's own realization is in its set (`INV-JIRA-FRESH-3`, `INV-JIRA-WRITE-2`). These rules serve
+`STORY-OP-18` and are traced by `USECASE-ISSUE-CHANGE-EMISSION`.
+
+- **`INV-ICD-1`** <!-- uuid: 05c1520c-f46a-495b-b8a8-c7f2c0854262 --> — The `issue` entity of a
+  backend that reports changes MUST carry a **comment summary**, the count of comments and the time
+  of the latest comment, so that adding a comment is a visible difference in the compared content
+  and produces a change. A backend that cannot derive the summary from what it holds MUST NOT
+  report a comment as a change by any other proxy.
+- **`INV-ICD-3`** <!-- uuid: 663cec32-5b0a-4695-91e6-dc2785f05c79 --> — A write to an issue MUST
+  NOT depend on the daemon of a daemon-backed issue backend. The writing client MUST send the daemon
+  a notice before the write (`write_begin`) and one after it (`invalidate`), each with a short
+  delivery timeout, so the daemon holds its refreshes of that entity across the write and queues one
+  re-pull after it. If the before-notice is not delivered in time the write MUST still proceed and
+  the after-notice is skipped; if the after-notice is dropped the hold MUST expire by itself after a
+  lease. A notice MUST NOT make the write fail. A write that creates an issue has no id yet and
+  names the instance instead.
+- **`INV-ICD-5`** <!-- uuid: 000cab60-9edf-413f-a8ca-aa64e35f6a2e --> — A difference in an issue's
+  normalised content MUST produce a change row. When no specific change kind matches the
+  difference, the row MUST carry the kind `fields_changed` naming the fields that differ; a
+  classifier MUST NOT answer "no kind" for a real difference, because that loses the change. The
+  rule applies equally to a backend's own detection and to a consumer's list-and-diff of a backend
+  that does not own change detection.
+- **`INV-ICD-9`** <!-- uuid: d375a724-16dd-42b9-b266-b19b94a1a5f9 --> — A beads issue backend,
+  which is run once per call and keeps no daemon, MUST bound the load it puts on the `bd` tool by a
+  budget of two parts. (a) A cap on the number of `bd` processes alive at once, counted across every
+  backend process of the same host (and across trackers that share one dolt server), where a slot
+  is held until the `bd` CHILD exits, not until the backend process does, so a backend killed at
+  its deadline cannot release a slot while its child still runs. (b) A cap on `bd` processes
+  started per minute. A call over budget MUST wait up to a short bound and then answer
+  `unavailable`, which is retryable; the wait bound MUST be shorter than the poll interval of the
+  callers that poll. A fixed share of the slots MUST be reserved for writes so reads cannot starve a
+  write. If the shared budget state cannot be written the budget MUST fail open and say so in the
+  backend's event log, rather than refuse every call. The budget bounds only the connector's own
+  `bd` use.
+- **`INV-ICD-13`** <!-- uuid: 834b48a8-2d13-4f1e-974b-5be84a58ecec --> — Nothing MUST be watched
+  by default. An issue MUST become watched when it is a member of a query configured as watched, or
+  when one read or lookup of that single issue carries the watch option; an ad-hoc query run MUST
+  NOT watch the set it returns. A watched issue MUST stay watched after it leaves every query,
+  until it is closed and past retention, and while it is watched the backend MUST deliver its rows,
+  including `closed` and `reopened`. The backend MUST append change rows ONLY for watched issues:
+  an issue that was only read or only tracked MUST deliver nothing.
+- **`INV-ICD-14`** <!-- uuid: c099e89e-e0f2-4a46-8d6c-2102f91169f3 --> — (a) A query MUST be
+  watched exactly when its entry in the connector's query configuration carries `watched = true`;
+  the default is false. The configuration MUST author the flag once, and both the backend and
+  every consumer that lists the watched queries MUST be given it from that one source, so the two
+  cannot drift. An umbrella call MUST let a caller read each configured query's `watched` value from
+  the backend's capabilities answer, and a consumer MUST check its own list of watched queries
+  against it at start-up and report a mismatch as a failing health gate. A consumer MUST list only
+  watched queries; a query that is not watched stays readable by every other reader and MUST
+  produce no change event. (b) At entity level, an issue's stored record MUST carry a nullable
+  `watched` mark (null means not watched), set when a watched query lists the issue and by a
+  one-off watch of that issue, and set in the same write that first stores the issue so its
+  first-observation row is deliverable.
+- **`INV-ICD-15`** <!-- uuid: dc526143-73b7-4d03-af96-01bc6703946f --> — The connector and its
+  consumers MUST NOT re-emit an issue that has not changed. For `issue` there MUST be no age-driven
+  sweep, no timer, no `reconcile` change kind, no `sweep` or `local-reconcile` origin, and no
+  acknowledgement or retry tier that appends a row. A row for an issue MUST be appended only for:
+  (1) a real difference in the normalised content, including `closed`, `reopened` and `removed`;
+  (2) the first observation of a watched issue after its query's baseline; (3) the late watch of a
+  known issue; (4) propagation of a link or work change from a pull request to a watched linked
+  issue; (5) an annotation write on a watched issue; (6) a consumer's explicit reset, which MUST
+  replay only watched active issues, as kind `added` with origin `reset`, never as `reconcile`.
+  Query-membership information (`entered_query`, `left_query`) MUST NOT be stored as a change row;
+  an `entered_query` for an issue never seen before is delivered as its first-observation `added`
+  row. Merely reading, tracking, hydrating or re-listing an issue MUST NOT append a row.
+- **`INV-ICD-21`** <!-- uuid: cc533dd5-6886-4da3-874f-552e8cde10c5 --> — Watching MUST be
+  observable by its outcomes, not only by process liveness, so a watched issue that silently stops
+  being observed is noticed. An alert MUST exist for each of: (1) **orphan lag**, the age of the
+  oldest issue read only because it is an orphan of a listing, above a bound; (2) **watched source
+  not observed**, the age of the oldest successful observation of the source of any watched open
+  issue, above one day; (3) **a member that should be watched is not**, a non-zero count, held
+  across two consecutive polls, of members of a watched query whose stored record has no `watched`
+  mark, excluding members of a query whose baseline is still in progress until it has been open one
+  day; (4) **a failed decider run**, a decision dispatch for an `issue.changed` event that ended
+  failed, which nothing re-runs until the issue next changes. Each alert MUST have an automated rule
+  test with a positive and a negative case and MUST be registered with the probe that checks the
+  alert set is live. Outcome alerts that derive from a store at scrape time MUST NOT fire while
+  the process that exposes their series is down.
+
 ## Goal
 
 - **`GOAL-MIN-1`** <!-- uuid: 5cc7f9a5-54a9-4bb9-93a6-09179abc65e8 --> — Keep the umbrella

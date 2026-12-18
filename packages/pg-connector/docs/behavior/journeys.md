@@ -97,6 +97,12 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
   `INV-HOIST-1`, `INV-HOIST-8`, `INV-HOIST-9`, `INV-HOIST-11`, `INV-HOIST-13`, `INV-HOIST-15`,
   `INV-HOIST-16`, `INV-HOIST-17`, `INV-HOIST-18`, `INV-HOIST-20`, `INV-HOIST-21`, `INV-HOIST-25`,
   `INV-HOIST-26`.)_
+- **`STORY-OP-18`** <!-- uuid: 1f0d585b-86a2-4605-93fd-cff620d4f8eb --> — choose which issues are
+  followed and be told exactly once when a followed issue really changes (a comment, a label or a
+  close included), never for one that has not changed, with the load on the tracker bounded and a
+  followed issue that stops being observed raised as an alert, so the role that acts on changes is
+  not flooded and not left blind. _(→ `USECASE-ISSUE-CHANGE-EMISSION`; `INV-ICD-1`, `INV-ICD-3`,
+  `INV-ICD-5`, `INV-ICD-9`, `INV-ICD-13`, `INV-ICD-14`, `INV-ICD-15`, `INV-ICD-21`.)_
 
 ## Journey
 
@@ -474,6 +480,43 @@ flowchart TD
     sup -->|"yes"| val{"type declared, endpoints valid?"}
     val -->|"no"| bad["invalid_argument or not_found"]
     val -->|"yes"| wr["write the typed edge: changed true or false"]
+```
+
+### `USECASE-ISSUE-CHANGE-EMISSION` — follow chosen issues and be told once when one changes <!-- uuid: eae11b95-e884-4664-8220-1a16c0f5cabc -->
+
+**Actor:** `ACTOR-OP` (directly, or via a change consumer such as a scheduler role).
+**Level:** user-goal.
+**Preconditions:** one or more issue backends registered under `connector.issue` that decide for
+themselves what changed.
+**Intent:** (1) choose which issues are followed, by marking a configured query as watched or by
+watching one issue on a read, so nothing is followed by default; (2) receive one change for each real
+difference of a followed issue, including a comment, a label-only edit and a close, and none for an
+issue that has not changed; (3) have the load on the tracker bounded and a followed issue's silent
+loss of observation raised as an alert rather than found by chance.
+_Requires:_ `INV-ICD-1`, `INV-ICD-3`, `INV-ICD-5`, `INV-ICD-9`, `INV-ICD-13`, `INV-ICD-14`,
+`INV-ICD-15`, `INV-ICD-21`.
+_Includes:_ `USECASE-POLL-CHANGES`.
+
+**Flow.** The operator sets `watched = true` on a query, or reads one issue with the watch option;
+the backend records the issue as watched and keeps it watched until it is closed and past retention.
+Only a watched issue appends rows. A real difference in its normalised content appends exactly one
+row, `fields_changed` when no more specific kind fits, and a comment is such a difference because
+the entity carries a comment summary. Reading, re-listing, or a write by this system appends no row
+of its own; a write notifies the daemon before and after, and never waits on it. A beads backend
+holds its `bd` use inside the process and per-minute budget and answers `unavailable` over it. The
+outcome alerts fire when a watched source goes unobserved for a day, a query member is missing its
+watched mark, orphans lag, or a decision dispatch ends failed.
+
+```mermaid
+flowchart TD
+    cfg["operator marks a query watched, or watches one issue"] --> w["issue is watched"]
+    r["issue read or listed only"] --> none["no row, no event"]
+    w --> d{"normalised content differs?"}
+    d -->|"no"| quiet["no row: nothing re-emitted by age, timer or retry"]
+    d -->|"yes"| row["one row: specific kind, else fields_changed"]
+    row --> poll["consumer polls and acknowledges"]
+    w --> obs{"observed within a day, mark present?"}
+    obs -->|"no"| alert["outcome alert"]
 ```
 
 ### `USECASE-ISSUE-UPDATE-DEFER` — set or clear an issue's deferral time in one update <!-- uuid: de811dfd-6959-4b9e-85a9-90bfdc900187 -->

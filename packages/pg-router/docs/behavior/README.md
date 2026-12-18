@@ -153,7 +153,9 @@ cited `<repo> · <set-path>`, and this table spans **two** owner sets: the **met
 rules this set follows) and the **ZR deployment** set (the deployment that implements these
 interfaces). A handler participant's own behavior set owns the decline reasons the failure-rate
 alert excludes (`skipped-*` and `session-in-flight`); this set states the exclusion as a contract
-(`INV-FAIL-1`) and declares no row for them. The **what it is** column is one
+(`INV-FAIL-1`) and declares no row for them. The pg-router implementation's alert for a decider
+dispatch that ended failed for an `issue.changed` event realizes item 4 of `INV-ICD-21`, which the
+connector set owns; this set declares the row below and defines no invariant for it. The **what it is** column is one
 line, so a reader learns why the row is there without following the reference, and the UUID is
 rendered as a link to the owner's remote-served definition. **The UUID is the authority; the URL
 may rot** — a dead link is an inconvenience, never a broken identity. A row declares **one**
@@ -171,3 +173,4 @@ the declared member below.
 | `INV-FRESH-1`    | don't act on stale truth — a readiness signal derived from data past its bound MUST NOT be presented as current         | `your-private-flake · modules/zm/router/docs/behavior`                                                   | [ceac8879-4bfd-45c7-94ed-9d8c3bd11c38](https://github.com/your-org/your-private-flake/blob/main/modules/zm/router/docs/behavior/invariants.md)                                          |
 | `INTF-ZR-SOURCE` | the deployment's event sources implementing `INTF-SOURCE` — the declared member the `INTF-ZR-*` family resolves through | `your-private-flake · modules/zm/router/docs/behavior`                                                   | [9dad0914-4589-4690-9814-2f5936628722](https://github.com/your-org/your-private-flake/blob/main/modules/zm/router/docs/behavior/interfaces.md)                                          |
 | `INV-CMA-11`     | a redelivered event is declined while an earlier run of it is alive                                                     | `phillipgreenii-nix-agent-support · packages/pg-router-handlers/docs/behavior/pg-router-handler-command` | [16d982fe-b59f-46cf-b940-3389123a4204](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-router-handlers/docs/behavior/pg-router-handler-command/invariants.md) |
+| `INV-ICD-21`     | watched issues are alerted on by outcome, including a decider dispatch for an issue.changed event that ended failed     | `phillipgreenii-nix-agent-support · packages/pg-connector/docs/behavior`                                 | [cc533dd5-6886-4da3-874f-552e8cde10c5](https://github.com/phillipgreenii/nix-agent-support/blob/main/packages/pg-connector/docs/behavior/invariants.md)                                 |
