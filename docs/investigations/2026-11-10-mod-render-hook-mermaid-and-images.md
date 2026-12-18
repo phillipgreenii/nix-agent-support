@@ -114,10 +114,11 @@ unconfirmed).
 
 ### Verdict and recommendation
 
-Not provable from an agent. Even if Ghostty draws the image, an image written by a string-rewriting hook
-has no layout identity in Ink (position drifts on redraw) and needs a per-terminal fallback, so this
-route SHOULD NOT be pursued before the operator steps below show that the engine passes the sequence
-and that it survives scroll and resize.
+Closed by the engine (decided 2026-12-17, an agent decision the operator may overturn): "The engine leg
+(verified live, 2026-11-14)" shows the engine refuses a graphics sequence in `props.text`, so route 1
+is closed whatever Ghostty draws. Even if an engine channel appeared, an image written by a
+string-rewriting hook has no layout identity in Ink (position drifts on redraw) and needs a
+per-terminal fallback. Route 1 is revisited only if Claude Code adds an engine image or raw component.
 
 ## 2. Mermaid source to a picture
 
@@ -206,9 +207,9 @@ a much longer or tool-interleaved message was not measured.
 
 ```mermaid
 flowchart TD
-    A["Operator question: pictures in the transcript"] --> B{"Operator steps show the engine passes graphics through?"}
-    B -- "no or unknown" --> C["Route 3: out-of-band render plus file:// link"]
-    B -- "yes, and Ghostty draws it" --> D["Route 1: kitty image, tmux-wrapped, with fallback to route 3"]
+    A["Operator question: pictures in the transcript"] --> B{"Does the engine pass graphics through? (engine leg: no)"}
+    B -- "no (engine refuses; verified live)" --> C["Route 3: out-of-band render plus file:// link"]
+    B -- "only if an engine image channel appears" --> D["Route 1: kitty image, tmux-wrapped, with fallback to route 3"]
     C --> E["Hook claims CLOSED mermaid fences only"]
     D --> E
 ```
@@ -219,26 +220,30 @@ flowchart TD
 2. Do not build a third-party hosted-viewer link. Superseding items 1 and 2 above, the operator ruled
    (Phillip, 2026-12-17, verbatim): "link to https://mermaid.phillipg.localhost/, it runs locally."
    The hook links each closed mermaid fence to the local Mermaid Live Editor instead of a rendered file.
-3. Defer route 1 until the operator steps below report on the real display.
+3. Route 1 is closed by the engine (see "The engine leg"); revisit it only if Claude Code adds an engine
+   image or raw component.
 
 ## Operator steps (everything marked not observed)
 
-Run these by hand in Ghostty and report the results.
+Only step 5 is open. Step 4 is answered and steps 1 to 3 are moot while route 1 is closed by the engine
+(see the status paragraph below the list). Their commands stay so they can be re-run if an engine image
+channel appears.
 
-1. Directly in Ghostty (no tmux), draw a kitty image and then scroll and resize the window:
+1. **Moot while route 1 is closed by the engine.** Directly in Ghostty (no tmux), draw a kitty image and then scroll and resize the window:
 
 ```sh
 printf '\033_Ga=T,f=100,t=d;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\033\\'; echo
 ```
 
-2. The same, then the iTerm2 form (`printf '\033]1337;File=inline=1;width=1;height=1:<same base64>\a'`).
-3. Inside tmux with `set -g allow-passthrough on`, the wrapped kitty form (ESC doubled inside the DCS):
+2. **Moot while route 1 is closed by the engine.** The same, then the iTerm2 form (`printf '\033]1337;File=inline=1;width=1;height=1:<same base64>\a'`).
+3. **Moot while route 1 is closed by the engine.** Inside tmux with `set -g allow-passthrough on`, the wrapped kitty form (ESC doubled inside the DCS):
 
 ```sh
 printf '\033Ptmux;\033\033_Ga=T,f=100,t=d;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\033\033\\\033\\'; echo
 ```
 
-4. In a scratch Claude Code session with a throwaway copy of the mod loaded through `--plugin-dir`, a
+4. **Answered by "The engine leg (verified live, 2026-11-14)":** the engine refuses the sequence, nothing is
+   forwarded, no stray characters appear, and scroll and resize are moot. The original step: in a scratch Claude Code session with a throwaway copy of the mod loaded through `--plugin-dir`, a
    render hook that adds one of those sequences to an assistant message: record whether it draws,
    whether the engine strips it, stray characters, and behaviour on scroll and resize.
 5. In Ghostty, ctrl+click a `file:///tmp/example.svg` markdown link in a transcript: does the file open?
