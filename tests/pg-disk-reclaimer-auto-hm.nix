@@ -191,7 +191,16 @@ let
   cases = [
     {
       name = "every enabled launchd entry passes the Background band rule";
-      ok = bandProblems autoC == [ ] && bandProblems customC == [ ] && bandProblems defaultC == [ ];
+      ok = lib.all (c: bandProblems c == [ ]) [
+        defaultC
+        recorderOnC
+        autoC
+        customC
+        noGrowersC
+        telemetryC
+        telemetryDirC
+        linuxC
+      ];
     }
     {
       name = "the registry file is the JSON rendering of the registry entries";

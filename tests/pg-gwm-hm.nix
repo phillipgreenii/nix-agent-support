@@ -150,7 +150,12 @@ let
   cases = [
     {
       name = "every enabled launchd entry passes the Background band rule";
-      ok = bandProblems defaultC == [ ] && bandProblems customC == [ ];
+      ok = lib.all (c: bandProblems c == [ ]) [
+        defaultC
+        customC
+        offC
+        linuxC
+      ];
     }
     {
       name = "the reaper runs every 600 seconds by default and 300 when set";
