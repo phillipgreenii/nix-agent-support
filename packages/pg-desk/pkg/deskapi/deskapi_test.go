@@ -134,6 +134,37 @@ func TestGoldenView(t *testing.T) {
 	}
 }
 
+// TestViewMatterLinkNote pins that the view schema accepts a matter link's
+// note with note_source matter, rejects any other note_source, and that the
+// golden exercises both fields. INV-MATTER-79.
+func TestViewMatterLinkNote(t *testing.T) {
+	schema := loadSchema(t, "view.schema.json")
+	raw, err := os.ReadFile(filepath.Join("testdata", "golden", "view_thread_matter.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := deskapi.DecodeView(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Links) != 1 || v.Links[0].Note == "" || v.Links[0].NoteSource != "matter" {
+		t.Fatalf("golden matter link = %+v, want a note with note_source matter", v.Links)
+	}
+	validateJSON(t, schema, raw)
+	v.Links[0].NoteSource = "item"
+	enc, err := deskapi.EncodeView(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var anyV any
+	if err := json.Unmarshal(enc, &anyV); err != nil {
+		t.Fatal(err)
+	}
+	if errs := validate(schema, anyV, "$"); len(errs) == 0 {
+		t.Error("schema accepted note_source item")
+	}
+}
+
 // TestDecodeRejectsUnknownMembers pins the strict decoders.
 func TestDecodeRejectsUnknownMembers(t *testing.T) {
 	if _, err := deskapi.DecodeChanges([]byte(`{"contract":"pg-desk.changes/v1","bogus":1}`)); err == nil {

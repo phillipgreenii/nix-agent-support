@@ -139,6 +139,8 @@
           },
           "assignee": { "type": "string" },
           "priority": { "type": "string" },
+          "note": { "type": "string" },
+          "note_source": { "const": "matter" },
           "origins": {
             "type": "array",
             "items": {

@@ -138,8 +138,13 @@ type Link struct {
 	// Priority is a linked work item's stored priority, backend-native
 	// ("P0".."P4" for the beads backend). It is omitted when the linked
 	// entity has no stored row or its snapshot carries no priority.
-	Priority string   `json:"priority,omitempty"`
-	Origins  []Origin `json:"origins"`
+	Priority string `json:"priority,omitempty"`
+	// Note is the note a matter wrote on its own includes link to the shown
+	// item, and NoteSource is "matter" whenever Note is set: only a written
+	// note, never a fallback. Both are additive to pg-desk.view/v1.
+	Note       string   `json:"note,omitempty"`
+	NoteSource string   `json:"note_source,omitempty"`
+	Origins    []Origin `json:"origins"`
 	// Known is true when the linked entity has a stored row and false when it
 	// has none (an issue key never hydrated, a bead's source naming a matter
 	// that does not exist). It is always present: an additive extension of

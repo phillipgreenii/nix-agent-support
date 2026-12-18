@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/matter"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
 
@@ -40,6 +41,11 @@ type Detail struct {
 	// ("P0".."P4" for the beads backend); "" when the snapshot carries none
 	// (a PR or thread has no priority).
 	Priority string
+	// Note and NoteSource carry the note a matter wrote on its own includes
+	// link to the focus item, and only that: NoteSource is "matter" when
+	// Note is set and never names a fallback. Both are "" for any other link.
+	Note       string
+	NoteSource string
 }
 
 // Detailed is ReadDetailed's answer.
@@ -135,7 +141,7 @@ func ReadDetailed(ctx context.Context, d Deps, entityType, id string) (Detailed,
 			return Detailed{}, fmt.Errorf("links: url of linked %s %s: %w", det.Type, det.ID, err)
 		}
 		if found {
-			fillFromSnapshot(det, ent)
+			fillFromSnapshot(det, ent, entityType, id)
 		}
 		out.Links = append(out.Links, *det)
 	}
@@ -143,8 +149,10 @@ func ReadDetailed(ctx context.Context, d Deps, entityType, id string) (Detailed,
 }
 
 // fillFromSnapshot reads the linked entity's own title, state, labels, metadata,
-// assignee and priority out of its stored facts.
-func fillFromSnapshot(det *Detail, ent store.Entity) {
+// assignee and priority out of its stored facts. entityType and id name the
+// item whose links are being read: a matter's own includes link to that item
+// supplies the note.
+func fillFromSnapshot(det *Detail, ent store.Entity, entityType, id string) {
 	det.Stored = true
 	var f map[string]json.RawMessage
 	if json.Unmarshal([]byte(ent.Facts), &f) != nil {
@@ -159,6 +167,18 @@ func fillFromSnapshot(det *Detail, ent store.Entity) {
 		}
 		if json.Unmarshal(f[store.EntityTypeMatter], &s) == nil {
 			det.Title, det.State = s.Title, s.Status
+		}
+		var own struct {
+			Links []matter.Link `json:"links"`
+		}
+		if json.Unmarshal(f[store.EntityTypeMatter], &own) == nil {
+			k := matter.LinkKey{Relation: matter.RelIncludes, Target: matter.Target{Type: entityType, ID: id}}
+			for _, l := range own.Links {
+				if l.Key() == k && l.Text != "" {
+					det.Note, det.NoteSource = l.Text, "matter"
+					break
+				}
+			}
 		}
 	case entityTypeIssue:
 		var s struct {

@@ -618,7 +618,9 @@ func TestShowAllMembersUnknown(t *testing.T) {
 // INV-MATTER-26: pr show, issue show and thread show list each matter the
 // item is a direct member of, with its title, and not one that only reaches
 // it; every link carries known, false for a bead's source to a missing
-// matter.
+// matter. INV-MATTER-79: a matter link carries the note of that matter's own
+// includes link to the item with note_source matter, and neither field for a
+// noteless link or a source-only join.
 func TestTypedShowListsMatters(t *testing.T) {
 	newViewFixture(t)
 	seed := func() *store.Store {
@@ -641,7 +643,10 @@ func TestTypedShowListsMatters(t *testing.T) {
 	// PR, so it reaches the bead (a work item of the PR) without including
 	// it; the bead joins matter 3 through its source and names missing
 	// matter 99 the same way (two source rows stand for two hydrations).
-	write(1, matter.Facts{Title: "Retry flaky client calls", Links: includesLinks("pr:o/r#5", "thread:C1/1.5")})
+	noted := includesLinks("pr:o/r#5", "thread:C1/1.5")
+	noted[0].Note = matter.Note{Text: "the fix", By: "example-actor", At: mwAt}
+	noted[1].Note = matter.Note{Text: "the incident thread", By: "example-actor", At: mwAt}
+	write(1, matter.Facts{Title: "Retry flaky client calls", Links: noted})
 	write(2, matter.Facts{Title: "Only reaches the bead", Links: includesLinks("pr:o/r#5")})
 	write(3, matter.Facts{Title: "Joined by source"})
 	if err := seed.ReplaceDerivedXrefs(context.Background(), "o/r", "issue", "bd-1", []store.XrefLink{
@@ -655,6 +660,7 @@ func TestTypedShowListsMatters(t *testing.T) {
 	type entry struct {
 		rel, title string
 		known      bool
+		note, src  string
 	}
 	matters := func(typ, id string) map[string]entry {
 		out, _, err := runTypedShowCmd(t, typ, id, "--json")
@@ -679,7 +685,7 @@ func TestTypedShowListsMatters(t *testing.T) {
 		got := map[string]entry{}
 		for _, l := range v.Links {
 			if l.Type == "matter" {
-				got[l.ID] = entry{l.Relation, l.Title, l.Known}
+				got[l.ID] = entry{l.Relation, l.Title, l.Known, l.Note, l.NoteSource}
 			} else if !l.Known {
 				// every other linked entity of the fixture is stored
 				t.Errorf("%s %s: link %s:%s known false", typ, id, l.Type, l.ID)
@@ -694,13 +700,13 @@ func TestTypedShowListsMatters(t *testing.T) {
 		}
 	}
 	check("pr", "5", map[string]entry{
-		"1": {"includes", "Retry flaky client calls", true},
-		"2": {"includes", "Only reaches the bead", true},
+		"1": {"includes", "Retry flaky client calls", true, "the fix", "matter"},
+		"2": {"includes", "Only reaches the bead", true, "", ""},
 	})
-	check("thread", "C1/1.5", map[string]entry{"1": {"includes", "Retry flaky client calls", true}})
+	check("thread", "C1/1.5", map[string]entry{"1": {"includes", "Retry flaky client calls", true, "the incident thread", "matter"}})
 	check("issue", "bd-1", map[string]entry{
-		"3":  {"source", "Joined by source", true},
-		"99": {"source", "", false},
+		"3":  {"source", "Joined by source", true, "", ""},
+		"99": {"source", "", false, "", ""},
 	})
 
 	out, _, err := runTypedShowCmd(t, "issue", "bd-1")

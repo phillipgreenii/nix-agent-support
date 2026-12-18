@@ -240,7 +240,7 @@ func buildView(ctx context.Context, cfg *config.Config, st *store.Store, repo, e
 	}
 	v.Links = []viewLink{}
 	for _, l := range det.Links {
-		vl := viewLink{Type: l.Type, ID: l.ID, Relation: l.Relation, Title: l.Title, URL: l.URL, State: l.State, Priority: l.Priority, Origins: []viewOrigin{}, Known: l.Stored}
+		vl := viewLink{Type: l.Type, ID: l.ID, Relation: l.Relation, Title: l.Title, URL: l.URL, State: l.State, Priority: l.Priority, Note: l.Note, NoteSource: l.NoteSource, Origins: []viewOrigin{}, Known: l.Stored}
 		if l.Stored {
 			labels := l.Labels
 			if labels == nil {

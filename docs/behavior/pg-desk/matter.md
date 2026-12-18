@@ -251,7 +251,7 @@ Extensions:
 `INV-MATTER-60`, `INV-MATTER-61`, `INV-MATTER-62`, `INV-MATTER-63`, `INV-MATTER-64`,
 `INV-MATTER-65`, `INV-MATTER-66`, `INV-MATTER-67`, `INV-MATTER-68`, `INV-MATTER-69`,
 `INV-MATTER-70`, `INV-MATTER-72`, `INV-MATTER-74`, `INV-MATTER-75`, `INV-MATTER-76`,
-`INV-MATTER-77`, `INV-MATTER-78`. _Includes:_ none.
+`INV-MATTER-77`, `INV-MATTER-78`, `INV-MATTER-79`. _Includes:_ none.
 
 1. A matter holds `pr:123` and no note. Its facts carry no note field, byte for byte as before
    notes existed (`INV-MATTER-4`, `INV-MATTER-64`).
@@ -269,6 +269,9 @@ Extensions:
    written note (`note_source` `matter`), each other row the first meaningful line of its own text
    (`note_source` `item`), and a stored issue shows its `backend`; the text form prints a `note:` or
    `item:` line under the row (`INV-MATTER-75`, `INV-MATTER-76`, `INV-MATTER-77`, `INV-MATTER-78`).
+8. Starting from the item instead, the agent runs `pr show 123`: the link to matter 17 carries that
+   matter's `note` with `note_source` `matter`; a matter whose link has no note, or that holds the PR
+   only through its own `source` metadata, shows neither field (`INV-MATTER-26`, `INV-MATTER-79`).
 
 Extensions:
 
@@ -650,7 +653,12 @@ missing matter shows it.
 - **INV-MATTER-26.** <!-- uuid: 44c37ced-2447-4e8e-bcd2-d2bff57c1ebc --> `pr show`, `issue show` and `thread show` MUST list the
   matters the item is a direct member of, with each matter's title, and MUST NOT list a matter that
   only reaches it. Every link entry of `pg-desk.view/v1` MUST carry `known`, false when the linked
-  entity has no stored row.
+  entity has no stored row. A matter link MAY also carry the matter's note (`INV-MATTER-79`).
+- **INV-MATTER-79.** <!-- uuid: 21ea9d62-5a73-4744-a7e7-b16a3dcb8099 --> A matter link of the typed show MUST carry `note` and `note_source` `matter` exactly when
+  that matter's own `includes` link to the shown item carries a note, and MUST carry neither field
+  otherwise: for a noteless link, for a matter the item joins only through its own `source` metadata,
+  and for every other link. `note_source` MUST NOT take any other value, so a fallback line is never
+  shown there, and the two fields MUST be omitted from the JSON when empty.
 
 ## Reading a matter
 
