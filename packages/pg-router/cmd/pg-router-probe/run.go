@@ -1146,7 +1146,7 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 			existing = list
 		}
 		now := deps.now()
-		for _, b := range quietBeads(existing, presentFindings) {
+		for _, b := range quietBeads(existing, presentFindings, next.Alerts) {
 			last, known := lastFiringOf(b, next.Alerts)
 			cctx, cancelC := withPgTimeout()
 			err := deps.comment(cctx, b.ID, resolvedComment(now, last, known), warn)

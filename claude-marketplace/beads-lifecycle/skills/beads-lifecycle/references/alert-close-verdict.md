@@ -65,8 +65,11 @@ The ANCHOR is the last observed firing time, never an episode start: the later o
 exists (such a bead cannot close as quiet until 7 days after filing). For `quiet-window`, set
 `alert_quiet_since` to the anchor itself; for a probe bead, set it to its
 `pg_router_escalation_resolved_at` (the probe writes that marker with its "resolved" comment,
-and it MUST be later than `pg_router_escalation_last_firing_at`). The close is accepted once
-that instant is 7 days old. The guard checks recorded facts: it is tamper-evident, not
+and it MUST be later than `pg_router_escalation_last_firing_at`). The burst summary bead the
+probe files (fingerprint `group:burst`) is a probe bead like any other: the probe resolves it
+when none of the alerts absorbed into it is firing (a suppressed one still counts as firing) and
+moves its last-firing marker with every absorbed firing, still never closing it. The close is
+accepted once that instant is 7 days old. The guard checks recorded facts: it is tamper-evident, not
 tamper-proof, so never edit an anchor or a scope key to make a verdict pass.
 
 ## AV-4 With no verdict, the bead is ordinary agent work
