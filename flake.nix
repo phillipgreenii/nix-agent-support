@@ -14802,6 +14802,24 @@
                     touch $out
                   '';
 
+              # The Conduit start wrapper waits (bounded) for a resolver nameserver before exec.
+              test-matrix-conduit-start =
+                pkgs.runCommand "test-matrix-conduit-start"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.bash
+                      pkgs.coreutils
+                      pkgs.gnugrep
+                    ];
+                    MC_START_SCRIPT = "${./home/programs/matrix-conduit/conduit-start.sh}";
+                  }
+                  ''
+                    bats --tap ${./tests/matrix-conduit-start.bats} >start.tap || { cat start.tap; exit 1; }
+                    cat start.tap
+                    touch $out
+                  '';
+
               # hermes-matrix-init puts no secret in argv (a recording curl on PATH).
               test-hermes-matrix-init-argv =
                 pkgs.runCommand "test-hermes-matrix-init-argv"

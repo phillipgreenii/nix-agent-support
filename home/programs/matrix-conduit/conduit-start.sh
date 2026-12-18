@@ -8,6 +8,9 @@
 #   MATRIX_CONDUIT_REGISTRATION_TOKEN_FILE
 #   MATRIX_CONDUIT_EMERGENCY_PASSWORD_FILE
 #   CONDUIT_CONFIG                     the rendered store config
+#   MATRIX_CONDUIT_RESOLV_CONF         resolver config to poll (default /etc/resolv.conf)
+#   MATRIX_CONDUIT_DNS_WAIT_SECONDS    wait bound in seconds (default 60)
+#   MATRIX_CONDUIT_DNS_POLL_INTERVAL   seconds between polls (default 1)
 set -euo pipefail
 umask 077
 
@@ -26,5 +29,21 @@ if [ -f "$MATRIX_CONDUIT_EMERGENCY_PASSWORD_FILE" ]; then
   CONDUIT_EMERGENCY_PASSWORD="$(head -n 1 "$MATRIX_CONDUIT_EMERGENCY_PASSWORD_FILE")"
   export CONDUIT_EMERGENCY_PASSWORD
 fi
+
+# Conduit builds its resolver from the system config and refuses to start when it lists no
+# nameserver, which is the state right after a reboot. Wait (bounded) for one, then start Conduit
+# either way: when DNS never comes up Conduit logs its own ERROR and the alert fires. The timeout
+# warning below must not match the alert's `Z +ERROR ` pattern.
+resolv_conf="${MATRIX_CONDUIT_RESOLV_CONF:-/etc/resolv.conf}"
+wait_bound="${MATRIX_CONDUIT_DNS_WAIT_SECONDS:-60}"
+poll_interval="${MATRIX_CONDUIT_DNS_POLL_INTERVAL:-1}"
+start_seconds=$SECONDS
+while ! grep -Eq '^nameserver[[:space:]]' "$resolv_conf" 2>/dev/null; do
+  if [ $((SECONDS - start_seconds)) -ge "$wait_bound" ]; then
+    echo "conduit-start: warning: no nameserver in $resolv_conf after ${wait_bound}s, starting Conduit anyway" >&2
+    break
+  fi
+  sleep "$poll_interval"
+done
 
 exec "$MATRIX_CONDUIT_BIN"

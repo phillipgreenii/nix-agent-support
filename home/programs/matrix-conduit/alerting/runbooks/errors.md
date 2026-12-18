@@ -13,6 +13,7 @@
 ## Possible causes
 
 - The database could not be loaded or created (a missing or unwritable data directory).
+- The resolver had no nameserver at boot (the `no nameservers found in config` lines, usually right after a reboot at login). Conduit's start wrapper waits up to 60 seconds for one, so this now appears only when DNS stays down that long; otherwise it self-heals when launchd restarts Conduit once the network is up.
 - An appservice or federation request failed (Conduit logs a refused connection as an `ERROR`).
 - A one-off fault in a request handler.
 
