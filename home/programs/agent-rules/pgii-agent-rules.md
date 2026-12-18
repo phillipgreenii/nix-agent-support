@@ -70,7 +70,7 @@ The section `## Rules for Interactive Sessions Only` applies only when working w
 
 ### Matters (see `pg-desk:matter` skill)
 
-- **MT-1** When `pg-desk` is available and, in a session with the operator, the operator refers to a piece of work (a matter, an idea, a problem, a PR, a ticket, an agent-tracker issue, a thread), or, in an unattended run, the brief names a matter (`matter:<n>`), the agent MUST invoke the `pg-desk:matter` skill before acting on it. In an unattended run whose brief names no matter, MT-1 does not apply. If the skill finds no matter, the agent carries on without one; the check costs one `pg-desk matter list` call.
+- **MT-1** When `pg-desk` is available, the agent MUST invoke the `pg-desk:matter` skill before acting when the operator or a brief names a matter (`matter:<n>`), including as the scope or argument of a skill or command; the skill translates a scope into that command's own arguments, and a scope it cannot resolve is reported, not run unscoped. When the agent needs context beyond an item it is working on (a PR, a ticket, a bead, a thread) that the item's own links and references do not supply, it SHOULD use the skill to bring in the item's matters. Finding no matter costs one `pg-desk matter list` call; the agent then carries on without one.
 
 ### Beads Is The Issue Tracker For The Skills That Ask For One
 

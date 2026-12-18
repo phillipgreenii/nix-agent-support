@@ -216,6 +216,44 @@ name looks deliberate, is never released, and strands the bead so no agent picks
 `bd` wrappers MAY refuse such a claim outright. A bead merely CREATED in the operator's name is
 acceptable; the claim is the concern.
 
+## Matters as a universal identifier (MT-1)
+
+MT-1 started as a stub that sent the agent to the `pg-desk:matter` skill whenever the operator
+referred to a piece of work. The matter index design changed what it is for. Operator rulings
+(Phillip, 2026-12-17, verbatim): "i want it to be a universal identifier, when possible. however, I
+don't want to have to update and change all skills." and, on where the identifier rule lives, "1 for
+sure, 3 for specific situations, perhaps. i dn't think drain-beads is one of those situations
+though. it is focused on beads." (1: an always-on rule; 3: a `--matter` selector on a tool that
+picks work by script.) Also: "today if i run `/drain-beads any bead which contains 'research' in the
+subject` works. i would expect `/drain-beads matter:17` to work as well as it does." So the rule
+names a matter given as the scope or argument of any skill or command, and the skill translates it
+into that command's own arguments; no per-skill change is needed. A scope that cannot be resolved
+is reported and the command does not run unscoped, because "carry on without a matter" is only safe
+for a context lookup, never for a scope (running unscoped would work every item instead of the
+matter's).
+
+The old attended MUST on "the operator refers to a piece of work" and the unattended exemption are
+gone. Operator ruling (Phillip, 2026-12-17, verbatim): "there shouldn't be a hard rule that agents
+must always follow or lookup related matters. If an agent needs something outside of what is on
+entity itself, then it should bring in the matter to help with a full context. Ie, agents should
+still consider following any links/references on a given entity, but bringin in the reference lookup
+from the matter seems like a good thing to have if considering things outside of the specific
+entity". So only a named matter is a MUST; going from an item to its matters is a SHOULD, in
+attended and unattended runs alike, and an agent that works one item and needs nothing beyond it
+(a drain worker, usually) never looks a matter up.
+
+A matter holds only direct links and notes for them. Operator ruling (Phillip, 2026-12-17,
+verbatim): "a matter only tracks things for which it links to. its a direct link. there wouldnt' be
+a note for pr:130 if that isn't linked directly from the matter." and "an agent could follow hops,
+but a matter will only hold links/refrences for direct connections and only notes for those." The
+read of a matter is therefore an index: each row carries the note written on the matter's own link,
+else the item's own text as a fallback, and the agent opens a row only when that line bears on the
+task (the matter skill, Rules 2 and 6, carries the protocol; the rule stays a short stub under the
+tripwire pattern).
+
+The byte ceiling of `pgii-agent-rules.md` rose from 27574 to 27706 with this change
+(`scripts/drain-context-budget.table`).
+
 ## Issue tracker binding (T-1..T-3)
 
 The `mattpocock-skills` plugin's skills (`/wayfinder`, `/triage`, `/to-tickets`, `/to-spec`) each
