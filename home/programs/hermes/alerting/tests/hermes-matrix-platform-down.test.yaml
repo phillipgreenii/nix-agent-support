@@ -30,6 +30,12 @@ tests:
           - exp_labels:
               severity: warning
               rule_uid: hermes-matrix-platform-down
+            exp_annotations: &annotations
+              title: "Hermes Matrix channel down"
+              summary: "The Hermes Matrix channel is down or missing for over 10 minutes while the gateway is up"
+              description: 'hermes_platform_up{hermes_platform="matrix"} (OTLP gauge hermes.platform.up) has been 0, or has gone missing while the gateway reports up and the host is awake, for over 10 minutes: the Matrix adapter failed to connect at startup (an auth failure) or never started (a missing token file or room, so the gateway came up without Matrix). Run `hermes-matrix-init --status` as the operator to see which of the token, device and room is wrong, fix it with `hermes-matrix-init`, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway) and read errors.log and agent.log under HERMES_HOME/logs.'
+              runbook_id: hermes/matrix-platform-down
+              sleep_class: staleness
 
   - name: matrix platform absent while other platforms report (gateway started without Matrix) fires
     interval: 30s
@@ -49,6 +55,7 @@ tests:
               hermes_platform: matrix
               severity: warning
               rule_uid: hermes-matrix-platform-down
+            exp_annotations: *annotations
 
   - name: matrix platform running stays quiet
     interval: 30s

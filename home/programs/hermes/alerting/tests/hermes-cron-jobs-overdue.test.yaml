@@ -27,6 +27,12 @@ tests:
           - exp_labels:
               severity: warning
               rule_uid: hermes-cron-jobs-overdue
+            exp_annotations: &annotations
+              title: "Hermes cron jobs overdue"
+              summary: "At least one Hermes cron job has been overdue for over 10 minutes"
+              description: "hermes_cron_jobs_overdue (OTLP gauge hermes.cron.jobs.overdue) has been above 0 for over 10 minutes while the gateway is reporting: an enabled job is past its next run time plus its grace period, so a scheduled check did not run. Run `hermes cron list` as the user Hermes runs as to see which job, and read errors.log under HERMES_HOME/logs."
+              runbook_id: hermes/cron-jobs-overdue
+              sleep_class: staleness
 
   - name: no overdue job stays quiet
     interval: 30s
@@ -66,6 +72,7 @@ tests:
           - exp_labels:
               severity: warning
               rule_uid: hermes-cron-jobs-overdue
+            exp_annotations: *annotations
       - eval_time: 30m
         alertname: hermes-cron-jobs-overdue
         exp_alerts: []

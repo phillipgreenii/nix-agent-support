@@ -27,6 +27,12 @@ tests:
           - exp_labels:
               severity: critical
               rule_uid: hermes-cron-heartbeat-stale
+            exp_annotations:
+              title: "Hermes cron scheduler heartbeat stale"
+              summary: "The Hermes cron scheduler has not ticked for over 5 minutes"
+              description: "hermes_cron_scheduler_heartbeat_age_seconds (OTLP gauge hermes.cron.scheduler.heartbeat_age_seconds) has been above 300 seconds for over 5 minutes while the gateway is reporting: the ticker thread is stuck or dead, so no scheduled job runs (the wake-gated checks included). The scheduler ticks about once a minute. Restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway, as the operator) and read errors.log under HERMES_HOME/logs."
+              runbook_id: hermes/cron-heartbeat-stale
+              sleep_class: staleness
 
   - name: a healthy heartbeat (ticks about once a minute) stays quiet
     interval: 30s

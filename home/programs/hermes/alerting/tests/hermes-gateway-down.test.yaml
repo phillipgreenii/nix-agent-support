@@ -29,6 +29,12 @@ tests:
           - exp_labels:
               severity: critical
               rule_uid: hermes-gateway-down
+            exp_annotations: &annotations
+              title: "Hermes gateway down"
+              summary: "The Hermes gateway reports itself down, or has stopped reporting, for over 5 minutes"
+              description: "hermes_gateway_up (OTLP gauge hermes.gateway.up) has been 0, or has gone missing while the host is awake, for over 5 minutes: the gateway process is down, wedged or cannot reach the local collector. Check the com.phillipg.hermes-gateway launchd job (launchctl list) and the last lines of the launchd log directory under hermes-launchd in the state directory, and read agent.log and errors.log under HERMES_HOME/logs. The agent restarts it on exit; a loop here means a startup failure."
+              runbook_id: hermes/gateway-down
+              sleep_class: staleness
 
   - name: gateway up of 1 stays quiet
     interval: 30s
@@ -56,6 +62,7 @@ tests:
           - exp_labels:
               severity: critical
               rule_uid: hermes-gateway-down
+            exp_annotations: *annotations
 
   - name: gateway up goes stale mid-run (process killed) fires after the staleness window and the for
     interval: 30s
@@ -75,6 +82,7 @@ tests:
           - exp_labels:
               severity: critical
               rule_uid: hermes-gateway-down
+            exp_annotations: *annotations
 
   - name: a single scrape of 0 shorter than the for never fires
     interval: 30s
