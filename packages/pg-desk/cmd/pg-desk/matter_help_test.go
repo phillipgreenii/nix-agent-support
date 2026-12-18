@@ -67,8 +67,11 @@ func TestMatterHelpDocumentsExitCodes(t *testing.T) {
 	}
 }
 
-// INV-MATTER-50, INV-MATTER-52: each verb's exit-code lines name only the
-// causes that verb can have: only create and close mention --actor, the read
+// INV-MATTER-50, INV-MATTER-52, INV-MATTER-67, INV-MATTER-71: each verb's
+// exit-code lines name only the causes that verb can have: only create,
+// close, add, relate and update mention --actor, relate's help no longer
+// says a related link is stored once, import's 11 no longer names a pair
+// stored on the higher id, the read
 // verbs' and export's 3 names the missing store and only export's names its
 // output, a read's 0 says nothing of adds, and list's 2 does not call a
 // pull request outside the primary repository a usage problem.
@@ -90,7 +93,7 @@ func TestMatterHelpExitLinesPerVerb(t *testing.T) {
 	}
 	for _, verb := range []string{"show", "list", "history", "create", "update", "add", "remove", "relate", "unrelate", "close", "reopen", "export", "import"} {
 		block := exitBlock(matterHelp(t, verb))
-		takesActor := verb == "create" || verb == "close"
+		takesActor := verb == "create" || verb == "close" || verb == "add" || verb == "relate" || verb == "update"
 		if got := strings.Contains(block, "--actor"); got != takesActor {
 			t.Errorf("matter %s --help: exit lines mention --actor=%v, want %v:\n%s", verb, got, takesActor, block)
 		}
@@ -103,6 +106,17 @@ func TestMatterHelpExitLinesPerVerb(t *testing.T) {
 		}
 		if reads && strings.Contains(line(block, 0), "add") {
 			t.Errorf("matter %s --help: exit 0 %q speaks of adds", verb, line(block, 0))
+		}
+	}
+	if h := matterHelp(t, "relate"); strings.Contains(h, "stored once") || strings.Contains(h, "lower id") {
+		t.Errorf("matter relate --help still describes the stored-once rule:\n%s", h)
+	}
+	if eleven := line(exitBlock(matterHelp(t, "import")), 11); strings.Contains(eleven, "higher id") {
+		t.Errorf("matter import --help: exit 11 %q names a pair stored on the higher id", eleven)
+	}
+	for _, verb := range []string{"relate", "unrelate", "update"} {
+		if eleven := line(exitBlock(matterHelp(t, verb)), 11); strings.Contains(eleven, "closed side") {
+			t.Errorf("matter %s --help: exit 11 %q names a closed side", verb, eleven)
 		}
 	}
 	if two := line(exitBlock(matterHelp(t, "list")), 2); strings.Contains(two, "outside the primary") {

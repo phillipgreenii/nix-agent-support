@@ -340,9 +340,10 @@ func TestMatterAllOrNothing(t *testing.T) {
 	}
 }
 
-// INV-MATTER-50: create and close record the configured actor or --actor;
-// with neither they exit 7 with the remedy; another verb refuses --actor
-// with 2.
+// INV-MATTER-50, INV-MATTER-67: create and close record the configured actor
+// or --actor; with neither they exit 7 with the remedy; add, relate and
+// update accept --actor with no effect without --note; every other verb
+// refuses --actor with 2.
 func TestMatterActor(t *testing.T) {
 	f := newMatterFixture(t)
 	if v := f.ok("create", "--title", "a"); v.Matter.CreatedBy != "example-actor" {
@@ -367,14 +368,23 @@ func TestMatterActor(t *testing.T) {
 		t.Errorf("close without actor: %q", s)
 	}
 	for _, args := range [][]string{
-		{"add", "3", "pr:1", "--actor", "x"},
-		{"update", "3", "--title", "z", "--actor", "x"},
 		{"reopen", "1", "--actor", "x"},
+		{"remove", "3", "pr:1", "--actor", "x"},
+		{"unrelate", "3", "1", "--actor", "x"},
+		{"close", "3", "--note", "x"},
+		{"remove", "3", "pr:1", "--note", "x"},
+		{"unrelate", "3", "1", "--clear-note"},
+		{"create", "--title", "n", "--note", "x"},
 	} {
 		f.fails(2, args...)
 	}
 	if f.counter() != 3 || f.facts(3).Title != "c" {
 		t.Errorf("a refused call wrote")
+	}
+	f.ok("add", "3", "pr:1", "--actor", "x")
+	f.ok("update", "3", "--title", "z", "--actor", "x")
+	if fs := f.facts(3); fs.Title != "z" || len(fs.Links) != 1 || fs.Links[0].Note != (matter.Note{}) {
+		t.Errorf("--actor without --note left a trace: %+v", fs)
 	}
 }
 
@@ -471,9 +481,11 @@ func TestMatterRefSpellingsEveryVerb(t *testing.T) {
 	}
 }
 
-// INV-MATTER-15, INV-MATTER-14: adding what is already there reports
-// already_present, writes nothing for it and exits 0; a call whose every
-// value is present appends no record.
+// INV-MATTER-15, INV-MATTER-14, INV-MATTER-72: adding what is already there
+// reports already_present, writes nothing for it and exits 0; a call whose
+// every value is present appends no record; an issue that points at the
+// matter through its source is not yet held by the matter, so add writes the
+// matter's own link and reports added.
 func TestMatterDuplicates(t *testing.T) {
 	f := newMatterFixture(t)
 	f.ok("create", "--title", "one", "--add-tag", "ops", "--add-ref", "https://example.com/d=design")
@@ -488,12 +500,10 @@ func TestMatterDuplicates(t *testing.T) {
 		ref  string
 	}{
 		{[]string{"add", "1", "pr:1"}, "pr:acme/api#1"},
-		{[]string{"relate", "2", "1"}, "matter:1"},
 		{[]string{"relate", "1", "2"}, "matter:2"},
 		{[]string{"update", "3", "--parent", "1"}, "parent"},
 		{[]string{"update", "1", "--add-tag", "OPS"}, "tag:ops"},
 		{[]string{"update", "1", "--add-ref", "https://example.com/d=another label"}, "ref:https://example.com/d"},
-		{[]string{"add", "1", "issue:bd-x1y"}, "issue:bd-x1y"},
 		{[]string{"reopen", "1"}, "status"},
 	}
 	for _, c := range cases {
@@ -509,10 +519,24 @@ func TestMatterDuplicates(t *testing.T) {
 		t.Errorf("facts changed: %+v", fs)
 	}
 	if fs := f.facts(2); len(fs.Links) != 0 {
-		t.Errorf("relate 2 1 stored the pair on 2: %+v", fs.Links)
+		t.Errorf("relate 1 2 wrote matter 2: %+v", fs.Links)
 	}
 
-	v := f.ok("add", "1", "pr:1", "thread:C1/1.5")
+	// The bead points at matter 1 through its source, which the matter does
+	// not hold: add writes the matter's own link and says so.
+	v := f.ok("add", "1", "issue:bd-x1y")
+	if got := results(v)["issue:bd-x1y"]; got != "added" || len(v.Changes) != 1 {
+		t.Errorf("add of a source bead: changes %+v, want issue:bd-x1y added", v.Changes)
+	}
+	if got := len(f.records()); got != n+1 {
+		t.Errorf("add of a source bead appended %d records, want 1", got-n)
+	}
+	if v := f.ok("add", "1", "issue:bd-x1y"); results(v)["issue:bd-x1y"] != "already_present" {
+		t.Errorf("second add of a source bead: %+v", v.Changes)
+	}
+	n++
+
+	v = f.ok("add", "1", "pr:1", "thread:C1/1.5")
 	if r := results(v); r["pr:acme/api#1"] != "already_present" || r["thread:C1/1.5"] != "added" {
 		t.Errorf("mixed add: %+v", v.Changes)
 	}
@@ -559,8 +583,10 @@ func TestMatterAbsences(t *testing.T) {
 	}
 }
 
-// INV-MATTER-37: on a closed matter every write but reopen is refused with
-// 11 and writes nothing, even when every value it names is already present.
+// INV-MATTER-37, INV-MATTER-69: on a closed matter every write but reopen is
+// refused with 11 and writes nothing, even when every value it names is
+// already present; a note on a link that is not held changes more than the
+// note and is refused too.
 func TestMatterClosedRefusesEveryWrite(t *testing.T) {
 	f := newMatterFixture(t)
 	f.ok("create", "--title", "one", "--add", "pr:1", "--add-tag", "ops")
@@ -582,6 +608,9 @@ func TestMatterClosedRefusesEveryWrite(t *testing.T) {
 		{"relate", "1", "3"},
 		{"unrelate", "1", "2"},
 		{"close", "1"},
+		{"add", "1", "pr:2", "--note", "x"},
+		{"relate", "1", "3", "--note", "x"},
+		{"update", "1", "--title", "t", "--add-ref", "https://example.com/d", "--note", "x"},
 	} {
 		if s := f.fails(11, args...); !strings.Contains(s, "matter:1 is closed") {
 			t.Errorf("%v: %q", args, s)
@@ -595,10 +624,12 @@ func TestMatterClosedRefusesEveryWrite(t *testing.T) {
 	}
 }
 
-// INV-MATTER-13, INV-MATTER-19, INV-MATTER-38, INV-MATTER-40: a parent cycle
-// and a closed parent are 11; removing a source-only member is 11 with its
-// remedy; relate and unrelate with a closed side are 11; a not-found
-// problem outranks a conflict in one call.
+// INV-MATTER-13, INV-MATTER-19, INV-MATTER-38, INV-MATTER-40,
+// INV-MATTER-71: a parent cycle and a closed parent are 11; removing a
+// source-only member is 11 with its remedy; relate and unrelate of a closed
+// matter are 11, while a closed far side is no conflict because only the
+// named matter is written; a not-found problem outranks a conflict in one
+// call.
 func TestMatterConflicts(t *testing.T) {
 	f := newMatterFixture(t)
 	f.ok("create", "--title", "root")
@@ -619,13 +650,19 @@ func TestMatterConflicts(t *testing.T) {
 	if s := f.fails(11, "remove", "1", "issue:bd-x1y"); !strings.Contains(s, "it joined through its source metadata; change the issue's source_type or source_id") {
 		t.Errorf("source-only remove: %q", s)
 	}
-	f.fails(11, "relate", "1", "4")
 	f.fails(11, "relate", "4", "1")
-	f.fails(11, "unrelate", "1", "5")
+	f.fails(11, "unrelate", "5", "1")
 	f.fails(4, "relate", "1", "4", "99")
 	f.fails(4, "update", "1", "--parent", "3", "--remove-tag", "nope")
 	if len(f.records()) != n || f.counter() != 5 {
 		t.Errorf("a conflict wrote: %v", f.records())
+	}
+	// Only the named matter is written, so a closed far side is no conflict.
+	v4, v5 := f.version(4), f.version(5)
+	f.ok("relate", "1", "4")
+	f.ok("unrelate", "1", "5")
+	if f.version(4) != v4 || f.version(5) != v5 {
+		t.Errorf("relate or unrelate wrote the closed far side")
 	}
 	// A move within the tree that makes no cycle is fine.
 	if v := f.ok("update", "3", "--parent", "1"); results(v)["parent"] != "updated" {
@@ -669,9 +706,9 @@ func TestMatterClosedRules(t *testing.T) {
 	}
 }
 
-// INV-MATTER-14: a related pair is stored on the lower id whichever order
-// the verb names them, both reads show it, and unrelate from either side
-// removes it.
+// INV-MATTER-14, INV-MATTER-71: relate and unrelate write only the first
+// matter's own link, whichever id is lower; both reads show the pair while
+// either side holds a link; a matter related to itself is refused with 2.
 func TestMatterRelateEitherSide(t *testing.T) {
 	f := newMatterFixture(t)
 	f.ok("create", "--title", "four")
@@ -680,15 +717,18 @@ func TestMatterRelateEitherSide(t *testing.T) {
 	if results(v)["matter:1"] != "added" || len(v.Related) != 1 || v.Related[0].ID != 1 {
 		t.Errorf("relate 2 1: %+v", v)
 	}
-	if !eq(linkStrings(f.facts(1)), []string{"related matter:2"}) || len(f.facts(2).Links) != 0 || f.version(2) != 1 {
-		t.Errorf("pair not stored on 1 only: %v / %v", linkStrings(f.facts(1)), linkStrings(f.facts(2)))
+	if !eq(linkStrings(f.facts(2)), []string{"related matter:1"}) || len(f.facts(1).Links) != 0 || f.version(1) != 1 {
+		t.Errorf("pair not stored on 2 only: %v / %v", linkStrings(f.facts(1)), linkStrings(f.facts(2)))
 	}
-	if got := f.records(); !eq(got, []string{"1:matter_created", "2:matter_created", "1:matter_updated"}) {
+	if got := f.records(); !eq(got, []string{"1:matter_created", "2:matter_created", "2:matter_updated"}) {
 		t.Errorf("records = %v", got)
 	}
+	if v := f.ok("show", "1"); len(v.Related) != 1 || v.Related[0].ID != 2 {
+		t.Errorf("show 1 does not list 2 through 2's link: %+v", v.Related)
+	}
 	v = f.ok("unrelate", "2", "1")
-	if results(v)["matter:1"] != "removed" || len(v.Related) != 0 || len(f.facts(1).Links) != 0 || len(f.rows(1)) != 0 {
-		t.Errorf("unrelate 2 1: %+v / %v", v.Changes, linkStrings(f.facts(1)))
+	if results(v)["matter:1"] != "removed" || len(v.Related) != 0 || len(f.facts(2).Links) != 0 || len(f.rows(2)) != 0 {
+		t.Errorf("unrelate 2 1: %+v / %v", v.Changes, linkStrings(f.facts(2)))
 	}
 	f.fails(2, "relate", "1", "1")
 	f.fails(2, "unrelate", "matter:1", "1")
@@ -752,7 +792,7 @@ func TestApplyMatterWriteConcurrentSameLink(t *testing.T) {
 		wg.Add(1)
 		go func(i int, st *store.Store) {
 			defer wg.Done()
-			v, err := applyMatterWrite(context.Background(), st, f.cfg, 1, matterKindUpdated, matterIncludesMutation(f.cfg, 1, []matter.Target{tg}, true))
+			v, err := applyMatterWrite(context.Background(), st, f.cfg, 1, matterKindUpdated, matterIncludesMutation(f.cfg, 1, []matter.Target{tg}, true, noteFlags{}, ""))
 			if err != nil {
 				errs[i] = err
 				return

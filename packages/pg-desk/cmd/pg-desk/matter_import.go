@@ -232,10 +232,10 @@ func checkImportPR(cfg *config.Config, id matter.ID, target string) error {
 }
 
 // crossLineChecks are the conflicts (11) the file shows on its own: an id
-// given twice, and a related pair stored on the higher id or on both sides.
+// given twice. A related link on the higher id, or on both sides, is
+// accepted: each matter holds its own related link (INV-MATTER-71).
 func (f *importFile) crossLineChecks() {
 	first := map[matter.ID]int{}
-	byID := map[matter.ID]importLine{}
 	kept := f.matters[:0:0]
 	for _, m := range f.matters {
 		if at, dup := first[m.id]; dup {
@@ -243,26 +243,9 @@ func (f *importFile) crossLineChecks() {
 			continue
 		}
 		first[m.id] = m.line
-		byID[m.id] = m
 		kept = append(kept, m)
 	}
 	f.matters = kept
-	for _, m := range f.matters {
-		for _, lk := range m.facts.Links {
-			if lk.Relation != matter.RelRelated {
-				continue
-			}
-			other, err := matter.ParseID(lk.Target.ID)
-			if err != nil || other >= m.id {
-				continue
-			}
-			if lower, in := byID[other]; in && hasLink(lower.facts, matter.Link{Relation: matter.RelRelated, Target: matter.Target{Type: matter.EntityType, ID: m.id.String()}}) {
-				f.add(m.line, m.id, "links", exitcode.Conflict, fmt.Sprintf("the related pair %s and %s is stored on both sides; keep it on %s, the lower id, only", other.Ref(), m.id.Ref(), other.Ref()))
-				continue
-			}
-			f.add(m.line, m.id, "links", exitcode.Conflict, fmt.Sprintf("related %s is stored on the higher id %s; a related pair is stored once, on the lower id", other.Ref(), m.id.Ref()))
-		}
-	}
 }
 
 // storedMatter is one matter the store holds, as the import checks read it.

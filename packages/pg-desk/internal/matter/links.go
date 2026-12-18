@@ -34,15 +34,6 @@ func (f *Facts) SetParent(p *ID) bool {
 	return changed
 }
 
-// CanonicalRelated returns the owner of a related pair, the lower id, and the
-// other one.
-func CanonicalRelated(a, b ID) (owner, other ID) {
-	if b < a {
-		return b, a
-	}
-	return a, b
-}
-
 // LinkRows returns one stub per link with only ToType, ToID, Relation and
 // Evidence set; the store stamps the rest.
 func LinkRows(f Facts) []store.XrefLink {

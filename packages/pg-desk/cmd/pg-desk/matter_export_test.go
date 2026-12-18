@@ -193,7 +193,7 @@ func TestExportStampPrecedesRead(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = st.Close() }()
-		if _, err := applyMatterWrite(ctx, st, f.cfg, 1, matterKindUpdated, func(fs *matter.Facts, _ *store.MatterTxn) ([]deskapi.Change, error) {
+		if _, err := applyMatterWrite(ctx, st, f.cfg, 1, matterKindUpdated, func(fs *matter.Facts, _ *store.MatterTxn, _ string) ([]deskapi.Change, error) {
 			fs.Title = "Written during the export"
 			return nil, nil
 		}); err != nil {
@@ -461,12 +461,6 @@ func TestImportChecks(t *testing.T) {
 		{name: "id twice", lines: func(t *testing.T) []string {
 			return []string{header(1), mline(t, 1, 1, mfacts("a")), mline(t, 1, 1, mfacts("a"))}
 		}, code: 11, codes: []int{11}, has: []string{"given twice"}},
-		{name: "related on the higher id", lines: func(t *testing.T) []string {
-			return []string{header(2), mline(t, 1, 1, mfacts("a")), mline(t, 2, 1, mfacts("b", relatedLink("1")))}
-		}, code: 11, codes: []int{11}, has: []string{"higher id"}},
-		{name: "related on both sides", lines: func(t *testing.T) []string {
-			return []string{header(2), mline(t, 1, 1, mfacts("a", relatedLink("2"))), mline(t, 2, 1, mfacts("b", relatedLink("1")))}
-		}, code: 11, codes: []int{11}, has: []string{"both sides"}},
 		{
 			name: "differing facts", seed: func(f *matterFixture) { f.ok("create", "--title", "Created in the new store first") },
 			lines: func(t *testing.T) []string { return []string{header(1), mline(t, 1, 4, mfacts("The exported matter"))} },

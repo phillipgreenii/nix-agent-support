@@ -31,7 +31,10 @@ import (
 // create) inside the transaction and reports one change per ref or field the
 // call named. Every read of another matter or of a link row goes through t.
 // A non-nil error refuses the whole call and nothing is written.
-type matterMutation func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error)
+//
+// now is the write's single clock reading, the time of every stamp the write
+// makes (a note's note_at, a close's closed_at, the row's as_of).
+type matterMutation func(f *matter.Facts, t *store.MatterTxn, now string) ([]deskapi.Change, error)
 
 // applyMatterWrite runs one matter write: it takes the matter lock, and
 // inside one MatterTx reads matter id (0 creates one), applies mutate,
@@ -42,12 +45,26 @@ type matterMutation func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change,
 // the transaction), it builds the matter's view with changes[] and its
 // version.
 func applyMatterWrite(ctx context.Context, st *store.Store, cfg *config.Config, id matter.ID, kind string, mutate matterMutation) (*deskapi.MatterView, error) {
+	return applyMatterWriteMode(ctx, st, cfg, id, kind, false, mutate)
+}
+
+// applyMatterWriteMode is applyMatterWrite with the closed-matter exception
+// of a note-only call: noteOnly is true for a call that carries --note or
+// --clear-note. The mutation always runs first, so a usage or not-found
+// problem it raises outranks the closed refusal (INV-MATTER-40). On a matter
+// that was closed, kind reopened passes; a noteOnly call passes only when the
+// facts with every note removed are byte-equal before and after the mutation;
+// every other call is refused with 11, also when it changed nothing
+// (INV-MATTER-37, INV-MATTER-69). The clock is read once and handed to the
+// mutation and to the row write.
+func applyMatterWriteMode(ctx context.Context, st *store.Store, cfg *config.Config, id matter.ID, kind string, noteOnly bool, mutate matterMutation) (*deskapi.MatterView, error) {
 	repo := cfg.PrimaryRepo()
 	unlock, err := lockMatters(st, repo)
 	if err != nil {
 		return nil, err
 	}
 	defer unlock()
+	now := matterNow()
 
 	var changes []deskapi.Change
 	written := int64(id)
@@ -56,6 +73,7 @@ func applyMatterWrite(ctx context.Context, st *store.Store, cfg *config.Config, 
 			f       matter.Facts
 			version int64
 			before  []byte
+			plain   []byte // the facts before the mutation, every note removed
 		)
 		if id != 0 {
 			var found bool
@@ -70,14 +88,26 @@ func applyMatterWrite(ctx context.Context, st *store.Store, cfg *config.Config, 
 			if before, err = json.Marshal(f); err != nil {
 				return err
 			}
+			if plain, err = json.Marshal(f.WithoutNotes()); err != nil {
+				return err
+			}
 		}
 		wasClosed := id != 0 && f.Status == matter.StatusClosed
 		var err error
-		if changes, err = mutate(&f, t); err != nil {
+		if changes, err = mutate(&f, t, now); err != nil {
 			return err
 		}
 		if wasClosed && kind != matterKindReopened {
-			return matterClosed(id)
+			if !noteOnly {
+				return matterClosed(id)
+			}
+			afterPlain, err := json.Marshal(f.WithoutNotes())
+			if err != nil {
+				return err
+			}
+			if string(afterPlain) != string(plain) {
+				return matterClosed(id)
+			}
 		}
 		after, err := json.Marshal(f)
 		if err != nil {
@@ -91,7 +121,7 @@ func applyMatterWrite(ctx context.Context, st *store.Store, cfg *config.Config, 
 		}
 		written, _, err = t.Write(store.MatterWrite{
 			ID: int64(id), Facts: after, ExpectedVersion: version, Kind: kind,
-			Active: f.Status == matter.StatusOpen, Links: matter.LinkRows(f), At: matterNow(),
+			Active: f.Status == matter.StatusOpen, Links: matter.LinkRows(f), At: now,
 		})
 		return err
 	})
@@ -124,23 +154,6 @@ func readMatterFacts(t *store.MatterTxn, id matter.ID) (f matter.Facts, version 
 		return matter.Facts{}, 0, false, fmt.Errorf("%s: %w", id.Ref(), err)
 	}
 	return f, e.Version, true, nil
-}
-
-// writeOtherMatter writes another matter's changed facts in the same
-// transaction (the far side of a related pair), as a matter_updated.
-func writeOtherMatter(t *store.MatterTxn, id matter.ID, f matter.Facts, version int64) error {
-	if err := f.Validate(); err != nil {
-		return matterUsage(id.Ref()+": "+err.Error(), "fix the value it names and re-run")
-	}
-	b, err := json.Marshal(f)
-	if err != nil {
-		return err
-	}
-	_, _, err = t.Write(store.MatterWrite{
-		ID: int64(id), Facts: b, ExpectedVersion: version, Kind: matterKindUpdated,
-		Active: f.Status == matter.StatusOpen, Links: matter.LinkRows(f), At: matterNow(),
-	})
-	return err
 }
 
 // sourceMembers is the set of issue ids that are members of matter id
@@ -237,14 +250,14 @@ func urlRef(u string) string { return "ref:" + u }
 
 // matterVerbRun is what every writing verb does once its input is parsed:
 // open the store, apply the write and print the answer.
-func matterVerbRun(cmd *cobra.Command, verb string, cfg *config.Config, id matter.ID, kind string, mutate matterMutation) error {
+func matterVerbRun(cmd *cobra.Command, verb string, cfg *config.Config, id matter.ID, kind string, noteOnly bool, mutate matterMutation) error {
 	ctx := cmd.Context()
 	st, err := openMatterWriteStore(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = st.Close() }()
-	v, err := applyMatterWrite(ctx, st, cfg, id, kind, mutate)
+	v, err := applyMatterWriteMode(ctx, st, cfg, id, kind, noteOnly, mutate)
 	if err != nil {
 		return matterUnexpected(verb, err)
 	}
@@ -314,20 +327,146 @@ func includes(t matter.Target) matter.Link {
 	return matter.Link{Relation: matter.RelIncludes, Target: t}
 }
 
-// addIncludes adds each target as an includes link of the matter whose
-// source members are sources: present in links[] or as a source member is
-// already_present.
-func addIncludes(f *matter.Facts, targets []matter.Target, sources map[string]bool) []deskapi.Change {
+// addIncludes adds each target as an includes link of the matter: one
+// present in links[] is already_present. An issue that points at the matter
+// through its source metadata gets the matter's own link too, so a note can
+// be written on it (INV-MATTER-72).
+func addIncludes(f *matter.Facts, targets []matter.Target) []deskapi.Change {
 	var out []deskapi.Change
 	for _, tg := range targets {
-		l := includes(tg)
-		if tg.Type == entityTypeIssue && sources[tg.ID] && !hasLink(*f, l) {
-			out = append(out, change(tg.Ref(), deskapi.ChangeAlreadyPresent))
-			continue
-		}
-		out = append(out, change(tg.Ref(), addedOr(f.AddLink(l))))
+		out = append(out, change(tg.Ref(), addedOr(f.AddLink(includes(tg)))))
 	}
 	return out
+}
+
+// --- notes ----------------------------------------------------------------
+
+// noteFlags are the --note, --clear-note and --actor flags of add, relate
+// and update (INV-MATTER-67). text is the trimmed note text.
+type noteFlags struct {
+	text  string
+	clear bool
+	set   bool
+	actor string
+}
+
+// noteCall reports whether the call carries --note or --clear-note.
+func (nf noteFlags) noteCall() bool { return nf.set || nf.clear }
+
+// addNoteFlags registers --note, --clear-note and --actor on c.
+func addNoteFlags(c *cobra.Command) {
+	fl := c.Flags()
+	fl.String("note", "", "Set a one-line note (1 to 120 characters) on the one link or ref this call names")
+	fl.Bool("clear-note", false, "Remove the note on the one link or ref this call names")
+	fl.String("actor", "", "Record this actor as the note's author (default: the configured actor); no effect without --note")
+}
+
+// readNoteFlags reads the note flags of cmd, adding a usage problem for a
+// bad text or for --note with --clear-note.
+func readNoteFlags(cmd *cobra.Command, probs *matterProblems) noteFlags {
+	fl := cmd.Flags()
+	var nf noteFlags
+	nf.set = fl.Changed("note")
+	nf.clear, _ = fl.GetBool("clear-note")
+	nf.actor, _ = fl.GetString("actor")
+	if nf.set && nf.clear {
+		probs.add(matterUsage("matter: --note and --clear-note together", "give one of them"))
+		return nf
+	}
+	if nf.set {
+		raw, _ := fl.GetString("note")
+		text, err := matter.NormalizeNoteText(raw, "links")
+		var ve *matter.ValidationError
+		if errors.As(err, &ve) {
+			probs.add(matterUsage("--note: "+ve.Msg, "give one line of 1 to 120 characters that does not start with ~"))
+		} else if err != nil {
+			probs.addErr(err)
+		}
+		nf.text = text
+	}
+	return nf
+}
+
+// noteShapeProblem is the usage problem of a note flag on a call that does
+// not add exactly one target.
+func noteShapeProblem(nf noteFlags, probs *matterProblems) {
+	flag := "--note"
+	if nf.clear {
+		flag = "--clear-note"
+	}
+	probs.add(matterUsage(flag+" applies to the one target this call adds", "name exactly one target, for example: pg-desk matter add <n> pr:123 --note \"read first\" --actor <session-id>"))
+}
+
+// noteTarget names the one link or ref a note sits on: a non-empty RefURL
+// names a ref, else Link names a link.
+type noteTarget struct {
+	Link   matter.LinkKey
+	RefURL string
+}
+
+func (tg noteTarget) ref() string {
+	if tg.RefURL != "" {
+		return urlRef(tg.RefURL)
+	}
+	return tg.Link.Target.Ref()
+}
+
+// held reports whether the matter holds the link or ref.
+func (tg noteTarget) held(f matter.Facts) bool {
+	if tg.RefURL != "" {
+		_, ok := f.RefNote(tg.RefURL)
+		return ok
+	}
+	_, ok := f.LinkNote(tg.Link)
+	return ok
+}
+
+// requireHeld is the exit-4 refusal of --clear-note on a link or ref the
+// matter does not already hold: nothing is written and nothing is added.
+func requireHeld(f matter.Facts, tg noteTarget, id matter.ID) *matterError {
+	if tg.held(f) {
+		return nil
+	}
+	return matterAbsent(id, fmt.Sprintf("%s is not linked from %s, so it has no note to clear", tg.ref(), id.Ref()), "its links")
+}
+
+// noteStep returns the step a verb's mutation runs after its link change:
+// it sets or clears the note on tg and reports it as the change
+// note:<target ref>. A call without a note flag gets a step that does
+// nothing. Clearing an absent note is 4.
+func noteStep(nf noteFlags, by string, tg noteTarget, id matter.ID) func(f *matter.Facts, now string) ([]deskapi.Change, error) {
+	return func(f *matter.Facts, now string) ([]deskapi.Change, error) {
+		if !nf.noteCall() {
+			return nil, nil
+		}
+		ref := "note:" + tg.ref()
+		if nf.set {
+			n := matter.Note{Text: nf.text, By: by, At: now}
+			var (
+				result string
+				found  bool
+			)
+			if tg.RefURL != "" {
+				result, found = f.SetRefNote(tg.RefURL, n)
+			} else {
+				result, found = f.SetLinkNote(tg.Link, n)
+			}
+			if !found {
+				return nil, fmt.Errorf("%s: no entry for %s to note", id.Ref(), tg.ref())
+			}
+			return []deskapi.Change{change(ref, result)}, nil
+		}
+		var cleared, found bool
+		if tg.RefURL != "" {
+			cleared, found = f.ClearRefNote(tg.RefURL)
+		} else {
+			cleared, found = f.ClearLinkNote(tg.Link)
+		}
+		if !found || !cleared {
+			return nil, matterAbsent(id, fmt.Sprintf("no note on %s in %s", tg.ref(), id.Ref()), "its links")
+		}
+		return []deskapi.Change{change(ref, deskapi.ChangeRemoved)}, nil
+	}
 }
 
 func hasLink(f matter.Facts, l matter.Link) bool {
@@ -397,7 +536,7 @@ func newMatterCreateCmd() *cobra.Command {
 				return err
 			}
 			withDescription := cmd.Flags().Changed("description")
-			return matterVerbRun(cmd, "create", cfg, 0, matterKindCreated, func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error) {
+			return matterVerbRun(cmd, "create", cfg, 0, matterKindCreated, false, func(f *matter.Facts, t *store.MatterTxn, now string) ([]deskapi.Change, error) {
 				var probs matterProblems
 				if parentID != 0 {
 					if err := checkParent(t, 0, parentID, &probs); err != nil {
@@ -407,17 +546,6 @@ func newMatterCreateCmd() *cobra.Command {
 				if err := probs.err(); err != nil {
 					return nil, err
 				}
-				// A bead may already name the id this create takes as its
-				// source; it is then already a member.
-				next, err := t.Counter()
-				if err != nil {
-					return nil, err
-				}
-				sources, err := sourceMembers(t, cfg, matter.ID(next+1))
-				if err != nil {
-					return nil, err
-				}
-				now := matterNow()
 				*f = matter.Facts{Status: matter.StatusOpen, CreatedAt: now, CreatedBy: who}
 				out := []deskapi.Change{setField(&f.Title, title, "title")}
 				if withDescription {
@@ -431,7 +559,7 @@ func newMatterCreateCmd() *cobra.Command {
 					f.SetParent(&p)
 					out = append(out, change("parent", deskapi.ChangeAdded))
 				}
-				out = append(out, addIncludes(f, targets, sources)...)
+				out = append(out, addIncludes(f, targets)...)
 				for _, r := range extRefs {
 					out = append(out, change(urlRef(r.URL), addedOr(f.AddRef(r))))
 				}
@@ -461,7 +589,7 @@ func newMatterUpdateCmd() *cobra.Command {
 		addTags, removeTags, addRefs, rm []string
 	)
 	c := &cobra.Command{
-		Use:   "update <n> [--title T] [--description D] [--add-tag T] [--remove-tag T] [--parent <m> | --no-parent] [--add-ref <url>[=<label>]] [--remove-ref <url>]",
+		Use:   "update <n> [--title T] [--description D] [--add-tag T] [--remove-tag T] [--parent <m> | --no-parent] [--add-ref <url>[=<label>]] [--remove-ref <url>] [--note T | --clear-note] [--actor A]",
 		Short: "Change a matter's title, description, tags, parent or external refs",
 		Long: matterUsageText(
 			`Change matter <n>. The list flags may repeat. With no change flag, or with`,
@@ -469,13 +597,18 @@ func newMatterUpdateCmd() *cobra.Command {
 			`holds, or adding a tag or URL already there, reports already_present and`,
 			`writes nothing for it; removing what is not there exits 4. A parent must exist,`,
 			`be open and not be the matter or one of its descendants. A closed matter`,
-			`refuses every update (reopen it first).`,
+			`refuses every update (reopen it first), except a call that changes only the note`,
+			`of a parent or ref it already holds. --note sets, and --clear-note removes, the`,
+			`one-line note on the one --add-ref or the one --parent the call names (not with`,
+			`--no-parent or --remove-ref); the note is by --actor, else the configured actor.`,
+			`--actor without --note has no effect.`,
 			``,
-			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterWriteExits.with(matterActorExits), exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter update 17 --title "Retry flaky client calls" --add-tag client
   pg-desk matter update 21 --no-parent
-  pg-desk matter update 17 --add-ref "https://example.com/q?a=b="`,
+  pg-desk matter update 17 --add-ref "https://example.com/q?a=b="
+  pg-desk matter update 17 --add-ref "https://example.com/design" --note "read first" --actor <session-id>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var probs matterProblems
@@ -510,6 +643,18 @@ func newMatterUpdateCmd() *cobra.Command {
 			}
 			addR := parseRefs(addRefs, &probs)
 			rmR := parseRefs(rm, &probs)
+			nf := readNoteFlags(cmd, &probs)
+			var nt noteTarget
+			if nf.noteCall() {
+				switch {
+				case len(addR)+btoi(parentID != 0) != 1 || noParent || len(rmR) > 0:
+					noteShapeProblem(nf, &probs)
+				case parentID != 0:
+					nt = noteTarget{Link: matter.Link{Relation: matter.RelParent, Target: matter.Target{Type: matter.EntityType, ID: parentID.String()}}.Key()}
+				default:
+					nt = noteTarget{RefURL: addR[0].URL}
+				}
+			}
 			if err := probs.err(); err != nil {
 				return err
 			}
@@ -517,18 +662,33 @@ func newMatterUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return matterVerbRun(cmd, "update", cfg, id, matterKindUpdated, func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error) {
+			var by string
+			if nf.set {
+				if by, err = requireMatterActor(cfg, nf.actor); err != nil {
+					return err
+				}
+			}
+			step := noteStep(nf, by, nt, id)
+			return matterVerbRun(cmd, "update", cfg, id, matterKindUpdated, nf.noteCall(), func(f *matter.Facts, t *store.MatterTxn, now string) ([]deskapi.Change, error) {
 				var probs matterProblems
 				if parentID != 0 {
-					if parentID == id {
+					if cur, has := parentOf(*f); parentID == id {
 						probs.add(&matterError{code: exitcode.Conflict, msg: fmt.Sprintf("%s cannot be its own parent", id.Ref()), remedy: "choose another parent"})
-					} else if err := checkParent(t, id, parentID, &probs); err != nil {
-						return nil, err
+					} else if !has || cur != parentID { // an unchanged parent is not checked again
+						if err := checkParent(t, id, parentID, &probs); err != nil {
+							return nil, err
+						}
 					}
 				}
-				if f.Status == matter.StatusClosed {
+				if f.Status == matter.StatusClosed && !nf.noteCall() {
 					probs.add(matterClosed(id))
 					return nil, probs.err()
+				}
+				if nf.clear {
+					if e := requireHeld(*f, nt, id); e != nil {
+						probs.add(e)
+						return nil, probs.err()
+					}
 				}
 				var out []deskapi.Change
 				if setTitle {
@@ -580,10 +740,15 @@ func newMatterUpdateCmd() *cobra.Command {
 				if err := probs.err(); err != nil {
 					return nil, err
 				}
-				return out, nil
+				noteChanges, err := step(f, now)
+				if err != nil {
+					return nil, err
+				}
+				return append(out, noteChanges...), nil
 			})
 		},
 	}
+	addNoteFlags(c)
 	fl := c.Flags()
 	fl.StringVar(&title, "title", "", "New title")
 	fl.StringVar(&description, "description", "", "New description")
@@ -600,25 +765,32 @@ func newMatterUpdateCmd() *cobra.Command {
 
 func newMatterAddCmd() *cobra.Command {
 	c := &cobra.Command{
-		Use:   "add <n> <type>:<id> ...",
+		Use:   "add <n> <type>:<id> ... [--note T | --clear-note] [--actor A]",
 		Short: "Include pull requests, issues or threads in a matter",
 		Long: matterUsageText(
 			`Include each item in matter <n>: pr:<n>, pr:#<n>, pr:<owner>/<repo>#<n> or a PR`,
 			`URL (primary repository only; record another repository's PR with update`,
 			`--add-ref), issue:<id> or thread:<id>. An item need not be stored yet. The call`,
 			`is all or nothing: one bad ref refuses it, naming every bad ref. An item already`,
-			`included, or an issue that joined through its source metadata, reports`,
-			`already_present.`,
+			`included reports already_present. An issue that points at the matter through its`,
+			`source metadata gets the matter's own link too (added). With --note or`,
+			`--clear-note the call names exactly one item: --note sets the one-line note on its`,
+			`link (by --actor, else the configured actor), --clear-note removes it (exit 4 when`,
+			`the item is not linked or has no note). A closed matter refuses everything but a`,
+			`call that changes only the note of a link it holds. --actor without --note has no`,
+			`effect.`,
 			``,
-			matterExitHelp(matterItemWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterItemWriteExits.with(matterActorExits), exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
 		Example: `  pg-desk matter add 17 pr:123 issue:abc-9
-  pg-desk matter add 17 thread:C1/1.5`,
+  pg-desk matter add 17 thread:C1/1.5
+  pg-desk matter add 17 pr:123 --note "the fix" --actor <session-id>`,
 		Args: cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runMatterIncludes(cmd, args, true)
 		},
 	}
+	addNoteFlags(c)
 	return matterLeaf(c)
 }
 
@@ -658,28 +830,68 @@ func runMatterIncludes(cmd *cobra.Command, args []string, adding bool) error {
 	// (7): the items are still checked for spelling without it.
 	cfg, cfgErr := loadMatterConfig(cmd.Context())
 	targets := parseIncludes(cfg, args[1:], id, &probs)
+	var nf noteFlags
+	if adding {
+		nf = readNoteFlags(cmd, &probs)
+		if nf.noteCall() && len(uniqueTargets(targets)) != 1 {
+			noteShapeProblem(nf, &probs)
+		}
+	}
 	if err := probs.err(); err != nil {
 		return err
 	}
 	if cfgErr != nil {
 		return cfgErr
 	}
-	return matterVerbRun(cmd, verb, cfg, id, matterKindUpdated, matterIncludesMutation(cfg, id, targets, adding))
+	var by string
+	if nf.set {
+		if by, err = requireMatterActor(cfg, nf.actor); err != nil {
+			return err
+		}
+	}
+	return matterVerbRun(cmd, verb, cfg, id, matterKindUpdated, nf.noteCall(), matterIncludesMutation(cfg, id, targets, adding, nf, by))
+}
+
+// uniqueTargets drops repeated targets: a repeated ref is one ref.
+func uniqueTargets(in []matter.Target) []matter.Target {
+	var out []matter.Target
+	for _, tg := range in {
+		if !slices.Contains(out, tg) {
+			out = append(out, tg)
+		}
+	}
+	return out
 }
 
 // matterIncludesMutation is the mutation of add (adding true) and remove of
-// targets on matter id.
-func matterIncludesMutation(cfg *config.Config, id matter.ID, targets []matter.Target, adding bool) matterMutation {
-	return func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error) {
-		if f.Status == matter.StatusClosed {
+// targets on matter id; nf and by are the note flags of an add and its
+// resolved author.
+func matterIncludesMutation(cfg *config.Config, id matter.ID, targets []matter.Target, adding bool, nf noteFlags, by string) matterMutation {
+	return func(f *matter.Facts, t *store.MatterTxn, now string) ([]deskapi.Change, error) {
+		if f.Status == matter.StatusClosed && !nf.noteCall() {
 			return nil, matterClosed(id)
+		}
+		if adding {
+			if !nf.noteCall() {
+				return addIncludes(f, targets), nil
+			}
+			tg := targets[0]
+			nt := noteTarget{Link: includes(tg).Key()}
+			if nf.clear {
+				if e := requireHeld(*f, nt, id); e != nil {
+					return nil, e
+				}
+			}
+			out := []deskapi.Change{change(tg.Ref(), addedOr(f.AddLink(includes(tg))))}
+			noteChanges, err := noteStep(nf, by, nt, id)(f, now)
+			if err != nil {
+				return nil, err
+			}
+			return append(out, noteChanges...), nil
 		}
 		sources, err := sourceMembers(t, cfg, id)
 		if err != nil {
 			return nil, err
-		}
-		if adding {
-			return addIncludes(f, targets, sources), nil
 		}
 		var probs matterProblems
 		var out []deskapi.Change
@@ -708,22 +920,29 @@ func matterIncludesMutation(cfg *config.Config, id matter.ID, targets []matter.T
 
 func newMatterRelateCmd() *cobra.Command {
 	c := &cobra.Command{
-		Use:   "relate <n> <m> ...",
+		Use:   "relate <n> <m> ... [--note T | --clear-note] [--actor A]",
 		Short: "Mark matters as related work",
 		Long: matterUsageText(
-			`Relate matter <n> to each matter <m>. The link is stored once, on the lower id,`,
-			`whichever order the two are named in, and both matters' reads show it. Both`,
-			`matters must exist and be open; a matter cannot be related to itself. A pair`,
-			`already related reports already_present.`,
+			`Relate matter <n> to each matter <m>: <n> holds its own link to <m>, and a pair`,
+			`is related when either matter holds one, so both matters' reads show it. Only`,
+			`<n> is written, so <m> may be closed; <m> must exist, <n> must be open, and a`,
+			`matter cannot be related to itself. <n> already holding the link reports`,
+			`already_present. With --note or --clear-note the call names exactly one <m>:`,
+			`--note sets the one-line note on <n>'s link (by --actor, else the configured`,
+			`actor), --clear-note removes it (exit 4 when <n> holds no link or note). A`,
+			`closed <n> accepts only a call that changes just the note. --actor without`,
+			`--note has no effect.`,
 			``,
-			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
+			matterExitHelp(matterWriteExits.with(matterActorExits), exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
-		Example: `  pg-desk matter relate 9 4`,
-		Args:    cobra.MinimumNArgs(2),
+		Example: `  pg-desk matter relate 9 4
+  pg-desk matter relate 9 4 --note "same root cause" --actor <session-id>`,
+		Args: cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runMatterRelate(cmd, args, true)
 		},
 	}
+	addNoteFlags(c)
 	return matterLeaf(c)
 }
 
@@ -732,8 +951,10 @@ func newMatterUnrelateCmd() *cobra.Command {
 		Use:   "unrelate <n> <m> ...",
 		Short: "Remove the related mark between matters",
 		Long: matterUsageText(
-			`Remove the related link between matter <n> and each matter <m>, from whichever`,
-			`side holds it. Both matters must be open; a pair that is not related exits 4.`,
+			`Remove matter <n>'s own related link to each matter <m>, with its note. Only <n>`,
+			`is written and it must be open; <m> may be closed. The pair stays related while`,
+			`<m> holds a link to <n>. An <n> that holds no link to <m> exits 4, naming the`,
+			`call that removes <m>'s link when it holds one.`,
 			``,
 			matterExitHelp(matterWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
@@ -773,6 +994,13 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 		}
 		others = append(others, m)
 	}
+	var nf noteFlags
+	if relating {
+		nf = readNoteFlags(cmd, &probs)
+		if nf.noteCall() && len(others) != 1 {
+			noteShapeProblem(nf, &probs)
+		}
+	}
 	if err := probs.err(); err != nil {
 		return err
 	}
@@ -780,19 +1008,20 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 	if err != nil {
 		return err
 	}
-	return matterVerbRun(cmd, verb, cfg, id, matterKindUpdated, func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error) {
-		type side struct {
-			facts   matter.Facts
-			version int64
-			dirty   bool
+	var by string
+	if nf.set {
+		if by, err = requireMatterActor(cfg, nf.actor); err != nil {
+			return err
 		}
-		sides := map[matter.ID]*side{}
+	}
+	return matterVerbRun(cmd, verb, cfg, id, matterKindUpdated, nf.noteCall(), func(f *matter.Facts, t *store.MatterTxn, now string) ([]deskapi.Change, error) {
+		// Only n is written: each other matter is read to check that it
+		// exists and, for an unrelate, to name the remedy when it holds the
+		// link (INV-MATTER-71).
+		readOthers := map[matter.ID]matter.Facts{}
 		var probs matterProblems
 		for _, m := range others {
-			if _, ok := sides[m]; ok {
-				continue
-			}
-			mf, version, found, err := readMatterFacts(t, m)
+			mf, _, found, err := readMatterFacts(t, m)
 			if err != nil {
 				return nil, err
 			}
@@ -800,44 +1029,35 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 				probs.add(matterNotFound(m))
 				continue
 			}
-			sides[m] = &side{facts: mf, version: version}
+			readOthers[m] = mf
 		}
-		if f.Status == matter.StatusClosed {
+		if f.Status == matter.StatusClosed && !nf.noteCall() {
 			probs.add(matterClosed(id))
-		}
-		for _, m := range others {
-			if s, ok := sides[m]; ok && s.facts.Status == matter.StatusClosed {
-				probs.add(&matterError{code: exitcode.Conflict, msg: fmt.Sprintf("%s is closed; a related link needs both matters open", m.Ref()), remedy: "reopen it first: pg-desk matter reopen " + m.String()})
-			}
 		}
 		if err := probs.err(); err != nil {
 			return nil, err
 		}
 		var out []deskapi.Change
 		for _, m := range others {
-			s := sides[m]
 			onSelf := matter.Link{Relation: matter.RelRelated, Target: matter.Target{Type: matter.EntityType, ID: m.String()}}
-			onOther := matter.Link{Relation: matter.RelRelated, Target: matter.Target{Type: matter.EntityType, ID: id.String()}}
 			if relating {
-				if hasLink(*f, onSelf) || hasLink(s.facts, onOther) {
-					out = append(out, change(m.Ref(), deskapi.ChangeAlreadyPresent))
-					continue
+				nt := noteTarget{Link: onSelf.Key()}
+				if nf.clear {
+					if e := requireHeld(*f, nt, id); e != nil {
+						probs.add(e)
+						continue
+					}
 				}
-				if owner, _ := matter.CanonicalRelated(id, m); owner == id {
-					f.AddLink(onSelf)
-				} else {
-					s.facts.AddLink(onOther)
-					s.dirty = true
+				out = append(out, change(m.Ref(), addedOr(f.AddLink(onSelf))))
+				noteChanges, err := noteStep(nf, by, nt, id)(f, now)
+				if err != nil {
+					return nil, err
 				}
-				out = append(out, change(m.Ref(), deskapi.ChangeAdded))
+				out = append(out, noteChanges...)
 				continue
 			}
-			removed := f.RemoveLink(onSelf)
-			if s.facts.RemoveLink(onOther) {
-				removed, s.dirty = true, true
-			}
-			if !removed {
-				probs.add(matterAbsent(id, fmt.Sprintf("%s and %s are not related", id.Ref(), m.Ref()), "its related matters"))
+			if !f.RemoveLink(onSelf) {
+				probs.add(unrelateAbsent(id, m, readOthers[m]))
 				continue
 			}
 			out = append(out, change(m.Ref(), deskapi.ChangeRemoved))
@@ -845,16 +1065,29 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 		if err := probs.err(); err != nil {
 			return nil, err
 		}
-		for _, m := range others {
-			if s := sides[m]; s.dirty {
-				if err := writeOtherMatter(t, m, s.facts, s.version); err != nil {
-					return nil, err
-				}
-				s.dirty = false
-			}
-		}
 		return out, nil
 	})
+}
+
+// unrelateAbsent is the exit-4 refusal of an unrelate of a matter m that n
+// holds no related link to: when m holds the link, the remedy names the call
+// that removes it there (and the reopen it needs when m is closed).
+func unrelateAbsent(n, m matter.ID, mf matter.Facts) *matterError {
+	if hasLink(mf, matter.Link{Relation: matter.RelRelated, Target: matter.Target{Type: matter.EntityType, ID: n.String()}}) {
+		remedy := fmt.Sprintf("%s holds the link; remove it there: pg-desk matter unrelate %s %s", m.Ref(), m, n)
+		if mf.Status == matter.StatusClosed {
+			remedy += fmt.Sprintf(" (it is closed: reopen it first: pg-desk matter reopen %s)", m)
+		}
+		return &matterError{code: exitcode.NotFound, msg: fmt.Sprintf("%s holds no related link to %s", n.Ref(), m.Ref()), remedy: remedy}
+	}
+	return matterAbsent(n, fmt.Sprintf("%s and %s are not related", n.Ref(), m.Ref()), "its related matters")
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // --- close and reopen -----------------------------------------------------
@@ -887,11 +1120,11 @@ func newMatterCloseCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return matterVerbRun(cmd, "close", cfg, id, matterKindClosed, func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error) {
+			return matterVerbRun(cmd, "close", cfg, id, matterKindClosed, false, func(f *matter.Facts, t *store.MatterTxn, now string) ([]deskapi.Change, error) {
 				if f.Status == matter.StatusClosed {
 					return nil, matterClosed(id)
 				}
-				f.Status, f.ClosedAt, f.ClosedBy, f.CloseReason = matter.StatusClosed, matterNow(), who, reason
+				f.Status, f.ClosedAt, f.ClosedBy, f.CloseReason = matter.StatusClosed, now, who, reason
 				return []deskapi.Change{change("status", deskapi.ChangeUpdated)}, nil
 			})
 		},
@@ -922,7 +1155,7 @@ func newMatterReopenCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return matterVerbRun(cmd, "reopen", cfg, id, matterKindReopened, func(f *matter.Facts, t *store.MatterTxn) ([]deskapi.Change, error) {
+			return matterVerbRun(cmd, "reopen", cfg, id, matterKindReopened, false, func(f *matter.Facts, t *store.MatterTxn, _ string) ([]deskapi.Change, error) {
 				if f.Status == matter.StatusOpen {
 					return []deskapi.Change{change("status", deskapi.ChangeAlreadyPresent)}, nil
 				}

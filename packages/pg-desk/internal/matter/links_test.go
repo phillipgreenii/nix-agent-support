@@ -72,16 +72,6 @@ func TestSetParent(t *testing.T) {
 	}
 }
 
-// INV-MATTER-14: a related pair is owned by the lower id.
-func TestCanonicalRelated(t *testing.T) {
-	for _, c := range [][2]ID{{9, 4}, {4, 9}} {
-		o, other := CanonicalRelated(c[0], c[1])
-		if o != 4 || other != 9 {
-			t.Errorf("CanonicalRelated(%v,%v) = %v,%v", c[0], c[1], o, other)
-		}
-	}
-}
-
 // INV-MATTER-12: derived rows are one stub per link.
 func TestLinkRows(t *testing.T) {
 	f := openFacts()

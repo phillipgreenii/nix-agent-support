@@ -126,9 +126,9 @@ var matterGroupExits = matterExitLines{
 	exitcode.Usage:       "usage: a bad or missing flag, a malformed ref, tag, title or URL, a pull request outside the primary repository",
 	exitcode.Unavailable: "unavailable: the store cannot be opened (for show, list, history and export also a store that does not exist yet), or an export output cannot be written",
 	exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
-	exitcode.Config:      "config: the configuration cannot be loaded, or no actor for create or close (set it or pass --actor)",
+	exitcode.Config:      "config: the configuration cannot be loaded, or no actor for create, close or a --note (set it or pass --actor)",
 	exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
-	exitcode.Conflict:    "conflict: a write to a closed matter, a parent cycle or a closed parent, a closed side, a source-only member",
+	exitcode.Conflict:    "conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, a source-only member",
 }
 
 // The lines each verb's help gives, so a verb lists only the causes it can
@@ -144,7 +144,7 @@ var (
 		exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
 		exitcode.Config:      "config: the configuration cannot be loaded",
 		exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
-		exitcode.Conflict:    "conflict: a write to a closed matter, a parent cycle or a closed parent, a closed side, a source-only member",
+		exitcode.Conflict:    "conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, a source-only member",
 	}
 	// matterItemWriteExits are the lines of the verbs that take items
 	// (create --add, add, remove): a pull request outside the primary
@@ -189,7 +189,7 @@ var (
 		exitcode.NotFound:    "not found: a parent or related target in neither the file nor the store",
 		exitcode.Config:      "config: the configuration cannot be loaded",
 		exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
-		exitcode.Conflict:    "conflict: an id given twice, a related pair stored on the higher id, a stored matter that differs, a parent cycle",
+		exitcode.Conflict:    "conflict: an id given twice, a stored matter that differs, a parent cycle",
 	}
 )
 
