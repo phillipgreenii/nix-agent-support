@@ -9,6 +9,8 @@ it MUST NOT be labeled `escalated` or `human`: the tracker can express this wait
 label a dependency edge clears ITSELF. Full contract:
 `beads-lifecycle` `references/blocker-modeling.md` rules (**D-1..D-10**).
 
+0. BEFORE the first `bd dep add` below, Read the `beads-lifecycle` skill's `references/blocker-modeling.md` in full if you have not yet in this session (the Read tool, in this session, before the command).
+
 1. WIRE one edge per live blocker, FIRST — while the bead is still `in_progress` and
    owned by you, so `bd ready` excludes it and the write lands in a window no peer can
    observe (**D-5**). Prefer the FLAG form: the first id is the BLOCKED bead, the second

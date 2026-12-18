@@ -76,16 +76,28 @@ bead1_delta=4500" ]
   [[ "$output" != *violation* ]]
 }
 
-@test "release-or-close: a close after verifying the landing of the same bead is exempt" {
+@test "release-or-close: a close after a landing verification since the last claim is exempt (the verb takes a sha, not a bead id)" {
   run bash "$SCRIPT" "$FIX/close-verified.jsonl" --reads-before-mutations
   [ "$status" -eq 0 ]
   [[ "$output" != *violation* ]]
 }
 
-@test "release-or-close: a close whose bead id was not verified is flagged" {
+@test "release-or-close: a verification before the last claim does not cover a later close" {
   run bash "$SCRIPT" "$FIX/close-unverified.jsonl" --reads-before-mutations
   [ "$status" -eq 1 ]
-  [[ "$output" == *"violation release-or-close 2"* ]]
+  [[ "$output" == *"violation release-or-close 3"* ]]
+}
+
+@test "reference reads: a Bash cat of the reference file counts as the Read" {
+  run bash "$SCRIPT" "$FIX/read-via-cat.jsonl" --reads-before-mutations
+  [ "$status" -eq 0 ]
+  [[ "$output" != *violation* ]]
+}
+
+@test "reference reads: a Bash command that only searches for the file name is still a skip" {
+  run bash "$SCRIPT" "$FIX/dep-no-read.jsonl" --reads-before-mutations
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"violation human-or-dep 2"* ]]
 }
 
 @test "an unreadable transcript is a usage error (exit 2)" {

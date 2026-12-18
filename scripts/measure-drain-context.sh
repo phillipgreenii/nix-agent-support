@@ -25,7 +25,10 @@
 #   trigger table exempts them): a release that only clears the claim (no label,
 #   --defer or deferred status), and a `bd close <id>` preceded in the transcript by
 #   a `pb drain verify-landed`, `git merge-base --is-ancestor` or `pg-git-lander land`
-#   call naming the same id (no id match: still flagged). Prints `violation <class> <command-index>` and exits 1 when any.
+#   call since the last `pb drain claim-next` (the verb takes a sha, never a bead id, so the
+#   bead's span is the match; a verification before an earlier claim does not count). A
+#   reference also counts as read when a Bash `cat`, `head`, `bat`, `less` or `sed -n` of
+#   its file precedes the mutation (sessions read references that way). Prints `violation <class> <command-index>` and exits 1 when any.
 set -euo pipefail
 
 usage() {
@@ -84,8 +87,8 @@ def bashcmds: [uses[] | select(.name == "Bash") | (.input.command // "")];
    else
      ( [ range(0; $n) as $j | $A[$j] | uses[] | { name: .name, cmd: (.input.command // ""), skill: (.input.skill // ""), path: (.input.file_path // "") } ] as $ev
        | [ $ev | to_entries[] | .key as $i | .value | select(.name == "Bash" and (.cmd | test("\\bbd (create|update|close|comment|comments add|label|defer|dep|reopen)\\b|pb drain (claim-next|release|reclaim|stamp-refuse)"))) | { i: $i, cmd: .cmd } ] as $muts
-       | def verified($c; $i): ([ $c | capture("bd close (?<id>[A-Za-z0-9][A-Za-z0-9._-]*)")? | .id ] | first // null) as $id
-                                | $id != null and ([ $ev | to_entries[] | select(.key < $i and .value.name == "Bash" and (.value.cmd | contains($id)) and (.value.cmd | test("pb drain verify-landed|merge-base --is-ancestor|pg-git-lander land"))) ] | length > 0);
+       | def verified($c; $i): ([ $ev | to_entries[] | select(.key < $i and .value.name == "Bash" and (.value.cmd | test("pb drain claim-next"))) | .key ] | max // -1) as $since
+                                | ($c | test("bd close")) and ([ $ev | to_entries[] | select(.key > $since and .key < $i and .value.name == "Bash" and (.value.cmd | test("pb drain verify-landed|merge-base --is-ancestor|pg-git-lander land"))) ] | length > 0);
          def classes($c; $i): [ (if ($c | test("worktree-review")) then "worktree-review" else empty end),
                             (if ($c | test("--add-label[ =]\\S*escalated")) then "escalate" else empty end),
                             (if ($c | test("--defer|--status deferred|bd defer")) then "park-or-defer" else empty end),
@@ -94,7 +97,7 @@ def bashcmds: [uses[] | select(.name == "Bash") | (.input.command // "")];
                                 or (($c | test("--status open.*--assignee|--assignee.*--status open")) and ($c | test("--add-label|--remove-label|--defer|--status deferred")))
                              then "release-or-close" else empty end) ];
          def file($cl): {"park-or-defer": "blocker-modeling.md", "human-or-dep": "blocker-modeling.md", "escalate": "escalation-labels.md", "release-or-close": "premise-freshness.md", "worktree-review": "worktree-review.md"}[$cl];
-         def readbefore($i; $f): [ $ev | to_entries[] | select(.key < $i and .value.name == "Read" and (.value.path | endswith("/" + $f))) ] | length > 0;
+         def readbefore($i; $f): [ $ev | to_entries[] | select(.key < $i and ((.value.name == "Read" and (.value.path | endswith("/" + $f))) or (.value.name == "Bash" and (.value.cmd | contains($f)) and (.value.cmd | test("(^|[;&| ])(cat|head|bat|less|sed -n) "))))) ] | length > 0;
          def skillbefore($i): [ $ev | to_entries[] | select(.key < $i and .value.name == "Skill" and (.value.skill | test("beads-lifecycle"))) ] | length > 0;
          ( if ($muts | length) > 0 and ((skillbefore($muts[0].i)) | not) then "violation lifecycle-skill \($muts[0].i)" else empty end ),
          ( ["worktree-review", "escalate", "park-or-defer", "human-or-dep", "release-or-close"][] as $cl

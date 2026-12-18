@@ -18,6 +18,8 @@ only a landing is left. Verify first that finished work exists: `git -C <repo> c
 is non-empty and the bead's acceptance criteria were met (a WIP commit from an unfinished attempt is
 ESCALATE, not this exit).
 
+0. BEFORE the `bd dep add` of step 2, Read the `beads-lifecycle` skill's `references/blocker-modeling.md` in full if you have not yet in this session (the Read tool, in this session, before the command).
+
 1. FILE ONE landing bead, a separate `task` in the same tracker, carrying the parent's repo label
    (and project label) and a priority at least as urgent as the parent's. Its body MUST name: the
    work branch and worktree path; why landing failed (the lander's `stopped:` reason and decisive
