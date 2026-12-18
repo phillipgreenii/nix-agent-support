@@ -10,11 +10,11 @@ import (
 // tags sorted and unique, refs unique by URL.
 func TestLinkSetOps(t *testing.T) {
 	var f Facts
-	l := Link{RelIncludes, Target{"pr", "123"}}
+	l := Link{Relation: RelIncludes, Target: Target{Type: "pr", ID: "123"}}
 	if !f.AddLink(l) || f.AddLink(l) {
 		t.Fatal("AddLink: want true then false")
 	}
-	if f.RemoveLink(Link{RelIncludes, Target{"pr", "9"}}) {
+	if f.RemoveLink(Link{Relation: RelIncludes, Target: Target{Type: "pr", ID: "9"}}) {
 		t.Fatal("RemoveLink of absent returned true")
 	}
 	if !f.RemoveLink(l) || f.RemoveLink(l) || len(f.Links) != 0 {
@@ -66,7 +66,7 @@ func TestSetParent(t *testing.T) {
 	if len(parents) != 1 || parents[0].Target != (Target{"matter", "5"}) {
 		t.Fatalf("parents = %v", parents)
 	}
-	f.AddLink(Link{RelIncludes, Target{"pr", "1"}})
+	f.AddLink(Link{Relation: RelIncludes, Target: Target{Type: "pr", ID: "1"}})
 	if !f.SetParent(nil) || len(f.Links) != 1 || f.Links[0].Relation != RelIncludes {
 		t.Fatalf("after clear: %v", f.Links)
 	}

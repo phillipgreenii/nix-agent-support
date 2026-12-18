@@ -7,7 +7,7 @@ import "github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-d
 func (f *Facts) SetParent(p *ID) bool {
 	var want *Link
 	if p != nil {
-		want = &Link{RelParent, Target{Type: EntityType, ID: p.String()}}
+		want = &Link{Relation: RelParent, Target: Target{Type: EntityType, ID: p.String()}}
 	}
 	changed := false
 	kept := make([]Link, 0, len(f.Links)+1)
@@ -17,7 +17,7 @@ func (f *Facts) SetParent(p *ID) bool {
 			kept = append(kept, l)
 			continue
 		}
-		if want != nil && l == *want {
+		if want != nil && l.Key() == want.Key() {
 			have = true
 			kept = append(kept, l)
 			continue

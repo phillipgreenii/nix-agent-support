@@ -39,7 +39,7 @@ const minMatterDocBytes = 20000
 
 // minMatterInvariants is the number of invariants the doc defined when this
 // check landed; the doc only grows, so fewer means a truncated parse.
-const minMatterInvariants = 59
+const minMatterInvariants = 66
 
 var (
 	// matterInvDefinition matches the definition of an invariant in matter.md.

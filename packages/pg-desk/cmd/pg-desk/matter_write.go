@@ -332,7 +332,7 @@ func addIncludes(f *matter.Facts, targets []matter.Target, sources map[string]bo
 
 func hasLink(f matter.Facts, l matter.Link) bool {
 	for _, have := range f.Links {
-		if have == l {
+		if have.Key() == l.Key() {
 			return true
 		}
 	}

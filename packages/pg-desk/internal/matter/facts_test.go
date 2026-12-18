@@ -7,6 +7,11 @@ import (
 	"testing"
 )
 
+// tl builds a link without a note.
+func tl(rel Relation, typ, id string) Link {
+	return Link{Relation: rel, Target: Target{Type: typ, ID: id}}
+}
+
 func openFacts() Facts {
 	return Facts{
 		Title:        "Ship the thing",
@@ -15,8 +20,8 @@ func openFacts() Facts {
 		Tags:         []string{"ops", "q4"},
 		ExternalRefs: []ExternalRef{{URL: "https://example.com/design", Label: "design"}},
 		Links: []Link{
-			{RelIncludes, Target{"pr", "123"}},
-			{RelParent, Target{"matter", "4"}},
+			{Relation: RelIncludes, Target: Target{Type: "pr", ID: "123"}},
+			{Relation: RelParent, Target: Target{Type: "matter", ID: "4"}},
 		},
 		CreatedAt: "2026-12-16T10:00:00Z",
 		CreatedBy: "example-actor",
@@ -99,17 +104,17 @@ func TestFactsValidateEdges(t *testing.T) {
 		{"dup tag", func(f *Facts) { f.Tags = []string{"ops", "ops"} }, "tags"},
 		{"unsorted tags", func(f *Facts) { f.Tags = []string{"q4", "ops"} }, "tags"},
 		{"two parents", func(f *Facts) {
-			f.Links = []Link{{RelParent, Target{"matter", "4"}}, {RelParent, Target{"matter", "5"}}}
+			f.Links = []Link{tl(RelParent, "matter", "4"), tl(RelParent, "matter", "5")}
 		}, "links"},
-		{"relation blocks", func(f *Facts) { f.Links = []Link{{"blocks", Target{"pr", "1"}}} }, "links"},
-		{"includes matter", func(f *Facts) { f.Links = []Link{{RelIncludes, Target{"matter", "4"}}} }, "links"},
-		{"parent of pr", func(f *Facts) { f.Links = []Link{{RelParent, Target{"pr", "4"}}} }, "links"},
-		{"related of issue", func(f *Facts) { f.Links = []Link{{RelRelated, Target{"issue", "ABC-9"}}} }, "links"},
-		{"unknown target type", func(f *Facts) { f.Links = []Link{{RelIncludes, Target{"widget", "1"}}} }, "links"},
-		{"empty target id", func(f *Facts) { f.Links = []Link{{RelIncludes, Target{"pr", ""}}} }, "links"},
-		{"bad matter target id", func(f *Facts) { f.Links = []Link{{RelRelated, Target{"matter", "017"}}} }, "links"},
+		{"relation blocks", func(f *Facts) { f.Links = []Link{tl("blocks", "pr", "1")} }, "links"},
+		{"includes matter", func(f *Facts) { f.Links = []Link{tl(RelIncludes, "matter", "4")} }, "links"},
+		{"parent of pr", func(f *Facts) { f.Links = []Link{tl(RelParent, "pr", "4")} }, "links"},
+		{"related of issue", func(f *Facts) { f.Links = []Link{tl(RelRelated, "issue", "ABC-9")} }, "links"},
+		{"unknown target type", func(f *Facts) { f.Links = []Link{tl(RelIncludes, "widget", "1")} }, "links"},
+		{"empty target id", func(f *Facts) { f.Links = []Link{tl(RelIncludes, "pr", "")} }, "links"},
+		{"bad matter target id", func(f *Facts) { f.Links = []Link{tl(RelRelated, "matter", "017")} }, "links"},
 		{"dup link", func(f *Facts) {
-			f.Links = []Link{{RelIncludes, Target{"pr", "1"}}, {RelIncludes, Target{"pr", "1"}}}
+			f.Links = []Link{tl(RelIncludes, "pr", "1"), tl(RelIncludes, "pr", "1")}
 		}, "links"},
 		{"status done", func(f *Facts) { f.Status = "done" }, "status"},
 		{"empty status", func(f *Facts) { f.Status = "" }, "status"},

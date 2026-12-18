@@ -27,6 +27,7 @@ var tagRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 type ExternalRef struct {
 	URL   string `json:"url"`
 	Label string `json:"label"`
+	Note
 }
 
 // Facts is a matter's facts document. It marshals under a top-level
@@ -153,17 +154,23 @@ func (f Facts) Validate() error {
 			return bad("external_refs", "two refs share the URL %q", r.URL)
 		}
 		seenURL[r.URL] = true
+		if err := validateNote("external_refs", r.Note); err != nil {
+			return err
+		}
 	}
 	parents := 0
-	seenLink := map[Link]bool{}
+	seenLink := map[LinkKey]bool{}
 	for _, l := range f.Links {
 		if err := validateLink(l); err != nil {
 			return err
 		}
-		if seenLink[l] {
+		if err := validateNote("links", l.Note); err != nil {
+			return err
+		}
+		if seenLink[l.Key()] {
 			return bad("links", "%s %s appears twice", l.Relation, l.Target.Ref())
 		}
-		seenLink[l] = true
+		seenLink[l.Key()] = true
 		if l.Relation == RelParent {
 			parents++
 		}
@@ -203,7 +210,7 @@ func validateLink(l Link) error {
 // AddLink appends l unless present; it reports whether it changed anything.
 func (f *Facts) AddLink(l Link) bool {
 	for _, have := range f.Links {
-		if have == l {
+		if have.Key() == l.Key() {
 			return false
 		}
 	}
@@ -214,7 +221,7 @@ func (f *Facts) AddLink(l Link) bool {
 // RemoveLink removes l; it reports whether it was present.
 func (f *Facts) RemoveLink(l Link) bool {
 	for i, have := range f.Links {
-		if have == l {
+		if have.Key() == l.Key() {
 			f.Links = append(f.Links[:i:i], f.Links[i+1:]...)
 			return true
 		}

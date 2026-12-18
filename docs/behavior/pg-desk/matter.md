@@ -244,6 +244,36 @@ Extensions:
 - 6a. Every verb the `matter` group does not have (`matter refresh`, `matter link`, ...) is an
   unknown command (`INV-MATTER-54`).
 
+### `JOURNEY-MATTER-NOTE` — tell the next agent when to open a link <!-- uuid: 0c91e5b8-4a7d-42f3-86b1-d7e2a35f9c60 -->
+
+**Primary actor:** an agent. **Other actors:** a second agent. _Requires:_ `INV-MATTER-4`,
+`INV-MATTER-60`, `INV-MATTER-61`, `INV-MATTER-62`, `INV-MATTER-63`, `INV-MATTER-64`,
+`INV-MATTER-65`, `INV-MATTER-66`. _Includes:_ none.
+
+1. A matter holds `pr:123` and no note. Its facts carry no note field, byte for byte as before
+   notes existed (`INV-MATTER-4`, `INV-MATTER-64`).
+2. The agent notes the link with the text `  read first  `: the stored note is `read first`, with
+   the actor and the time, and the result is `added` (`INV-MATTER-60`, `INV-MATTER-61`).
+3. A second agent notes it again with the same text: `already_present`, and the first agent's
+   `note_by` and `note_at` stay. With other text the result is `updated` and both change
+   (`INV-MATTER-61`).
+4. Someone adds `pr:123` again: nothing changes and the note stays, because a link is identified by
+   its relation and target alone (`INV-MATTER-63`).
+5. The agent clears the note: the three fields leave the entry. Clearing again says no note was
+   there (`INV-MATTER-62`).
+6. The agent removes the link and its note goes with it (`INV-MATTER-63`).
+
+Extensions:
+
+- 2a. The text is empty, has a line break, starts with `~` or is longer than 120 characters: refused
+  naming `links` (`INV-MATTER-60`).
+- 2b. The target is not a link the matter holds: nothing changes and the answer says so
+  (`INV-MATTER-61`).
+- 6a. An import line whose note lacks `note_by` or `note_at`, or whose `note_at` is not an RFC 3339
+  time, is refused (`INV-MATTER-65`).
+- 6b. A write on a closed matter that changes nothing but a note is told apart from other writes by
+  comparing the facts with every note removed (`INV-MATTER-66`).
+
 ## The record
 
 A matter is an `entity` row of type `matter`, keyed like every entity by its repository (the primary
@@ -321,7 +351,8 @@ repository), its type and its id.
   status MUST be `open` or `closed`, the three closed fields MUST be present only while the matter is
   closed, `created_at` MUST be present as an RFC 3339 time and `created_by` MUST be present and not
   blank, and a title, status or field that breaks this MUST be refused with exit `2` naming the
-  field.
+  field. A link or external ref MAY also carry the note fields `note`, `note_by` and `note_at`
+  (`INV-MATTER-60` to `INV-MATTER-65`); an entry without a note MUST NOT carry any of the three.
 - **INV-MATTER-5.** <!-- uuid: 9ad384d5-ec56-4d0c-8ccd-95db0c753eea --> A tag MUST be lowercased on input and then MUST be 1 to
   40 characters of `a`-`z`, `0`-`9` and `-` starting with a letter or digit, else it is refused with
   exit `2`; the stored tags MUST be unique and sorted.
@@ -1014,6 +1045,31 @@ and tags replace annotations for matters. Run bare, `pg-desk matter` prints its 
   `remove`, `relate`, `unrelate`, `close`, `reopen`) and `import` MUST create a missing store as every
   ordinary store open does, and MUST NOT exit `3` because the store is missing; `show`, `list`,
   `history` and `export` MUST NOT create a store and MUST exit `3` when it is missing.
+- **INV-MATTER-60.** <!-- uuid: 6867bf59-0cdc-4970-acdd-d1d718f08321 --> A note text MUST be trimmed, one line, 1 to 120
+  runes after trimming (counted as titles are) and MUST NOT start with `~`; a text that breaks this
+  MUST be refused naming the field the note sits on (`links` or `external_refs`).
+- **INV-MATTER-61.** <!-- uuid: 5d0f1c3e-8a52-4b7e-9f16-2c4a7e91b305 --> Setting a note on a link or ref the matter holds MUST
+  report `added` (none before), `updated` (other text, with a new `note_by` and `note_at`) or
+  `already_present` (equal text, keeping the stored `note_by` and `note_at`); setting one on a link
+  or ref the matter does not hold MUST change nothing and report that it is not held.
+- **INV-MATTER-62.** <!-- uuid: c4e8a2d7-3b19-4f60-a5d2-7e1b9c08f463 --> Clearing a note MUST remove the note and its
+  `note_by` and `note_at`; clearing an absent note MUST report that none was there, and clearing on a
+  link or ref the matter does not hold MUST report that it is not held.
+- **INV-MATTER-63.** <!-- uuid: e19b7a40-62d3-4c85-8b3f-0a5d4c7e2f91 --> A link MUST be identified by its relation and target
+  alone, never by its note: adding a link already held (with or without a note) changes nothing and
+  keeps its note, removing a link removes its note with it, `SetParent` with an unchanged parent keeps
+  the parent link's note and a changed parent drops it, and two links with one relation and target are
+  refused whatever their notes.
+- **INV-MATTER-64.** <!-- uuid: 83a6d1f2-9c47-4e0b-b8a5-d36f2e7c1094 --> The note fields `note`, `note_by` and `note_at` MUST be
+  omitted from an entry that carries no note, so the facts of a matter with no note are byte-identical
+  to those of a store that predates notes, and facts with notes MUST round-trip through decoding.
+- **INV-MATTER-65.** <!-- uuid: 2f7c9e18-d5a4-43b6-91e0-b8c3a6d70e52 --> Facts MUST be refused naming `links` or
+  `external_refs` when an entry's note text breaks `INV-MATTER-60`, when `note` lacks `note_by` or
+  `note_at`, when `note_by` or `note_at` is present without `note`, or when `note_at` is not an RFC 3339
+  time.
+- **INV-MATTER-66.** <!-- uuid: a0d35b64-7e21-4c98-bf4d-5916e8c2a7d3 --> The facts of a matter with every note removed MUST be
+  computable without changing the original or sharing its link and ref lists, so a write can be
+  compared with its before state apart from notes (the closed-matter note-only rule).
 
 ## `status` and `doctor`
 

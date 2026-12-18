@@ -114,4 +114,5 @@ func ParseTarget(s string, ticketPatterns []string) (Target, error) {
 type Link struct {
 	Relation Relation `json:"relation"`
 	Target   Target   `json:"target"`
+	Note
 }
