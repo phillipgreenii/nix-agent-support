@@ -70,11 +70,7 @@ func tableDigests(tb testing.TB, q queryer) []string {
 			if err := rows.Scan(ptrs...); err != nil {
 				tb.Fatal(err)
 			}
-			parts := make([]string, len(vals))
-			for i, v := range vals {
-				parts[i] = fmt.Sprintf("%T:%v", v, v)
-			}
-			fmt.Fprintf(h, "%d\x1f%s\x1e", len(parts), strings.Join(parts, "\x1f"))
+			fmt.Fprint(h, rowDigestPart(d.table, vals))
 			n++
 		}
 		if err := rows.Err(); err != nil {
@@ -84,4 +80,45 @@ func tableDigests(tb testing.TB, q queryer) []string {
 		out = append(out, fmt.Sprintf("%s %d %s", d.table, n, hex.EncodeToString(h.Sum(nil))))
 	}
 	return out
+}
+
+// normalizeReason maps the toolchain-specific type names in a bad line's
+// reason (encoding/json error text) to one spelling, so the digest does not
+// move when the Go standard library words an error differently (Go 1.27
+// reports []jsontext.Value where Go 1.26 reports []json.RawMessage).
+func normalizeReason(s string) string {
+	return strings.ReplaceAll(s, "[]jsontext.Value", "[]json.RawMessage")
+}
+
+// rowDigestPart is the bytes one row contributes to a table digest. Only the
+// bad_lines reason text is normalized; every other column is hashed as is.
+func rowDigestPart(table string, vals []any) string {
+	parts := make([]string, len(vals))
+	for i, v := range vals {
+		if s, ok := v.(string); ok && table == "bad_lines" && i == 4 {
+			v = normalizeReason(s)
+		}
+		parts[i] = fmt.Sprintf("%T:%v", v, v)
+	}
+	return fmt.Sprintf("%d\x1f%s\x1e", len(parts), strings.Join(parts, "\x1f"))
+}
+
+func TestBadLinesReasonDigestIgnoresStdlibWording(t *testing.T) {
+	row := func(reason string) string {
+		return rowDigestPart("bad_lines", []any{int64(1), int64(1), int64(86542), int64(83), reason})
+	}
+	a := row("json: cannot unmarshal number into Go value of type []jsontext.Value")
+	b := row("json: cannot unmarshal number into Go value of type []json.RawMessage")
+	if a != b {
+		t.Fatal("reasons differing only in the stdlib type name must digest equal")
+	}
+	if a == row("json: cannot unmarshal string into Go value of type []json.RawMessage") {
+		t.Fatal("a real content difference in the reason must change the digest")
+	}
+	other := func(off int64) string {
+		return rowDigestPart("bad_lines", []any{int64(1), int64(1), off, int64(83), "x"})
+	}
+	if other(1) == other(2) {
+		t.Fatal("other columns must stay in the digest")
+	}
 }
