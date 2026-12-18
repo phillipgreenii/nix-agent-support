@@ -545,6 +545,54 @@ func TestBuildReadsFacts(t *testing.T) {
 	e := f.matter(17, "m", "includes issue:ABC-9", "includes issue:ABC-10")
 	f.st.ExecForTest(t, `DELETE FROM xref WHERE origin = 'derived:matter'`)
 	wantRefs(t, "members", f.build(e, 1).Members, "issue:ABC-9", "issue:ABC-10")
+
+	// A derived:matter row the facts do not hold stays out of the read too.
+	f.link(primary, "matter", "17", "issue", "ABC-77", "includes", "derived:matter")
+	wantRefs(t, "members with an extra row", f.build(e, 1).Members, "issue:ABC-9", "issue:ABC-10")
+}
+
+// TestBuildChildrenComeFromRows: a matter's children are read from the
+// derived rows, not found by scanning every matter's facts: with the child's
+// parent row deleted the parent's read no longer lists it, and the child's
+// own read still names its parent from its facts. INV-MATTER-13.
+func TestBuildChildrenComeFromRows(t *testing.T) {
+	f := newFixture(t)
+	f.matter(17, "Parent")
+	f.matter(21, "Child", "parent matter:17")
+	if got := len(f.build(f.get(17), 1).Children); got != 1 {
+		t.Fatalf("children before tampering = %d, want 1", got)
+	}
+	f.st.ExecForTest(t, `DELETE FROM xref WHERE from_type = 'matter' AND from_id = '21'`)
+	if got := f.build(f.get(17), 1).Children; len(got) != 0 {
+		t.Errorf("children with the child's row deleted = %v, want none (read from the rows)", got)
+	}
+	if v := f.build(f.get(21), 1); v.Parent == nil || v.Parent.ID != 17 {
+		t.Errorf("the child's own read lost its parent: %+v", v.Parent)
+	}
+}
+
+// TestBuildChildStatusIsItsOwn: the read shows each child's own status, also
+// when the child is closed. INV-MATTER-38.
+func TestBuildChildStatusIsItsOwn(t *testing.T) {
+	f := newFixture(t)
+	f.matter(17, "Parent")
+	f.matter(21, "Open child", "parent matter:17")
+	closed := matter.Facts{
+		Title: "Closed child", Status: matter.StatusClosed, CreatedAt: at, CreatedBy: "example-actor", ClosedAt: at, ClosedBy: "example-actor",
+		Links: []matter.Link{{Relation: matter.RelParent, Target: matter.Target{Type: matter.EntityType, ID: "17"}}},
+	}
+	b, err := closed.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.st.SeedMatterForTest(t, primary, 22, b, false, at, matter.LinkRows(closed)...)
+	got := map[int64]string{}
+	for _, c := range f.build(f.get(17), 1).Children {
+		got[c.ID] = c.Status
+	}
+	if got[21] != "open" || got[22] != "closed" {
+		t.Errorf("children statuses = %v, want 21 open and 22 closed", got)
+	}
 }
 
 // TestBuildReadOnly: the read runs on a store opened read-only, so it writes

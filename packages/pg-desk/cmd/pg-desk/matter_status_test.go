@@ -233,8 +233,11 @@ func TestDoctorMatterBlockNoSchema(t *testing.T) {
 
 // INV-MATTER-57: the matter verbs emit nothing over OpenTelemetry or
 // Prometheus. Statically, no source file of the verbs, the model or the read
-// imports a telemetry package or the metrics package; dynamically, every
-// matter verb run under a global meter provider records nothing on it.
+// imports a telemetry package or the metrics package: that scan is the real
+// guard. The dynamic half (every matter verb run under a global meter
+// provider records nothing on it) guards only the global-provider path:
+// pg-desk reads no global meter provider today, so a verb emitting through
+// the metrics package would not show there.
 func TestMatterVerbsEmitNoTelemetry(t *testing.T) {
 	var files []string
 	for _, pattern := range []string{"matter*.go", "../../internal/matter/*.go", "../../internal/matterview/*.go"} {
