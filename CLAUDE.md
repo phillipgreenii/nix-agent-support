@@ -473,7 +473,10 @@ registration token and the emergency password only while their 0600 files exist;
 password, `--allow-non-tty` for an admin reset without a terminal) never puts a secret in argv. The first account registers WITHOUT
 `inhibit_login` (Conduit grants admin only on a logging-in registration) and its session is logged
 out at once. `darwin/modules/matrix-conduit` registers the raw log source (exact file) and the
-errors rule. Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
+errors rule, a native Loki rule (`alerting/loki-rules.yaml`, runbook in `alerting/runbooks`, key
+`matrix-conduit`, fixtures in `alerting/tests/loki`, the verbatim Grafana original in
+`alerting/grafana-baseline/matrix-conduit/`, `grafana/alerts-delete.yaml` the always-registered
+`deleteRules` file). Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
 `test-matrix-conduit-alert-rules`; opt-in `integration-checks.matrix-conduit-bootstrap` (real Conduit).
 
 ### pg-repo-runner alerts and dashboard

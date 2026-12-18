@@ -161,7 +161,8 @@
     "hermes-claude-login-lapsed",
     "hermes-matrix-sync-stopped",
     "hermes-matrix-platform-down",
-    "hermes-matrix-init-incomplete"
+    "hermes-matrix-init-incomplete",
+    "matrix-conduit-errors"
   ],
   "new-rules": [
     "pg-ccrec-startup-stuck",

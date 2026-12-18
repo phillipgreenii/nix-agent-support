@@ -37,9 +37,12 @@ in
         errorAlert.enable = false;
       };
 
-      # Conduit errors (warning). "Conduit down" is the launchd liveness check the agent registry
-      # generates. The group's folder is "Daemon Health".
-      alertRuleFiles = [ ../../../home/programs/matrix-conduit/alerting/matrix-conduit-alerts.yaml ];
+      # Conduit errors (warning) is a native Loki rule. "Conduit down" is the launchd liveness
+      # check the agent registry generates. Grafana keeps only the deleteRules file for the uid it
+      # provisioned before the port.
+      alertRuleFiles = [ ../../../home/programs/matrix-conduit/grafana/alerts-delete.yaml ];
+      lokiRuleFiles = [ ../../../home/programs/matrix-conduit/alerting/loki-rules.yaml ];
+      alertRunbookDirs.matrix-conduit = ../../../home/programs/matrix-conduit/alerting/runbooks;
     };
   };
 }

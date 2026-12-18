@@ -166,6 +166,14 @@ let
                 type = lib.types.listOf lib.types.path;
                 default = [ ];
               };
+              lokiRuleFiles = lib.mkOption {
+                type = lib.types.listOf lib.types.path;
+                default = [ ];
+              };
+              alertRunbookDirs = lib.mkOption {
+                type = lib.types.attrsOf lib.types.path;
+                default = { };
+              };
             };
           };
           config = {
@@ -343,11 +351,18 @@ let
       && src.matrix-conduit.errorAlert.enable == false;
     darwinRegistersTheRuleFile =
       map toString dEnabled.phillipgreenii.observability.alertRuleFiles == [
-        (toString ../home/programs/matrix-conduit/alerting/matrix-conduit-alerts.yaml)
-      ];
+        (toString ../home/programs/matrix-conduit/grafana/alerts-delete.yaml)
+      ]
+      &&
+        map toString dEnabled.phillipgreenii.observability.lokiRuleFiles == [
+          (toString ../home/programs/matrix-conduit/alerting/loki-rules.yaml)
+        ]
+      &&
+        builtins.attrNames dEnabled.phillipgreenii.observability.alertRunbookDirs == [ "matrix-conduit" ];
     darwinInertWithoutObservability =
       dObsOff.phillipgreenii.observability.logSources == { }
-      && dObsOff.phillipgreenii.observability.alertRuleFiles == [ ];
+      && dObsOff.phillipgreenii.observability.alertRuleFiles == [ ]
+      && dObsOff.phillipgreenii.observability.lokiRuleFiles == [ ];
     darwinInertWithoutTheHmFlag = dHmOff.phillipgreenii.observability.logSources == { };
     darwinTwoUsersAssert = builtins.length (lib.filter (a: !a.assertion) dTwo.assertions) == 1;
   };

@@ -984,6 +984,7 @@
         lokiRuleFiles = [
           ./home/programs/hermes/alerting/loki-rules.yaml
           ./home/programs/hermes/alerting/matrix-loki-rules.yaml
+          ./home/programs/matrix-conduit/alerting/loki-rules.yaml
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
           ./packages/pg-connector/alerting/github/loki-rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
@@ -995,6 +996,7 @@
         ];
         grafanaDeleteFiles = [
           ./home/programs/hermes/grafana/alerts-delete.yaml
+          ./home/programs/matrix-conduit/grafana/alerts-delete.yaml
           ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
           ./packages/pa-monitor/grafana/alerting/alerts-delete.yaml
           ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml
@@ -1022,6 +1024,7 @@
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
         runbookDirs.hermes = ./home/programs/hermes/alerting/runbooks;
+        runbookDirs.matrix-conduit = ./home/programs/matrix-conduit/alerting/runbooks;
         runbookDirs.pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks;
         runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
         runbookDirs.pg-task-focus = ./packages/pg-task-focus/alerting/runbooks;
@@ -1033,6 +1036,7 @@
         logSourceNames = [
           "hermes-errors"
           "hermes-matrix-init-apply"
+          "matrix-conduit"
           "pg-claude-code-recorder"
           "pg-claude-control"
           "pg-connector-github"
@@ -1070,6 +1074,7 @@
         lokiRuleFiles = [
           ./home/programs/hermes/alerting/loki-rules.yaml
           ./home/programs/hermes/alerting/matrix-loki-rules.yaml
+          ./home/programs/matrix-conduit/alerting/loki-rules.yaml
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
           ./packages/pg-connector/alerting/github/loki-rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
@@ -1082,6 +1087,7 @@
         testRoots = [
           ./packages
           ./home/programs/hermes/alerting/tests
+          ./home/programs/matrix-conduit/alerting/tests
         ];
         # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
         # pg_router_source_last_success_age_seconds is computed on pg-router's awake clock
@@ -14885,32 +14891,25 @@
                     touch $out
                   '';
 
-              # Conduit's alert rule: logcli over fixture lines in Conduit's real output format.
+              # Conduit's native Loki rule: its identity and source. The Loki fixtures (Conduit's real
+              # output format) run in the contract checks through the shared log-rule harness.
               test-matrix-conduit-alert-rules =
                 let
-                  r = import ./tests/matrix-conduit-eval.nix { inherit lib pkgs launchdBackgroundBand; };
-                  alerts = ./home/programs/matrix-conduit/alerting/matrix-conduit-alerts.yaml;
+                  alerts = ./home/programs/matrix-conduit/alerting/loki-rules.yaml;
                 in
                 pkgs.runCommand "test-matrix-conduit-alert-rules"
                   {
                     nativeBuildInputs = [
-                      pkgs.bash
                       pkgs.jq
                       pkgs.yq-go
-                      pkgs.gnused
-                      pkgs.gnugrep
-                      pkgs.coreutils
-                      pkgs.grafana-loki
                     ];
                   }
                   ''
-                    export HOME="$TMPDIR"
-                    bash ${./packages/pg-connector/grafana}/check-loki-rules.sh ${alerts} ${./home/programs/matrix-conduit/alerting/rule-tests/loki}
                     json="$(yq -o=json -I=0 '.' ${alerts})"
-                    [ "$(jq -r '[.groups[].rules[].uid] | join(",")' <<<"$json")" = matrix-conduit-errors ] || { echo "unexpected rule uids" >&2; exit 1; }
-                    jq -e '[.groups[].rules[].labels.severity] == ["warning"]' <<<"$json" >/dev/null || { echo "severity is not warning" >&2; exit 1; }
-                    jq -e --argjson ok '${builtins.toJSON r.allowedFolders}' '[.groups[].folder] | all(. as $f | $ok | index($f))' <<<"$json" >/dev/null || { echo "folder not allowed" >&2; exit 1; }
-                    jq -e '.groups[].rules[].data[0].model.expr | contains("service_name=\"matrix-conduit\"")' <<<"$json" >/dev/null || { echo "rule does not read the matrix-conduit source" >&2; exit 1; }
+                    [ "$(jq -r '[.groups[].rules[].alert] | join(",")' <<<"$json")" = matrix-conduit-errors ] || { echo "unexpected rules" >&2; exit 1; }
+                    jq -e '[.groups[].rules[].labels | .rule_uid == "matrix-conduit-errors" and .severity == "warning"] == [true]' <<<"$json" >/dev/null || { echo "rule_uid or severity wrong" >&2; exit 1; }
+                    jq -e '[.groups[].interval] == ["1m"]' <<<"$json" >/dev/null || { echo "group interval is not 1m" >&2; exit 1; }
+                    jq -e '.groups[].rules[].expr | contains("service_name=\"matrix-conduit\"")' <<<"$json" >/dev/null || { echo "rule does not read the matrix-conduit source" >&2; exit 1; }
                     touch $out
                   '';
 
