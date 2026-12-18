@@ -175,8 +175,8 @@ func TestDoctorMatterBlock(t *testing.T) {
 	if block != want {
 		t.Errorf("clean block:\n%s\nwant\n%s", block, want)
 	}
-	if err != nil && strings.Contains(err.Error(), "matter") {
-		t.Errorf("a clean store failed doctor's matter gate: %v", err)
+	if err != nil {
+		t.Errorf("a clean store failed doctor: %v", err)
 	}
 
 	ctx := context.Background()
@@ -226,8 +226,8 @@ func TestDoctorMatterBlockNoSchema(t *testing.T) {
 	if got := matterBlockOf(t, stdout); got != "matter: no data (the store has no schema yet)" {
 		t.Errorf("block = %q", got)
 	}
-	if err != nil && strings.Contains(err.Error(), "matter") {
-		t.Errorf("an empty store failed the matter gate: %v", err)
+	if err != nil {
+		t.Errorf("an empty store failed doctor: %v", err)
 	}
 }
 

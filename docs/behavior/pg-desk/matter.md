@@ -945,7 +945,8 @@ Rules:
 - **INV-MATTER-41.** <!-- uuid: 06d8b4c7-7a39-473c-90f4-08d2e68353f5 --> Every matter write, `import` included, MUST hold the one
   group lock `(primary repository, matter, *)`, shared across processes and store handles, for its
   whole transaction, waiting at most the store's default 5 seconds; a wait that times out MUST exit
-  `9` and write nothing; `export`, which changes no matter, MUST NOT take it. Two calls adding the
+  `9` and write nothing, and so MUST a transaction that cannot take the store's write lock because
+  another process (`serve`, a sweep) holds it past the busy timeout; `export`, which changes no matter, MUST NOT take it. Two calls adding the
   same link at once MUST leave one link, one answering `added` and the other `already_present`, both
   exiting `0`.
 
@@ -1081,7 +1082,7 @@ Rules:
 | `3`  | Unavailable: the store cannot be opened (unreadable, on the retired schema 1 or newer than the binary, or, for `show`, `list`, `history` and `export` only, missing), or an export output cannot be written.                                                                                                                                  |
 | `4`  | Not found: a matter id with no row, a `matter` link target with no row, a `remove` or `unrelate` of a link that is not there, a `--remove-tag` or `--remove-ref` of an absent value, a `--clear-note` of an absent note or on a link or ref not held, `--no-parent` with no parent, a missing `--parent` of `list`, an import target missing. |
 | `7`  | Config: the configuration cannot be loaded, or no actor for `create`, `close` or a `--note`.                                                                                                                                                                                                                                                  |
-| `9`  | Busy: the matter lock wait timed out.                                                                                                                                                                                                                                                                                                         |
+| `9`  | Busy: the matter lock wait, or the wait for the store's write lock, timed out.                                                                                                                                                                                                                                                                |
 | `11` | Conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, removing a `source`-only member, a failed import cross-line check.                                                                                                                                                        |
 
 - Every non-zero exit prints one line on stderr that names the problem and the way out, for example

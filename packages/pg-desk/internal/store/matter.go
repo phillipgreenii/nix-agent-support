@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -50,6 +51,9 @@ const (
 	matterOrigin = "pg-desk"
 	// matterXrefOrigin is the origin of a matter's derived rows.
 	matterXrefOrigin = xrefDerivedPrefix + EntityTypeMatter
+	// MatterXrefOrigin is matterXrefOrigin for a caller that compares a
+	// matter's derived rows (doctor's link-row gate).
+	MatterXrefOrigin = matterXrefOrigin
 )
 
 // MatterLock takes the one matter group lock, keyed (repo, matter, *), in the
@@ -88,7 +92,7 @@ func (s *Store) MatterTx(ctx context.Context, repo string, fn func(t *MatterTxn)
 	}
 	tx, err := s.sql.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("store: matter transaction: begin: %w", err)
+		return matterBusyOr(err, "begin")
 	}
 	defer func() { _ = tx.Rollback() }() // no-op after Commit
 	// Take the store's write lock BEFORE the first read, which makes this
@@ -105,7 +109,7 @@ func (s *Store) MatterTx(ctx context.Context, repo string, fn func(t *MatterTxn)
 	// BEGIN IMMEDIATE would need a second connection; this keeps the one
 	// writer connection and every *sql.Tx helper (as annotation_kv.go does).
 	if _, err := tx.ExecContext(ctx, `UPDATE meta SET value = value WHERE key = ?`, MetaKeyMatterLastID); err != nil {
-		return fmt.Errorf("store: matter transaction: take the write lock: %w", err)
+		return matterBusyOr(err, "take the write lock")
 	}
 	if err := fn(&MatterTxn{s: s, ctx: ctx, tx: tx, repo: repo, feedCols: feedCols}); err != nil {
 		return err
@@ -114,6 +118,20 @@ func (s *Store) MatterTx(ctx context.Context, repo string, fn func(t *MatterTxn)
 		return fmt.Errorf("store: matter transaction: commit: %w", err)
 	}
 	return nil
+}
+
+// ErrBusy marks a matter transaction that could not start because another
+// writer (serve, a sweep) held the store's write lock past busy_timeout:
+// nothing was written and a retry is safe.
+var ErrBusy = errors.New("store: the store is busy")
+
+// matterBusyOr wraps err of step: a SQLite busy or locked error is ErrBusy.
+func matterBusyOr(err error, step string) error {
+	msg := err.Error()
+	if strings.Contains(msg, "database is locked") || strings.Contains(msg, "SQLITE_BUSY") {
+		return fmt.Errorf("%w: matter transaction: %s: %v", ErrBusy, step, err)
+	}
+	return fmt.Errorf("store: matter transaction: %s: %w", step, err)
 }
 
 // MatterWrite is one matter row write.

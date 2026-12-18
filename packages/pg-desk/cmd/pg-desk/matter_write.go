@@ -128,20 +128,33 @@ func applyMatterWriteMode(ctx context.Context, st *store.Store, cfg *config.Conf
 	if err != nil {
 		return nil, err
 	}
+	// The write is committed from here on: an error names the matter that
+	// was written, so a caller does not repeat a create (INV-MATTER-52).
+	committed := func(err error) error {
+		return &matterError{
+			code:   exitcode.Error,
+			msg:    fmt.Sprintf("matter:%d was written, but its answer could not be read back: %v", written, err),
+			remedy: fmt.Sprintf("do not repeat the write; read it with: pg-desk matter show %d", written),
+			cause:  err,
+		}
+	}
 	e, found, err := st.GetEntity(ctx, repo, store.EntityTypeMatter, strconv.FormatInt(written, 10))
 	if err != nil {
-		return nil, err
+		return nil, committed(err)
 	}
 	if !found {
-		return nil, fmt.Errorf("matter %d: not found after its write", written)
+		return nil, committed(errors.New("not found after its write"))
 	}
-	v, err := matterview.Build(ctx, st, cfg, repo, e, 1)
+	v, err := matterBuildView(ctx, st, cfg, repo, e, 1)
 	if err != nil {
-		return nil, err
+		return nil, committed(err)
 	}
 	v.Changes = changes
 	return v, nil
 }
+
+// matterBuildView builds the answer of a write; tests replace it.
+var matterBuildView = matterview.Build
 
 // readMatterFacts reads matter id inside the transaction.
 func readMatterFacts(t *store.MatterTxn, id matter.ID) (f matter.Facts, version int64, found bool, err error) {

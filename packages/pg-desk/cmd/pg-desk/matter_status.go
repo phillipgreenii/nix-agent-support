@@ -102,6 +102,9 @@ func matterRowsDisagree(ctx context.Context, st *store.Store, e store.Entity) (b
 	}
 	var got []string
 	for _, l := range rows {
+		if l.Origin != store.MatterXrefOrigin {
+			continue // a write replaces only derived rows: another origin is not this gate's
+		}
 		got = append(got, l.Relation+" "+l.ToType+":"+l.ToID)
 	}
 	slices.Sort(want)

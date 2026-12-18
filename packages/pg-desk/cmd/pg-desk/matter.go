@@ -112,7 +112,7 @@ var matterGroupExits = matterExitLines{
 	exitcode.Unavailable: "unavailable: the store cannot be opened (for show, list, history and export also a store that does not exist yet), or an export output cannot be written",
 	exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
 	exitcode.Config:      "config: the configuration cannot be loaded, or no actor for create, close or a --note (set it or pass --actor)",
-	exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
+	exitcode.Busy:        "busy: the matter lock, or the store's write lock, stayed held past the wait; nothing was written, retry once",
 	exitcode.Conflict:    "conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, a source-only member",
 }
 
@@ -128,7 +128,7 @@ var (
 		exitcode.Unavailable: "unavailable: the store cannot be opened or is on the retired schema",
 		exitcode.NotFound:    "not found: a matter or a matter target with no row, or a value to remove that is not there",
 		exitcode.Config:      "config: the configuration cannot be loaded",
-		exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
+		exitcode.Busy:        "busy: the matter lock, or the store's write lock, stayed held past the wait; nothing was written, retry once",
 		exitcode.Conflict:    "conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, a source-only member",
 	}
 	// matterItemWriteExits are the lines of the verbs that take items
@@ -173,7 +173,7 @@ var (
 		exitcode.Unavailable: "unavailable: the store cannot be opened or is on the retired schema",
 		exitcode.NotFound:    "not found: a parent or related target in neither the file nor the store",
 		exitcode.Config:      "config: the configuration cannot be loaded",
-		exitcode.Busy:        "busy: the matter lock wait timed out; nothing was written, retry once",
+		exitcode.Busy:        "busy: the matter lock, or the store's write lock, stayed held past the wait; nothing was written, retry once",
 		exitcode.Conflict:    "conflict: an id given twice, a stored matter that differs, a parent cycle",
 	}
 )
@@ -263,7 +263,17 @@ func matterUnexpected(verb string, err error) error {
 	if err == nil || errors.As(err, &me) {
 		return err
 	}
+	if errors.Is(err, store.ErrBusy) {
+		return matterStoreBusy()
+	}
 	return &matterError{code: exitcode.Error, msg: fmt.Sprintf("matter %s: %v", verb, err), remedy: "this is unexpected: report this line, do not retry", cause: err}
+}
+
+// matterStoreBusy is the exit-9 refusal of a write that could not start
+// because another writer (serve, a sweep) held the store's write lock past
+// the busy timeout (INV-MATTER-41, INV-MATTER-52).
+func matterStoreBusy() *matterError {
+	return &matterError{code: exitcode.Busy, msg: "matter: another process holds the store's write lock; nothing was written", remedy: "retry once"}
 }
 
 func matterClosed(id matter.ID) *matterError {

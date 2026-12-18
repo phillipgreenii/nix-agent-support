@@ -386,6 +386,9 @@ func runMatterImport(ctx context.Context, st *store.Store, cfg *config.Config, f
 		}
 		return nil
 	})
+	if errors.Is(err, store.ErrBusy) {
+		return ans, matterStoreBusy()
+	}
 	if err != nil && !errors.Is(err, errImportRollback) {
 		return ans, err
 	}

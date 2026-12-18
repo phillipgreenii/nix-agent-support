@@ -768,3 +768,44 @@ func TestOpenExistingNeverCreates(t *testing.T) {
 		t.Errorf("export time = %q, want %s", at, mtAt)
 	}
 }
+
+// INV-MATTER-52: a matter transaction that cannot take the store's write
+// lock within busy_timeout fails with ErrBusy (exit 9 in the verbs), writing
+// nothing, instead of an unexpected error.
+func TestMatterTxBusyIsErrBusy(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "desk.db")
+	a, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = a.Close() })
+	b, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = b.Close() })
+	if _, err := b.sql.ExecContext(context.Background(), `PRAGMA busy_timeout = 50`); err != nil {
+		t.Fatal(err)
+	}
+	held, release := make(chan struct{}), make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		done <- a.MatterTx(context.Background(), mtRepo, func(*MatterTxn) error {
+			close(held)
+			<-release
+			return nil
+		})
+	}()
+	<-held
+	err = b.MatterTx(context.Background(), mtRepo, func(*MatterTxn) error {
+		t.Error("the transaction body ran without the write lock")
+		return nil
+	})
+	close(release)
+	if e := <-done; e != nil {
+		t.Fatal(e)
+	}
+	if !errors.Is(err, ErrBusy) {
+		t.Errorf("err = %v, want ErrBusy", err)
+	}
+}
