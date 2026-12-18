@@ -377,7 +377,7 @@ override`, from `close`, `update` and any other verb that returns it) as `invali
     `invalid_argument`, never `unavailable`: closing an issue an open blocker still blocks
     (`cannot close blocked issue: <id> is blocked by [<blocker>] (use --force to override)`) and
     closing an issue that still has open children (`cannot close <id>: N open child issue(s);
-    close children first or use --force to override`).
+close children first or use --force to override`).
     No eighth `conflict` code exists (`INV-ERR-1`).
   - **`unavailable`** — the backend itself cannot currently be used (down, unreachable, or any
     other backend-health problem).
@@ -1022,6 +1022,72 @@ dependency writes and the typed read of them (`STORY-OP-16`, `USECASE-ISSUE-DEPE
   and maps `clear_defer` to `--defer=`; a time bd rejects is that call's error. A backend with no
   deferral notion MUST refuse a call carrying `defer_until` rather than ignore it (the Jira backend
   refuses every `update` today). An unset `defer_until` changes no deferral.
+
+## Shared change engine
+
+A daemon-backed backend that owns its changes (`owns_changes`) decides what changed with the
+**shared change engine**, the one library every such backend is built on; each backend supplies
+only its own **registration** (its entity kind, change kinds, groups and policies). These rules bind
+the engine and the registration contract, so they hold the same for every backend built on it.
+Rules that hold only for one backend live in that backend's own set.
+
+- **`INV-HOIST-1`** <!-- uuid: 67659951-6995-4744-bf50-c8263adbde24 --> — The wire answer a daemon-backed backend gives to
+  `changes`, `changes_ack` and the `ci` `changes` view MUST NOT change by any byte except
+  through a reviewed change of that backend's schema version: moving or restructuring the engine's
+  code MUST NOT alter an answer, so a consumer never sees a difference it did not ask for.
+- **`INV-HOIST-8`** <!-- uuid: 8c5edd6c-b5c1-4fcf-a9e8-759265998157 --> — A consumer MUST hold exactly one **consumer cursor**
+  per daemon. Its view and its scope are fixed by the call that created it. A call naming a
+  different view MUST be `invalid_argument`; a call naming a different scope MUST be
+  `invalid_argument` naming the bound scope, unless the call is a reset, which rebinds the cursor
+  to the new scope at the head. A consumer's first poll with no scope MUST start at the tail of
+  the log only after every configured watched query has its baseline, so the consumer is never
+  handed a backlog the baseline run settled.
+- **`INV-HOIST-9`** <!-- uuid: c037ce0d-d57d-4eb4-8f09-68f40313814a --> — When a store that holds more than one cursor row for
+  one consumer is migrated to one cursor per consumer, every one-row consumer MUST keep its
+  acknowledged position and last-seen time unchanged; a multi-row consumer MUST keep its lowest
+  acknowledged position (ties broken by the lowest view, then the lowest scope); the dropped rows
+  MUST be recorded in the store's metadata; and running the migration a second time MUST change
+  nothing.
+- **`INV-HOIST-11`** <!-- uuid: 9f1141c2-97dd-450b-a9cd-456237b31e89 --> — A store's schema ladder MUST keep its first three
+  rungs byte-identical to the text a deployed store was built with, and MUST add exactly four more,
+  in this order: store identity, watched flag, one cursor per consumer, entity closed-at time.
+  Every schema version MUST have a fixture that opens and migrates to the top with its data
+  intact.
+- **`INV-HOIST-13`** <!-- uuid: 289ed096-08de-41d7-b419-04fe3c8fa575 --> — A baseline run of a watched query MUST append no
+  change row. Under watched-only emission a known entity that becomes **watched** MUST append
+  exactly one `added` row; an unknown entity arriving in a query whose baseline is settled MUST
+  append exactly one; an entity never seen before that is watched directly MUST append none. One
+  arrival MUST yield at most one row, whatever number of causes watch it.
+- **`INV-HOIST-15`** <!-- uuid: de88892a-08cf-411f-85d0-39d988649131 --> — A watch option on a query run MUST be refused with
+  `invalid_argument`, before the query runs, unless the backend's registration allows ad-hoc query
+  watch. A watch option on a read of one entity MUST be accepted for every registration.
+- **`INV-HOIST-16`** <!-- uuid: 3905bc76-ff57-4f03-8e1d-e13a18958163 --> — A registration that delivers by the watched flag
+  MUST accept `changes` and `changes_ack` with no `query`, delivering every watched entity's rows
+  to the consumer. Every answer of `changes` and `changes_ack` MUST carry the store's
+  **store identity**. The umbrella MUST answer a query-less `changes` call for a backend that does
+  not own its changes as a disabled source, naming the instance, and never by running its own
+  ledger path (`INV-CACHE-9`).
+- **`INV-HOIST-17`** <!-- uuid: 3795814f-39f9-4043-b153-06cf4f11e0ba --> — The metric names and label sets a backend built on the
+  engine emits MUST stay stable: no new label value MUST appear because a consumer is unscoped (its
+  `query` label takes the existing value `other`), and a backend MUST be able to choose its own
+  metric-name prefix.
+- **`INV-HOIST-18`** <!-- uuid: 93e6faa0-7555-44d0-86af-b4543b2c07a7 --> — A package of the shared change engine MUST NOT import
+  a backend's command, a backend's internal package or any `package main`, so the engine stays
+  usable by every backend and depends on none.
+- **`INV-HOIST-20`** <!-- uuid: 661a01e4-d3b5-476d-9b73-6fff2195a652 --> — Writing back a full copy of an entity read earlier
+  MUST NOT clear that entity's watched flag or its closed-at time: each is changed only by its own
+  dedicated operation.
+- **`INV-HOIST-21`** <!-- uuid: 2d152100-60ed-4a31-8a32-d2d3a859f955 --> — The ladder of the shared store is owned by the shared
+  engine alone: a backend MUST NOT add a rung of its own, and a test MUST list the rung names and
+  their order.
+- **`INV-HOIST-25`** <!-- uuid: 21c33663-f58c-4b57-94b6-5bf4a9d5767a --> — The shared group service MUST NOT name an entity kind,
+  a group name, a stamp meaning or a provider: the kind, the groups and the primary content come
+  from the backend's registration. A second registration of invented names MUST pass the whole
+  test set the first one does.
+- **`INV-HOIST-26`** <!-- uuid: 163818ea-1241-4843-984c-60db97acef87 --> — The shared group service MUST decide retention by two
+  facts only: a tombstoned entity is out, and a member of a configured query is in. It MUST hand
+  every other retention decision to the registration's keep-alive policy and MUST NOT hold a
+  window, an access-time rule or a closed-state rule of its own.
 
 ## Goal
 

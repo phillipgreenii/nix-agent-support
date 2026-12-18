@@ -90,6 +90,13 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
   needs a person is handed over by labelling, not by an invented edge. _(→
   `USECASE-ISSUE-DEPENDENCY-WRITE`; `INV-DEP-1`, `INV-DEP-2`, `INV-DEP-3`, `INV-DEP-4`,
   `INV-DEP-5`, `INV-DEP-6`, `INV-DEP-7`.)_
+- **`STORY-OP-17`** <!-- uuid: 08efe028-acf5-405a-873c-880df4a1714a --> — as the implementer of a daemon-backed backend, build its
+  change feed on the one shared change engine by writing only its own registration, so every such
+  backend polls, acknowledges, baselines and migrates its store the same way and none can drift
+  from another or from the rules a consumer already relies on. _(→ `USECASE-SHARED-CHANGE-ENGINE`;
+  `INV-HOIST-1`, `INV-HOIST-8`, `INV-HOIST-9`, `INV-HOIST-11`, `INV-HOIST-13`, `INV-HOIST-15`,
+  `INV-HOIST-16`, `INV-HOIST-17`, `INV-HOIST-18`, `INV-HOIST-20`, `INV-HOIST-21`, `INV-HOIST-25`,
+  `INV-HOIST-26`.)_
 
 ## Journey
 
@@ -184,6 +191,36 @@ Extensions:
 - The backend has no remote-credential concept at all (e.g. a purely local-git `scm` backend): it
   simply does not implement `AuthChecker`, and any `auth_status`/`capabilities`-driven fan-out
   reports it as `disabled: "not applicable"` (`INV-AUTH-1`), not a forced or broken answer.
+
+### `USECASE-SHARED-CHANGE-ENGINE` — give a daemon-backed backend its change feed from the shared change engine <!-- uuid: 81ea7cce-5034-4cd8-8226-2f33ebe696ac -->
+
+**Actors:** `ACTOR-OP` (as the backend's implementer), `ACTOR-BACKEND`.
+**Level:** user-goal.
+**Preconditions:** the backend is daemon-backed and declares `owns_changes`.
+**Intent:** decide what changed, keep one cursor per consumer and answer `changes` and
+`changes_ack` for a new backend by supplying a registration to the shared change engine, without
+writing or copying change-decision code.
+_Requires:_ `INV-HOIST-1`, `INV-HOIST-8`, `INV-HOIST-9`, `INV-HOIST-11`, `INV-HOIST-13`,
+`INV-HOIST-15`, `INV-HOIST-16`, `INV-HOIST-17`, `INV-HOIST-18`, `INV-HOIST-20`, `INV-HOIST-21`,
+`INV-HOIST-25`, `INV-HOIST-26`, `INV-CACHE-9`.
+
+**Flow.** The implementer writes the backend's **registration**: its entity kind, change kinds,
+groups, keep-alive policy and whether a query run may watch ad hoc. The engine supplies the store
+with its schema ladder (`INV-HOIST-11`, `INV-HOIST-21`), the one cursor per consumer
+(`INV-HOIST-8`), the watched flag and the rows it yields (`INV-HOIST-13`, `INV-HOIST-20`), the
+group service and its retention (`INV-HOIST-25`, `INV-HOIST-26`) and the metrics
+(`INV-HOIST-17`). A consumer then polls with or without a query (`INV-HOIST-16`) exactly as in
+`USECASE-POLL-CHANGES`; every answer carries the store's identity, and a store carrying older
+cursor rows is migrated without moving any consumer (`INV-HOIST-9`). The engine imports nothing of
+any backend (`INV-HOIST-18`), and a backend's answers stay byte-stable until its schema version is
+changed on purpose (`INV-HOIST-1`).
+
+Extensions:
+
+- A query run asks to watch its members but the registration does not allow it: the call is
+  `invalid_argument` and the query is not run (`INV-HOIST-15`).
+- A consumer names a view or scope other than the one its cursor holds: the call is
+  `invalid_argument` (`INV-HOIST-8`).
 
 ### `USECASE-REGISTER-BACKEND` — register an implemented backend under `connector.<type>` <!-- uuid: 0fdc74b6-b29f-4518-b3fc-2e75f150944e -->
 

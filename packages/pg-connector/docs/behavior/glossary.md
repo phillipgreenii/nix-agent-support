@@ -227,6 +227,19 @@ list`/`search` accept no such flag — see "Cross-cutting capabilities" above) t
 
 ## Entity cache policy
 
+- **Shared change engine** — the one library every daemon-backed backend that owns its changes is
+  built on: its store, schema ladder, consumer cursors, watched flag, group service and metrics. A
+  backend supplies only its **registration** (`INV-HOIST-1`, `INV-HOIST-18`).
+- **Registration** — a backend's declaration to the shared change engine: its entity kind, change
+  kinds, groups, keep-alive policy and whether a query run may watch ad hoc (`INV-HOIST-15`,
+  `INV-HOIST-25`, `INV-HOIST-26`).
+- **Consumer cursor** — a consumer's one stored position in a daemon's change log, with the view
+  and scope of the call that created it (`INV-HOIST-8`, `INV-HOIST-9`).
+- **Watched** — an entity flag, set by a watched query or a read with the watch option and never
+  cleared while the entity exists; only a watched entity yields change rows (`INV-HOIST-13`,
+  `INV-HOIST-20`).
+- **Store identity** — the one identifier a daemon's store carries, answered with every `changes`
+  and `changes_ack` so a consumer can tell a replaced store from the one it knew (`INV-HOIST-16`).
 - **Entity cache** — the umbrella-owned, on-disk copy of what a backend that does not own its
   cache already returned, one file per `(type, backend)` (`INV-CACHE-1`). Each entry records a
   level. A backend that owns its cache (`cache_opt_out`) keeps its own entity cache instead, and
