@@ -39,9 +39,14 @@ func NewEventLog(cfg config.Config) *eventlog.Writer {
 
 // Dir resolves the handler state directory exactly as the origin
 // prober does: cfg.OriginProbe.StateDir, else $XDG_STATE_HOME/pg-router-
-// ccpool-handler, else ~/.local/state/pg-router-ccpool-handler. It holds
+// ccpool-handler, else ~/.local/state/pg-router-ccpool-handler. The
+// PG_ROUTER_HANDLER_STATE_DIR environment variable, when set, wins over all
+// of these. It holds
 // events.jsonl, the origin state, and the per-session locks.
 func Dir(cfg config.Config) string {
+	if o := os.Getenv(originprobe.EnvStateDir); o != "" {
+		return o
+	}
 	if sd := cfg.OriginProbe.StateDir; sd != "" {
 		return sd
 	}

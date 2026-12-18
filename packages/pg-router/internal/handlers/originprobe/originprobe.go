@@ -161,11 +161,20 @@ type Prober struct {
 // New builds a Prober from cfg. StateDir empty resolves via [DefaultStateDir].
 func New(cfg config.OriginProbe) *Prober {
 	sd := cfg.StateDir
+	if o := os.Getenv(EnvStateDir); o != "" {
+		sd = o
+	}
 	if sd == "" {
 		sd = DefaultStateDir()
 	}
 	return &Prober{cfg: cfg, dir: filepath.Join(sd, "origin-state"), Run: gitRunner, Now: time.Now}
 }
+
+// EnvStateDir names the environment override for the handler state directory.
+// When set it wins over the configured StateDir and the XDG/home default, so
+// a scratch live check can keep the handler's events.jsonl, origin state and
+// session locks out of the production directory.
+const EnvStateDir = "PG_ROUTER_HANDLER_STATE_DIR"
 
 // DefaultStateDir is $XDG_STATE_HOME/pg-router-ccpool-handler, else
 // ~/.local/state/pg-router-ccpool-handler.

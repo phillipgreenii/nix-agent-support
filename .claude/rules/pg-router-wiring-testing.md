@@ -49,6 +49,26 @@ export PG_ROUTER_LOG_DIR=/tmp/pgr-smoketest/state
 gates/discovery-record/`events.jsonl` the live daemon uses. Omitting this override means your
 "isolated" test is reading and writing live production state.
 
+`PG_ROUTER_LOG_DIR` redirects only the router's own state. The ccpool handler keeps a SEPARATE state
+directory (`events.jsonl` with its dispatch, decline and launch-failed records, origin state, session
+locks) that defaults to `~/.local/state/pg-router-ccpool-handler`, and a scratch run that leaves it
+alone writes into the live handler log and can feed production decline/launch-failed alerts. Also
+set the handler override, for any pass that runs a ccpool-type role:
+
+```bash
+export PG_ROUTER_HANDLER_STATE_DIR=/tmp/pgr-smoketest/handler-state
+```
+
+It wins over the configured `stateDir` and `XDG_STATE_HOME`.
+
+**Binary and PATH note.** A standalone `nix build` of this repo wraps pg-router with whatever `bd`
+this flake pins, which can differ from the deployed one (observed: bd 1.4.0 refuses a schema-v66
+tracker without a one-way migration while the deployment runs bd 1.3.4), and a role session started
+outside the deployed wrapper lacks `PG_WRAP_SPEC`. Run the branch binaries under the DEPLOYED
+wrapper's PATH (the `bd` it puts first) and with `PG_WRAP_SPEC` set as the deployed role session has
+it, never a bare standalone build, or the check fails (or migrates a scratch tracker) for reasons
+unrelated to the change.
+
 Write `$PG_ROUTER_CONFIG` with ONLY the new `[[query]]`/`[[role]]` pair, plus (per the existing
 config-testing-trap) **at least one `[[role]]`** — a query-only config silently falls back to the
 built-in role set. Point the query's `command.argv` at the real store path from step 0 with the
