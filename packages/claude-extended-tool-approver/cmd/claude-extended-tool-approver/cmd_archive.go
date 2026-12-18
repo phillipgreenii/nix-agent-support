@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/asklog"
@@ -236,7 +238,7 @@ func toolResponseRaw(p *string) json.RawMessage {
 // and assembles the full JSON envelope. It is a read-only step (QueryTraceByDecisionID
 // is a SELECT), run against the SAME store the delete step below uses, so it
 // executes strictly before any row disappears.
-func buildFixtureSet(store *asklog.Store, dbPath, before string, totalCandidates int, sampled []asklog.ArchiveRow) (archiveFixtureSet, error) {
+func buildFixtureSet(store archiveStore, dbPath, before string, totalCandidates int, sampled []asklog.ArchiveRow) (archiveFixtureSet, error) {
 	set := archiveFixtureSet{
 		CapturedAt:         time.Now().UTC().Format(time.RFC3339),
 		SourceDB:           dbPath,
@@ -245,6 +247,14 @@ func buildFixtureSet(store *asklog.Store, dbPath, before string, totalCandidates
 		SampledRows:        len(sampled),
 	}
 	for _, r := range sampled {
+		// json.RawMessage re-encodes verbatim, so a column that is not valid JSON
+		// would make the whole Encode fail; name the row here instead.
+		if !json.Valid([]byte(r.ToolInputJSON)) {
+			return archiveFixtureSet{}, fmt.Errorf("row id=%d: tool_input_json is not valid JSON", r.ID)
+		}
+		if r.ToolResponse != nil && *r.ToolResponse != "" && !json.Valid([]byte(*r.ToolResponse)) {
+			return archiveFixtureSet{}, fmt.Errorf("row id=%d: tool_response is not valid JSON", r.ID)
+		}
 		traceRows, err := store.QueryTraceByDecisionID(r.ID)
 		if err != nil {
 			return archiveFixtureSet{}, fmt.Errorf("query trace for id=%d: %w", r.ID, err)
@@ -291,17 +301,49 @@ func buildFixtureSet(store *asklog.Store, dbPath, before string, totalCandidates
 	return set, nil
 }
 
-func writeArchiveFixtures(path string, set archiveFixtureSet) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return fmt.Errorf("create %s: %w", path, err)
-	}
-	defer func() { _ = f.Close() }()
+// archiveStore is the slice of *asklog.Store the ceremony uses; it exists so
+// tests can inject a failing step (lock, delete error) without a real database.
+type archiveStore interface {
+	QueryRowsBefore(before string) ([]asklog.ArchiveRow, error)
+	QueryTraceByDecisionID(decisionID int) ([]asklog.TraceRow, error)
+	DeleteRowsBefore(before string) (int64, error)
+	Vacuum() error
+}
 
-	enc := json.NewEncoder(f)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(set); err != nil {
-		return fmt.Errorf("write %s: %w", path, err)
+// writeArchiveFixtures encodes the whole set in memory first (so an encoding
+// error never touches the disk), writes it to a temp file in the destination
+// directory, fsyncs, then renames over path. The final name therefore never
+// exists as an empty or partial file, whether the write fails (disk full) or
+// the process is killed mid-write; a failed run removes its temp file.
+func writeArchiveFixtures(path string, set archiveFixtureSet) (err error) {
+	data, err := json.MarshalIndent(set, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode fixtures for %s: %w", path, err)
+	}
+	data = append(data, '\n')
+
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp-*")
+	if err != nil {
+		return fmt.Errorf("create temp file for %s: %w", path, err)
+	}
+	tmpName := tmp.Name()
+	defer func() {
+		if err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err = tmp.Write(data); err != nil {
+		return fmt.Errorf("write %s: %w", tmpName, err)
+	}
+	if err = tmp.Sync(); err != nil {
+		return fmt.Errorf("sync %s: %w", tmpName, err)
+	}
+	if err = tmp.Close(); err != nil {
+		return fmt.Errorf("close %s: %w", tmpName, err)
+	}
+	if err = os.Rename(tmpName, path); err != nil {
+		return fmt.Errorf("rename %s to %s: %w", tmpName, path, err)
 	}
 	return nil
 }
@@ -324,67 +366,74 @@ func runArchive(opt archiveOptions) {
 		}
 	}
 
-	// archive genuinely WRITES (DELETE + VACUUM), so — like mark-excluded and
-	// set-correct-decision — it MUST use the read-write store, never
-	// NewReadOnlyStore (pg2-cbihz's read/write split).
+	// archive genuinely WRITES (DELETE + VACUUM), so it MUST use the
+	// read-write store, never NewReadOnlyStore. NewStore sets a 3000 ms
+	// busy_timeout, so a lock held longer than that fails the run.
 	store, err := asklog.NewStore(opt.DBPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "error: open %s: %v\n", opt.DBPath, err)
 		os.Exit(1)
 	}
 	defer func() { _ = store.Close() }()
 
-	candidates, err := store.QueryRowsBefore(threshold)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error querying candidates: %v\n", err)
+	if err := executeArchive(store, opt, threshold, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		_ = store.Close()
 		os.Exit(1)
 	}
+}
 
-	fmt.Printf("db:                  %s\n", opt.DBPath)
-	fmt.Printf("threshold:           %s\n", threshold)
-	fmt.Printf("candidate rows:      %d\n", len(candidates))
+// executeArchive runs the ceremony against store and returns the first
+// failing step as an error (the caller prints it to stderr and exits
+// non-zero). Order matters: fixtures are durably written before any delete.
+func executeArchive(store archiveStore, opt archiveOptions, threshold string, out io.Writer) error {
+	candidates, err := store.QueryRowsBefore(threshold)
+	if err != nil {
+		return fmt.Errorf("query candidates: %w", err)
+	}
+
+	_, _ = fmt.Fprintf(out, "db:                  %s\n", opt.DBPath)
+	_, _ = fmt.Fprintf(out, "threshold:           %s\n", threshold)
+	_, _ = fmt.Fprintf(out, "candidate rows:      %d\n", len(candidates))
 
 	if len(candidates) == 0 {
-		fmt.Println("nothing older than the threshold; no fixtures written, no delete, no VACUUM")
-		return
+		_, _ = fmt.Fprintln(out, "nothing older than the threshold; no fixtures written, no delete, no VACUUM")
+		return nil
 	}
 
 	sampled := sampleFixtures(candidates, opt.SamplePerBucket)
-	fmt.Printf("sampled for fixture: %d\n", len(sampled))
+	_, _ = fmt.Fprintf(out, "sampled for fixture: %d\n", len(sampled))
 
 	if opt.DryRun {
-		fmt.Println("dry run: no fixtures written, no rows deleted, no VACUUM run (pass --fixtures-out and --yes to actually archive)")
-		return
+		_, _ = fmt.Fprintln(out, "dry run: no fixtures written, no rows deleted, no VACUUM run (pass --fixtures-out and --yes to actually archive)")
+		return nil
 	}
 
-	// Step 2: sample and write fixtures — BEFORE any row is removed.
+	// Step 2: sample and write fixtures, BEFORE any row is removed.
 	fixtureSet, err := buildFixtureSet(store, opt.DBPath, threshold, len(candidates), sampled)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error building fixture set: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("build fixture set: %w", err)
 	}
 	if err := writeArchiveFixtures(opt.FixturesOut, fixtureSet); err != nil {
-		fmt.Fprintf(os.Stderr, "error writing fixtures: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("write fixtures (no rows were deleted): %w", err)
 	}
-	fmt.Printf("wrote %d sampled row(s), with ground-truth annotations preserved, to %s\n", len(sampled), opt.FixturesOut)
+	_, _ = fmt.Fprintf(out, "wrote %d sampled row(s), with ground-truth annotations preserved, to %s\n", len(sampled), opt.FixturesOut)
 
 	// Step 3: delete.
 	deleted, err := store.DeleteRowsBefore(threshold)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error deleting rows: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("delete rows (fixtures were written to %s): %w", opt.FixturesOut, err)
 	}
-	fmt.Printf("deleted %d row(s) older than %s\n", deleted, threshold)
+	_, _ = fmt.Fprintf(out, "deleted %d row(s) older than %s\n", deleted, threshold)
 
 	// Step 4: VACUUM, only now that rows were actually removed.
 	if deleted > 0 {
 		if err := store.Vacuum(); err != nil {
-			fmt.Fprintf(os.Stderr, "error running VACUUM: %v\n", err)
-			os.Exit(1)
+			return fmt.Errorf("VACUUM (rows were deleted): %w", err)
 		}
-		fmt.Println("VACUUM complete")
+		_, _ = fmt.Fprintln(out, "VACUUM complete")
 	} else {
-		fmt.Println("no rows were actually deleted; skipping VACUUM (nothing to reclaim)")
+		_, _ = fmt.Fprintln(out, "no rows were actually deleted; skipping VACUUM (nothing to reclaim)")
 	}
+	return nil
 }

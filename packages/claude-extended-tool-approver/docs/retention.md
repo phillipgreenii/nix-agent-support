@@ -22,6 +22,14 @@ The key words MUST, SHOULD and MAY are used as in RFC 2119.
 - `archive --days 90 --yes --fixtures-out <file>` samples, deletes, then `VACUUM`s.
   A real run requires `--fixtures-out`.
 - `VACUUM` needs free disk space about the size of the database.
+- Failure handling: every failing step (open or query under a lock, fixtures
+  write, delete, `VACUUM`) exits non-zero with `error: <step>: <reason>` on
+  stderr. The store opens with a 3000 ms busy timeout, so a lock held longer
+  than that fails the run. The fixtures file is written to a temp file in the
+  destination directory, fsynced and renamed, so the final name never exists
+  empty or partial (disk full, kill) and a failed write removes its temp file.
+  A sampled row whose `tool_input_json` or `tool_response` is not valid JSON
+  fails the run, naming the row, before anything is written or deleted.
 
 ## Disk reclaimer
 

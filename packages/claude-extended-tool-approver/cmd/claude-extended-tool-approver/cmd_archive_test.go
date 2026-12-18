@@ -8,6 +8,11 @@ package main
 // `integration` build tag instead.
 
 import (
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/asklog"
@@ -256,4 +261,165 @@ func TestArchiveBucketKey_MissingHookDecisionTreatedAsEmpty(t *testing.T) {
 	if got != "Bash|annotated-miss" {
 		t.Errorf("archiveBucketKey = %q, want %q", got, "Bash|annotated-miss")
 	}
+}
+
+// --- failing-step coverage: each failure must surface as an error (the
+// caller exits non-zero with it on stderr) and never leave an empty fixtures
+// file under the final name. ---
+
+type fakeArchiveStore struct {
+	rows      []asklog.ArchiveRow
+	queryErr  error
+	deleteErr error
+	vacuumErr error
+	deleted   int
+}
+
+func (f *fakeArchiveStore) QueryRowsBefore(string) ([]asklog.ArchiveRow, error) {
+	return f.rows, f.queryErr
+}
+
+func (f *fakeArchiveStore) QueryTraceByDecisionID(int) ([]asklog.TraceRow, error) { return nil, nil }
+
+func (f *fakeArchiveStore) DeleteRowsBefore(string) (int64, error) {
+	if f.deleteErr != nil {
+		return 0, f.deleteErr
+	}
+	f.deleted++
+	return int64(len(f.rows)), nil
+}
+func (f *fakeArchiveStore) Vacuum() error { return f.vacuumErr }
+
+func archiveRows() []asklog.ArchiveRow {
+	return []asklog.ArchiveRow{{ID: 1, ToolName: "Bash", Outcome: "approved", ToolInputJSON: `{"command":"ls"}`, CreatedAt: "2026-01-01T00:00:00Z"}}
+}
+
+func assertNoEmptyFiles(t *testing.T, dir string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		info, err := e.Info()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Size() == 0 {
+			t.Errorf("0-byte file left behind: %s", e.Name())
+		}
+	}
+}
+
+func TestExecuteArchive_Success(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "fx.json")
+	store := &fakeArchiveStore{rows: archiveRows()}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true, SamplePerBucket: 5}, "2026-06-01T00:00:00Z", io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(out)
+	if err != nil || len(b) == 0 {
+		t.Fatalf("fixtures missing or empty: %v", err)
+	}
+	if store.deleted != 1 {
+		t.Errorf("delete calls = %d, want 1", store.deleted)
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 1 {
+		t.Errorf("want only the fixtures file, got %d entries (temp file leaked?)", len(entries))
+	}
+}
+
+func TestExecuteArchive_LockedOnQuery(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "fx.json")
+	store := &fakeArchiveStore{queryErr: errors.New("database is locked (5) (SQLITE_BUSY)")}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "database is locked") {
+		t.Fatalf("want lock error naming the reason, got %v", err)
+	}
+	assertNoEmptyFiles(t, dir)
+	if _, statErr := os.Stat(out); !os.IsNotExist(statErr) {
+		t.Errorf("fixtures file must not exist after a failed query")
+	}
+}
+
+func TestExecuteArchive_FixturesWriteError_NoDeleteNoFile(t *testing.T) {
+	dir := t.TempDir()
+	// Parent directory does not exist: the write cannot start.
+	out := filepath.Join(dir, "missing-dir", "fx.json")
+	store := &fakeArchiveStore{rows: archiveRows()}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "write fixtures") {
+		t.Fatalf("want write-fixtures error, got %v", err)
+	}
+	if store.deleted != 0 {
+		t.Error("rows must not be deleted when the fixtures write fails")
+	}
+	assertNoEmptyFiles(t, dir)
+}
+
+func TestExecuteArchive_FixturesRenameError_RemovesTemp(t *testing.T) {
+	dir := t.TempDir()
+	// Final name is a non-empty directory: rename fails after the temp file
+	// was fully written; the temp file must be cleaned up.
+	out := filepath.Join(dir, "fx.json")
+	if err := os.MkdirAll(filepath.Join(out, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	store := &fakeArchiveStore{rows: archiveRows()}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	if store.deleted != 0 {
+		t.Error("rows must not be deleted when fixtures cannot be written")
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 1 {
+		t.Errorf("temp file leaked: %d entries", len(entries))
+	}
+}
+
+func TestExecuteArchive_InvalidJSONColumn_NamesRowAndWritesNothing(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "fx.json")
+	rows := archiveRows()
+	rows[0].ToolInputJSON = `{"command":"ls` // truncated
+	store := &fakeArchiveStore{rows: rows}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "row id=1") {
+		t.Fatalf("want error naming row id=1, got %v", err)
+	}
+	if store.deleted != 0 {
+		t.Error("rows must not be deleted")
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 0 {
+		t.Errorf("want empty dir, got %d entries", len(entries))
+	}
+}
+
+func TestExecuteArchive_DeleteError(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "fx.json")
+	store := &fakeArchiveStore{rows: archiveRows(), deleteErr: errors.New("database is locked")}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "delete rows") {
+		t.Fatalf("want delete error, got %v", err)
+	}
+	assertNoEmptyFiles(t, dir)
+}
+
+func TestExecuteArchive_VacuumError(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "fx.json")
+	store := &fakeArchiveStore{rows: archiveRows(), vacuumErr: errors.New("database or disk is full")}
+	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "VACUUM") {
+		t.Fatalf("want VACUUM error, got %v", err)
+	}
+	assertNoEmptyFiles(t, dir)
 }
