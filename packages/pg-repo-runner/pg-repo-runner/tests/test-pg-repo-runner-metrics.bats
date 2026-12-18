@@ -352,3 +352,16 @@ EOF
   [ "$status" -eq 0 ]
   point pg_repo_runner_last_run_exit 0 role=workspace-tips repo=
 }
+
+@test "a sync run alone emits the sync and surface state gauges for its repo, and no verdict gauges" {
+  PG_ROUTER_ITEM_ID="nix-alpha" run "${RUNNER[@]}" sync
+  [ "$status" -eq 0 ]
+  point pg_repo_runner_last_run_exit 0 role=sync repo=nix-alpha
+  point pg_repo_runner_sync_diverged 0 repo=nix-alpha
+  point pg_repo_runner_push_withheld 0 repo=nix-alpha
+  point pg_repo_runner_sync_ahead 0 repo=nix-alpha
+  point pg_repo_runner_sync_behind 0 repo=nix-alpha
+  point pg_repo_runner_surface_open 0 repo=nix-alpha kind=diverged
+  no_point pg_repo_runner_tips_ok
+  no_point pg_repo_runner_check_verdicts
+}

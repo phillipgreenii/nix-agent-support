@@ -1865,7 +1865,7 @@ rr_m_flush() {
 # rr_m_state_points REPO: the points derived from the state files of one repo:
 # check verdicts, sync record, surface Mementos.
 rr_m_state_points() {
-  local repo="$1" tip="${2:-}" v f kind open n val lab
+  local repo="$1" tip="${2:-}" v n val lab
   v="$(rr_verdicts_json "$repo" 2>/dev/null)" || v='[]'
   # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
   while IFS=$'\t' read -r n val lab; do
@@ -1908,6 +1908,13 @@ rr_m_state_points() {
        | ["skew", "defect", "unclassified", "environmental"][] as $c2
        | pt("check_latest_red_class"; (if $isred and $c2 == $cls then 1 else 0 end); "repo=\($r),class=\($c2)"))
   ' <<<"$v" 2>/dev/null)
+  rr_m_sync_points "$repo"
+}
+
+# rr_m_sync_points REPO: the sync-record and surface-Memento points of one repo. Emitted by
+# `tips` (through rr_m_state_points) and by every `sync` run, so they stay fresh without a tips run.
+rr_m_sync_points() {
+  local repo="$1" f kind open n val lab
   f="$RR_STATE_DIR/sync/$repo.json"
   if [[ -f $f ]]; then
     # shellcheck disable=SC2016  # jq program, not shell: $-names are jq variables
@@ -1953,6 +1960,8 @@ rr_m_run_emit() {
   [[ -n ${RR_CCPOOL_BIN:-} ]] || return 0
   now_e="$(rr_epoch)"
   lab="role=$role,repo=$repo"
+  # a sync run keeps the sync and surface gauges fresh when no tips run does (verify off)
+  if [[ $role == sync && -n $repo ]]; then rr_m_sync_points "$repo"; fi
   rr_m_add "${RR_M_PREFIX}_last_run_exit" "$rc" "$lab"
   rr_m_add "${RR_M_PREFIX}_last_run_timestamp_seconds" "$now_e" "$lab"
   rr_m_add "${RR_M_PREFIX}_last_run_duration_seconds" "$((now_e - t0))" "$lab"

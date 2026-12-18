@@ -586,6 +586,11 @@ fresh data, so the `pg-repo-runner-tip-unverified` and `pg-repo-runner-no-green`
 rules `pg-repo-runner-red-no-newer-tip` and `pg-repo-runner-check-timeouts` still read verdict gauges and stay: they
 stay quiet without verdicts and apply again on any machine that turns verify back on.
 
+The sync and surface state gauges (`pg_repo_runner_sync_ahead`, `_sync_behind`, `_sync_diverged`,
+`_push_withheld`, `_surface_open`) are emitted by BOTH `tips` and every `sync` run (for the repo it synced), so the
+`pg-repo-runner-diverged` and `pg-repo-runner-surface-stuck` rules stay live with verify off. The check-verdict
+gauges come from `tips` only.
+
 Emitted at the end of every role run (`verify`, `sync`, `build`) and of `workspace-tips`:
 
 | Metric                                      | Labels        | Meaning                                                                               |
