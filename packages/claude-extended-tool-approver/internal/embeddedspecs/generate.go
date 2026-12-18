@@ -228,7 +228,55 @@ func marshalSpec(spec specfmt.Spec) ([]byte, error) {
 	if err := enc.Encode(spec); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	return collapseScalarArrays(buf.Bytes()), nil
+}
+
+// prettierPrintWidth is the formatter's line width; the committed data files
+// are prettier-formatted, which keeps an array of scalars on one line when it
+// fits.
+const prettierPrintWidth = 80
+
+// collapseScalarArrays rewrites the encoder's one-element-per-line scalar
+// arrays the way the repo formatter (prettier) lays them out: on a single
+// line when the whole line fits in prettierPrintWidth. Without it a bare
+// genspecs run differs byte-for-byte from the committed (formatted) files and
+// every regeneration shows phantom churn. Arrays holding objects or arrays,
+// and scalar arrays too long to fit, are left expanded, as prettier does.
+func collapseScalarArrays(in []byte) []byte {
+	lines := strings.Split(string(in), "\n")
+	out := make([]string, 0, len(lines))
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
+		if !strings.HasSuffix(line, "[") {
+			out = append(out, line)
+			continue
+		}
+		var elems []string
+		j := i + 1
+		for ; j < len(lines); j++ {
+			t := strings.TrimSpace(lines[j])
+			if t == "]" || t == "]," {
+				break
+			}
+			if t == "" || strings.HasSuffix(t, "{") || strings.HasSuffix(t, "[") || strings.HasPrefix(t, "{") || strings.HasPrefix(t, "}") {
+				j = len(lines)
+				break
+			}
+			elems = append(elems, strings.TrimSuffix(t, ","))
+		}
+		if j >= len(lines) || len(elems) == 0 {
+			out = append(out, line)
+			continue
+		}
+		joined := line + strings.Join(elems, ", ") + strings.TrimSpace(lines[j])
+		if len(joined) > prettierPrintWidth {
+			out = append(out, line)
+			continue
+		}
+		out = append(out, joined)
+		i = j
+	}
+	return []byte(strings.Join(out, "\n"))
 }
 
 // WriteSpecs (re)writes dir with one indented JSON file per spec, removing
