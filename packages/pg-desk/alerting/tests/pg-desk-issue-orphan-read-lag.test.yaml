@@ -9,6 +9,9 @@
 # result is quiet; the absence semantics of the expression are pinned with promql_expr_test: with pg-desk up
 # and the series absent the expression is EMPTY, and with pg-desk down it answers 0 so pg-desk-liveness-down
 # speaks alone.
+# Gate: the rule opens only after 30m of dense self-scrape (the 30m window gate that sizes E of 30m), so every
+# case starts with 40m of up{job="prometheus"} and its other series start at minute 40; times in the case
+# comments are relative to that start.
 rule_files:
   - ../rules.yaml
 
@@ -19,18 +22,18 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="b",job="pg-desk"}
-        values: "_x10 600x121"
+        values: "_x79 _x10 600x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
-      - eval_time: 25m
+      - eval_time: 65m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts:
           - exp_annotations: &ann
@@ -48,13 +51,13 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk-legacy"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
     alert_rule_test:
-      - eval_time: 25m
+      - eval_time: 65m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts:
           - exp_annotations: *ann
@@ -67,16 +70,16 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x133"
+        values: "1x79 1x133"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
-        values: "_x10 0x21 1801x101"
+        values: "_x79 _x10 0x21 1801x101"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="b",job="pg-desk"}
-        values: "_x10 1800x121"
+        values: "_x79 _x10 1800x121"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 60m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts:
           - exp_annotations: *ann
@@ -89,11 +92,11 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x133"
+        values: "1x79 1x133"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
-        values: "_x10 2400x41 0x81"
+        values: "_x79 _x10 2400x41 0x81"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 60m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts:
           - exp_annotations: *ann
@@ -101,7 +104,7 @@ tests:
               rule_uid: pg-desk-issue-orphan-read-lag
               backend: a
               severity: warning
-      - eval_time: 45m
+      - eval_time: 85m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
 
@@ -109,13 +112,13 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="",job="pg-desk"}
-        values: "_x10 0x121"
+        values: "_x79 _x10 0x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
 
@@ -123,25 +126,27 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: unrelated_metric{job="other"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
 
   - name: the expression is empty (NoData) with pg-desk up and the series absent, and 0 with pg-desk down
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x91"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "1x30 _x30"
+        values: "_x39 1x30 _x30"
     promql_expr_test:
       - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
-        eval_time: 10m
+        eval_time: 50m
         exp_samples: []
       - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
-        eval_time: 50m
+        eval_time: 90m
         exp_samples:
           - labels: "{}"
             value: 0
@@ -153,23 +158,23 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x135"
+        values: "1x79 1x135"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
-        values: "_x10 0+30x121"
+        values: "_x79 _x10 0+30x121"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "_x10 0x9 0+30x72 2160x41"
+        values: "_x79 _x10 0x9 0+30x72 2160x41"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 85m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
     promql_expr_test:
       - expr: (max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))
-        eval_time: 40m
+        eval_time: 80m
         exp_samples:
           - labels: "{}"
             value: 0
@@ -179,16 +184,16 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x133"
+        values: "1x79 1x133"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="a",job="pg-desk"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "_x10 0+30x11 330x111"
+        values: "_x79 _x10 0+30x11 330x111"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 55m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
-      - eval_time: 60m
+      - eval_time: 100m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts:
           - exp_annotations: *ann
@@ -201,15 +206,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x19 _x60 1x139"
+        values: "1x79 1x19 _x60 1x139"
       - series: pg_desk_liveness{job="pg-desk"}
-        values: "_x20 1x199"
+        values: "_x79 _x20 1x199"
       - series: pg_desk_oldest_orphan_read_age_seconds{backend="b",job="pg-desk"}
-        values: "_x20 5000x199"
+        values: "_x79 _x20 5000x199"
     alert_rule_test:
-      - eval_time: 23m
+      - eval_time: 63m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []
-      - eval_time: 43m
+      - eval_time: 83m
         alertname: pg-desk-issue-orphan-read-lag
         exp_alerts: []

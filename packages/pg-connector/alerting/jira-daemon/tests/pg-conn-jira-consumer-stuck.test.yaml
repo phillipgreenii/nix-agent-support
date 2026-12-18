@@ -4,6 +4,9 @@
 #
 # Time model: one gauge sample per 30s scrape (the self-scrape gate needs 8 samples in 5m), labels consumer and query plus service_name and job.
 # A firing alert carries the `by` labels (consumer, query) plus severity.
+# Gate: the rule opens only after 30m of dense self-scrape (the 30m window gate that sizes E of 30m), so every
+# case starts with 40m of up{job="prometheus"} and its other series start at minute 40; times in the case
+# comments are relative to that start.
 rule_files:
   - ../rules.yaml
 
@@ -14,15 +17,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "1000x30 0x80"
+        values: "_x79 1000x30 0x80"
     alert_rule_test:
       # The self-scrape gate first holds at 3.5m (8 samples in 5m), so the alert is pending from there, not yet through `for`.
-      - eval_time: 4m
+      - eval_time: 44m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:
@@ -37,7 +40,7 @@ tests:
               query: team
               severity: warning
       # Acknowledged from 15.5m on.
-      - eval_time: 20m
+      - eval_time: 60m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
@@ -45,17 +48,17 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "900x120"
+        values: "_x79 900x120"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "899x120"
+        values: "_x79 899x120"
     promql_expr_test:
       - expr: count((max by (consumer, query) (pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer!~"pg-router-settle-.+"}) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 900)
-        eval_time: 30m
+        eval_time: 70m
         exp_samples: []
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 70m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
@@ -63,11 +66,11 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "901x120"
+        values: "_x79 901x120"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:
@@ -86,18 +89,18 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       # Over 900 at 0m..2m (3 samples), then acknowledged.
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "2000x6 0x120"
+        values: "_x79 2000x6 0x120"
     alert_rule_test:
-      - eval_time: 3m
+      - eval_time: 43m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 70m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
@@ -105,15 +108,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "3000x120"
+        values: "_x79 3000x120"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="mine",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "10x120"
+        values: "_x79 10x120"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="other",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "0x120"
+        values: "_x79 0x120"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:
@@ -137,14 +140,14 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "2000x240"
+        values: "_x79 2000x240"
     alert_rule_test:
-      - eval_time: 4m
+      - eval_time: 44m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:
@@ -163,16 +166,16 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "2000x240"
+        values: "_x79 2000x240"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1"}
-        values: "0x240"
+        values: "_x79 0x240"
     alert_rule_test:
-      - eval_time: 4m
+      - eval_time: 44m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:
@@ -191,17 +194,17 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19"
+        values: "1x79 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19 1 _x19"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "2000x240"
+        values: "_x79 2000x240"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 30m
+      - eval_time: 70m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
-      - eval_time: 60m
+      - eval_time: 100m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
@@ -209,22 +212,22 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "2000x240"
+        values: "_x79 2000x240"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1"}
-        values: "0+30x60 1800x180"
+        values: "_x79 0+30x60 1800x180"
     alert_rule_test:
-      - eval_time: 20m
-        alertname: pg-conn-jira-consumer-stuck
-        exp_alerts: []
-      - eval_time: 30m
-        alertname: pg-conn-jira-consumer-stuck
-        exp_alerts: []
-      - eval_time: 55m
+      - eval_time: 60m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
       - eval_time: 70m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 110m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:
@@ -243,22 +246,22 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "2000x60 0x180"
+        values: "_x79 2000x60 0x180"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1"}
-        values: "0+30x60 1800x180"
+        values: "_x79 0+30x60 1800x180"
     alert_rule_test:
-      - eval_time: 20m
-        alertname: pg-conn-jira-consumer-stuck
-        exp_alerts: []
-      - eval_time: 30m
-        alertname: pg-conn-jira-consumer-stuck
-        exp_alerts: []
-      - eval_time: 45m
-        alertname: pg-conn-jira-consumer-stuck
-        exp_alerts: []
       - eval_time: 60m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 85m
+        alertname: pg-conn-jira-consumer-stuck
+        exp_alerts: []
+      - eval_time: 100m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
@@ -266,11 +269,11 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_daemon_up{service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "1x120"
+        values: "_x79 1x120"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 70m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts: []
 
@@ -281,13 +284,13 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x240"
+        values: "1x79 1x240"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="pg-router-settle-team",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "90000x120"
+        values: "_x79 90000x120"
       - series: pg_connector_issue_jira_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-issue-jira-daemon",job="pg-connector-issue-jira-daemon"}
-        values: "3000x120"
+        values: "_x79 3000x120"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-conn-jira-consumer-stuck
         exp_alerts:
           - exp_annotations:

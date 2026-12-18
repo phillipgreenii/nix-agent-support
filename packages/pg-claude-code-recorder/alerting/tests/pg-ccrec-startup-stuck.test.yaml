@@ -23,7 +23,7 @@ tests:
       - eval_time: 33m
         alertname: pg-ccrec-startup-stuck
         exp_alerts:
-          - exp_annotations:
+          - exp_annotations: &ann
               title: "pg-claude-code-recorder start is stuck"
               summary: "pg-claude-code-recorder has been starting for over 30 minutes"
               description: "startup_elapsed_seconds is above 1800 s: the daemon opened its metrics listener at the start of a restart, so it is scraped (and pg-ccrec-daemon-down stays quiet) while it reads the journal, opens the index and runs the recoveries, and this start has not finished serving after 30 minutes. The gauge is 0 once the daemon serves. Read the recorder log for the last startup_phase_begin line without a matching startup_phase, then take a goroutine dump from the pprof socket (pprof.sock in the state directory)."
@@ -68,3 +68,33 @@ tests:
       - eval_time: 40m
         alertname: pg-ccrec-startup-stuck
         exp_alerts: []
+
+  # A host sleep inside a hung start leaves an 8m hole in the scrape. keep_firing_for of 15m bridges it, so the
+  # alert is the same one before and after the hole, not a resolve and a new episode.
+  - name: a hung start with an 8m scrape gap keeps firing across the gap
+    interval: 1m
+    input_series:
+      - series: pg_claude_code_recorder_startup_elapsed_seconds{job="pg-claude-code-recorder"}
+        values: "2000x40 _x8 2000x20"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-ccrec-startup-stuck
+              severity: warning
+      - eval_time: 44m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-ccrec-startup-stuck
+              severity: warning
+      - eval_time: 55m
+        alertname: pg-ccrec-startup-stuck
+        exp_alerts:
+          - exp_annotations: *ann
+            exp_labels:
+              rule_uid: pg-ccrec-startup-stuck
+              severity: warning

@@ -5,6 +5,9 @@
 #
 # Time model: 1m series. pg_desk_sources_stale at 1 for 10m fires; a router pause or issue-decider accrual
 # set in the last 10m drops it (every source is refreshed by a producer poll).
+# Gate: the rule opens only after 30m of dense self-scrape (the 30m window gate that sizes E of 30m), so every
+# case starts with 40m of up{job="prometheus"} and its other series start at minute 40; times in the case
+# comments are relative to that start.
 rule_files:
   - ../rules.yaml
 
@@ -15,14 +18,14 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 20m
+      - eval_time: 60m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: &ann
@@ -40,13 +43,13 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_router_resource_level{resource="router",job="pg-router"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
@@ -57,16 +60,16 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x135"
+        values: "1x79 1x135"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 0x15 1x107"
+        values: "_x79 _x10 0x15 1x107"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "_x10 0x9 0+30x72 2160x41"
+        values: "_x79 _x10 0x9 0+30x72 2160x41"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 50m
+      - eval_time: 90m
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
@@ -74,16 +77,16 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x133"
+        values: "1x79 1x133"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "_x10 0+30x11 330x111"
+        values: "_x79 _x10 0+30x11 330x111"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 55m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 60m
+      - eval_time: 100m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: *ann
@@ -98,11 +101,11 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x515"
+        values: "1x79 1x515"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 1x115 _x14 1x115 _x14 1x115 _x14 1x115"
+        values: "_x79 _x10 1x115 _x14 1x115 _x14 1x115 _x14 1x115"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 60m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: *ann
@@ -110,7 +113,7 @@ tests:
               rule_uid: pg-desk-sources-stale
               job: pg-desk
               severity: warning
-      - eval_time: 66m
+      - eval_time: 106m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: *ann
@@ -118,7 +121,7 @@ tests:
               rule_uid: pg-desk-sources-stale
               job: pg-desk
               severity: warning
-      - eval_time: 135m
+      - eval_time: 175m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: *ann
@@ -133,15 +136,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
-        values: "_x10 2000x121"
+        values: "_x79 _x10 2000x121"
       - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-sources-stale
         exp_alerts: []
 
@@ -149,15 +152,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 2x121"
+        values: "_x79 _x10 2x121"
       - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
-        values: "_x10 2000x121"
+        values: "_x79 _x10 2000x121"
       - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: *ann
@@ -170,15 +173,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_desk_source_age_seconds{job="pg-desk",source="pg-connector-issue-jira"}
-        values: "_x10 2000x121"
+        values: "_x79 _x10 2000x121"
       - series: pg_connector_issue_jira_auth_degraded{job="pg-connector",reason="token_rejected"}
-        values: "_x10 0x121"
+        values: "_x79 _x10 0x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-sources-stale
         exp_alerts:
           - exp_annotations: *ann
@@ -191,13 +194,13 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x19 _x60 1x139"
+        values: "1x79 1x19 _x60 1x139"
       - series: pg_desk_sources_stale{job="pg-desk"}
-        values: "_x20 2x199"
+        values: "_x79 _x20 2x199"
     alert_rule_test:
-      - eval_time: 23m
+      - eval_time: 63m
         alertname: pg-desk-sources-stale
         exp_alerts: []
-      - eval_time: 43m
+      - eval_time: 83m
         alertname: pg-desk-sources-stale
         exp_alerts: []

@@ -6,6 +6,9 @@
 # Time model: 1m series. The issue consumer `pg-router` lag above 500 for 30m fires; the lag grows
 # without any fault while the held issue poll does not run, so issue-decider requirement-blocked accrual
 # in the last 30m exempts it (the result is empty, which noDataState: OK maps to Normal).
+# Gate: the rule opens only after 60m of self-scrape (the 1h gate that a for of 30m needs), so every case
+# starts with 65m of up{job="prometheus"} and its other series start at minute 65; times in the case
+# comments are relative to that start.
 rule_files:
   - ../rules.yaml
 
@@ -15,13 +18,15 @@ tests:
   - name: a stuck consumer fires after 30m, not before
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x106"
       - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
-        values: "900x120"
+        values: "_x64 900x120"
     alert_rule_test:
-      - eval_time: 20m
+      - eval_time: 85m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts: []
-      - eval_time: 40m
+      - eval_time: 105m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts:
           - exp_annotations: &ann
@@ -29,7 +34,7 @@ tests:
               summary: "The focus role's issue.changed consumer is over 500 changes behind"
               description: "The lag of the pg-router issue change-log consumer (highest issue change sequence minus the consumer cursor) has exceeded 500 for over 30 minutes, so the focus decider is not keeping up with issue changes. The 500 threshold is provisional: the operator checkpoint sets the final budget from the measured decider cost. Exempt while the pg-router role issue-decider accrued requirement-blocked seconds in the last 30 minutes (the feed was not polled)."
               runbook_id: "pg-desk/focus-consumer-lag"
-              sleep_class: "persistent"
+              sleep_class: "staleness"
             exp_labels:
               rule_uid: pg-desk-focus-consumer-lag
               severity: warning
@@ -37,12 +42,14 @@ tests:
   - name: another consumer or another type is out of scope
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x106"
       - series: pg_desk_consumer_lag{type="issue",consumer="scratch",job="pg-desk"}
-        values: "900x120"
+        values: "_x64 900x120"
       - series: pg_desk_consumer_lag{type="pr",consumer="pg-router",job="pg-desk"}
-        values: "900x120"
+        values: "_x64 900x120"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 105m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts: []
 
@@ -52,30 +59,34 @@ tests:
   - name: a lag grown only while issue-decider is held does not fire
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x111"
       - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
-        values: "0+100x60"
+        values: "_x64 0+100x60"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "0x4 0+60x36 2160x20"
+        values: "_x64 0x4 0+60x36 2160x20"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 105m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 110m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts: []
 
   - name: a stuck consumer fires once the accrual window has passed
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x141"
       - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
-        values: "900x150"
+        values: "_x64 900x150"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "0+60x5 300x145"
+        values: "_x64 0+60x5 300x145"
     alert_rule_test:
-      - eval_time: 30m
+      - eval_time: 95m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts: []
-      - eval_time: 75m
+      - eval_time: 140m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts:
           - exp_annotations: *ann
@@ -86,27 +97,62 @@ tests:
   - name: a 10m scrape gap after the alert fires keeps it firing across the sleep (the keepFiringFor bridge)
     interval: 1m
     input_series:
+      - series: up{job="prometheus"}
+        values: "1x121"
       - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
-        values: "600x39 _x10 600x40"
+        values: "_x64 600x39 _x10 600x40"
     alert_rule_test:
-      - eval_time: 31m
+      - eval_time: 96m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts:
           - exp_annotations: *ann
             exp_labels:
               rule_uid: pg-desk-focus-consumer-lag
               severity: warning
-      - eval_time: 47m
+      - eval_time: 112m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts:
           - exp_annotations: *ann
             exp_labels:
               rule_uid: pg-desk-focus-consumer-lag
               severity: warning
-      - eval_time: 55m
+      - eval_time: 120m
         alertname: pg-desk-focus-consumer-lag
         exp_alerts:
           - exp_annotations: *ann
             exp_labels:
               rule_uid: pg-desk-focus-consumer-lag
               severity: warning
+
+  # A host sleep (the scrape of Prometheus itself is gone for 60m) with the lag high throughout: the 1h
+  # self-scrape gate is empty inside the gap and still closed just after it, so nothing fires.
+  - name: a 60m host sleep with the lag high throughout stays quiet inside the gap and just after it
+    interval: 1m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x70 _x60 1x30"
+      - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
+        values: "900x160"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: pg-desk-focus-consumer-lag
+        exp_alerts: []
+      - eval_time: 135m
+        alertname: pg-desk-focus-consumer-lag
+        exp_alerts: []
+
+  # While pg-router backs producer load off on purpose the issue poll is skipped and the lag grows, so
+  # a producer load backoff set in the last 10m exempts the rule.
+  - name: a lag grown while producer load backoff is set does not fire
+    interval: 1m
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x200"
+      - series: pg_desk_consumer_lag{type="issue",consumer="pg-router",job="pg-desk"}
+        values: "900x200"
+      - series: pg_router_producer_load_backoff{job="pg-router"}
+        values: "1x200"
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: pg-desk-focus-consumer-lag
+        exp_alerts: []

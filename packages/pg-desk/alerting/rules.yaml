@@ -56,7 +56,7 @@ groups:
           runbook_id: pg-desk/sync-stale
           sleep_class: staleness
       - alert: pg-desk-sources-stale
-        expr: '(((pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) >= 1'
+        expr: '(((pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (pg_router_resource_level{resource="router"} == 1) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) >= 1'
         for: 10m
         keep_firing_for: 15m
         labels:
@@ -82,7 +82,7 @@ groups:
           runbook_id: pg-desk/sweep-bound-violated
           sleep_class: persistent
       - alert: pg-desk-ingest-failed-old
-        expr: '(((max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 1800'
+        expr: '(((max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
         for: 10m
         labels:
           rule_uid: pg-desk-ingest-failed-old
@@ -118,7 +118,7 @@ groups:
           runbook_id: pg-desk/issue-unflagged-members
           sleep_class: staleness
       - alert: pg-desk-issue-orphan-read-lag
-        expr: '(((max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 1800'
+        expr: '(((max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
         for: 10m
         labels:
           rule_uid: pg-desk-issue-orphan-read-lag
@@ -130,7 +130,7 @@ groups:
           runbook_id: pg-desk/issue-orphan-read-lag
           sleep_class: staleness
       - alert: pg-desk-focus-pending-beads-age
-        expr: '((max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 1800'
+        expr: '((max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
         for: 10m
         labels:
           rule_uid: pg-desk-focus-pending-beads-age
@@ -220,7 +220,7 @@ groups:
           runbook_id: pg-desk/focus-rank-degraded
           sleep_class: persistent
       - alert: pg-desk-focus-consumer-lag
-        expr: '(max(pg_desk_consumer_lag{type="issue",consumer="pg-router"}) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) > 500'
+        expr: '((max(pg_desk_consumer_lag{type="issue",consumer="pg-router"}) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 500'
         for: 30m
         keep_firing_for: 15m
         labels:
@@ -231,7 +231,7 @@ groups:
           summary: "The focus role's issue.changed consumer is over 500 changes behind"
           description: "The lag of the pg-router issue change-log consumer (highest issue change sequence minus the consumer cursor) has exceeded 500 for over 30 minutes, so the focus decider is not keeping up with issue changes. The 500 threshold is provisional: the operator checkpoint sets the final budget from the measured decider cost. Exempt while the pg-router role issue-decider accrued requirement-blocked seconds in the last 30 minutes (the feed was not polled)."
           runbook_id: pg-desk/focus-consumer-lag
-          sleep_class: persistent
+          sleep_class: staleness
       - alert: pg-desk-pr-annotation-consumer-lag
         expr: '(max(pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane"}) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) > 50'
         for: 30m

@@ -6,6 +6,9 @@
 # Time model: 1m series. The oldest unminted focus row older than 1800s for 10m fires while the PR
 # lane is in apply mode; the decider reacts to change events that come from producer polls, so a
 # accrual of the issue-decider role in the last 30m exempts it.
+# Gate: the rule opens only after 30m of dense self-scrape (the 30m window gate that sizes E of 30m), so every
+# case starts with 40m of up{job="prometheus"} and its other series start at minute 40; times in the case
+# comments are relative to that start.
 rule_files:
   - ../rules.yaml
 
@@ -16,16 +19,16 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 50m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 25m
+      - eval_time: 65m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts:
           - exp_annotations: &ann
@@ -42,13 +45,13 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x131"
+        values: "1x79 1x131"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
       - series: pg_desk_pr_lane_mode{mode="plan",job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
     alert_rule_test:
-      - eval_time: 35m
+      - eval_time: 75m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
 
@@ -59,21 +62,21 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x135"
+        values: "1x79 1x135"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "_x10 0+30x121"
+        values: "_x79 _x10 0+30x121"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "_x10 0x9 0+30x72 2160x41"
+        values: "_x79 _x10 0x9 0+30x72 2160x41"
     alert_rule_test:
-      - eval_time: 40m
+      - eval_time: 80m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 50m
+      - eval_time: 90m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 65m
+      - eval_time: 105m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
 
@@ -81,18 +84,18 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x133"
+        values: "1x79 1x133"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "_x10 2400x121"
+        values: "_x79 _x10 2400x121"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "_x10 1x121"
+        values: "_x79 _x10 1x121"
       - series: pg_router_requirement_blocked_seconds_total{role="issue-decider",resource="cpu",sole="true",steps_below="1",job="pg-router"}
-        values: "_x10 0+30x11 330x111"
+        values: "_x79 _x10 0+30x11 330x111"
     alert_rule_test:
-      - eval_time: 15m
+      - eval_time: 55m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 60m
+      - eval_time: 100m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts:
           - exp_annotations: *ann
@@ -104,15 +107,15 @@ tests:
     interval: 30s
     input_series:
       - series: up{job="prometheus"}
-        values: "1x19 _x60 1x139"
+        values: "1x79 1x19 _x60 1x139"
       - series: pg_desk_pr_lane_mode{mode="apply",job="pg-desk"}
-        values: "_x20 1x199"
+        values: "_x79 _x20 1x199"
       - series: pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted",job="pg-desk"}
-        values: "_x20 5000x199"
+        values: "_x79 _x20 5000x199"
     alert_rule_test:
-      - eval_time: 23m
+      - eval_time: 63m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []
-      - eval_time: 43m
+      - eval_time: 83m
         alertname: pg-desk-focus-pending-beads-age
         exp_alerts: []

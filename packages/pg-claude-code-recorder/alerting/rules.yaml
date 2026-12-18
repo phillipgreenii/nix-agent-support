@@ -261,6 +261,7 @@ groups:
       - alert: pg-ccrec-startup-stuck
         expr: (max(pg_claude_code_recorder_startup_elapsed_seconds)) > 1800
         for: 1m
+        keep_firing_for: 15m
         labels:
           rule_uid: pg-ccrec-startup-stuck
           severity: warning
