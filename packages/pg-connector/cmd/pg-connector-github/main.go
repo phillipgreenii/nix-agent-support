@@ -64,6 +64,8 @@ const (
 	modeCI    = "ci"
 	// modeStatus is the operator-facing health report (internal/ops/status).
 	modeStatus = "status"
+	// modeConsumerRetire drops one consumer cursor from the store.
+	modeConsumerRetire = "consumer-retire"
 )
 
 func main() {
@@ -116,6 +118,7 @@ func parseArgs(args []string) (options, error) {
 
 const usage = `usage: pg-connector-github [--config <path>] <serve|pr|ci>
        pg-connector-github [--config <path>] status [--json]
+       pg-connector-github [--config <path>] consumer-retire <consumer> [--force] [--idle <dur>]
        pg-connector-github --version
 
 modes:
@@ -123,6 +126,8 @@ modes:
   pr      client mode, pr instance
   ci      client mode, ci instance
   status  the health report (exit 0 healthy, 5 degraded, 3 down); --json for the document
+  consumer-retire  drop one consumer cursor from the store; refuses a cursor polled within
+                   --idle (default 1h) unless --force
 
 --config <path> names the rendered config file; PG_CONNECTOR_GITHUB_CONFIG is
 used only when the flag is absent.
@@ -145,7 +150,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(s
 		return exitOK
 	}
 	switch o.mode {
-	case modeServe, modePR, modeCI, modeStatus:
+	case modeServe, modePR, modeCI, modeStatus, modeConsumerRetire:
 	case "":
 		fmt.Fprintf(stderr, "pg-connector-github: a mode is required\n\n%s", usage)
 		return exitUsage
@@ -172,6 +177,8 @@ func runMode(mode string, modeArgs []string, cfg *config.Config, stdin io.Reader
 		return runClient(client.CI(), cfg, stdin, stdout)
 	case modeStatus:
 		return runStatus(modeArgs, cfg, stdout, stderr)
+	case modeConsumerRetire:
+		return runConsumerRetire(modeArgs, cfg, stdout, stderr)
 	}
 	return runServe(cfg, modeArgs, stderr)
 }

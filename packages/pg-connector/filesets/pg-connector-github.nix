@@ -2,6 +2,7 @@
 # Regenerate with: packages/pg-connector/gen-filesets.sh (the pg-connector-filesets
 # pre-commit hook fails when this file is stale).
 [
+  "cmd/pg-connector-github/consumer_cmd.go"
   "cmd/pg-connector-github/internal/answer/apply.go"
   "cmd/pg-connector-github/internal/answer/provenance.go"
   "cmd/pg-connector-github/internal/api/pr.go"

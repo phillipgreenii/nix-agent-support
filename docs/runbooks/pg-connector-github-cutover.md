@@ -13,8 +13,10 @@ values and the apply).
 The deployment repository carries these edits together with the relock that brings in this
 repository's change:
 
-- The pg-router source registry has ONE PR source, `pr-changes`
-  (`pg-router-source-pg-connector changes pr --consumer pr-changes --retry-window <window>`), in place of
+- The pg-router source registry has ONE PR source, whose daemon consumer is
+  `pg-router-settle-pr-changes` (the deferred-ack settle consumer: the router acknowledges the
+  source after the handler accepts the rows; the consumer was named `pr-changes` before the source
+  moved to settle polling, see "Retire the old cursor" below), in place of
   the two old-backend sources. It is an UNSCOPED consumer: it names no query, so the daemon's feed
   delivers a row for every watched PR whatever query lists it. It passes the same `--retry-window` as
   the sources it replaces. The deployment declares no watched query beyond the ones the earlier
@@ -36,7 +38,7 @@ repository's change:
    deployment applies are in place), the backfill driver's plan pass has been reviewed, and the
    backfill driver is NOT running. A replay MUST NOT run while the driver runs.
 2. Apply the deployment (relock first, with the change of this repository and the edits of the
-   deployment together). The router now polls the single `pr-changes` source. Its first poll
+   deployment together). The router now polls the single PR source. Its first poll
    registers the consumer at the tail of the feed after every watched query has its baseline, so it
    answers nothing and sees none of the history (see "The cursor decision").
 3. Run the marking step: `pg-pr-backfill mark-watched`. It marks the PRs that have an open tracker
@@ -47,7 +49,7 @@ repository's change:
 4. Reset the new consumer with a replay, AFTER step 3 and only when the driver is not running:
 
    ```bash
-   pg-connector pr changes --consumer pr-changes --reset --output json
+   pg-connector pr changes --consumer pg-router-settle-pr-changes --reset --output json
    ```
 
    The answer lists every watched PR as `added`. Compare its set with the watched count of step 3.
@@ -56,7 +58,7 @@ repository's change:
    does not reach the router"): the backfill driver's passes bring every followed PR through the
    composed command whatever the router saw.
 
-5. Observe the live feed: the next poll of `pr-changes` answers only what changed since the replay;
+5. Observe the live feed: the next poll of the consumer answers only what changed since the replay;
    `pg-connector pr inspect <id>...` shows a PR as tracked or watched; the daemon's budget stays above
    the driver's floor (`graphql_remaining` gauge).
 6. The post-apply verification closes the cutover. Two verify beads, gated on the apply, carry the
@@ -70,7 +72,7 @@ repository's change:
 ## The cursor decision
 
 The old backend's cursor is a position in its own ledger. It cannot carry into the daemon's sequence
-numbers, so the cutover does not carry it: the new consumer `pr-changes` is a fresh consumer, reset
+numbers, so the cutover does not carry it: the new consumer `pg-router-settle-pr-changes` is a fresh consumer, reset
 with a replay after the marking step.
 
 - A consumer's first poll starts at the tail of the feed, taken only after every configured watched
@@ -92,6 +94,24 @@ Both properties are shown against the real daemon, client, umbrella and adapter 
 case (a replay before the marking step lacks the directly marked PR; a poll before the baselines
 creates no consumer row).
 
+## Retire the old cursor when a consumer is renamed
+
+A consumer's cursor lives in the daemon's store until the consumer polls again or the daemon prunes
+it after `consumer_stale_after` (7 days). Renaming a consumer (as when the PR source moved from
+`pr-changes` to the settle consumer `pg-router-settle-pr-changes`) leaves the old cursor behind with
+nobody acknowledging it, so its oldest-unacked age grows and `pg-conn-github-consumer-stuck` fires for
+up to the stale window. In the same apply that renames the consumer, retire the old cursor, with
+the daemon running, through the store's own API (never by editing the SQLite file):
+
+```bash
+pg-connector-github consumer-retire <old-consumer-name>
+```
+
+Success prints `retired consumer "<name>" ...` and exits 0. The verb refuses (exit 11) a cursor
+polled within the last hour, which means something still reads it: stop that reader first, or pass
+`--force` knowingly (the next poll of a dropped live consumer restarts at the feed tail). An unknown
+name exits 4.
+
 ## The replay does not reach the router
 
 Decision (2026-10-27): the router does NOT need to see the cutover replay on `pr.changed`, and
@@ -99,7 +119,7 @@ Decision (2026-10-27): the router does NOT need to see the cutover replay on `pr
 
 - The replay cannot reach the router by that route. The reset is run by the operator and its answer
   and acknowledgement belong to that call; the reset moves the consumer to the tail of the feed, so
-  the router's next poll of `pr-changes` answers only what changed after it. The adapter is polled
+  the router's next poll of the consumer answers only what changed after it. The adapter is polled
   by the router on a schedule, so a `--reset` in the registry stanza would replay every watched PR on
   every poll, and a hand-run adapter call prints to the operator, not to the queue.
 - Every PR the replay lists is also reached by the backfill driver, which does the same work through
@@ -123,7 +143,7 @@ cutover needs the router to see a replay, inject it with the router's own operat
 Rolling back is a deployment edit plus an apply, not a runtime toggle. In this order:
 
 1. Put the registry back to the two old-backend sources (`pr-mine` and `pr-team`) in place of
-   `pr-changes`, and set the backfill driver's `rate_source` back to `old-backend-log`.
+   the single PR source, and set the backfill driver's `rate_source` back to `old-backend-log`.
 2. Restore `--fresh` on the PR gather read (a revert of the single change in
    `packages/pg-desk/internal/gather/gather.go`), in the SAME relock and apply as step 1. Only the
    `pr` read changes: the `issue` reads and the head check keep `--fresh` in both directions.
