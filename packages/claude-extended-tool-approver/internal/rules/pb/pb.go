@@ -42,6 +42,8 @@
 //	gate check                  --dry-run --json
 //	gate attach-verified-child  --impl V --title V --gate V --actor V --reason V --json
 //	                            --body-file V --acceptance V
+//	claims reclaim-dormant      --actor V --dir V --sessions-dir V --projects-dir V --threshold V
+//	                            --dry-run --json
 //	unstick prepare|batch|marker|report  (flags as in the schema)
 //	unstick withdraw-orphans    --workdir V --actor V --root V
 //	convert-stops prepare       --workdir V --dir V --batch-size V
@@ -167,6 +169,10 @@ var leaves = map[string]spec{
 		"--impl": true, "--title": true, "--gate": true, "--actor": true,
 		"--reason": true, "--json": false, "--body-file": true, "--acceptance": true,
 	},
+	"claims reclaim-dormant": {
+		"--actor": true, "--dir": true, "--sessions-dir": true, "--projects-dir": true,
+		"--threshold": true, "--dry-run": false, "--json": false,
+	},
 	"unstick prepare": {
 		"--full": false, "--id-prefix": true, "--json": false,
 		"--label": true, "--root": true, "--workdir": true,
@@ -192,6 +198,7 @@ var tokenOnly = map[string]bool{
 	"drain container-hit": true, "drain claim-next": true, "drain reclaim": true,
 	"drain verify-landed": true, "drain brief": true, "drain stamp-check": true,
 	"drain stamp-refuse": true, "drain land-status": true,
+	"claims reclaim-dormant": true,
 }
 
 // readyArgGlued matches the glued narrowing form --ready-arg=--label=x: only
@@ -206,7 +213,7 @@ var freeText = map[string]bool{
 	"gate attach-verified-child --reason":     true,
 }
 
-var groups = map[string]bool{"drain": true, "gate": true, "unstick": true, "convert-stops": true}
+var groups = map[string]bool{"claims": true, "drain": true, "gate": true, "unstick": true, "convert-stops": true}
 
 func isHelp(a string) bool { return a == "-h" || a == "--help" }
 

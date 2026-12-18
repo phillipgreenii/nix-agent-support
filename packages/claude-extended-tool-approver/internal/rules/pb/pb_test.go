@@ -92,6 +92,8 @@ func TestSurface(t *testing.T) {
 		{"pb gate attach-verified-child --impl X --acceptance \"- a;b\" --actor ID", false},
 		{"pb gate attach-verified-child --impl X --body-file -x", false},
 		{"pb unstick prepare --workdir /tmp/w", true},
+		{"pb claims reclaim-dormant --actor drain-1 --dir /ws --threshold 6h --dry-run", true},
+		{"pb claims reclaim-dormant --actor drain-1 --force", false},
 		{"pb unstick withdraw-orphans --workdir /tmp/w --actor drain-1 --root /ws", true},
 		{"pb unstick withdraw-orphans --workdir /tmp/w", true},
 		{"pb unstick withdraw-orphans --force", false},

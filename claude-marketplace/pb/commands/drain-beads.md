@@ -28,6 +28,9 @@ session, before any other `bd` command. A `resume-bead` line means you already o
 did not finish: invoke `pb:drain-one` (if not yet loaded) and apply it to that bead with the
 container probe settled, so it finishes or files requests per STUCK before you claim new work.
 
+At the top of every claim cycle run `pb claims reclaim-dormant --actor "ID"` (ONE bare command;
+frees dead, idle `-drain`/`-unblock` claims only).
+
 ## Label vocabulary (escalated and human labels — DO NOT REGRESS)
 
 The claim and goal-check queries exclude six labels: `escalated`, `attention`, `human-focus`,

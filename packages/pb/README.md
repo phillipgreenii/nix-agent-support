@@ -378,6 +378,30 @@ run without `--probe` carry no `fold=` pair.
 | `4`  | Bead not found.                                                       |
 | `11` | `not-mine`: status is not `in_progress` or assignee is not `--actor`. |
 
+## `pb claims reclaim-dormant`
+
+Releases the `in_progress` claims of loop sessions that are gone. Only an assignee shaped
+`<session-uuid>-drain` or `<session-uuid>-unblock` (what `pb actor` prints) is considered; a
+person, a pg-router pool actor such as `pgii-pool__drain-pg2`, and `-unstick` or `-handoff`
+actors are never touched.
+
+```
+pb claims reclaim-dormant --actor <actor> [--dir <abs-path>] [--threshold 6h] [--dry-run] [--json]
+                          [--sessions-dir <path>] [--projects-dir <path>]
+```
+
+Per claim: a `~/.claude/sessions/*.json` record whose `sessionId` is the uuid and whose `pid` runs
+with a start time equal to the record's `procStart` means LIVE and the claim is skipped (a reused
+pid counts as dead). With no live process, a transcript `~/.claude/projects/*/<uuid>.jsonl`
+modified within `--threshold` (default 6h) means FRESH and the claim is skipped. Otherwise one
+`bd comment` ("session <uuid> has no live process; transcript idle since <t>; dormant, may resume")
+and ONE `bd update --status open --assignee ""` guarded by `--if-assignee`; labels, priority,
+worktree and branch are untouched. A missing transcript counts as idle.
+
+Output: one `<outcome> bead=<id> session=<uuid> assignee=<actor>` line per considered claim
+(`released`, `would-release`, `skipped-live`, `skipped-fresh`, `skipped-changed`) and a final
+`summary` line. Exit `0` ok, `1` bd or IO failure, `2` usage.
+
 ## `pb drain renew`
 
 Renews the bead's pg-gwm lease at a step boundary (`pg-gwm renew --name drain/<bead>`). Safe to

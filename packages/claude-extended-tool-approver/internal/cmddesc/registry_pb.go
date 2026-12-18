@@ -306,6 +306,15 @@ var pbSchema = CommandSchema{
 		"actor":         pbActor(),
 		"unstick":       pbUnstick(),
 		"convert-stops": pbConvertStops(),
+		"claims": pbGroup("claims", map[string]CommandSchema{
+			// reclaim-dormant releases the claims of dormant -drain/-unblock sessions;
+			// flags from the source-built `pb claims reclaim-dormant --help` (packages/pb).
+			"reclaim-dormant": pbLeaf("claims reclaim-dormant", map[string]FlagSpec{
+				"--actor": literal1, "--dir": literal1, "--sessions-dir": literal1,
+				"--projects-dir": literal1, "--threshold": literal1,
+				"--dry-run": inert, "--json": inert,
+			}),
+		}),
 		"drain": pbGroup("drain", map[string]CommandSchema{
 			"isolate": pbLeaf("drain isolate", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1, "--json": inert,

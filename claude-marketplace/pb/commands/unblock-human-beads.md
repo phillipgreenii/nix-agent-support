@@ -50,6 +50,10 @@ drain resume would recover THIS command's in-progress `human` beads and drive th
 ordinary work — defeating the `human` guard. Refer to your id below as ID, and pass it as
 `--actor "ID"` on every `bd` claim/unclaim/comment/close/defer.
 
+At the start of every claim cycle run `pb claims reclaim-dormant --actor "ID"` as ONE bare
+command: it releases the claims of dead `-drain` and `-unblock` sessions idle for 6 hours (a live
+process or a fresher transcript keeps the claim) and touches no other assignee.
+
 ## Label vocabulary (the person queue)
 
 This command's queues are the person queue of the bead label vocabulary

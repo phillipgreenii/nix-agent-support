@@ -16,4 +16,4 @@ At least one claimed bead (open, in progress or hooked, with an assignee) in a d
 
 ## Resolution
 
-Release the claim: `bd update <id> --status open --assignee "" --append-notes "dormant since <t>, may resume"`. Nothing releases a claim automatically. The alert clears when the claim is released or the bead is updated.
+Release the claim: `bd update <id> --status open --assignee "" --append-notes "dormant since <t>, may resume"`. A claim held by a `<session-uuid>-drain` or `<session-uuid>-unblock` actor is released automatically by `pb claims reclaim-dormant` (run at the start of each `/pb:drain-beads` and `/pb:unblock-human-beads` claim cycle and in `/pb:unstick-beads`) once the session has no live process and its transcript has been idle for 6 hours; it leaves every other assignee alone, so a claim held by a person or a pool actor still needs the manual release above, and the alert fires until a loop runs. The alert clears when the claim is released or the bead is updated.

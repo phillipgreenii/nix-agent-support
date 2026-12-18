@@ -222,6 +222,11 @@ and every open bead with a non-empty `assignee`. `pb` only LISTS them (no heartb
 data: the subagent runs `bd show <id>` when it needs those). Proving a claimer dead
 and releasing the claim stays here, by judgement.
 
+- If PERMISSIONS allow releasing dead claims, first run
+  `pb claims reclaim-dormant --actor ACTOR --dir ROOT` as ONE bare command: it releases every
+  `<uuid>-drain` and `<uuid>-unblock` claim whose session has no live process and an idle
+  transcript (6 hours), and writes the comment itself. The subagent below then handles only the
+  remaining candidates (other assignee shapes).
 - If PERMISSIONS do not allow releasing dead claims, list the candidates in the report and do
   nothing else.
 - Otherwise dispatch ONE `general-purpose` subagent at the start. It counts toward the
