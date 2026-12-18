@@ -33,6 +33,10 @@ var files embed.FS
 // Repo is the one configured repository of the corpus.
 const Repo = "acme/widgets"
 
+// AutoCloseLogin is the timeout-cleanup account the corpus configuration names
+// in auto_close_bot_rules for Repo.
+const AutoCloseLogin = "example-cleanup"
+
 // UpdateEnv is the environment variable that rewrites goldens (the module's
 // existing golden-refresh switch).
 const UpdateEnv = "PG_DESK_UPDATE_GOLDEN"
@@ -139,6 +143,7 @@ func Config() *config.Config {
 		TeamMembers:       []string{"teammate", "teammate-b"},
 		ApproverAllowlist: []string{"review-bot"},
 		Repos:             []config.RepoConfig{{Remote: Repo}},
+		AutoCloseBotRules: []config.AutoCloseBotRule{{Login: AutoCloseLogin, Repos: []string{Repo}}},
 	}
 }
 

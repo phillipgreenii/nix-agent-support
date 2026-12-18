@@ -46,6 +46,38 @@ pr:acme/widgets#312: not listed
   not raised:         pr.own-ci-failing: ci rollup state is none
   not raised:         pr.own-needs-action: the only cause is CI
   not raised:         pr.review-requested: an own pr
+== pr:acme/widgets#380
+pr:acme/widgets#380: not listed
+  not raised:         issue.due-soon: not an issue
+  not raised:         issue.overdue: not an issue
+  not raised:         issue.stale-in-progress: not an issue
+  not raised:         pr.own-ci-failing: pr is not open
+  not raised:         pr.own-needs-action: pr is waiting on none
+  not raised:         pr.review-requested: an own pr
+== pr:acme/widgets#382
+pr:acme/widgets#382: not listed
+  not raised:         issue.due-soon: not an issue
+  not raised:         issue.overdue: not an issue
+  not raised:         issue.stale-in-progress: not an issue
+  not raised:         pr.own-ci-failing: pr is not open
+  not raised:         pr.own-needs-action: pr is waiting on none
+  not raised:         pr.review-requested: an own pr
+== pr:acme/widgets#381
+pr:acme/widgets#381: not listed
+  not raised:         issue.due-soon: not an issue
+  not raised:         issue.overdue: not an issue
+  not raised:         issue.stale-in-progress: not an issue
+  not raised:         pr.own-ci-failing: pr is not open
+  not raised:         pr.own-needs-action: pr is waiting on none
+  not raised:         pr.review-requested: an own pr
+== pr:acme/widgets#383
+pr:acme/widgets#383: not listed
+  not raised:         issue.due-soon: not an issue
+  not raised:         issue.overdue: not an issue
+  not raised:         issue.stale-in-progress: not an issue
+  not raised:         pr.own-ci-failing: pr is not open
+  not raised:         pr.own-needs-action: pr is waiting on none
+  not raised:         pr.review-requested: an own pr
 == pr:acme/widgets#350
 pr:acme/widgets#350: not listed
   not raised:         issue.due-soon: not an issue

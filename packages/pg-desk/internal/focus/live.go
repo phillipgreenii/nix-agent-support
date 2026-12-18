@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/classify"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/closekind"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
 )
 
@@ -168,6 +170,9 @@ func BuildLive(in Inputs, keys []Key, fresh Ranking, opt LiveOptions) Live {
 		if stored && (ef.merged || classify.SourceTerminal(k.Type, json.RawMessage(e.Facts), in.Now, 0)) {
 			f.Finished = true
 			f.Outcome = outcomeOf(k.Type, ef)
+			if k.Type == entityTypePR {
+				f.Outcome = prCloseOutcome(f.Outcome, e.Facts, in.Config)
+			}
 		}
 		f.Due, f.Priority = ef.dueDate, ef.priority
 		if len(f.Due) > 10 {
@@ -237,6 +242,29 @@ func BuildLive(in Inputs, keys []Key, fresh Ranking, opt LiveOptions) Live {
 		}
 	}
 	return live
+}
+
+// prCloseOutcome extends the "closed" outcome of a finished PR that a
+// configured timeout-cleanup account closed ("auto-closed by <login>,
+// restorable"), so an agent reading the plan does not take the close for an
+// operator decision. Every other outcome (merged, operator, unknown closer) is
+// returned unchanged. It classifies through closekind.Of, the one classifier,
+// and changes no finished or terminal decision.
+func prCloseOutcome(outcome, facts string, cfg *config.Config) string {
+	if cfg == nil || outcome != "closed" {
+		return outcome
+	}
+	var f struct {
+		PRShow json.RawMessage `json:"pr_show"`
+	}
+	if json.Unmarshal([]byte(facts), &f) != nil {
+		return outcome
+	}
+	ci := closekind.Of(f.PRShow, cfg.AutoCloseBotRules)
+	if ci.Kind != closekind.KindAutoTimeout {
+		return outcome
+	}
+	return outcome + ", auto-closed by " + ci.By + ", restorable"
 }
 
 // outcomeOf names how a finished source finished.

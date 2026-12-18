@@ -124,6 +124,22 @@ func generated() map[string]obj {
 	}), obj{"stack_parents": []obj{{"id": Repo + "#329", "branch": "parent", "base": "main", "state": "open", "mergeable": "CONFLICTING", "merge_state_status": "DIRTY"}}}))
 	set("pr-state-closed", facts(with(own(340, nil), "state", "closed"), nil))
 	set("pr-state-merged", facts(with(with(team(341, nil), "state", "merged"), "merged", true), nil))
+	// How a PR closed (close_kind): the timeout-cleanup account named in the
+	// corpus configuration, another closer, a merge that the cleanup account's
+	// login also appears on, and a close with no recorded closer.
+	closed := func(n int, state string, merged bool, by string) obj {
+		return facts(own(n, func(p obj) {
+			p["state"], p["merged"] = state, merged
+			p["closed_at"], p["closed_event_id"] = "2026-09-15T09:00:00Z", "CE_"+itoa(n)
+			if by != "" {
+				p["closed_by"] = by
+			}
+		}), nil)
+	}
+	set("pr-closed-auto-timeout", closed(380, "closed", false, AutoCloseLogin))
+	set("pr-closed-operator", closed(381, "closed", false, mate))
+	set("pr-closed-merged", closed(382, "merged", true, AutoCloseLogin))
+	set("pr-closed-unknown", closed(383, "closed", false, ""))
 	set("pr-degraded-gather", facts(own(350, nil), obj{"degraded": "ci list failed"}))
 	set("pr-degraded-truncated", facts(own(351, func(p obj) {
 		p["connections"] = obj{"threads": obj{"truncated": true}, "comments": obj{"truncated": false}, "reviews": obj{"truncated": false}}
