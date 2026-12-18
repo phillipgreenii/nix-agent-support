@@ -172,6 +172,9 @@ func verbClasses() map[string]verbClass {
 	m["issue backfill-backend"] = safe()
 	// The verbs `version` reads nothing from the store at all.
 	m["version"] = safe()
+	// config validate reads one file and no store; /dev/null is rejected by
+	// the loader as an invalid config, not with a schema error.
+	m["config validate"] = safe("/dev/null")
 	// The writing matter verbs: each opens the store as every writing verb
 	// does and writes in one matter transaction. On the fixture store, which
 	// holds no matter, create writes matter 1 and the others exit 4 for a

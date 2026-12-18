@@ -131,6 +131,21 @@ let
     suppressed_kind = cfg.focus.suppressedKind;
   };
 
+  # The rendered config.yaml, validated at build time: the pg-desk binary this
+  # module ships loads the file with its own configuration loader
+  # (`pg-desk config validate`, which reads no store, state directory or
+  # network), so a config the loader rejects fails the home-manager or darwin
+  # build with the loader's message instead of crash-looping the daemon after
+  # the apply. Every option rendered opaquely (informationalBotRules,
+  # autoCloseBotRules, verdictGenerations, checkInterpreters, areaLabels, ...)
+  # is covered, because the check is the loader itself, not a copy of its rules.
+  validatedConfigFile =
+    pkgs.runCommand "pg-desk-config.yaml" { nativeBuildInputs = [ cfg.package ]; }
+      ''
+        HOME="$TMPDIR" pg-desk config validate ${cfg.unvalidatedConfigFile} >&2
+        cp ${cfg.unvalidatedConfigFile} "$out"
+      '';
+
   # The only attention.ordering.ties value pg-desk's config loader accepts
   # (besides unset). MUST equal AttentionTiesDefault in
   # packages/pg-desk/internal/config/config.go; test-pg-desk-module greps that
@@ -255,6 +270,17 @@ in
     enable = lib.mkEnableOption "pg-desk (operator triage desk for PR/issue work surfaced through pg-connector)";
     package = lib.mkPackageOption pkgs "pg-desk" { };
 
+    unvalidatedConfigFile = lib.mkOption {
+      type = lib.types.path;
+      readOnly = true;
+      internal = true;
+      description = ''
+        The rendered config.yaml before the build-time `pg-desk config validate`
+        step. The deployed file is its validated copy; this one exists so a test
+        can run the validator on a config it expects the loader to reject.
+      '';
+    };
+
     # self_login/team_members [Binding decisions]: NOT freshly-defined
     # options carrying their own default — plain pass-throughs. Identity
     # and team membership are "written once in nix and rendered into every
@@ -348,7 +374,8 @@ in
     # convention for the same reason.
     # informational_bot_rules renders opaquely too: each entry is
     # { login, kind, state?, match = [ ... ]; } in pg-desk's own shape, validated
-    # by pg-desk's config loader (an invalid rule fails `config check`).
+    # by pg-desk's config loader (an invalid rule fails the build: see
+    # validatedConfigFile, which runs `pg-desk config validate` on the rendered file).
     informationalBotRules = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       default = [ ];
@@ -360,7 +387,8 @@ in
 
     # auto_close_bot_rules renders opaquely too: each entry is
     # { login; repos = [ "owner/name" ... ]; } in pg-desk's own shape, validated
-    # by pg-desk's config loader (an invalid rule fails `config check`).
+    # by pg-desk's config loader (an invalid rule fails the build: see
+    # validatedConfigFile, which runs `pg-desk config validate` on the rendered file).
     autoCloseBotRules = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       default = [ ];
@@ -1022,8 +1050,10 @@ in
       }
     ];
 
-    xdg.configFile."pg-desk/config.yaml".source =
+    phillipgreenii.programs.pg-desk.unvalidatedConfigFile =
       (pkgs.formats.yaml { }).generate "pg-desk-config.yaml"
         renderedConfig;
+
+    xdg.configFile."pg-desk/config.yaml".source = validatedConfigFile;
   };
 }

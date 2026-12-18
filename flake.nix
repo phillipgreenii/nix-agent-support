@@ -16002,6 +16002,22 @@
                     in
                     !(builtins.tryEval rendered).success;
 
+                  # A config the pg-desk loader rejects: an auto-close rule naming a
+                  # singular `repo` where the loader reads a `repos` list. The option is
+                  # opaquely typed, so evaluation accepts it; only the build-time
+                  # `pg-desk config validate` step catches it.
+                  hmInvalidRule = evalHM {
+                    enable = true;
+                    selfLogin = "phillipgreenii";
+                    repos = [ { remote = "phillipgreenii/example-repo"; } ];
+                    autoCloseBotRules = [
+                      {
+                        login = "example-bot";
+                        repo = "phillipgreenii/example-repo";
+                      }
+                    ];
+                  };
+
                   hmAreaLabels = evalHM {
                     enable = true;
                     selfLogin = "phillipgreenii";
@@ -16149,6 +16165,25 @@
                 assert maxPerPollZeroRejected { hydration.maxPerPoll = 0; };
                 assert prLaneModeRejected "aplly";
                 pkgs.runCommand "test-pg-desk-module-ok" { nativeBuildInputs = [ pkgs.pg-decider ]; } ''
+                  # Build-time config validation: the deployed file is the validated copy of
+                  # the rendered one, a valid config validates (this derivation building
+                  # the deployed file proves it), and a config the loader rejects fails the
+                  # validator with the loader's message. The validator is the same
+                  # `pg-desk config validate` step the module runs; it is hermetic (no
+                  # store, state directory or network), so it runs in this sandbox.
+                  cmp ${
+                    hmEnabled.xdg.configFile."pg-desk/config.yaml".source
+                  } ${hmEnabled.phillipgreenii.programs.pg-desk.unvalidatedConfigFile}
+                  validate_out="$(mktemp)"
+                  if HOME="$TMPDIR" ${pkgs.pg-desk}/bin/pg-desk config validate ${hmInvalidRule.phillipgreenii.programs.pg-desk.unvalidatedConfigFile} >"$validate_out" 2>&1; then
+                    echo "invalid config was accepted by pg-desk config validate" >&2
+                    exit 1
+                  fi
+                  grep -q 'auto_close_bot_rules\[0\]: repos must name at least one repository' "$validate_out" || {
+                    cat "$validate_out" >&2
+                    exit 1
+                  }
+
                   # area_labels absent by default, rendered when set (field defaults to title).
                   ! grep -q area_labels ${hmEnabled.xdg.configFile."pg-desk/config.yaml".source}
                   f=${hmAreaLabels.xdg.configFile."pg-desk/config.yaml".source}

@@ -61,6 +61,7 @@ func init() {
 	// The matter group registers directly, not as a typed entity group:
 	// nothing gathers a matter, so it has none of the typed verbs.
 	rootCmd.AddCommand(newMatterCmd())
+	rootCmd.AddCommand(newConfigCmd())
 }
 
 func main() {

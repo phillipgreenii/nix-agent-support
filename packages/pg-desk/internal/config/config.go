@@ -1202,10 +1202,38 @@ func LoadFile(path string) (*Config, error) {
 		return nil, fmt.Errorf("config: parse %s: %w", expanded, err)
 	}
 	cfg.Path = expanded
-	if err := finalize(cfg); err != nil {
+	if err := finalize(cfg, true); err != nil {
 		return nil, fmt.Errorf("config: validate %s: %w", expanded, err)
 	}
 	return cfg, nil
+}
+
+// ValidateFile runs the loader's whole parse and validation on the file at
+// path, exactly as LoadFile does, except that it does not look at the
+// machine: a configured beads_dir is not required to exist. It is the
+// build-time check of a rendered config.yaml, which must be hermetic (no
+// checkout, store or network), so a rejection is a property of the file alone.
+func ValidateFile(path string) error {
+	if path == "" {
+		return errors.New("config: empty path")
+	}
+	expanded, err := expandHome(path)
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(expanded)
+	if err != nil {
+		return fmt.Errorf("config: read %s: %w", expanded, err)
+	}
+	cfg, err := parse(data)
+	if err != nil {
+		return fmt.Errorf("config: parse %s: %w", expanded, err)
+	}
+	cfg.Path = expanded
+	if err := finalize(cfg, false); err != nil {
+		return fmt.Errorf("config: validate %s: %w", expanded, err)
+	}
+	return nil
 }
 
 // envSource is the minimal interface Load needs to look up env + home dir.
@@ -1273,7 +1301,7 @@ func parse(data []byte) (*Config, error) {
 // single-repo skeleton needs enforced now. Richer validation (matching
 // the retired PR tool's `config validate` report shape) is this docket's own later
 // concern, not this packet's.
-func finalize(cfg *Config) error {
+func finalize(cfg *Config, checkBeadsDir bool) error {
 	if cfg == nil {
 		return errors.New("nil config")
 	}
@@ -1300,8 +1328,10 @@ func finalize(cfg *Config) error {
 				return fmt.Errorf("repos[%d].beads_dir: %w", i, err)
 			}
 			cfg.Repos[i].BeadsDir = expanded
-			if err := validateBeadsDir(cfg.Repos[i].Remote, expanded); err != nil {
-				return err
+			if checkBeadsDir {
+				if err := validateBeadsDir(cfg.Repos[i].Remote, expanded); err != nil {
+					return err
+				}
 			}
 		}
 	}

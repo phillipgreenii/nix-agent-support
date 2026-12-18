@@ -3,6 +3,7 @@
 # regenerate with PG_DESK_UPDATE_SAFE_VERBS=1 nice -n 10 go test ./cmd/pg-desk -run TestVerbExhaustiveness
 attention explain
 attention list
+config validate
 doctor
 feedback list
 feedback set
