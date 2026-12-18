@@ -471,7 +471,24 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     (expired when the tree is dirty; `INV-CCH-14`), with its anchor branch deleted only when no
     worktree holds it and it has no commit the canonical clone's HEAD lacks. A session without a
     lease id on its row is torn down the old way.
-  - **`starting`, `ready` or `working`**: enforce the role's time budget, measured from the
+  - **`starting`, `ready` or `working`, and not live** (its process is gone, for instance after a host
+    reboot): a **dead orphan**. Nothing is left to wait out, so it MUST be reclaimed at once,
+    whatever its state and wherever it stands against the time budget, and MUST NOT be budget-stopped:
+    no budget-stop record, no escalation and no budget comment is written to its bead, because the
+    loss was not the bead's size. The role's completion rule applies to the bead as for an `idle`
+    orphan, with one stricter guard: a role that claims its beads releases the claim, with a comment
+    naming the session, only when the bead is still in progress, held by the role's actor, by an
+    actor carrying the orphan's own Claude session id, or by any other actor the dispatcher can
+    attribute to the orphan, AND no other open, live session works the same bead (a newer session
+    of the same role may hold that claim now); a bead that is open or closed is not written, and a
+    role that never claims its bead writes nothing. The
+    quiet window does not apply, because a dead session writes nothing more. A bead that is closed, or
+    does not exist (the tracker reports it not found), is not written at all, and the session is still
+    closed; any other failure to read the bead leaves the orphan for the next dispatch. Then the
+    session MUST be closed without purging, its worktree lease ended as above (never while another
+    live session shares the checkout), and an `orphan_reclaimed` event recorded. A `starting`,
+    `ready` or `working` orphan that is still live follows the next rule, unchanged.
+  - **`starting`, `ready` or `working`, and live**: enforce the role's time budget, measured from the
     session's recorded launch time. Over budget, the handler MUST apply the same hard stop a
     supervised session gets (`INV-CCH-11`) and then end the worktree lease as above; under budget
     it MUST leave the session alone and MUST renew its worktree lease for the working lease TTL,

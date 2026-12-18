@@ -108,7 +108,7 @@ treatment of its own named boundaries (its `INTF-BRIDGE` — example only, not a
   While a dispatch runs, this module writes a supervision lease into the session's metadata
   (`INV-CCH-18`), never as a `ccpool` label. Before checking capacity, a dispatch also reconciles
   its own role's orphaned sessions in that role's pool: a session whose lease has expired is
-  reclaimed or, if still working and over its time budget, hard-stopped (`INV-CCH-18`).
+  reclaimed (at once when its process is gone) or, if still live and working over its time budget, hard-stopped (`INV-CCH-18`).
   A dispatch of a role with worktree isolation also holds a shared per-bead worktree lock for its
   whole run. The janitor (`INV-CCH-41`), not the dispatch, reconciles closed-bead sessions, the default pool's stale
   sessions and the lock directory (`INV-CCH-14`, `INV-CCH-24`). A dispatch reconciles closed-bead

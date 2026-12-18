@@ -35,7 +35,9 @@ import (
 //     the bead (unclaim it iff it is still claimed by this role's actor), then
 //     close the session (non-purge, reason handler) and remove its worktree
 //     under the dispatch-time cleanup's guards.
-//   - starting/ready/working: enforce the TIME budget from the recorded launch
+//   - starting/ready/working and NOT live (the process is gone): a dead orphan,
+//     reclaimed at once with no budget stop (reclaimDeadOrphan).
+//   - starting/ready/working and live: enforce the TIME budget from the recorded launch
 //     time; over budget, run the same hard stop as watchdog/terminal.go, then
 //     remove the worktree under the same guards. Under budget (or a role with
 //     no time budget): leave it alone.
@@ -202,6 +204,10 @@ func reconcileOneOrphan(ctx context.Context, role roles.Role, deps executor.Deps
 	case ccpool.StateIdle, ccpool.StateErrored:
 		return reclaimIdleOrphan(ctx, role, deps, env, s, fresh)
 	case ccpool.StateStarting, ccpool.StateReady, ccpool.StateWorking:
+		if !s.Live {
+			// The process is gone (a host reboot): nothing is left to wait out.
+			return reclaimDeadOrphan(ctx, role, deps, env, s, fresh)
+		}
 		out := stopActiveOrphan(ctx, role, deps, env, s)
 		if out == orphanLeftAlone && gwmLeased(s) {
 			// Left running with no handler to renew for it: keep its worktree lease
@@ -313,6 +319,79 @@ func reclaimIdleOrphan(ctx context.Context, role roles.Role, deps executor.Deps,
 		"role", role.Name, "state", string(s.State), "lease_until", s.Meta[ccpool.MetaKeyLeaseUntil], "unclaimed", unclaimed)
 	emitOrphan(ctx, env, deps, "info", orphanEventReclaimed, "orphaned session reclaimed after handler loss", f)
 	return orphanReclaimed
+}
+
+// reclaimDeadOrphan reclaims a starting/ready/working orphan whose process is
+// gone (ccpool row live=false), at once and whatever its time budget: it never
+// budget-stops, escalates or comments a budget on the bead. The bead is released
+// under the idle branch's guards plus one more: never while another open, live
+// session works the same bead (a newer session of the role may hold the claim).
+// A closed or nonexistent bead is not written, and the row is still closed; any
+// other failure to read the bead leaves the orphan for the next pass.
+func reclaimDeadOrphan(ctx context.Context, role roles.Role, deps executor.Deps, env orphanEnv, s ccpool.Session, sessions []ccpool.Session) orphanOutcome {
+	cc := role.CCPool
+	beadID := s.Meta[ccpool.MetaKeyBead]
+	unclaimed := false
+	if beadID != "" && (claimsBead(cc.Completion) || cc.Completion == roles.CloseOrTriage) {
+		iss, err := beads.ShowObj(ctx, deps.BD, beadID)
+		switch {
+		case err != nil && beads.IsNotFound(err):
+			slog.Info("orphan reconcile: dead orphan's bead does not exist; closing the row, writing nothing",
+				"session", s.ExternalID, "bead", beadID)
+		case err != nil:
+			slog.Warn("orphan reconcile: bead lookup failed; leaving the dead orphan for the next dispatch",
+				"session", s.ExternalID, "bead", beadID, "err", err)
+			return orphanLeftAlone
+		case iss.Status == "closed":
+			slog.Info("orphan reconcile: dead orphan's bead is already closed; closing the row, writing nothing",
+				"session", s.ExternalID, "bead", beadID)
+		case cc.Completion == roles.CloseOrTriage:
+			executor.SettleTriageOrphan(ctx, deps, role, beadID, s.ExternalID)
+		case !otherLiveSessionWorks(beadID, s, sessions) &&
+			(beads.HeldBySession(iss, cc.Actor, s.ClaudeSessionID) || heldByDispatchedSession(iss, beadID, s, sessions)):
+			_ = beads.Comment(ctx, deps.BD, beadID, fmt.Sprintf(
+				"orphaned session %s reclaimed after its process was lost (lease expired %s)", s.ExternalID, s.Meta[ccpool.MetaKeyLeaseUntil],
+			))
+			if err := beads.UnclaimObserved(ctx, deps.BD, iss); err != nil {
+				slog.Warn("orphan reconcile: unclaim failed; leaving the dead orphan for the next dispatch",
+					"session", s.ExternalID, "bead", beadID, "err", err)
+				return orphanLeftAlone
+			}
+			unclaimed = true
+		}
+	}
+	if err := deps.CC.SetMeta(ctx, s.ExternalID, ccpool.MetaKeyOrphanReclaimed, ccpool.FormatMetaTime(orphanNow(deps))); err != nil {
+		slog.Warn("orphan reconcile: could not mark the row reclaimed", "session", s.ExternalID, "err", err)
+	}
+	if err := deps.CC.Close(ctx, s.ExternalID, false); err != nil {
+		slog.Warn("orphan reconcile: close failed; leaving the dead orphan for the next dispatch",
+			"session", s.ExternalID, "bead", beadID, "err", err)
+		return orphanLeftAlone
+	}
+	after, err := deps.CC.List(ctx)
+	if err != nil {
+		after = nil
+	}
+	removeOrphanWorktree(ctx, role, deps, env, s, after)
+
+	f := orphanFields(role, s)
+	f["unclaimed"] = unclaimed
+	f["dead"] = true
+	slog.Info("orphan reconcile: dead orphaned session reclaimed", "session", s.ExternalID, "bead", beadID,
+		"role", role.Name, "state", string(s.State), "unclaimed", unclaimed)
+	emitOrphan(ctx, env, deps, "info", orphanEventReclaimed, "dead orphaned session reclaimed", f)
+	return orphanReclaimed
+}
+
+// otherLiveSessionWorks reports whether an open, live session other than s
+// works beadID.
+func otherLiveSessionWorks(beadID string, s ccpool.Session, sessions []ccpool.Session) bool {
+	for _, o := range sessions {
+		if o.ExternalID != s.ExternalID && o.CloseReason == "" && o.Live && o.Meta[ccpool.MetaKeyBead] == beadID {
+			return true
+		}
+	}
+	return false
 }
 
 // heldByDispatchedSession reports whether iss is an in_progress claim the

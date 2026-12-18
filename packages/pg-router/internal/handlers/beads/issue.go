@@ -111,6 +111,14 @@ func ShowObj(ctx context.Context, r Runner, id string) (Issue, error) {
 	return decodeOne([]byte(out))
 }
 
+// IsNotFound reports whether err is bd's answer that the issue does not exist
+// ("Issue <id> not found", exit status non-zero), as opposed to a failure to
+// reach or run bd, which says nothing about whether the bead exists.
+func IsNotFound(err error) bool {
+	var ee *ExitError
+	return errors.As(err, &ee) && ee.Code != 0 && strings.Contains(strings.ToLower(ee.Stderr), "not found")
+}
+
 // Ready runs `bd ready <args...> --json --limit 0` and returns the issues.
 // bd wraps the result in a `{"data":[...]}` envelope (see unwrapData); a null /
 // empty / unparseable payload yields an empty slice.
