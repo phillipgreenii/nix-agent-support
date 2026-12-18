@@ -77,6 +77,15 @@
                       },
                       "label": {
                         "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "note_by": {
+                        "type": "string"
+                      },
+                      "note_at": {
+                        "type": "string"
                       }
                     }
                   }
@@ -103,6 +112,15 @@
                             "type": "string"
                           }
                         }
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "note_by": {
+                        "type": "string"
+                      },
+                      "note_at": {
+                        "type": "string"
                       }
                     }
                   }

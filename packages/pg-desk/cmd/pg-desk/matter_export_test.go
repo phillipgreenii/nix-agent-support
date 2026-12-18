@@ -135,6 +135,7 @@ func TestExportStable(t *testing.T) {
 	f := newMatterFixture(t)
 	f.seedVerbMatters()
 	f.seedMatter(10, mfacts("Tenth matter"))
+	f.seedMatter(11, notedFacts("Noted matter"))
 	dir := t.TempDir()
 	a := f.exportTo(filepath.Join(dir, "a.jsonl"))
 	b := f.exportTo(filepath.Join(dir, "b.jsonl"))
@@ -146,8 +147,8 @@ func TestExportStable(t *testing.T) {
 		t.Errorf("export to stdout: exit %d, stderr %q, equal to the file %v", code, errOut, stdout == string(a))
 	}
 	lines := strings.Split(strings.TrimSuffix(string(a), "\n"), "\n")
-	if lines[0] != header(10) {
-		t.Errorf("header = %s, want %s", lines[0], header(10))
+	if lines[0] != header(11) {
+		t.Errorf("header = %s, want %s", lines[0], header(11))
 	}
 	var ids []int64
 	for _, l := range lines[1:] {
@@ -157,8 +158,8 @@ func TestExportStable(t *testing.T) {
 		}
 		ids = append(ids, ml.ID)
 	}
-	if fmt.Sprint(ids) != "[1 2 3 10]" {
-		t.Errorf("ids = %v, want [1 2 3 10] (numeric order, closed included)", ids)
+	if fmt.Sprint(ids) != "[1 2 3 10 11]" {
+		t.Errorf("ids = %v, want [1 2 3 10 11](numeric order, closed included)", ids)
 	}
 	assertTextGolden(t, "matter_export.golden.jsonl", string(a))
 	contract, err := os.ReadFile("../../pkg/deskapi/testdata/golden/matter-export_v1.jsonl")
@@ -981,5 +982,113 @@ func TestExportReadOnlyDirectoryWithWAL(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(aside); len(entries) != len(beforeEntries) {
 		t.Errorf("the read-only directory changed: %v, before %v", entries, beforeEntries)
+	}
+}
+
+// notedFacts is a valid open matter whose pr link and external ref carry a
+// note.
+func notedFacts(title string) matter.Facts {
+	f := mfacts(title, includesLinks("pr:acme/api#123")...)
+	f.Links[0].Note = matter.Note{Text: "the fix", By: "example-actor", At: "2026-12-02T10:00:00Z"}
+	f.ExternalRefs = []matter.ExternalRef{{
+		URL: "https://example.com/design", Label: "design",
+		Note: matter.Note{Text: "read first", By: "example-actor", At: "2026-12-02T10:00:00Z"},
+	}}
+	return f
+}
+
+// INV-MATTER-80, INV-MATTER-81: notes ride inside the exported links and
+// refs: export, import into a fresh store and export again is byte-identical;
+// a matter with no notes exports with no note key; a file written before notes
+// existed still imports.
+func TestMatterExportImportNotes(t *testing.T) {
+	old := newMatterFixture(t)
+	old.seedVerbMatters()
+	old.seedMatter(11, notedFacts("Noted matter"))
+	data := old.exportTo(filepath.Join(t.TempDir(), "m.jsonl"))
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	for _, l := range lines[1:] {
+		hasNote := strings.Contains(l, `"note`)
+		if isNoted := strings.HasPrefix(l, `{"id":11,`); hasNote != isNoted {
+			t.Errorf("note key present = %v on %s", hasNote, l)
+		}
+	}
+	for _, key := range []string{`"note":"the fix"`, `"note_by":"example-actor"`, `"note_at":"2026-12-02T10:00:00Z"`, `"note":"read first"`} {
+		if !strings.Contains(string(data), key) {
+			t.Errorf("export lacks %s:\n%s", key, data)
+		}
+	}
+
+	nw := newMatterFixture(t)
+	if ans, errOut, code := nw.importText(string(data)); code != 0 {
+		t.Fatalf("import: exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+	again := nw.exportTo(filepath.Join(t.TempDir(), "again.jsonl"))
+	if string(again) != string(data) {
+		t.Errorf("re-export differs:\n%s\nwant\n%s", again, data)
+	}
+	if got := nw.facts(11); got.Links[0].Text != "the fix" || got.ExternalRefs[0].Text != "read first" {
+		t.Errorf("imported notes lost: %+v", got)
+	}
+
+	legacy := `{"id":1,"version":1,"facts":{"matter":{"title":"Before notes","description":"","status":"open","tags":[],"external_refs":[{"url":"https://example.com/d","label":"d"}],"links":[{"relation":"includes","target":{"type":"pr","id":"acme/api#123"}}],"created_at":"2026-12-01T10:00:00Z","created_by":"example-actor"}}}`
+	older := newMatterFixture(t)
+	if ans, errOut, code := older.importText(jsonl(header(1), legacy)); code != 0 || ans.Outcome != deskapi.ImportImported {
+		t.Fatalf("a file without notes: exit %d, %+v, stderr %q", code, ans, errOut)
+	}
+}
+
+// INV-MATTER-65, INV-MATTER-82: an import line whose note is over-long, starts
+// with ~, lacks note_by, or has a note_at that is not RFC 3339 is refused with
+// code 2 naming links or external_refs, and nothing is written.
+func TestMatterImportRefusesBadNotes(t *testing.T) {
+	good := matter.Note{Text: "the fix", By: "example-actor", At: "2026-12-02T10:00:00Z"}
+	withLink := func(n matter.Note) matter.Facts {
+		f := mfacts("x", includesLinks("pr:acme/api#123")...)
+		f.Links[0].Note = n
+		return f
+	}
+	withRef := func(n matter.Note) matter.Facts {
+		f := mfacts("x")
+		f.ExternalRefs = []matter.ExternalRef{{URL: "https://example.com/d", Label: "d", Note: n}}
+		return f
+	}
+	long := good
+	long.Text = strings.Repeat("x", matter.MaxNoteRunes+1)
+	tilde := good
+	tilde.Text = "~hidden"
+	noBy := good
+	noBy.By = ""
+	badAt := good
+	badAt.At = "yesterday"
+	cases := []struct {
+		name  string
+		facts matter.Facts
+		field string
+	}{
+		{"link over-long", withLink(long), "links"},
+		{"link tilde", withLink(tilde), "links"},
+		{"link without note_by", withLink(noBy), "links"},
+		{"link bad note_at", withLink(badAt), "links"},
+		{"ref over-long", withRef(long), "external_refs"},
+		{"ref tilde", withRef(tilde), "external_refs"},
+		{"ref without note_by", withRef(noBy), "external_refs"},
+		{"ref bad note_at", withRef(badAt), "external_refs"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newMatterFixture(t)
+			before := f.snapshot()
+			ans, errOut, code := f.importText(jsonl(header(1), mline(t, 1, 1, tc.facts)))
+			if code != 2 || ans.Outcome != deskapi.ImportFailed || len(ans.Problems) != 1 || ans.Problems[0].Code != 2 {
+				t.Fatalf("exit %d, %+v, stderr %q; want one problem with code 2", code, ans, errOut)
+			}
+			if msg := ans.Problems[0].Msg; !strings.Contains(msg, tc.field) {
+				t.Errorf("problem %q does not name %s", msg, tc.field)
+			}
+			if after := f.snapshot(); after != before {
+				t.Errorf("a failed import wrote:\n%s\nwant\n%s", after, before)
+			}
+		})
 	}
 }

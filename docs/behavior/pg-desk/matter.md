@@ -251,7 +251,8 @@ Extensions:
 `INV-MATTER-60`, `INV-MATTER-61`, `INV-MATTER-62`, `INV-MATTER-63`, `INV-MATTER-64`,
 `INV-MATTER-65`, `INV-MATTER-66`, `INV-MATTER-67`, `INV-MATTER-68`, `INV-MATTER-69`,
 `INV-MATTER-70`, `INV-MATTER-72`, `INV-MATTER-74`, `INV-MATTER-75`, `INV-MATTER-76`,
-`INV-MATTER-77`, `INV-MATTER-78`, `INV-MATTER-79`. _Includes:_ none.
+`INV-MATTER-77`, `INV-MATTER-78`, `INV-MATTER-79`, `INV-MATTER-80`, `INV-MATTER-81`,
+`INV-MATTER-82`. _Includes:_ none.
 
 1. A matter holds `pr:123` and no note. Its facts carry no note field, byte for byte as before
    notes existed (`INV-MATTER-4`, `INV-MATTER-64`).
@@ -272,6 +273,9 @@ Extensions:
 8. Starting from the item instead, the agent runs `pr show 123`: the link to matter 17 carries that
    matter's `note` with `note_source` `matter`; a matter whose link has no note, or that holds the PR
    only through its own `source` metadata, shows neither field (`INV-MATTER-26`, `INV-MATTER-79`).
+9. The operator exports the matters and imports the file into a new store: every note comes back,
+   and a second export is byte-identical to the first; a matter without notes exports as it did
+   before notes existed (`INV-MATTER-80`, `INV-MATTER-81`).
 
 Extensions:
 
@@ -291,6 +295,9 @@ Extensions:
 - 2d. The agent writes `add 17 https://github.com/acme/api/pull/123 --clear-note` or notes
   `issue:abc-9` where the store holds `ABC-9`: every spelling reaches the one stored link
   (`INV-MATTER-74`).
+- 9a. A hand-edited import line has a note that is too long, starts with `~`, has no `note_by` or has
+  a `note_at` that is not a time: the import fails with `2` naming `links` or `external_refs` and
+  writes nothing (`INV-MATTER-82`).
 - 2e. The target is a bead that points at the matter through its `source` metadata: the call writes
   the matter's own link, so the note has a link to sit on (`INV-MATTER-72`).
 
@@ -1184,6 +1191,14 @@ and tags replace annotations for matters. Run bare, `pg-desk matter` prints its 
   parent, children and related matters on one joined line while none of them has a note line, else
   each on a line of its own with later entries of a label aligned under the first; and MUST print
   today's output byte for byte for a matter with no note and no fallback text.
+- **INV-MATTER-80.** <!-- uuid: 5b2e9c71-d4a8-4f36-a1e7-93c06b8d2f15 --> `export` MUST carry each link's and ref's `note`, `note_by` and
+  `note_at` inside its entry, and exporting a store, importing the file into a fresh store and
+  exporting again MUST give byte-identical files with every note kept.
+- **INV-MATTER-81.** <!-- uuid: c8f30a6d-1e59-4b72-8d04-7a2b6e9f1c38 --> A matter with no note MUST export with no note key, byte for byte as
+  before notes existed, and `import` MUST accept a file written before notes existed.
+- **INV-MATTER-82.** <!-- uuid: 07d6b4e9-a3c2-45f1-9e8b-2c5a1d7f6034 --> `import` MUST refuse with `2`, naming `links` or `external_refs`, a line whose
+  note is over 120 runes, starts with `~`, lacks `note_by` or has a `note_at` that is not an RFC 3339
+  time, and MUST write nothing (`INV-MATTER-48`).
 
 ## `status` and `doctor`
 
