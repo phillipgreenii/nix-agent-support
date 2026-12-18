@@ -14,7 +14,7 @@ const orphanReadLagUID = "pg-desk-issue-orphan-read-lag"
 
 // wantOrphanReadLagExpr MUST equal the expr of rule pg-desk-issue-orphan-read-lag
 // (the approach of watched_source_observed_test.go).
-var wantOrphanReadLagExpr = gated5(`(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (` + orphanHoldRecent + `)) or (vector(0) and on() (` + orphanHoldRecent + `))` + outcomeGuard)
+var wantOrphanReadLagExpr = gated30(`(max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (` + orphanHoldRecent + `)` + loadBackoff + `) or (vector(0) and on() (` + orphanHoldRecent + `))` + outcomeGuard)
 
 // orphanHoldRecent is true while the issue-decider role accrued
 // requirement-blocked seconds at any point in the last 30 minutes (its
