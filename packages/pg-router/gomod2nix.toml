@@ -53,6 +53,8 @@ cachePackages = [
   'github.com/phillipgreenii/x/jsonllogger/jsonlloggertest',
   'github.com/phillipgreenii/x/lifecycle',
   'github.com/phillipgreenii/x/otelsetup',
+  'github.com/phillipgreenii/x/otelsetup/otellog',
+  'github.com/phillipgreenii/x/otelsetup/otelprom',
   'github.com/phillipgreenii/x/otelsetup/spool',
   'github.com/phillipgreenii/x/pprofserver',
   'github.com/phillipgreenii/x/scrapesnap',
@@ -80,7 +82,6 @@ cachePackages = [
   'go.opentelemetry.io/otel/attribute',
   'go.opentelemetry.io/otel/baggage',
   'go.opentelemetry.io/otel/codes',
-  'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc',
   'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp',
   'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp',
   'go.opentelemetry.io/otel/exporters/otlp/otlptrace',
@@ -102,7 +103,6 @@ cachePackages = [
   'go.opentelemetry.io/otel/sdk/metric/metricdata',
   'go.opentelemetry.io/otel/sdk/resource',
   'go.opentelemetry.io/otel/sdk/trace',
-  'go.opentelemetry.io/otel/semconv/v1.26.0',
   'go.opentelemetry.io/otel/semconv/v1.37.0',
   'go.opentelemetry.io/otel/semconv/v1.40.0',
   'go.opentelemetry.io/otel/semconv/v1.43.0',
@@ -134,7 +134,6 @@ cachePackages = [
   'golang.org/x/text/unicode/bidi',
   'golang.org/x/text/unicode/norm',
   'google.golang.org/genproto/googleapis/api/httpbody',
-  'google.golang.org/genproto/googleapis/rpc/errdetails',
   'google.golang.org/genproto/googleapis/rpc/status',
   'google.golang.org/grpc',
   'google.golang.org/grpc/attributes',
@@ -357,8 +356,8 @@ cachePackages = [
     hash = 'sha256-67f5PY1iAwKwnX7EeNkNoLlh01FAqXILXwxeScsCvNc='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261206033024-764ea2d53d1e'
-    hash = 'sha256-wntoZQFMT7F9jY58eLhjZVVHGoEKEaLEbrfIjZ+aGKM='
+    version = 'v0.0.0-20261218160902-858380c30465'
+    hash = 'sha256-uxrficKIKCV8Sd7CGvBEof1luhoAp+l4nSczrBI1mDM='
 
   [mod.'github.com/prometheus/client_golang']
     version = 'v1.24.1'
@@ -419,10 +418,6 @@ cachePackages = [
   [mod.'go.opentelemetry.io/otel']
     version = 'v1.48.0'
     hash = 'sha256-XubZAHzCVRp9eaS0iPqhKfKvspscOOL83HW4OrjU3sQ='
-
-  [mod.'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc']
-    version = 'v0.22.0'
-    hash = 'sha256-isk5CF2STZo1Vj4u+IE2bTb6zBE6K9V9T5YU0g0MKN4='
 
   [mod.'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp']
     version = 'v0.22.0'
