@@ -736,16 +736,16 @@ retry later ...` and `log_unwritable: ...`. Retrying is safe because delivery is
 
 ### Logs
 
-`internal/telemetry` (`Init`/`NewSlogHandler`/`Fanout`) is a deliberate small
-duplication of the sibling PR-management package's own OTLP-log shape — an
-`internal/` package cannot be imported across that package's module boundary, so
-the proven pattern is copied rather than shared, LOG half only (pg-router emits no
-spans). `main()` calls `telemetry.Init(ctx, "pg-router", version)` unconditionally
-for every subcommand (a no-op when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset — the common
-case for a one-shot operator invocation); `run`/`run-until-idle`'s shared `prepareRun`
-then fans the default `slog` logger out to both stderr (unchanged) and the OTLP
-bridge, so every `WARN`/`ERROR` operational line reaches Loki as
-`{service_name="pg-router"}` once the daemon's OTLP endpoint is configured.
+`main()` builds the OTLP log bridge with `otellog.New` from the sibling `x` module
+(`otelsetup/otellog`) unconditionally for every subcommand, reading
+`OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_SERVICE_NAME` (default `pg-router`; a
+`service.name` entry in `OTEL_RESOURCE_ATTRIBUTES` is the fallback) into its explicit
+`Config`. It exports over OTLP/HTTP only, installs no global `LoggerProvider`, and is a
+no-op when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset (the common case for a one-shot
+operator invocation); `run`/`run-until-idle`'s shared `prepareRun` then fans the default
+`slog` logger out to both stderr (unchanged) and the bridge's handler, so every
+`WARN`/`ERROR` operational line reaches Loki as `{service_name="pg-router"}` once the
+daemon's OTLP endpoint is configured.
 
 The budget watchdog ALSO writes a structured per-run event stream as JSONL (one JSON
 object per line) conforming to the phillipgreenii JSONL logging standard: every

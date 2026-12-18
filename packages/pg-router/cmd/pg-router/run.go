@@ -23,7 +23,6 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/orchestrator"
 	"github.com/phillipgreenii/pg-router/internal/roles"
 
-	"github.com/phillipgreenii/pg-router/internal/telemetry"
 	"github.com/phillipgreenii/pg-router/internal/textsafe"
 )
 
@@ -316,7 +315,7 @@ func prepareRun(ctx context.Context, sel runSelectors) (preparedRun, int) {
 	// never touch slog.Default()) — mirrored here rather than rediscovered.
 	slog.SetDefault(slog.New(jsonllogger.Fanout(
 		slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}),
-		telemetry.NewSlogHandler(),
+		logBridge,
 	)))
 
 	step := startupStepTimer(slog.Default(), slowStartupStep)

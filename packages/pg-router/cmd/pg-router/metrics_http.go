@@ -8,15 +8,12 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	otelprometheus "go.opentelemetry.io/otel/exporters/prometheus"
+	"github.com/phillipgreenii/x/otelsetup/otelprom"
 	"go.opentelemetry.io/otel/metric"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 )
 
 // startMetricsServer builds an OTel MeterProvider backed by
-// go.opentelemetry.io/otel/exporters/prometheus (design decision D2:
+// x/otelsetup/otelprom, a pull reader over go.opentelemetry.io/otel/exporters/prometheus (design decision D2:
 // pg-router's metric catalog — internal/metrics/metrics.go — is already
 // OTel-API-native, so bridging it through OTel's own Prometheus exporter is
 // the natural fit, rather than hand-rolling client_golang instruments the
@@ -42,12 +39,15 @@ import (
 // "127.0.0.1:0" and read back the actually-bound ephemeral port. Production
 // callers pass nil.
 func startMetricsServer(addr string, onListen func(net.Listener)) (metric.MeterProvider, func(context.Context) error, error) {
-	reg := prometheus.NewRegistry()
-	exporter, err := otelprometheus.New(otelprometheus.WithRegisterer(reg))
+	// WithInstrumentBuckets keeps the millisecond and second boundaries
+	// internal/metrics declares per histogram instead of the library's
+	// default second-based ones, so the _bucket series and le labels are
+	// unchanged.
+	prom, err := otelprom.New(otelprom.WithInstrumentBuckets())
 	if err != nil {
 		return nil, nil, fmt.Errorf("construct otel prometheus exporter: %w", err)
 	}
-	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(exporter))
+	mp := prom.MeterProvider
 
 	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
 	if err != nil {
@@ -58,7 +58,7 @@ func startMetricsServer(addr string, onListen func(net.Listener)) (metric.MeterP
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
+	mux.Handle("/metrics", prom.Handler)
 	srv := &http.Server{Handler: mux} //nolint:gosec // addr is operator-supplied (--metrics-addr), never network-untrusted input
 
 	go func() {

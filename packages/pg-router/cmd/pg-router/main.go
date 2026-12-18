@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-
-	"github.com/phillipgreenii/pg-router/internal/telemetry"
 )
 
 var version = "dev"
@@ -15,7 +13,7 @@ func main() {
 }
 
 // run holds everything main() used to do directly, so that
-// telemetry.Init's shutdown (below) is guaranteed to flush before the
+// the log bridge's shutdown (below) is guaranteed to flush before the
 // process exits. A deferred call in main() itself would never run: every
 // branch below ends by returning an exit code that main() feeds straight
 // to os.Exit, and os.Exit bypasses deferred functions outright — so the
@@ -28,8 +26,9 @@ func run() int {
 	// OTEL_EXPORTER_OTLP_ENDPOINT installs a no-op LoggerProvider (the
 	// common case for a one-shot operator invocation with no OTLP env set),
 	// and a bad endpoint logs one stderr warning and continues.
-	shutdown, _ := telemetry.Init(context.Background(), "pg-router", version)
-	defer func() { _ = shutdown(context.Background()) }()
+	logs := newLogBridge(context.Background(), version)
+	logBridge = logs.Handler
+	defer func() { _ = logs.Shutdown(context.Background()) }()
 
 	r := route(os.Args)
 	switch r.kind {
