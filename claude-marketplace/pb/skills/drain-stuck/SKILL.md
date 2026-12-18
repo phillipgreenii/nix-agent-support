@@ -56,8 +56,8 @@ only a PERSON can clear (D-1, `beads-lifecycle` `references/blocker-modeling.md`
 whether the request goes to the operator.
 
 Triggers: underspecified / needs a human decision; the pre-apply gates cannot be
-made to pass; landing returns a GENUINE `stopped:<reason>` (not a transient ff-race
-or rejected non-ff push); a post-deploy gate could not be attached; repeated failed
+made to pass; landing returns a GENUINE `stopped:<reason>` (not a transient ff-race,
+a `stopped:host-busy` or a rejected non-ff push); a post-deploy gate could not be attached; repeated failed
 attempts.
 NOT a trigger: "another bead has to land first".
 
@@ -151,7 +151,8 @@ this finding>` that cites the answer and what you did with it. Without that line
    - The work is DONE and COMMITTED on `<work-branch>` and the only thing left is landing it,
      which keeps failing for a reason that is not a defect in the diff (`stopped:ff-race-retry-limit`
      after the re-dispatch bound, `stopped:precommit-branch-diff-failed` or `stopped:eval-failed`
-     not caused by the diff, a pre-land hook timeout at its cap, host load) → go to
+     not caused by the diff, `stopped:host-busy` (an entry's host gate waited out its `max_wait`), a
+     pre-land hook timeout at its cap, host load) → go to
      **CONVERT-LANDING-TO-BEAD** (Read `references/convert-landing-to-bead.md` first). Check this case BEFORE the live-external-event case below: a
      persistent landing obstacle is NOT a live external event, and finished-unlanded work MUST NOT
      be deferred (operator ruling, Phillip, 2026-11-11, quoted in that section).

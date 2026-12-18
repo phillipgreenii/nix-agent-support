@@ -107,8 +107,8 @@ func TestReasonTablesComplete(t *testing.T) {
 	if len(AllRefusals) != 21 || len(Refusals) != 21 {
 		t.Errorf("refusals: %d listed, %d in table, want 21", len(AllRefusals), len(Refusals))
 	}
-	if len(AllStops) != 17 || len(Stops) != 17 {
-		t.Errorf("stops: %d listed, %d in table, want 17", len(AllStops), len(Stops))
+	if len(AllStops) != 18 || len(Stops) != 18 {
+		t.Errorf("stops: %d listed, %d in table, want 18", len(AllStops), len(Stops))
 	}
 	for _, r := range AllRefusals {
 		if _, ok := Refusals[r]; !ok {
@@ -138,6 +138,7 @@ func TestStopTable(t *testing.T) {
 		{StopInterrupted, true, []string{"--continue", "--abort"}},
 		{StopRace, true, []string{"--continue", "--abort"}},
 		{StopTargetBusy, true, []string{"--continue", "--abort"}},
+		{StopHostBusy, true, []string{"--continue", "--abort"}},
 		{StopBranchMoved, false, []string{"--abort"}},
 		{StopCheckoutChanged, true, []string{"--continue", "--abort"}},
 		{StopMoveUnverified, false, []string{"--abort"}},

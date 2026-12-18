@@ -102,7 +102,7 @@ file `.pg-git-lander.toml` is read from the tip of the relevant ref. Validate ei
 | `[[conflict]]`              | all       | none                                | Conflict rules: `glob`, `run_per`, `resolve`, `verify`, `timeout`.                                                                                                                                                                                              |
 | `conflict_default`          | all       | none                                | A conflict rule without `glob`, for any path no rule matches.                                                                                                                                                                                                   |
 
-A hook entry is `{ run = [argv], timeout = duration, skip_exit_codes = [int], cwd = "worktree" | "repo", env = { }, retry_guard = [argv] }`.
+A hook entry is `{ run = [argv], timeout = duration, skip_exit_codes = [int], cwd = "worktree" | "repo", env = { }, retry_guard = [argv], host_gate = { max_load1 = n, max_compressor_pct = n, max_wait = duration } }`.
 `cwd` defaults to `worktree`. A missing `timeout` is 10 minutes.
 
 `retry_guard` is optional. When `--continue` resumes a stop whose reason was `timeout`, the tool runs the guard before
@@ -110,6 +110,17 @@ each entry that names one (same `cwd` and `env`, a fixed 1 minute limit). A guar
 result (non-zero, cannot start, timed out) holds the entry back and ends the run in the same retryable `timeout` stop
 (detail `retry-guard`), so the next `--continue` is guarded again. A first run and a resume after any other stop reason
 are never guarded, and the entry's own `timeout` is unchanged. The guard only delays a retry; it never skips an entry.
+
+`host_gate` is optional. Before the entry runs (on the first run and on every `--continue`), the tool samples the host
+and, while it is busy, waits and samples again every 15 seconds. The host is busy when the 1-minute load average is above
+`max_load1`, or when the memory compressor holds more than `max_compressor_pct` percent of RAM (macOS `vm_stat` and
+`hw.memsize`; where that cannot be read, the condition never holds a run back, and neither does any reading that fails).
+`max_wait` is required and at least one of the two limits is. The entry's own `timeout` starts only after the gate
+passes, so waiting never uses it up. When `max_wait` passes with the host still busy, the entry is NOT started and the
+run ends in the retryable `host-busy` stop (detail `host-busy`; the message names the last reading); `--continue` gates
+again. A caller treats `host-busy` like `transient`: re-land later, never `--no-verify`. An entry without `host_gate`
+behaves exactly as without the option. An older binary that does not know the key ignores it with the
+`unknown-repo-config-key` warning (repo file) and runs the entry ungated.
 
 ### Hook points
 

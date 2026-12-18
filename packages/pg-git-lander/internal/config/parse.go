@@ -39,11 +39,26 @@ type Hook struct {
 	// RetryGuard, when set, runs before this entry on a --continue of a stop
 	// whose reason was `timeout`; a non-zero exit holds the entry back.
 	RetryGuard []string `json:"retry_guard,omitempty"`
+	// HostGate, when set, makes the tool wait for the host to be quiet before
+	// the entry starts; the entry's own Timeout starts after the gate passes.
+	HostGate *HostGate `json:"host_gate,omitempty"`
 
 	// Key and Line locate the entry in its file; they are not part of the
 	// configuration in effect (nor of its digest).
 	Key  string `json:"-"`
 	Line int    `json:"-"`
+}
+
+// HostGate is the optional per-entry host-load gate of a hook entry. A zero
+// MaxLoad1 or MaxCompressorPct disables that condition; MaxWait is always set.
+type HostGate struct {
+	// MaxLoad1 is the highest 1-minute load average at which the entry starts.
+	MaxLoad1 float64 `json:"max_load1,omitempty"`
+	// MaxCompressorPct is the highest share of RAM, in percent, the memory
+	// compressor may occupy for the entry to start.
+	MaxCompressorPct float64 `json:"max_compressor_pct,omitempty"`
+	// MaxWait bounds the wait; past it the run stops host-busy.
+	MaxWait time.Duration `json:"max_wait"`
 }
 
 // Rule is one conflict rule (or the conflict_default rule, whose Glob is
@@ -367,8 +382,58 @@ func (p *parser) checkOldPoints(ot map[string]any, ob string) {
 	}
 }
 
+// number reads a positive TOML integer or float.
+func (p *parser) number(tbl map[string]any, base, k string) (float64, bool) {
+	raw, ok := tbl[k]
+	if !ok {
+		return 0, false
+	}
+	var f float64
+	switch v := raw.(type) {
+	case int64:
+		f = float64(v)
+	case float64:
+		f = v
+	default:
+		p.fail(join(base, k), "must be a positive number")
+		return 0, false
+	}
+	if f <= 0 {
+		p.fail(join(base, k), "must be a positive number")
+		return 0, false
+	}
+	return f, true
+}
+
+func (p *parser) hostGate(raw any, key string) *HostGate {
+	t, ok := p.table(raw, key)
+	if !ok {
+		return nil
+	}
+	p.checkKeys(t, key, "max_load1", "max_compressor_pct", "max_wait")
+	n := len(p.errs)
+	g := &HostGate{}
+	g.MaxLoad1, _ = p.number(t, key, "max_load1")
+	g.MaxCompressorPct, _ = p.number(t, key, "max_compressor_pct")
+	if g.MaxCompressorPct > 100 {
+		p.fail(join(key, "max_compressor_pct"), "must be a percentage of RAM, at most 100")
+	}
+	if _, ok := t["max_wait"]; !ok {
+		p.fail(key, "a host_gate needs max_wait")
+	} else if d := p.duration(t, key, "max_wait"); d != nil {
+		g.MaxWait = *d
+	}
+	if g.MaxLoad1 == 0 && g.MaxCompressorPct == 0 && len(p.errs) == n {
+		p.fail(key, "a host_gate needs max_load1 or max_compressor_pct")
+	}
+	if len(p.errs) > n {
+		return nil
+	}
+	return g
+}
+
 func (p *parser) hook(e map[string]any, key string) *Hook {
-	p.checkKeys(e, key, "run", "timeout", "skip_exit_codes", "cwd", "env", "retry_guard")
+	p.checkKeys(e, key, "run", "timeout", "skip_exit_codes", "cwd", "env", "retry_guard", "host_gate")
 	h := &Hook{Timeout: DefaultTimeout, Cwd: "worktree", Env: map[string]string{}, Key: key, Line: lineFor(p.lines, key)}
 	n := len(p.errs)
 	if _, ok := e["run"]; !ok {
@@ -381,6 +446,9 @@ func (p *parser) hook(e map[string]any, key string) *Hook {
 	}
 	if g, ok := p.argv(e, key, "retry_guard"); ok {
 		h.RetryGuard = g
+	}
+	if raw, ok := e["host_gate"]; ok {
+		h.HostGate = p.hostGate(raw, join(key, "host_gate"))
 	}
 	if raw, ok := e["skip_exit_codes"]; ok {
 		list, isList := raw.([]any)

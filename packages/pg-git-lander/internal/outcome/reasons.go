@@ -85,6 +85,7 @@ const (
 	StopInterrupted       StopReason = "interrupted"
 	StopRace              StopReason = "race"
 	StopTargetBusy        StopReason = "target-busy"
+	StopHostBusy          StopReason = "host-busy"
 	StopBranchMoved       StopReason = "branch-moved"
 	StopCheckoutChanged   StopReason = "checkout-changed"
 	StopMoveUnverified    StopReason = "move-unverified"
@@ -126,6 +127,7 @@ var Stops = map[StopReason]StopInfo{
 	StopInterrupted:       {[]string{StageAny}, true, []string{FlagContinue, FlagAbort}},
 	StopRace:              {[]string{StageMoving}, true, []string{FlagContinue, FlagAbort}},
 	StopTargetBusy:        {[]string{StagePreMergeVerify, StageCleanup}, true, []string{FlagContinue, FlagAbort}},
+	StopHostBusy:          {[]string{StagePostRebaseFix, StagePreMergeVerify}, true, []string{FlagContinue, FlagAbort}},
 	StopBranchMoved:       {[]string{StageMoving}, false, []string{FlagAbort}},
 	StopCheckoutChanged:   {[]string{StageMoving}, true, []string{FlagContinue, FlagAbort}},
 	StopMoveUnverified:    {[]string{StageMoving}, false, []string{FlagAbort}},
@@ -146,7 +148,7 @@ var (
 	}
 	AllStops = []StopReason{
 		StopConflict, StopResolveFailed, StopMaxConflictRounds, StopHookFailed, StopCommitRejected,
-		StopTransient, StopTimeout, StopInterrupted, StopRace, StopTargetBusy, StopBranchMoved, StopCheckoutChanged,
+		StopTransient, StopTimeout, StopInterrupted, StopRace, StopTargetBusy, StopHostBusy, StopBranchMoved, StopCheckoutChanged,
 		StopMoveUnverified, StopLockLost, StopHolderDied, StopGitError, StopInternalError,
 	}
 )

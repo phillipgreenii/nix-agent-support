@@ -865,6 +865,8 @@ func hookWhy(f *hooks.Failure) string {
 		why = "timed out"
 	case hooks.GuardBlocked:
 		why = fmt.Sprintf("was not retried: its retry_guard exited %d after a timeout (for example the machine is busy); retry later with --continue", f.Code)
+	case hooks.HostBusy:
+		why = "did not start: " + f.StderrTail + "; retry later with --continue"
 	case hooks.Transient:
 		why = fmt.Sprintf("exited %d (transient)", f.Code)
 	case hooks.VerifyModified:
@@ -885,6 +887,8 @@ func hookDetail(f *hooks.Failure) string {
 		base = "timeout"
 	case hooks.GuardBlocked:
 		base = "retry-guard"
+	case hooks.HostBusy:
+		base = "host-busy"
 	case hooks.Transient:
 		base = "transient"
 	case hooks.VerifyModified:

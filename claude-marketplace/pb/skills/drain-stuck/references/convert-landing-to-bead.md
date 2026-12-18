@@ -7,7 +7,9 @@ Read in full when STUCK step 3 finds finished work that cannot be landed. Moved 
 Reached when the bead's implementation is DONE and COMMITTED on `<work-branch>` but landing keeps
 failing for a reason that is not a defect in the diff: a lander `stopped:ff-race-retry-limit` after
 the re-dispatch bound, `stopped:precommit-branch-diff-failed` or `stopped:eval-failed` that is not
-a defect in the diff, a pre-land hook timeout at its cap, or host load. Operator ruling (Phillip,
+a defect in the diff, `stopped:host-busy` (the lander's host gate waited out its `max_wait` and the
+check never ran), a pre-land hook timeout at its cap, or host load. A `stopped:host-busy` is transient
+like a lost race: the landing bead re-lands later, and `--no-verify` is never the way through. Operator ruling (Phillip,
 2026-11-11, verbatim): "don't defer beads which need to be landed ... the alternative should be to
 create a child bead which blocks the parent which describes that it needs to be landed."
 

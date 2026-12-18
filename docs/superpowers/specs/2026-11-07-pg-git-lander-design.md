@@ -189,25 +189,26 @@ every change of BRANCH, by ancestry or because the rebase dropped every commit a
 
 ### 6.3 Stop reasons (exit 21)
 
-| Reason                | Stages                                                       | Retryable | Valid next                                  |
-| --------------------- | ------------------------------------------------------------ | --------- | ------------------------------------------- |
-| `conflict`            | `rebasing`                                                   | no        | `--continue`, `--skip`, `--abort`, `--quit` |
-| `resolve-failed`      | `rebasing`                                                   | no        | as `conflict`                               |
-| `max-conflict-rounds` | `rebasing`                                                   | no        | `--abort`, `--quit`                         |
-| `hook-failed`         | `after_rebase`, `before_move`                                | no        | `--continue`, `--abort`, `--quit`           |
-| `commit-rejected`     | `rebasing`, `after_rebase`, `before_move`                    | no        | `--continue`, `--abort`, `--quit`           |
-| `transient`           | `rebasing`, `after_rebase`, `before_move`                    | yes       | `--continue` later, or `--abort`            |
-| `timeout`             | any after `before` (at `before` it is `before-hook-refused`) | yes       | `--continue` later, or `--abort`            |
-| `interrupted`         | any                                                          | yes       | `--continue`, `--abort`                     |
-| `race`                | `moving`                                                     | yes       | `--continue`, `--abort`                     |
-| `target-busy`         | `before_move`, `cleanup` (phase two, section 7.1 step 10a)   | yes       | `--continue`, `--abort`                     |
-| `branch-moved`        | `moving` (`rebase` only)                                     | no        | `--abort`                                   |
-| `checkout-changed`    | `moving`                                                     | yes       | `--continue`, `--abort`                     |
-| `move-unverified`     | `moving`                                                     | no        | `--abort`                                   |
-| `lock-lost`           | any                                                          | yes       | `--continue`, `--abort`                     |
-| `holder-died`         | any (set by another process, 8.6)                            | yes       | `--continue`, `--abort`                     |
-| `git-error`           | any                                                          | no        | `--abort`, `--quit`                         |
-| `internal-error`      | any after locking                                            | no        | `--abort`                                   |
+| Reason                | Stages                                                                                                  | Retryable | Valid next                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------- |
+| `conflict`            | `rebasing`                                                                                              | no        | `--continue`, `--skip`, `--abort`, `--quit` |
+| `resolve-failed`      | `rebasing`                                                                                              | no        | as `conflict`                               |
+| `max-conflict-rounds` | `rebasing`                                                                                              | no        | `--abort`, `--quit`                         |
+| `hook-failed`         | `after_rebase`, `before_move`                                                                           | no        | `--continue`, `--abort`, `--quit`           |
+| `commit-rejected`     | `rebasing`, `after_rebase`, `before_move`                                                               | no        | `--continue`, `--abort`, `--quit`           |
+| `transient`           | `rebasing`, `after_rebase`, `before_move`                                                               | yes       | `--continue` later, or `--abort`            |
+| `timeout`             | any after `before` (at `before` it is `before-hook-refused`)                                            | yes       | `--continue` later, or `--abort`            |
+| `interrupted`         | any                                                                                                     | yes       | `--continue`, `--abort`                     |
+| `race`                | `moving`                                                                                                | yes       | `--continue`, `--abort`                     |
+| `target-busy`         | `before_move`, `cleanup` (phase two, section 7.1 step 10a)                                              | yes       | `--continue`, `--abort`                     |
+| `host-busy`           | `after_rebase`, `before_move` (an entry's `host_gate` still busy after `max_wait`; the entry never ran) | yes       | `--continue` later, or `--abort`            |
+| `branch-moved`        | `moving` (`rebase` only)                                                                                | no        | `--abort`                                   |
+| `checkout-changed`    | `moving`                                                                                                | yes       | `--continue`, `--abort`                     |
+| `move-unverified`     | `moving`                                                                                                | no        | `--abort`                                   |
+| `lock-lost`           | any                                                                                                     | yes       | `--continue`, `--abort`                     |
+| `holder-died`         | any (set by another process, 8.6)                                                                       | yes       | `--continue`, `--abort`                     |
+| `git-error`           | any                                                                                                     | no        | `--abort`, `--quit`                         |
+| `internal-error`      | any after locking                                                                                       | no        | `--abort`                                   |
 
 `resolve-failed` carries a `detail` in the outcome: `resolver-failed` (a resolver exited non-zero other than 75),
 `verify-failed` (the rule's verify command failed after its resolver ran) or `markers-left` (a resolver left conflict

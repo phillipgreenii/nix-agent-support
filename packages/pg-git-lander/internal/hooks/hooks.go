@@ -102,6 +102,9 @@ const (
 	// GuardBlocked: the entry's retry_guard exited non-zero on a retry after a
 	// timeout stop, so the entry did not run. The stop stays a timeout.
 	GuardBlocked
+	// HostBusy: the entry's host_gate still held after max_wait, so the entry
+	// never started. The stop is the retryable host-busy.
+	HostBusy
 )
 
 // GuardTimeout bounds one retry_guard run: it is a quick check, not a gate.
@@ -139,6 +142,8 @@ func (f *Failure) Effect() Effect {
 		s = outcome.StopTransient
 	case TimedOut, GuardBlocked:
 		s = outcome.StopTimeout
+	case HostBusy:
+		s = outcome.StopHostBusy
 	case CommitRejected:
 		s = outcome.StopCommitRejected
 	}
@@ -167,6 +172,11 @@ type Runner struct {
 	// RunGitHooks is run_git_hooks: false passes --no-verify to the tool's own
 	// commits.
 	RunGitHooks bool
+	// Host, Clock and GatePoll are the seams of a host_gate wait; nil and zero
+	// mean the real host, the real clock and DefaultGatePoll.
+	Host     HostReader
+	Clock    Clock
+	GatePoll time.Duration
 }
 
 // PointInput is one hook point to run.
@@ -202,6 +212,18 @@ func (r *Runner) RunPoint(ctx context.Context, in PointInput) (PointResult, erro
 }
 
 func (r *Runner) runEntry(ctx context.Context, in PointInput, idx int, h config.Hook, autofix bool, res *PointResult) error {
+	if h.HostGate != nil {
+		// The gate runs before the entry (and before its timeout starts): a
+		// busy host after max_wait stops the run without running the entry.
+		busy, err := r.hostGate(ctx, h.HostGate)
+		if err != nil {
+			return err
+		}
+		if busy != "" {
+			res.Failure = &Failure{Kind: HostBusy, Point: in.Point, Index: idx, StderrTail: busy}
+			return nil
+		}
+	}
 	if in.AfterTimeout && len(h.RetryGuard) > 0 {
 		blocked, err := r.guard(ctx, in, idx, h, res)
 		if err != nil || blocked {

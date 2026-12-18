@@ -418,6 +418,9 @@ func TestRepoConfigErrorNamesFileLineKeyLayer(t *testing.T) {
 		{"bad run_per", "[[conflict]]\nglob = \"a\"\nresolve = [\"x\"]\nrun_per = \"all\"\n", "conflict[0].run_per", 4},
 		{"bad glob", "[[conflict]]\nglob = \"[a\"\nresolve = [\"x\"]\n", "conflict[0].glob", 2},
 		{"negative", "max_conflict_rounds = -1\n", "max_conflict_rounds", 1},
+		{"gate without max_wait", "[hooks.land]\npre-merge-verify = [{ run = [\"x\"], host_gate = { max_load1 = 40 } }]\n", "hooks.land.pre-merge-verify[0].host_gate", 2},
+		{"gate without a threshold", "[hooks.land]\npre-merge-verify = [{ run = [\"x\"], host_gate = { max_wait = \"5m\" } }]\n", "hooks.land.pre-merge-verify[0].host_gate", 2},
+		{"gate bad load", "[hooks.land]\npre-merge-verify = [{ run = [\"x\"], host_gate = { max_load1 = \"hi\", max_wait = \"5m\" } }]\n", "hooks.land.pre-merge-verify[0].host_gate.max_load1", 2},
 		{"zero attempts", "[autofix]\nattempts = 0\n", "autofix.attempts", 2},
 	}
 	for _, tc := range cases {
@@ -636,5 +639,22 @@ pre-merge-verify = [{ run = ["eval"], retry_guard = ["sh", "-c", "exit 0"] }, { 
 	h := f.mustLoad(land).HooksFor("land", "pre-merge-verify")
 	if len(h) != 2 || len(h[0].RetryGuard) != 3 || h[0].RetryGuard[0] != "sh" || h[1].RetryGuard != nil {
 		t.Fatalf("hooks: %+v", h)
+	}
+}
+
+func TestHookHostGateParsed(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	f.xdgFor(`trust_repo_config = true`, ``)
+	f.commit("cfg", map[string]string{config.RepoFileName: `
+[hooks.land]
+pre-merge-verify = [{ run = ["eval"], host_gate = { max_load1 = 40, max_compressor_pct = 25.5, max_wait = "60m" } }, { run = ["plain"] }]
+`})
+	h := f.mustLoad(land).HooksFor("land", "pre-merge-verify")
+	if len(h) != 2 || h[1].HostGate != nil || h[0].HostGate == nil {
+		t.Fatalf("hooks: %+v", h)
+	}
+	if g := *h[0].HostGate; g.MaxLoad1 != 40 || g.MaxCompressorPct != 25.5 || g.MaxWait != 60*time.Minute {
+		t.Fatalf("gate: %+v", g)
 	}
 }
