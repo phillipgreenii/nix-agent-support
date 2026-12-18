@@ -83,7 +83,11 @@ recorded from, so a link added on one entity appears in both entities' views. Ea
 **Matters among the links.** The view lists each matter the entity is a direct member of (see
 [`matter.md`](matter.md)): through the matter's `includes` link (relation `includes`, origin
 `derived:matter`) or through the entity's own `source` link (relation `source`). The entry's `type`
-is `matter`, its `id` the matter's number and its `title` the matter's title. A matter that only
+is `matter`, its `id` the matter's number and its `title` the matter's title. The entry also
+carries `note` and `note_source` (`matter`) when the matter's own `includes` link to the entity has
+a note, so an agent going from the entity to the matter sees when that matter's author thought the
+entity worth opening; both are omitted, never empty, when there is none, and no fallback line is
+given here (additive to `pg-desk.view/v1`). A matter that only
 reaches the entity one link further is not listed here; `pg-desk matter list --member` answers that.
 
 No link carries who closed a work item and no rule may depend on it: `closed_by` does not exist in

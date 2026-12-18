@@ -269,10 +269,13 @@ repository), its type and its id.
   - `status`: `open` or `closed`;
   - `tags[]`: each lowercased on input, then 1 to 40 characters of lowercase letters, digits and
     `-`, starting with a letter or a digit; unique and kept sorted;
-  - `external_refs[]`: each `{url, label}`, for things `pg-desk` does not store (a design document, a
+  - `external_refs[]`: each `{url, label}` and, when the matter carries a note on it, `note`,
+    `note_by` and `note_at` (see "Notes"), for things `pg-desk` does not store (a design document, a
     branch, a pull request outside the primary repository); `url` is an absolute URL with a scheme and
     a host, `label` MAY be empty, and two refs never share a URL;
-  - `links[]`: each `{relation, target}`, target `{type, id}` (see "Links");
+  - `links[]`: each `{relation, target}`, target `{type, id}` (see "Links"), and, when the matter
+    carries a note on the link, `note`, `note_by` and `note_at` (see "Notes"); a matter with no note
+    has facts byte-identical to those of a store that predates notes;
   - `created_at` (required, an RFC 3339 time) and `created_by` (required, not blank), and, only while the matter is closed, `closed_at`, `closed_by` and
     `close_reason` (empty when no reason was given). Reopening removes the three closed fields.
 
@@ -365,17 +368,24 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
 - **Children are not stored.** A matter's children are the matters whose `parent` names it, found
   from the derived rows. A `parent` that would make a cycle (the target is the matter itself or one
   of its descendants) is refused.
-- **`related` is stored once**, on the lower-numbered of the two matters, whichever one the verb
-  names first: `relate 4 9` and `relate 9 4` are the same link, stored on 4, and both matters' reads
-  show it. `unrelate` removes it from either side. A matter cannot be related to itself.
+- **`related` is held per side.** Each matter holds its own link to the other, because the note on
+  either side describes the other matter differently. `relate 4 9` writes 4's link to 9 when 4 holds
+  none, even when 9 already holds one to 4, and writes only matter 4; `relate 9 4` writes 9's own
+  link. A pair is related when either side holds a link, and both matters' reads list the other.
+  `unrelate 4 9` removes 4's link and its note and leaves 9's, so the pair stays related while 9
+  holds a link; when 4 holds none it exits `4`, and when 9 holds one the remedy says so:
+  `matter:9 holds the link; remove it there: pg-desk matter unrelate 9 4`. The other matter must
+  exist, and its status does not matter because it is not written. A link stored on the lower id by
+  an earlier version stays valid with no migration. A matter cannot be related to itself. (This
+  amends ADR 0138's rule that the link is stored once, on the lower id.)
 - **Duplicates and absences, one rule.** On an open matter, adding what is already there reports it as
-  `already_present`, writes nothing for it and exits `0`: an `includes` already in `links[]`, an
-  issue already a member through `source`, a `related` pair already stored (in either order), the
-  same parent again, a `--add-tag` of a present tag, a `--add-ref` of a present URL (the stored label
+  `already_present`, writes nothing for it and exits `0`: an `includes` already in `links[]`, a
+  `related` link the named matter already holds, the same parent again, a `--add-tag` of a present tag, a `--add-ref` of a present URL (the stored label
   is kept). Removing what is not there exits `4` and writes nothing: a `remove` of an absent
-  `includes`, an `unrelate` of an absent pair, a `--remove-tag` or `--remove-ref` of an absent value,
-  `--no-parent` on a matter with no parent. A write to a closed matter is refused with `11` before
-  this rule applies, even when every value it names is already present (see "Changing a matter").
+  `includes`, an `unrelate` of a link the named matter does not hold, a `--remove-tag` or `--remove-ref` of an
+  absent value, `--no-parent` on a matter with no parent. A write to a closed matter is refused with
+  `11` before this rule applies, even when every value it names is already present, except a call
+  that changes nothing but a note (see "Changing a matter" and "Notes").
 - **Targets need not be stored yet.** A `pr`, `issue` or `thread` target that `pg-desk` has never
   stored is accepted. An issue key that matches a configured ticket key pattern, compared without
   regard to case, is upper-cased (`issue:abc-9` is stored as `ABC-9`), so it meets the stored entity
@@ -402,8 +412,11 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
   `matter:17`, its id normalized to `17`. A `source_id` that is not
   such a spelling (`017`, `x`) yields no link, as an unknown type does. A `source_id` naming a closed
   or missing matter still yields the link. The issue is a direct member of the matter (`via`
-  `source`) and is not copied into `links[]`. `matter add` of such an issue reports
-  `already_present`; `matter remove` of an issue that is a member only through `source` is refused
+  `source`) and is not copied into `links[]`. `matter add` of such an issue writes the matter's
+  own `includes` link (so a note can be set on it) and reports `added`; once both sides hold a link,
+  `matter remove` removes only the matter's own link and the issue stays a member through its
+  `source`, with the item's own text in place of a note. `matter remove` of an issue that is a member
+  only through `source` is refused
   with exit `11` and the remedy
   `it joined through its source metadata; change the issue's source_type or source_id`.
 - **The generic link verbs refuse matters.** `pg-desk <type> link add` and `link remove` refuse a
@@ -411,6 +424,16 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
   `a matter's links live in the matter; use pg-desk matter add, remove, relate or update --parent`,
   and change no row. So every link that involves a matter comes from a matter's facts or from a
   bead's metadata, and there is one record of each.
+- **A matter holds direct connections only.** A matter's `links[]` and `external_refs[]` hold what
+  the matter connects to directly, and a note is written only for those. The matter records no hop:
+  an agent MAY follow a link from a member to what that member links to, but there is no entry or
+  note for it in the matter.
+- **Who holds a link.** A link between a matter and an entity is held by the entity side (a bead's
+  `source` metadata, a child's own `parent` link), by the matter side (an entry in the matter's
+  `links[]`), or by both; each side manages its own fields. A matter's read draws on both: where the
+  matter holds the link, the note on it is used, and where only the entity side holds it, the item's
+  own text is used. An agent that sees a link only on the entity side MAY add the matter's side in
+  order to write a note.
 - **Kept off the members, and members kept off the matter.** Linking an item to a matter is not a
   change to the item: a matter write appends no record to any pull request, issue or thread. Nothing
   an item does appends a record to a matter (see "Kept out of the pipeline"). Only the matter verbs
@@ -462,6 +485,40 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
 - **INV-MATTER-21.** <!-- uuid: da9cabcb-28e5-48a1-b60d-3c58d376fa70 --> A matter write MUST append no change-log record to any
   pull request, issue or thread, and records of type `matter` MUST be appended only by the matter
   verbs and `import`.
+
+## Notes
+
+A **note** is one line that tells an agent when to open what a matter links to, so the read of a
+matter works as an index. It is a field of the link or ref it describes, not a record of its own.
+
+- **Where a note lives.** On an entry of the matter's own `links[]` or `external_refs[]`, as
+  `note`, `note_by` and `note_at`. There is no separate list of notes, and a note cannot exist
+  without the link or ref it sits on. Removing a link or ref (`remove`, `unrelate`,
+  `update --no-parent`, a change of `--parent`, `--remove-ref`) removes its note with it.
+- **Which rows carry a written note.** Every link and ref the matter holds: an `includes` member,
+  the parent, a related matter whose link this matter holds, and an external ref. A row the matter
+  does not hold shows the item's own text instead (see "Reading a matter"): a bead joined only
+  through its `source` metadata, a child matter, a related matter that holds the only link, a
+  reached member and a related item.
+- **The text.** Trimmed, one line, 1 to 120 runes after trimming (counted as titles are), and it
+  MUST NOT start with `~`; a text that breaks this is a usage problem (`2`). `note_by` and `note_at`
+  are present exactly when `note` is.
+- **`note_by` and `note_at`.** `note_by` is the actor, resolved as `create` and `close` resolve
+  theirs: `--actor A`, else the configured actor, else exit `7`, and only on a call that carries
+  `--note`. `note_at` is the time of the write's single clock reading. Setting a note to the text it
+  already holds changes neither.
+- **The flags.** `--note <text>` sets the note, and `--clear-note` removes it, for the one target a
+  call names, on `add`, `relate` and `update` only (see "Changing a matter"). A note is set on the
+  call that creates the link, or on a call whose link is already present, so a note can never be set
+  on a target the matter does not link to. `--note` and `--clear-note` together are a usage problem.
+  A target is spelled as the link verbs spell it, and every spelling of one item reaches the one
+  stored link (`pr:123` and the pull request's URL; `issue:abc-9` and `ABC-9`).
+- **A closed matter.** A call with `--note` or `--clear-note` is accepted on a closed matter when it
+  changes nothing but the note, that is, when the link or ref is already present and the call makes
+  no other change. The matter stays closed; the write bumps the version and appends a
+  `matter_updated` record. Any other write on a closed matter stays refused with `11`.
+- **No downgrade.** Once any matter carries a note, an older `pg-desk` cannot read that matter (see
+  "Export and import").
 
 ## Kept out of the pipeline
 
@@ -531,7 +588,9 @@ The walks the exclusion covers, by what the operator or the system sees:
 The typed `show` of a pull request, an issue or a thread (see [`show.md`](show.md)) lists, among its
 links, each matter the item is a direct member of: through an `includes` link (relation `includes`,
 origin `derived:matter`) or through the item's own `source` link (relation `source`). Each such link
-entry carries the matter's title. A matter that only reaches the item is not listed there;
+entry carries the matter's title and, when the matter's own `includes` link to the item carries a
+note, that note (`note`, with `note_source` `matter`); there is no fallback line there, and a matter
+the item joins only through its own `source` metadata shows no note. A matter that only reaches the item is not listed there;
 `matter list --member` answers that wider question. Every link entry of `pg-desk.view/v1` carries
 `known`, false when the store has no row for the linked entity, so a bead whose `source` names a
 missing matter shows it.
@@ -564,9 +623,38 @@ reverse lookups.
 4. **Related items, not members**: the entities a direct member depends on or is blocked by (stored
    links and the dependencies derived at read time) and a direct member's own `parent`, unless they
    are members themselves: such an entity is listed only as a member, never also as a related item.
-5. **Matters around it**: the parent, the children and the `related` matters, each with id, ref,
-   title, status and tags. Their links are not expanded: an agent that needs a child's items reads
-   that child, which keeps a large parent's read small.
+5. **Matters around it**: the parent, the children and the `related` matters (a related matter
+   appears when either side holds a link), each with id, ref, title, status and tags. Their links
+   are not expanded: an agent that needs a child's items reads that child, which keeps a large
+   parent's read small.
+
+The read is an index: each row says when to open it. A row the matter holds (see "Notes") shows the
+note on the matter's own link or ref; any other row, and a held row without a note, shows a
+fallback line taken from the item's own text, marked as such. The fallback is the first meaningful
+line of the item's stored text, trimmed and cut to 120 runes with `…`:
+
+| Row      | Stored text                             | Fallback                                    |
+| -------- | --------------------------------------- | ------------------------------------------- |
+| `pr`     | the pull request's body                 | its first meaningful line                   |
+| `issue`  | the issue's description (may be absent) | its first meaningful line; none when absent |
+| `thread` | the thread's text                       | none: its first line is already the title   |
+| `matter` | the matter's `description`              | its first meaningful line                   |
+| `ref`    | none                                    | none: the label is already printed          |
+
+A **meaningful line** is a non-empty line that is not only Markdown heading marks, not a heading
+whose text is a common template word (`Summary`, `Description`, `Context`, `Why`, and a few like
+them), not an HTML comment, not a horizontal rule and not an empty checkbox template line. A text
+with no meaningful line has no fallback.
+
+Each row, the parent, each child, each related matter and each external ref carries `note` (the
+written note, else the fallback, else absent) and `note_source` (`matter` for a written note, `item`
+for the fallback, absent when there is neither); a written note adds `note_by` and `note_at`. Each
+member and related item also carries `backend`, the entity's stored backend (absent when it is not
+stored), so an agent can tell an agent-tracker issue from a tracker issue without a typed show per
+row. All of these are additive under `pg-desk.matter/v1`, and a read of a matter with no note and no
+fallback text is unchanged. In the human form a note prints on its own indented line under its row,
+`note: <text>` for a written note and `item: <text>` for a fallback, without `note_by` and
+`note_at`.
 
 Each member carries `type`, `id`, `title`, `state`, `url`, `snapshot_at` (its snapshot time),
 `stale`, `known` (false when the store has no row), `truncated` and `via`: null for a direct member,
@@ -681,7 +769,22 @@ and exits `4` when it does not exist. An empty answer is exit `0`.
   repeat. `update` with none of them, and `--parent` with `--no-parent`, exit `2`.
 - `pg-desk matter add <n> <type>:<id> ...` and `pg-desk matter remove <n> <type>:<id> ...` (an
   `includes` link).
-- `pg-desk matter relate <n> <m> ...` and `pg-desk matter unrelate <n> <m> ...` (a `related` link).
+- `pg-desk matter relate <n> <m> ...` and `pg-desk matter unrelate <n> <m> ...` (a `related` link
+  held by `n`; neither verb writes `m`).
+- `--note <text>`, `--clear-note` and `--actor A` on `add`, `relate` and `update`, for the one
+  target the call names:
+  - `add <n> <ref> --note <text>`: exactly one ref;
+  - `relate <n> <m> --note <text>`: exactly one `m`; the note is on `n`'s link;
+  - `update <n> --add-ref <url>[=<label>] --note <text>`: exactly one `--add-ref` and no `--parent`;
+  - `update <n> --parent <m> --note <text>`: no `--add-ref`; other change flags such as `--title` or
+    `--add-tag` MAY go with the one target, and the call is then not note-only;
+  - `--note` or `--clear-note` with more than one target, with none, alone on `update`, with
+    `--no-parent` or with `--remove-ref` is a usage problem (`2`, `--note applies to the one target
+this call adds`); `create` takes neither flag.
+    Each reports the link and the note as two entries of `changes[]`, the note's `ref` being
+    `note:<target ref>` and its result `added`, `updated`, `removed` or `already_present`.
+    `--clear-note` of an absent note, or on a link or ref that is not already present, exits `4` and
+    writes nothing. `--actor` without `--note` is accepted and has no effect.
 - `pg-desk matter close <n> [--reason R] [--actor A]` and `pg-desk matter reopen <n>`. A `reopen` of
   an open matter reports `already_present`, writes nothing and exits `0`.
 
@@ -695,7 +798,9 @@ Rules:
 - Only these verbs and `import` change a matter. `pg-desk` MUST NOT close, reopen or rename a matter
   because of anything a linked item does.
 - A closed matter is read-only: every write but `reopen` is refused with exit `11`, `close`
-  included. The closed check comes before the duplicate rule, so the write is refused even when every
+  included, with one exception: a call with `--note` or `--clear-note` that changes nothing but the
+  note (its link or ref is already present, and it makes no other change) is accepted, and the
+  matter stays closed (see "Notes"). The closed check comes before the duplicate rule, so the write is refused even when every
   value it names is already present (`add 17 <present>` on a closed matter 17 exits `11`, not `0`).
   On a closed matter the argument problems are checked first (a usage problem, `2`; a named matter
   or a `matter` target that does not exist, `4`), and the state checks of the links and values
@@ -704,8 +809,8 @@ Rules:
 - Closing a parent leaves its children as they are; the read and `list` show each child's own
   status.
   Giving a matter a closed parent is refused with exit `11`; an open child MAY leave a closed parent
-  (`update --no-parent` writes only the child). `relate` and `unrelate` need both matters open,
-  because the link is stored on one of them.
+  (`update --no-parent` writes only the child). `relate` and `unrelate` need `n` open, because
+  only `n` is written; the other matter must exist, and may be closed.
 - There is no delete. A matter created in error is closed with a reason.
 - A verb that takes several refs is all or nothing: one refused ref fails the whole call, every bad
   ref is named, and nothing is written, the id counter included. An already-present ref is not
@@ -802,6 +907,15 @@ Rules:
     and `problems[]`, each `{line, id, field, code, msg}`. A conflict on an id names both versions and
     the remedy `the store already holds a different matter <n>; import into an empty store`. A
     re-import of the same file is `nothing_to_do` and exits `0`.
+- **Notes in an export.** The notes ride inside the `links[]` and `external_refs[]` entries of the
+  facts, so export writes them and import reads them. The contract stays `pg-desk.matter-export/v1`:
+  a file without notes still imports, and a matter without notes exports as before. Import checks a
+  note as a verb does (a usage problem, `2`): the text rules, `note_by` and `note_at` present
+  exactly when `note` is, and `note_at` an RFC 3339 time. A `related` pair held on the higher id, or
+  on both sides, is accepted (see "Links"); a matter related to itself stays a usage problem.
+- **No downgrade after the first note.** The facts decoder refuses a field it does not know and is
+  the read path of every matter verb, so once any matter carries a note an older `pg-desk` fails to
+  read that matter. There is no supported downgrade.
 - **The recovery step.** Import is how matters survive a store move-aside: export before moving the
   store aside, then import into the new store **before agents resume**, because a matter created in
   the empty store first takes id 1 and makes the import conflict (see
