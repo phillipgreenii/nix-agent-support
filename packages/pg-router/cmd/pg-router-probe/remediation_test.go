@@ -162,7 +162,7 @@ func TestValidateRegistryCatchesBadRows(t *testing.T) {
 
 func TestDenySet(t *testing.T) {
 	for _, uid := range []string{
-		"pg-conn-jira-auth-failing", "pg-conn-github-auth-failing", "pg-repo-runner-tips-stale",
+		"pg-conn-jira-auth-failing", "pg-conn-github-auth-failing", "pg-repo-runner-diverged",
 		"pg-ccrec-blocked-no-space", "pg-ccrec-wal-large", "loki-ingest-down", "pg-router-role-paused-long",
 		"pg-router-liveness-down", "pg-ccrec-data-loss", "pg-ccrec-doctor-mismatch", "pg-ccrec-field-type-mismatch",
 		"pg-ccrec-schema-rebuild-required", "pg-ccrec-format-drift", "pg-ccrec-crash-share",

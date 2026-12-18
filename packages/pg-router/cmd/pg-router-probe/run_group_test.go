@@ -37,15 +37,15 @@ var sixRepos = []string{"r1", "r2", "r3", "r4", "r5", "r6"}
 
 func TestGroupedRuleBurstYieldsOneBeadAndSixEpisodes(t *testing.T) {
 	opts := episodeOpts(t)
-	opts.groupRuleUIDs = []string{"pg-repo-runner-tips-stale"}
-	spy := groupSpy(burstAlerts("pg-repo-runner-tips-stale", sixRepos...))
+	opts.groupRuleUIDs = []string{"pg-repo-runner-diverged"}
+	spy := groupSpy(burstAlerts("pg-repo-runner-diverged", sixRepos...))
 	if err := tick(t, opts, spy, t0); err != nil {
 		t.Fatal(err)
 	}
 	if len(spy.created) != 1 {
 		t.Fatalf("want 1 bead, got %d", len(spy.created))
 	}
-	if got := spy.created[0].metadata[metaFingerprint]; got != "group:pg-repo-runner-tips-stale" {
+	if got := spy.created[0].metadata[metaFingerprint]; got != "group:pg-repo-runner-diverged" {
 		t.Fatalf("bead fingerprint = %q", got)
 	}
 	if len(spy.commented) != 6 {
@@ -65,7 +65,7 @@ func TestGroupedRuleBurstYieldsOneBeadAndSixEpisodes(t *testing.T) {
 
 func TestUngroupedRuleBurstStillOneBeadPerLabelSet(t *testing.T) {
 	opts := episodeOpts(t)
-	opts.groupRuleUIDs = []string{"pg-repo-runner-tips-stale"}
+	opts.groupRuleUIDs = []string{"pg-repo-runner-diverged"}
 	spy := groupSpy(burstAlerts("some-other-rule", "r1", "r2", "r3"))
 	if err := tick(t, opts, spy, t0); err != nil {
 		t.Fatal(err)
@@ -132,7 +132,6 @@ func TestReplaySourcePersistentFailureBurstYieldsOneBead(t *testing.T) {
 func TestDefaultGroupRuleUIDsCoverTopNoisyRules(t *testing.T) {
 	for _, uid := range []string{
 		"pg-router-source-persistent-failure",
-		"pg-repo-runner-tips-stale",
 		"pg-router-role-paused-long",
 		"pg-gwm-reaper-stale",
 	} {
@@ -148,7 +147,6 @@ func TestDefaultGroupRuleUIDsCoverTopNoisyRules(t *testing.T) {
 
 func TestDefaultGroupRuleUIDsCoverRepeatedRules(t *testing.T) {
 	for _, uid := range []string{
-		"pg-repo-runner-tips-stale",
 		"pg-router-queue-stalled",
 		"pg-repo-runner-red-no-newer-tip",
 		"pg-router-failure-rate",
@@ -196,14 +194,14 @@ func TestDefaultGroupedRuleNewLabelSetCommentsOnOpenBead(t *testing.T) {
 
 func TestGroupedRuleSecondTickIsSilent(t *testing.T) {
 	opts := episodeOpts(t)
-	opts.groupRuleUIDs = []string{"pg-repo-runner-tips-stale"}
-	alerts := burstAlerts("pg-repo-runner-tips-stale", sixRepos...)
+	opts.groupRuleUIDs = []string{"pg-repo-runner-diverged"}
+	alerts := burstAlerts("pg-repo-runner-diverged", sixRepos...)
 	first := groupSpy(alerts)
 	if err := tick(t, opts, first, t0); err != nil {
 		t.Fatal(err)
 	}
 	bead := connectorIssue{ID: "zr-new", Labels: []string{"escalated"}, Metadata: map[string]string{
-		metaFingerprint: "group:pg-repo-runner-tips-stale", metaState: "active", metaEpisodeCount: "6",
+		metaFingerprint: "group:pg-repo-runner-diverged", metaState: "active", metaEpisodeCount: "6",
 	}}
 	second := groupSpy(alerts)
 	second.listEscalatedByQuery[defaultDedupQuery] = []connectorIssue{bead}

@@ -586,6 +586,13 @@ fresh data, so the `pg-repo-runner-tip-unverified` and `pg-repo-runner-no-green`
 rules `pg-repo-runner-red-no-newer-tip` and `pg-repo-runner-check-timeouts` still read verdict gauges and stay: they
 stay quiet without verdicts and apply again on any machine that turns verify back on.
 
+The `pg-repo-runner-tips-stale` and `pg-repo-runner-tips-failing` rules were removed as well: the only caller of
+`pg-repo-runner tips` was the `repo-tip-source-<repo>` queries, which are no longer wired, so nothing refreshes
+`pg_repo_runner_tips_last_run_timestamp_seconds` or `pg_repo_runner_tips_ok`. Left in place, `tips-stale` would
+fire for every repo for a day after the last tips run and then go silent for good, and `tips-failing` could never
+fire. Their uids stay in `grafana/alerting/alerts-delete.yaml` so any deployed copy is removed. The `tips` verb and
+its gauges stay for a machine that turns verify back on.
+
 The sync and surface state gauges (`pg_repo_runner_sync_ahead`, `_sync_behind`, `_sync_diverged`,
 `_push_withheld`, `_surface_open`) are emitted by BOTH `tips` and every `sync` run (for the repo it synced), so the
 `pg-repo-runner-diverged` and `pg-repo-runner-surface-stuck` rules stay live with verify off. The check-verdict

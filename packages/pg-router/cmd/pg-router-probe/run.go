@@ -267,7 +267,6 @@ var registeredRuleUIDs = []string{
 // queue type) on a single systemic event, so a bead per label set were
 // near-duplicates of each other.
 var defaultGroupRuleUIDs = []string{
-	"pg-repo-runner-tips-stale",
 	"pg-router-queue-stalled",
 	"pg-repo-runner-red-no-newer-tip",
 	"pg-repo-runner-diverged",

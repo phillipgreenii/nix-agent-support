@@ -15,38 +15,6 @@ rule_files:
   - ../rules.yaml
 evaluation_interval: 1m
 tests:
-  - name: a failing tip run that spans a sleep fires again after the wake
-    interval: 1m
-    input_series:
-      - series: 'pg_repo_runner_tips_ok{repo="alpha"}'
-        values: "0x20 _x11 0x20"
-    alert_rule_test:
-      - eval_time: 20m
-        alertname: pg-repo-runner-tips-failing
-        exp_alerts:
-          - exp_labels:
-              repo: alpha
-              severity: error
-              rule_uid: pg-repo-runner-tips-failing
-            exp_annotations:
-              title: pg-repo-runner tips run failing for a repo
-              summary: "pg-repo-runner could not read a repo's tips for over 15 minutes"
-              description: "pg_repo_runner_tips_ok has been 0 for over 15 minutes for this repo: the tips run exits 1 for it. Run `pg-repo-runner tips --repo <repo>` by hand and read the run log under the runner's state directory; check that the clone exists and the repo key is still in the workspace."
-              runbook_id: pg-repo-runner/tips-failing
-              sleep_class: "persistent"
-      - eval_time: 53m
-        alertname: pg-repo-runner-tips-failing
-        exp_alerts:
-          - exp_labels:
-              repo: alpha
-              severity: error
-              rule_uid: pg-repo-runner-tips-failing
-            exp_annotations:
-              title: pg-repo-runner tips run failing for a repo
-              summary: "pg-repo-runner could not read a repo's tips for over 15 minutes"
-              description: "pg_repo_runner_tips_ok has been 0 for over 15 minutes for this repo: the tips run exits 1 for it. Run `pg-repo-runner tips --repo <repo>` by hand and read the run log under the runner's state directory; check that the clone exists and the repo key is still in the workspace."
-              runbook_id: pg-repo-runner/tips-failing
-              sleep_class: "persistent"
   - name: a diverged sync that spans a sleep fires again after the wake
     interval: 1m
     input_series:

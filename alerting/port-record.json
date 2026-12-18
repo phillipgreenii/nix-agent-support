@@ -96,8 +96,6 @@
     "pg-review-lens-not-running",
     "pg-review-runs-failing",
     "pg-review-window-unfiled",
-    "pg-repo-runner-tips-failing",
-    "pg-repo-runner-tips-stale",
     "pg-repo-runner-red-no-newer-tip",
     "pg-repo-runner-diverged",
     "pg-repo-runner-surface-stuck",
