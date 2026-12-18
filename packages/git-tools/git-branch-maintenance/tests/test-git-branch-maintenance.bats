@@ -758,19 +758,44 @@ MOCK
     [ ! -e "$GBM_TMP_ROOT/git-branch-maintenance-777" ]
 }
 
-@test "an orphan directory that cannot be removed warns and does not fail the run" {
+@test "an orphan directory with a read-only .git subtree is removed" {
     use_private_tmp_root
     local dir="$GBM_TMP_ROOT/git-branch-maintenance-999"
-    mkdir -p "$dir/sub"
-    touch "$dir/sub/f"
+    mkdir -p "$dir/.git/objects/ab"
+    echo obj > "$dir/.git/objects/ab/cd"
+    chmod 444 "$dir/.git/objects/ab/cd"
+    chmod 555 "$dir/.git/objects/ab" "$dir/.git/objects" "$dir/.git"
     touch -t 202001010000 "$dir"
-    # A read-only subdirectory makes rm -rf fail for the owner.
-    chmod 555 "$dir/sub"
     export GBM_ORPHAN_MIN_AGE_MIN=0
     run_git_branch_maintenance
-    chmod 755 "$dir/sub"
+    chmod -R u+w "$dir" 2>/dev/null || true
     [ "$status" -eq 0 ]
-    echo "$output" | grep -q "Warning: could not remove orphaned.*git-branch-maintenance-999"
+    [ ! -e "$dir" ]
+}
+
+@test "an orphan directory that cannot be removed warns and does not fail the run" {
+    use_private_tmp_root
+    local dir="$GBM_TMP_ROOT/git-branch-maintenance-997"
+    mkdir -p "$dir"
+    touch -t 202001010000 "$dir"
+    local real_rm
+    real_rm=$(command -v rm)
+    # Fails only for the orphan directory; everything else (teardown) really removes.
+    printf '#!%s\ncase "$*" in *git-branch-maintenance-997*) exit 1 ;; esac\nexec %s "$@"\n' "$BASH" "$real_rm" > "$MOCK_DIR/rm"
+    chmod +x "$MOCK_DIR/rm"
+    export GBM_ORPHAN_MIN_AGE_MIN=0
+    run_git_branch_maintenance
+    # Drop the stub first: teardown deletes MOCK_DIR and its own rm calls must not hit it.
+    "$real_rm" -f "$MOCK_DIR/rm"
+    [ "$status" -eq 0 ]
+    echo "$output" | grep -q "Warning: could not remove orphaned.*git-branch-maintenance-997"
+}
+
+@test "the fetch does not rewrite the commit graph" {
+    install_counting_git
+    run_git_branch_maintenance --dry-run
+    [ "$status" -eq 0 ]
+    grep -qE '^fetch .*--no-write-commit-graph' "$GIT_CALL_LOG"
 }
 
 @test "an orphan directory owned by another user is skipped with a notice" {

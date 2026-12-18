@@ -326,7 +326,10 @@ remove_orphaned_tmp_worktrees() {
       echo "[DRY-RUN] Would remove orphaned temporary worktree directory: $dir"
     else
       echo "Removing orphaned temporary worktree directory: $dir"
-      # A failed removal (for example a read-only subtree) must not fail the run.
+      # A scratch clone's .git objects are read-only, so rm -rf alone fails on them:
+      # give the owner write access first (chmod -R does not follow symlinks).
+      # A removal that still fails must not fail the run.
+      chmod -R u+w -- "$dir" 2>/dev/null || true
       rm -rf "$dir" || echo "Warning: could not remove orphaned temporary worktree directory: $dir" >&2
     fi
   done < <(find -H "$GBM_TMP_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'git-branch-maintenance-*' -mmin "+$GBM_ORPHAN_MIN_AGE_MIN" ! -name "git-branch-maintenance-$$" -print0 2>/dev/null)
@@ -807,7 +810,9 @@ fi
 # remote access is blocked) is not fatal: continue with the local remote-tracking
 # refs. Stale refs only make fewer branches look merged, so this is safe.
 echo "Fetching all remotes..."
-if ! git fetch --all --prune; then
+# --no-write-commit-graph: the scheduled hourly run must not rewrite the commit
+# graph of a large repository on every fetch.
+if ! git fetch --all --prune --no-write-commit-graph; then
   echo "Warning: git fetch failed; continuing with local remote-tracking data" >&2
 fi
 
