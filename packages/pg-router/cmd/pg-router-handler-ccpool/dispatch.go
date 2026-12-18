@@ -97,11 +97,6 @@ func (w wiring) serveDispatch(ctx context.Context, stdin io.Reader, stdout io.Wr
 		return participant.ExitBusy
 	}
 	deps := mkDeps(cfg, role)
-	// The event payload's metadata is a snapshot from enqueue time. Re-read the
-	// bead's CURRENT metadata so the rendered prompt (e.g. a review's pinned
-	// head_sha) reflects the bead as it is at dispatch time (pg2-1pt7r).
-	var bead *beads.Issue
-	dctx.Item, bead = executor.RefreshItemIssue(ctx, deps.BD, dctx.Item)
 	// A fresh per-attempt ExternalID (pg2-nmpvs): a redelivered dispatch of the
 	// same (role, bead) must not reuse a prior attempt's id. The clock is deps.Now,
 	// the seam the executor's own wait logic reads. The id format is the shared
@@ -115,6 +110,15 @@ func (w wiring) serveDispatch(ctx context.Context, stdin io.Reader, stdout io.Wr
 	// worktree, through the Admission port. Best effort, never a dispatch
 	// failure.
 	deps = w.sweeper.RunOrphanUnit(ctx, role, cfg, deps)
+	// The event payload's metadata is a snapshot from enqueue time. Re-read the
+	// bead's CURRENT metadata so the rendered prompt (e.g. a review's pinned
+	// head_sha) reflects the bead as it is at dispatch time (pg2-1pt7r). This runs
+	// AFTER the orphan unit on purpose: the unit may have just settled this very
+	// bead (a lost triage handler's session ends as a counted deferral), and a
+	// read taken before it would hide that deferral from the precheck, launching a
+	// second session charged a second wait for one lost handler.
+	var bead *beads.Issue
+	dctx.Item, bead = executor.RefreshItemIssue(ctx, deps.BD, dctx.Item)
 	if deps.Admission == nil {
 		deps.Admission = w.sweeper.NewAdmission(role, cfg, deps)
 	}
