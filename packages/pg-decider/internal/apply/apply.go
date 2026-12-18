@@ -154,6 +154,8 @@ func (r *runner) step(ctx context.Context, a action.Action) Event {
 		return r.write(ctx, a, finish)
 	case action.OpAnnotate:
 		return r.annotate(ctx, a, finish)
+	case action.OpComment:
+		return r.comment(ctx, a, finish)
 	}
 	return finish(OutcomeFailed, "", fmt.Errorf("unknown action op %q", a.Op))
 }
@@ -223,6 +225,22 @@ func (r *runner) write(ctx context.Context, a action.Action, finish finishFn) Ev
 		return finish(OutcomeFailed, id, err)
 	}
 	r.refresh(ctx, id)
+	return finish(OutcomeApplied, id, nil)
+}
+
+// comment writes one comment on the target work item. An empty body or target
+// writes nothing and fails the action.
+func (r *runner) comment(ctx context.Context, a action.Action, finish finishFn) Event {
+	if a.Target == nil || *a.Target == "" {
+		return finish(OutcomeFailed, "", fmt.Errorf("comment action has no target work item"))
+	}
+	id := *a.Target
+	if a.Fields.Body == "" {
+		return finish(OutcomeFailed, id, fmt.Errorf("comment action on %s has no body", id))
+	}
+	if err := Comment(ctx, r.in.Env, id, a.Fields.Body); err != nil {
+		return finish(OutcomeFailed, id, err)
+	}
 	return finish(OutcomeApplied, id, nil)
 }
 

@@ -22,6 +22,10 @@ const (
 	OpReopen   Op = "reopen"
 	OpClose    Op = "close"
 	OpAnnotate Op = "annotate"
+	// OpComment writes one comment (Fields.Body) on the work item named by
+	// Target. It is a plain tracker comment, not an audit comment: the audit
+	// hook posts none for it.
+	OpComment Op = "comment"
 )
 
 // AnchorParent is the Fields.Parent placeholder resolved by apply to the id
@@ -42,6 +46,7 @@ type Fields struct {
 	Title        string            `json:"title,omitempty"`
 	IssueType    string            `json:"issue_type,omitempty"`
 	Description  string            `json:"description,omitempty"`
+	Body         string            `json:"body,omitempty"` // on comment: the comment text
 	Parent       string            `json:"parent,omitempty"`
 	Priority     string            `json:"priority,omitempty"`
 	Labels       []string          `json:"labels,omitempty"`        // on create

@@ -27,6 +27,7 @@ type Entry struct {
 const (
 	OpCreate     = "create"      // a new work item
 	OpAnnotate   = "annotate"    // a pg-desk annotation (new side only)
+	OpComment    = "comment"     // a tracker comment (new side only)
 	OpAdopt      = "adopt"       // an existing keyless bead matched to the entity and linked
 	OpKeyWrite   = "key-write"   // the stable dedup_key written onto an adopted bead (S19)
 	OpKeyRewrite = "key-rewrite" // an adopted key rewritten to the node_id form (S19)
@@ -107,6 +108,8 @@ func newOp(op action.Op) (string, error) {
 		return OpClose, nil
 	case action.OpAnnotate:
 		return OpAnnotate, nil
+	case action.OpComment:
+		return OpComment, nil
 	}
 	return "", fmt.Errorf("action op %q is not known", op)
 }

@@ -158,7 +158,7 @@ func focusNoBead(in decide.Input, period string, selected, terminal bool) decide
 		return focusSkip(action.ReasonNotMatched, focusCauseNoSelection, workitem.Item{}, false, nil)
 	}
 	if terminal {
-		return focusSkip(action.ReasonNotMatched, focusCauseSourceTerminal, workitem.Item{}, false, nil)
+		return focusSkip(action.ReasonNotMatched, focusCauseSourceTerminal, workitem.Item{}, false, focusCloseFacts(v))
 	}
 	if v.Type == decide.EntityTypeIssue {
 		re, err := in.Config.BeadIDRegexp()
@@ -174,7 +174,11 @@ func focusNoBead(in decide.Input, period string, selected, terminal bool) decide
 
 func focusWithBead(v *view.DeskView, bead workitem.Item, selected, terminal bool) decide.Result {
 	skip := func(cause string) decide.Result {
-		return focusSkip(action.ReasonAlreadyHandled, cause, bead, true, nil)
+		var extra map[string]any
+		if terminal {
+			extra = focusCloseFacts(v)
+		}
+		return focusSkip(action.ReasonAlreadyHandled, cause, bead, true, extra)
 	}
 	switch {
 	case !bead.Open():
@@ -246,6 +250,18 @@ func focusSkip(reason, cause string, bead workitem.Item, hasBead bool, extra map
 	return decide.Result{Skip: &action.Skip{Reason: reason, Facts: facts}}
 }
 
+// focusCloseFacts is how a terminal PR closed, as the facts of a focus
+// decision: close_kind when the view carries one, so an agent reading a closed
+// PR's focus decision sees "auto-timeout" (restorable) apart from an operator
+// close. Nil when the view carries none, which leaves every other fact set
+// unchanged.
+func focusCloseFacts(v *view.DeskView) map[string]any {
+	if k := v.Decorations.CloseKind; k != "" {
+		return map[string]any{"close_kind": k}
+	}
+	return nil
+}
+
 // focusUpdate is the single update of a hold or a release. flags are extra
 // boolean facts (only "marker_only" today).
 func focusUpdate(bead workitem.Item, transition string, f action.Fields, v *view.DeskView, flags ...string) decide.Result {
@@ -258,6 +274,11 @@ func focusUpdate(bead workitem.Item, transition string, f action.Fields, v *view
 	}
 	for _, fl := range flags {
 		facts[fl] = true
+	}
+	if transition == FocusTransitionHoldTerminal {
+		for k, val := range focusCloseFacts(v) {
+			facts[k] = val
+		}
 	}
 	return decide.Result{Actions: []action.Action{{
 		Op:     action.OpUpdate,

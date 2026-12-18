@@ -80,7 +80,11 @@ func anchorTerminalSkip(v *view.DeskView) (decide.Result, bool) {
 	if st != anchorPRStateClosed && st != anchorPRStateMerged {
 		return decide.Result{}, false
 	}
-	return anchorSkip(action.ReasonNotMatched, map[string]any{"pr_state": st}), true
+	facts := map[string]any{"pr_state": st}
+	if k := v.Decorations.CloseKind; k != "" {
+		facts["close_kind"] = k // how it closed, so an agent reading the lane input sees "auto-timeout"
+	}
+	return anchorSkip(action.ReasonNotMatched, facts), true
 }
 
 func anchorSkip(reason string, facts map[string]any) decide.Result {
@@ -158,8 +162,19 @@ func (anchorClosedRule) Evaluate(in decide.Input) decide.Result {
 			Fields: action.Fields{Description: reason}, Facts: facts(),
 		})
 	}
+	// A timeout-cleanup close also leaves one recovery comment on the anchor and
+	// the close event's id on it. This runs even when nothing is left to close,
+	// so a comment that failed after the close is retried; the marker keeps it
+	// from repeating.
+	if anchorRecoveryDue(v, anchor) {
+		acts = append(acts, anchorRecoveryActions(v, anchor.ID, facts)...)
+	}
 	if len(acts) == 0 {
-		return anchorSkip(action.ReasonAlreadyHandled, map[string]any{"pr_state": st, "anchor": anchor.ID})
+		skipFacts := map[string]any{"pr_state": st, "anchor": anchor.ID}
+		if k := v.Decorations.CloseKind; k != "" {
+			skipFacts["close_kind"] = k
+		}
+		return anchorSkip(action.ReasonAlreadyHandled, skipFacts)
 	}
 	return decide.Result{Actions: acts}
 }
