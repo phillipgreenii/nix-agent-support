@@ -231,7 +231,7 @@ Extensions:
 5. An agent removes a bead that joined through its metadata with `matter remove 17 issue:bd-x1y`:
    refused with `11` and the remedy to change the bead's metadata (`INV-MATTER-19`).
 6. An agent runs `matter show 99`: exit `4` and `matter 99 does not exist; list them: pg-desk matter
-list` (`INV-MATTER-16`, `INV-MATTER-52`, `INV-MATTER-53`).
+list --status all` (`INV-MATTER-16`, `INV-MATTER-52`, `INV-MATTER-53`).
 7. An agent runs `matter create --title X` on a machine with no configured actor and no `--actor`:
    exit `7` with the remedy (`INV-MATTER-50`).
 8. Another process holds the matter lock past the wait: exit `9`, nothing written; the agent MAY retry
@@ -842,7 +842,8 @@ matter that holds the item is the answer, not a reason to make a new one. The it
 link target is (see "Links") and need not be stored; a pull request of any configured repository is
 accepted, because a reached member may belong to one, and a bare number resolves against the global
 `--repo` when one is given (else the primary repository). `--parent <n>` lists the children of matter `n`,
-and exits `4` when it does not exist. An empty answer is exit `0`.
+and exits `4` when it does not exist. An empty answer is exit `0`; the human form then prints the one
+line `no matters`, so an empty answer is never silent (the JSON form carries an empty `matters` array).
 
 - **INV-MATTER-35.** <!-- uuid: 4dfe834c-75a2-454e-967e-eca001b178b9 --> `matter list` MUST default to `--status open`, or to
   `all` when `--member` is given; repeated `--tag` MUST require every tag; `--member` MUST find the
@@ -1084,11 +1085,17 @@ Rules:
 | `11` | Conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, removing a `source`-only member, a failed import cross-line check.                                                                                                                                                        |
 
 - Every non-zero exit prints one line on stderr that names the problem and the way out, for example
-  `matter 99 does not exist; list them: pg-desk matter list`, or, for a pull request outside the
+  `matter 99 does not exist; list them: pg-desk matter list --status all`, or, for a pull request outside the
   primary repository, `matter links take PRs in acme/api only; record it with: pg-desk matter update
 17 --add-ref <url>`. A remove of something that is not there names the read that lists what the
   matter holds (`tag nope is not on matter:17; nothing to remove; see its tags: pg-desk matter show
 17`), and an unexpected error (`1`) ends `this is unexpected: report this line, do not retry`.
+  A read of a store that does not exist yet names the store and the command that creates it
+  (`no pg-desk store at <path> yet; a read never creates it; a write does: pg-desk matter create
+--title T`), and the generic link verbs' refusal of a matter end is that one line alone, with no
+  usage block. A call that gives a stray argument to a verb that takes none (`matter create "My
+title"`) is refused with `2` and the way out (`pass the title as --title`), never cobra's
+  unknown-command text.
 - Each verb's help lists the exit codes it can return, each with the causes that verb can have (only
   `create` and `close` name `--actor`; the read verbs and `export` name the missing store), and an
   example.

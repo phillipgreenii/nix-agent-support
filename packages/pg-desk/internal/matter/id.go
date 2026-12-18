@@ -107,7 +107,7 @@ func ParseTarget(s string, ticketPatterns []string) (Target, error) {
 		}
 		return Target{Type: typ, ID: id}, nil
 	}
-	return Target{}, fmt.Errorf("unknown target type %q in %q; use pr, issue, thread or matter", typ, s)
+	return Target{}, fmt.Errorf("unknown target type %q in %q", typ, s)
 }
 
 // Link is one entry of a matter's links[].

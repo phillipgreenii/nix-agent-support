@@ -170,6 +170,7 @@ func runLinkAdd(cmd *cobra.Command, entityType, ref, other, relation, reason, ac
 	// A matter's links live in its facts; the generic verbs never write one
 	// (INV-MATTER-20).
 	if isMatterEnd(ref) || isMatterEnd(other) {
+		cmd.SilenceUsage, cmd.SilenceErrors = true, true // the one refusal line main prints is the whole answer
 		return matterGenericLinkRefusal(entityType + " link add")
 	}
 
@@ -222,6 +223,7 @@ func runLinkAdd(cmd *cobra.Command, entityType, ref, other, relation, reason, ac
 func runLinkRemove(cmd *cobra.Command, entityType, ref, other, actorFlag string) error {
 	ctx := cmd.Context()
 	if isMatterEnd(ref) || isMatterEnd(other) {
+		cmd.SilenceUsage, cmd.SilenceErrors = true, true
 		return matterGenericLinkRefusal(entityType + " link remove")
 	}
 

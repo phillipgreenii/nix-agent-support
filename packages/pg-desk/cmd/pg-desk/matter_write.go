@@ -321,7 +321,7 @@ func parseIncludes(cfg *config.Config, in []string, id matter.ID, probs *matterP
 		}
 		if t.Type == matter.EntityType {
 			probs.add(matterUsage(fmt.Sprintf("%s: a matter does not include a matter", strings.TrimSpace(s)),
-				"use --parent or pg-desk matter relate"))
+				"to nest it: pg-desk matter update <child> --parent <parent>; to relate two matters: pg-desk matter relate <n> <m>"))
 			continue
 		}
 		out = append(out, t)
@@ -518,7 +518,7 @@ func newMatterCreateCmd() *cobra.Command {
 		),
 		Example: `  pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123 --add issue:abc-9
   pg-desk matter create --title "Retry config flag" --parent 17 --add-ref "https://example.com/design=retry design"`,
-		Args: cobra.NoArgs,
+		Args: matterNoArgs("pass the title as --title; to read one matter: pg-desk matter show <n>"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var probs matterProblems
 			if !cmd.Flags().Changed("title") {

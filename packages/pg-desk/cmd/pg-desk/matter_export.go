@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -70,7 +71,7 @@ func newMatterExportCmd() *cobra.Command {
 		),
 		Example: `  pg-desk matter export --output matters.jsonl
   pg-desk matter export > matters.jsonl`,
-		Args: cobra.NoArgs,
+		Args: matterNoArgs("to write to a file: pg-desk matter export --output FILE"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			cfg, err := loadMatterConfig(ctx)
@@ -143,6 +144,12 @@ func readMatterExport(ctx context.Context, st *store.Store, repo string) (data [
 // output. An output that cannot be written is exit 3.
 func writeMatterExport(cmd *cobra.Command, output string, data []byte) error {
 	unwritable := func(err error) error {
+		// A failure of the temporary file names the --output path, never the
+		// temporary file the operator did not give.
+		var pe *os.PathError
+		if output != "" && errors.As(err, &pe) {
+			err = fmt.Errorf("%s: %w", output, pe.Err)
+		}
 		return &matterError{code: exitcode.Unavailable, msg: "matter export: write the output: " + err.Error(), remedy: "choose a writable --output path; no export time was recorded"}
 	}
 	if output == "" {

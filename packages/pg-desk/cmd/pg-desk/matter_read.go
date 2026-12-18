@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"strings"
 
 	"github.com/phillipgreenii/x/exitcode"
@@ -41,7 +42,10 @@ func matterReadExitHelp() string {
 func openMatterReadStore(ctx context.Context) (*store.Store, error) {
 	st, err := deskStoreOpenReadOnly()
 	if err != nil {
-		return nil, &matterError{code: exitcode.Unavailable, msg: "matter: open store read-only: " + err.Error(), remedy: "a read never creates the store; check the pg-desk store path, or write a matter first"}
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, &matterError{code: exitcode.Unavailable, msg: "matter: no pg-desk store at " + store.DefaultPath() + " yet", remedy: "a read never creates it; a write does: pg-desk matter create --title T"}
+		}
+		return nil, &matterError{code: exitcode.Unavailable, msg: "matter: open store read-only: " + err.Error(), remedy: "check the pg-desk store path and permissions, then re-run"}
 	}
 	if err := st.RequireNewSchema(ctx); err != nil {
 		_ = st.Close()
@@ -71,7 +75,7 @@ func matterReadErr(verb string, err error) error { return matterUnexpected(verb,
 func newMatterShowCmd() *cobra.Command {
 	var depth int
 	c := &cobra.Command{
-		Use:   "show <n> [--depth 0|1] [--json]",
+		Use:   "show <n> [--depth 0|1]",
 		Short: "Read a matter: its members, related items and the matters around it",
 		Long: matterUsageText(
 			`Read matter <n> from the store, offline: its own record, its direct members`,
@@ -172,7 +176,7 @@ func newMatterListCmd() *cobra.Command {
 		tags                   []string
 	)
 	c := &cobra.Command{
-		Use:   "list [--status open|closed|all] [--tag T ...] [--member <type>:<id>] [--parent <n>] [--json]",
+		Use:   "list [--status open|closed|all] [--tag T ...] [--member <type>:<id>] [--parent <n>]",
 		Short: "List matters, or find the matters an item is in",
 		Long: matterUsageText(
 			`List matters by id, each with its status, tags, parent and direct member count.`,
@@ -187,7 +191,7 @@ func newMatterListCmd() *cobra.Command {
 		Example: `  pg-desk matter list
   pg-desk matter list --member pr:123
   pg-desk matter list --tag reliability --status all --json`,
-		Args: cobra.NoArgs,
+		Args: matterNoArgs("to read one matter: pg-desk matter show <n>"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var probs matterProblems
 			fl := cmd.Flags()
@@ -244,7 +248,7 @@ func newMatterListCmd() *cobra.Command {
 		},
 	}
 	fl := c.Flags()
-	fl.StringVar(&status, "status", matter.StatusOpen, "open, closed or all (default open; all with --member)")
+	fl.StringVar(&status, "status", "", "open, closed or all (default open; all with --member)")
 	fl.StringArrayVar(&tags, "tag", nil, "Only matters with this tag (repeatable: every tag is needed)")
 	fl.StringVar(&member, "member", "", "Only matters that hold this item <type>:<id>, directly or reached")
 	fl.StringVar(&parent, "parent", "", "Only the children of matter <n>")
@@ -362,6 +366,9 @@ func printMatterList(cmd *cobra.Command, l deskapi.MatterList) error {
 // matter:<n> "<title>"  <status>  [tags]  parent matter:<p>  <k> members.
 func renderMatterList(w io.Writer, l deskapi.MatterList) error {
 	var b strings.Builder
+	if len(l.Matters) == 0 {
+		b.WriteString("no matters\n")
+	}
 	for _, m := range l.Matters {
 		fmt.Fprintf(&b, "%s  %s", matterRefText(m.ID, m.Title), m.Status)
 		if len(m.Tags) > 0 {
@@ -385,7 +392,7 @@ func renderMatterList(w io.Writer, l deskapi.MatterList) error {
 func newMatterHistoryCmd() *cobra.Command {
 	var limit int
 	c := &cobra.Command{
-		Use:   "history <n> [--limit N] [--json]",
+		Use:   "history <n> [--limit N]",
 		Short: "List a matter's change records, newest first",
 		Long: matterUsageText(
 			`List matter <n>'s change records newest first, in the JSON of the typed history`,

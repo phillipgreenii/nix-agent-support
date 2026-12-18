@@ -58,12 +58,12 @@ func TestMatterHelpDocumentsExitCodes(t *testing.T) {
 			has[c] = true
 		}
 		for code := 0; code <= 63; code++ {
-			listed := regexp.MustCompile(`(?m)^  ` + strconv.Itoa(code) + `  \S`).MatchString(text)
+			listed := regexp.MustCompile(`(?m)^ +` + strconv.Itoa(code) + `  \S`).MatchString(text)
 			if listed != has[code] {
 				t.Errorf("matter %s --help: exit code %d listed=%v, want %v:\n%s", verb, code, listed, has[code], text)
 			}
 		}
-		mustHaveAll(t, "matter "+verb+" --help", text, "Examples:", "pg-desk matter", "  1  an unexpected error", "  2  usage")
+		mustHaveAll(t, "matter "+verb+" --help", text, "Examples:", "pg-desk matter", " 1  an unexpected error", " 2  usage")
 	}
 }
 
@@ -85,7 +85,7 @@ func TestMatterHelpExitLinesPerVerb(t *testing.T) {
 		return block
 	}
 	line := func(block string, code int) string {
-		m := regexp.MustCompile(`(?m)^  ` + strconv.Itoa(code) + `  (.*)$`).FindStringSubmatch(block)
+		m := regexp.MustCompile(`(?m)^ +` + strconv.Itoa(code) + `  (.*)$`).FindStringSubmatch(block)
 		if m == nil {
 			return ""
 		}

@@ -70,21 +70,6 @@ result} per ref or field it named. Adding what is already there reports
 already_present and exits 0; a closed matter refuses every write but reopen.
 show, list and history read the store offline and write nothing.
 
-Verbs:
-  show      read a matter: its members, related items and the matters around it
-  list      list matters, or find the matters an item is in
-  history   a matter's change records, newest first
-  create    a new matter
-  update    change the title, description, tags, parent or external refs
-  add       include pull requests, issues or threads
-  remove    stop including them
-  relate    mark matters as related work
-  unrelate  remove that mark
-  close     close the matter (its links are kept)
-  reopen    open it again
-  export    write every matter as JSON lines, to carry them into a new store
-  import    write the matters of an export into the store, keeping their ids
-
 ` + matterExitHelp(matterGroupExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		Example: `  pg-desk matter create --title "Retry flaky client calls" --add-tag reliability --add pr:123
   pg-desk matter add 17 thread:C1/1.5
@@ -217,7 +202,7 @@ func matterExitHelp(lines matterExitLines, codes ...int) string {
 	var b strings.Builder
 	b.WriteString("Exit codes:\n")
 	for _, c := range all {
-		fmt.Fprintf(&b, "  %d  %s\n", c, lines[c])
+		fmt.Fprintf(&b, "  %2d  %s\n", c, lines[c])
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -256,7 +241,7 @@ func matterNotFound(id matter.ID) *matterError {
 	return &matterError{
 		code:   exitcode.NotFound,
 		msg:    fmt.Sprintf("matter %s does not exist", id),
-		remedy: "list them: pg-desk matter list",
+		remedy: "list them: pg-desk matter list --status all",
 	}
 }
 
@@ -356,6 +341,17 @@ func matterUsageArgs(validate cobra.PositionalArgs) cobra.PositionalArgs {
 	}
 }
 
+// matterNoArgs is cobra.NoArgs with a usage error (exit 2) whose remedy says
+// what to do instead of cobra's "unknown command".
+func matterNoArgs(remedy string) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return nil
+		}
+		return matterUsage(fmt.Sprintf("%s takes no argument, got %q", cmd.CommandPath(), args[0]), remedy)
+	}
+}
+
 // matterLeaf finishes a matter verb: --json, usage errors for bad
 // positional arguments and flags (an unknown flag such as --actor on a verb
 // that takes none is exit 2), and no cobra usage or error printing (main
@@ -376,9 +372,12 @@ func matterLeaf(c *cobra.Command) *cobra.Command {
 func parseMatterID(s string) (matter.ID, error) {
 	id, err := matter.ParseID(s)
 	if err != nil {
-		msg, remedy, ok := strings.Cut(err.Error(), "; ")
-		if !ok {
-			remedy = "use 17 or matter:17"
+		// The remedy is the text after the LAST "; ": the quoted input may
+		// hold one itself.
+		text := err.Error()
+		msg, remedy := text, "use 17 or matter:17"
+		if i := strings.LastIndex(text, "; "); i >= 0 {
+			msg, remedy = text[:i], text[i+2:]
 		}
 		return 0, matterUsage(msg, remedy)
 	}
@@ -421,7 +420,7 @@ func matterTypedTargetRemedy(in string, patterns []string) string {
 	case ticketShaped(in, patterns):
 		return "write the type first: issue:" + strings.ToUpper(in)
 	}
-	return "write it as <type>:<id>, with type pr, issue or thread (for example issue:" + in + ")"
+	return "write it as <type>:<id>, with type pr, issue or thread (for example issue:ABC-9 or thread:C1/1.5)"
 }
 
 // ticketShaped reports whether in looks like a ticket key: it matches a
@@ -443,17 +442,37 @@ const matterItemSpellingRemedy = "write it as pr:<n>, pr:#<n>, pr:<owner>/<repo>
 // flag prefixes the problem (`--member `), or is empty.
 func parseItemTarget(s, flag string, patterns []string) (matter.Target, error) {
 	in := strings.TrimSpace(s)
-	if prURLRE.MatchString(in) {
+	switch {
+	case prURLRE.MatchString(in):
 		in = "pr:" + in
+	case strings.HasPrefix(in, "http://") || strings.HasPrefix(in, "https://"):
+		// A URL of a PR page (/files, /commits, a fragment) or any other URL
+		// goes to the PR parser, whose message says what a PR URL is.
+		in = "pr:" + trimPRURLTail(in)
 	}
 	if !strings.Contains(in, ":") {
 		return matter.Target{}, matterUsage(fmt.Sprintf("%starget %q is not <type>:<id>", flag, s), matterTypedTargetRemedy(in, patterns))
 	}
 	t, err := matter.ParseTarget(in, patterns)
 	if err != nil {
+		// ParseTarget's own text carries no remedy: the verb's spelling remedy
+		// is the one remedy of the line.
 		return matter.Target{}, matterUsage(flag+err.Error(), matterItemSpellingRemedy)
 	}
 	return t, nil
+}
+
+// prURLTailRE is what a PR page URL carries after /pull/<n>: a sub-page, a
+// query and a fragment.
+var prURLTailRE = regexp.MustCompile(`^(.*/pull/\d+)(/(files|commits|checks)/?)?([?#].*)?$`)
+
+// trimPRURLTail returns the PR URL a pasted PR-page URL stands for
+// (.../pull/123/files, ...#discussion_r1), else u unchanged.
+func trimPRURLTail(u string) string {
+	if m := prURLTailRE.FindStringSubmatch(u); m != nil {
+		return m[1]
+	}
+	return u
 }
 
 // matterRepoFlag is the global --repo of the invocation: a bare pull-request
