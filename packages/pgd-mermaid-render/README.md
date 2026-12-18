@@ -1,8 +1,9 @@
 # pgd-mermaid-render
 
 Out-of-band renderer for the mermaid fences the pgd render hook claims
-(`claude-marketplace/pgd/hooks/mermaid.ts`). The hook keeps the fence source visible and appends a
-link to `file://<tmpdir>/pgd-mermaid/<fnv1a-8hex>.svg`; this tool writes that file.
+(`claude-marketplace/pgd/hooks/mermaid.ts`). The hook no longer links to the files this tool writes:
+it links each fence to the local Mermaid Live Editor instead, so this package is currently unused.
+It writes `<tmpdir>/pgd-mermaid/<fnv1a-8hex>.svg`.
 
 ````bash
 pgd-mermaid-render fence.md            # fence.md holds one closed ```mermaid fence

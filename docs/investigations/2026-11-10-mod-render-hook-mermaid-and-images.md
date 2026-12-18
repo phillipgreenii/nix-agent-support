@@ -135,9 +135,18 @@ and that it survives scroll and resize.
   graph syntax, not mermaid, so it would need a mermaid parser in front. No mermaid-to-text converter
   was found in nixpkgs (`mermaid-ascii` is not an attribute) (**verified live** by eval). Quality on
   flowchart, sequence and state diagrams: **not observed**.
-- A hosted-viewer link sends the diagram to a third party. That is a policy question for the operator
-  (diagrams from an employer repo MUST NOT be sent outside without an explicit ruling). It is evaluated
-  on paper only and MUST NOT be built by default.
+- A hosted-viewer link sends the diagram to a third party, so none is built. Operator ruling (Phillip,
+  2026-12-17), verbatim: "link to https://mermaid.phillipg.localhost/, it runs locally." The hook
+  therefore appends a link to the operator's local Mermaid Live Editor,
+  `https://mermaid.phillipg.localhost/edit#base64:<state>`, where `<state>` is the URL-safe, unpadded
+  base64 of the editor's JSON state (`{"code":"<fence source>","mermaid":"{\"theme\":\"default\"}"}`).
+  The hook builds it with pure string work (no imports) and appends no link when the URL would exceed
+  8192 characters. The state shape follows the upstream editor's `#base64:` serializer
+  (js-base64, which also reads the standard alphabet); it was not round-tripped in a browser.
+  The earlier `file:///tmp/pgd-mermaid/<hash>.svg` link was removed: nothing installed or triggered the
+  renderer, and the hook and renderer disagreed on the directory. The `pgd-mermaid-render` package
+  stays, unused, because removing it touches the flake overlay, the checks and the package list for no
+  gain, and it can be dropped later without affecting the hook.
 
 Verdict: a picture is feasible only as a file rendered out of band (see section 3), with caveats (no
 bundled browser on darwin, cost unmeasured).
@@ -205,7 +214,9 @@ flowchart TD
 1. Adopt route 3 as the first route: the hook claims a closed mermaid fence and appends a link to a
    rendered file, leaving the source visible; rendering is done by a separate tool and the operator
    chooses the renderer (mermaid-cli with a supplied browser path is the only candidate found).
-2. Do not build a hosted-viewer link by default; it needs an operator ruling on third-party disclosure.
+2. Do not build a third-party hosted-viewer link. Superseding items 1 and 2 above, the operator ruled
+   (Phillip, 2026-12-17, verbatim): "link to https://mermaid.phillipg.localhost/, it runs locally."
+   The hook links each closed mermaid fence to the local Mermaid Live Editor instead of a rendered file.
 3. Defer route 1 until the operator steps below report on the real display.
 
 ## Operator steps (everything marked not observed)

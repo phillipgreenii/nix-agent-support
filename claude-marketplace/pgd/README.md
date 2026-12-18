@@ -405,6 +405,17 @@ refreshed value differs.
 - Invalid rule: a rule that fails validation is skipped alone, with a message naming it; the other
   rules still apply. Unknown option fields are ignored.
 
+### Mermaid fences
+
+`hooks/mermaid.ts` keeps each CLOSED mermaid fence visible and appends
+`[mermaid diagram (open in local editor)](https://mermaid.phillipg.localhost/edit#base64:<state>)`,
+where `<state>` is the URL-safe, unpadded base64 of the Live Editor's JSON state
+(`{"code":"<fence source>","mermaid":"{\"theme\":\"default\"}"}`). An open (still streaming) fence is
+left untouched, and a diagram whose URL would exceed 8192 characters gets no link. Operator ruling
+(Phillip, 2026-12-17), verbatim: "link to https://mermaid.phillipg.localhost/, it runs locally." No
+third-party hosted viewer is used, so a diagram never leaves the machine. Background:
+`docs/investigations/2026-11-10-mod-render-hook-mermaid-and-images.md` in `nix-agent-support`.
+
 ### Counters and debug log
 
 `pgd_links_resolved_total{kind,rule}` and `pgd_links_declined_total{kind,rule,reason}` (`rule` is
