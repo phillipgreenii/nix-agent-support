@@ -250,7 +250,7 @@ Extensions:
 **Primary actor:** an agent. **Other actors:** a second agent. _Requires:_ `INV-MATTER-4`,
 `INV-MATTER-60`, `INV-MATTER-61`, `INV-MATTER-62`, `INV-MATTER-63`, `INV-MATTER-64`,
 `INV-MATTER-65`, `INV-MATTER-66`, `INV-MATTER-67`, `INV-MATTER-68`, `INV-MATTER-69`,
-`INV-MATTER-70`, `INV-MATTER-72`, `INV-MATTER-74`, `INV-MATTER-75`, `INV-MATTER-76`,
+`INV-MATTER-70`, `INV-MATTER-72`, `INV-MATTER-73`, `INV-MATTER-74`, `INV-MATTER-75`, `INV-MATTER-76`,
 `INV-MATTER-77`, `INV-MATTER-78`, `INV-MATTER-79`, `INV-MATTER-80`, `INV-MATTER-81`,
 `INV-MATTER-82`. _Includes:_ none.
 
@@ -298,6 +298,8 @@ Extensions:
 - 9a. A hand-edited import line has a note that is too long, starts with `~`, has no `note_by` or has
   a `note_at` that is not a time: the import fails with `2` naming `links` or `external_refs` and
   writes nothing (`INV-MATTER-82`).
+- 2f. The matter's parent has since closed: noting the unchanged parent link still works, while
+  naming a different closed parent is refused (`INV-MATTER-73`).
 - 2e. The target is a bead that points at the matter through its `source` metadata: the call writes
   the matter's own link, so the note has a link to sit on (`INV-MATTER-72`).
 
@@ -1062,16 +1064,16 @@ Rules:
   store is unavailable (`3`).
 - Exit codes are the shared ones of the workspace's exit-code package, with no application code:
 
-| Exit | Meaning                                                                                                                                                                                                                                                                      |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | Done, including an add of something already present on an open matter, an empty `list` and a read with members not stored.                                                                                                                                                   |
-| `1`  | An unexpected error only; never a branchable outcome.                                                                                                                                                                                                                        |
-| `2`  | Usage: a bad or missing flag, a malformed ref, tag, title or import line, `--depth` outside `0` and `1`, a pull request outside the primary repository, an unknown relation or target type, a `matter:` end given to a generic link verb.                                    |
-| `3`  | Unavailable: the store cannot be opened (unreadable, on the retired schema 1 or newer than the binary, or, for `show`, `list`, `history` and `export` only, missing), or an export output cannot be written.                                                                 |
-| `4`  | Not found: a matter id with no row, a `matter` link target with no row, a `remove` or `unrelate` of a link that is not there, a `--remove-tag` or `--remove-ref` of an absent value, `--no-parent` with no parent, a missing `--parent` of `list`, an import target missing. |
-| `7`  | Config: the configuration cannot be loaded, or no actor for `create`, `close` or a `--note`.                                                                                                                                                                                 |
-| `9`  | Busy: the matter lock wait timed out.                                                                                                                                                                                                                                        |
-| `11` | Conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, removing a `source`-only member, a failed import cross-line check.                                                                                       |
+| Exit | Meaning                                                                                                                                                                                                                                                                                                                                       |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Done, including an add of something already present on an open matter, an empty `list` and a read with members not stored.                                                                                                                                                                                                                    |
+| `1`  | An unexpected error only; never a branchable outcome.                                                                                                                                                                                                                                                                                         |
+| `2`  | Usage: a bad or missing flag, a malformed ref, tag, title or import line, `--depth` outside `0` and `1`, a pull request outside the primary repository, an unknown relation or target type, a `matter:` end given to a generic link verb.                                                                                                     |
+| `3`  | Unavailable: the store cannot be opened (unreadable, on the retired schema 1 or newer than the binary, or, for `show`, `list`, `history` and `export` only, missing), or an export output cannot be written.                                                                                                                                  |
+| `4`  | Not found: a matter id with no row, a `matter` link target with no row, a `remove` or `unrelate` of a link that is not there, a `--remove-tag` or `--remove-ref` of an absent value, a `--clear-note` of an absent note or on a link or ref not held, `--no-parent` with no parent, a missing `--parent` of `list`, an import target missing. |
+| `7`  | Config: the configuration cannot be loaded, or no actor for `create`, `close` or a `--note`.                                                                                                                                                                                                                                                  |
+| `9`  | Busy: the matter lock wait timed out.                                                                                                                                                                                                                                                                                                         |
+| `11` | Conflict: a write to a closed matter (a call that changes only a note excepted), a parent cycle or a closed parent, removing a `source`-only member, a failed import cross-line check.                                                                                                                                                        |
 
 - Every non-zero exit prints one line on stderr that names the problem and the way out, for example
   `matter 99 does not exist; list them: pg-desk matter list`, or, for a pull request outside the

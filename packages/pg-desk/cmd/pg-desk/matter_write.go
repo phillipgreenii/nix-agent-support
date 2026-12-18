@@ -291,6 +291,21 @@ func parseRefs(in []string, probs *matterProblems) []matter.ExternalRef {
 	return out
 }
 
+// uniqueRefsByURL drops a repeated ref (same URL), keeping the first and the
+// order, so a ref given twice counts once, as it does for add and relate.
+func uniqueRefsByURL(in []matter.ExternalRef) []matter.ExternalRef {
+	seen := make(map[string]bool, len(in))
+	out := make([]matter.ExternalRef, 0, len(in))
+	for _, r := range in {
+		if seen[r.URL] {
+			continue
+		}
+		seen[r.URL] = true
+		out = append(out, r)
+	}
+	return out
+}
+
 // parseIncludes parses the items of an includes link (pr, issue or thread);
 // a matter target is a usage problem.
 func parseIncludes(cfg *config.Config, in []string, id matter.ID, probs *matterProblems) []matter.Target {
@@ -356,7 +371,7 @@ func (nf noteFlags) noteCall() bool { return nf.set || nf.clear }
 // addNoteFlags registers --note, --clear-note and --actor on c.
 func addNoteFlags(c *cobra.Command) {
 	fl := c.Flags()
-	fl.String("note", "", "Set a one-line note (1 to 120 characters) on the one link or ref this call names")
+	fl.String("note", "", "Set a one-line note (1 to 120 characters, not starting with ~) on the one link or ref this call names")
 	fl.Bool("clear-note", false, "Remove the note on the one link or ref this call names")
 	fl.String("actor", "", "Record this actor as the note's author (default: the configured actor); no effect without --note")
 }
@@ -641,7 +656,7 @@ func newMatterUpdateCmd() *cobra.Command {
 				}
 				parentID = p
 			}
-			addR := parseRefs(addRefs, &probs)
+			addR := uniqueRefsByURL(parseRefs(addRefs, &probs))
 			rmR := parseRefs(rm, &probs)
 			nf := readNoteFlags(cmd, &probs)
 			var nt noteTarget

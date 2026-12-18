@@ -289,6 +289,16 @@ func TestMatterNoteTargetSpellingsAgree(t *testing.T) {
 	}
 }
 
+// INV-MATTER-74: a ref given twice to update counts as one target, so a note
+// call naming it twice is accepted, as it is for add and relate.
+func TestMatterNoteRepeatedAddRef(t *testing.T) {
+	f := newMatterFixture(t)
+	f.ok("create", "--title", "one")
+	if got := f.callChanges("update", "1", "--add-ref", nURL, "--add-ref", nURL, "--note", "twice"); !eq(got, []string{"ref:" + nURL + " added", "note:ref:" + nURL + " added"}) {
+		t.Errorf("repeated ref: %v", got)
+	}
+}
+
 // INV-MATTER-37, INV-MATTER-69: a call that changes only the note of a link
 // or ref the closed matter holds succeeds, bumps the version, writes one
 // matter_updated record and leaves the matter closed; anything else is 11,

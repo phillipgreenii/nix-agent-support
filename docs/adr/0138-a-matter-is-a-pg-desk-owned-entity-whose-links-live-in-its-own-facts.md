@@ -1,6 +1,6 @@
 # A matter is a pg-desk-owned entity whose links live in its own facts
 
-**Status**: Accepted (design approved by the operator 2026-12-16)
+**Status**: Accepted (design approved by the operator 2026-12-16); the stored-once related rule is amended by 0140
 **Date**: 2026-12-16
 **Deciders**: Phillip Green II
 

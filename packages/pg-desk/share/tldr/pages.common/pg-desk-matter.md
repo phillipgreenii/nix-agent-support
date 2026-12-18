@@ -24,7 +24,7 @@
 
 `pg-desk matter relate {{17}} {{21}} --note "{{shares the schema change}}" --actor {{session-id}}`
 
-- Add a ref to a matter and clear its note (use `--clear-note` alone on a link that is already present to drop the note):
+- Clear the note on a ref the matter already holds (exits 4 if the ref has no note):
 
 `pg-desk matter update {{17}} --add-ref {{https://example.com/d}} --clear-note`
 

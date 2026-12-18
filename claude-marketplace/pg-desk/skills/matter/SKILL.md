@@ -9,7 +9,8 @@ A matter is `pg-desk`'s record of one piece of work: a title, a description, tag
 and typed links to the items of the work. `pg-desk matter show` returns an index of them: one line
 on each link or ref the matter holds, so you open only the items the task needs. When you look a
 matter up only for context and none fits, carry on without one; a matter named as a scope is never
-skipped (Rule 6).
+skipped (Rule 6). The lookups by title, tag or item in Rule 1 are for a session that has already
+loaded this skill; the rule that loads it fires on a named `matter:<n>`.
 
 **Attended** means a session with the operator. **Unattended** means no operator is there to answer
 (a `claude -p` run, a background worker, a dispatched brief).
@@ -31,7 +32,7 @@ skipped (Rule 6).
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`  | Done. `already_present` in `changes[]` is success, not an error. An empty `list` is `0`.                                                                | Carry on.                                                                                                                                                   |
 | `2`  | Usage: a bad ref, tag, title or flag, or a PR outside the primary repository.                                                                           | Fix the call from the stderr line; never retry it unchanged.                                                                                                |
-| `4`  | Not found: no such matter, or a remove of a link, tag or ref that is not there.                                                                         | For a missing matter, find it with `pg-desk matter list --status all --json`. For a remove, there is nothing to do.                                         |
+| `4`  | Not found: no such matter, a remove of a link, tag or ref that is not there, or a `--clear-note` with no note to clear.                                 | For a missing matter, find it with `pg-desk matter list --status all --json`. For a remove or a clear, there is nothing to do.                              |
 | `11` | Conflict: the matter is closed (except a note-only call), a parent cycle or closed parent, or a remove of a bead that joined only through its metadata. | A closed matter: attended, offer to reopen it; unattended, report it. Otherwise follow the stderr line.                                                     |
 | `9`  | Busy: another writer held the matter lock; nothing was written.                                                                                         | Retry the same call once. If it is `9` again, stop and report it.                                                                                           |
 | `7`  | Config: no actor for `create`, `close` or a `--note`, or (any verb) the configuration cannot be loaded; the stderr line says which.                     | No actor: attended, ask the operator for the actor and pass `--actor`; unattended, report it. Config not loadable: report it and carry on without a matter. |
@@ -125,13 +126,13 @@ used as a fallback. `related_items[]` are context, not members.
   itself contains `=` and has no label ends with a trailing `=`:
   `--add-ref 'https://example.com/q?a=b='`. Remove one with `--remove-ref <url>`.
 - **Another matter**: `pg-desk matter relate <n> <m> --json` for related work (each matter holds
-  its own related link, so `relate` writes only `<n>`'s side), or
+  its own related link, so `relate` writes only `<n>`'s side, and `unrelate <n> <m>` removes only `<n>`'s link, exiting `4` with a remedy when only `<m>` holds one), or
   `pg-desk matter update <n> --parent <m> --json` (`--no-parent` to clear) for a sub-matter.
-- **Notes**: a note lives on the matter's own link or ref, one line of 1 to 120 characters saying
+- **Notes**: a note lives on the matter's own link or ref, one line of 1 to 120 characters (it MUST NOT start with `~`) saying
   when to open the item. When you link an item you SHOULD add one: `--note <text>` on the call that
   adds the link (`add <n> <ref> --note <text> --actor <session-id> --json`, likewise `relate`, and
   `update` with exactly one `--add-ref` or one `--parent`), or on a later call whose link is already
-  there (it answers `already_present` for the link). Every note write passes `--actor <session-id>`.
+  there (it answers `already_present` for the link). Every note write passes `--actor <session-id>`, where `<session-id>` is `$CLAUDE_SESSION_ID`, the same value for every note you write in the session.
   `--clear-note` removes a note. You MAY add a note where none exists and MAY reword one whose
   `note_by` is your own session id. You MAY replace any other note only to correct a fact you
   verified this session (a state, a date, a superseded decision); attended, you MAY reword a note
