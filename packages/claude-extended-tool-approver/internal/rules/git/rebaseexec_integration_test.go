@@ -15,7 +15,19 @@ import (
 // Real git spawns several processes per spelling, so the proof that each
 // spelling runs the command lives in the integration tier
 // (claude-extended-tool-approver-integration-tests); the rule-verdict pins stay
-// in rebaseexec_test.go. rebaseExecSpellings is defined there.
+// in rebaseexec_test.go.
+
+// rebaseExecSpellings are argv fragments (before the upstream) that git accepts for
+// the exec option; %M is replaced by the marker command.
+var rebaseExecSpellings = [][]string{
+	{"--exec", "%M"},
+	{"--exec=%M"},
+	{"-x", "%M"},
+	{"-x%M"},        // glued short value
+	{"--exe", "%M"}, // abbreviation
+	{"--ex=%M"},     // abbreviation, glued
+	{"-ix", "%M"},   // cluster with -i (needs a sequence editor)
+}
 
 func TestGit_RebaseExec_RealGitRunsTheCommand(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {

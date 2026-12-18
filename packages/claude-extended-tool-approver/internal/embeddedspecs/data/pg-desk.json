@@ -142,6 +142,30 @@
               }
             },
             "flags": {
+              "--actor": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
+              "--clear-note": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
               "--help": {
                 "arity": "none",
                 "operand": {
@@ -156,6 +180,18 @@
               },
               "--json": {
                 "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
+              "--note": {
+                "arity": "one",
                 "operand": {
                   "kind": "literal"
                 },
@@ -892,6 +928,30 @@
               }
             },
             "flags": {
+              "--actor": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
+              "--clear-note": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
               "--help": {
                 "arity": "none",
                 "operand": {
@@ -906,6 +966,18 @@
               },
               "--json": {
                 "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
+              "--note": {
+                "arity": "one",
                 "operand": {
                   "kind": "literal"
                 },
@@ -1303,6 +1375,18 @@
               }
             },
             "flags": {
+              "--actor": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
               "--add-ref": {
                 "arity": "one",
                 "operand": {
@@ -1317,6 +1401,18 @@
               },
               "--add-tag": {
                 "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
+              "--clear-note": {
+                "arity": "none",
                 "operand": {
                   "kind": "literal"
                 },
@@ -1365,6 +1461,18 @@
               },
               "--no-parent": {
                 "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                }
+              },
+              "--note": {
+                "arity": "one",
                 "operand": {
                   "kind": "literal"
                 },

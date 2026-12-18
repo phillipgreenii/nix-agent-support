@@ -90,6 +90,11 @@ func TestPgDeskMatterWriteVerbsAreModeled(t *testing.T) {
 		"pg-desk matter unrelate 1 2",
 		"pg-desk matter close 1 --reason done --actor example-actor",
 		"pg-desk matter reopen 1",
+		"pg-desk matter add 17 pr:123 --note x --actor s1",
+		"pg-desk matter add 17 pr:123 --clear-note",
+		"pg-desk matter relate 17 21 --note x --actor s1",
+		"pg-desk matter update 17 --add-ref https://example.com/d --clear-note",
+		"pg-desk matter update 17 --parent 4 --note x --actor s1",
 	} {
 		got := GenericInterpreter{}.Interpret(leaf(t, cmd), s, Context{})
 		if !got.Sufficient {
@@ -99,5 +104,37 @@ func TestPgDeskMatterWriteVerbsAreModeled(t *testing.T) {
 	bad := GenericInterpreter{}.Interpret(leaf(t, "pg-desk matter add 1 pr:123 --bogus"), s, Context{})
 	if bad.Sufficient {
 		t.Errorf("unknown flag: sufficient, want insufficient")
+	}
+}
+
+// TestPgDeskMatterNoteFlagsHaveNoPathEffect: the note flags on add, relate and
+// update write only the pg-desk store, so the calls are modeled writes with no
+// path effect; the flags stay off the verbs that do not carry them.
+func TestPgDeskMatterNoteFlagsHaveNoPathEffect(t *testing.T) {
+	s := pgDeskMatterSchema(t)
+	for _, cmd := range []string{
+		"pg-desk matter add 17 pr:123 --note x --actor s1",
+		"pg-desk matter update 17 --add-ref https://example.com/d --clear-note",
+		"pg-desk matter relate 17 21 --note x",
+	} {
+		got := GenericInterpreter{}.Interpret(leaf(t, cmd), s, Context{})
+		if !got.Sufficient {
+			t.Errorf("%q: not sufficient: %+v", cmd, got)
+		}
+		for _, e := range got.Effects {
+			if e.Kind == EffectPath {
+				t.Errorf("%q: unexpected path effect %+v", cmd, e)
+			}
+		}
+	}
+	for _, cmd := range []string{
+		"pg-desk matter remove 17 pr:123 --note x",
+		"pg-desk matter unrelate 17 21 --clear-note",
+		"pg-desk matter reopen 17 --actor s1",
+	} {
+		got := GenericInterpreter{}.Interpret(leaf(t, cmd), s, Context{})
+		if got.Sufficient {
+			t.Errorf("%q: sufficient, want insufficient (flag not on this verb)", cmd)
+		}
 	}
 }

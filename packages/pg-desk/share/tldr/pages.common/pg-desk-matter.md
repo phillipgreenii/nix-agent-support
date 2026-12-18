@@ -16,6 +16,18 @@
 
 `pg-desk matter add {{17}} {{pr:123}} {{issue:ABC-9}}`
 
+- Add an item with a one-line note on the link the matter holds to it (an agent passes its session id as the actor):
+
+`pg-desk matter add {{17}} {{pr:123}} --note "{{the fix}}" --actor {{session-id}}`
+
+- Relate two matters, with a note on this matter's own link to the other:
+
+`pg-desk matter relate {{17}} {{21}} --note "{{shares the schema change}}" --actor {{session-id}}`
+
+- Add a ref to a matter and clear its note (use `--clear-note` alone on a link that is already present to drop the note):
+
+`pg-desk matter update {{17}} --add-ref {{https://example.com/d}} --clear-note`
+
 - Show a matter with its members, reached entities and related matters (`--depth 0` lists direct members only):
 
 `pg-desk matter show {{17}} --json`

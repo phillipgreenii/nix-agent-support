@@ -581,6 +581,10 @@ var zrPgDeskMatterSchema = func() CommandSchema {
 		none = PositionalSpec{}
 		ref1 = PositionalSpec{Leading: []OperandRole{Literal}}
 		refs = PositionalSpec{Leading: []OperandRole{Literal, Literal}, Rest: Literal}
+		// noteFlags are the note flags add and relate share (update lists
+		// them inline): --note text and --actor id are literals, --clear-note
+		// takes no value.
+		noteFlags = map[string]FlagSpec{"--note": literal1, "--clear-note": inert, "--actor": literal1}
 	)
 	return CommandSchema{
 		Name:         "matter",
@@ -605,10 +609,11 @@ var zrPgDeskMatterSchema = func() CommandSchema {
 				"--add-tag": literal1, "--remove-tag": literal1,
 				"--parent": literal1, "--no-parent": inert,
 				"--add-ref": literal1, "--remove-ref": literal1,
+				"--note": literal1, "--clear-note": inert, "--actor": literal1,
 			}, ref1, StdoutContent),
-			"add":      zrPgDeskMatterLeaf("add", nil, refs, StdoutContent),
+			"add":      zrPgDeskMatterLeaf("add", noteFlags, refs, StdoutContent),
 			"remove":   zrPgDeskMatterLeaf("remove", nil, refs, StdoutContent),
-			"relate":   zrPgDeskMatterLeaf("relate", nil, refs, StdoutContent),
+			"relate":   zrPgDeskMatterLeaf("relate", noteFlags, refs, StdoutContent),
 			"unrelate": zrPgDeskMatterLeaf("unrelate", nil, refs, StdoutContent),
 			"close": zrPgDeskMatterLeaf("close", map[string]FlagSpec{
 				"--reason": literal1, "--actor": literal1,

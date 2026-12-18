@@ -12,18 +12,6 @@ import (
 // repo, marker file) that every spelling below actually runs the command, then
 // pin the rule's verdict for the same spellings.
 
-// rebaseExecSpellings are argv fragments (before the upstream) that git accepts for
-// the exec option; %M is replaced by the marker command.
-var rebaseExecSpellings = [][]string{
-	{"--exec", "%M"},
-	{"--exec=%M"},
-	{"-x", "%M"},
-	{"-x%M"},        // glued short value
-	{"--exe", "%M"}, // abbreviation
-	{"--ex=%M"},     // abbreviation, glued
-	{"-ix", "%M"},   // cluster with -i (needs a sequence editor)
-}
-
 func TestGit_RebaseExec_NotApproved(t *testing.T) {
 	for _, cmd := range []string{
 		"git rebase --exec x main",
