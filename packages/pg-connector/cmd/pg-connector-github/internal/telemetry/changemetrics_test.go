@@ -374,6 +374,7 @@ func TestChangeMetricInstrumentsHaveTheCatalogueNames(t *testing.T) {
 		MetricChangeDetectionDelay:  "pg_connector_github.change.detection_delay_seconds",
 		MetricConsumerLagRows:       "pg_connector_github.consumer.lag_rows",
 		MetricConsumerOldestUnacked: "pg_connector_github.consumer.oldest_unacked_age_seconds",
+		MetricConsumerLastSeenAge:   "pg_connector_github.consumer.last_seen_age_seconds",
 		MetricConsumerRedeliveries:  "pg_connector_github.consumer.redeliveries",
 		MetricQueryLastSuccessAge:   "pg_connector_github.query.last_success_age_seconds",
 	} {

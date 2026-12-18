@@ -68,6 +68,7 @@ const (
 	MetricChangeDetectionDelay  = "pg_connector_issue_jira.change.detection_delay_seconds"
 	MetricConsumerLagRows       = "pg_connector_issue_jira.consumer.lag_rows"
 	MetricConsumerOldestUnacked = "pg_connector_issue_jira.consumer.oldest_unacked_age_seconds"
+	MetricConsumerLastSeenAge   = "pg_connector_issue_jira.consumer.last_seen_age_seconds"
 	MetricConsumerRedeliveries  = "pg_connector_issue_jira.consumer.redeliveries"
 	MetricQueryLastSuccessAge   = "pg_connector_issue_jira.query.last_success_age_seconds"
 	MetricWatchedEntities       = "pg_connector_issue_jira.watched.entities"

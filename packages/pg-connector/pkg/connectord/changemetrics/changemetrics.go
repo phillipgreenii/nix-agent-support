@@ -117,6 +117,7 @@ type Metrics struct {
 	detectionDelay metric.Float64Histogram
 	consumerLag    metric.Int64ObservableGauge
 	consumerOldest metric.Float64ObservableGauge
+	consumerSeen   metric.Float64ObservableGauge
 	redeliveries   metric.Int64Counter
 	queryAge       metric.Float64ObservableGauge
 	watched        metric.Int64ObservableGauge
@@ -169,6 +170,11 @@ func New(meter metric.Meter, cfg Config) (*Metrics, error) {
 		metric.WithUnit("s")); err != nil {
 		return nil, err
 	}
+	if m.consumerSeen, err = meter.Float64ObservableGauge(p+"consumer.last_seen_age_seconds",
+		metric.WithDescription("Age of the most recent poll of a stored consumer key (its cursor's last-seen time); unreported when no cursor of the pair has a recorded poll"),
+		metric.WithUnit("s")); err != nil {
+		return nil, err
+	}
 	if m.redeliveries, err = meter.Int64Counter(p+"consumer.redeliveries",
 		metric.WithDescription("Rows handed out again to a consumer key that had not acknowledged them"),
 		metric.WithUnit("{row}")); err != nil {
@@ -195,7 +201,7 @@ func New(meter metric.Meter, cfg Config) (*Metrics, error) {
 		return nil, err
 	}
 	m.registration, err = meter.RegisterCallback(m.observe,
-		m.settlePending, m.consumerLag, m.consumerOldest, m.queryAge, m.watched)
+		m.settlePending, m.consumerLag, m.consumerOldest, m.consumerSeen, m.queryAge, m.watched)
 	if err != nil {
 		_ = m.freshness.Unregister()
 		return nil, err
@@ -401,7 +407,8 @@ func (m *Metrics) noteConsumers(ps []feed.Position) {
 }
 
 // observe is the gauge callback: settle_pending, consumer.lag_rows,
-// consumer.oldest_unacked_age_seconds, query.last_success_age_seconds and
+// consumer.oldest_unacked_age_seconds, consumer.last_seen_age_seconds
+// (the most recently polled cursor of a pair), query.last_success_age_seconds and
 // watched.entities. It reads only the latest snapshot the background poll
 // published, never a source, so it cannot block the export. A gauge whose
 // source has not yet succeeded is unreported.
@@ -428,6 +435,7 @@ func (m *Metrics) observe(_ context.Context, o metric.Observer) error {
 type consumerSeries struct {
 	lag    int64
 	oldest time.Time
+	seen   time.Time
 }
 
 // observeConsumers reports lag and age per (consumer, query) label pair. Cursors
@@ -444,6 +452,9 @@ func (m *Metrics) observeConsumers(o metric.Observer, ps []feed.Position) {
 			series[k] = s
 		}
 		s.lag += int64(p.LagRows)
+		if p.SeenAt.After(s.seen) {
+			s.seen = p.SeenAt
+		}
 		if !p.OldestUnacked.IsZero() && (s.oldest.IsZero() || p.OldestUnacked.Before(s.oldest)) {
 			s.oldest = p.OldestUnacked
 		}
@@ -471,6 +482,9 @@ func (m *Metrics) observeConsumers(o metric.Observer, ps []feed.Position) {
 			age = max(now.Sub(s.oldest).Seconds(), 0)
 		}
 		o.ObserveFloat64(m.consumerOldest, age, attrs)
+		if !s.seen.IsZero() {
+			o.ObserveFloat64(m.consumerSeen, max(now.Sub(s.seen).Seconds(), 0), attrs)
+		}
 	}
 }
 

@@ -99,8 +99,8 @@ func newFixture(t *testing.T, mutate func(*Options)) *fixture {
 		RowsWithoutKind: func(ctx context.Context) (int, error) { return CountRowsWithoutKind(ctx, f.st) },
 		Pending:         func(ctx context.Context) (int, error) { return f.st.CountPending(ctx) },
 		Consumers: fixedPositions(
-			feed.Position{Consumer: "desk", Scope: "mine", LagRows: 4, OldestUnacked: t0.Add(-90 * time.Second)},
-			feed.Position{Consumer: "router", Scope: "adhoc?assignee=someone", LagRows: 2, OldestUnacked: t0.Add(-10 * time.Second)},
+			feed.Position{Consumer: "desk", Scope: "mine", LagRows: 4, OldestUnacked: t0.Add(-90 * time.Second), SeenAt: t0.Add(-time.Minute)},
+			feed.Position{Consumer: "router", Scope: "adhoc?assignee=someone", LagRows: 2, OldestUnacked: t0.Add(-10 * time.Second), SeenAt: t0.Add(-time.Minute)},
 		),
 		Queries: func(ctx context.Context) ([]store.QueryRow, error) {
 			return []store.QueryRow{{Key: "mine", LastSuccessAt: t0.Add(-time.Minute)}}, nil
@@ -290,6 +290,7 @@ func TestEveryInstrumentEmitsUnderItsDocumentedLabelSet(t *testing.T) {
 		MetricChangeDetectionDelay:  {"kind=closed,origin=query"},
 		MetricConsumerLagRows:       {"consumer=desk,query=mine", "consumer=router,query=other"},
 		MetricConsumerOldestUnacked: {"consumer=desk,query=mine", "consumer=router,query=other"},
+		MetricConsumerLastSeenAge:   {"consumer=desk,query=mine", "consumer=router,query=other"},
 		MetricConsumerRedeliveries:  {"consumer=desk,query=mine"},
 		MetricQueryLastSuccessAge:   {"query=mine"},
 		MetricWatchedEntities:       {""},

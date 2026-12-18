@@ -100,17 +100,21 @@ A consumer's cursor lives in the daemon's store until the consumer polls again o
 it after `consumer_stale_after` (7 days). Renaming a consumer (as when the PR source moved from
 `pr-changes` to the settle consumer `pg-router-settle-pr-changes`) leaves the old cursor behind with
 nobody acknowledging it, so its oldest-unacked age grows and `pg-conn-github-consumer-stuck` fires for
-up to the stale window. In the same apply that renames the consumer, retire the old cursor, with
-the daemon running, through the store's own API (never by editing the SQLite file):
+up to the stale window (the rule stops reading a cursor once the
+`pg_connector_github_consumer_last_seen_age_seconds` gauge shows it unpolled for more than 7 days,
+the same bar as the prune). In the same apply that renames the consumer, retire the old cursor
+through the store's own API (never by editing the SQLite file). The verb is a mode of the daemon
+binary that opens the store itself, so pass the same `--config` the daemon runs with (or set
+`PG_CONNECTOR_GITHUB_CONFIG`):
 
 ```bash
-pg-connector-github consumer-retire <old-consumer-name>
+pg-connector-github --config <path-to-daemon-config> consumer-retire <old-consumer-name>
 ```
 
-Success prints `retired consumer "<name>" ...` and exits 0. The verb refuses (exit 11) a cursor
-polled within the last hour, which means something still reads it: stop that reader first, or pass
-`--force` knowingly (the next poll of a dropped live consumer restarts at the feed tail). An unknown
-name exits 4.
+Success prints `retired consumer "<name>" (view ..., acked_seq ..., last polled ... ago)` and exits 0. The verb refuses (exit 11) a cursor polled within the last hour (`--idle <duration>` changes
+that bar), which means something still reads it: stop that reader first, or pass `--force`
+knowingly (the next poll of a dropped live consumer restarts at the feed tail). An unknown name
+exits 4.
 
 ## The replay does not reach the router
 

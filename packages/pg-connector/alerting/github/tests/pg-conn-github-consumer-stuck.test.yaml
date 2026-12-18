@@ -334,6 +334,51 @@ tests:
         alertname: pg-conn-github-consumer-stuck
         exp_alerts: []
 
+  # A cursor nobody has polled for longer than consumer_stale_after (7d = 604800s), such as the old
+  # cursor of a renamed consumer, is dead, not stuck: the last-seen gauge excludes it, while a
+  # cursor polled 6d ago, one polled just now, and one with no last-seen series at all still fire.
+  - name: a cursor not polled for over 7d never fires, a stuck cursor polled within 7d or with no last-seen series still does
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x240"
+      - series: pg_connector_github_consumer_oldest_unacked_age_seconds{consumer="renamed-old",query="team",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "700000x120"
+      - series: pg_connector_github_consumer_last_seen_age_seconds{consumer="renamed-old",query="team",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "604801x120"
+      - series: pg_connector_github_consumer_oldest_unacked_age_seconds{consumer="desk",query="team",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "3000x120"
+      - series: pg_connector_github_consumer_last_seen_age_seconds{consumer="desk",query="team",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "518400x120"
+      - series: pg_connector_github_consumer_oldest_unacked_age_seconds{consumer="legacy",query="team",service_name="pg-connector-github",job="pg-connector-github"}
+        values: "3000x120"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: pg-conn-github-consumer-stuck
+        exp_alerts:
+          - exp_annotations:
+              title: "pg-connector-github consumer is stuck"
+              summary: "pg-connector-github: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_github_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
+              runbook_id: "pg-connector/github-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-consumer-stuck
+              consumer: desk
+              query: team
+              severity: warning
+          - exp_annotations:
+              title: "pg-connector-github consumer is stuck"
+              summary: "pg-connector-github: a change consumer has had an unacknowledged row for over 15 minutes"
+              description: "The oldest unacknowledged change row of a consumer (labels consumer and query; an unscoped consumer, one that names no query, carries query=other) is older than 15 minutes, so that consumer is not reading or acknowledging. Check the consumer process, pg_connector_github_consumer_redeliveries for a poison row, and cursor_expired lines in daemon.log.jsonl. The rule is suppressed while Prometheus's own self-scrape is sparse (the host is asleep, and the age is wall-clock) and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks neither poll nor acknowledge; if it fires, neither was in force. Consumers named pg-router-settle-* (the deferred-acknowledgement consumers of a cursor-feed source, whose cursor is held on purpose and watched by pg-router-source-frontier-age) are excluded."
+              runbook_id: "pg-connector/github-consumer-stuck"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-conn-github-consumer-stuck
+              consumer: legacy
+              query: team
+              severity: warning
+
   # The settle consumers of a cursor-feed source (named pg-router-settle-*) hold their cursor on
   # purpose while a handler declines, so their unacked age grows by design and pg-router-source-frontier-age
   # watches it instead; the rule excludes them. A stuck consumer beside them still fires.

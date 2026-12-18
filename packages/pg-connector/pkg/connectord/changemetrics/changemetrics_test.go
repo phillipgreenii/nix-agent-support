@@ -174,7 +174,7 @@ func exerciseEveryInstrument(f *fixture, prefix string) {
 	m := f.build(prefix, func(c *Config) {
 		c.Sources = Sources{
 			Pending:           func(context.Context) (int, error) { return 2, nil },
-			Consumers:         positions(feed.Position{Consumer: "example-consumer", Scope: "example-query", LagRows: 3, OldestUnacked: t0.Add(-time.Minute)}),
+			Consumers:         positions(feed.Position{Consumer: "example-consumer", Scope: "example-query", LagRows: 3, OldestUnacked: t0.Add(-time.Minute), SeenAt: t0.Add(-time.Minute)}),
 			Queries:           func(context.Context) ([]store.QueryRow, error) { return nil, nil },
 			ConfiguredQueries: func() []string { return []string{"example-query"} },
 			Watched:           func(context.Context) (int, error) { return 7, nil },
@@ -205,6 +205,7 @@ func TestNamesAndLabelSetsOfTheEightInstruments(t *testing.T) {
 		"example_prefix.change.detection_delay_seconds":      "kind,origin",
 		"example_prefix.consumer.lag_rows":                   "consumer,query",
 		"example_prefix.consumer.oldest_unacked_age_seconds": "consumer,query",
+		"example_prefix.consumer.last_seen_age_seconds":      "consumer,query",
 		"example_prefix.consumer.redeliveries":               "consumer,query",
 		"example_prefix.query.last_success_age_seconds":      "query",
 		"example_prefix.watched.entities":                    "",
@@ -445,6 +446,36 @@ func TestOldestUnackedIsZeroWithNothingUnacknowledgedAndGrowsWithTheClock(t *tes
 	}
 }
 
+func TestLastSeenAgeIsTheMostRecentPollOfThePairAndUnreportedWithoutOne(t *testing.T) {
+	f := newFixture(t)
+	f.build("p.", func(c *Config) {
+		c.Sources.ConfiguredQueries = func() []string { return []string{"example-query"} }
+		c.Sources.Consumers = positions(
+			feed.Position{Consumer: "example-a", View: "v1", Scope: "example-query", SeenAt: t0.Add(-8 * 24 * time.Hour)},
+			feed.Position{Consumer: "example-a", View: "v2", Scope: "example-query", SeenAt: t0.Add(-30 * time.Second)},
+			feed.Position{Consumer: "example-old", Scope: "example-query", SeenAt: t0.Add(-8 * 24 * time.Hour)},
+			feed.Position{Consumer: "example-never", Scope: "example-query"},
+		)
+	})
+	seen := gaugeFloats(t, f.metric("p.consumer.last_seen_age_seconds"))
+	want := map[string]float64{
+		"consumer=example-a,query=example-query":   30,
+		"consumer=example-old,query=example-query": 8 * 24 * 3600,
+	}
+	if len(seen) != len(want) {
+		t.Fatalf("last seen = %v, want %v", seen, want)
+	}
+	for k, v := range want {
+		if seen[k] != v {
+			t.Errorf("last seen %s = %v, want %v", k, seen[k], v)
+		}
+	}
+	f.now = t0.Add(time.Minute)
+	if v := gaugeFloats(t, f.metric("p.consumer.last_seen_age_seconds"))["consumer=example-a,query=example-query"]; v != 90 {
+		t.Errorf("last seen grows with the clock: %v, want 90", v)
+	}
+}
+
 func TestRedeliveredAddsRowsOnlyUnderStoredConsumersAndConfiguredQueries(t *testing.T) {
 	f := newFixture(t)
 	m := f.build("p.", func(c *Config) {
@@ -514,7 +545,7 @@ func TestGaugesAreUnreportedWhenTheirSourcesAreUnset(t *testing.T) {
 	got := f.collect()
 	for _, name := range []string{
 		"p.change.settle_pending", "p.consumer.lag_rows", "p.consumer.oldest_unacked_age_seconds",
-		"p.query.last_success_age_seconds", "p.watched.entities",
+		"p.consumer.last_seen_age_seconds", "p.query.last_success_age_seconds", "p.watched.entities",
 	} {
 		if _, ok := got[name]; ok {
 			t.Errorf("%s reported with its source unset", name)
