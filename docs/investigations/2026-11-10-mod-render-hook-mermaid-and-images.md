@@ -240,6 +240,15 @@ printf '\033Ptmux;\033\033_Ga=T,f=100,t=d;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAA
    render hook that adds one of those sequences to an assistant message: record whether it draws,
    whether the engine strips it, stray characters, and behaviour on scroll and resize.
 5. In Ghostty, ctrl+click a `file:///tmp/example.svg` markdown link in a transcript: does the file open?
+   **Verified live 2026-12-18 (operator, in Ghostty, links shown as markdown links and as bare
+   URLs):** a plain `file://` link to an SVG opens the file; a `file://` link with a `:5` line suffix
+   does not open at all. The operator's words: "example.svg worked, then lines.txt:5 did not." A
+   `file://` link MUST therefore carry no `:line` suffix.
+
+Status of steps 1 to 4 (decided 2026-12-17, an agent decision the operator may overturn): step 4 is
+answered by "The engine leg (verified live, 2026-11-14)": the engine refuses a graphics sequence in
+`props.text`, so route 1 (inline image) is closed whatever Ghostty draws. Steps 1 to 3 (drawing the
+sequences directly in Ghostty) are moot while no engine image channel exists, and are not planned.
 
 ## Follow-up work recommended
 
