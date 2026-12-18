@@ -398,7 +398,7 @@ func readNoteFlags(cmd *cobra.Command, probs *matterProblems) noteFlags {
 	nf.clear, _ = fl.GetBool("clear-note")
 	nf.actor, _ = fl.GetString("actor")
 	if nf.set && nf.clear {
-		probs.add(matterUsage("matter: --note and --clear-note together", "give one of them"))
+		probs.add(matterUsage("--note and --clear-note cannot be used together", "give one of them"))
 		return nf
 	}
 	if nf.set {
@@ -415,14 +415,22 @@ func readNoteFlags(cmd *cobra.Command, probs *matterProblems) noteFlags {
 	return nf
 }
 
-// noteShapeProblem is the usage problem of a note flag on a call that does
-// not add exactly one target.
-func noteShapeProblem(nf noteFlags, probs *matterProblems) {
+// noteShapeExamples is the example call of each verb that takes a note, shown
+// in the usage problem of a note flag on a call of the wrong shape.
+var noteShapeExamples = map[string]string{
+	"add":    `pg-desk matter add <n> pr:123 --note "read first" --actor <session-id>`,
+	"relate": `pg-desk matter relate <n> <m> --note "read first" --actor <session-id>`,
+	"update": `pg-desk matter update <n> --add-ref <url> --note "read first" --actor <session-id>`,
+}
+
+// noteShapeProblem is the usage problem of a note flag on a call of verb that
+// does not add exactly one target.
+func noteShapeProblem(verb string, nf noteFlags, probs *matterProblems) {
 	flag := "--note"
 	if nf.clear {
 		flag = "--clear-note"
 	}
-	probs.add(matterUsage(flag+" applies to the one target this call adds", "name exactly one target, for example: pg-desk matter add <n> pr:123 --note \"read first\" --actor <session-id>"))
+	probs.add(matterUsage(flag+" applies to the one target this call adds", "name exactly one target, for example: "+noteShapeExamples[verb]))
 }
 
 // noteTarget names the one link or ref a note sits on: a non-empty RefURL
@@ -676,7 +684,7 @@ func newMatterUpdateCmd() *cobra.Command {
 			if nf.noteCall() {
 				switch {
 				case len(addR)+btoi(parentID != 0) != 1 || noParent || len(rmR) > 0:
-					noteShapeProblem(nf, &probs)
+					noteShapeProblem("update", nf, &probs)
 				case parentID != 0:
 					nt = noteTarget{Link: matter.Link{Relation: matter.RelParent, Target: matter.Target{Type: matter.EntityType, ID: parentID.String()}}.Key()}
 				default:
@@ -830,7 +838,8 @@ func newMatterRemoveCmd() *cobra.Command {
 			`Remove each item's includes link from matter <n>. The call is all or nothing:`,
 			`an item that is not included exits 4 and nothing is removed. An issue that is a`,
 			`member only through its own source metadata is refused with 11: change the`,
-			`issue's source_type or source_id instead.`,
+			`issue's source_type or source_id instead. The link's note, if it has one, is`,
+			`removed with the link.`,
 			``,
 			matterExitHelp(matterItemWriteExits, exitcode.Usage, exitcode.Unavailable, exitcode.NotFound, exitcode.Config, exitcode.Busy, exitcode.Conflict),
 		),
@@ -862,7 +871,7 @@ func runMatterIncludes(cmd *cobra.Command, args []string, adding bool) error {
 	if adding {
 		nf = readNoteFlags(cmd, &probs)
 		if nf.noteCall() && len(uniqueTargets(targets)) != 1 {
-			noteShapeProblem(nf, &probs)
+			noteShapeProblem("add", nf, &probs)
 		}
 	}
 	if err := probs.err(); err != nil {
@@ -1026,7 +1035,7 @@ func runMatterRelate(cmd *cobra.Command, args []string, relating bool) error {
 	if relating {
 		nf = readNoteFlags(cmd, &probs)
 		if nf.noteCall() && len(others) != 1 {
-			noteShapeProblem(nf, &probs)
+			noteShapeProblem("relate", nf, &probs)
 		}
 	}
 	if err := probs.err(); err != nil {

@@ -69,16 +69,22 @@ func firstMeaningfulLine(text string) string {
 	for _, raw := range strings.Split(text, "\n") {
 		line := strings.TrimSpace(raw)
 		if inComment {
-			if strings.Contains(line, "-->") {
-				inComment = false
+			end := strings.Index(line, "-->")
+			if end < 0 {
+				continue
 			}
-			continue
+			inComment = false
+			line = strings.TrimSpace(line[end+len("-->"):])
 		}
-		if strings.HasPrefix(line, "<!--") {
-			if !strings.Contains(line, "-->") {
+		// Drop each leading comment; text after the close marker is the line.
+		for strings.HasPrefix(line, "<!--") {
+			end := strings.Index(line, "-->")
+			if end < 0 {
 				inComment = true
+				line = ""
+				break
 			}
-			continue
+			line = strings.TrimSpace(line[end+len("-->"):])
 		}
 		if line == "" || ruleLine.MatchString(line) || checkboxEmpty.MatchString(line) {
 			continue

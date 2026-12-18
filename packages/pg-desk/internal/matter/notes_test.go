@@ -29,6 +29,12 @@ func TestNormalizeNoteText(t *testing.T) {
 	bad := map[string]string{
 		"newline":         "a\nb",
 		"carriage":        "a\rb",
+		"vertical tab":    "a\vb",
+		"form feed":       "a\fb",
+		"next line":       "a\u0085b",
+		"line separator":  "a\u2028b",
+		"para separator":  "a\u2029b",
+		"invalid utf8":    "a\xffb",
 		"empty":           "",
 		"spaces":          "   ",
 		"tilde":           "~x",

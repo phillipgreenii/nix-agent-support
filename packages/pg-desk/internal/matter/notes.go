@@ -28,12 +28,16 @@ type LinkKey struct {
 // Key returns the link's identity.
 func (l Link) Key() LinkKey { return LinkKey{Relation: l.Relation, Target: l.Target} }
 
-// NormalizeNoteText trims a note text and checks it: one line, 1 to
+// NormalizeNoteText trims a note text and checks it: valid UTF-8, one line (no
+// CR, LF, VT, FF, NEL, LS or PS), 1 to
 // MaxNoteRunes runes after trimming, not starting with "~". field names the
 // facts field of the error ("links" or "external_refs").
 func NormalizeNoteText(s, field string) (string, error) {
+	if !utf8.ValidString(s) {
+		return "", bad(field, "a note must be valid UTF-8")
+	}
 	t := strings.TrimSpace(s)
-	if strings.ContainsAny(t, "\r\n") {
+	if strings.ContainsAny(t, "\r\n\v\f\u0085\u2028\u2029") {
 		return "", bad(field, "a note must be one line")
 	}
 	if n := utf8.RuneCountInString(t); n < 1 || n > MaxNoteRunes {

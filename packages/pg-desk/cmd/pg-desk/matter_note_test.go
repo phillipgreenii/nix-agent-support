@@ -139,9 +139,16 @@ func TestMatterNoteFlagShapes(t *testing.T) {
 		{"update", "1", "--add-ref", nURL + "/a", "--parent", "4", "--clear-note"},
 	}
 	for _, args := range bad {
-		if s := f.fails(2, args...); !strings.Contains(s, oneTarget) {
+		s := f.fails(2, args...)
+		if !strings.Contains(s, oneTarget) {
 			t.Errorf("matter %v: %q does not say %q", args, s, oneTarget)
 		}
+		if want := "pg-desk matter " + args[0] + " <n>"; !strings.Contains(s, want) {
+			t.Errorf("matter %v: %q has no example for the verb (%q)", args, s, want)
+		}
+	}
+	if s := f.fails(2, "add", "1", "pr:1", "--note", "x", "--clear-note"); !strings.Contains(s, "--note and --clear-note cannot be used together") || strings.Contains(s, "matter:") {
+		t.Errorf("note with clear-note: %q", s)
 	}
 	for _, args := range [][]string{
 		{"add", "1", "pr:1", "--note", "x", "--clear-note"},

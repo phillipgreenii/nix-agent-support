@@ -283,11 +283,6 @@ Extensions:
   naming `links` (`INV-MATTER-60`).
 - 2b. The target is not a link the matter holds: nothing changes and the answer says so
   (`INV-MATTER-61`).
-- 6a. An import line whose note lacks `note_by` or `note_at`, or whose `note_at` is not an RFC 3339
-  time, is refused (`INV-MATTER-65`).
-- 6b. A write on a closed matter that changes nothing but a note is told apart from other writes by
-  comparing the facts with every note removed (`INV-MATTER-66`); it is accepted and the matter stays
-  closed, while a note on a link the matter does not hold is `11` (`INV-MATTER-69`).
 - 2c. The call names more than one target, or none, or `--note` with `--clear-note`: refused with `2`
   (`INV-MATTER-67`). The call is `add 17 pr:123 --note "the fix" --actor <session-id>`, and the
   reply lists the link and then `note:pr:acme/api#123` (`INV-MATTER-68`); with no actor it is `7`
@@ -295,13 +290,18 @@ Extensions:
 - 2d. The agent writes `add 17 https://github.com/acme/api/pull/123 --clear-note` or notes
   `issue:abc-9` where the store holds `ABC-9`: every spelling reaches the one stored link
   (`INV-MATTER-74`).
+- 2e. The target is a bead that points at the matter through its `source` metadata: the call writes
+  the matter's own link, so the note has a link to sit on (`INV-MATTER-72`).
+- 2f. The matter's parent has since closed: noting the unchanged parent link still works, while
+  naming a different closed parent is refused (`INV-MATTER-73`).
+- 6a. An import line whose note lacks `note_by` or `note_at`, or whose `note_at` is not an RFC 3339
+  time, is refused (`INV-MATTER-65`).
+- 6b. A write on a closed matter that changes nothing but a note is told apart from other writes by
+  comparing the facts with every note removed (`INV-MATTER-66`); it is accepted and the matter stays
+  closed, while a note on a link the matter does not hold is `11` (`INV-MATTER-69`).
 - 9a. A hand-edited import line has a note that is too long, starts with `~`, has no `note_by` or has
   a `note_at` that is not a time: the import fails with `2` naming `links` or `external_refs` and
   writes nothing (`INV-MATTER-82`).
-- 2f. The matter's parent has since closed: noting the unchanged parent link still works, while
-  naming a different closed parent is refused (`INV-MATTER-73`).
-- 2e. The target is a bead that points at the matter through its `source` metadata: the call writes
-  the matter's own link, so the note has a link to sit on (`INV-MATTER-72`).
 
 ## The record
 
@@ -568,7 +568,7 @@ matter works as an index. It is a field of the link or ref it describes, not a r
   does not hold shows the item's own text instead (see "Reading a matter"): a bead joined only
   through its `source` metadata, a child matter, a related matter that holds the only link, a
   reached member and a related item.
-- **The text.** Trimmed, one line, 1 to 120 runes after trimming (counted as titles are), and it
+- **The text.** Trimmed, valid UTF-8, one line (no CR, LF, VT, FF, NEL, LS or PS inside), 1 to 120 runes after trimming (counted as titles are), and it
   MUST NOT start with `~`; a text that breaks this is a usage problem (`2`). `note_by` and `note_at`
   are present exactly when `note` is.
 - **`note_by` and `note_at`.** `note_by` is the actor, resolved as `create` and `close` resolve
