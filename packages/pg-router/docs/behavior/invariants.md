@@ -808,6 +808,16 @@ overall rule; the invariants below state the parts.
   strictly before the wall clock at evaluation or replay; an until-cleared override never lapses.
   History is not retained in the log; `level history` and `explain --at` are not part of this
   set's intent (history comes from the metrics, `INV-OBS-1`).
+- **`INV-LVL-7`** <!-- uuid: 6d8a6dcd-c352-4828-aef6-0ef1bb6c6939 --> — **A latency-critical source is polled in a pass of its own.**
+  A pull source the operator marks **latency-critical** (the `latency_critical` key of its
+  `[[query]]`; a period-triggered, non-level source) **MUST** be polled concurrently, in a pass of its
+  own, never in the serial pass that polls the ordinary sources, so a slow ordinary source delays
+  neither its period nor any other latency-critical source (as `INV-LVL-3` guarantees for sensors).
+  Each such source runs on its own goroutine, a source whose previous poll is still running **MUST
+  NOT** be started again, and its poll **MUST** still honor the level requirements of its consuming
+  role, the log soft-halt and the load backoff exactly as an ordinary source does (the load backoff
+  skips it unless it is also exempt from that backoff). The marker is its own key: it is not the
+  load-backoff exemption, which is a different question and may be retired independently.
 
 ### Sensors
 

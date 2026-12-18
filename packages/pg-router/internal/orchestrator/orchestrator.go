@@ -111,6 +111,12 @@ type Orchestrator struct {
 	LevelPullObserver discover.LevelPullObserver
 	levelPullerOnce   sync.Once
 	levelPuller       *discover.LevelPuller
+	// OwnPassReport, when set, is called after each poll of the dedicated
+	// concurrent pass (OwnPass) with that poll's report; the daemon logs source
+	// failures from it. Read when OwnPass first builds the pass.
+	OwnPassReport func(discover.ProduceReport)
+	ownPassOnce   sync.Once
+	ownPass       *discover.OwnPass
 	// Registry is the core's participant registry (Task 2.3, pg2-84o3m.22):
 	// when set, NewListener captures it onto each roleListener so Offer can
 	// consult self-status/lifecycle availability (core.Registry.Available,
@@ -337,7 +343,29 @@ func (o *Orchestrator) ProduceTick(ctx context.Context, q *eventqueue.Queue) (di
 // LoadBackoffExempt: the pass the daemon runs on a tick its host-load gate would
 // otherwise skip entirely. Cadence history is shared with ProduceTick.
 func (o *Orchestrator) ProduceTickLoadBackoffExempt(ctx context.Context, q *eventqueue.Queue) (discover.ProduceReport, error) {
-	return o.produceTick(ctx, q, o.Cfg.Queries.LoadBackoffExempt())
+	return o.produceTick(ctx, q, o.Cfg.Queries.LoadBackoffExempt().WithoutOwnPass())
+}
+
+// ProduceTickOrdinary is ProduceTick without the sources the dedicated
+// concurrent pass polls (OwnPass, INV-LVL-7): the serial pass the daemon runs
+// beside that pass.
+func (o *Orchestrator) ProduceTickOrdinary(ctx context.Context, q *eventqueue.Queue) (discover.ProduceReport, error) {
+	return o.produceTick(ctx, q, o.Cfg.Queries.WithoutOwnPass())
+}
+
+// OwnPass returns the concurrent pass of its own that polls the
+// latency-critical sources (internal/discover/ownpass.go): built on first use
+// from the configured sources, Bindings and the observers (set those before the
+// first call).
+func (o *Orchestrator) OwnPass() *discover.OwnPass {
+	o.ownPassOnce.Do(func() {
+		o.ownPass = discover.NewOwnPass(discover.OwnPassConfig{
+			Env: o.queryEnv(), Sources: o.Cfg.Queries, Declared: o.Bindings,
+			FailureObserver: o.SourceFailureObserver, ActivityObserver: o.SourceActivityObserver,
+			PollInterval: o.Cfg.PollInterval, OnReport: o.OwnPassReport,
+		})
+	})
+	return o.ownPass
 }
 
 func (o *Orchestrator) produceTick(ctx context.Context, q *eventqueue.Queue, sources query.SourceSet) (discover.ProduceReport, error) {
@@ -398,6 +426,11 @@ func (o *Orchestrator) LastTick() map[string]time.Time {
 	}
 	for name, t := range o.LevelPuller().LastTick() {
 		out[name] = t
+	}
+	if len(o.Cfg.Queries.OwnPass()) > 0 {
+		for name, t := range o.OwnPass().LastTick() {
+			out[name] = t
+		}
 	}
 	return out
 }

@@ -723,6 +723,7 @@ func runDaemon(ctx context.Context, g *lifecycle.Group, pr preparedRun, drainTim
 		// with a bounded wait (ADM-6). Silent once shutdown was requested.
 		Startup: func(ctx context.Context) {
 			startLevelPulls(ctx, pr.cfg, pr.o.LevelPuller())
+			startOwnPass(ctx, pr.cfg, pr.o.OwnPass(), q)
 			if ctx.Err() == nil {
 				slog.Info("run: startup dispatch pass, before the first producer tick", "offersLaunched", q.Kick())
 			}
@@ -751,6 +752,13 @@ func runDaemon(ctx context.Context, g *lifecycle.Group, pr preparedRun, drainTim
 				ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), clk.Within(budget.PreShutdown))
 				defer cancel()
 				preShutdownAll(ctx, pr.o, pr.cfg)
+			}},
+			{Run: func() {
+				// A latency-critical poll still running enqueues into the store:
+				// let it end (its ctx is cancelled) before the store closes.
+				if len(pr.cfg.Queries.OwnPass()) > 0 {
+					pr.o.OwnPass().Wait()
+				}
 			}},
 			{Phase: "store_close", Run: func() {
 				drainThenCloseStore(ctx, q, storeClose, clk.Within(budget.Tail), survives)

@@ -481,6 +481,10 @@ configured via env (use `config.toml`). See `internal/config` for the full set.
   `pg_router_producer_ticks_skipped_total`; the `pg-router-producer-load-backoff` alert fires only
   for a sustained backoff (a skipped-tick average above 0.7 over 2h). A `[[query]]` with
   `load_backoff_exempt = true` (for a cheap read-only poll) is still polled on a skipped tick.
+  A `[[query]]` with `latency_critical = true` (a cheap, period-triggered, non-level poll) is
+  polled concurrently in a pass of its own, never in the serial pass of the ordinary sources, so a
+  slow ordinary source cannot delay its period; the load backoff still applies to it unless it is
+  also `load_backoff_exempt`.
 - `PG_ROUTER_BUDGET_TOKENS` — per-worker token budget; 0 = unlimited (default 0)
 - `PG_ROUTER_BUDGET_COST` — per-worker cost budget in cents; 0 = unlimited (default 0)
 - `PG_ROUTER_BUDGET_TIME` — per-worker wall-clock budget in seconds (default 1500)

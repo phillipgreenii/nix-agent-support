@@ -236,6 +236,16 @@ func BootCore(ctx context.Context, cfg config.Config, o *orchestrator.Orchestrat
 	// (INV-FAIL-3, register gap R21 / bead pg2-00jpn) — the remaining seam
 	// discover.WithSourceFailureObserver's doc left for a follow-on to close.
 	o.SourceFailureObserver = emitter
+	// The dedicated pass of the latency-critical sources (INV-LVL-7) logs its own
+	// failures, as RunOneTick does for the serial pass.
+	o.OwnPassReport = func(rpt discover.ProduceReport) {
+		for name, serr := range rpt.SourceErrors {
+			slog.Warn("producer tick: source failed; other sources still produced", SourceFailedAttrs(name, serr, rpt.Failure[name])...)
+		}
+		for name, n := range rpt.LogRejected {
+			slog.Warn("producer tick: events refused; the event log is at its hard size limit or unwritable", "source", name, "events", n)
+		}
+	}
 	// ring (built above, ahead of the emitter) is the dispatch-outcome activity buffer (Task 3.4): a SECOND
 	// eventqueue.Observer, fanned out alongside emitter at this one
 	// construction site rather than folded into a new composite-observer
@@ -1254,13 +1264,26 @@ func RunOneTick(ctx context.Context, cfg config.Config, o *orchestrator.Orchestr
 	if o.LoadBackoffObserver != nil {
 		o.LoadBackoffObserver.OnProducerTick(over)
 	}
+	// The latency-critical sources (INV-LVL-7) are not polled here: their pass
+	// runs on a loop of its own (cmd/pg-router runOwnPassLoop), so the serial
+	// pass below, which a slow ordinary source can hold for minutes, never
+	// delays their period.
 	if over {
 		slog.Warn("producer tick skipped: host load above the backoff threshold", "load1", l, "threshold", cfg.LoadBackoffThreshold)
-		if len(cfg.Queries.LoadBackoffExempt()) > 0 {
+		if len(cfg.Queries.LoadBackoffExempt().WithoutOwnPass()) > 0 {
 			rpt, err = o.ProduceTickLoadBackoffExempt(ctx, q)
 		}
 	} else {
-		rpt, err = o.ProduceTick(ctx, q)
+		rpt, err = o.ProduceTickOrdinary(ctx, q)
+	}
+	if len(o.Cfg.Queries.OwnPass()) > 0 {
+		// Status: a latency-critical source's failure state comes from its own pass.
+		for name, fi := range o.OwnPass().Failure() {
+			if rpt.Failure == nil {
+				rpt.Failure = map[string]discover.FailureInfo{}
+			}
+			rpt.Failure[name] = fi
+		}
 	}
 	if err != nil && ctx.Err() != nil {
 		// The router's own shutdown cancelled the tick (bead pg2-zdowv,

@@ -186,6 +186,35 @@ func TestConfig_queryLoadBackoffExempt(t *testing.T) {
 	}
 }
 
+func TestConfig_queryLatencyCritical(t *testing.T) {
+	absentGlobalConfig(t)
+	const consumer = "\n[[role]]\nname = \"s\"\nhandler = \"/bin/h\"\nbinds = [\"e\"]\n"
+	q := func(extra string) string {
+		return "\n[[query]]\nname = \"pr\"\ntype = \"command\"\nemits = [\"e\"]\n" + extra + "\n[query.command]\nargv = [\"x\"]\nformat = \"jsonl\"\n"
+	}
+	writeCfg(t, levelsCfgBase+q("latency_critical = true")+consumer)
+	c, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := c.Queries.OwnPass(); len(got) != 1 || got[0].Name != "pr" {
+		t.Errorf("own-pass sources = %v, want just pr", got)
+	}
+	for _, s := range c.Queries.WithoutOwnPass() {
+		if s.Name == "pr" {
+			t.Errorf("serial pass still polls pr: %v", s)
+		}
+	}
+	writeCfg(t, levelsCfgBase+q("")+consumer)
+	c, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := c.Queries.OwnPass(); len(got) != 0 {
+		t.Errorf("own-pass sources = %v by default, want none", got)
+	}
+}
+
 // Ports of the gate config tests named in the disposition list: the timer
 // query stays level-immune, and the retired path keys are still ignored.
 func TestConfig_timerQueryTypeIsLevelImmune(t *testing.T) {

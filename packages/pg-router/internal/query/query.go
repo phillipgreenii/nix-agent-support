@@ -165,6 +165,32 @@ type Source struct {
 	// silence: it is still polled on its own cadence on a tick the host-load gate
 	// skips for every other source. Default false.
 	LoadBackoffExempt bool
+	// LatencyCritical marks a cheap source that polls in a concurrent pass of its
+	// own (INV-LVL-7) instead of the serial ordinary pass, so a slow ordinary
+	// source never delays its period. It applies to a period-triggered, non-level
+	// source only (see OwnPass). Default false.
+	LatencyCritical bool
+}
+
+// OwnPass reports whether the source is polled by the dedicated concurrent
+// pass: marked LatencyCritical, an ordinary (non-level) source, and driven by a
+// period trigger (a manual, threshold or calendar trigger keeps the serial
+// pass, whose gating it needs).
+func (s Source) OwnPass() bool {
+	if !s.LatencyCritical || s.LevelSource != "" || s.Query == nil {
+		return false
+	}
+	t := s.Query.Trigger()
+	if IsManual(t) {
+		return false
+	}
+	if _, ok := Threshold(t); ok {
+		return false
+	}
+	if _, ok := Calendar(t); ok {
+		return false
+	}
+	return true
 }
 
 // DefaultDeadline is the per-query pull deadline when none is configured.
@@ -172,6 +198,29 @@ const DefaultDeadline = 20 * time.Second
 
 // SourceSet is the ordered set of producers a drain fires (config order).
 type SourceSet []Source
+
+// OwnPass returns the sources the dedicated concurrent pass polls, in order.
+func (s SourceSet) OwnPass() SourceSet {
+	var out SourceSet
+	for _, src := range s {
+		if src.OwnPass() {
+			out = append(out, src)
+		}
+	}
+	return out
+}
+
+// WithoutOwnPass returns the sources the serial ordinary pass polls: every
+// source except those OwnPass reports.
+func (s SourceSet) WithoutOwnPass() SourceSet {
+	var out SourceSet
+	for _, src := range s {
+		if !src.OwnPass() {
+			out = append(out, src)
+		}
+	}
+	return out
+}
 
 // LoadBackoffExempt returns the sources marked LoadBackoffExempt, in order.
 func (s SourceSet) LoadBackoffExempt() SourceSet {
