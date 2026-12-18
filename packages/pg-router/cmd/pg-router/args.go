@@ -11,7 +11,7 @@ import (
 )
 
 // usageLine is the short synopsis printed to stderr on a usage error.
-const usageLine = "usage: pg-router [--version | --help] [run [--only <selector>]... [--disable <selector>]... [--metrics-addr <host:port>] [--shutdown-deadline <dur>] | run-until-idle [--only <selector>]... [--disable <selector>]... [--shutdown-deadline <dur>] | run-query [--json] query:<name> | run-role [--json] <role> <json> | config (--print-defaults | --show [--json] | check [--offline]) | doctor [--socket <path>] [--token <tok>] | doctor --clauses | explain <role> [--socket <path>] [--token <tok>] | push-inject [--json] [--socket <path>] [--token <tok>] <json> | pause [--for <dur>] [--owner <who>] [--socket <path>] [--token <tok>] | resume [--all] [--by <who>] [--socket <path>] [--token <tok>] | level (list [--json] | set <resource> <LEVEL> (--for <dur> | --until-cleared) [--owner <who>] [--json] | clear (<resource> | --all) [--by <who>] | refresh [<resource>...] [--json]) [--socket <path>] [--token <tok>] | log compact [--dry-run] [--json] [--socket <path>] [--token <tok>] | ledger drop <query> | dead-letters [--json] | status [--json] [--socket <path>] [--token <tok>] | tui [--socket <path>] [--token <tok>] | ingest-event [--socket <path>] [--token <tok>] | self-status [--socket <path>] [--token <tok>]]"
+const usageLine = "usage: pg-router [--version | --help] [run [--only <selector>]... [--disable <selector>]... [--metrics-addr <host:port>] [--shutdown-deadline <dur>] | run-until-idle [--only <selector>]... [--disable <selector>]... [--shutdown-deadline <dur>] | run-query [--json] query:<name> | run-role [--json] <role> <json> | config (--print-defaults | --show [--json] | check [--offline]) | doctor [--socket <path>] [--token <tok>] | doctor --clauses | explain <role> [--socket <path>] [--token <tok>] | push-inject [--json] [--socket <path>] [--token <tok>] <json> | pause [--for <dur>] [--owner <who>] [--socket <path>] [--token <tok>] | resume [--all] [--by <who>] [--socket <path>] [--token <tok>] | level (list [--json] | set <resource> <LEVEL> (--for <dur> | --until-cleared) [--owner <who>] [--json] | clear (<resource> | --all) [--by <who>] | refresh [<resource>...] [--json]) [--socket <path>] [--token <tok>] | log compact [--dry-run] [--json] [--socket <path>] [--token <tok>] | ledger drop <query> | dead-letters [--json] | dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json] | status [--json] [--socket <path>] [--token <tok>] | tui [--socket <path>] [--token <tok>] | ingest-event [--socket <path>] [--token <tok>] | self-status [--socket <path>] [--token <tok>]]"
 
 // helpText is the full help printed to stdout for --help/help.
 const helpText = usageLine + `
@@ -170,6 +170,16 @@ Subcommands:
                           per record by default; --json prints {"records":[{eventId, role, class,
                           attempts, reason, at}]}, an empty array when none are held or the log does not
                           exist. Exit 0 ok, 2 usage, 3 the log is unreadable.
+  dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]
+                          list the dispatch records of <LogDir>/events.jsonl and its rotations, oldest
+                          first. Read-only: it never contacts or starts a core. --since/--until take a
+                          duration back from now (2h, 3d) or an RFC 3339 time (since inclusive, until
+                          exclusive); --outcome is ok (no error), retried (failed, a re-run was
+                          scheduled) or failed (failed, none left). --summary reports per role the
+                          dispatches, errors (total and by failure class: killed, deadline,
+                          unavailable, not-ingested, deterministic), retries and the count of each result
+                          verb. --json prints {"records":[...]} or, with --summary, {"roles":[...]}.
+                          Exit 0 ok (also with no records), 2 usage, 3 the log is unreadable.
   version                 print the version and exit
   help                    print this help and exit
 
@@ -284,6 +294,7 @@ const (
 	routeExplain                       // operator: why a role is or is not paused by levels (.rest)
 	routeDoctor                        // operator: config check plus quick probes of the state dir, socket, gates, roles and handlers (.rest)
 	routeLedger                        // operator: ledger drop <query>, offline reset of a settle query's lane ledger (.rest)
+	routeDispatches                    // operator: dispatches [--summary] [--json], the dispatch records of events.jsonl and its rotations (.rest)
 	routeDeadLetters                   // operator: dead-letters [--json], the failed records the queue log holds (.rest)
 	routeLog                           // operator: log compact [--dry-run] on the queue log, via the running core or offline (.rest)
 )
@@ -413,6 +424,9 @@ func route(argv []string) routeResult {
 		// Its own --socket/--token flags, parsed in its own handler, with the same
 		// usage exit code every operator subcommand uses.
 		return routeResult{kind: routeDoctor, rest: args[1:]}
+	case "dispatches":
+		// Reads events.jsonl and its rotations; never contacts a core.
+		return routeResult{kind: routeDispatches, rest: args[1:]}
 	case "dead-letters":
 		// Reads the queue log file; parses its own flags in its own handler, with the
 		// same usage exit code every operator subcommand uses.

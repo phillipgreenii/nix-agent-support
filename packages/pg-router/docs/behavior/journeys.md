@@ -1153,7 +1153,7 @@ observability snapshot to read.
 **Intent:** see what a run is doing, and narrow it until a cause is visible — the metric catalog
 through a sink, an injected test event, and the run-scoped selectors.
 _Requires:_ `INV-DISP-1`, `INV-DISP-3`, `INV-EVT-1`, `INV-EVT-3`, `INV-FAIL-1`, `INV-LIFE-1`,
-`INV-LIFE-2`, `INV-OBS-1`, `INV-OBS-2`, `INV-OBS-4`, `GOAL-MIN-1`.
+`INV-LIFE-2`, `INV-OBS-1`, `INV-OBS-2`, `INV-OBS-4`, `INV-OBS-5`, `GOAL-MIN-1`.
 
 **Flow — the metric catalog (steady-state reading).** The core **owns the metric catalog** — a
 declared set of metrics, each with `name`, `kind` (counter / gauge / histogram), `unit`, and label
@@ -1206,6 +1206,12 @@ aggregate catalog already counts (`INV-OBS-1`), narrowed to one participant inst
 all of them; it adds no new participant obligation and no new delivery semantics. A quiet participant
 with no recent history, or one with nothing currently in flight, reports that plainly — never a stale
 carry-over from a different participant or a prior run.
+
+**Flow — "did the roles work, and how many failed."** The operator (or an agent acting through the
+read-only connector surface) lists the dispatch records the router retains, filtered by role, time
+window and outcome, or asks for the per-role summary: dispatches, errors by failure class, re-runs
+and the count of each result verb. The answer comes from the router's own retained log, so it is the
+same with the daemon running, stopped or absent, and it never starts or contacts a core (`INV-OBS-5`).
 
 **Flow — "what is held back, and by which gate."** When work is not moving, the operator opens
 the TUI's **Overview** tab and reads the **Gates** summary: each resource now holding anything,

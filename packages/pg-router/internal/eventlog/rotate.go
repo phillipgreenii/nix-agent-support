@@ -3,7 +3,10 @@ package eventlog
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -114,4 +117,47 @@ func sameFile(f *os.File, path string) bool {
 		return false
 	}
 	return os.SameFile(a, b)
+}
+
+// Paths lists the files that hold path's records, oldest first: every rotated
+// generation that exists (path.N, highest N first, gaps allowed because an age
+// bound can delete a middle generation) followed by path itself when it exists.
+// It is the one reader-side counterpart of rotateIfNeeded's naming, so a reader
+// sees exactly the files the rotation keeps. A missing directory lists nothing.
+func Paths(path string) ([]string, error) {
+	ents, err := os.ReadDir(filepath.Dir(path))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	base := filepath.Base(path)
+	type genFile struct {
+		n    int
+		name string
+	}
+	var gens []genFile
+	live := false
+	for _, e := range ents {
+		name := e.Name()
+		switch {
+		case name == base:
+			live = !e.IsDir()
+		case strings.HasPrefix(name, base+"."):
+			n, err := strconv.Atoi(strings.TrimPrefix(name, base+"."))
+			if err == nil && n >= 1 && !e.IsDir() {
+				gens = append(gens, genFile{n, name})
+			}
+		}
+	}
+	sort.Slice(gens, func(i, j int) bool { return gens[i].n > gens[j].n })
+	out := make([]string, 0, len(gens)+1)
+	for _, g := range gens {
+		out = append(out, filepath.Join(filepath.Dir(path), g.name))
+	}
+	if live {
+		out = append(out, path)
+	}
+	return out, nil
 }

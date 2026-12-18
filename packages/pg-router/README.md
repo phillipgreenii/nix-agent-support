@@ -766,6 +766,28 @@ A `dispatch` row (`msg` `dispatch result`) carries `role`, `bead` and `actions`,
 (RFC 3339 UTC) and `duration_ms` (whole milliseconds of handler run). Queue wait is
 `started_at - enqueued_at`; the fields are additive and omitted when unknown.
 
+#### Reading the dispatch log (`pg-router dispatches`)
+
+`pg-router dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--json]`
+lists the `dispatch` rows of `events.jsonl` and every retained rotation (`events.jsonl.N`, oldest
+first), found through the same log directory as `dead-letters` (`PG_ROUTER_LOG_DIR`). It only reads
+files: it takes no lock, opens no socket and never starts or contacts a core, so it answers the same
+with the daemon running, stopped or absent. A missing log reads as no records; malformed lines and a
+torn last line are skipped.
+
+- `--role` is repeatable. `--since` is inclusive and `--until` exclusive; each is a duration back from
+  now (`2h`, `3d`) or an RFC 3339 time. They filter on the row's `time` (when the attempt ended).
+- Outcome: `ok` (no error), `retried` (the attempt failed and a re-run was scheduled, `will_retry`) or
+  `failed` (the attempt failed with none left).
+- A failure's class is derived from the row's `error` with the router's own classifier: `killed`,
+  `deadline`, `unavailable`, `not-ingested`, else `deterministic`.
+- `--json` prints `{"records":[{time, role, bead, eventType, eventId, attempt, willRetry, durationMs,
+outcome, error, failureClass, actions:[{verb, refs}]}]}`.
+- `--summary` prints per role `{role, dispatches, errorCount, errors:{class:n}, retries,
+results:{verb:n}}` (`{"roles":[...]}` with `--json`). `dispatches` counts attempts, `retries` the
+  attempts handed back for a re-run, and `results` counts each result verb in the rows' `actions`.
+- Exit 0 ok (also with no records), 2 usage, 3 the log cannot be read.
+
 #### Event-log retention (`events.jsonl` rotation)
 
 `events.jsonl` (the observability ledger above) is size-and-age bounded; before this it grew without
@@ -786,8 +808,8 @@ daemon reads `events.jsonl` back; its only consumers are the Loki/Alloy tail and
   a `flock` on `events.jsonl.lock` and re-checks the size under it; every writer re-opens the live
   path when it notices it was rotated, so appends never land in a rotated generation.
 - Readers: the Loki source tails the exact `events.jsonl` path (Alloy follows a rename-and-recreate
-  rotation), and the rotated `.N` and `.lock` files do not match the `*.jsonl` glob. No Go code
-  reads `events.jsonl`. Rotation is best effort: a failed rotation never drops an event.
+  rotation), and the rotated `.N` and `.lock` files do not match the `*.jsonl` glob. The daemon never reads it back; only the read-only `pg-router dispatches` verb does (next
+  section). Rotation is best effort: a failed rotation never drops an event.
 - The change takes effect when the daemon (and each handler process) restarts on the new binary; a
   file already over the cap rotates on its next write.
   Collection into Loki is pull-based: the darwin module

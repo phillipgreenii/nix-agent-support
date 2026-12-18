@@ -161,3 +161,39 @@ func TestEmit_devNullFallbackStillWorks(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPathsListsGenerationsOldestFirstThenLive(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "events.jsonl")
+	for _, n := range []string{"events.jsonl", "events.jsonl.1", "events.jsonl.3", "events.jsonl.10", "events.jsonl.lock", "events.jsonl.0", "events.jsonl.x", "other.jsonl.2"} {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte("x\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := Paths(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, n := range []string{"events.jsonl.10", "events.jsonl.3", "events.jsonl.1", "events.jsonl"} {
+		want = append(want, filepath.Join(dir, n))
+	}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("Paths = %v, want %v", got, want)
+	}
+}
+
+func TestPathsMissingDirAndMissingLiveFile(t *testing.T) {
+	got, err := Paths(filepath.Join(t.TempDir(), "nope", "events.jsonl"))
+	if err != nil || len(got) != 0 {
+		t.Fatalf("missing dir: %v, %v", got, err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "events.jsonl.1"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = Paths(filepath.Join(dir, "events.jsonl"))
+	if err != nil || len(got) != 1 {
+		t.Fatalf("rotation only: %v, %v", got, err)
+	}
+}

@@ -72,6 +72,8 @@ func run() int {
 		return runExplain(r.rest)
 	case routeDoctor:
 		return runDoctor(r.rest)
+	case routeDispatches:
+		return runDispatches(r.rest)
 	case routeDeadLetters:
 		return runDeadLetters(r.rest)
 	case routeLedger:

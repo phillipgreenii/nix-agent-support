@@ -652,6 +652,19 @@ that realize them are `DEC-ROLE-1`; the wire shape of the role object is `DEC-WI
   views cannot disagree with the gate (`INV-LVL-*`); it is read from levels and requirements,
   **never from a decline's `reason`** (`GOAL-MIN-1`). This is **inspection only**: it adds no new
   participant obligation.
+- **`INV-OBS-5`** <!-- uuid: e2bb907c-e029-4b0d-8b93-7d32dd91f7fe --> — **Dispatch history is
+  readable without a core.** Every dispatch attempt the core ends leaves one durable **dispatch
+  record** in the core's own observability log (role, entity, outcome, any error, the handler's
+  reported actions, the attempt number and whether a re-run was scheduled), and that log is
+  retention-bounded by rotation. The operator surface (`INTF-CLI`) **MUST** let `ACTOR-OP` list those
+  records filtered by role, time window and outcome, and **MUST** summarize them per role: dispatch
+  count, errors by failure class, re-runs and the count of each result verb the handlers reported.
+  Both are **read-only** and **MUST NOT** contact or start a core, so they answer the same way with
+  the daemon running, stopped or absent, and they read every retained rotation of the log, so a
+  window that spans a rotation is complete. A failure's class is the router's own failure class
+  (`INV-FAIL-1`'s transient classes, else `deterministic`), derived from the record's error, **never
+  from a decline's `reason`** (`GOAL-MIN-1`). This is **inspection only**: it adds no participant
+  obligation and changes no delivery semantics.
 - **`INV-LIFE-1`** <!-- uuid: d3d2dbc8-e260-42cc-a6d3-204aaf8dbc59 --> — The core runs in either of
   **two modes**: a long-running **daemon** that routes events until it is stopped, and a one-off
   **drain-and-exit** run, which exits when the **queue is drained and no offer is outstanding** (every

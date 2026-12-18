@@ -1001,6 +1001,16 @@ DEC-CLI-2`).
   exit code is `0` on success (including "nothing to do"), `1` on a refusal or failure, `2` on a
   usage error. `log compact` reclaims dead history only — it never discards a queued event. (Concrete
   spelling: `phillipgreenii-nix-agent-support · packages/pg-router/docs/decisions · DEC-EVENT-4`.)
+- **Operator dispatch history.** The operator **MAY** read what the router dispatched without a
+  core (`INV-OBS-5`): **`dispatches`** lists the dispatch records the router retains, filtered by
+  role (repeatable), by a time window (`--since`, `--until`, each a duration back from now or an
+  instant) and by outcome (`ok`, `retried` for a failed attempt handed back for a re-run, `failed`
+  for a failed attempt with none left), and **`dispatches --summary`** reports per role the number of
+  dispatches, the errors by failure class, the re-runs and the count of each result verb the handlers
+  reported. Both read the retained rotations of the log, never contact or start a core, and print a
+  human listing or, with `--json`, one object. The exit code is `0` on success (including no
+  records), `2` on a usage error and `3` when the log cannot be read. (Concrete spelling:
+  `phillipgreenii-nix-agent-support · packages/pg-router/docs/decisions · DEC-CLI-2`.)
 - **Test-mode signal.** The signal "What the operator can do" names above is **advisory only**: it
   tells a participant that _a test is in flight_, and the participant **MAY** use it to alter its
   own side-effectful behavior for the duration (e.g. skip a real write) — the core neither requires
