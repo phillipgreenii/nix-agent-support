@@ -9,7 +9,7 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
     # Track the Hydra-tested nixpkgs-unstable channel, not the raw master tip.
     # Fleet convention (matches phillipgreenii-nix-personal): master is the
     # unvetted development tip, while nixpkgs-unstable only advances after the
@@ -46,9 +46,9 @@
     # nix-base's pin so it is a single shared node (inherits nix-base's
     # nixpkgs-lib follow; no extra wiring needed).
     flake-parts.follows = "phillipgreenii-nix-base/flake-parts";
-    nix-darwin.url = "github:LnL7/nix-darwin/nix-darwin-26.05";
+    nix-darwin.url = "github:LnL7/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     # nix-systems/default: the overridable system list. Every flake that needs a
     # system list follows this one, so `--override-input systems <list>` reaches all.
@@ -75,7 +75,7 @@
       };
     };
     stylix = {
-      url = "github:danth/stylix/release-26.05";
+      url = "github:danth/stylix/release-26.11";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-parts.follows = "flake-parts";
@@ -942,7 +942,6 @@
       systems = [
         "aarch64-darwin"
         "aarch64-linux"
-        "x86_64-darwin"
         "x86_64-linux"
       ];
 
@@ -1128,7 +1127,7 @@
               # pkgs.cmux (= unstable.cmux) and pkgs.cmux-cli, for pa-monitor's
               # PATH. Must come after nix-overlay's default overlay and the
               # unstable entry above. 2026-12-02: retry stable's cmux after the
-              # next channel upgrade (2026.11.*) and then drop this overlay.
+              # next channel upgrade (2027.05.*; rechecked 2026-12-17: 26.11 has 0.64.22, unstable 0.65.2.2) and then drop this overlay.
               phillipgreenii-nix-base.overlays.cmux
               overlay
             ];

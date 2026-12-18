@@ -78,7 +78,7 @@ in
   options.phillipgreenii.programs.claude-code.knownAbsentRoots = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     default =
-      if pkgs.stdenv.isDarwin then
+      if pkgs.stdenv.hostPlatform.isDarwin then
         [
           "/home"
           "/mnt"
@@ -86,7 +86,7 @@ in
         ]
       else
         [ ];
-    defaultText = lib.literalExpression ''if pkgs.stdenv.isDarwin then [ "/home" "/mnt" "/repo" ] else [ ]'';
+    defaultText = lib.literalExpression ''if pkgs.stdenv.hostPlatform.isDarwin then [ "/home" "/mnt" "/repo" ] else [ ]'';
     example = [
       "/home"
       "/mnt"
