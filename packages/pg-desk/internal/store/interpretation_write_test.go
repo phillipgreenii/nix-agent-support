@@ -96,7 +96,7 @@ func TestWriteInterpretation_WritesWithTheHandleStampAndRecordsAChangedPair(t *t
 		t.Fatalf("row = %+v, want the new content under %q", got, wStamp)
 	}
 	recs := wChanges(t, s, "pr")
-	if len(recs) != 1 || !reflect.DeepEqual(recs[0].Kinds, []string{ChangeKindInterpretationChanged}) ||
+	if len(recs) != 1 || !reflect.DeepEqual(recs[0].Kinds, []string{ChangeKindInterpretationChanged, ChangeKindWaitingOnChanged, "waiting_on_from:me", "waiting_on_to:author"}) ||
 		recs[0].Version != vBefore || recs[0].Origin != "pg-desk" || recs[0].At != "2026-09-16T01:00:00Z" {
 		t.Fatalf("change log = %+v, want one interpretation_changed at version %d", recs, vBefore)
 	}

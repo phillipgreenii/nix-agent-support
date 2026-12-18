@@ -35,7 +35,8 @@ origin=<origin>`, with `<at>` exactly as stored (RFC3339 UTC). Example:
 - A PR's history can hold an `interpretation_changed` record: its interpretation was recomputed and
   its owner or panel changed (see [`reinterpret.md`](reinterpret.md)). It is history only, appended
   without a version bump, so a record of this kind can share its version with the record before it.
-  It is printed like any other kind.
+  When the owner changed it also carries `waiting_on_changed`, `waiting_on_from:<previous>` and
+  `waiting_on_to:<new>`. It is printed like any other kind.
 - `history` is read-only: it writes nothing and moves no consumer cursor.
 
 ## Retired-schema refusal

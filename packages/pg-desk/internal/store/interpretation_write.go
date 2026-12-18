@@ -19,6 +19,29 @@ import (
 // changed. It is history only: nothing decides on it.
 const ChangeKindInterpretationChanged = "interpretation_changed"
 
+// ChangeKindWaitingOnChanged is carried, in the same record as
+// interpretation_changed, when the transition changed approvals.waiting_on.
+// The record's kinds then also hold WaitingOnFromPrefix+<previous> and
+// WaitingOnToPrefix+<new> (the previous and new waiting_on values); its time
+// is the record's at.
+const ChangeKindWaitingOnChanged = "waiting_on_changed"
+
+// The prefixes of the kinds that carry a waiting_on_changed transition's
+// previous and new values.
+const (
+	WaitingOnFromPrefix = "waiting_on_from:"
+	WaitingOnToPrefix   = "waiting_on_to:"
+)
+
+// changeKindsFor returns the kinds of the record a decision change appends.
+func changeKindsFor(oldWaiting, newWaiting string) []string {
+	kinds := []string{ChangeKindInterpretationChanged}
+	if oldWaiting != newWaiting {
+		kinds = append(kinds, ChangeKindWaitingOnChanged, WaitingOnFromPrefix+oldWaiting, WaitingOnToPrefix+newWaiting)
+	}
+	return kinds
+}
+
 // entityTypePR is the one entity type that gets an interpretation_changed
 // record (an `issue` or `thread` consumer reads its change log, where an
 // unknown kind could be misread).
@@ -231,7 +254,7 @@ func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Int
 		}
 		if _, err := s.AppendChangeLogTx(ctx, tx, ChangeRecord{
 			Repo: row.Repo, EntityType: row.EntityType, EntityID: row.EntityID,
-			Version: version, Kinds: []string{ChangeKindInterpretationChanged},
+			Version: version, Kinds: changeKindsFor(oldWaiting, newWaiting),
 			Origin: opts.Origin, At: opts.At,
 		}); err != nil {
 			return InterpretationWriteResult{}, wrap(err)

@@ -75,7 +75,11 @@ single creation script and the two steps it replaced describe the same schema.
   sets it to the new row's `as_of` when the value changes, the row is new, or the stored value is
   NULL (so for a row that predates the column it is the first interpretation after the upgrade, a
   lower bound). It is persisted, so a restart does not move it. The dashboard serves it as
-  `waiting_on_since` on each entry that has one. The column is added by the same kind of idempotent
+  `waiting_on_since` on each entry that has one. `pr show --json` serves it as
+  `decorations.waiting_on_since`, and `pr open --json` and `open --json` as `waiting_on_since` on
+  each row, each read from the stored column (so a restart does not move it) and omitted when
+  NULL; `waiting_on_me_since` carries the same value and is present only while `waiting_on` is
+  `me`. The column is added by the same kind of idempotent
   ensure step.
 - **`xref`** — cross-reference edges (`from`/`to` type and id, the evidence that produced the link,
   first-seen and last-confirmed times) and, for where a link came from and what it means: `origin`
@@ -251,7 +255,11 @@ derived from (see [`reinterpret.md`](reinterpret.md), "The write").
 
 A re-interpretation of a PR whose `waiting_on` or panel changed appends one `change_log` record of
 kind `interpretation_changed`, in the same transaction as the interpretation write, at the entity's
-current version, with the origin of the flow that re-interpreted. It does not bump `entity.version`.
+current version, with the origin of the flow that re-interpreted. When the change includes
+`waiting_on`, the same record's kinds also hold `waiting_on_changed`, `waiting_on_from:<previous>`
+and `waiting_on_to:<new>` (the previous and new `waiting_on` values; its `at` is the transition
+time), so `pr history` shows each waiting_on transition; a panel-only change carries none of the
+three. It does not bump `entity.version`.
 It is history only: the delivery gate withholds only `issue` rows, no code validates a kind against a
 catalogue, `pr history` and the change-flow metrics print kinds verbatim, and the one consumer of `pr`
 (`annotation-items`) prints only `annotation_changed` rows and advances past the rest. For an `issue`

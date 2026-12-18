@@ -86,6 +86,11 @@ type Decorations struct {
 	ClosedBy      string `json:"closed_by,omitempty"`
 	ClosedAt      string `json:"closed_at,omitempty"`
 	ClosedEventID string `json:"closed_event_id,omitempty"`
+	// WaitingOnSince is when the stored waiting-on decision last took its
+	// current value (RFC3339); omitted when none is stored. WaitingOnMeSince
+	// is the same instant, present only while the decision is "me".
+	WaitingOnSince   string `json:"waiting_on_since,omitempty"`
+	WaitingOnMeSince string `json:"waiting_on_me_since,omitempty"`
 }
 
 // Disposition is one comment disposition: the computed verdict and the

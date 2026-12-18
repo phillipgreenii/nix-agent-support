@@ -38,6 +38,8 @@
         "closed_by": { "type": "string" },
         "closed_at": { "type": "string" },
         "closed_event_id": { "type": "string" },
+        "waiting_on_since": { "type": "string" },
+        "waiting_on_me_since": { "type": "string" },
         "dispositions": {
           "type": "array",
           "items": {

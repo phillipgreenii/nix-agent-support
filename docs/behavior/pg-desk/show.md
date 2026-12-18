@@ -19,20 +19,20 @@ linked to (entity-change-flow design 6.7, 6.9, 9.5). It sits beside the top-leve
 `--json` (or `PG_DESK_OUTPUT=json`) prints one JSON object with these top-level fields, in this
 order:
 
-| Field         | Meaning                                                                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`    | Always `pg-desk.view/v1`.                                                                                                                                |
-| `type`, `id`  | The entity's type and canonical id.                                                                                                                      |
-| `version`     | The entity's snapshot version.                                                                                                                           |
-| `as_of`       | When the snapshot was taken.                                                                                                                             |
-| `stale`       | True when the stored snapshot is flagged stale, or when `--refresh` of this entity failed or degraded.                                                   |
-| `snapshot`    | The type's pg-connector schema value (`schema.PR`, `schema.Issue`, `schema.Thread`), as stored; `null` if none is stored.                                |
-| `decorations` | `relationship`, `dispositions[]` of `{comment_id, computed, override}`, `urgency` (the level) and `category`.                                            |
-| `annotations` | `hidden` as `{value, reason}`, `wip`, `suppress[]`, `force_review`, `force_review_sha`, `ready_to_land`, `focus_selected` and the `decider` map of maps. |
-| `review`      | A PR's pending agent review, see below. Present for `pr` only, absent for `issue` and `thread`.                                                          |
-| `links[]`     | Every link of the entity, see below.                                                                                                                     |
-| `links_as_of` | The newest time any of the entity's links was last confirmed; `null` when it has none.                                                                   |
-| `ci`          | A PR's CI runs for its head commit, see below. Present for `pr` only, last member; absent for `issue` and `thread`.                                      |
+| Field         | Meaning                                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`    | Always `pg-desk.view/v1`.                                                                                                                                                              |
+| `type`, `id`  | The entity's type and canonical id.                                                                                                                                                    |
+| `version`     | The entity's snapshot version.                                                                                                                                                         |
+| `as_of`       | When the snapshot was taken.                                                                                                                                                           |
+| `stale`       | True when the stored snapshot is flagged stale, or when `--refresh` of this entity failed or degraded.                                                                                 |
+| `snapshot`    | The type's pg-connector schema value (`schema.PR`, `schema.Issue`, `schema.Thread`), as stored; `null` if none is stored.                                                              |
+| `decorations` | `relationship`, `dispositions[]` of `{comment_id, computed, override}`, `urgency` (the level), `category`, and `waiting_on_since` / `waiting_on_me_since` (stored, omitted when none). |
+| `annotations` | `hidden` as `{value, reason}`, `wip`, `suppress[]`, `force_review`, `force_review_sha`, `ready_to_land`, `focus_selected` and the `decider` map of maps.                               |
+| `review`      | A PR's pending agent review, see below. Present for `pr` only, absent for `issue` and `thread`.                                                                                        |
+| `links[]`     | Every link of the entity, see below.                                                                                                                                                   |
+| `links_as_of` | The newest time any of the entity's links was last confirmed; `null` when it has none.                                                                                                 |
+| `ci`          | A PR's CI runs for its head commit, see below. Present for `pr` only, last member; absent for `issue` and `thread`.                                                                    |
 
 `decorations` come from the stored interpretation and are empty (`""`, `[]`) for an entity that has
 none. A disposition's `override` is the `disposition.<comment_id>` annotation, or `null`.

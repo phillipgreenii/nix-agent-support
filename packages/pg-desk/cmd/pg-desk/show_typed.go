@@ -214,6 +214,7 @@ func buildView(ctx context.Context, cfg *config.Config, st *store.Store, repo, e
 		}
 		_ = json.Unmarshal([]byte(interp.Urgency), &u)
 		v.Decorations.Urgency = u.Level
+		v.Decorations.WaitingOnSince, v.Decorations.WaitingOnMeSince = waitingSinceFields(interp)
 		for _, d := range dispositionsFromInterpretation(interp.Dispositions) {
 			vd := viewDisposition{CommentID: d.CommentID, Computed: d.Verdict}
 			if o, has := byKey[store.KeyDisposition(d.CommentID)]; has && o != "" {

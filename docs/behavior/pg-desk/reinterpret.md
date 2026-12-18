@@ -203,7 +203,9 @@ late or missed.
 `interpretation_changed` is a change-log kind of a PR. It is history only: it wakes no decider and
 no consumer acts on it (`pr history` prints it; `annotation-items` skips it, see
 [`annotation-items.md`](annotation-items.md)). It is appended when a re-interpretation of a PR
-changes `waiting_on` or the panel, and never when nothing changed. If an owner flip should
+changes `waiting_on` or the panel, and never when nothing changed. When `waiting_on` changed, the
+same record also carries the kinds `waiting_on_changed`, `waiting_on_from:<previous>` and
+`waiting_on_to:<new>`, so `pr history` shows the transition. If an owner flip should
 trigger work, that is a separate decision with its own design.
 
 ## Observability

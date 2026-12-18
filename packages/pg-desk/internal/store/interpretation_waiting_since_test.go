@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -93,6 +94,32 @@ func TestWaitingOnSince_ColumnAddedToOlderStore(t *testing.T) {
 	have, err := s2.tableColumns(context.Background(), "interpretation")
 	if err != nil || !have[waitingOnSinceColumn] {
 		t.Fatalf("columns after reopen = %v, err %v, want waiting_on_since added", have, err)
+	}
+}
+
+// A waiting_on transition appends ONE record that names waiting_on_changed with
+// the previous and new values; a panel-only change carries neither.
+func TestWaitingOnChanged_RecordCarriesPreviousAndNew(t *testing.T) {
+	s := wStore(t, true) // seeded: waiting_on "me", panel "mine"
+	opts := InterpretationWriteOptions{ExpectedHash: "h1", RecordChange: true, At: "2026-12-01T10:00:00Z", Origin: "test"}
+
+	if res, err := s.WriteInterpretation(context.Background(), wRow("1", "others", "mine"), opts); err != nil || !res.Recorded {
+		t.Fatalf("write = %+v, %v", res, err)
+	}
+	if res, err := s.WriteInterpretation(context.Background(), wRow("1", "others", "theirs"), opts); err != nil || !res.Recorded {
+		t.Fatalf("panel-only write = %+v, %v", res, err)
+	}
+
+	recs := wChanges(t, s, "pr")
+	if len(recs) != 2 {
+		t.Fatalf("records = %+v, want 2", recs)
+	}
+	want := []string{ChangeKindInterpretationChanged, ChangeKindWaitingOnChanged, "waiting_on_from:me", "waiting_on_to:others"}
+	if !reflect.DeepEqual(recs[0].Kinds, want) || recs[0].At != "2026-12-01T10:00:00Z" {
+		t.Fatalf("transition record = %+v, want kinds %v", recs[0], want)
+	}
+	if !reflect.DeepEqual(recs[1].Kinds, []string{ChangeKindInterpretationChanged}) {
+		t.Fatalf("panel-only record kinds = %v, want only interpretation_changed", recs[1].Kinds)
 	}
 }
 

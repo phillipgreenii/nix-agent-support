@@ -75,6 +75,10 @@ type openRow struct {
 	// staleness column); the old open's rendering and --json ignore them.
 	EntityID string
 	AsOf     string
+	// WaitingOnSince and WaitingOnMeSince are the stored waiting_on_since
+	// (see waitingSinceFields); "" when none is stored.
+	WaitingOnSince   string
+	WaitingOnMeSince string
 }
 
 var openCmd = &cobra.Command{
@@ -261,6 +265,7 @@ func openRowFrom(ctx context.Context, st *store.Store, interp store.Interpretati
 		EntityID:       interp.EntityID,
 		AsOf:           asOf,
 	}
+	row.WaitingOnSince, row.WaitingOnMeSince = waitingSinceFields(interp)
 	if row.Number == 0 {
 		if n, cerr := strconv.Atoi(interp.EntityID); cerr == nil {
 			row.Number = n
@@ -477,6 +482,28 @@ type openJSONRow struct {
 	HiddenReason   string   `json:"hidden_reason"`
 	ReadyToPromote bool     `json:"ready_to_promote"`
 	Truncated      bool     `json:"truncated"`
+	// WaitingOnSince is the stored time the waiting-on decision last took its
+	// value; WaitingOnMeSince is the same instant while the decision is "me".
+	// Both are omitted when none is stored.
+	WaitingOnSince   string `json:"waiting_on_since,omitempty"`
+	WaitingOnMeSince string `json:"waiting_on_me_since,omitempty"`
+}
+
+// waitingSinceFields returns the stored waiting_on_since of interp as
+// (waiting_on_since, waiting_on_me_since): the second is the same value only
+// while approvals.waiting_on is "me". Both are "" when no since is stored.
+func waitingSinceFields(interp store.Interpretation) (since, meSince string) {
+	if interp.WaitingOnSince == "" {
+		return "", ""
+	}
+	var a struct {
+		WaitingOn string `json:"waiting_on"`
+	}
+	_ = json.Unmarshal([]byte(interp.Approvals), &a)
+	if a.WaitingOn == "me" {
+		return interp.WaitingOnSince, interp.WaitingOnSince
+	}
+	return interp.WaitingOnSince, ""
 }
 
 // openJSONRows projects rows into their --json shape, in the same order
@@ -504,6 +531,9 @@ func openJSONRows(rows []openRow, truncated bool) []openJSONRow {
 			HiddenReason:   r.HiddenReason,
 			ReadyToPromote: r.ReadyToPromote,
 			Truncated:      truncated,
+
+			WaitingOnSince:   r.WaitingOnSince,
+			WaitingOnMeSince: r.WaitingOnMeSince,
 		})
 	}
 	return out
