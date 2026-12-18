@@ -16,12 +16,12 @@ import (
 func recoveryActions() []action.Action {
 	anchor := "wb-1"
 	return []action.Action{
-		{Op: action.OpClose, Kind: "anchor", Target: &anchor, Rule: "all.closed", Fields: action.Fields{Description: "PR closed"}},
-		{Op: action.OpComment, Kind: "anchor", Target: &anchor, Rule: "all.closed", RequiresPrior: true, Fields: action.Fields{Body: "recovery text"}},
+		{Op: action.OpComment, Kind: "anchor", Target: &anchor, Rule: "all.closed", Fields: action.Fields{Body: "recovery text"}},
 		{
 			Op: action.OpUpdate, Kind: "anchor", Target: &anchor, Rule: "all.closed", RequiresPrior: true,
 			Fields: action.Fields{Metadata: map[string]string{"auto_closed_event_id": "CE_1"}},
 		},
+		{Op: action.OpClose, Kind: "anchor", Target: &anchor, Rule: "all.closed", Fields: action.Fields{Description: "PR closed"}},
 	}
 }
 
@@ -58,7 +58,7 @@ func TestCommentOpWritesOneTrackerComment(t *testing.T) {
 func TestFailedRecoveryCommentSkipsTheMarker(t *testing.T) {
 	d := newDouble(t, respRule{Match: "issue comment", Exit: 1, Stderr: "tracker down"})
 	r := runRecovery(t, d)
-	if want := []Outcome{OutcomeApplied, OutcomeFailed, OutcomeSkippedDependency}; !reflect.DeepEqual(outcomes(r), want) {
+	if want := []Outcome{OutcomeFailed, OutcomeSkippedDependency, OutcomeApplied}; !reflect.DeepEqual(outcomes(r), want) {
 		t.Fatalf("outcomes = %v, want %v", outcomes(r), want)
 	}
 	for _, l := range d.lines() {
@@ -71,16 +71,25 @@ func TestFailedRecoveryCommentSkipsTheMarker(t *testing.T) {
 	}
 }
 
-func TestFailedCloseSkipsTheRecoveryNote(t *testing.T) {
+// A failed close leaves the note unaffected: the comment and the marker are
+// written once, so the next run (which sees the marker) writes no duplicate.
+func TestFailedCloseDoesNotBlockTheRecoveryNote(t *testing.T) {
 	d := newDouble(t, respRule{Match: "issue close", Exit: 1, Stderr: "tracker down"})
 	r := runRecovery(t, d)
-	if want := []Outcome{OutcomeFailed, OutcomeSkippedDependency, OutcomeSkippedDependency}; !reflect.DeepEqual(outcomes(r), want) {
+	if want := []Outcome{OutcomeApplied, OutcomeApplied, OutcomeFailed}; !reflect.DeepEqual(outcomes(r), want) {
 		t.Fatalf("outcomes = %v, want %v", outcomes(r), want)
 	}
+	var comments, markers int
 	for _, l := range d.lines() {
 		if strings.HasPrefix(l, "pg-connector issue comment") {
-			t.Errorf("a comment was written although the close failed: %s", l)
+			comments++
 		}
+		if strings.Contains(l, "auto_closed_event_id") {
+			markers++
+		}
+	}
+	if comments != 1 || markers != 1 {
+		t.Errorf("comments = %d, markers = %d, want 1 and 1", comments, markers)
 	}
 }
 

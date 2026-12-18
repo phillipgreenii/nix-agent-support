@@ -163,11 +163,15 @@ func (anchorClosedRule) Evaluate(in decide.Input) decide.Result {
 		})
 	}
 	// A timeout-cleanup close also leaves one recovery comment on the anchor and
-	// the close event's id on it. This runs even when nothing is left to close,
-	// so a comment that failed after the close is retried; the marker keeps it
-	// from repeating.
+	// the close event's id on it. The note comes first and depends on no close,
+	// and the marker depends only on the comment, so a failed child close never
+	// leaves the note unwritten or duplicated on the next run. This runs even
+	// when nothing is left to close, so a comment that failed after the close is
+	// retried; the marker keeps it from repeating.
 	if anchorRecoveryDue(v, anchor) {
-		acts = append(acts, anchorRecoveryActions(v, anchor.ID, facts)...)
+		acts = append(anchorRecoveryActions(v, anchor.ID, facts), acts...)
+	} else {
+		anchorWarnUnclassifiedClose(v, st)
 	}
 	if len(acts) == 0 {
 		skipFacts := map[string]any{"pr_state": st, "anchor": anchor.ID}

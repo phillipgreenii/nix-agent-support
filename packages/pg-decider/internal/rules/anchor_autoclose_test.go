@@ -2,6 +2,7 @@ package rules
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -76,7 +77,7 @@ const closedWithChildren = "closed_merged_open_anchor_two_children"
 var closesOnly = []string{"close review-pr bd-2", "close fix-ci bd-3", "close anchor bd-1"}
 
 func TestAnchorAllClosedRecoveryNote(t *testing.T) {
-	withNote := append(append([]string{}, closesOnly...), "comment anchor bd-1", "update anchor bd-1")
+	withNote := append([]string{"comment anchor bd-1", "update anchor bd-1"}, closesOnly...)
 	cases := []struct {
 		name   string
 		view   *view.DeskView
@@ -157,8 +158,8 @@ func TestAnchorAllClosedRecoveryNoteContent(t *testing.T) {
 		switch a.Op {
 		case action.OpComment:
 			comments++
-			if *a.Target != "bd-1" || !a.RequiresPrior {
-				t.Errorf("comment must target the anchor and require the closes: %+v", a)
+			if *a.Target != "bd-1" || a.RequiresPrior {
+				t.Errorf("comment must target the anchor and depend on no close: %+v", a)
 			}
 			body := a.Fields.Body
 			lead := "Closed by example-cleanup (timeout cleanup), not an operator decision. Restorable."
@@ -192,6 +193,36 @@ func TestAnchorAllClosedRecoveryNoteContent(t *testing.T) {
 	}
 }
 
+// An unclassifiable close (unknown closer, or auto-timeout with no event id)
+// closes as today and logs one warning; a recovered, operator or merged close
+// logs none.
+func TestAnchorAllClosedWarnsOnAnUnclassifiedClose(t *testing.T) {
+	cases := []struct {
+		name  string
+		state string
+		deco  map[string]any
+		warns int
+	}{
+		{"unknown closer", "closed", map[string]any{"close_kind": "unknown"}, 1},
+		{"auto-timeout without an event id", "closed", map[string]any{"close_kind": "auto-timeout", "closed_by": "example-cleanup"}, 1},
+		{"operator close", "closed", map[string]any{"close_kind": "operator", "closed_by": "someone"}, 0},
+		{"auto-timeout with an event id", "closed", autoClose("example-cleanup", "CE_1"), 0},
+		{"merged", "merged", map[string]any{"close_kind": "merged"}, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var got []string
+			old := anchorWarn
+			anchorWarn = func(f string, a ...any) { got = append(got, fmt.Sprintf(f, a...)) }
+			defer func() { anchorWarn = old }()
+			anchorClosedEval(anchorClosePatch(t, closedWithChildren, c.state, c.deco, ""))
+			if len(got) != c.warns {
+				t.Fatalf("warnings = %q, want %d", got, c.warns)
+			}
+		})
+	}
+}
+
 // A hidden finished PR still has its anchor closed (all.closed runs for a
 // hidden terminal PR), and the recovery note rides with that close; every other
 // rule stays silent.
@@ -206,7 +237,7 @@ func TestAnchorAllClosedRecoveryNoteForAHiddenPR(t *testing.T) {
 		}
 		ops = append(ops, string(a.Op))
 	}
-	want := []string{"close", "close", "close", "comment", "update"}
+	want := []string{"comment", "update", "close", "close", "close"}
 	if !reflect.DeepEqual(ops, want) {
 		t.Errorf("ops = %v, want %v", ops, want)
 	}

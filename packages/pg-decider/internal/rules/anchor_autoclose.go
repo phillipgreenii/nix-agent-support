@@ -2,6 +2,7 @@ package rules
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -39,11 +40,10 @@ func anchorRecoveryDue(v *view.DeskView, anchor workitem.Item) bool {
 		anchor.Metadata[anchorAutoClosedKey] != d.ClosedEventID
 }
 
-// anchorRecoveryActions are the comment and the marker update, in that order.
-// Both require every earlier action of all.closed to have applied: a close that
-// failed leaves the PR's work open, so the note waits for the retry, and the
-// marker is written only after the comment landed, so a failed comment is
-// retried without a duplicate.
+// anchorRecoveryActions are the comment and the marker update, in that order,
+// placed ahead of the closes. The comment depends on nothing; the marker
+// requires the comment, so it is written only once the comment landed and a
+// failed comment is retried without a duplicate, whatever the closes did.
 func anchorRecoveryActions(v *view.DeskView, anchorID string, facts func() map[string]any) []action.Action {
 	f := facts()
 	f["close_kind"] = v.Decorations.CloseKind
@@ -51,7 +51,7 @@ func anchorRecoveryActions(v *view.DeskView, anchorID string, facts func() map[s
 	return []action.Action{
 		{
 			Op: action.OpComment, Kind: string(workitem.KindAnchor), Target: anchorTarget(anchorID),
-			Fields: action.Fields{Body: anchorRecoveryComment(v)}, Facts: f, RequiresPrior: true,
+			Fields: action.Fields{Body: anchorRecoveryComment(v)}, Facts: f,
 		},
 		{
 			Op: action.OpUpdate, Kind: string(workitem.KindAnchor), Target: anchorTarget(anchorID),
@@ -86,4 +86,24 @@ func anchorRecoveryComment(v *view.DeskView) string {
 	fmt.Fprintf(&b, "4. Reopen: gh pr reopen %s -R %s\n", n, s.Repo)
 	fmt.Fprintf(&b, "   If GitHub refuses, open a replacement: gh pr create --draft -R %s --base %s --head %s --title \"%s\"\n", s.Repo, s.Base, s.Branch, title)
 	return b.String()
+}
+
+// anchorWarn logs a diagnostic; a variable so a test can capture it.
+var anchorWarn = func(format string, args ...any) { log.Printf("pg-decider: all.closed: "+format, args...) }
+
+// anchorWarnUnclassifiedClose logs when a closed (not merged) PR's close
+// cannot be told apart from an operator close: the closer is unknown, or the
+// view says auto-timeout without a close event id to key the comment on. The
+// anchor and children close as for any close; nothing guesses.
+func anchorWarnUnclassifiedClose(v *view.DeskView, st string) {
+	if st != anchorPRStateClosed {
+		return
+	}
+	d := v.Decorations
+	switch {
+	case d.CloseKind == "unknown":
+		anchorWarn("%s#%d closed by an unknown closer; closing without a recovery comment", v.Snapshot.Repo, v.Snapshot.Number)
+	case d.CloseKind == anchorCloseKindAutoTimeout && d.ClosedEventID == "":
+		anchorWarn("%s#%d auto-timeout close without a close event id; closing without a recovery comment", v.Snapshot.Repo, v.Snapshot.Number)
+	}
 }
