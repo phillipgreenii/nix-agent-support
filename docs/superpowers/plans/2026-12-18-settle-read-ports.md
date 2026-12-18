@@ -78,9 +78,12 @@ still carry the old reason in the census text and call `Wake` only:
 `TestWakeReasonsAreCountedByTheirOwnTrigger`, `TestWakeReportsRunLockWaitInPhases`,
 `TestWakeStopsBeforeEvaluatingWhenContextDone`. The census says the "other Wake-based rows still need
 the removal pass or the removal-gauge refresh"; these three exercise neither unless a due removal is
-in the fixture. Port methods: 0. Fake coverage: already serves it. Moves: 0 to 3 (estimate 3).
-Value gate: KEEP, cost is a probe and a test move. If a row turns out to reach the removal pass it
-joins G2 instead.
+in the fixture. The evidence is thin: all three rows seed through the real env today (`e.seed`,
+`e.tick`, `e.write`, `e.ingest`) and with a Store `Wake` runs the gauge refresh, so a fake-world
+rewrite is needed and the row may reach the refresh. Port methods: 0. Fake coverage: already serves it.
+Moves: 0 to 3, point estimate 1 (only what Phase 0 proves is counted). Value gate: KEEP, cost is a
+probe and a test move. A row that reaches the gauge refresh or the removal pass joins the combined
+G1+G2 gate below instead.
 
 ### G1. File facts batch (last-seen time and stored bytes per file)
 
@@ -97,11 +100,25 @@ type FileFact struct{ LastSeenNS, StoredBytes int64 }
 
 The store adapter keeps today's single read transaction (the facts are read together, as
 `backlogFacts` does). Fake coverage: yes, the fake's ledger already holds per-file sizes and the
-test-seeded last-seen times, so the method is a map lookup. Rows moved: `TestWakesWithoutARemovalEvent
-DoNotRefreshTheRemovalGauges`, `TestRemovalGaugesRefreshOnTheFiveMinuteTimer` (both need the gauge
-refresh to run, not the removal pass) and `TestLastSeenSkipsLiveAndUnchangedConversations` (the
-prefilter decision of `prefetchLastSeen`). Moves: 3. Methods: 1. Ratio 3.0. Mirror risk: none, the
-method is two columns of one read. Value gate: KEEP.
+test-seeded last-seen times, so the method is a map lookup.
+
+Overlap with `QuietFacts.Newest`. `Newest` already serves "the original's mtime, else the last time the
+recorder saw the file change", and the `seen` prefetch (`prefetchLastSeen`, which already returns when
+there is no Store) is only a store-side batching optimisation of that read. Phase 1 therefore first
+tries to serve the last-seen half through `Newest` and adds `FileFacts` only for the bytes half
+(`backlogFacts`, a gauge-only read); if the last-seen half needs no new method, `FileFacts` shrinks to
+`StoredBytes` alone. The mirror-risk claim is: two columns of one read, no handle; it holds only for
+the shape above.
+
+Rows that could move: `TestLastSeenSkipsLiveAndUnchangedConversations` (the prefilter decision of
+`prefetchLastSeen`; it asserts the private `seen` cache, so it needs a test-only accessor, and today
+runs over a real store) is the only row plausibly served by G1 alone. `TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges`
+and `TestRemovalGaugesRefreshOnTheFiveMinuteTimer` build their fixture with `quietRemovalWakeEnv`
+(`removal_gauge_wake_test.go`), which seeds a settled Conversation with removal on and runs wakes of a
+due removal. They therefore also need G2's registry, snapshot and hash reads and real original files,
+and they read the private `removalGaugeRefreshes` counter. They depend on G2. Moves by G1 alone: 1;
+with G2: up to 3. Value gate: G1 does NOT stand alone (1 test fails gate (b)); it is gated TOGETHER
+with G2 as one program (see "Combined gate" below).
 
 Stays real in this group, with the reason: `TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones`
 (subject is the `files.last_copy_ns` column, a real SQL semantic; a fake would only restate the test's
@@ -125,9 +142,24 @@ RegistryNames(ctx context.Context, sessions []string) (map[string]bool, error)
 HashCopy(file int64, gen int, size int64) (uint64, error)
 ```
 
-Methods: 3 (`SnapshotOf`, `RegistryNames`, `HashCopy`). The `SessionRefReady` choice between two
-registry query shapes, and `SegDir`/`Dir` (a path computed from the store directory), are adapter
-details or Config values and are NOT port methods.
+Plus one the first draft missed: `WhereCtx` (`where.go`) calls `s.st.WithContext` directly and
+`fillVersions` runs raw SQL (the parser-version and Claude-version queries, through `SessionRefReady`);
+`TestRegistryNamingTheSessionBlocksRemoval` asserts `ClaudeCodeVersion` and `ParserVersion`, and
+`TestWhereBlockedByAndClear` goes through the same `Where`:
+
+```go
+// on BlockerFacts: the parser version and the recorder-seen Claude Code version of a session.
+VersionsOf(ctx context.Context, session string) (SessionVersions, error)
+```
+
+Methods: 4 (`SnapshotOf`, `RegistryNames`, `VersionsOf`, `HashCopy`). The `SessionRefReady` choice
+between two registry query shapes is an adapter detail, and `SegDir`/`Dir` (a path computed from the
+store directory) is a Config value; neither is a port method. Without `VersionsOf` the two Where-driven
+rows cannot move, which Phase 0 confirms.
+
+Most rows below seed through `e.seed`, `e.write` and `e.ingest`, which are real, assert on the real file
+system (`e.exists`) and on the run file in the state directory, so each needs a fake-world rewrite with
+a fake file system, not only a port.
 
 Rows that could move (10 of the group's 11 rows, estimate of what clears): `TestRemoveOfNothingStillRecordsARun`,
 `TestRemoveRefusesWhatTheApproximateGaugeCountsAsReady`, `TestRemovalStillRefusesAHashMismatch`,
@@ -140,7 +172,8 @@ subject the fake file system would only restate.
 
 Open point that decides the group: how many of the 10 reach `HashCopy` or `SnapshotOf` at all, and how
 many also depend on real original files (`os.Chtimes`, `lstat`, `lsof`) that the fake world's file
-system does not model. Estimate 5 to 9 move. The gate needs at least 6 for 3 methods.
+system does not model. Estimate 4 to 9 move (point estimate 6; the lower bound reflects the real-file
+dependence above). See "Combined gate" for the threshold.
 
 What changed since Phase 6 declined `CopyReader`. That decision rested on "none of which a copier read
 port would move" because each remaining row also had a direct store read. That reasoning is confirmed
@@ -157,8 +190,20 @@ mismatch, not that the real hash differs for same-length bytes; the real half of
 the existing real-byte rows keep the second claim (G2 keeps no real-hash test of its own, so one thin
 real test of a same-length mismatch MUST stay: `TestRemovalStillRefusesAHashMismatch` is therefore
 copied as a contract case for `HashCopy` on the real adapter before its shell half moves).
-Value gate: KEEP CONDITIONALLY. Proceeds only if the first packet measures at least 6 moves for 3
-methods (or at least 4 for 2 methods if `HashCopy` is dropped); otherwise DROP.
+Value gate: gated together with G1 (below).
+
+#### Combined gate for G1 and G2
+
+G1 and G2 share their fixtures and rows (the gauge rows run a due removal), so they are gated as one
+program with up to 5 methods (`FileFacts`, `SnapshotOf`, `RegistryNames`, `VersionsOf`, `HashCopy`) and
+up to 12 moves (G1 3, G2 9). The gate is the plan's rule: moved at least 2 per method added, so 10 moves
+for 5 methods, 8 for 4, 6 for 3. Methods whose measured rows do not clear are dropped one at a time
+(`HashCopy` first if fewer than 3 rows reach it, then `VersionsOf` if fewer than 2 Where rows would
+move). The plan's point estimate (7 moves: G1 1, G2 6) does NOT clear 5 methods (needs 10) and is only
+borderline for 3 (needs 6). The honest expectation is therefore that the program is kept in a REDUCED
+form, probably `RegistryNames` and `SnapshotOf` with the rows that need nothing else, or dropped
+entirely; the plan commits to whichever the Phase 0 measurement supports and does not pre-judge it.
+The operator can prefer to stop at Phase 0 and Phase 1 (probe and G0) and decline the rest.
 
 ### G3. Groups: incremental versus full rebuild (change tracker)
 
@@ -195,14 +240,14 @@ DROP. Revisit only if a later census shows the doctor rows dominating real-harne
 
 ### Summary of the gate
 
-| group | rows | port methods added                            | tests moved (estimate) | ratio            | decision                                       |
-| ----- | ---- | --------------------------------------------- | ---------------------- | ---------------- | ---------------------------------------------- |
-| G0    | 3    | 0                                             | 0 to 3 (3)             | n/a              | KEEP (probe, no port)                          |
-| G1    | 5    | 1 (`FileFacts`)                               | 3                      | 3.0              | KEEP                                           |
-| G2    | 11   | 3 (`SnapshotOf`, `RegistryNames`, `HashCopy`) | 5 to 9 (7)             | 1.7 to 3.0 (2.3) | KEEP CONDITIONALLY (measured gate, packet 2.0) |
-| G3    | 2    | 2 or more                                     | 2                      | 1.0              | DROP                                           |
-| G4    | 1    | 0                                             | 0                      | n/a              | DROP (relabel)                                 |
-| G5    | 9    | 4 or more                                     | 3 realistic            | below 1          | DROP                                           |
+| group | rows | port methods added                                          | tests moved (estimate)   | ratio     | decision                                                                                                                                       |
+| ----- | ---- | ----------------------------------------------------------- | ------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| G0    | 3    | 0                                                           | 0 to 3 (1)               | n/a       | KEEP (probe, no port)                                                                                                                          |
+| G1    | 5    | 1 (`FileFacts`)                                             | 1 alone, up to 3 with G2 | see G1+G2 | gated with G2                                                                                                                                  |
+| G2    | 11   | 4 (`SnapshotOf`, `RegistryNames`, `VersionsOf`, `HashCopy`) | 4 to 9 (6)               | see G1+G2 | gated with G1: combined 7 moves expected, needs 6 to 10 by method count; KEEP ONLY IN REDUCED FORM OR DROP, decided by the Phase 0 measurement |
+| G3    | 2    | 2 or more                                                   | 2                        | 1.0       | DROP                                                                                                                                           |
+| G4    | 1    | 0                                                           | 0                        | n/a       | DROP (relabel)                                                                                                                                 |
+| G5    | 9    | 4 or more                                                   | 3 realistic              | below 1   | DROP                                                                                                                                           |
 
 Rows accounted: G0 3 + G1 5 (three move, `TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones`
 and `TestQuarantineRestoreRefreshesTheRemovalGaugesOnTheNextWake` stay real) + G2 11 (ten candidates and
@@ -216,13 +261,15 @@ The original plan's limits were `FileDirectory` at most 4 methods, `QuietFacts` 
 at most 16 and the effect port at most 4 per interface. This plan amends them as follows and nothing
 else:
 
-- `FileDirectory`: 2 today, up to 4 (`FileFacts`, `SnapshotOf`).
-- New `BlockerFacts`: at most 1 (`RegistryNames`).
+- `FileDirectory`: 3 today (`FilesOf`, `SessionsOfFile`, `AllFiles`), the original cap is 4. This plan
+  RAISES the cap to 5 and adds at most 2 (`FileFacts`, `SnapshotOf`). If the operator does not accept a
+  cap of 5, `SnapshotOf` moves to `BlockerFacts` instead.
+- New `BlockerFacts`: at most 2 (`RegistryNames`, `VersionsOf`).
 - New `CopyReader`: at most 1 (`HashCopy`).
 - `StageBook`, `QuietFacts`, the effect ports: unchanged.
 
-Worst case 4 new methods (1 for G1, 3 for G2); 1 to 2 if G2 is dropped or loses `HashCopy`, against at
-most 15 tests moved (G0 3, G1 3, G2 up to 9).
+Worst case 5 new methods (G1 1, G2 4); fewer if the combined gate drops some; against at most 15 tests
+moved (G0 3, G1+G2 up to 12).
 
 ## Phases
 
@@ -231,12 +278,9 @@ is skipped without affecting the others.
 
 ```mermaid
 flowchart TD
-    P0["Phase 0: reconcile and probe, no port"] --> P1["Phase 1: FileFacts (G1)"]
-    P0 --> P2["Phase 2: G2 gate probe"]
-    P2 -->|gate passes| P2b["Phase 2b: SnapshotOf, RegistryNames, HashCopy, migrate"]
-    P2 -->|gate fails| P3
+    P0["Phase 0: reconcile and probe, move G0 rows, no port"] -->|combined gate passes| P1["Phase 1: ports of the reduced G1+G2 set and their rows"]
+    P0 -->|combined gate fails| P3
     P1 --> P3["Phase 3: re-measure and record"]
-    P2b --> P3
 ```
 
 ### Phase 0: reconcile and probe (no production change)
@@ -246,22 +290,20 @@ flowchart TD
   `subjects.tsv` with their reasons (the census command reads that file).
 - For G0, try each of the three rows over the fake world; those that pass with no port move in this
   phase (a test move is its own commit, as in the original plan). Others join G2.
-- For G2, instrument a fake-world run of each of the 10 rows and record how many reach `HashCopy`,
-  `SnapshotOf` and `RegistryNames`, and how many depend on real original files. Record the measured
-  gate result in the census.
+- For G1 and G2, instrument a fake-world run of each candidate row (the 10 G2 rows, the 3 G1 rows) and
+  record, per row, which of `HashCopy`, `SnapshotOf`, `RegistryNames`, `VersionsOf`, `FileFacts` it
+  reaches and whether it depends on real original files. Evaluate the combined gate and record the
+  measured result and the chosen method set in the census.
 - Re-run the census; record before and after.
 
-### Phase 1: `FileFacts` (G1)
+### Phase 1: the reduced G1+G2 port set (only if the Phase 0 measurement passes the combined gate)
 
-Add `FileFacts` to `FileDirectory` with the store adapter, the fake and both halves of the contract
-suite; route `backlogFacts` and `prefetchLastSeen` through it; move the three rows. The store adapter
-keeps one read transaction per call and the existing integration test that pins it stays real.
-
-### Phase 2: G2 (only if the Phase 0 measurement passes the gate)
-
-`RegistryNames` and `SnapshotOf` first (each with contract cases), then `HashCopy` only if at least 3
-rows reach it, then the migrated rows, one commit group per port. Phase 2 is skipped entirely when the
-gate fails and the census records the measured numbers.
+Each port method is its own commit group with the store adapter, the fake and both halves of the
+contract suite, then the rows it unblocks move in a separate commit, so a stop after any group leaves a
+landed, consistent state. Order: `RegistryNames`, `SnapshotOf`, `FileFacts` (or `QuietFacts.Newest`
+reuse, per the G1 overlap note), `VersionsOf`, `HashCopy`. A method whose measured rows do not clear
+the combined gate is dropped and its rows stay real. The store adapter keeps today's one read
+transaction per batch, and the integration test that pins it stays real.
 
 ### Phase 3: re-measure and record
 
@@ -274,19 +316,18 @@ suggest. No new ports.
 Before: 146 real of 210 (the original plan's final census, "Final results"). Moves do not change the
 total of 210 (a test moved is not duplicated), so the count after is 210 minus fake-world tests.
 
-| outcome                         | G0  | G1  | G2  | real after     |
-| ------------------------------- | --- | --- | --- | -------------- |
-| every gate fails except G1      | 0   | 3   | 0   | 146 - 3 = 143  |
-| expected                        | 3   | 3   | 7   | 146 - 13 = 133 |
-| best case, every estimate holds | 3   | 3   | 9   | 146 - 15 = 131 |
+| outcome                               | G0  | G1+G2 | real after     |
+| ------------------------------------- | --- | ----- | -------------- |
+| worst case: the combined gate fails   | 0   | 0     | 146 - 0 = 146  |
+| expected (G0 1, G1+G2 reduced form 7) | 1   | 7     | 146 - 8 = 138  |
+| best case, every estimate holds       | 3   | 12    | 146 - 15 = 131 |
 
-Expected after-count: 133 real of 210, range 131 to 143. The `real:no-port-read` class falls from 31 to
-about 18, the other classes (os-semantics, archive-content, durability, crash-reopen, tagged tiers) are
-untouched, so the operator's "only a few tests" aspiration is NOT reached by this plan. About 133 stay
-real because of the tagged integration, crashsweep, lockorder and soak tests and real-system
-subjects, and about 18 `no-port-read` rows (the doctor 9, groups 2, prefetch 1, and others) are dropped
-by the gate on purpose. Assumption: the moves count is as estimated; Phase 0 and the gate packets
-measure it.
+Expected after-count: 138 real of 210, range 131 to 146. The `real:no-port-read` class falls from 31 to
+about 23 expected (31 - 8), the other classes (os-semantics, archive-content, durability, crash-reopen,
+tagged tiers) are untouched, so the operator's "only a few tests" aspiration is NOT reached by this
+plan. The rows dropped on purpose are G3 2, G4 1, G5 9 and the stay-real rows of G1 and G2 (3), 15 in
+all. Assumption: the moves count is as estimated; Phase 0 and the gate measure it. The honest summary
+for the approver is: this plan moves about 8 of 146 (5%), and may move none.
 
 ## Risks
 
@@ -319,7 +360,23 @@ carve-outs (`Recover`, the `Extract` journal write).
 
 ## Critique and resolutions
 
-(Filled in below after the independent review.)
+An independent reviewer (a fresh general-purpose subagent, read-only, given the repo root and this
+plan) checked the row accounting, the arithmetic, and the reads and test subjects against the code. The
+row accounting (31 rows once each) and the arithmetic held. Findings and resolutions:
+
+| #   | severity | finding                                                                                                                  | resolution                                                                                                                                                                                          |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | high     | `FileDirectory` has 3 methods today (`FilesOf`, `SessionsOfFile`, `AllFiles`), not 2; adding two breaks the cap of 4     | Corrected to 3; the plan now explicitly raises the cap to 5, with the fallback of moving `SnapshotOf` to `BlockerFacts` ("Port budget")                                                             |
+| 2   | high     | Two of the three G1 rows use `quietRemovalWakeEnv`, which runs a due removal, so they need G2 and read a private counter | G1 no longer stands alone (1 move alone); G1 and G2 are gated as one program ("Combined gate")                                                                                                      |
+| 3   | high     | `FileFacts` overlaps `QuietFacts.Newest`; the prefetch is only batching                                                  | G1 now tries `Newest` first and keeps `FileFacts` only for the bytes half                                                                                                                           |
+| 4   | high     | G2 omitted `Where`'s `WithContext` and `fillVersions` raw SQL                                                            | Added `VersionsOf` (4th G2 method); rows needing it are named                                                                                                                                       |
+| 5   | high     | G2 rows rest on real files, the real file system and the run file; 7 moves passed the gate of 6 by one                   | Plan now states each row needs a fake-world and fake file-system rewrite; G2 estimate lowered to 4 to 9 (point 6); gate recomputed per method count; honest expectation is a reduced form or a drop |
+| 6   | medium   | G0 evidence thin, but counted at 3                                                                                       | Estimate lowered to a point of 1; only what Phase 0 proves is counted                                                                                                                               |
+| 7   | medium   | Dangling "packet 2.0"                                                                                                    | Removed; the combined gate is evaluated in Phase 0                                                                                                                                                  |
+| 8   | medium   | 34 versus 31 left open; "31 to about 18" weakened                                                                        | Phase 0 reconciles it; the claim now reads 31 to about 23 expected, with the stay-real and dropped rows named                                                                                       |
+| 9   | small    | Best case 15 inconsistent with table; table title wrong                                                                  | After-count table rebuilt (worst 146, expected 138, best 131)                                                                                                                                       |
+
+The reviewer did not run any test; the plan's estimates remain estimates until Phase 0 measures them.
 
 ## Approval
 
