@@ -6,8 +6,8 @@
 # provisioned YAML, so dropping a rule from its file leaves the already-provisioned rule live
 # (provenance=file) until a `deleteRules:` entry names its uid, applied on a provisioning reload or
 # restart. Keep the entry for as long as any Grafana database may still hold the rule; it is harmless
-# once the rule is gone. The verbatim Grafana original is in alerting/grafana-baseline/matrix-conduit/
-# at the repo root.
+# once the rule is gone. The file is no longer registered with Grafana; it stays as the alert contract's
+# evidence of the ported uid.
 apiVersion: 1
 deleteRules:
   - orgId: 1

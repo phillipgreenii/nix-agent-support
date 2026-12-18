@@ -1,8 +1,7 @@
 # Hermes health rules (Prometheus rule file), registered by darwin/modules/hermes through
 # phillipgreenii.observability.prometheusRuleFiles.
 #
-# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/,
-# with the same rule_uid, severity, `for` and one-minute group interval. Each expr is the Grafana
+# Ported from the Grafana rules (since removed from this repo), with the same rule_uid, severity, `for` and one-minute group interval. Each expr is the Grafana
 # query wrapped with its threshold: `(<query>) <op> <threshold>`. All rules had noDataState OK, so an
 # empty result stays quiet and no absence form is added (the gateway-up rule already reads a missing
 # gauge as a value through `absent(...) - 1`).

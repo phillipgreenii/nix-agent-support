@@ -2,8 +2,7 @@
 # phillipgreenii.observability.lokiRuleFiles ONLY while the home-manager user has
 # phillipgreenii.programs.hermes.matrix.enable set. The Matrix metric rule is in matrix-rules.yaml.
 #
-# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/
-# hermes-matrix-alerts.yaml, with the same rule_uid, severity, `for` and one-minute group interval.
+# Ported from the Grafana rules (since removed from this repo), with the same rule_uid, severity, `for` and one-minute group interval.
 # Both Grafana rules had noDataState OK, so no absence form is added.
 #
 # hermes-matrix-sync-stopped. The bot goes DEAF: the Matrix adapter's sync loop

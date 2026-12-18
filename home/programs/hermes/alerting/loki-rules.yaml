@@ -2,8 +2,7 @@
 # phillipgreenii.observability.lokiRuleFiles over the raw log source hermes-errors (Hermes's own
 # errors.log, shipped by the logSources entry of darwin/modules/hermes).
 #
-# Ported from the Grafana rule kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/
-# hermes-alerts.yaml, with the same rule_uid, severity, `for` and one-minute group interval. The
+# Ported from the Grafana rule (since removed from this repo), with the same rule_uid, severity, `for` and one-minute group interval. The
 # Grafana query reduced with `last` and a `gt 0` threshold; the native expression wraps the same
 # `sum(count_over_time(...))` with `> 0`.
 #

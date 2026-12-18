@@ -1,0 +1,54 @@
+# promtool unit tests for pg-router-ccpool-pool-capacity-absent, run against the real rule file ../rules.yaml
+# by the alert contract check C8. The rule is gated on the host being awake (at least 8 of the 10
+# self-scrapes of up{job="prometheus"} in 5m), so the three cases of a gated absence rule are:
+# no data at all is quiet (the rule cannot tell sleep from a broken awake signal), the awake series
+# present with the gauge absent fires after the 5m for, and both present is quiet.
+#
+# Time model: one sample per 30s scrape.
+rule_files:
+  - ../rules.yaml
+
+evaluation_interval: 30s
+
+tests:
+  - name: no data at all (no awake series, no gauge) is quiet
+    interval: 30s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+
+  - name: the awake series present and the gauge absent fires after the 5m for
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts:
+          - exp_annotations:
+              title: "ccpool pool capacity gauge is absent"
+              summary: "ccpool_pool_capacity has had no sample for 10 minutes; the pool-metrics emitter is down"
+              description: "No ccpool_pool_capacity sample arrived in 10 minutes (the pool-metrics LaunchAgent emits about every 60 seconds) and that held for another 5 minutes. The router reads ccpool capacity directly and declines every ccpool dispatch with `pool capacity unknown` while it cannot, so no review, worker, feedback, drain or triager session launches. First check that the LaunchAgent com.phillipg.pg-router-ccpool-handler-pool-metrics is loaded and its log (StandardErrorPath) for emit errors, then that the OTLP collector accepts pushes, then run `ccpool capacity --emit-metrics --pool <dir>` by hand. A pool-metrics agent that was never deployed on this machine fires this rule permanently: deploy it."
+              runbook_id: "pg-router/ccpool-pool-capacity-absent"
+              sleep_class: "staleness"
+            exp_labels:
+              rule_uid: pg-router-ccpool-pool-capacity-absent
+              severity: warning
+
+  - name: the awake series and the gauge both present is quiet
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x60"
+      - series: ccpool_pool_capacity{pool="p",dim="free"}
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: pg-router-ccpool-pool-capacity-absent
+        exp_alerts: []

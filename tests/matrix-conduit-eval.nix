@@ -350,9 +350,7 @@ let
       && !lib.hasInfix "*" src.matrix-conduit.path
       && src.matrix-conduit.errorAlert.enable == false;
     darwinRegistersTheRuleFile =
-      map toString dEnabled.phillipgreenii.observability.alertRuleFiles == [
-        (toString ../home/programs/matrix-conduit/grafana/alerts-delete.yaml)
-      ]
+      dEnabled.phillipgreenii.observability.alertRuleFiles == [ ]
       &&
         map toString dEnabled.phillipgreenii.observability.lokiRuleFiles == [
           (toString ../home/programs/matrix-conduit/alerting/loki-rules.yaml)

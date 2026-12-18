@@ -1,8 +1,7 @@
 # promtool unit tests for the hermes-gateway-down alert, run against the real rule file by the
 # alert contract check C8. The series names are the Prometheus names after the collector's OTLP
 # translation (dots to underscores, no suffix): hermes.gateway.up is hermes_gateway_up. The cases
-# are the ones of the Grafana baseline (alerting/grafana-baseline/hermes/rule-tests) with the
-# rule_uid label added.
+# are the ones of the former Grafana rule tests with the rule_uid label added.
 #
 # Time model: 30s steps. A dense self-scrape opens the sleep gate at about 4m, so a condition
 # present from the start fires at about 9m (gate plus the 5m `for`). `_` is an absent sample.

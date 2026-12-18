@@ -38,9 +38,7 @@ in
       };
 
       # Conduit errors (warning) is a native Loki rule. "Conduit down" is the launchd liveness
-      # check the agent registry generates. Grafana keeps only the deleteRules file for the uid it
-      # provisioned before the port.
-      alertRuleFiles = [ ../../../home/programs/matrix-conduit/grafana/alerts-delete.yaml ];
+      # check the agent registry generates.
       lokiRuleFiles = [ ../../../home/programs/matrix-conduit/alerting/loki-rules.yaml ];
       alertRunbookDirs.matrix-conduit = ../../../home/programs/matrix-conduit/alerting/runbooks;
     };

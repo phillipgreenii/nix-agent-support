@@ -448,9 +448,8 @@ paths as log sources, plus Hermes's own `errors.log` and `agent.log` raw (`herme
 (`home/programs/hermes/alerting/rules.yaml` and `loki-rules.yaml`, plus `matrix-rules.yaml` and
 `matrix-loki-rules.yaml` while `matrix.enable` is set; series named as the collector's
 UnderscoreEscapingWithoutSuffixes translation spells them; runbooks in `alerting/runbooks`, key
-`hermes`; promtool cases and Loki fixtures in `alerting/tests`; the verbatim Grafana originals in
-`alerting/grafana-baseline/hermes/`; `grafana/alerts-delete.yaml` is the always-registered
-`deleteRules` file; checks `alert-contract-c1` to `-c8` and `alert-host-sleep`) and the dashboard
+`hermes`; promtool cases and Loki fixtures in `alerting/tests`; the Grafana originals were removed from this
+repo; `grafana/alerts-delete.yaml` is the `deleteRules` file kept as the alert contract's evidence (not registered); checks `alert-contract-c1` to `-c8` and `alert-host-sleep`) and the dashboard
 `home/programs/hermes/grafana/hermes.json` (provider `hermes`, folder "Claude Agents"). Because both raw logs
 leave the process, the managed scope pins `security.redact_secrets` and the managed `.env` pins
 `HERMES_REDACT_SECRETS`. A new rule uid must also be classified in the deployment's probe registration.
@@ -470,9 +469,8 @@ password, `--allow-non-tty` for an admin reset without a terminal) never puts a 
 `inhibit_login` (Conduit grants admin only on a logging-in registration) and its session is logged
 out at once. `darwin/modules/matrix-conduit` registers the raw log source (exact file) and the
 errors rule, a native Loki rule (`alerting/loki-rules.yaml`, runbook in `alerting/runbooks`, key
-`matrix-conduit`, fixtures in `alerting/tests/loki`, the verbatim Grafana original in
-`alerting/grafana-baseline/matrix-conduit/`, `grafana/alerts-delete.yaml` the always-registered
-`deleteRules` file). Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
+`matrix-conduit`, fixtures in `alerting/tests/loki`, the Grafana original was removed from this
+repo, `grafana/alerts-delete.yaml` the `deleteRules` file kept as the alert contract's evidence, not registered). Checks: `test-matrix-conduit-eval`, `test-matrix-conduit-argv`,
 `test-matrix-conduit-alert-rules`; opt-in `integration-checks.matrix-conduit-bootstrap` (real Conduit).
 
 ### pg-repo-runner alerts and dashboard

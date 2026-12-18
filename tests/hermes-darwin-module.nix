@@ -162,7 +162,6 @@ let
 
   obsOf = c: c.phillipgreenii.observability;
   hm = (hermesUser { }).phillipgreenii.programs.hermes;
-  deleteFile = ../home/programs/hermes/grafana/alerts-delete.yaml;
   ruleFile = ../home/programs/hermes/alerting/rules.yaml;
   matrixRuleFile = ../home/programs/hermes/alerting/matrix-rules.yaml;
   lokiRuleFile = ../home/programs/hermes/alerting/loki-rules.yaml;
@@ -182,16 +181,16 @@ let
         "hermes-tool-calls"
         "hermes-usage"
       ];
-    # Grafana keeps only the delete-only file; the rules are native Prometheus and Loki files
+    # the rules are native Prometheus and Loki files; no Grafana rule file is registered
     alertRuleFileRegistered =
-      (obsOf enabled).alertRuleFiles == [ deleteFile ]
+      (obsOf enabled).alertRuleFiles == [ ]
       && (obsOf enabled).prometheusRuleFiles == [ ruleFile ]
       && (obsOf enabled).lokiRuleFiles == [ lokiRuleFile ]
       && (obsOf enabled).alertRunbookDirs == { hermes = runbookDir; };
     # the Matrix alert rules (bot deaf, channel down, init incomplete) register only while
     # matrix.enable is set
     matrixAlertRulesRegisteredWhenMatrixEnabled =
-      (obsOf matrixOn).alertRuleFiles == [ deleteFile ]
+      (obsOf matrixOn).alertRuleFiles == [ ]
       &&
         (obsOf matrixOn).prometheusRuleFiles == [
           ruleFile

@@ -175,6 +175,17 @@ tests:
               rule_uid: pg-ccrec-doctor-mismatch
               severity: critical
 
+  # Gated absence rule, case 1 of 3 (the other two are the next case and the recent-last-run case above):
+  # no data at all, not even the awake series, stays quiet because the rule cannot tell sleep from a
+  # broken awake signal.
+  - name: no data at all (not even the awake series) is quiet
+    interval: 30s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-doctor-mismatch
+        exp_alerts: []
+
   - name: no data at all (the doctor last-run gauge has vanished) fires with the rule own labels, the absence form of noDataState Alerting
     interval: 30s
     input_series:

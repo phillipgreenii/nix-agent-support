@@ -7,8 +7,8 @@
 # entry names its uid, applied on a provisioning reload or restart. Keep the entries for as long as
 # any Grafana database may still hold the rules; they are harmless once the rules are gone. The
 # Matrix uids stay listed even while the Matrix channel is off, because a database may hold them from
-# an earlier apply. The verbatim Grafana originals are in alerting/grafana-baseline/hermes/ at the
-# repo root.
+# an earlier apply. The file is no longer registered with Grafana; it stays as the alert contract's
+# evidence of the ported uids.
 apiVersion: 1
 deleteRules:
   - orgId: 1

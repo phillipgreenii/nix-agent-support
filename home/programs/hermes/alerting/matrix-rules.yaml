@@ -3,8 +3,7 @@
 # phillipgreenii.programs.hermes.matrix.enable set. It lives in its own file so a machine without the
 # Matrix channel never carries it. The two Matrix log rules are in matrix-loki-rules.yaml.
 #
-# Ported from the Grafana rule kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/
-# hermes-matrix-alerts.yaml, with the same rule_uid, severity, `for` and one-minute group interval.
+# Ported from the Grafana rule (since removed from this repo), with the same rule_uid, severity, `for` and one-minute group interval.
 #
 # hermes-matrix-platform-down. The channel is DOWN or MISSING: a startup auth failure, or a missing
 # token file so the gateway started without Matrix. hermes.platform.up is exported per platform with
