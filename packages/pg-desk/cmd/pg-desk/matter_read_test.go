@@ -109,7 +109,25 @@ func issueFacts(id, title, state string) string {
 // "Reading a matter": matter 17 under matter 4 with child 21; four direct
 // members (one not stored, one a hub truncated by the reach cap of 2), two
 // reached members and one related item.
-func (f *matterFixture) seedSketch() {
+func (f *matterFixture) seedSketch() { f.seedSketchData(false) }
+
+// seedIndexSketch is seedSketch with the index's data: written notes on the
+// parent, three direct members and the external ref, and items whose own text
+// is the fallback (a reached pull request, the bead that names the matter
+// through its source metadata, the child), plus the backends of the two
+// issues. The note-free seedSketch must keep reading exactly as before notes.
+func (f *matterFixture) seedIndexSketch() { f.seedSketchData(true) }
+
+func prFactsBody(n int, title, state, body string) string {
+	return fmt.Sprintf(`{"pr_show":{"title":%q,"state":%q,"merged":%t,"url":"https://example.com/acme/api/pull/%d","body":%q}}`,
+		title, state, state == "merged", n, body)
+}
+
+func issueFactsDesc(id, title, state, desc string) string {
+	return fmt.Sprintf(`{"issue_show":{"id":%q,"title":%q,"state":%q,"url":"https://example.com/issue/%s","description":%q}}`, id, title, state, id, desc)
+}
+
+func (f *matterFixture) seedSketchData(index bool) {
 	f.t.Helper()
 	cap2 := 2
 	f.cfg.Matter.ReachCap = &cap2
@@ -117,9 +135,14 @@ func (f *matterFixture) seedSketch() {
 	f.put("pr", "acme/api#123", prFacts(123, "Add retry to client", "open"), mrAgo(2*time.Hour), false)
 	f.put("issue", "ABC-9", issueFacts("ABC-9", "Client retry policy", "open"), mrAgo(24*time.Hour), false)
 	f.put("thread", "C1/1.5", `{"thread_show":{"id":"C1/1.5","text":"503s from api","permalink":"https://example.com/chat/C1/1.5"}}`, mrAgo(72*time.Hour), false)
-	f.put("issue", "bd-x1y", issueFacts("bd-x1y", "Review acme/api#123", "open"), mrAgo(time.Hour), false)
+	bead, pr130 := issueFacts("bd-x1y", "Review acme/api#123", "open"), prFacts(130, "Retry config flag", "merged")
+	if index {
+		bead = issueFactsDesc("bd-x1y", "Review acme/api#123", "open", "## Description\n\nReview the retry wrapper PR for error handling")
+		pr130 = prFactsBody(130, "Retry config flag", "merged", "<!-- template -->\nAdds RETRY_MAX to the client config\nmore detail")
+	}
+	f.put("issue", "bd-x1y", bead, mrAgo(time.Hour), false)
 	f.derived("issue", "bd-x1y", "source pr:acme/api#123")
-	f.put("pr", "acme/api#130", prFacts(130, "Retry config flag", "merged"), mrAgo(5*time.Hour), false)
+	f.put("pr", "acme/api#130", pr130, mrAgo(5*time.Hour), false)
 	f.derived("pr", "acme/api#130", "jira issue:ABC-9")
 	f.put("pr", "acme/api#101", prFacts(101, "Base client refactor", "open"), mrAgo(3*time.Hour), true)
 	f.derived("pr", "acme/api#123", "depends_on pr:acme/api#101")
@@ -128,15 +151,41 @@ func (f *matterFixture) seedSketch() {
 		f.derived("thread", th, "mentions issue:ABC-9")
 	}
 	f.seedMatter(4, matter.Facts{Title: "API reliability"})
-	f.seedMatter(17, matter.Facts{
+	facts17 := matter.Facts{
 		Title:        "Retry flaky client calls",
 		Description:  "Client retries on 503 are missing; see the incident thread.",
 		Tags:         []string{"client", "reliability"},
 		ExternalRefs: []matter.ExternalRef{{URL: "https://example.com/design/retries", Label: "retry design"}},
 		Links: append([]matter.Link{parentLink("4")},
 			includesLinks("pr:acme/api#123", "issue:ABC-9", "thread:C1/1.5", "issue:ABC-77")...),
-	})
-	f.seedMatter(21, matter.Facts{Title: "Retry config flag", Tags: []string{"client"}, Links: []matter.Link{parentLink("17")}})
+	}
+	child := matter.Facts{Title: "Retry config flag", Tags: []string{"client"}, Links: []matter.Link{parentLink("17")}}
+	if index {
+		written := func(text string) matter.Note {
+			return matter.Note{Text: text, By: "example-actor", At: "2026-12-17T10:00:00Z"}
+		}
+		notes := map[string]string{
+			"parent:matter:4":          "the reliability umbrella; read only for priorities",
+			"includes:pr:acme/api#123": "the fix; open for review feedback",
+			"includes:issue:ABC-9":     "original report; repro steps in the description",
+			"includes:thread:C1/1.5":   "decision on retry limits, 2026-12-10",
+		}
+		for i, l := range facts17.Links {
+			if text, ok := notes[string(l.Relation)+":"+l.Target.Type+":"+l.Target.ID]; ok {
+				facts17.Links[i].Note = written(text)
+			}
+		}
+		facts17.ExternalRefs[0].Note = written("read before changing the API")
+		child.Description = "Adds the RETRY_MAX flag to the client config"
+		ctx := context.Background()
+		for id, backend := range map[string]string{"bd-x1y": "beads", "ABC-9": "jira"} {
+			if err := f.seed.SetEntityBackendForTest(ctx, mwRepo, "issue", id, backend); err != nil {
+				f.t.Fatal(err)
+			}
+		}
+	}
+	f.seedMatter(17, facts17)
+	f.seedMatter(21, child)
 }
 
 // readFixture is the matter fixture with the read clock fixed at mrNow.
@@ -180,7 +229,12 @@ func TestMatterShowGolden(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("show: exit %d, %s", code, errOut)
 	}
-	assertGolden(t, "matter_show.golden.json", out)
+	// The note-free data reads with no note field anywhere (INV-MATTER-75).
+	for _, key := range []string{`"note`, `"backend"`} {
+		if strings.Contains(out, key) {
+			t.Errorf("a matter with no note and no fallback text prints %s:\n%s", key, out)
+		}
+	}
 	v, err := deskapi.DecodeMatter([]byte(out))
 	if err != nil {
 		t.Fatal(err)
@@ -194,7 +248,8 @@ func TestMatterShowGolden(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("show: exit %d, %s", code, errOut)
 	}
-	assertTextGolden(t, "matter_show.golden.txt", out)
+	// Today's output, byte for byte, for data with no note and no fallback.
+	assertTextGolden(t, "matter_show_plain.golden.txt", out)
 
 	// --depth 0 lists no reached member; another depth is a usage error.
 	t.Setenv(outputEnvVar, "json")
@@ -209,6 +264,83 @@ func TestMatterShowGolden(t *testing.T) {
 	}
 	f.fails(2, "show", "17", "--refresh")
 	f.fails(2, "show")
+}
+
+// INV-MATTER-75, INV-MATTER-76, INV-MATTER-77, INV-MATTER-78, INV-MATTER-33,
+// INV-MATTER-34: the index fixture (written notes, fallbacks, backends) reads
+// as the golden document and the golden human text, which is the sample in
+// matter.md and the producer's published contract golden.
+func TestMatterShowIndexGolden(t *testing.T) {
+	f := newReadFixture(t)
+	f.seedIndexSketch()
+	t.Setenv(outputEnvVar, "json")
+	out, errOut, code := f.run("matter", "show", "17", "--json")
+	if code != 0 {
+		t.Fatalf("show: exit %d, %s", code, errOut)
+	}
+	assertGolden(t, "matter_show.golden.json", out)
+	v, err := deskapi.DecodeMatter([]byte(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Counts != (deskapi.Counts{Direct: 4, Reached: 2, Related: 1, NotStored: 1}) {
+		t.Errorf("counts %+v", v.Counts)
+	}
+	// No written note under a reached member or a child; both show the item.
+	for _, m := range v.Members {
+		if m.Via != nil && m.NoteSource == deskapi.NoteSourceMatter {
+			t.Errorf("reached member %s/%s carries a written note", m.Type, m.ID)
+		}
+	}
+	if len(v.Children) != 1 || v.Children[0].NoteSource != deskapi.NoteSourceItem {
+		t.Errorf("children = %+v, want one with the item fallback", v.Children)
+	}
+
+	t.Setenv(outputEnvVar, "")
+	out, errOut, code = f.run("matter", "show", "matter:17")
+	if code != 0 {
+		t.Fatalf("show: exit %d, %s", code, errOut)
+	}
+	assertTextGolden(t, "matter_show.golden.txt", out)
+}
+
+// INV-MATTER-78: the parent, children and related matters share one line
+// while none has a note or fallback line; once one has, each prints on its
+// own line, later entries of a label aligned under the first, and the note
+// line follows its row.
+func TestMatterShowAroundLines(t *testing.T) {
+	f := newReadFixture(t)
+	f.seedMatter(1, matter.Facts{Title: "Umbrella"})
+	f.seedMatter(2, matter.Facts{Title: "Kid a", Description: "## Summary\nfirst kid", Links: []matter.Link{parentLink("3")}})
+	f.seedMatter(4, matter.Facts{Title: "Kid b", Links: []matter.Link{parentLink("3")}})
+	f.seedMatter(5, matter.Facts{Title: "Sibling", Links: []matter.Link{{Relation: matter.RelRelated, Target: matter.Target{Type: matter.EntityType, ID: "3"}}}})
+	f.seedMatter(3, matter.Facts{Title: "Middle", Links: []matter.Link{parentLink("1")}})
+	t.Setenv(outputEnvVar, "")
+	out, errOut, code := f.run("matter", "show", "3")
+	if code != 0 {
+		t.Fatalf("show: exit %d, %s", code, errOut)
+	}
+	want := `matter:3 "Middle"  open
+parent: matter:1 "Umbrella" (open)
+children: matter:2 "Kid a" (open)
+    item: first kid
+          matter:4 "Kid b" (open)
+related: matter:5 "Sibling" (open)
+members: 0 direct, 0 reached
+`
+	if out != want {
+		t.Errorf("noted around lines:\n got:\n%s\nwant:\n%s", out, want)
+	}
+	// Without any note or fallback line the three stay on one line.
+	out, _, code = f.run("matter", "show", "4")
+	if code != 0 || !strings.Contains(out, "parent: matter:3 \"Middle\" (open)\n") || strings.Contains(out, "children:") {
+		t.Errorf("show 4 (exit %d):\n%s", code, out)
+	}
+	f.seedMatter(6, matter.Facts{Title: "Plain", Links: []matter.Link{parentLink("1")}})
+	out, _, _ = f.run("matter", "show", "6")
+	if !strings.Contains(out, "parent: matter:1 \"Umbrella\" (open)\nmembers:") {
+		t.Errorf("a parent with no note or fallback prints on its joined line:\n%s", out)
+	}
 }
 
 // INV-MATTER-27, INV-MATTER-59: show, list and history open the store

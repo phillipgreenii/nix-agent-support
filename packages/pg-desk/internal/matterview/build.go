@@ -205,10 +205,22 @@ func decode(e store.Entity) (matter.ID, matter.Facts, error) {
 	return id, facts, nil
 }
 
+// noteFields is a row's hint: the matter's written note when n has one, else
+// the fallback line, else none.
+func noteFields(n matter.Note, fallback string) deskapi.NoteFields {
+	switch {
+	case n.Text != "":
+		return deskapi.NoteFields{Note: n.Text, NoteSource: deskapi.NoteSourceMatter, NoteBy: n.By, NoteAt: n.At}
+	case fallback != "":
+		return deskapi.NoteFields{Note: fallback, NoteSource: deskapi.NoteSourceItem}
+	}
+	return deskapi.NoteFields{}
+}
+
 func head(id matter.ID, f matter.Facts) deskapi.MatterHead {
 	refs := make([]deskapi.ExternalRef, 0, len(f.ExternalRefs))
 	for _, r := range f.ExternalRefs {
-		refs = append(refs, deskapi.ExternalRef{URL: r.URL, Label: r.Label})
+		refs = append(refs, deskapi.ExternalRef{URL: r.URL, Label: r.Label, NoteFields: noteFields(r.Note, "")})
 	}
 	return deskapi.MatterHead{
 		ID: int64(id), Ref: id.Ref(), Title: f.Title, Description: f.Description, Status: f.Status,
@@ -486,6 +498,12 @@ func (b *builder) listMembers(ctx context.Context) ([]deskapi.Member, error) {
 			return nil, err
 		}
 		m.Truncated = b.truncated[d.key]
+		// A direct member the matter holds an includes link to shows that
+		// link's written note; one joined only through its source metadata
+		// keeps the fallback.
+		if n, held := b.facts.LinkNote(matter.LinkKey{Relation: matter.RelIncludes, Target: matter.Target{Type: d.typ, ID: d.id}}); held && n.Text != "" {
+			m.NoteFields = noteFields(n, "")
+		}
 		out = append(out, m)
 	}
 	reached, err := b.listFound(ctx, b.reached)
@@ -529,7 +547,8 @@ func (b *builder) member(ctx context.Context, n node) (deskapi.Member, error) {
 	if !ok {
 		return m, nil
 	}
-	m.Known, m.Stale, m.SnapshotAt = true, e.Stale, e.AsOf
+	m.Known, m.Stale, m.SnapshotAt, m.Backend = true, e.Stale, e.AsOf, e.Backend
+	m.NoteFields = noteFields(matter.Note{}, FallbackLine(n.typ, e.Facts))
 	m.Title = changes.TitleFromFacts(n.typ, e.Facts)
 	m.State = stateOf(n.typ, e.Facts)
 	if m.URL == "" {
@@ -570,8 +589,12 @@ func stateOf(typ, facts string) string {
 // from the other side's rows). None is expanded. A matter the store does not
 // hold is left out.
 func (b *builder) around(ctx context.Context, v *deskapi.MatterView) error {
+	// The notes are those of the matter's own links: the parent's and a
+	// related matter's whose link this matter holds. A child and a related
+	// matter that holds the only link show the fallback.
 	var parent matter.ID
-	related := map[matter.ID]bool{}
+	var parentNote matter.Note
+	related := map[matter.ID]matter.Note{}
 	for _, l := range b.facts.Links {
 		id, err := matter.ParseID(l.Target.ID)
 		if l.Target.Type != matter.EntityType || err != nil {
@@ -579,12 +602,12 @@ func (b *builder) around(ctx context.Context, v *deskapi.MatterView) error {
 		}
 		switch l.Relation {
 		case matter.RelParent:
-			parent = id
+			parent, parentNote = id, l.Note
 		case matter.RelRelated:
-			related[id] = true
+			related[id] = l.Note
 		}
 	}
-	children := map[matter.ID]bool{}
+	children := map[matter.ID]matter.Note{}
 	for _, l := range b.toMatter {
 		if l.FromType != matter.EntityType || l.Origin != originMatter || !strings.EqualFold(l.Repo, b.repo) {
 			continue
@@ -595,15 +618,17 @@ func (b *builder) around(ctx context.Context, v *deskapi.MatterView) error {
 		}
 		switch l.Relation {
 		case string(matter.RelParent):
-			children[id] = true
+			children[id] = matter.Note{}
 		case relRelated:
-			related[id] = true
+			if _, held := related[id]; !held {
+				related[id] = matter.Note{}
+			}
 		}
 	}
 	delete(related, b.matterID)
 	delete(children, b.matterID)
 	if parent != 0 {
-		p, ok, err := b.matterRef(ctx, parent)
+		p, ok, err := b.matterRef(ctx, parent, parentNote)
 		if err != nil {
 			return err
 		}
@@ -619,15 +644,15 @@ func (b *builder) around(ctx context.Context, v *deskapi.MatterView) error {
 	return err
 }
 
-func (b *builder) matterRefs(ctx context.Context, set map[matter.ID]bool) ([]deskapi.MatterRef, error) {
+func (b *builder) matterRefs(ctx context.Context, set map[matter.ID]matter.Note) ([]deskapi.MatterAround, error) {
 	ids := make([]matter.ID, 0, len(set))
 	for id := range set {
 		ids = append(ids, id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	out := []deskapi.MatterRef{}
+	out := []deskapi.MatterAround{}
 	for _, id := range ids {
-		r, ok, err := b.matterRef(ctx, id)
+		r, ok, err := b.matterRef(ctx, id, set[id])
 		if err != nil {
 			return nil, err
 		}
@@ -638,19 +663,25 @@ func (b *builder) matterRefs(ctx context.Context, set map[matter.ID]bool) ([]des
 	return out, nil
 }
 
-func (b *builder) matterRef(ctx context.Context, id matter.ID) (deskapi.MatterRef, bool, error) {
+// matterRef reads matter id as a row around the one read: its ref fields and
+// the written note n of the link this matter holds to it, else the first
+// meaningful line of its description.
+func (b *builder) matterRef(ctx context.Context, id matter.ID, n matter.Note) (deskapi.MatterAround, bool, error) {
 	e, ok, err := b.r.GetEntity(ctx, b.repo, matter.EntityType, id.String())
 	if err != nil {
-		return deskapi.MatterRef{}, false, fmt.Errorf("matter read: read %s: %w", id.Ref(), err)
+		return deskapi.MatterAround{}, false, fmt.Errorf("matter read: read %s: %w", id.Ref(), err)
 	}
 	if !ok {
-		return deskapi.MatterRef{}, false, nil
+		return deskapi.MatterAround{}, false, nil
 	}
 	f, err := matter.DecodeFacts([]byte(e.Facts))
 	if err != nil {
-		return deskapi.MatterRef{}, false, fmt.Errorf("matter read %s: %w", id.Ref(), err)
+		return deskapi.MatterAround{}, false, fmt.Errorf("matter read %s: %w", id.Ref(), err)
 	}
-	return deskapi.MatterRef{ID: int64(id), Ref: id.Ref(), Title: f.Title, Status: f.Status, Tags: append([]string{}, f.Tags...)}, true, nil
+	return deskapi.MatterAround{
+		MatterRef:  deskapi.MatterRef{ID: int64(id), Ref: id.Ref(), Title: f.Title, Status: f.Status, Tags: append([]string{}, f.Tags...)},
+		NoteFields: noteFields(n, firstMeaningfulLine(f.Description)),
+	}, true, nil
 }
 
 func sortNodes(ns []node) {

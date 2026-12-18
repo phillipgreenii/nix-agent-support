@@ -691,27 +691,15 @@ func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 		}
 		b.WriteString("\n")
 	}
-	var around []string
-	if v.Parent != nil {
-		around = append(around, "parent: "+matterAroundText(*v.Parent))
-	}
-	if len(v.Children) > 0 {
-		around = append(around, "children: "+matterRefList(v.Children))
-	}
-	if len(v.Related) > 0 {
-		around = append(around, "related: "+matterRefList(v.Related))
-	}
-	if len(around) > 0 {
-		b.WriteString(strings.Join(around, "   ") + "\n")
-	}
+	b.WriteString(matterAroundLines(v))
 	fmt.Fprintf(&b, "members: %d direct, %d reached\n", v.Counts.Direct, v.Counts.Reached)
 	now := matterClock()
 	var rows, related []matterRow
 	for _, mem := range v.Members {
-		rows = append(rows, matterRow{mem.Type, mem.ID, orDash(mem.Title), orDash(mem.State), memberAge(mem.SnapshotAt, now), memberHow(mem)})
+		rows = append(rows, matterRow{mem.Type, mem.ID, orDash(mem.Title), orDash(mem.State), memberAge(mem.SnapshotAt, now), memberHow(mem), mem.NoteFields})
 	}
 	for _, it := range v.RelatedItems {
-		related = append(related, matterRow{it.Type, it.ID, orDash(it.Title), orDash(it.State), "", relatedHow(it.Via)})
+		related = append(related, matterRow{it.Type, it.ID, orDash(it.Title), orDash(it.State), "", relatedHow(it.Via), it.NoteFields})
 	}
 	widths := matterRowWidths(append(append([]matterRow{}, rows...), related...))
 	for _, r := range rows {
@@ -729,6 +717,7 @@ func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 		} else {
 			fmt.Fprintf(&b, "refs: %s\n", r.URL)
 		}
+		b.WriteString(noteLine(r.NoteFields))
 	}
 	for _, ns := range v.NotStored {
 		fmt.Fprintf(&b, "not stored: %s %s (run %s)\n", ns.Type, ns.ID, ns.Remedy)
@@ -745,7 +734,71 @@ func renderMatterText(w io.Writer, v *deskapi.MatterView) error {
 }
 
 // matterRow is one member or related-item row of the human form.
-type matterRow struct{ typ, id, title, state, age, how string }
+type matterRow struct {
+	typ, id, title, state, age, how string
+	note                            deskapi.NoteFields
+}
+
+// noteLine is the line under a row that carries a note: "    note: <text>" for
+// the matter's written note, "    item: <text>" for the fallback taken from the
+// item's own text, and "" for a row with neither. note_by and note_at are for
+// the JSON form.
+func noteLine(n deskapi.NoteFields) string {
+	switch {
+	case n.Note == "":
+		return ""
+	case n.NoteSource == deskapi.NoteSourceItem:
+		return "    item: " + n.Note + "\n"
+	}
+	return "    note: " + n.Note + "\n"
+}
+
+// matterAroundLines is the parent, children and related matters of the human
+// form: one joined line while none of them has a note or fallback line (as
+// before notes existed), else each on a line of its own with its note line
+// under it, later entries of a label aligned under its first.
+func matterAroundLines(v *deskapi.MatterView) string {
+	type group struct {
+		label string
+		items []deskapi.MatterAround
+	}
+	var groups []group
+	if v.Parent != nil {
+		groups = append(groups, group{"parent", []deskapi.MatterAround{*v.Parent}})
+	}
+	if len(v.Children) > 0 {
+		groups = append(groups, group{"children", v.Children})
+	}
+	if len(v.Related) > 0 {
+		groups = append(groups, group{"related", v.Related})
+	}
+	if len(groups) == 0 {
+		return ""
+	}
+	noted := false
+	for _, g := range groups {
+		for _, it := range g.items {
+			noted = noted || it.Note != ""
+		}
+	}
+	var b strings.Builder
+	if !noted {
+		parts := make([]string, 0, len(groups))
+		for _, g := range groups {
+			parts = append(parts, g.label+": "+matterRefList(g.items))
+		}
+		return strings.Join(parts, "   ") + "\n"
+	}
+	for _, g := range groups {
+		lead := g.label + ": "
+		for _, it := range g.items {
+			b.WriteString(lead + matterAroundText(it.MatterRef) + "\n")
+			b.WriteString(noteLine(it.NoteFields))
+			lead = strings.Repeat(" ", len(lead))
+		}
+	}
+	return b.String()
+}
 
 // matterRowWidths are the widths of the id, title, state and age columns,
 // shared by the member and related-item rows so the two tables align.
@@ -764,7 +817,7 @@ func matterRowWidths(rows []matterRow) [4]int {
 // then how the entity is a member or related.
 func (r matterRow) format(w [4]int) string {
 	pad := func(s string, n int) string { return s + strings.Repeat(" ", n-utf8.RuneCountInString(s)) }
-	return fmt.Sprintf("  %-6s %s  %s  %s  %s  %s\n", r.typ, pad(r.id, w[0]), pad(r.title, w[1]), pad(r.state, w[2]), pad(r.age, w[3]), r.how)
+	return fmt.Sprintf("  %-6s %s  %s  %s  %s  %s\n", r.typ, pad(r.id, w[0]), pad(r.title, w[1]), pad(r.state, w[2]), pad(r.age, w[3]), r.how) + noteLine(r.note)
 }
 
 // memberAge is the age of a member's snapshot at now: minutes under an hour,
@@ -814,10 +867,10 @@ func relatedHow(v *deskapi.Via) string {
 	return fmt.Sprintf("%s (%s)", id, v.Relation)
 }
 
-func matterRefList(refs []deskapi.MatterRef) string {
+func matterRefList(refs []deskapi.MatterAround) string {
 	out := make([]string, 0, len(refs))
 	for _, r := range refs {
-		out = append(out, matterAroundText(r))
+		out = append(out, matterAroundText(r.MatterRef))
 	}
 	return strings.Join(out, ", ")
 }

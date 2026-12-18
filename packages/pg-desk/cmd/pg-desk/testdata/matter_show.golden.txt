@@ -1,14 +1,23 @@
 matter:17 "Retry flaky client calls"  open  [client, reliability]
 Client retries on 503 are missing; see the incident thread.
-parent: matter:4 "API reliability" (open)   children: matter:21 "Retry config flag" (open)
+parent: matter:4 "API reliability" (open)
+    note: the reliability umbrella; read only for priorities
+children: matter:21 "Retry config flag" (open)
+    item: Adds the RETRY_MAX flag to the client config
 members: 4 direct, 2 reached
   pr     acme/api#123  Add retry to client   open    2h  direct
+    note: the fix; open for review feedback
   issue  ABC-9         Client retry policy   open    1d  direct, truncated
+    note: original report; repro steps in the description
   issue  ABC-77        -                     -       -   direct
   thread C1/1.5        503s from api         -       3d  direct
+    note: decision on retry limits, 2026-12-10
   pr     acme/api#130  Retry config flag     merged  5h  via issue ABC-9 (jira)
+    item: Adds RETRY_MAX to the client config
   issue  bd-x1y        Review acme/api#123   open    1h  via pr acme/api#123 (source)
+    item: Review the retry wrapper PR for error handling
 related (not members):
   pr     acme/api#101  Base client refactor  open        acme/api#123 depends on it
 refs: https://example.com/design/retries "retry design"
+    note: read before changing the API
 not stored: issue ABC-77 (run pg-desk issue refresh ABC-77)

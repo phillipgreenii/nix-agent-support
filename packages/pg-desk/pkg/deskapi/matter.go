@@ -39,10 +39,10 @@ type MatterView struct {
 	Version int64      `json:"version"`
 	Matter  MatterHead `json:"matter"`
 	// Parent is the parent matter, null when there is none.
-	Parent   *MatterRef  `json:"parent"`
-	Children []MatterRef `json:"children"`
+	Parent   *MatterAround  `json:"parent"`
+	Children []MatterAround `json:"children"`
 	// Related are the matters linked by `related`, from either side.
-	Related []MatterRef `json:"related"`
+	Related []MatterAround `json:"related"`
 	// Members are the direct members, then the reached ones.
 	Members []Member `json:"members"`
 	// RelatedItems are the entities a direct member depends on or is blocked
@@ -76,10 +76,29 @@ type MatterHead struct {
 	CloseReason  string        `json:"close_reason,omitempty"`
 }
 
+// The sources of a row's note: the note the matter wrote on its own link or
+// ref, and the first meaningful line of the item's own text.
+const (
+	NoteSourceMatter = "matter"
+	NoteSourceItem   = "item"
+)
+
+// NoteFields is the one-line hint a read row carries: Note is the matter's
+// written note (NoteSource NoteSourceMatter, with NoteBy and NoteAt) or the
+// fallback line of the item's own text (NoteSourceItem), and every field is
+// absent when the row has neither.
+type NoteFields struct {
+	Note       string `json:"note,omitempty"`
+	NoteSource string `json:"note_source,omitempty"`
+	NoteBy     string `json:"note_by,omitempty"`
+	NoteAt     string `json:"note_at,omitempty"`
+}
+
 // ExternalRef is a reference to something pg-desk does not store.
 type ExternalRef struct {
 	URL   string `json:"url"`
 	Label string `json:"label"`
+	NoteFields
 }
 
 // MatterRef is a matter named from another matter's read or a listing; its
@@ -90,6 +109,14 @@ type MatterRef struct {
 	Title  string   `json:"title"`
 	Status string   `json:"status"`
 	Tags   []string `json:"tags"`
+}
+
+// MatterAround is a matter named from the read of another matter (its parent,
+// a child or a related matter): the matter's ref fields and the row's note.
+// A listing's item embeds MatterRef alone and so carries no note.
+type MatterAround struct {
+	MatterRef
+	NoteFields
 }
 
 // Member is one member (or related item) of a matter.
@@ -112,6 +139,10 @@ type Member struct {
 	// Via is null for a direct member; else the one link that reached it
 	// (for a related item, the link that relates it).
 	Via *Via `json:"via"`
+	// Backend is the registry backend instance that serves the entity, absent
+	// when it is not stored or has none.
+	Backend string `json:"backend,omitempty"`
+	NoteFields
 }
 
 // Via is the link that reached a member: From is the direct member's ref
@@ -171,8 +202,13 @@ func (r MatterRef) normalized() MatterRef {
 	return r
 }
 
-func normalizeRefs(in []MatterRef) []MatterRef {
-	out := make([]MatterRef, len(in))
+func (a MatterAround) normalized() MatterAround {
+	a.MatterRef = a.MatterRef.normalized()
+	return a
+}
+
+func normalizeRefs(in []MatterAround) []MatterAround {
+	out := make([]MatterAround, len(in))
 	for i, r := range in {
 		out[i] = r.normalized()
 	}

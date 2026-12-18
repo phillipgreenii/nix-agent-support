@@ -456,7 +456,7 @@ func TestBuildMattersAround(t *testing.T) {
 	if v.Parent == nil || v.Parent.ID != 4 || v.Parent.Ref != "matter:4" || v.Parent.Title != "API reliability" || v.Parent.Status != "open" || v.Parent.Tags == nil {
 		t.Errorf("parent = %+v", v.Parent)
 	}
-	ids := func(rs []deskapi.MatterRef) []int64 {
+	ids := func(rs []deskapi.MatterAround) []int64 {
 		out := []int64{}
 		for _, r := range rs {
 			out = append(out, r.ID)

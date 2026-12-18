@@ -76,7 +76,7 @@ func TestMatterContractGoldens(t *testing.T) {
 // not_stored, a truncated hub, a related item, and a list entry with and
 // without a parent. INV-MATTER-33, INV-MATTER-34.
 func TestMatterGoldensCoverTheShapes(t *testing.T) {
-	var sawNoChanges, sawChanges, sawVia, sawUnknown, sawTruncated, sawRelated bool
+	var sawNoChanges, sawChanges, sawVia, sawUnknown, sawTruncated, sawRelated, sawNote, sawItem, sawBackend bool
 	for _, f := range golden(t, "matter_*.json") {
 		raw, _ := os.ReadFile(f)
 		var probe map[string]json.RawMessage
@@ -96,12 +96,16 @@ func TestMatterGoldensCoverTheShapes(t *testing.T) {
 			sawVia = sawVia || m.Via != nil
 			sawUnknown = sawUnknown || !m.Known
 			sawTruncated = sawTruncated || m.Truncated
+			sawBackend = sawBackend || m.Backend != ""
+			sawNote = sawNote || (m.NoteSource == deskapi.NoteSourceMatter && m.NoteBy != "" && m.NoteAt != "")
+			sawItem = sawItem || (m.NoteSource == deskapi.NoteSourceItem && m.NoteBy == "" && m.NoteAt == "")
 		}
 		sawRelated = sawRelated || len(v.RelatedItems) > 0
 	}
 	for name, ok := range map[string]bool{
 		"a show without changes": sawNoChanges, "a write with changes": sawChanges, "a reached member": sawVia,
 		"an unknown member": sawUnknown, "a truncated member": sawTruncated, "a related item": sawRelated,
+		"a written note": sawNote, "an item fallback": sawItem, "a backend": sawBackend,
 	} {
 		if !ok {
 			t.Errorf("no matter golden carries %s", name)
@@ -170,6 +174,32 @@ func TestMatterEncodeEmptyLists(t *testing.T) {
 	if compact(t, enc) != `{"contract":"pg-desk.matter-list/v1","verb":"list","matters":[]}` {
 		t.Errorf("empty list = %s", enc)
 	}
+}
+
+// TestEncodeMatterOmitsEmptyNotes pins that a view with no note and no
+// backend encodes exactly as before notes existed: no note key, note_source,
+// note_by, note_at or backend on any row, ref, parent, child or related
+// matter. INV-MATTER-34, INV-MATTER-75.
+func TestEncodeMatterOmitsEmptyNotes(t *testing.T) {
+	around := deskapi.MatterAround{MatterRef: deskapi.MatterRef{ID: 4, Ref: "matter:4", Title: "t", Status: "open"}}
+	enc, err := deskapi.EncodeMatter(deskapi.MatterView{
+		Contract: deskapi.MatterContract, Verb: "show",
+		Matter:       deskapi.MatterHead{ID: 1, Ref: "matter:1", Title: "t", Status: "open", ExternalRefs: []deskapi.ExternalRef{{URL: "https://example.com/d", Label: "d"}}},
+		Parent:       &around,
+		Children:     []deskapi.MatterAround{around},
+		Related:      []deskapi.MatterAround{around},
+		Members:      []deskapi.Member{{Type: "pr", ID: "acme/api#1", Known: true}},
+		RelatedItems: []deskapi.Member{{Type: "pr", ID: "acme/api#2"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{`"note`, `"backend"`} {
+		if strings.Contains(string(enc), key) {
+			t.Errorf("a view with no note carries %s:\n%s", key, enc)
+		}
+	}
+	validateJSON(t, loadSchema(t, "matter.schema.json"), enc)
 }
 
 // TestMatterSchemaRejectsBadDocuments is the negative control of the matter

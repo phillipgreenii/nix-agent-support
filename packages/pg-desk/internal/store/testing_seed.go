@@ -55,6 +55,20 @@ func (s *Store) UpsertEntityForTest(ctx context.Context, e Entity) error {
 	return nil
 }
 
+// SetEntityBackendForTest sets the backend column of an existing entity row,
+// which UpsertEntityForTest does not write and the store has no public setter
+// for. It is for tests that read a stored backend back.
+func (s *Store) SetEntityBackendForTest(ctx context.Context, repo, entityType, entityID, backend string) error {
+	if _, err := s.sql.ExecContext(
+		ctx,
+		`UPDATE entity SET backend = ? WHERE repo = ? AND entity_type = ? AND entity_id = ?`,
+		backend, repo, entityType, entityID,
+	); err != nil {
+		return fmt.Errorf("store: set backend (%s,%s,%s): %w", repo, entityType, entityID, err)
+	}
+	return nil
+}
+
 // SeedInterpretationForTest writes (or replaces) the interpretation row i on a
 // schema-2 store with the handle's stamp, without looking at the entity.
 func (s *Store) SeedInterpretationForTest(t seedT, i Interpretation) {

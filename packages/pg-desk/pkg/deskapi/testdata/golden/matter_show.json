@@ -12,7 +12,11 @@
     "external_refs": [
       {
         "url": "https://example.com/design/retries",
-        "label": "retry design"
+        "label": "retry design",
+        "note": "read before changing the API",
+        "note_source": "matter",
+        "note_by": "example-actor",
+        "note_at": "2026-12-17T10:00:00Z"
       }
     ],
     "created_at": "2026-12-01T10:00:00Z",
@@ -23,7 +27,11 @@
     "ref": "matter:4",
     "title": "API reliability",
     "status": "open",
-    "tags": []
+    "tags": [],
+    "note": "the reliability umbrella; read only for priorities",
+    "note_source": "matter",
+    "note_by": "example-actor",
+    "note_at": "2026-12-17T10:00:00Z"
   },
   "children": [
     {
@@ -31,7 +39,9 @@
       "ref": "matter:21",
       "title": "Retry config flag",
       "status": "open",
-      "tags": ["client"]
+      "tags": ["client"],
+      "note": "Adds the RETRY_MAX flag to the client config",
+      "note_source": "item"
     }
   ],
   "related": [],
@@ -46,7 +56,11 @@
       "stale": false,
       "known": true,
       "truncated": false,
-      "via": null
+      "via": null,
+      "note": "the fix; open for review feedback",
+      "note_source": "matter",
+      "note_by": "example-actor",
+      "note_at": "2026-12-17T10:00:00Z"
     },
     {
       "type": "issue",
@@ -58,7 +72,12 @@
       "stale": false,
       "known": true,
       "truncated": true,
-      "via": null
+      "via": null,
+      "backend": "jira",
+      "note": "original report; repro steps in the description",
+      "note_source": "matter",
+      "note_by": "example-actor",
+      "note_at": "2026-12-17T10:00:00Z"
     },
     {
       "type": "issue",
@@ -82,7 +101,11 @@
       "stale": false,
       "known": true,
       "truncated": false,
-      "via": null
+      "via": null,
+      "note": "decision on retry limits, 2026-12-10",
+      "note_source": "matter",
+      "note_by": "example-actor",
+      "note_at": "2026-12-17T10:00:00Z"
     },
     {
       "type": "pr",
@@ -98,7 +121,9 @@
         "from": "issue:ABC-9",
         "relation": "jira",
         "direction": "in"
-      }
+      },
+      "note": "Adds RETRY_MAX to the client config",
+      "note_source": "item"
     },
     {
       "type": "issue",
@@ -114,7 +139,10 @@
         "from": "pr:acme/api#123",
         "relation": "source",
         "direction": "in"
-      }
+      },
+      "backend": "beads",
+      "note": "Review the retry wrapper PR for error handling",
+      "note_source": "item"
     }
   ],
   "related_items": [

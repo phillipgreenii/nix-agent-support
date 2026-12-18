@@ -69,6 +69,10 @@
             "additionalProperties": false,
             "required": ["url", "label"],
             "properties": {
+              "note": { "type": "string" },
+              "note_source": { "enum": ["matter", "item"] },
+              "note_by": { "type": "string" },
+              "note_at": { "type": "string" },
               "url": {
                 "type": "string"
               },
@@ -100,6 +104,10 @@
       "additionalProperties": false,
       "required": ["id", "ref", "title", "status", "tags"],
       "properties": {
+        "note": { "type": "string" },
+        "note_source": { "enum": ["matter", "item"] },
+        "note_by": { "type": "string" },
+        "note_at": { "type": "string" },
         "id": {
           "type": "integer"
         },
@@ -127,6 +135,10 @@
         "additionalProperties": false,
         "required": ["id", "ref", "title", "status", "tags"],
         "properties": {
+          "note": { "type": "string" },
+          "note_source": { "enum": ["matter", "item"] },
+          "note_by": { "type": "string" },
+          "note_at": { "type": "string" },
           "id": {
             "type": "integer"
           },
@@ -155,6 +167,10 @@
         "additionalProperties": false,
         "required": ["id", "ref", "title", "status", "tags"],
         "properties": {
+          "note": { "type": "string" },
+          "note_source": { "enum": ["matter", "item"] },
+          "note_by": { "type": "string" },
+          "note_at": { "type": "string" },
           "id": {
             "type": "integer"
           },
@@ -194,6 +210,11 @@
           "via"
         ],
         "properties": {
+          "backend": { "type": "string" },
+          "note": { "type": "string" },
+          "note_source": { "enum": ["matter", "item"] },
+          "note_by": { "type": "string" },
+          "note_at": { "type": "string" },
           "type": {
             "type": "string"
           },
@@ -258,6 +279,11 @@
           "via"
         ],
         "properties": {
+          "backend": { "type": "string" },
+          "note": { "type": "string" },
+          "note_source": { "enum": ["matter", "item"] },
+          "note_by": { "type": "string" },
+          "note_at": { "type": "string" },
           "type": {
             "type": "string"
           },

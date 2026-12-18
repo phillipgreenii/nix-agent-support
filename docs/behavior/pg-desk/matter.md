@@ -250,7 +250,8 @@ Extensions:
 **Primary actor:** an agent. **Other actors:** a second agent. _Requires:_ `INV-MATTER-4`,
 `INV-MATTER-60`, `INV-MATTER-61`, `INV-MATTER-62`, `INV-MATTER-63`, `INV-MATTER-64`,
 `INV-MATTER-65`, `INV-MATTER-66`, `INV-MATTER-67`, `INV-MATTER-68`, `INV-MATTER-69`,
-`INV-MATTER-70`, `INV-MATTER-72`, `INV-MATTER-74`. _Includes:_ none.
+`INV-MATTER-70`, `INV-MATTER-72`, `INV-MATTER-74`, `INV-MATTER-75`, `INV-MATTER-76`,
+`INV-MATTER-77`, `INV-MATTER-78`. _Includes:_ none.
 
 1. A matter holds `pr:123` and no note. Its facts carry no note field, byte for byte as before
    notes existed (`INV-MATTER-4`, `INV-MATTER-64`).
@@ -264,6 +265,10 @@ Extensions:
 5. The agent clears the note: the three fields leave the entry. Clearing again says no note was
    there (`INV-MATTER-62`).
 6. The agent removes the link and its note goes with it (`INV-MATTER-63`).
+7. A second agent reads the matter with `matter show 17 --json`: each row the matter holds shows its
+   written note (`note_source` `matter`), each other row the first meaningful line of its own text
+   (`note_source` `item`), and a stored issue shows its `backend`; the text form prints a `note:` or
+   `item:` line under the row (`INV-MATTER-75`, `INV-MATTER-76`, `INV-MATTER-77`, `INV-MATTER-78`).
 
 Extensions:
 
@@ -731,19 +736,33 @@ Human output:
 ```text
 matter:17 "Retry flaky client calls"  open  [client, reliability]
 Client retries on 503 are missing; see the incident thread.
-parent: matter:4 "API reliability" (open)   children: matter:21 "Retry config flag" (open)
+parent: matter:4 "API reliability" (open)
+    note: the reliability umbrella; read only for priorities
+children: matter:21 "Retry config flag" (open)
+    item: Adds the RETRY_MAX flag to the client config
 members: 4 direct, 2 reached
   pr     acme/api#123  Add retry to client   open    2h  direct
+    note: the fix; open for review feedback
   issue  ABC-9         Client retry policy   open    1d  direct, truncated
+    note: original report; repro steps in the description
   issue  ABC-77        -                     -       -   direct
   thread C1/1.5        503s from api         -       3d  direct
+    note: decision on retry limits, 2026-12-10
   pr     acme/api#130  Retry config flag     merged  5h  via issue ABC-9 (jira)
+    item: Adds RETRY_MAX to the client config
   issue  bd-x1y        Review acme/api#123   open    1h  via pr acme/api#123 (source)
+    item: Review the retry wrapper PR for error handling
 related (not members):
   pr     acme/api#101  Base client refactor  open        acme/api#123 depends on it
 refs: https://example.com/design/retries "retry design"
+    note: read before changing the API
 not stored: issue ABC-77 (run pg-desk issue refresh ABC-77)
 ```
+
+A matter with no note and no fallback text prints the same lines without the `note:` and `item:`
+lines, the parent, children and related matters on one line. The parent, each child and each related
+matter moves to a line of its own, later entries of one label indented under the first, as soon as
+any of them has a note or fallback line.
 
 Each member row gives the type, id, title, state, the age of its snapshot (minutes, hours or days;
 `-` when not stored) and how it is a member: `direct` (`direct, truncated` for a hub) or the link
@@ -780,10 +799,15 @@ that reached it. A related item's row ends with how it relates to the direct mem
   snapshot time, `stale`, `known`, `truncated` and `via` as described above; members MUST be ordered
   direct first, then `pr`, `issue`, `thread`, then id; `via` MUST be chosen by the relation order and
   then the direct member's id; a member the store does not hold MUST be listed with `known` false and
-  in `not_stored[]` with its refresh command, and the read MUST still exit `0`.
+  in `not_stored[]` with its refresh command, and the read MUST still exit `0`. A stored member MUST
+  also carry its `backend` when it has one (`INV-MATTER-77`), and each member MAY carry the note
+  fields of `INV-MATTER-75`.
 - **INV-MATTER-34.** <!-- uuid: c01426fb-08ff-4410-a0e3-5e84bdcab9cd --> The JSON form MUST be `pg-desk.matter/v1`, additive-only,
   carrying `contract` and `verb`, and every writing matter verb MUST answer with that document plus
-  `version` and `changes[]`, one `{ref, result}` per ref or field the call named.
+  `version` and `changes[]`, one `{ref, result}` per ref or field the call named. The note fields
+  (`note`, `note_source`, `note_by`, `note_at`) and `backend` MUST be additive and omitted when
+  empty, so a read of a matter with no note, no fallback text and no backend is unchanged
+  (`INV-MATTER-75`, `INV-MATTER-77`).
 
 ## Finding a matter
 
@@ -1130,6 +1154,28 @@ and tags replace annotations for matters. Run bare, `pg-desk matter` prints its 
 - **INV-MATTER-74.** <!-- uuid: 18e9a4c6-2b75-4d03-9f8a-c6d17b30e5a9 --> Every spelling of one target MUST reach the one stored link or
   ref for `--note` and `--clear-note`: a pull request by number or URL, an issue key in either case, and
   an external-ref URL that holds `=` given with a trailing `=` or a label.
+- **INV-MATTER-75.** <!-- uuid: 3da0fd58-80e4-4968-a3b6-c2b905e247c7 --> A read row the matter holds a link or ref for (an `includes`
+  member, the parent, a related matter whose link this matter holds, an external ref) MUST carry the
+  written note of that link or ref as `note`, with `note_source` `matter`, `note_by` and `note_at`; a
+  held row without a note and every other row (a bead joined only through its `source` metadata, a
+  child, a related matter that holds the only link, a reached member, a related item) MUST carry the
+  fallback line, when it has one, as `note` with `note_source` `item` and no `note_by` or `note_at`;
+  a row with neither MUST carry none of the four fields, and a written note MUST NOT be shown on a row
+  the matter does not hold.
+- **INV-MATTER-76.** <!-- uuid: 3f6719fe-13de-42bc-a812-45a09e12faf3 --> The fallback line MUST be the first meaningful line of a
+  pull request's body, an issue's description or a matter's description, and MUST be none for a
+  thread and for facts that cannot be read. A line that is empty, only Markdown heading marks, a
+  heading of a template word (`Summary`, `Description`, `Context`, `Why`, `Background`, `Overview`, in
+  any case), an HTML comment, a horizontal rule or an empty checkbox MUST be skipped; a heading with
+  other text MUST count, without its marks; a text with CRLF line breaks MUST read as one with LF; and
+  a line over 120 runes MUST be cut to 119 runes plus `…`.
+- **INV-MATTER-77.** <!-- uuid: e4f1f33c-025e-4f96-b9ba-6377a5431a4b --> A stored member or related item MUST carry the `backend` the
+  store holds for it, and one the store does not hold MUST carry none.
+- **INV-MATTER-78.** <!-- uuid: 80ee303f-6a02-42cc-ae24-c2b881b1e735 --> The human form MUST print a note line under its row, `note: <text>`
+  for a written note and `item: <text>` for a fallback, without `note_by` or `note_at`; MUST print the
+  parent, children and related matters on one joined line while none of them has a note line, else
+  each on a line of its own with later entries of a label aligned under the first; and MUST print
+  today's output byte for byte for a matter with no note and no fallback text.
 
 ## `status` and `doctor`
 
