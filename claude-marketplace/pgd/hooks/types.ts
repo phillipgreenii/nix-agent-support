@@ -47,7 +47,7 @@ export interface FileRefLink {
 
 export type PgdLink = RegexLink | GithubPrLink | JiraLink | FileRefLink
 
-export const DEFAULT_LOCAL_TEMPLATE = 'file://{path}:{line}'
+export const DEFAULT_LOCAL_TEMPLATE = 'file://{path}'
 const LOCAL_TEMPLATE_SCHEMES = ['file', 'vscode', 'vscode-insiders', 'cursor', 'zed']
 const JIRA_KEY = /^[A-Z][A-Z0-9_]*$/
 const GITHUB_REPO = /^[^/\s]+\/[^/\s]+$/

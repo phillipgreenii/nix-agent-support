@@ -97,7 +97,7 @@ test('file-ref: the default template is filled; scheme allowlist and {path} are 
     ],
   })
   expect(r.options.links).toEqual([
-    { kind: 'file-ref', name: 'def', options: { localTemplate: 'file://{path}:{line}' } },
+    { kind: 'file-ref', name: 'def', options: { localTemplate: 'file://{path}' } },
     { kind: 'file-ref', name: 'ed', options: { localTemplate: 'vscode://file{path}:{line}:{col}' } },
   ])
   expect(r.skipped).toHaveLength(4)

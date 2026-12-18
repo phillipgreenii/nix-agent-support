@@ -357,7 +357,10 @@ top-level domain such as `com` or `io`, so `example.com:443` is not linked.
   declines `unknown-repo`.
 - `localTemplate` renders the local form. `{path}` (absolute, leading slash included, every
   segment percent-encoded), `{line}` and `{col}` (1 when the token has none) are filled. The
-  default is `file://{path}:{line}`. The template MUST contain `{path}` and its scheme MUST be one
+  default is `file://{path}`, with no line, because Ghostty will not open a `file://` URL that
+  carries a `:line` suffix; the line stays in the visible link text. A template for an editor
+  scheme can keep it (`vscode://file{path}:{line}:{col}`). The template MUST contain `{path}` and
+  its scheme MUST be one
   of `file`, `vscode`, `vscode-insiders`, `cursor` or `zed`; a rule whose template breaks either
   is skipped.
 
@@ -469,7 +472,7 @@ With the session in `/work/widgets` (repository `acme/widgets`):
 
 | Text                                   | Drawn as a link to                                           |
 | -------------------------------------- | ------------------------------------------------------------ |
-| `src/main.go:42`                       | `file:///work/widgets/src/main.go:42`                        |
+| `src/main.go:42`                       | `file:///work/widgets/src/main.go`                           |
 | `acme/gadgets:lib/x.go:7`              | `https://github.com/acme/gadgets/blob/HEAD/lib/x.go#L7`      |
 | `acme/gadgets#9`                       | `https://github.com/acme/gadgets/pull/9`                     |
 | `PR 12` (no repository in the message) | `https://github.com/acme/widgets/pull/12` (session fallback) |
@@ -488,8 +491,10 @@ These were decisions of the design, open to correction.
 - A local `path:line` is linked with no existence check, and a token without enough context to
   say it is remote is treated as local; a relative or `~/` path with no context declines rather
   than guess a base.
-- `file://{path}:{line}` is the first local form, an experiment: the template is data, so the
-  default can change without code.
+- `file://{path}:{line}` was the first local form, an experiment. Ghostty would not open it
+  (observed 2026-12-18: a plain `file://` link opened, the `:line` form did not), so the default is
+  now `file://{path}`. The template is data, so a deployment can still set a form that keeps the
+  line.
 - The `file` scheme declines launchable file types, and the template scheme is allowlisted.
 - The keyword forms link the whole token, not just the number.
 - Existing links, autolinks and bare URLs are protected from rewriting.

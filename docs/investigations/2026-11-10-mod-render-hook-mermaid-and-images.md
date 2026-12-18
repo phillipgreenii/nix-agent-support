@@ -158,6 +158,8 @@ ctrl+click opens it, plain click being consumed by tmux mouse mode (**verified l
 in the link-resolvers design). The `file-ref` design already emits `file://` URLs
 (`file://{path}:{line}`). What is **not observed** is whether ctrl+click on a `file://` URL to a `.svg`
 or `.png` opens it in the operator's viewer from Ghostty, and what happens with the `:line` suffix.
+Observed live 2026-12-18: a plain `file://` link to an `.svg` opened and a `:line` form did not, so
+the default template is now `file://{path}`.
 
 A hook cannot render the file itself (no browser in the mod sandbox is known), so this route needs a
 separate renderer (a tool run by the operator or a background job) that writes the file, and the hook

@@ -6,7 +6,8 @@ import { registerKind, type Candidate, type Decline, type LinkContext, type Link
 // slash included), {line} and {col} (1 when the token has none). Remote form: only when the text
 // before the first colon is an owner/repo in the snapshot's knownRepos. Every path segment is
 // percent-encoded, with ( ) ! ' * encoded too so the markdown link cannot end early.
-const DEFAULT_TEMPLATE = 'file://{path}:{line}'
+// The default drops the line: Ghostty will not open a file:// URL with a :line suffix.
+const DEFAULT_TEMPLATE = 'file://{path}'
 const TLDS = new Set(['com', 'net', 'org', 'io', 'dev', 'edu', 'gov', 'co', 'app', 'ai', 'info', 'biz'])
 // extensions macOS launches or runs when a file: URL is opened
 const LAUNCHABLE = new Set(['app', 'command', 'pkg', 'dmg', 'sh', 'workflow', 'terminal', 'tool'])

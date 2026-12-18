@@ -19,35 +19,40 @@ const run = (text: string, context: LinkContext | null = ctx, template?: string)
 }
 
 test('a relative path joins onto cwd; an absolute path is used as is', () => {
-  expect(run('see foo.go:42 now')).toBe('see [foo.go:42](file:///work/proj/foo.go:42) now')
-  expect(run('see /abs/p.go:7')).toBe('see [/abs/p.go:7](file:///abs/p.go:7)')
-  expect(run('see ../x.go:3')).toBe('see [../x.go:3](file:///work/x.go:3)')
-  expect(run('see ./a/../b/x.go:3')).toBe('see [./a/../b/x.go:3](file:///work/proj/b/x.go:3)')
+  expect(run('see foo.go:42 now')).toBe('see [foo.go:42](file:///work/proj/foo.go) now')
+  expect(run('see /abs/p.go:7')).toBe('see [/abs/p.go:7](file:///abs/p.go)')
+  expect(run('see ../x.go:3')).toBe('see [../x.go:3](file:///work/x.go)')
+  expect(run('see ./a/../b/x.go:3')).toBe('see [./a/../b/x.go:3](file:///work/proj/b/x.go)')
 })
 
 test('tilde expands from the snapshot home and declines without it', () => {
-  expect(run('~/x.go:1')).toBe('[~/x.go:1](file:///home/u/x.go:1)')
+  expect(run('~/x.go:1')).toBe('[~/x.go:1](file:///home/u/x.go)')
   expect(run('~/x.go:1', { cwd: '/work/proj' })).toBe('~/x.go:1')
 })
 
 test('relative paths decline before the snapshot loads; absolute ones do not', () => {
   expect(run('foo.go:42', null)).toBe('foo.go:42')
-  expect(run('/abs/p.go:7', null)).toBe('[/abs/p.go:7](file:///abs/p.go:7)')
+  expect(run('/abs/p.go:7', null)).toBe('[/abs/p.go:7](file:///abs/p.go)')
 })
 
 test('punctuation and ranges', () => {
-  expect(run('foo.go:42.')).toBe('[foo.go:42](file:///work/proj/foo.go:42).')
-  expect(run('(foo.go:42)')).toBe('([foo.go:42](file:///work/proj/foo.go:42))')
+  expect(run('foo.go:42.')).toBe('[foo.go:42](file:///work/proj/foo.go).')
+  expect(run('(foo.go:42)')).toBe('([foo.go:42](file:///work/proj/foo.go))')
   expect(run('foo.go:42, bar.go:1;')).toBe(
-    '[foo.go:42](file:///work/proj/foo.go:42), [bar.go:1](file:///work/proj/bar.go:1);',
+    '[foo.go:42](file:///work/proj/foo.go), [bar.go:1](file:///work/proj/bar.go);',
   )
-  expect(run('foo.go:42-50')).toBe('[foo.go:42-50](file:///work/proj/foo.go:42)')
-  expect(run('foo.go:42:7')).toBe('[foo.go:42:7](file:///work/proj/foo.go:42)')
+  expect(run('foo.go:42-50')).toBe('[foo.go:42-50](file:///work/proj/foo.go)')
+  expect(run('foo.go:42:7')).toBe('[foo.go:42:7](file:///work/proj/foo.go)')
 })
 
 test('link text and url stay intact for underscores and parentheses', () => {
-  expect(run('__init__.py:3')).toBe('[\\_\\_init\\_\\_.py:3](file:///work/proj/__init__.py:3)')
-  expect(run('app/(g)/page.tsx:3')).toBe('[app/(g)/page.tsx:3](file:///work/proj/app/%28g%29/page.tsx:3)')
+  expect(run('__init__.py:3')).toBe('[\\_\\_init\\_\\_.py:3](file:///work/proj/__init__.py)')
+  expect(run('app/(g)/page.tsx:3')).toBe('[app/(g)/page.tsx:3](file:///work/proj/app/%28g%29/page.tsx)')
+})
+
+test('the default local link carries no line suffix, since Ghostty will not open one', () => {
+  expect(run('lines.txt:5')).toBe('[lines.txt:5](file:///work/proj/lines.txt)')
+  expect(run('lines.txt:5', ctx, 'file://{path}:{line}')).toBe('[lines.txt:5](file:///work/proj/lines.txt:5)')
 })
 
 test('the template gets {path} with its leading slash and {col} defaulting to 1', () => {
@@ -62,7 +67,7 @@ test('the template gets {path} with its leading slash and {col} defaulting to 1'
 })
 
 test('segments are encoded, spaces and special characters included', () => {
-  expect(run('/a/b+c@d(1).go:2')).toBe('[/a/b+c@d(1).go:2](file:///a/b%2Bc%40d%281%29.go:2)')
+  expect(run('/a/b+c@d(1).go:2')).toBe('[/a/b+c@d(1).go:2](file:///a/b%2Bc%40d%281%29.go)')
 })
 
 test('a launchable file type declines under the file scheme only', () => {
@@ -87,9 +92,9 @@ test('remote form needs a known owner/repo before the first colon', () => {
 })
 
 test('other prefixes are local relative paths', () => {
-  expect(run('a/b/c.go:5')).toBe('[a/b/c.go:5](file:///work/proj/a/b/c.go:5)')
-  expect(run('acme/other/x.go:5')).toBe('[acme/other/x.go:5](file:///work/proj/acme/other/x.go:5)')
-  expect(run('acme/widgets/x.go:5')).toBe('[acme/widgets/x.go:5](file:///work/proj/acme/widgets/x.go:5)')
+  expect(run('a/b/c.go:5')).toBe('[a/b/c.go:5](file:///work/proj/a/b/c.go)')
+  expect(run('acme/other/x.go:5')).toBe('[acme/other/x.go:5](file:///work/proj/acme/other/x.go)')
+  expect(run('acme/widgets/x.go:5')).toBe('[acme/widgets/x.go:5](file:///work/proj/acme/widgets/x.go)')
 })
 
 test('text that is not a file reference stays plain', () => {
@@ -122,7 +127,7 @@ test('jira and file-ref in one rule set give the same result in either order', (
     name: 'jira',
     options: { baseUrl: 'https://tracker.example/browse', keys: ['ABC'] },
   }
-  const want = '[src/ABC-12.go:5](file:///work/proj/src/ABC-12.go:5)'
+  const want = '[src/ABC-12.go:5](file:///work/proj/src/ABC-12.go)'
   resetLinkMemo()
   expect(rewriteLinks('src/ABC-12.go:5', [jira, rule()], ctx)).toBe(want)
   resetLinkMemo()
