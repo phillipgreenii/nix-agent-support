@@ -285,3 +285,43 @@ func TestRunExitCodes(t *testing.T) {
 		t.Error("expected denied sections")
 	}
 }
+
+func TestMissingLaunchLogIsAbsentNotDenied(t *testing.T) {
+	f := newFixture(t)
+	if err := os.Remove(filepath.Join(f.o.handlerStateDir, "launchd-stderr.log")); err != nil {
+		t.Fatal(err)
+	}
+	snap := read(t, mustSnapshot(t, f))
+	c := sectionText(t, snap, "ccpool")
+	if !strings.Contains(c, "status: ok") || strings.Contains(c, "DENIED") {
+		t.Errorf("missing log should not deny ccpool:\n%s", c)
+	}
+	if !strings.Contains(c, "launch errors in") || !strings.Contains(c, "absent (no log yet)") {
+		t.Errorf("ccpool lacks the absent line:\n%s", c)
+	}
+}
+
+func TestUnreadableLaunchLogIsStillDenied(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads any file")
+	}
+	f := newFixture(t)
+	p := filepath.Join(f.o.handlerStateDir, "launchd-stderr.log")
+	if err := os.Chmod(p, 0); err != nil {
+		t.Fatal(err)
+	}
+	snap := read(t, mustSnapshot(t, f))
+	c := sectionText(t, snap, "ccpool")
+	if !strings.Contains(c, "status: denied:") || !strings.Contains(c, "launch errors in "+p) {
+		t.Errorf("unreadable log should deny ccpool:\n%s", c)
+	}
+}
+
+func mustSnapshot(t *testing.T, f *fixture) string {
+	t.Helper()
+	path, err := snapshot(context.Background(), f.o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
+}

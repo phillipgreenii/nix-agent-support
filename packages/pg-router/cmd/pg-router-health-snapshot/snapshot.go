@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -388,6 +389,11 @@ func collectCcpool(ctx context.Context, o *options) *section {
 		filepath.Join(o.stateDir, "launchd-stderr.log"),
 	} {
 		data, _, err := tailBytes(p, 8<<20)
+		if errors.Is(err, os.ErrNotExist) {
+			// A handler that has not logged yet has no file: absent, not denied.
+			s.addf("launch errors in %s: absent (no log yet)", p)
+			continue
+		}
 		if err != nil {
 			s.deny("launch errors in "+p, err)
 			continue
