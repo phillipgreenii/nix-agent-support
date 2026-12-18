@@ -1,7 +1,7 @@
 """The alert rules read Hermes's real gauge names, as the collector's OTLP translation spells them.
 
 Run by checks.<system>.test-hermes-alert-rules with the package's own Python (HERMES_SITE is its
-site-packages); the rule file as JSON arrives on stdin.
+site-packages); a native Prometheus rule file as JSON arrives on stdin.
 
 Hermes exports dotted names (`hermes.gateway.up`); the local collector translates with
 UnderscoreEscapingWithoutSuffixes, so dots become underscores and nothing is appended. Every
@@ -24,10 +24,7 @@ doc = json.load(sys.stdin)
 read = set()
 for group in doc["groups"]:
     for rule in group["rules"]:
-        a = rule["data"][0]
-        if a["datasourceUid"] != "prometheus":
-            continue
-        read |= set(re.findall(r"\bhermes_[a-z0-9_]+\b(?!=)", a["model"]["expr"]))
+        read |= set(re.findall(r"\bhermes_[a-z0-9_]+\b(?!=)", rule["expr"]))
 
 unknown = read - translated
 assert not unknown, "rules read series Hermes does not export: %s" % sorted(unknown)

@@ -18,10 +18,12 @@ let
   obsCmds = hermes.observability.commands;
   # the globs the system-scope module REGISTERS (derived from the same option values the writers use)
   registered = darwin.enabled.phillipgreenii.observability.logSources;
-  alertsFile = ../home/programs/hermes/alerting/hermes-alerts.yaml;
-  matrixAlertsFile = ../home/programs/hermes/alerting/hermes-matrix-alerts.yaml;
+  alertsFile = ../home/programs/hermes/alerting/rules.yaml;
+  matrixAlertsFile = ../home/programs/hermes/alerting/matrix-rules.yaml;
+  lokiAlertsFile = ../home/programs/hermes/alerting/loki-rules.yaml;
+  matrixLokiAlertsFile = ../home/programs/hermes/alerting/matrix-loki-rules.yaml;
+  deleteFile = ../home/programs/hermes/grafana/alerts-delete.yaml;
   alertDir = ../home/programs/hermes/alerting;
-  pgConnectorGrafana = ../packages/pg-connector/grafana;
   tools = [
     pkgs.bash
     pkgs.jq
@@ -30,8 +32,6 @@ let
     pkgs.gnugrep
     pkgs.coreutils
   ];
-  # the grafana folder titles the stack allows (defined once, in the darwin module test)
-  inherit (darwin) allowedFolders;
   dashboardFile = ../home/programs/hermes/grafana/hermes.json;
   dashboardFixtures = ./hermes/grafana-fixtures;
   # every Loki service name the module registers: the JSONL sources plus the two raw logs
@@ -176,36 +176,41 @@ in
       ''
         export HOME="$TMPDIR"
         export HERMES_SITE=${site}
-        alerts=${alertsFile}
-        matrix_alerts=${matrixAlertsFile}
+        prom=${alertsFile}
+        matrix_prom=${matrixAlertsFile}
+        loki=${lokiAlertsFile}
+        matrix_loki=${matrixLokiAlertsFile}
+        delete=${deleteFile}
         fail() { echo "FAIL: $*" >&2; exit 1; }
 
-        echo "--- promtool (metric rules) and logcli (Loki rule)"
-        bash ${pgConnectorGrafana}/check-alert-rules.sh "$alerts" ${alertDir}/rule-tests
-        bash ${pgConnectorGrafana}/check-loki-rules.sh "$alerts" ${alertDir}/rule-tests/loki
-        echo "--- the Matrix rule file (registered only when Matrix is enabled)"
-        bash ${pgConnectorGrafana}/check-alert-rules.sh "$matrix_alerts" ${alertDir}/rule-tests
-        bash ${pgConnectorGrafana}/check-loki-rules.sh "$matrix_alerts" ${alertDir}/rule-tests/loki
-        bash ${alertDir}/check-login-rule.sh "$alerts" ${alertDir}/rule-tests/loki
-        bash ${alertDir}/check-init-incomplete-rule.sh "$matrix_alerts" ${alertDir}/rule-tests/last-result
+        echo "--- the rules' own behaviour checks (promtool and the log-rule harness run in the contract checks)"
+        bash ${alertDir}/check-login-rule.sh "$loki" ${alertDir}/tests/loki
+        bash ${alertDir}/check-init-incomplete-rule.sh "$matrix_loki" ${alertDir}/tests/last-result
 
         echo "--- structure"
-        json="$(yq -o=json -I=0 '.' "$alerts")"
-        [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$json")" = hermes-claude-login-lapsed,hermes-cron-heartbeat-stale,hermes-cron-jobs-overdue,hermes-gateway-down ] ||
+        json="$(yq -o=json -I=0 '.' "$prom")"
+        [ "$(jq -r '[.groups[].rules[].alert] | sort | join(",")' <<<"$json")" = hermes-cron-heartbeat-stale,hermes-cron-jobs-overdue,hermes-gateway-down ] ||
           fail "unexpected rule uids"
-        mjson="$(yq -o=json -I=0 '.' "$matrix_alerts")"
-        [ "$(jq -r '[.groups[].rules[].uid] | sort | join(",")' <<<"$mjson")" = hermes-matrix-init-incomplete,hermes-matrix-platform-down,hermes-matrix-sync-stopped ] ||
-          fail "unexpected Matrix rule uids"
-        jq -e '[.groups[].rules[].uid | length] | all(. <= 40)' <<<"$json" >/dev/null || fail "a uid is longer than 40"
-        jq -e '[.groups[].rules[].uid | length] | all(. <= 40)' <<<"$mjson" >/dev/null || fail "a Matrix uid is longer than 40"
-        jq -e '[.groups[].rules[] | select(.uid == "hermes-matrix-sync-stopped") | .data[0].model.expr | contains("service_name=\"hermes-errors\"")] | all' <<<"$mjson" >/dev/null ||
-          fail "the deaf-bot rule does not read the errors source"
-        jq -e '[.groups[].rules[] | select(.uid == "hermes-matrix-platform-down") | .data[0].model.expr | (contains("[5m]) >= 8") and contains("hermes_gateway_up"))] | all' <<<"$mjson" >/dev/null ||
-          fail "the channel-down rule lacks the host-awake guard or the gateway-up condition"
-        jq -e --argjson ok '${builtins.toJSON allowedFolders}' '[.groups[].folder] | all(. as $f | $ok | index($f))' <<<"$json" >/dev/null ||
-          fail "a folder is not one of the allowed ones"
-        jq -e '[.groups[].rules[] | select(.labels.severity | IN("critical","error","warning","info") | not)] | length == 0' <<<"$json" >/dev/null ||
+        ljson="$(yq -o=json -I=0 '.' "$loki")"
+        [ "$(jq -r '[.groups[].rules[].alert] | join(",")' <<<"$ljson")" = hermes-claude-login-lapsed ] || fail "unexpected Loki rule uids"
+        mjson="$(yq -o=json -I=0 '.' "$matrix_prom")"
+        [ "$(jq -r '[.groups[].rules[].alert] | join(",")' <<<"$mjson")" = hermes-matrix-platform-down ] || fail "unexpected Matrix metric rule uids"
+        mljson="$(yq -o=json -I=0 '.' "$matrix_loki")"
+        [ "$(jq -r '[.groups[].rules[].alert] | sort | join(",")' <<<"$mljson")" = hermes-matrix-init-incomplete,hermes-matrix-sync-stopped ] ||
+          fail "unexpected Matrix Loki rule uids"
+        all="$(jq -s '[.[].groups[].rules[]]' <<<"$json $ljson $mjson $mljson")"
+        jq -e 'all(.[]; .alert == .labels.rule_uid and (.alert | length) <= 40)' <<<"$all" >/dev/null || fail "alert name differs from rule_uid, or a uid is longer than 40"
+        jq -e 'all(.[]; .labels.severity | IN("critical","error","warning","info"))' <<<"$all" >/dev/null ||
           fail "a severity is outside critical/error/warning/info"
+        jq -e '[.groups[].rules[] | select(.alert == "hermes-matrix-sync-stopped") | .expr | contains("service_name=\"hermes-errors\"")] | all' <<<"$mljson" >/dev/null ||
+          fail "the deaf-bot rule does not read the errors source"
+        jq -e '[.groups[].rules[] | .expr | (contains("[5m]) >= 8") and contains("hermes_gateway_up"))] | all' <<<"$mjson" >/dev/null ||
+          fail "the channel-down rule lacks the host-awake guard or the gateway-up condition"
+        echo "--- the Grafana delete file removes exactly the native uids and holds no rule"
+        djson="$(yq -o=json -I=0 '.' "$delete")"
+        jq -e 'has("groups") | not' <<<"$djson" >/dev/null || fail "the Grafana file is not delete-only"
+        [ "$(jq -r '[.deleteRules[].uid] | sort | join(",")' <<<"$djson")" = "$(jq -r '[.[].alert] | sort | join(",")' <<<"$all")" ] ||
+          fail "delete uids differ from the native rules"
 
         echo "--- the metric names are Hermes's real gauges after the collector's OTLP translation"
         ${python} -I ${./hermes/alert_metrics_test.py} <<<"$json"
@@ -238,6 +243,9 @@ in
         d=${dashboardFile}
         fx=${dashboardFixtures}
         alerts=${alertsFile}
+        loki_alerts=${lokiAlertsFile}
+        matrix_alerts=${matrixAlertsFile}
+        matrix_loki_alerts=${matrixLokiAlertsFile}
         fail() { echo "FAIL: $*" >&2; exit 1; }
         subst() { sed 's/\$__range/1h/g; s/\$__interval/1m/g; s/\$__rate_interval/1m/g'; }
 
@@ -323,7 +331,7 @@ in
         echo "--- the alert list's filter matches every rule title"
         name="$(jq -r '.panels[] | select(.type == "alertlist") | .options.alertName | ascii_downcase' "$d")"
         [ -n "$name" ] || fail "the alert list has no name filter"
-        yq -o=json -I=0 '.' "$alerts" | jq -e --arg n "$name" '[.groups[].rules[].title | ascii_downcase | contains($n)] | all' >/dev/null ||
+        for f in "$alerts" "$loki_alerts" "$matrix_alerts" "$matrix_loki_alerts"; do yq -o=json -I=0 '.' "$f"; done | jq -s -e --arg n "$name" '[.[].groups[].rules[].annotations.title | ascii_downcase | contains($n)] | all' >/dev/null ||
           fail "a rule title does not contain the alert list's filter $name"
         jq -e --arg n "$name" '[.links[] | select(.url | contains("search=" + $n))] | length == 1' "$d" >/dev/null ||
           fail "want one link to the alert rules filtered by $name"

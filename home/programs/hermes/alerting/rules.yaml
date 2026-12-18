@@ -1,0 +1,69 @@
+# Hermes health rules (Prometheus rule file), registered by darwin/modules/hermes through
+# phillipgreenii.observability.prometheusRuleFiles.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/,
+# with the same rule_uid, severity, `for` and one-minute group interval. Each expr is the Grafana
+# query wrapped with its threshold: `(<query>) <op> <threshold>`. All rules had noDataState OK, so an
+# empty result stays quiet and no absence form is added (the gateway-up rule already reads a missing
+# gauge as a value through `absent(...) - 1`).
+#
+# METRIC NAMES. Hermes exports its gateway-health gauges over OTLP with dotted names
+# (`hermes.gateway.up`, `hermes.cron.scheduler.heartbeat_age_seconds`, `hermes.cron.jobs.overdue`;
+# agent/monitoring/gateway_health_export.py). The local collector's prometheusremotewrite exporter
+# runs with translation_strategy UnderscoreEscapingWithoutSuffixes (nix-support-apps,
+# darwin/services/otelcol/config.yaml.nix), the strategy every OTLP metric in these repos arrives
+# under: dots become underscores and NO unit suffix or `_total` is added. So the series are
+#   hermes.gateway.up                                 -> hermes_gateway_up
+#   hermes.cron.scheduler.heartbeat_age_seconds       -> hermes_cron_scheduler_heartbeat_age_seconds
+#   hermes.cron.jobs.overdue                          -> hermes_cron_jobs_overdue
+# Hermes declares no unit on these gauges.
+#
+# SLEEPING HOSTS: a sleeping host must never read as the service being down. Every rule is gated on
+# Prometheus's own self-scrape, `sum_over_time(up{job="prometheus"}[5m]) >= 8` (at least 8 of the 10
+# samples a 30s scrape leaves in 5m); Prometheus is suspended with the host, so asleep (or in a
+# DarkWake) the expression is empty and the rule is quiet. All three are sleep_class staleness.
+#
+# Runbooks: runbooks/ (runbook_id hermes/<name>). Tests: tests/. The Grafana delete entries for these
+# uids are in ../grafana/alerts-delete.yaml, registered by darwin/modules/hermes.
+groups:
+  - name: hermes
+    interval: 1m
+    rules:
+      - alert: hermes-gateway-down
+        expr: '((min(hermes_gateway_up) < 1 or absent(hermes_gateway_up) - 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) < 1'
+        for: 5m
+        labels:
+          rule_uid: hermes-gateway-down
+          severity: critical
+        annotations:
+          title: "Hermes gateway down"
+          summary: "The Hermes gateway reports itself down, or has stopped reporting, for over 5 minutes"
+          description: "hermes_gateway_up (OTLP gauge hermes.gateway.up) has been 0, or has gone missing while the host is awake, for over 5 minutes: the gateway process is down, wedged or cannot reach the local collector. Check the com.phillipg.hermes-gateway launchd job (launchctl list) and the last lines of the launchd log directory under hermes-launchd in the state directory, and read agent.log and errors.log under HERMES_HOME/logs. The agent restarts it on exit; a loop here means a startup failure."
+          runbook_id: hermes/gateway-down
+          sleep_class: staleness
+
+      - alert: hermes-cron-heartbeat-stale
+        expr: '(max(hermes_cron_scheduler_heartbeat_age_seconds) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 300'
+        for: 5m
+        labels:
+          rule_uid: hermes-cron-heartbeat-stale
+          severity: critical
+        annotations:
+          title: "Hermes cron scheduler heartbeat stale"
+          summary: "The Hermes cron scheduler has not ticked for over 5 minutes"
+          description: "hermes_cron_scheduler_heartbeat_age_seconds (OTLP gauge hermes.cron.scheduler.heartbeat_age_seconds) has been above 300 seconds for over 5 minutes while the gateway is reporting: the ticker thread is stuck or dead, so no scheduled job runs (the wake-gated checks included). The scheduler ticks about once a minute. Restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway, as the operator) and read errors.log under HERMES_HOME/logs."
+          runbook_id: hermes/cron-heartbeat-stale
+          sleep_class: staleness
+
+      - alert: hermes-cron-jobs-overdue
+        expr: '(max(hermes_cron_jobs_overdue) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) > 0'
+        for: 10m
+        labels:
+          rule_uid: hermes-cron-jobs-overdue
+          severity: warning
+        annotations:
+          title: "Hermes cron jobs overdue"
+          summary: "At least one Hermes cron job has been overdue for over 10 minutes"
+          description: "hermes_cron_jobs_overdue (OTLP gauge hermes.cron.jobs.overdue) has been above 0 for over 10 minutes while the gateway is reporting: an enabled job is past its next run time plus its grace period, so a scheduled check did not run. Run `hermes cron list` as the user Hermes runs as to see which job, and read errors.log under HERMES_HOME/logs."
+          runbook_id: hermes/cron-jobs-overdue
+          sleep_class: staleness

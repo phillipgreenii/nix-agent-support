@@ -43,17 +43,30 @@ in
         errorAlert.enable = false;
       }) hermes.observability.logSources;
 
-      # Health (hermes_gateway_up, the cron scheduler heartbeat, overdue jobs) and the lapsed
-      # Claude login; the metric names are the ones the OTLP translation produces, noted in the
-      # file. The group's folder is "Daemon Health".
+      # Health (hermes_gateway_up, the cron scheduler heartbeat, overdue jobs) are native
+      # Prometheus rules and the lapsed Claude login is a native Loki rule; the metric names are
+      # the ones the OTLP translation produces, noted in the files.
       #
-      # The Matrix channel's two failure alerts (the bot gone deaf, the channel down or missing)
-      # register only while the Hermes user enables the Matrix channel.
-      alertRuleFiles = [
-        ../../../home/programs/hermes/alerting/hermes-alerts.yaml
+      # The Matrix channel's alerts (the bot gone deaf, the channel down or missing, the first-run
+      # init incomplete) register only while the Hermes user enables the Matrix channel.
+      #
+      # Grafana keeps only the deleteRules file for the seven uids it provisioned before the port,
+      # registered always because a Grafana database may still hold them.
+      alertRuleFiles = [ ../../../home/programs/hermes/grafana/alerts-delete.yaml ];
+
+      prometheusRuleFiles = [
+        ../../../home/programs/hermes/alerting/rules.yaml
       ]
       ++ lib.optional (hermes.matrix.enable or false
-      ) ../../../home/programs/hermes/alerting/hermes-matrix-alerts.yaml;
+      ) ../../../home/programs/hermes/alerting/matrix-rules.yaml;
+
+      lokiRuleFiles = [
+        ../../../home/programs/hermes/alerting/loki-rules.yaml
+      ]
+      ++ lib.optional (hermes.matrix.enable or false
+      ) ../../../home/programs/hermes/alerting/matrix-loki-rules.yaml;
+
+      alertRunbookDirs.hermes = ../../../home/programs/hermes/alerting/runbooks;
 
       # The dashboard (gateway health, cron runs, tokens, tool calls, decisions, notifications,
       # errors). Its folder converges with other "Claude Agents" dashboards by title; never pin a

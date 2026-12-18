@@ -1,0 +1,27 @@
+# Grafana deleteRules for the Hermes alert rules, registered in alertRuleFiles by darwin/modules/hermes.
+#
+# The rules now live as native Prometheus and Loki rules (../alerting/rules.yaml, matrix-rules.yaml,
+# loki-rules.yaml and matrix-loki-rules.yaml), so Grafana must stop evaluating the old ones: Grafana's
+# file provisioner only adds and updates rules present in the provisioned YAML, so dropping a rule
+# from its file leaves the already-provisioned rule live (provenance=file) until a `deleteRules:`
+# entry names its uid, applied on a provisioning reload or restart. Keep the entries for as long as
+# any Grafana database may still hold the rules; they are harmless once the rules are gone. The
+# Matrix uids stay listed even while the Matrix channel is off, because a database may hold them from
+# an earlier apply. The verbatim Grafana originals are in alerting/grafana-baseline/hermes/ at the
+# repo root.
+apiVersion: 1
+deleteRules:
+  - orgId: 1
+    uid: hermes-gateway-down
+  - orgId: 1
+    uid: hermes-cron-heartbeat-stale
+  - orgId: 1
+    uid: hermes-cron-jobs-overdue
+  - orgId: 1
+    uid: hermes-claude-login-lapsed
+  - orgId: 1
+    uid: hermes-matrix-sync-stopped
+  - orgId: 1
+    uid: hermes-matrix-platform-down
+  - orgId: 1
+    uid: hermes-matrix-init-incomplete

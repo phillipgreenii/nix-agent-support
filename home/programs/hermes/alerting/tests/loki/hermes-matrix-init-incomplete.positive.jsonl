@@ -1,0 +1,2 @@
+{"incomplete":0,"line":"2026-12-10 09:00:00,100 INFO hermes-matrix-apply-init: RESULT incomplete=0 reasons=none inputs_hash=aaa at=2026-12-10T09:00:00Z"}
+{"incomplete":1,"line":"2026-12-12 09:00:00,100 INFO hermes-matrix-apply-init: RESULT incomplete=1 reasons=room-missing,token-invalid inputs_hash=bbb at=2026-12-12T09:00:00Z"}

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Behaviour check for the last-result rule hermes-matrix-init-incomplete.
 #
-#   check-init-incomplete-rule.sh <matrix-alerts.yaml> <last-result-fixtures-dir>
+#   check-init-incomplete-rule.sh <matrix-loki-rules.yaml> <last-result-fixtures-dir>
 #
 # logcli --stdin evaluates log queries only, not last_over_time, so this script splits the rule:
 #
 #   1. the expression must have the shape
-#        max(last_over_time(<selector> |= "<filter>" | regexp "...(?P<incomplete>...)..." | unwrap incomplete [<look-back>]))
+#        max(last_over_time(<selector> |= "<filter>" | regexp "...(?P<incomplete>...)..." | unwrap incomplete [<look-back>])) > 0
 #      and its look-back must be at least 7 days (the init runs only on a changed apply, so the
 #      result line can be days old);
 #   2. logcli runs the selector and line filter over each fixture log to pick the RESULT lines;
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
-  echo "usage: check-init-incomplete-rule.sh <matrix-alerts.yaml> <fixtures-dir>" >&2
+  echo "usage: check-init-incomplete-rule.sh <matrix-loki-rules.yaml> <fixtures-dir>" >&2
   exit 2
 fi
 alerts="$1"
@@ -33,12 +33,12 @@ fail() {
 }
 
 json="$(yq -o=json -I=0 '.' "$alerts")"
-expr="$(jq -r --arg u "$uid" '.groups[].rules[] | select(.uid == $u) | .data[0].model.expr' <<<"$json")"
-thr="$(jq -r --arg u "$uid" '.groups[].rules[] | select(.uid == $u) | .data[] | select(.refId == "C") | .model.conditions[0].evaluator.params[0]' <<<"$json")"
+expr="$(jq -r --arg u "$uid" '.groups[].rules[] | select(.alert == $u) | .expr' <<<"$json")"
 [ -n "$expr" ] && [ "$expr" != null ] || fail "rule $uid not found in $alerts"
 
-shape='^max\(last_over_time\((\{[^}]*\} \|= "[^"]*") \| regexp "[^"]*\(\?P<incomplete>[^"]*" \| unwrap incomplete \[([0-9]+)([smhd])\]\)\)$'
-[[ "$expr" =~ $shape ]] || fail "expression is not max(last_over_time(<selector> |= <filter> | regexp ... | unwrap incomplete [<window>])): $expr"
+shape='^max\(last_over_time\((\{[^}]*\} \|= "[^"]*") \| regexp "[^"]*\(\?P<incomplete>[^"]*" \| unwrap incomplete \[([0-9]+)([smhd])\]\)\) > ([0-9]+)$'
+[[ "$expr" =~ $shape ]] || fail "expression is not max(last_over_time(<selector> |= <filter> | regexp ... | unwrap incomplete [<window>])) > N: $expr"
+thr="${BASH_REMATCH[4]}"
 selector_filter="${BASH_REMATCH[1]}"
 win_n="${BASH_REMATCH[2]}"
 win_unit="${BASH_REMATCH[3]}"
@@ -51,7 +51,7 @@ esac
 lookback=$((win_n * mult))
 [ "$lookback" -ge $((7 * 86400)) ] || fail "look-back ${win_n}${win_unit} is shorter than 7 days"
 [ "$thr" = 0 ] || fail "threshold is $thr, not 0 (incomplete is 0 or 1)"
-jq -e --arg u "$uid" '.groups[].rules[] | select(.uid == $u) | .annotations.runbook_id == "hermes/matrix-init-incomplete"' <<<"$json" >/dev/null ||
+jq -e --arg u "$uid" '.groups[].rules[] | select(.alert == $u) | .annotations.runbook_id == "hermes/matrix-init-incomplete"' <<<"$json" >/dev/null ||
   fail "the rule does not carry runbook_id hermes/matrix-init-incomplete"
 
 ts_epoch() { date -d "$1" +%s; }

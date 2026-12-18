@@ -154,7 +154,14 @@
     "pg-router-reoffered-after-shutdown",
     "pg-router-supervisors-per-session",
     "pg-router-role-side-effect-failing",
-    "pg-router-claude-login-expired"
+    "pg-router-claude-login-expired",
+    "hermes-gateway-down",
+    "hermes-cron-heartbeat-stale",
+    "hermes-cron-jobs-overdue",
+    "hermes-claude-login-lapsed",
+    "hermes-matrix-sync-stopped",
+    "hermes-matrix-platform-down",
+    "hermes-matrix-init-incomplete"
   ],
   "new-rules": [
     "pg-ccrec-startup-stuck",

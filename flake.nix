@@ -966,6 +966,8 @@
       phillipgreenii.alertContract = {
         repo = "nix-agent-support";
         prometheusRuleFiles = [
+          ./home/programs/hermes/alerting/rules.yaml
+          ./home/programs/hermes/alerting/matrix-rules.yaml
           ./packages/beads-exporter/alerting/rules.yaml
           ./packages/pa-monitor/alerting/rules.yaml
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
@@ -980,6 +982,8 @@
           ./packages/pg-router/alerting/rules.yaml
         ];
         lokiRuleFiles = [
+          ./home/programs/hermes/alerting/loki-rules.yaml
+          ./home/programs/hermes/alerting/matrix-loki-rules.yaml
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
           ./packages/pg-connector/alerting/github/loki-rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
@@ -990,6 +994,7 @@
           ./packages/pg-router/alerting/loki-rules.yaml
         ];
         grafanaDeleteFiles = [
+          ./home/programs/hermes/grafana/alerts-delete.yaml
           ./packages/beads-exporter/grafana/alerting/alerts-delete.yaml
           ./packages/pa-monitor/grafana/alerting/alerts-delete.yaml
           ./packages/pg-claude-code-recorder/grafana/alerting/alerts-delete.yaml
@@ -1016,6 +1021,7 @@
         };
         runbookDirs.pg-connector = ./packages/pg-connector/alerting/runbooks;
         runbookDirs.pg-keep-awake = ./packages/pg-keep-awake/alerting/runbooks;
+        runbookDirs.hermes = ./home/programs/hermes/alerting/runbooks;
         runbookDirs.pg-origin-guard = ./packages/pg-origin-guard/alerting/runbooks;
         runbookDirs.pg-review = ./packages/pg-review/alerting/runbooks;
         runbookDirs.pg-task-focus = ./packages/pg-task-focus/alerting/runbooks;
@@ -1025,6 +1031,8 @@
         portRecord = ./alerting/port-record.json;
         baselineDir = ./alerting/grafana-baseline;
         logSourceNames = [
+          "hermes-errors"
+          "hermes-matrix-init-apply"
           "pg-claude-code-recorder"
           "pg-claude-control"
           "pg-connector-github"
@@ -1044,6 +1052,8 @@
         repo = "nix-agent-support";
         ruleRoots = [ ./packages ];
         prometheusRuleFiles = [
+          ./home/programs/hermes/alerting/rules.yaml
+          ./home/programs/hermes/alerting/matrix-rules.yaml
           ./packages/beads-exporter/alerting/rules.yaml
           ./packages/pa-monitor/alerting/rules.yaml
           ./packages/pg-claude-code-recorder/alerting/rules.yaml
@@ -1058,6 +1068,8 @@
           ./packages/pg-router/alerting/rules.yaml
         ];
         lokiRuleFiles = [
+          ./home/programs/hermes/alerting/loki-rules.yaml
+          ./home/programs/hermes/alerting/matrix-loki-rules.yaml
           ./packages/pg-claude-code-recorder/alerting/loki-rules.yaml
           ./packages/pg-connector/alerting/github/loki-rules.yaml
           ./packages/pg-connector/alerting/jira-daemon/loki-rules.yaml
@@ -1067,7 +1079,10 @@
           ./packages/pg-origin-guard/alerting/loki-rules.yaml
           ./packages/pg-router/alerting/loki-rules.yaml
         ];
-        testRoots = [ ./packages ];
+        testRoots = [
+          ./packages
+          ./home/programs/hermes/alerting/tests
+        ];
         # `*_age_seconds` ages that do not grow while the host sleeps (H2 does not read them as stamp ages).
         # pg_router_source_last_success_age_seconds is computed on pg-router's awake clock
         # (pg-router/internal/metrics/metrics.go:1992-1999). pg_router_listener_oldest_pending_age_seconds is

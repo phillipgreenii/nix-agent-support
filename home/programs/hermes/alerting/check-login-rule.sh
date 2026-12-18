@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Shows what the lapsed-login rule (hermes-claude-login-lapsed) matches and who wrote it.
 #
-#   check-login-rule.sh <alerts.yaml> <loki-fixtures-dir>
+#   check-login-rule.sh <loki-rules.yaml> <loki-fixtures-dir>
 #
-# The generic check-loki-rules.sh proves the rule fires on its positive fixture and stays quiet on
-# its negative one. This adds the two facts the rule's design rests on:
+# The shared log-rule harness of the alert contract check C8 proves the rule fires on its positive
+# fixture and stays quiet on its negative one. This adds the two facts the rule's design rests on:
 #
 #   1. the matched line is a line Hermes's OWN logger writes into errors.log while a model turn
 #      fails (the line starts with a log timestamp, level and Python logger name, and the logger
@@ -17,14 +17,14 @@
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
-  echo "usage: check-login-rule.sh <alerts.yaml> <loki-fixtures-dir>" >&2
+  echo "usage: check-login-rule.sh <loki-rules.yaml> <loki-fixtures-dir>" >&2
   exit 2
 fi
 alerts="$1"
 fixtures="$2"
 uid=hermes-claude-login-lapsed
 
-expr="$(yq -o=json -I=0 '.' "$alerts" | jq -r --arg u "$uid" '.groups[].rules[] | select(.uid == $u) | .data[0].model.expr')"
+expr="$(yq -o=json -I=0 '.' "$alerts" | jq -r --arg u "$uid" '.groups[].rules[] | select(.alert == $u) | .expr')"
 selector='{service_name="hermes-errors"}'
 case "$expr" in
 *"$selector"*) ;;
@@ -33,7 +33,7 @@ case "$expr" in
   exit 1
   ;;
 esac
-pipeline="$(printf '%s' "$expr" | sed -nE 's/^sum\(count_over_time\((.*) \[[0-9]+[smh]\]\)\)$/\1/p')"
+pipeline="$(printf '%s' "$expr" | sed -nE 's/^sum\(count_over_time\((.*) \[[0-9]+[smh]\]\)\) > 0$/\1/p')"
 [ -n "$pipeline" ] || {
   echo "FAIL: cannot cut the pipeline out of $expr" >&2
   exit 1

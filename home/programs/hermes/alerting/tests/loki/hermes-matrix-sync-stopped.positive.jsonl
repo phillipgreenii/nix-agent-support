@@ -1,0 +1,3 @@
+2026-12-04 09:58:12,401 INFO gateway.run: inbound message accepted (platform=api_server)
+2026-12-04 09:58:14,220 ERROR plugins.platforms.matrix.adapter: Matrix: permanent auth error, stopping sync: M_UNKNOWN_TOKEN: Unrecognised access token (HTTP 401)
+2026-12-04 10:02:40,118 ERROR plugins.platforms.matrix.adapter: Matrix: permanent auth error, stopping sync: M_FORBIDDEN: You have been banned from this server (HTTP 403)

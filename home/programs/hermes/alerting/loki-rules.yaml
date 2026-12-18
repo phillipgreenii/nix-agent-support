@@ -1,0 +1,34 @@
+# Hermes lapsed-login rule (Loki ruler rule file), registered by darwin/modules/hermes through
+# phillipgreenii.observability.lokiRuleFiles over the raw log source hermes-errors (Hermes's own
+# errors.log, shipped by the logSources entry of darwin/modules/hermes).
+#
+# Ported from the Grafana rule kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/
+# hermes-alerts.yaml, with the same rule_uid, severity, `for` and one-minute group interval. The
+# Grafana query reduced with `last` and a `gt 0` threshold; the native expression wraps the same
+# `sum(count_over_time(...))` with `> 0`.
+#
+# A lapsed Claude login. The DirectSDK plugin raises ClaudeCodeLoggedOut on every turn while the login
+# is out, so the MODEL CANNOT WRITE ANYTHING in that state: no decision record, no reply. The line this
+# rule reads is therefore written by Hermes's own logger (agent code, no model turn) into
+# HERMES_HOME/logs/errors.log when the provider call fails. The three alternatives are the exception's
+# class name, the plugin's logged-out hint and the pooled-login wording of the same terminal reason.
+# tests/loki holds a line of each shape. sleep_class event: a sleeping host writes no lines, so the
+# count falls to zero and resolves, which the class accepts; no awake gate applies to a log rule.
+# The Grafana rule had noDataState OK, so no absence form is added. Check:
+# check-login-rule.sh (who wrote the matched lines).
+groups:
+  - name: hermes-log-alerts
+    interval: 1m
+    rules:
+      - alert: hermes-claude-login-lapsed
+        expr: 'sum(count_over_time({service_name="hermes-errors"} |~ "ClaudeCodeLoggedOut|has no usable login in the environment Hermes runs it in|Claude login signed out" [10m])) > 0'
+        for: 2m
+        labels:
+          rule_uid: hermes-claude-login-lapsed
+          severity: critical
+        annotations:
+          title: "Hermes Claude login lapsed"
+          summary: "Hermes cannot reach its model: the Claude login it runs under has lapsed"
+          description: 'Hermes logged ClaudeCodeLoggedOut (the Claude Code login has no usable credentials) in its errors.log in the last 10 minutes, sustained for 2 minutes. Every Hermes turn fails while this lasts, so Hermes cannot tell the operator itself and no decision record is written. Run `claude auth login` as the user Hermes runs as (with the same CLAUDE_CONFIG_DIR the gateway agent is configured with), then confirm with a message to Hermes. Inspect with {service_name="hermes-errors"} |~ "ClaudeCodeLoggedOut".'
+          runbook_id: hermes/claude-login-lapsed
+          sleep_class: event

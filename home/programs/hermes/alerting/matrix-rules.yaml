@@ -1,0 +1,32 @@
+# Hermes Matrix channel rule (Prometheus rule file), registered by darwin/modules/hermes through
+# phillipgreenii.observability.prometheusRuleFiles ONLY while the home-manager user has
+# phillipgreenii.programs.hermes.matrix.enable set. It lives in its own file so a machine without the
+# Matrix channel never carries it. The two Matrix log rules are in matrix-loki-rules.yaml.
+#
+# Ported from the Grafana rule kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/
+# hermes-matrix-alerts.yaml, with the same rule_uid, severity, `for` and one-minute group interval.
+#
+# hermes-matrix-platform-down. The channel is DOWN or MISSING: a startup auth failure, or a missing
+# token file so the gateway started without Matrix. hermes.platform.up is exported per platform with
+# the label hermes.platform (agent/monitoring/gateway_health.py), which the OTLP translation (see
+# rules.yaml) turns into hermes_platform_up{hermes_platform=...}. The series is absent when the
+# platform never registered. The gateway-up condition keeps this rule quiet while the whole gateway is
+# down (hermes-gateway-down owns that), and the same host-awake gate as hermes-gateway-down keeps a
+# sleeping host quiet (sleep_class staleness). The Grafana rule had noDataState OK, so no absence form
+# is added beyond the `absent(...) - 1` the query already carries.
+groups:
+  - name: hermes-matrix
+    interval: 1m
+    rules:
+      - alert: hermes-matrix-platform-down
+        expr: '((min(hermes_platform_up{hermes_platform="matrix"}) < 1 or absent(hermes_platform_up{hermes_platform="matrix"}) - 1) and on() (max(hermes_gateway_up) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) < 1'
+        for: 10m
+        labels:
+          rule_uid: hermes-matrix-platform-down
+          severity: warning
+        annotations:
+          title: "Hermes Matrix channel down"
+          summary: "The Hermes Matrix channel is down or missing for over 10 minutes while the gateway is up"
+          description: 'hermes_platform_up{hermes_platform="matrix"} (OTLP gauge hermes.platform.up) has been 0, or has gone missing while the gateway reports up and the host is awake, for over 10 minutes: the Matrix adapter failed to connect at startup (an auth failure) or never started (a missing token file or room, so the gateway came up without Matrix). Run `hermes-matrix-init --status` as the operator to see which of the token, device and room is wrong, fix it with `hermes-matrix-init`, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway) and read errors.log and agent.log under HERMES_HOME/logs.'
+          runbook_id: hermes/matrix-platform-down
+          sleep_class: staleness

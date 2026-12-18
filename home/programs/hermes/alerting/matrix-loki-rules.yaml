@@ -1,0 +1,62 @@
+# Hermes Matrix channel log rules (Loki ruler rule file), registered by darwin/modules/hermes through
+# phillipgreenii.observability.lokiRuleFiles ONLY while the home-manager user has
+# phillipgreenii.programs.hermes.matrix.enable set. The Matrix metric rule is in matrix-rules.yaml.
+#
+# Ported from the Grafana rules kept verbatim in ../../../../alerting/grafana-baseline/hermes/rules/
+# hermes-matrix-alerts.yaml, with the same rule_uid, severity, `for` and one-minute group interval.
+# Both Grafana rules had noDataState OK, so no absence form is added.
+#
+# hermes-matrix-sync-stopped. The bot goes DEAF: the Matrix adapter's sync loop
+# (plugins/platforms/matrix/adapter.py, _sync_loop) catches a permanent auth error (a rejected or
+# revoked access token: M_UNKNOWN_TOKEN, M_FORBIDDEN) and RETURNS, so nothing is ever read again, yet
+# the platform still reports up. The one signal is the line the adapter logs once as it stops,
+# `Matrix: permanent auth error, stopping sync: <exception>`, at ERROR level, so Hermes's logger
+# writes it to errors.log (the raw log source hermes-errors). Operator ruling: a log alert, no patch
+# "until we see a true problem". The line is written once and the loop never restarts by itself, so
+# the window is long (1h) and the alert stays up for that hour; fix the token and restart the
+# gateway. sleep_class event; no host-awake gate (a sleeping host writes no lines).
+#
+# hermes-matrix-init-incomplete (last-result semantics). The apply-triggered init
+# (hermes-matrix-apply-init) logs exactly one RESULT line per acting run to matrix-init-apply.log (raw
+# log source hermes-matrix-init-apply) and runs only on an apply that changed its inputs, so there is
+# no heartbeat. The rule reads the most recent RESULT line over a 7 day look-back (last_over_time of
+# its unwrapped incomplete value): incomplete=1 keeps firing until a later run logs incomplete=0,
+# however old the line; no result line at all means no data, which is quiet. sleep_class persistent:
+# the 7 day window is the bridge. The uid must also be registered with pg-router-probe in the
+# deployment repository to become a bead.
+#
+# TESTS. The shared log-rule harness (check C8) cannot run last_over_time, so for the unwrap shape it
+# runs the rule's pipeline over tests/loki/<uid>.{positive,negative}.jsonl and reads the unwrapped
+# field of each selected line as JSON. Those two fixtures are therefore JSON lines that also carry the
+# RESULT text the pipeline filters on. The last-result semantics proper (the LAST result line decides,
+# a result older than a day still counts, no result line is quiet) are checked by
+# check-init-incomplete-rule.sh over tests/last-result/.
+groups:
+  - name: hermes-matrix-log-alerts
+    interval: 1m
+    rules:
+      - alert: hermes-matrix-sync-stopped
+        expr: 'sum(count_over_time({service_name="hermes-errors"} |= "Matrix: permanent auth error, stopping sync" [1h])) > 0'
+        for: 2m
+        labels:
+          rule_uid: hermes-matrix-sync-stopped
+          severity: critical
+        annotations:
+          title: "Hermes Matrix bot stopped listening"
+          summary: "Hermes's Matrix adapter hit a permanent auth error and stopped syncing: the bot is deaf"
+          description: 'Hermes logged "Matrix: permanent auth error, stopping sync" in its errors.log in the last hour. The adapter''s sync loop has ended, so Hermes reads no Matrix message until the gateway restarts, while the platform may still report up. The bot''s access token was rejected: run `hermes-matrix-init` as the operator to mint a fresh token, then restart the gateway (launchctl kickstart -k gui/$UID/com.phillipg.hermes-gateway). Inspect with {service_name="hermes-errors"} |= "Matrix: permanent auth error".'
+          runbook_id: hermes/matrix-sync-stopped
+          sleep_class: event
+
+      - alert: hermes-matrix-init-incomplete
+        expr: 'max(last_over_time({service_name="hermes-matrix-init-apply"} |= "RESULT incomplete=" | regexp "incomplete=(?P<incomplete>[01]) " | unwrap incomplete [7d])) > 0'
+        for: 0s
+        labels:
+          rule_uid: hermes-matrix-init-incomplete
+          severity: warning
+        annotations:
+          title: "Hermes Matrix first-run init incomplete"
+          summary: "The last apply-triggered Matrix/Hermes init run finished incomplete"
+          description: "The most recent RESULT line of the apply-triggered init (matrix-init-apply.log, service hermes-matrix-init-apply) says incomplete=1, so a Matrix account, the bot token, the room or a membership is missing, or Conduit was not answering when the apply ran. The init runs only on an apply that changed its inputs, so there is no periodic line: this rule reads the LAST result over 7 days and keeps firing until a later run logs incomplete=0. Run `hermes-matrix-init --check` as the operator to see why (exit 3 lists each reason, exit 4 means the homeserver is not answering), repair with `hermes-matrix-init`, then run `pn workspace apply` so a later run logs incomplete=0."
+          runbook_id: hermes/matrix-init-incomplete
+          sleep_class: persistent

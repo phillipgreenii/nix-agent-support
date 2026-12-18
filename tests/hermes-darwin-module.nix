@@ -88,6 +88,18 @@ let
                 type = lib.types.listOf lib.types.path;
                 default = [ ];
               };
+              prometheusRuleFiles = lib.mkOption {
+                type = lib.types.listOf lib.types.path;
+                default = [ ];
+              };
+              lokiRuleFiles = lib.mkOption {
+                type = lib.types.listOf lib.types.path;
+                default = [ ];
+              };
+              alertRunbookDirs = lib.mkOption {
+                type = lib.types.attrsOf lib.types.path;
+                default = { };
+              };
               dashboardProviders = lib.mkOption {
                 type = lib.types.attrsOf (lib.types.submodule dashboardProviderSubmodule);
                 default = { };
@@ -150,10 +162,14 @@ let
 
   obsOf = c: c.phillipgreenii.observability;
   hm = (hermesUser { }).phillipgreenii.programs.hermes;
-  ruleFile = ../home/programs/hermes/alerting/hermes-alerts.yaml;
-  matrixRuleFile = ../home/programs/hermes/alerting/hermes-matrix-alerts.yaml;
+  deleteFile = ../home/programs/hermes/grafana/alerts-delete.yaml;
+  ruleFile = ../home/programs/hermes/alerting/rules.yaml;
+  matrixRuleFile = ../home/programs/hermes/alerting/matrix-rules.yaml;
+  lokiRuleFile = ../home/programs/hermes/alerting/loki-rules.yaml;
+  matrixLokiRuleFile = ../home/programs/hermes/alerting/matrix-loki-rules.yaml;
+  runbookDir = ../home/programs/hermes/alerting/runbooks;
   dashboardFile = ../home/programs/hermes/grafana/hermes.json;
-  ruleFileText = builtins.readFile ruleFile;
+  ruleFileText = builtins.readFile lokiRuleFile + builtins.readFile matrixLokiRuleFile;
   obsData = import ../home/programs/hermes/observability.nix { inherit lib; };
 
   cases = {
@@ -166,15 +182,29 @@ let
         "hermes-tool-calls"
         "hermes-usage"
       ];
-    alertRuleFileRegistered = (obsOf enabled).alertRuleFiles == [ ruleFile ];
-    # the Matrix alert rules (bot deaf, channel down) register only while matrix.enable is set
+    # Grafana keeps only the delete-only file; the rules are native Prometheus and Loki files
+    alertRuleFileRegistered =
+      (obsOf enabled).alertRuleFiles == [ deleteFile ]
+      && (obsOf enabled).prometheusRuleFiles == [ ruleFile ]
+      && (obsOf enabled).lokiRuleFiles == [ lokiRuleFile ]
+      && (obsOf enabled).alertRunbookDirs == { hermes = runbookDir; };
+    # the Matrix alert rules (bot deaf, channel down, init incomplete) register only while
+    # matrix.enable is set
     matrixAlertRulesRegisteredWhenMatrixEnabled =
-      (obsOf matrixOn).alertRuleFiles == [
-        ruleFile
-        matrixRuleFile
-      ];
+      (obsOf matrixOn).alertRuleFiles == [ deleteFile ]
+      &&
+        (obsOf matrixOn).prometheusRuleFiles == [
+          ruleFile
+          matrixRuleFile
+        ]
+      &&
+        (obsOf matrixOn).lokiRuleFiles == [
+          lokiRuleFile
+          matrixLokiRuleFile
+        ];
     matrixAlertRulesAbsentWhenMatrixDisabled =
-      !(builtins.elem matrixRuleFile (obsOf enabled).alertRuleFiles);
+      !(builtins.elem matrixRuleFile (obsOf enabled).prometheusRuleFiles)
+      && !(builtins.elem matrixLokiRuleFile (obsOf enabled).lokiRuleFiles);
     dashboardRegistered =
       (obsOf enabled).dashboardProviders == {
         hermes = {
@@ -185,6 +215,9 @@ let
     inertWithoutObservability =
       (obsOf obsOff).logSources == { }
       && (obsOf obsOff).alertRuleFiles == [ ]
+      && (obsOf obsOff).prometheusRuleFiles == [ ]
+      && (obsOf obsOff).lokiRuleFiles == [ ]
+      && (obsOf obsOff).alertRunbookDirs == { }
       && (obsOf obsOff).dashboardProviders == { };
     inertWithoutAHermesUser =
       (obsOf noUser).logSources == { }

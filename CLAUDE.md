@@ -448,9 +448,13 @@ export, the gateway-health export and a `post_tool_call` hook (`hermes-tool-call
 and `hermes-usage-export` are on the user's PATH. All three write JSONL under `logDir/<source>/`, and
 `darwin/modules/hermes` (which follows the HM flag like the pg-task-focus module) registers the same
 paths as log sources, plus Hermes's own `errors.log` and `agent.log` raw (`hermes-errors`, and
-`hermes-agent` at the exact file, never a glob, because Hermes rotates it), the rule file
-`home/programs/hermes/alerting/hermes-alerts.yaml` (series named as the collector's
-UnderscoreEscapingWithoutSuffixes translation spells them) and the dashboard
+`hermes-agent` at the exact file, never a glob, because Hermes rotates it), the native alert rules
+(`home/programs/hermes/alerting/rules.yaml` and `loki-rules.yaml`, plus `matrix-rules.yaml` and
+`matrix-loki-rules.yaml` while `matrix.enable` is set; series named as the collector's
+UnderscoreEscapingWithoutSuffixes translation spells them; runbooks in `alerting/runbooks`, key
+`hermes`; promtool cases and Loki fixtures in `alerting/tests`; the verbatim Grafana originals in
+`alerting/grafana-baseline/hermes/`; `grafana/alerts-delete.yaml` is the always-registered
+`deleteRules` file; checks `alert-contract-c1` to `-c8` and `alert-host-sleep`) and the dashboard
 `home/programs/hermes/grafana/hermes.json` (provider `hermes`, folder "Claude Agents"). Because both raw logs
 leave the process, the managed scope pins `security.redact_secrets` and the managed `.env` pins
 `HERMES_REDACT_SECRETS`. A new rule uid must also be classified in the deployment's probe registration.
