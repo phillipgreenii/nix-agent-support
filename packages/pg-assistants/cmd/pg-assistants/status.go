@@ -31,7 +31,7 @@ be stopped" for each session nothing supervises.
 
   STATE    what the session is doing: running, stopping (nudged, interrupted,
            killed, exit asked, or a message owed), starting, stopped with its
-           next start, held (account usage, crash, no directory), disabled,
+           next start, held (account usage, crash, no directory, orphan in directory), disabled,
            not supervised, orphan, or "no update 4m" for a row whose
            supervision loop has been silent for longer than its supervision
            interval + grace.kill + 60s
@@ -469,6 +469,8 @@ func (v view) waitPhrase(a supervisor.AssistantStatus) string {
 		return heldUntil(until, today, "crash")
 	case "missing_cwd":
 		return "held (no directory)"
+	case "orphan_cwd":
+		return "held (orphan in directory)"
 	}
 	return "held (" + a.WaitReason + ")"
 }
@@ -613,6 +615,8 @@ func (v view) stateNote(a supervisor.AssistantStatus) string {
 		return s
 	case "missing_cwd":
 		return "held: working directory missing"
+	case "orphan_cwd":
+		return "held: an orphan session still runs in the working directory, until " + clock(a.WaitUntil, v.at, v.loc)
 	}
 	s := lastExitClause(a.LastExit, v.loc)
 	if s == "" {

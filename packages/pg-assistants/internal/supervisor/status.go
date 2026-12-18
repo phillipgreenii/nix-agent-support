@@ -47,7 +47,7 @@ type AssistantStatus struct {
 	Rung            string    `json:"rung,omitempty"`   // nudge | interrupt | kill | force-kill
 	Reason          string    `json:"reason,omitempty"`
 	WaitUntil       time.Time `json:"wait_until,omitzero"`
-	WaitReason      string    `json:"wait_reason,omitempty"` // scheduled | backoff | block_hold | missing_cwd; scheduled: WaitUntil is the next start
+	WaitReason      string    `json:"wait_reason,omitempty"` // scheduled | backoff | block_hold | missing_cwd | orphan_cwd; scheduled: WaitUntil is the next start, orphan_cwd: WaitUntil is when the hold ends
 	Hint            string    `json:"hint,omitempty"`
 	LastError       string    `json:"last_error,omitempty"`
 	ConfigError     string    `json:"config_error,omitempty"`

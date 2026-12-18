@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -27,6 +28,7 @@ type Tmux interface {
 	NewSession(ctx context.Context, name, cwd string, env, argv []string) error
 	State(ctx context.Context, name string) (tmux.SessionState, error)
 	PanePID(ctx context.Context, name string) (int, error)
+	PaneCurrentPath(ctx context.Context, name string) (string, error)
 	Dead(ctx context.Context, name string, tailLines int) (tmux.DeadInfo, error) // the daemon reads 40 lines
 	List(ctx context.Context) ([]string, error)
 	Kill(ctx context.Context, name string) error
@@ -157,6 +159,7 @@ const (
 	waitBackoff    = "backoff"
 	waitBlockHold  = "block_hold"
 	waitMissingCwd = "missing_cwd"
+	waitOrphanCwd  = "orphan_cwd" // an orphan session's pane shares the assistant's directory; WaitUntil is the bound of the hold
 )
 
 // The daemon's own events. The ladder actions log under their
@@ -174,6 +177,8 @@ const (
 	evActionFailed      = "action_failed"
 	evConfigProblem     = "config_problem"
 	evOrphan            = "orphan"
+	evOrphanCwdHold     = "orphan_cwd_hold"
+	evOrphanCwdExpired  = "orphan_cwd_hold_expired"
 	evLoopPanic         = "loop_panic"
 	evStatusWriteFailed = "status_write_failed"
 	evHintRaised        = "hint_raised"
@@ -715,8 +720,15 @@ type assistantLoop struct {
 	lastError string // the latest failure; cleared by a usage answer
 	reason    string // the latest non-empty ladder reason; cleared by a new session
 	cwdErr    string // the cwd error last logged, so it is logged once until it changes
-	ladderErr string // the ladder file error last logged (ladder_state_write_failed), until a write or removal succeeds
-	lastTick  time.Time
+	// The orphan-cwd hold: orphanSince is the first pass that saw an orphan
+	// pane in this assistant's directory (zero when none does), holdEnded that
+	// the bound passed and the start went ahead, orphanErr the failed cwd read
+	// last logged.
+	orphanSince time.Time
+	holdEnded   bool
+	orphanErr   string
+	ladderErr   string // the ladder file error last logged (ladder_state_write_failed), until a write or removal succeeds
+	lastTick    time.Time
 
 	// Start ticks are the grid startGrid + n * a.Tick, startGrid being the
 	// first pass. A due one is consumed on every pass (nextStart moves to the
@@ -1625,7 +1637,91 @@ func (l *assistantLoop) notRunning(ctx context.Context, now time.Time, startDue 
 		l.wait = waitMissingCwd
 		return
 	}
+	if held, until := l.orphanHold(ctx, now); held {
+		l.wait, l.waitUntil = waitOrphanCwd, until
+		return
+	}
 	l.start(ctx, now)
+	if l.sess != nil {
+		l.orphanSince, l.holdEnded = time.Time{}, false
+	}
+}
+
+// orphanHold reports whether a start is held because an orphan session's pane
+// runs in this assistant's directory (a renamed assistant's old session, which
+// the orphan loop is still stopping), and until when. The hold is bounded by
+// the orphan's disabled ladder: grace.interrupt + grace.kill + one supervision
+// interval from the first pass that saw the shared directory; after that the
+// start goes ahead, once warned. A failed read of the sessions or their
+// directories holds nothing and is logged once until its message changes.
+func (l *assistantLoop) orphanHold(ctx context.Context, now time.Time) (held bool, until time.Time) {
+	names, err := l.orphansInCwd(ctx)
+	if err != nil {
+		if msg := err.Error(); msg != l.orphanErr && !ending(ctx) {
+			l.orphanErr = msg
+			l.s.event(ctx, slog.LevelWarn, evActionFailed, "assistant", l.a.ID, "action", "orphan_cwd", "error", msg)
+		}
+		return false, time.Time{}
+	}
+	l.orphanErr = ""
+	if len(names) == 0 {
+		l.orphanSince, l.holdEnded = time.Time{}, false
+		return false, time.Time{}
+	}
+	if l.orphanSince.IsZero() {
+		l.orphanSince = now
+		l.s.event(ctx, slog.LevelInfo, evOrphanCwdHold, "assistant", l.a.ID, "orphan", names[0], "cwd", l.a.Cwd)
+	}
+	until = l.orphanSince.Add(l.s.cfg.Grace.Interrupt + l.s.cfg.Grace.Kill + l.interval)
+	if now.Before(until) {
+		return true, until
+	}
+	if !l.holdEnded {
+		l.holdEnded = true
+		l.s.event(ctx, slog.LevelWarn, evOrphanCwdExpired, "assistant", l.a.ID, "orphan", names[0], "cwd", l.a.Cwd)
+	}
+	return false, time.Time{}
+}
+
+// orphansInCwd lists the orphan sessions whose pane directory is this
+// assistant's, after path cleaning and symlink resolution.
+func (l *assistantLoop) orphansInCwd(ctx context.Context) ([]string, error) {
+	s := l.s
+	var names []string
+	if err := bounded(ctx, tmuxTimeout, func(ctx context.Context) (err error) {
+		names, err = s.d.Tmux.List(ctx)
+		return err
+	}); err != nil {
+		return nil, fmt.Errorf("list sessions: %w", err)
+	}
+	want := resolvePath(l.a.Cwd)
+	var found []string
+	for _, name := range names {
+		if s.valid[name] {
+			continue
+		}
+		var path string
+		if err := bounded(ctx, tmuxTimeout, func(ctx context.Context) (err error) {
+			path, err = s.d.Tmux.PaneCurrentPath(ctx, name)
+			return err
+		}); err != nil {
+			return nil, fmt.Errorf("pane path of %s: %w", name, err)
+		}
+		if path != "" && resolvePath(path) == want {
+			found = append(found, name)
+		}
+	}
+	return found, nil
+}
+
+// resolvePath is p cleaned and with symlinks resolved, or only cleaned when
+// it cannot be resolved.
+func resolvePath(p string) string {
+	p = filepath.Clean(p)
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return p
 }
 
 // cwdExists checks the assistant's directory before a start: tmux would

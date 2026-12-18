@@ -60,6 +60,7 @@ type call struct {
 
 type fakeSession struct {
 	pid  int
+	cwd  string
 	dead bool
 	info tmux.DeadInfo
 }
@@ -91,7 +92,9 @@ type world struct {
 	sessionID func(name string, n int) string
 	// panePID, when set, answers PanePID instead of the session's pid (an
 	// error makes the pane pid unreadable); the session must still exist.
-	panePID   func(name string) (int, error)
+	panePID func(name string) (int, error)
+	// paneCwd, when set, answers PaneCurrentPath instead of the session's cwd.
+	paneCwd   func(name string) (string, error)
 	submit    func(name, text string) error
 	interrupt func(name string) error
 	// stop replaces the default (the pane dies with status 0 and Stop returns nil).
@@ -149,6 +152,13 @@ func (w *world) addSession(name string) int {
 	w.sessions[name] = &fakeSession{pid: pid}
 	w.pidName[pid] = name
 	return pid
+}
+
+// setCwd sets the directory the session's pane reports.
+func (w *world) setCwd(name, cwd string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.sessions[name].cwd = cwd
 }
 
 // die turns the session's pane into a dead pane.
@@ -235,6 +245,7 @@ func (f fakeTmux) NewSession(ctx context.Context, name, cwd string, env, argv []
 		return f.w.newSession(name)
 	}
 	f.w.addSession(name)
+	f.w.setCwd(name, cwd)
 	return nil
 }
 
@@ -260,6 +271,18 @@ func (f fakeTmux) PanePID(ctx context.Context, name string) (int, error) {
 		return f.w.panePID(name)
 	}
 	return s.pid, nil
+}
+
+func (f fakeTmux) PaneCurrentPath(ctx context.Context, name string) (string, error) {
+	f.w.recordCtx(ctx, call{op: "pane-path", name: name})
+	s, ok := f.w.session(name)
+	if !ok {
+		return "", errNoSession
+	}
+	if f.w.paneCwd != nil {
+		return f.w.paneCwd(name)
+	}
+	return s.cwd, nil
 }
 
 func (f fakeTmux) Dead(ctx context.Context, name string, tailLines int) (tmux.DeadInfo, error) {

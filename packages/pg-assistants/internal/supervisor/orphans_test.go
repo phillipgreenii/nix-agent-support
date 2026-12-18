@@ -1,6 +1,8 @@
 package supervisor
 
 import (
+	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -146,6 +148,116 @@ func TestLoopsAreNamed(t *testing.T) {
 		}
 		if n != 1 {
 			t.Errorf("orphan:example-gone started %d times, want once", n)
+		}
+	})
+}
+
+// holdBound is the orphan-cwd hold with the default config: grace.interrupt
+// 5m + grace.kill 2m + one supervision interval (1m).
+const holdBound = 8 * time.Minute
+
+// An orphan pane in the assistant's directory holds the start, reported as
+// orphan_cwd until the bound, and the start follows the first pass after the
+// orphan is gone.
+func TestOrphanInCwdHoldsStartUntilGone(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		const orphan = "example-gone"
+		h.w.addSession(orphan)
+		h.w.setCwd(orphan, h.a(exampleA).Cwd)
+		h.start()
+		defer h.stop()
+
+		h.until(2 * time.Minute)
+		st := h.statusOf(exampleA)
+		if st.WaitReason != "orphan_cwd" || st.Running || !st.WaitUntil.Equal(h.t0.Add(holdBound)) {
+			t.Errorf("status wait %q until %v running %v, want orphan_cwd until %v, not running", st.WaitReason, st.WaitUntil, st.Running, h.t0.Add(holdBound))
+		}
+		if n := len(h.w.times("new-session", exampleA)); n != 0 {
+			t.Errorf("new-session while the orphan shares the cwd = %d, want none", n)
+		}
+		ev := h.eventsNamed("orphan_cwd_hold")
+		if len(ev) != 1 || ev[0]["level"] != "info" || ev[0]["orphan"] != orphan {
+			t.Errorf("hold events = %v, want one info event naming %s", ev, orphan)
+		}
+
+		h.until(2*time.Minute + 30*time.Second)
+		h.w.remove(orphan)
+		h.until(4 * time.Minute)
+		wantTimes(t, "new-session", h.w.times("new-session", exampleA), []time.Duration{3 * time.Minute})
+		if got := h.eventsNamed("orphan_cwd_hold_expired"); len(got) != 0 {
+			t.Errorf("expired events = %v, want none", got)
+		}
+		if st := h.statusOf(exampleA); !st.Running || st.WaitReason == "orphan_cwd" {
+			t.Errorf("status after the orphan is gone = running %v wait %q, want running", st.Running, st.WaitReason)
+		}
+	})
+}
+
+// An orphan that outlives the bound no longer holds the start, which goes ahead
+// with one warning.
+func TestOrphanInCwdHoldEndsAtTheBound(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		const orphan = "example-gone"
+		h.w.addSession(orphan)
+		h.w.setCwd(orphan, h.a(exampleA).Cwd)
+		h.w.kill = func(string) error { return errors.New("kill refused") } // the orphan never goes
+		h.start()
+		defer h.stop()
+
+		h.until(holdBound + 3*time.Minute)
+		wantTimes(t, "new-session", h.w.times("new-session", exampleA), []time.Duration{holdBound})
+		ev := h.eventsNamed("orphan_cwd_hold_expired")
+		if len(ev) != 1 || ev[0]["level"] != "warn" || ev[0]["orphan"] != orphan {
+			t.Errorf("expired events = %v, want one warn event naming %s", ev, orphan)
+		}
+		if n := len(h.eventsNamed("orphan_cwd_hold")); n != 1 {
+			t.Errorf("hold events = %d, want 1", n)
+		}
+	})
+}
+
+// An orphan in another directory holds nothing.
+func TestOrphanInOtherCwdDoesNotHold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		const orphan = "example-gone"
+		h.w.addSession(orphan)
+		h.w.setCwd(orphan, filepath.Join(h.root, "elsewhere"))
+		h.start()
+		defer h.stop()
+		h.until(time.Minute)
+		wantTimes(t, "new-session", h.w.times("new-session", exampleA), []time.Duration{0})
+		if got := h.eventsNamed("orphan_cwd_hold"); len(got) != 0 {
+			t.Errorf("hold events = %v, want none", got)
+		}
+	})
+}
+
+// A failed read of the orphan's directory holds nothing and is logged once.
+func TestOrphanCwdReadFailureDoesNotHold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, exampleA)
+		const orphan = "example-gone"
+		h.w.addSession(orphan)
+		h.w.setCwd(orphan, h.a(exampleA).Cwd)
+		h.w.paneCwd = func(string) (string, error) { return "", errors.New("tmux: boom") }
+		h.start()
+		defer h.stop()
+		h.until(time.Minute)
+		wantTimes(t, "new-session", h.w.times("new-session", exampleA), []time.Duration{0})
+		n := 0
+		for _, e := range h.eventsNamed("action_failed") {
+			if e["action"] == "orphan_cwd" {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("orphan_cwd failures logged = %d, want 1", n)
+		}
+		if got := h.eventsNamed("orphan_cwd_hold"); len(got) != 0 {
+			t.Errorf("hold events = %v, want none", got)
 		}
 	})
 }

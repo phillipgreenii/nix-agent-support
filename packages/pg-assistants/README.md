@@ -72,13 +72,16 @@ every figure is at most about a minute old. The table is `ID STATE CONTEXT READ 
 | `held until 20:00 (usage)`    | no session; an account usage block holds starts (`held until Dec 13 20:00`)               |
 | `held until 14:09 (crash)`    | no session; crash backoff                                                                 |
 | `held (no directory)`         | no session; the working directory is missing                                              |
+| `held (orphan in directory)`  | no session; an orphan session still runs in the working directory                         |
 | `disabled`                    | `enabled = false` and no session (`disabled, stopping` while the session still runs)      |
 | `not supervised`              | the entry has a config error (`not supervised, session up` while its session runs)        |
 | `orphan, will be stopped`     | a session on the tmux server that no valid config entry supervises                        |
 | `no update 4m`                | the row's supervision loop has been silent past its bound; the last state is in `NOTE`    |
 
 The status file's `wait_reason` is one of `scheduled` (`wait_until` is the next start), `backoff`,
-`block_hold` or `missing_cwd`. A row is silent past the bound `B` = its supervision interval +
+`block_hold`, `missing_cwd` or `orphan_cwd` (an orphan session's pane runs in the assistant's directory,
+as after a rename; the start is held until the orphan is gone or `grace.interrupt` + `grace.kill` + one
+supervision interval have passed, `wait_until` being that bound). A row is silent past the bound `B` = its supervision interval +
 `grace.kill` + 60s (240s at the defaults). When the heartbeat is more than 2 minutes old (exactly 2
 minutes is not), the `STATE` column is headed `LAST SEEN`, the header line says when the file was
 last written, every age is relative to that write, and `status` warns on stderr, naming
@@ -279,6 +282,7 @@ The daemon writes one JSON line per event to `<state dir>/events.jsonl`, shaped
 | `usage_failed`, `window_mismatch`                                                                            | `usage` failed; the engine's context window differs from the configured one                                                     |
 | `config_problem`                                                                                             | a global field failed validation and fell back to its default                                                                   |
 | `orphan`                                                                                                     | a session no valid config entry supervises was found                                                                            |
+| `orphan_cwd_hold`, `orphan_cwd_hold_expired`                                                                 | a start was held because an orphan's pane shares the assistant's directory; the hold's bound passed and the start went ahead    |
 | `loop_panic`                                                                                                 | a loop panicked (with the stack); it restarts after the crash backoff                                                           |
 | `status_write_failed`                                                                                        | the status file could not be written                                                                                            |
 | `shutdown_signal`, `shutdown_phase`, `shutdown_complete`, `shutdown_overrun`, `loop_started`, `loop_stopped` | `x/lifecycle`'s loop and shutdown events                                                                                        |
