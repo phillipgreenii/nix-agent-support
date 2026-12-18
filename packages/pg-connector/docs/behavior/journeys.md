@@ -103,6 +103,7 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
   followed issue that stops being observed raised as an alert, so the role that acts on changes is
   not flooded and not left blind. _(→ `USECASE-ISSUE-CHANGE-EMISSION`; `INV-ICD-1`, `INV-ICD-3`,
   `INV-ICD-5`, `INV-ICD-9`, `INV-ICD-13`, `INV-ICD-14`, `INV-ICD-15`, `INV-ICD-21`.)_
+- **`STORY-OP-19`** <!-- uuid: 6a0f1c2e-3b7d-4e58-9c41-0d2b8f7a5e13 --> — ask a work router, through the same umbrella and without reading its log files, how its roles have been working over a window: the dispatch records filtered by role, time and outcome, and per role the dispatches, errors by failure class, re-runs and result verbs, with an unreadable log shown as unknown rather than as an empty list. _(→ `USECASE-ROUTER-READ`; `INV-ROUTER-1`, `INV-ROUTER-2`, `INV-ROUTER-3`, `INV-OUT-1`.)_
 
 ## Journey
 
@@ -546,6 +547,17 @@ flowchart TD
     sup -->|"no, defer_until given"| ref["refused: nothing written"]
     sup -->|"yes, or no defer field given"| wr["apply the fields in one call; deferral set, cleared or unchanged"]
 ```
+
+### `USECASE-ROUTER-READ` — read a work router's dispatch history and per-role outcomes <!-- uuid: 2d77d807-ebc8-4e45-8c10-dcc50b271fc9 -->
+
+**Actor:** `ACTOR-OP` (directly, or via a Tier-3 consumer such as an assistant that reports whether roles work).
+**Level:** user-goal.
+**Preconditions:** zero or more backends registered under `connector.router`.
+**Intent:** answer "do the roles work, and how many dispatches failed" without reading a router's log files by hand.
+_Requires:_ `INV-ROUTER-1`, `INV-ROUTER-2`, `INV-ROUTER-3`, `INV-EXIT-1`, `INV-OUT-1`.
+_Includes:_ `USECASE-FANOUT-CALL`, `USECASE-CROSSCUT-FANOUT-CALL`.
+
+**Flow.** `router dispatches [--role R]... [--since T] [--until T] [--outcome O]` fans out across `connector.router` and concatenates the records; `router summary` takes the same filters and concatenates each backend's per-role counts. Reachable with nothing recorded is `succeeded`, `count: 0`, exit `0`; an unreachable backend is `degraded` (exit `5` with surviving sources, `3` when none survive) and a consumer MUST read that as UNKNOWN, never as an empty list (`INV-ROUTER-2`). The capability is read-only (`INV-ROUTER-1`).
 
 ### `USECASE-ALERT-READ` — read currently-firing alerts, their history, and the unknown-versus-none distinction <!-- uuid: 32809625-aff9-4052-9f86-523438b9e392 -->
 

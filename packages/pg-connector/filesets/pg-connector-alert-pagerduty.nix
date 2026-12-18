@@ -29,6 +29,7 @@
   "pkg/schema/mail.go"
   "pkg/schema/pr.go"
   "pkg/schema/queries.go"
+  "pkg/schema/router.go"
   "pkg/schema/scm.go"
   "pkg/schema/search.go"
   "pkg/schema/thread.go"

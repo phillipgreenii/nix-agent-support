@@ -106,6 +106,7 @@ func newRootCmd() *cobra.Command {
 	root.AddCommand(newCalendarCmd())
 	root.AddCommand(newMailCmd())
 	root.AddCommand(newAlertCmd())
+	root.AddCommand(newRouterCmd())
 	root.AddCommand(newAttentionCmd())
 	root.AddCommand(newActivityCmd())
 	root.AddCommand(newSearchCmd())

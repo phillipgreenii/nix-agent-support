@@ -916,6 +916,7 @@ let
     "pg-connector-alert-grafana"
     "pg-connector-alert-alertmanager"
     "pg-connector-alert-pagerduty"
+    "pg-connector-router-pg-router"
     "pg-connector-mail-osx-bridge"
   ];
   # The PATH entries the pinned names stand for, with a hint per entry.

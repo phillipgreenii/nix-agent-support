@@ -735,6 +735,12 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
   umbrella applies no alert-specific logic (`INV-ALERT-7`); its existing severity-rank sort
   provides the ordering.
 
+## Router capability
+
+- **`INV-ROUTER-1`** <!-- uuid: 5ff1df43-c8e9-4b3e-a08e-441a855cb167 --> — The `router` capability is read-only: its wire catalog is exactly `dispatches` and `summary`, and no operation that changes a router (pause, level, inject, compact, run) exists on `router.Provider` or in the `router` wire catalog.
+- **`INV-ROUTER-2`** <!-- uuid: 8bf89cad-3fad-43fe-98e7-ba13480ceddb --> — `router` MUST NOT fall back to the umbrella entity cache: a record list is a live read of the router's own log, so `stale` is always false. "Unknown" MUST be distinguishable from "none" via the `sources[]` row (`degraded` versus `succeeded` with `count: 0`, or fan-out exit `3`), never from an empty `records`/`roles` array.
+- **`INV-ROUTER-3`** <!-- uuid: 4b431486-ae09-4565-ad96-7eafd9d599ae --> — A `router` backend answers from the router's own read-only dispatch-history surface and MUST NOT start or contact a running router core to do so. The umbrella passes the role, time-window and outcome filters to each backend as written and never interprets a record, a failure class or a result verb (`INV-CAP-1`).
+
 ## Calendar identity matching
 
 - **`INV-CAL-1`** <!-- uuid: cbbe6491-8676-42fb-a491-418f3f36f6a9 --> — A `calendar` backend

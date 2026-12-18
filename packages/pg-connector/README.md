@@ -323,6 +323,26 @@ Only `pkg/schema`, `pkg/provider` (and its per-capability subpackages), `pkg/scr
 `pkg/eventlog` are importable across backend boundaries — a backend's own code lives in `main` or under its own
 `internal/`. `cmd/pg-connector/layout_convention_test.go` backstops this mechanically.
 
+## Router backend (`pg-connector-router-pg-router`)
+
+The `router` capability is a read-only view of a work router's dispatch history. `pg-connector router
+dispatches [--role R]... [--since T] [--until T] [--outcome ok|retried|failed]` lists the dispatch
+records (one per attempt, oldest first, each with its outcome, failure class and reported result
+verbs), and `pg-connector router summary` (same filters) reports per role the dispatch count, the
+errors by failure class, the re-runs and the count of each result verb. `--since` and `--until` take a
+duration back from now (`2h`, `3d`) or an RFC 3339 time and are passed to the router as written. Both
+verbs fan out across the backends registered under `connector.router` and use the ordinary exit
+codes; there is no cache fallback, so an unreadable log is a `degraded` source, not an empty list.
+
+The backend `pg-connector-router-pg-router` runs `pg-router dispatches --json` (adding `--summary`
+for the summary) and decodes its output; `pg-router` reads its own event log and rotations for these
+verbs and never starts or contacts a core. Its one config key, under `backends.<name>`, is `command`
+(the `pg-router` binary name or absolute path, default `pg-router`). Failure mapping: a usage error
+from `pg-router` (exit 2, for example an unparsable `--since`) is `invalid_argument`; anything else
+(an unreadable log, a missing binary, a timeout, malformed output) is `unavailable`. The home
+module's `phillipgreenii.programs.pg-connector.connector.router` registers it; the `pg-router`
+binary it calls must be on the backend's `PATH` or named by `command`. No verb changes a router.
+
 ## Alertmanager alert backend
 
 `pg-connector-alert-alertmanager` lists the standalone Alertmanager's active and suppressed alerts and reads

@@ -44,7 +44,7 @@ package cmddesc
 //	                          bgkill rule of the live chain keeps that decision.
 //	pb                        APPROVE the instructed verbs (registry_pb.go).
 //	pg-router                 APPROVE only the READ-ONLY subcommands: status,
-//	                          level list, explain, config --show / --print-defaults /
+//	                          level list, explain, dispatches, config --show / --print-defaults /
 //	                          check, version, help, plus doctor
 //	                          and run-query as Exec facts (pgRouterSchema, below).
 //	                          ABSTAIN on every mutating or process-starting one:
@@ -173,6 +173,23 @@ var pgRouterSchema = CommandSchema{
 			Provenance:   "pg-router --help, explain <role>: the current admission decision of one role, read from the RUNNING core",
 			Flags:        map[string]FlagSpec{},
 			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		// dispatches: "list the dispatch records of events.jsonl and its rotations ...
+		// Read-only: it never contacts or starts a core" (pg-router --help). It reads
+		// the router's own log files, so it carries no effect fact; --role, --since,
+		// --until and --outcome are literal filter values, not paths.
+		"dispatches": {
+			Name:       "dispatches",
+			Provenance: "pg-router --help, dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]: read the dispatch log without a core",
+			Flags: map[string]FlagSpec{
+				"--role": literal1, "--since": literal1, "--until": literal1, "--outcome": literal1,
+				"--summary": inert, "--json": inert,
+			},
+			Positionals:  PositionalSpec{Rest: Unmodeled},
 			Stdin:        StdinNever,
 			Stdout:       StdoutContent,
 			UnknownFlag:  UnknownFlagInsufficient,

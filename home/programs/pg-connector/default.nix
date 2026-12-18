@@ -69,6 +69,7 @@ let
       pkgs.pg-connector-alert-grafana
       pkgs.pg-connector-alert-alertmanager
       pkgs.pg-connector-alert-pagerduty
+      pkgs.pg-connector-router-pg-router
       pkgs.pg-connector-mail-osx-bridge
     ]
     ++ lib.optional gh.enable gh.package
@@ -394,6 +395,10 @@ let
       # validateBackendList rejects an explicit `connector.alert: []` the
       # same way.
       alert = if cfg.connector.alert == [ ] then null else cfg.connector.alert;
+      # router: the read-only dispatch-history capability; the same
+      # empty-list-omission pattern as alert (registry validation rejects an
+      # explicit `connector.router: []`).
+      router = if cfg.connector.router == [ ] then null else cfg.connector.router;
       # mail (docket pg2-qc5uc): mirrors thread/calendar's identical
       # empty-list-omission pattern -- registry.go's validateBackendList
       # rejects an explicit `connector.mail: []` the same way. Default stays
@@ -597,6 +602,14 @@ in
             type = lib.types.listOf backendEntry;
             default = [ ];
             description = "Registered `alert` capability backends (bare binary names resolved on PATH, or `{ name, command }` instances), in fan-out order.";
+          };
+          # router: the read-only dispatch-history capability, shaped like alert
+          # (list of backend entries, default [ ]; the real registration lives in
+          # the consuming machine flake).
+          router = lib.mkOption {
+            type = lib.types.listOf backendEntry;
+            default = [ ];
+            description = "Registered `router` capability backends (bare binary names resolved on PATH, or `{ name, command }` instances), in fan-out order. A backend's `command` setting (under `backends.<name>`) names the pg-router binary it runs.";
           };
           # mail (docket pg2-qc5uc): a WHOLLY NEW capability, mirroring
           # thread's exact shape (list-of-str, default [ ]). Without this

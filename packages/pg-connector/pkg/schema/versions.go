@@ -38,4 +38,5 @@ var CurrentSchemaVersions = map[string]int{
 	"mail":      MailSchemaVersion,
 	"alert":     AlertSchemaVersion,
 	"activity":  ActivitySchemaVersion,
+	"router":    RouterSchemaVersion,
 }

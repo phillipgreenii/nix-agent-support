@@ -323,6 +323,14 @@
               {
                 inherit (goBuilders) mkGoApp;
               };
+          # pg-connector-router-pg-router: the router capability's read-only
+          # Tier-2 backend over `pg-router dispatches --json` (shared Go module,
+          # filtered per-binary fileset, like the alert entries above).
+          pg-connector-router-pg-router =
+            final.callPackage ./packages/pg-connector/pg-connector-router-pg-router.nix
+              {
+                inherit (goBuilders) mkGoApp;
+              };
           # pg-connector-calendar-task-focus: the calendar AND attention
           # capabilities' Tier-2 backend for the pg-task-focus daemon (bead
           # pg2-t7me1.4) — another mkGoApp call over the SAME
@@ -24059,6 +24067,7 @@
               pg-connector-alert-grafana
               pg-connector-alert-alertmanager
               pg-connector-alert-pagerduty
+              pg-connector-router-pg-router
               pg-ccaudit
               pg-router-source-pg-connector
               pg-router-source-pg-desk
