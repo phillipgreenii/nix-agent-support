@@ -8,6 +8,7 @@ package main
 // `integration` build tag instead.
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -383,22 +384,63 @@ func TestExecuteArchive_FixturesRenameError_RemovesTemp(t *testing.T) {
 	}
 }
 
-func TestExecuteArchive_InvalidJSONColumn_NamesRowAndWritesNothing(t *testing.T) {
+func TestExecuteArchive_InvalidJSONColumns_ArchivedAsStringsAndDeleted(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "fx.json")
 	rows := archiveRows()
 	rows[0].ToolInputJSON = `{"command":"ls` // truncated
+	bad := "plain text, not json"
+	rows[0].ToolResponse = &bad
 	store := &fakeArchiveStore{rows: rows}
-	err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "row id=1") {
-		t.Fatalf("want error naming row id=1, got %v", err)
+	if err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard); err != nil {
+		t.Fatal(err)
 	}
-	if store.deleted != 0 {
-		t.Error("rows must not be deleted")
+	if store.deleted != 1 {
+		t.Errorf("delete calls = %d, want 1", store.deleted)
 	}
-	entries, _ := os.ReadDir(dir)
-	if len(entries) != 0 {
-		t.Errorf("want empty dir, got %d entries", len(entries))
+	b, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var set struct {
+		Fixtures []struct {
+			ID            int    `json:"id"`
+			ToolInputJSON string `json:"tool_input_json"`
+			ToolResponse  string `json:"tool_response"`
+		} `json:"fixtures"`
+	}
+	if err := json.Unmarshal(b, &set); err != nil {
+		t.Fatalf("fixtures file is not valid JSON with string columns: %v\n%s", err, b)
+	}
+	if len(set.Fixtures) != 1 || set.Fixtures[0].ID != 1 ||
+		set.Fixtures[0].ToolInputJSON != `{"command":"ls` || set.Fixtures[0].ToolResponse != bad {
+		t.Errorf("unexpected fixtures: %+v", set.Fixtures)
+	}
+	assertNoEmptyFiles(t, dir)
+}
+
+func TestExecuteArchive_ValidJSONColumns_KeptVerbatim(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "fx.json")
+	rows := archiveRows()
+	resp := `{"ok":true}`
+	rows[0].ToolResponse = &resp
+	store := &fakeArchiveStore{rows: rows}
+	if err := executeArchive(store, archiveOptions{FixturesOut: out, Yes: true}, "t", io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(out)
+	var set struct {
+		Fixtures []struct {
+			ToolInputJSON map[string]any `json:"tool_input_json"`
+			ToolResponse  map[string]any `json:"tool_response"`
+		} `json:"fixtures"`
+	}
+	if err := json.Unmarshal(b, &set); err != nil {
+		t.Fatalf("%v\n%s", err, b)
+	}
+	if set.Fixtures[0].ToolInputJSON["command"] != "ls" || set.Fixtures[0].ToolResponse["ok"] != true {
+		t.Errorf("valid JSON columns not kept as objects: %+v", set.Fixtures[0])
 	}
 }
 

@@ -28,8 +28,20 @@ The key words MUST, SHOULD and MAY are used as in RFC 2119.
   than that fails the run. The fixtures file is written to a temp file in the
   destination directory, fsynced and renamed, so the final name never exists
   empty or partial (disk full, kill) and a failed write removes its temp file.
-  A sampled row whose `tool_input_json` or `tool_response` is not valid JSON
-  fails the run, naming the row, before anything is written or deleted.
+- Non-JSON columns: a sampled row whose `tool_input_json` or `tool_response` is
+  not valid JSON MUST NOT fail the run. The row is still archived: each such
+  column is written to the fixtures file as a JSON string holding the original
+  text, so the file stays valid JSON and the row stays usable as a fixture. A
+  valid JSON column MUST be written verbatim. The row is deleted as usual.
+
+```mermaid
+flowchart TD
+    A[sampled row column] --> B{valid JSON?}
+    B -- yes --> C[write verbatim]
+    B -- no --> D[write as JSON string of original text]
+    C --> E[row deleted after fixtures file is renamed into place]
+    D --> E
+```
 
 ## Disk reclaimer
 

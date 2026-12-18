@@ -231,7 +231,22 @@ func toolResponseRaw(p *string) json.RawMessage {
 	if p == nil || *p == "" {
 		return nil
 	}
-	return json.RawMessage(*p)
+	return rawJSONOrString(*p)
+}
+
+// rawJSONOrString returns s verbatim when it is valid JSON and otherwise the
+// JSON string encoding of s. json.RawMessage re-encodes verbatim, so an
+// invalid column would otherwise make the whole fixtures encode fail.
+func rawJSONOrString(s string) json.RawMessage {
+	if json.Valid([]byte(s)) {
+		return json.RawMessage(s)
+	}
+	b, err := json.Marshal(s)
+	if err != nil {
+		// json.Marshal of a string cannot fail; keep a valid value regardless.
+		return json.RawMessage(`""`)
+	}
+	return json.RawMessage(b)
 }
 
 // buildFixtureSet fetches the decision_trace_entries for every sampled row
@@ -247,14 +262,6 @@ func buildFixtureSet(store archiveStore, dbPath, before string, totalCandidates 
 		SampledRows:        len(sampled),
 	}
 	for _, r := range sampled {
-		// json.RawMessage re-encodes verbatim, so a column that is not valid JSON
-		// would make the whole Encode fail; name the row here instead.
-		if !json.Valid([]byte(r.ToolInputJSON)) {
-			return archiveFixtureSet{}, fmt.Errorf("row id=%d: tool_input_json is not valid JSON", r.ID)
-		}
-		if r.ToolResponse != nil && *r.ToolResponse != "" && !json.Valid([]byte(*r.ToolResponse)) {
-			return archiveFixtureSet{}, fmt.Errorf("row id=%d: tool_response is not valid JSON", r.ID)
-		}
 		traceRows, err := store.QueryTraceByDecisionID(r.ID)
 		if err != nil {
 			return archiveFixtureSet{}, fmt.Errorf("query trace for id=%d: %w", r.ID, err)
@@ -277,7 +284,7 @@ func buildFixtureSet(store archiveStore, dbPath, before string, totalCandidates 
 			ToolName:                       r.ToolName,
 			ToolUseID:                      r.ToolUseID,
 			ToolInputHash:                  r.ToolInputHash,
-			ToolInputJSON:                  json.RawMessage(r.ToolInputJSON),
+			ToolInputJSON:                  rawJSONOrString(r.ToolInputJSON),
 			ToolSummary:                    r.ToolSummary,
 			HookDecision:                   r.HookDecision,
 			HookReason:                     r.HookReason,
