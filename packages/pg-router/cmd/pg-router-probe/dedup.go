@@ -258,6 +258,11 @@ func trackedMetadata(f finding) map[string]string {
 		m[metaFingerprintAlias] = joinAliases(f.Aliases)
 	}
 	m[metaState] = f.State
+	if f.Kind == kindBinaryHashMismatch {
+		// A self-check bead has no Grafana rule; its uid is the check kind so
+		// the alert close guard can match a fix bead's alert_owner_rule_uids.
+		m[metaRuleUID] = binaryHashMismatchRuleUID
+	}
 	if f.Kind == kindGrafanaAlert {
 		m[metaEpisodeCount] = "1"
 		if f.RuleUID != "" {

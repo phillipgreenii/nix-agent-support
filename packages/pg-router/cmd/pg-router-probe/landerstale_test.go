@@ -130,6 +130,9 @@ func TestLanderStaleCreatesOneBeadWithResumeCommands(t *testing.T) {
 	if b.Metadata[metaFingerprint] != "lander-stale:op-1" {
 		t.Fatalf("fingerprint metadata = %q", b.Metadata[metaFingerprint])
 	}
+	if b.Metadata[metaRuleUID] != "lander-stale" {
+		t.Fatalf("rule uid metadata = %q", b.Metadata[metaRuleUID])
+	}
 	if len(b.Labels) != 1 || b.Labels[0] != "escalated" {
 		t.Fatalf("labels = %v", b.Labels)
 	}

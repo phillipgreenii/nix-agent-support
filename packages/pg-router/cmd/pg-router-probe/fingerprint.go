@@ -248,3 +248,10 @@ func stripExcludedLabels(fp string) string {
 // does not itself specify hash-mismatch's own dedup rule [Binding
 // decisions: "'Nothing new' rule" bullet, hash-mismatch paragraph].
 const binaryHashMismatchFingerprint = "binary-hash-mismatch"
+
+// binaryHashMismatchRuleUID and landerStaleRuleUID are the rule uids of the
+// two self-check findings: the check kind, shared by every bead of that check.
+const (
+	binaryHashMismatchRuleUID = "binary-hash-mismatch"
+	landerStaleRuleUID        = "lander-stale"
+)

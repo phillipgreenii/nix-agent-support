@@ -220,6 +220,7 @@ func runLanderStale(cmd *cobra.Command, opts landerStaleOptions, deps landerStal
 			meta := map[string]string{
 				metaFingerprint:  f.Fingerprint,
 				metaState:        f.State,
+				metaRuleUID:      landerStaleRuleUID,
 				metaLanderSeenAt: now.Format(time.RFC3339),
 				metaLanderAgeS:   strconv.FormatInt(s.op.AgeS, 10),
 			}

@@ -21,7 +21,28 @@ package main
 const (
 	metaFingerprint = "pg_router_escalation_fingerprint"
 	metaState       = "pg_router_escalation_state"
+	// metaRuleUID is the key the alert close guard reads as a bead's rule
+	// uid. A self-check bead has no Grafana rule, so its uid is the check's
+	// stable kind (selfCheckRuleUID).
+	metaRuleUID = "pg_router_escalation_rule_uid"
 )
+
+// selfCheckRuleUID is the rule uid of a self-check finding: the check kind
+// without its band, pool or session, so every bead of one check shares one
+// uid. A fix bead lists it in alert_owner_rule_uids and the alert close guard
+// then accepts a superseded close of a probe bead onto that fix bead. It
+// matches the fingerprint prefix: zombie-count for zombie-count:+100%.
+func selfCheckRuleUID(k findingKind) string {
+	switch k {
+	case kindNeedsInput:
+		return "needs-input"
+	case kindNeverPrompted:
+		return "never-prompted"
+	case kindZombieDrift:
+		return "zombie-count"
+	}
+	return ""
+}
 
 // dedupAction is what run.go should do about one finding, given the
 // existing escalated beads.
@@ -80,8 +101,12 @@ func decideAction(f finding, existing []connectorIssue) (dedupAction, *connector
 // trackedMetadata is what create/update writes on every finding, so a
 // LATER run's decideAction above can compare against it.
 func trackedMetadata(f finding) map[string]string {
-	return map[string]string{
+	m := map[string]string{
 		metaFingerprint: f.Fingerprint,
 		metaState:       f.State,
 	}
+	if uid := selfCheckRuleUID(f.Kind); uid != "" {
+		m[metaRuleUID] = uid
+	}
+	return m
 }

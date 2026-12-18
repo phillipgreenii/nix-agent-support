@@ -67,6 +67,28 @@ func TestMatchExistingExactFingerprintOnly(t *testing.T) {
 	}
 }
 
+func TestTrackedMetadataCarriesSelfCheckRuleUID(t *testing.T) {
+	cases := []struct {
+		f    finding
+		want string
+	}{
+		{finding{Kind: kindZombieDrift, Fingerprint: "zombie-count:+100%", State: "+100%"}, "zombie-count"},
+		{finding{Kind: kindNeedsInput, Fingerprint: "needs-input:p:s1", State: "needs_input"}, "needs-input"},
+		{finding{Kind: kindNeverPrompted, Fingerprint: "never-prompted:p:s1", State: "ready"}, "never-prompted"},
+	}
+	for _, c := range cases {
+		if got := trackedMetadata(c.f)[metaRuleUID]; got != c.want {
+			t.Errorf("%s: rule uid = %q, want %q", c.f.Fingerprint, got, c.want)
+		}
+	}
+	// Every band of one check shares one uid.
+	a := trackedMetadata(finding{Kind: kindZombieDrift, Fingerprint: "zombie-count:+50%"})
+	b := trackedMetadata(finding{Kind: kindZombieDrift, Fingerprint: "zombie-count:+100%"})
+	if a[metaRuleUID] != b[metaRuleUID] {
+		t.Errorf("bands differ: %q vs %q", a[metaRuleUID], b[metaRuleUID])
+	}
+}
+
 func TestTrackedMetadataCarriesFingerprintAndState(t *testing.T) {
 	f := finding{Fingerprint: "zombie-count:+50%", State: "+50%"}
 	got := trackedMetadata(f)

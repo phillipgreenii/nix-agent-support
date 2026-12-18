@@ -80,6 +80,13 @@ func TestTrackedMetadataRoundTripsThroughDecideAction(t *testing.T) {
 	}
 }
 
+func TestTrackedMetadataCarriesSelfCheckRuleUID(t *testing.T) {
+	f := finding{Kind: kindBinaryHashMismatch, Fingerprint: binaryHashMismatchFingerprint, State: "h"}
+	if got := trackedMetadata(f)[metaRuleUID]; got != "binary-hash-mismatch" {
+		t.Errorf("rule uid = %q", got)
+	}
+}
+
 func TestSplitAndJoinAliasesRoundTrip(t *testing.T) {
 	aliases := []string{"a", "b", "c"}
 	joined := joinAliases(aliases)

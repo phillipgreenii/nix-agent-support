@@ -20,6 +20,16 @@ an open bead counts as unsetting it. The rule uid is the text before the first `
 fingerprint or alias (for a fingerprint with no `|` that starts with `group:`, the text after
 `group:`), or `pg_router_escalation_rule_uid`.
 
+A self-check probe bead (from `pg-router-probe` or `ccpool-probe`: `zombie-count`,
+`needs-input`, `never-prompted`, `binary-hash-mismatch`, `lander-stale`) has a fingerprint with
+no `|` and no `group:` prefix, so the fingerprint yields no uid. The probe stamps
+`pg_router_escalation_rule_uid` on it instead, set to the check kind without its band, pool or
+session (`zombie-count` for `zombie-count:+100%`; every band of one check shares one uid). A fix
+bead lists that kind in `alert_owner_rule_uids`, and the `superseded` verdict then works. The
+probe writes the key when it files or updates a bead, so a self-check bead filed before this
+change may lack it until the probe next updates it; the guard allows the write (the key is not a
+scope key). A bead that still lacks it cannot be superseded and waits out the quiet window.
+
 Read the keys with `bd show <id> --json | jq '(if type=="object" and has("data") then .data else . end)[0].metadata'`.
 
 ## AV-2 "The alert is inactive now" is not a verdict
