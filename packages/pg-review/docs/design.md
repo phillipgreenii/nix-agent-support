@@ -127,6 +127,8 @@ skills, instructions and settings).
 Deferred: human workflow (thread and PR response time), whose source will be `pg-desk`; and a capability
 review that compares what Claude Code now provides with the custom code that exists (operator
 ruling, 2026-11-05: wanted, not needed now; it replaces the cut `harness-capabilities` provider).
+The draft design for that lens, awaiting operator approval, is `capability-lens.md` in this
+directory.
 
 Goals
 
