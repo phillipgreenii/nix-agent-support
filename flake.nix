@@ -4934,7 +4934,7 @@
                       specialArgs = { inherit pkgs lib; };
                       modules = [
                         ./darwin/modules/pg-claude-code-recorder/default.nix
-                        # The shared observability option stubs (enable, dashboardProviders, alertRuleFiles, logSources, metricsTargets
+                        # The shared observability option stubs (enable, dashboardProviders, logSources, metricsTargets
                         # and the alert contract options the module sets).
                         phillipgreenii-nix-base.darwinModules.alert-contract-option-stubs
                         {
@@ -4985,8 +4985,7 @@
                     c:
                     c.phillipgreenii.observability.metricsTargets == { }
                     && c.phillipgreenii.observability.logSources == { }
-                    && c.phillipgreenii.observability.dashboardProviders == { }
-                    && c.phillipgreenii.observability.alertRuleFiles == [ ];
+                    && c.phillipgreenii.observability.dashboardProviders == { };
                 in
                 # observability.enable = false registers nothing
                 assert nothing obsOff;
@@ -5002,16 +5001,12 @@
                   == "\${env:XDG_STATE_HOME}/pg-claude-code-recorder-launchd/launchd-stderr.log";
                 assert o.logSources.pg-claude-control.path == "/example/state/pg-claude-control/requests.jsonl";
                 # the native rules and runbooks follow the daemon
-                assert o.alertRuleFiles == [ ];
                 assert o.prometheusRuleFiles == [ rulesFile ];
                 assert o.lokiRuleFiles == [ lokiFile ];
                 assert o.alertRunbookDirs == { pg-claude-code-recorder = alertingDir + "/runbooks"; };
                 assert lib.attrNames o.dashboardProviders == [ "pg-claude-code-recorder" ];
                 assert failed enabled == [ ];
                 # not deployed (no users, daemon off, unrelated user): nothing is registered
-                assert noUsers.phillipgreenii.observability.alertRuleFiles == [ ];
-                assert idle.phillipgreenii.observability.alertRuleFiles == [ ];
-                assert otherUser.phillipgreenii.observability.alertRuleFiles == [ ];
                 assert noUsers.phillipgreenii.observability.prometheusRuleFiles == [ ];
                 assert idle.phillipgreenii.observability.lokiRuleFiles == [ ];
                 assert otherUser.phillipgreenii.observability.alertRunbookDirs == { };
