@@ -137,6 +137,7 @@ func TestBashErrorSitesReportGenuineFailure(t *testing.T) {
 		"pg-reconcile-repo":          true,
 		"pre-land-eval":              true,
 		"pg-review":                  true,
+		"pg-router-doctor":           true,
 		"pb":                         true,
 		"support-request":            true,
 		"pg-disk-reclaimer-readonly": true,

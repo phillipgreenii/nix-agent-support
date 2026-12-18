@@ -106,6 +106,16 @@ var approvedIssueVerbs = map[string]bool{
 	"show": true, "comment": true, "update": true, "close": true,
 }
 
+// approvedRouterVerbs are the `pg-connector router <verb>` subcommands, the
+// router capability's whole surface: `dispatches` lists a work router's
+// dispatch records and `summary` reports per-role counts. Both are read-only
+// ("No verb changes a router", pg-connector README, Router backend): they run
+// `pg-router dispatches --json [--summary]` against the router's own event log.
+// They name no path and execute nothing the caller supplies.
+var approvedRouterVerbs = map[string]bool{
+	"dispatches": true, "summary": true,
+}
+
 type Rule struct{}
 
 // New constructs the pg-connector rule. It takes no configuration: like
@@ -129,6 +139,13 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 			continue
 		}
 		resource, subcmd, _ := pgConnectorCommandPath(pc.Args)
+		if resource == "router" && approvedRouterVerbs[subcmd] {
+			return hookio.RuleResult{
+				Decision: hookio.Approve,
+				Reason:   "pg-connector router " + subcmd + ": read-only view of a work router's dispatch history",
+				Module:   r.Name(),
+			}, nil
+		}
 		if resource != "issue" {
 			// Every other pg-connector resource (pr, ci, scm, thread, calendar,
 			// attention, search, ledger, cache, auth, config) — and

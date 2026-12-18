@@ -37,13 +37,19 @@ import (
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 )
 
 // Rule approves read-only pg-gwm verbs. It takes no configuration.
-type Rule struct{}
+type Rule struct{ pe *patheval.PathEvaluator }
 
 // New constructs the pg-gwm read-only rule.
 func New() *Rule { return &Rule{} }
+
+// NewWithPaths constructs the rule with a path evaluator, which lets the
+// `lease --repo <abs>` form through when the repository path is writable (the
+// effect schema path-checks --repo like git -C). Without one, --repo abstains.
+func NewWithPaths(pe *patheval.PathEvaluator) *Rule { return &Rule{pe: pe} }
 
 func (r *Rule) Name() string { return "pg-gwm-readonly" }
 
@@ -69,7 +75,7 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 		if live {
 			continue
 		}
-		if readOnly(pc.Args) {
+		if readOnly(pc.Args, r.pe) {
 			return hookio.RuleResult{
 				Decision: hookio.Approve,
 				Reason:   "pg-gwm: read-only verb",
@@ -112,7 +118,7 @@ var verbs = map[string]surface{
 	"version":        {bools: map[string]bool{}, values: map[string]bool{}, positionals: 0},
 }
 
-func readOnly(args []string) bool {
+func readOnly(args []string, pe *patheval.PathEvaluator) bool {
 	if len(args) == 0 {
 		return false
 	}
@@ -121,7 +127,10 @@ func readOnly(args []string) bool {
 		verb, rest = verb+" "+rest[0], rest[1:]
 	}
 	if verb == "lease" {
-		return leaseShape(rest)
+		if len(rest) == 1 && (rest[0] == "--help" || rest[0] == "-h") {
+			return true
+		}
+		return leaseShape(rest, pe)
 	}
 	s, ok := verbs[verb]
 	if !ok {
@@ -170,7 +179,7 @@ func readOnly(args []string) bool {
 // leaseShape reports whether args are exactly `--name V -b V --print=path`
 // (each once, any order, `--print path` or `--print=path`), every value plain
 // and not dash-leading.
-func leaseShape(args []string) bool {
+func leaseShape(args []string, pe *patheval.PathEvaluator) bool {
 	seen := map[string]string{}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -178,7 +187,7 @@ func leaseShape(args []string) bool {
 			return false
 		}
 		name, val, hasEq := strings.Cut(a, "=")
-		if name != "--name" && name != "-b" && name != "--print" {
+		if name != "--name" && name != "-b" && name != "--print" && name != "--repo" {
 			return false
 		}
 		if _, dup := seen[name]; dup {
@@ -194,9 +203,29 @@ func leaseShape(args []string) bool {
 		if val == "" || strings.HasPrefix(val, "-") {
 			return false
 		}
+		if name == "--repo" && !repoPath(val, pe) {
+			return false
+		}
 		seen[name] = val
 	}
+	delete(seen, "--repo") // optional; validated above
 	return len(seen) == 3 && seen["--print"] == "path"
+}
+
+// repoPath reports whether val is an absolute path with no `..` segment that the path evaluator can write (as git -C is judged): the
+// canonical clone the lease is taken from. pg-gwm only leases repositories its
+// own configuration lists, so the flag selects among those and creates the
+// worktree under the configured root, never at the path given.
+func repoPath(val string, pe *patheval.PathEvaluator) bool {
+	if pe == nil || !filepath.IsAbs(val) || !pe.Evaluate(val).CanWrite() {
+		return false
+	}
+	for _, seg := range strings.Split(val, "/") {
+		if seg == ".." {
+			return false
+		}
+	}
+	return true
 }
 
 // plain reports whether tok carries no shell metacharacter, quote, backslash,

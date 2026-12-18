@@ -184,3 +184,28 @@ func TestPgConnector_OutputFlagBeforeResource_StillApprove(t *testing.T) {
 		}
 	}
 }
+
+// TestPgConnector_RouterReadVerbs pins the read-only router capability verbs
+// (dispatch history and per-role summary) to Approve, with and without filter
+// flags, and keeps unknown router verbs and other resources unclaimed.
+func TestPgConnector_RouterReadVerbs(t *testing.T) {
+	approve := []string{
+		"pg-connector router summary",
+		"pg-connector router summary --json",
+		"pg-connector router summary --since 2h --role x --outcome failed",
+		"pg-connector router summary --backend pg-connector-router-pg-router",
+		"pg-connector --output json router summary",
+		"pg-connector router dispatches",
+		"pg-connector router dispatches --since 3d --role a --role b",
+	}
+	for _, cmd := range approve {
+		if got := evalPgConnector(t, cmd); got.Decision != hookio.Approve {
+			t.Errorf("cmd %q: got %s (%s), want Approve", cmd, got.Decision, got.Reason)
+		}
+	}
+	for _, cmd := range []string{"pg-connector router", "pg-connector router frobnicate", "pg-connector pr show 1", "pg-connector cache clear"} {
+		if got := evalPgConnector(t, cmd); got.Decision != hookio.NoOpinion {
+			t.Errorf("cmd %q: got %s (%s), want NoOpinion", cmd, got.Decision, got.Reason)
+		}
+	}
+}

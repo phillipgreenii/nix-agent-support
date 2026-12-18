@@ -38,6 +38,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgnixlogwrapped"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgreconcilerepo"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgreview"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgrouter"
 	pingrule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/ping"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pnwf"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pnworkspace"
@@ -371,7 +372,11 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// check, reap --dry-run, completion, version), mirroring the pg-gwm command
 		// spec, which alone drives only evaluate/replay. The raw-worktree deny is the
 		// separate pggwmworktree rule above.
-		pggwm.New(),
+		pggwm.NewWithPaths(pe),
+		// pg-router approves `doctor` and `doctor --clauses` from a trusted checkout,
+		// mirroring the pg-router command spec, which alone drives only
+		// evaluate/replay. Without it a dontAsk session was denied doctor.
+		pgrouter.New(),
 		// ping approves a bounded ICMP probe (-c or -w, closed numeric operands,
 		// one plain destination), mirroring pingSchema, which alone drives only
 		// evaluate/replay. "ping" is recognized by no other rule here.
